@@ -4,7 +4,7 @@
 
 ## 1. 진행 중
 
-> 2026-11-20 리드: Rust 줄기의 "계산 하나를 Rust로 구현해 비교"가 끝났다. 조건식 언어를 [`compute/condition-expression`](../../compute/condition-expression/README.md)에 구현했고, Java가 답을 적은 고정 입력 1,641개에서 Rust와 그 WebAssembly 빌드가 같은 답·오류 문구·위치를 낸다. Rust가 0.6배 시간이지만 마이크로초 단위라 서버는 Java로 둔다. 쓸 곳은 편집기의 입력 중 검사이고 다음 달 후보다([성능 기준선 §5](../operations/performance-baseline.md)). CI에 `Compute (Rust)` 워크플로가 생겼다. archify 이식도 끝났다: 6초 WebM 내보내기와 안내 보기(VIEWS, [ADR-037](../architecture/adr/ADR-037-guided-views.md), V136)가 들어가 [대조표](../editor/archify-parity.md)에 "없음"이 남지 않았다. V136은 개발 DB(5434)에 아직 적용되지 않았다(위 2번에 더했다).
+> 2026-11-20 리드: Rust 줄기의 "계산 하나를 Rust로 구현해 비교"가 끝났다. 조건식 언어를 [`compute/condition-expression`](../../compute/condition-expression/README.md)에 구현했고, Java가 답을 적은 고정 입력 1,641개에서 Rust와 그 WebAssembly 빌드가 같은 답·오류 문구·위치를 낸다. Rust가 0.6배 시간이지만 마이크로초 단위라 서버는 Java로 둔다. 쓸 곳은 편집기의 입력 중 검사이고 다음 달 후보다([성능 기준선 §5](../operations/performance-baseline.md)). CI에 `Compute (Rust)` 워크플로가 생겼다. archify 이식도 끝났다: 6초 WebM 내보내기와 안내 보기(VIEWS, [ADR-037](../architecture/adr/ADR-037-guided-views.md), V136)가 들어가 [대조표](../editor/archify-parity.md)에 "없음"이 남지 않았다. V136은 개발 DB(5434)에 아직 적용되지 않았다(위 2번에 더했다). 다음 달 후보 중 compute(조건식 검사를 편집기에)는 앞당겨 끝냈다: 연결 조건과 포트 검증 규칙이 입력하는 중에 서버와 같은 문구로 오류를 보인다(Rust의 WebAssembly 빌드).
 
 > 2026-11-16 리드: [월간 개발 계획](MONTH-PLAN-2026-11-16.md)의 1~3주차 일이 `main`에 들어갔다(PR #96–#108, 각 PR 본문이 기록이다).
 > - **1주차:** release-validation 합치기, Dependabot 정리, 실 API 스펙의 숫자 접미사(#100).
