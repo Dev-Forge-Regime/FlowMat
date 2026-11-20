@@ -1,8 +1,19 @@
 # 작업 현황판
 
-> **현행 문서** · 최종 갱신 2026-11-14 · 작업을 시작·끝내거나 결정이 나면 같은 변경에서 고친다. 무엇이 구현됐는지는 [CURRENT_CAPABILITIES](CURRENT_CAPABILITIES.md), 아키텍처 결정은 [결정 인계](../architecture/decision-handoff.md)가 기준이다. 이 판은 "지금 무엇을 하고, 다음에 무엇을 하며, 무엇을 기다리는가"만 모은다.
+> **현행 문서** · 최종 갱신 2026-11-16 · 작업을 시작·끝내거나 결정이 나면 같은 변경에서 고친다. 무엇이 구현됐는지는 [CURRENT_CAPABILITIES](CURRENT_CAPABILITIES.md), 아키텍처 결정은 [결정 인계](../architecture/decision-handoff.md)가 기준이다. 이 판은 "지금 무엇을 하고, 다음에 무엇을 하며, 무엇을 기다리는가"만 모은다.
 
 ## 1. 진행 중
+
+> 2026-11-16 리드: [월간 개발 계획](MONTH-PLAN-2026-11-16.md)의 1~3주차 일이 `main`에 들어갔다(PR #96–#108, 각 PR 본문이 기록이다).
+> - **1주차:** release-validation 합치기, Dependabot 정리, 실 API 스펙의 숫자 접미사(#100).
+> - **2주차:** 생산·품질·LOT 여정의 서버 테스트(#101)와 실 API 브라우저 테스트. 거기서 나온 결함 둘을 고쳤다(#102): 실행 기록의 재전송이 두 번 기록되던 것(V134), 비워 둔 산출 수량. 느린 저장 중 입력 보존(#103).
+> - **3주차:** 복원 리허설과 성능 기준선(#104), 전개·MRP 읽기 묶기와 릴리스 점검표(#105), 업그레이드 리허설과 미사용 테이블 12개 삭제(#106, V135).
+>
+> **사용자가 해야 열리는 일**(여기서 할 수 없었다):
+> 1. `main` 브랜치 보호(1주차 6번): 저장소 Settings에서 직접 push 금지와 `Commit Attribution` 필수.
+> 2. 개발 DB(5434)에 V133–V135 적용(3주차 2번): 그 PC에서 `SOURCE_CONTAINER=flowmat-session1-db ALLOW_DROPPED="cad_import_job payment_discount project_activity_log project_comment project_export project_file project_permission resource_types resource_usage resources simulation_run simulation_step" scripts/ops/upgrade-rehearsal.sh`가 통과한 뒤 같은 jar로 적용한다([절차](../operations/backup-restore.md) §5).
+> 3. 릴리스 후보 태그(4주차 3번): 이름(권장 `v0.9.0-rc.1`)과 라이선스 표기를 정하면 [점검표](RELEASE-CHECKLIST.md)를 그 커밋에서 돌리고 태그를 단다.
+> 4. 편집기 패키지 전환(4주차 1번)에 필요한 `read:packages` 토큰, `.github` 저장소의 첫 커밋(4주차 2번), uniplace-ai의 AWS 신뢰 정책.
 
 > 2026-11-14 리드: 11-16부터 한 달 계획은 [월간 개발 계획](MONTH-PLAN-2026-11-16.md)이다. 11-07 ~ 11-14에 `main`에 들어간 일은 PR #75–#95(모듈 분리, 공개 계약, 편집기 추출, 설정 검증, 모듈 카탈로그, CI 경로 조건, 캔버스 연결선 수정, release-validation 합치기)이고, 각 PR 본문이 기록이다. 아래 11-02 항목은 그 전의 기록이다.
 
