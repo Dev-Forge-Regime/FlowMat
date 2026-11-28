@@ -5,6 +5,8 @@ import { errorMessage } from '../../../shared/lib/errorMessage'
 import { usePlanTraceStore } from '../model/planTrace'
 import { PlanActuals } from './PlanActuals'
 import { t } from '../../../shared/i18n/t'
+import { currentLanguage } from '../../../shared/i18n/language'
+import { planLimitText } from '../model/koreanPlaces'
 
 interface Props {
   canvas: WorkflowCanvasViewModel
@@ -134,7 +136,7 @@ export function PlanPanel({ canvas, nameOf }: Props) {
           </ul>
           {plan.limits.length > 0 && (
             <ul aria-label={t('Limits')} style={{ margin: '8px 0 0', paddingLeft: '18px' }}>
-              {plan.limits.map((limit, index) => <li key={index}>{limit.message}</li>)}
+              {plan.limits.map((limit, index) => <li key={index}>{(currentLanguage() === 'ko' && planLimitText(limit, plan, nameOf)) || limit.message}</li>)}
             </ul>
           )}
           {plan.assumptions.some((assumption) => assumption.kind === 'loop') && (

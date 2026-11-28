@@ -345,6 +345,10 @@ export const ko: Record<string, string> = {
   Dark: '어둡게',
   System: '시스템',
 
+  // Plan limits worded from the plan (pages/workspace/model/koreanPlaces.ts)
+  '{item} is short by {amount}.': '{item}: {amount} 부족합니다.',
+  'The longest equipment step is {step}: {minutes} minutes.': '가장 긴 설비 단계는 {step}입니다: {minutes}분.',
+
   // Check codes (shown before the server's English message)
   'issue:CONNECTION_INCOMPATIBLE': '연결한 두 포트가 맞지 않음',
   'issue:CONNECTION_ORPHAN': '지운 공정이나 포트를 가리키는 연결',

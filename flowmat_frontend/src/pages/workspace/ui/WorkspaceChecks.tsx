@@ -19,6 +19,7 @@ import { PlanPanel } from './PlanPanel'
 import { TryFlowPanel } from './TryFlowPanel'
 import { ValidationIssueList } from './ValidationIssueList'
 import { t } from '../../../shared/i18n/t'
+import { issuePlace } from '../model/koreanPlaces'
 
 interface Props {
   canvas: WorkflowCanvasViewModel
@@ -69,6 +70,8 @@ export function WorkspaceChecks({ canvas, editable, measureLayout, nameOf, revea
     }
   }, [selectEdge, selectNode])
 
+  const placeOf = useCallback((issue: WorkflowValidationIssue) => issuePlace(issue, canvas, nameOf), [canvas, nameOf])
+
   const check = () => {
     const layout = measureLayout()
     setLayoutFound(layout ? layoutWarnings(layout) : null)
@@ -93,7 +96,7 @@ export function WorkspaceChecks({ canvas, editable, measureLayout, nameOf, revea
               <>
                 <p>{t('{errors} errors, {warnings} warnings', { errors: validationQuery.data.errors, warnings: validationQuery.data.warnings })}</p>
                 {validationQuery.data.issues.length === 0 && <p>{t('No issues found.')}</p>}
-                <ValidationIssueList issues={validationQuery.data.issues} nameOf={nameOf} onSelect={selectIssue}
+                <ValidationIssueList issues={validationQuery.data.issues} nameOf={nameOf} placeOf={placeOf} onSelect={selectIssue}
                   onTakeFromStock={takeFromStock} />
               </>
             )}
@@ -110,7 +113,7 @@ export function WorkspaceChecks({ canvas, editable, measureLayout, nameOf, revea
         )}
       </section>
 
-      {liveOpen && <LiveValidation report={liveValidation} nameOf={nameOf} onSelect={selectIssue} onTakeFromStock={takeFromStock} />}
+      {liveOpen && <LiveValidation report={liveValidation} nameOf={nameOf} placeOf={placeOf} onSelect={selectIssue} onTakeFromStock={takeFromStock} />}
       {tryOpen && <TryFlowPanel canvas={canvas} nameOf={nameOf} onSelectProcess={selectNode} />}
       {planOpen && <PlanPanel canvas={canvas} nameOf={nameOf} />}
     </>

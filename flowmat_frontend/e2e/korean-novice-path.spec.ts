@@ -55,7 +55,7 @@ test('a Korean browser checks and fixes the flow in Korean, and can switch to En
   await expect(check.getByRole('button', { name: '발행' })).toBeVisible()
   await check.getByRole('button', { name: '검사', exact: true }).click()
   await expect(check).toContainText('오류 1개, 경고 0개')
-  await expect(check.getByRole('button', { name: '오류: 필수 입력에 연결이 없음 — Required input port mix-milk has no connection.' }))
+  await expect(check.getByRole('button', { name: '오류: 필수 입력에 연결이 없음 — 혼합 / 원유' }))
     .toBeVisible()
   // The one-click fix is drawn as a button, not as text run on after the message.
   await expect(check.getByRole('button', { name: '재고에서 가져오기 (필수 아님)' })).toHaveCSS('border-top-width', '1px')
