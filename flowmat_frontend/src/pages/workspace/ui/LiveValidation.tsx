@@ -22,9 +22,10 @@ export function LiveValidationButton({ report, open, onToggle }: {
 }
 
 /** The issues of the check as drawn, below the check row while open. */
-export function LiveValidation({ report, nameOf, onSelect, onTakeFromStock }: {
+export function LiveValidation({ report, nameOf, placeOf, onSelect, onTakeFromStock }: {
   report: KernelValidation | null
   nameOf: (id: string) => string
+  placeOf?: (issue: WorkflowValidationIssue) => string | null
   onSelect: (issue: WorkflowValidationIssue) => void
   onTakeFromStock?: (ioId: string) => void
 }) {
@@ -33,7 +34,7 @@ export function LiveValidation({ report, nameOf, onSelect, onTakeFromStock }: {
     <section aria-label={t('Check as drawn')} style={{ margin: '8px 16px 0' }}>
       {report.issues.length === 0
         ? <p>{t('Nothing to fix as drawn.')}</p>
-        : <ValidationIssueList issues={report.issues} nameOf={nameOf} onSelect={onSelect} onTakeFromStock={onTakeFromStock} />}
+        : <ValidationIssueList issues={report.issues} nameOf={nameOf} placeOf={placeOf} onSelect={onSelect} onTakeFromStock={onTakeFromStock} />}
     </section>
   )
 }

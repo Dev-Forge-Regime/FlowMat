@@ -198,6 +198,8 @@ test('novice task: draw melon milk and plan 1,000 bottles through the Korean scr
     await expect(row('설탕')).toContainText('8.9286 kg')
     await expect(row('빈 병')).toContainText('1000 ea')
     await expect(row('상자')).toContainText('41.6667 ea')
+    // The limits are worded from the plan in Korean; the server writes them in English.
+    await expect(plan.getByRole('list', { name: '제한' })).toContainText('원유: 28.5715 kg 부족합니다.')
     lap('plan')
     test.info().annotations.push({ type: 'times', description: times.join(' · ') })
     console.log(`novice task times: ${times.join(' · ')}`)
