@@ -7,6 +7,7 @@ import type { NodeInspector as NodeInspectorView } from './NodeInspector'
 import { FirstRunGuide } from './FirstRunGuide'
 import { preloadConnectionInspector, preloadNodeInspector } from './workspacePreload'
 import type { WorkspaceEditorCommandApi, WorkspaceEditorSelectionSnapshot } from './WorkspaceEditorLayer'
+import { t } from '../../../shared/i18n/t'
 
 const ConnectionInspector = lazy(() =>
   preloadConnectionInspector().then((module) => ({ default: module.ConnectionInspector }))
@@ -34,7 +35,7 @@ interface Props {
 function InspectorFallback() {
   return (
     <div className="inspector-summary">
-      <p>Loading inspector...</p>
+      <p>{t('Loading inspector...')}</p>
     </div>
   )
 }
@@ -95,9 +96,9 @@ export function WorkspaceInspector({ canvas, editorSelection, editorCommandsRef,
   if (mode === 'multi') {
     return (
       <div className="inspector-summary">
-        <p>Multiple nodes selected</p>
+        <p>{t('Multiple nodes selected')}</p>
         <p className="inspector-hint">
-          Shift+click or drag to multi-select. Bulk delete is not fully supported in the inspector yet.
+          {t('Shift+click or drag to multi-select. Bulk delete is not fully supported in the inspector yet.')}
         </p>
       </div>
     )
@@ -105,9 +106,9 @@ export function WorkspaceInspector({ canvas, editorSelection, editorCommandsRef,
   return (
     <div className="inspector-summary">
       <p>
-        {canvas.nodes.length} nodes | {canvas.edges.length} connections
+        {t('{nodes} nodes | {edges} connections', { nodes: canvas.nodes.length, edges: canvas.edges.length })}
       </p>
-      <p className="inspector-hint">Click a node or connection to inspect it.</p>
+      <p className="inspector-hint">{t('Click a node or connection to inspect it.')}</p>
       <FirstRunGuide canvas={canvas} />
     </div>
   )

@@ -16,6 +16,7 @@ import {
 import { cn } from '../../../lib/utils'
 import { PALETTE_DRAG_MIME } from './canvasConstants'
 import type { WorkflowNodeDefinition, WorkflowPaletteTool } from '../../../entities/workflow/model/nodeCatalog'
+import { t } from '../../../shared/i18n/t'
 
 /**
  * How the palette lists the nodes: compact icon rows (the left sidebar design from the jungbin-login-design branch), or
@@ -71,7 +72,7 @@ function PaletteRow({ tool, label, hint, active, draggable, onClick }: {
   return (
     <button
       type="button"
-      title={hint}
+      title={hint ? t(hint) : undefined}
       draggable={draggable}
       onDragStart={draggable ? (event) => startDrag(event, tool) : undefined}
       onClick={onClick}
@@ -91,7 +92,7 @@ function PaletteRow({ tool, label, hint, active, draggable, onClick }: {
       >
         <Icon className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
       </span>
-      <span className="truncate">{label}</span>
+      <span className="truncate">{t(label)}</span>
     </button>
   )
 }
@@ -121,8 +122,8 @@ function PaletteCard({ tool, label, description, active, draggable, onClick }: {
         cursor: draggable ? 'grab' : 'pointer',
       }}
     >
-      <strong>{label}</strong>
-      {description && <span style={{ fontSize: '12px', opacity: 0.75 }}>{description}</span>}
+      <strong>{t(label)}</strong>
+      {description && <span style={{ fontSize: '12px', opacity: 0.75 }}>{t(description)}</span>}
     </button>
   )
 }
@@ -138,7 +139,7 @@ function Section({ title, count, children }: { title: string; count: number; chi
         className="flex w-full items-center gap-1 px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--text)] opacity-70 transition-opacity hover:opacity-100"
       >
         {open ? <ChevronDown className="h-3 w-3" aria-hidden="true" /> : <ChevronRight className="h-3 w-3" aria-hidden="true" />}
-        <span>{title}</span>
+        <span>{t(title)}</span>
         <span className="ml-auto font-normal normal-case tracking-normal opacity-70">{count}</span>
       </button>
       {open && children}
@@ -158,9 +159,10 @@ export function NodePaletteSidebar({ paletteDefinitions, activeTool, setActiveTo
   const [query, setQuery] = useState('')
   const [view, setView] = useState<NodePaletteView>(readView)
   const needle = query.trim().toLowerCase()
-  const showPointer = !needle || 'pointer'.includes(needle)
+  // A search matches the English name and the name shown, so 공정 finds Process in Korean.
+  const showPointer = !needle || 'pointer'.includes(needle) || t('Pointer').toLowerCase().includes(needle)
   const definitions = useMemo(() => (needle
-    ? paletteDefinitions.filter((definition) => [definition.label, definition.nodeType, ...(definition.aliases ?? [])]
+    ? paletteDefinitions.filter((definition) => [definition.label, t(definition.label), definition.nodeType, ...(definition.aliases ?? [])]
       .some((text) => text.toLowerCase().includes(needle)))
     : paletteDefinitions), [needle, paletteDefinitions])
   const count = definitions.length + (showPointer ? 1 : 0)
@@ -183,8 +185,8 @@ export function NodePaletteSidebar({ paletteDefinitions, activeTool, setActiveTo
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search nodes"
-            aria-label="Search nodes"
+            placeholder={t('Search nodes')}
+            aria-label={t('Search nodes')}
             className="w-full rounded-md border border-[var(--border)] bg-[var(--bg)] py-1.5 pl-7 pr-2 text-xs text-[var(--text-h)] outline-none transition-colors placeholder:text-[var(--text)] placeholder:opacity-50 focus:border-[var(--accent)]"
           />
         </div>
@@ -202,7 +204,7 @@ export function NodePaletteSidebar({ paletteDefinitions, activeTool, setActiveTo
                   : 'border-[var(--border)] text-[var(--text)] hover:border-[var(--accent)] hover:text-[var(--text-h)]',
               )}
             >
-              {option}
+              {t(option)}
             </button>
           ))}
         </div>
@@ -222,7 +224,7 @@ export function NodePaletteSidebar({ paletteDefinitions, activeTool, setActiveTo
           ) : (
             <div style={{ display: 'grid', gap: '10px', padding: '0 10px 10px' }}>
               <p className="panel-placeholder" style={{ margin: 0 }}>
-                Pick a workflow node, then click any empty canvas area.
+                {t('Pick a workflow node, then click any empty canvas area.')}
               </p>
               {definitions.map((definition) => (
                 <PaletteCard key={definition.tool} tool={definition.tool} label={definition.label}
@@ -232,7 +234,7 @@ export function NodePaletteSidebar({ paletteDefinitions, activeTool, setActiveTo
               {showPointer && pointer}
             </div>
           )}
-          {count === 0 && <p className="px-3 py-2 text-xs text-[var(--text)] opacity-70">No node matches.</p>}
+          {count === 0 && <p className="px-3 py-2 text-xs text-[var(--text)] opacity-70">{t('No node matches.')}</p>}
         </Section>
       </div>
     </div>

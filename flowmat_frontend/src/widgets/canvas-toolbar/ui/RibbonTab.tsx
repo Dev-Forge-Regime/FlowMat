@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t'
 interface Props {
   id: string
   label: string
@@ -14,7 +15,7 @@ export function RibbonTab({ id, label, active, onSelect }: Props) {
       aria-selected={active}
       role="tab"
     >
-      {label}
+      {t(label)}
     </button>
   )
 }

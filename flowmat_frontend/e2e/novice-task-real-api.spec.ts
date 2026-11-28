@@ -92,7 +92,7 @@ test('novice task: draw melon milk and plan 1,000 bottles through the Korean scr
     const pane = page.locator('.react-flow__pane')
     const nodes: string[] = []
     for (const name of ['혼합', '충전', '포장']) {
-      await page.locator('.workspace-panel--left').getByRole('button').filter({ has: page.getByText('Process', { exact: true }) }).click()
+      await page.locator('.workspace-panel--left').getByRole('button').filter({ has: page.getByText('공정', { exact: true }) }).click()
       const position = await pane.evaluate((element) => {
         const box = element.getBoundingClientRect()
         const occupied = [...document.querySelectorAll('.react-flow__node')].map((node) => node.getBoundingClientRect())
@@ -142,12 +142,12 @@ test('novice task: draw melon milk and plan 1,000 bottles through the Korean scr
     // Lay the steps out left to right, then drag each output to the next step's input.
     const laidOut = nodes.map((id) => page.waitForResponse((response) => response.request().method() === 'PUT'
       && new URL(response.url()).pathname === `/api/processes/${id}`))
-    await page.getByRole('button', { name: 'Layout LR', exact: true }).click()
+    await page.getByRole('button', { name: '왼→오 정렬', exact: true }).click()
     await Promise.all(laidOut)
-    await page.getByRole('tab', { name: 'View', exact: true }).click()
-    await page.getByRole('button', { name: 'Fit View', exact: true }).click()
-    await page.getByRole('tab', { name: 'Home', exact: true }).click()
-    await page.locator('.workspace-panel--left').getByRole('button', { name: 'Pointer', exact: true }).click()
+    await page.getByRole('tab', { name: '보기', exact: true }).click()
+    await page.getByRole('button', { name: '화면 맞춤', exact: true }).click()
+    await page.getByRole('tab', { name: '홈', exact: true }).click()
+    await page.locator('.workspace-panel--left').getByRole('button', { name: '선택', exact: true }).click()
     // The selected step's passport floats over the canvas; with nothing selected the handles are clear.
     await page.keyboard.press('Escape')
     const passport = page.getByRole('button', { name: 'Close semantic passport' })

@@ -1,5 +1,6 @@
 import { RibbonButton } from './RibbonButton'
 import type { RibbonGroupDefinition } from './types'
+import { t } from '../../../shared/i18n/t'
 
 interface Props {
   group: RibbonGroupDefinition
@@ -17,7 +18,7 @@ export function RibbonGroup({ group }: Props) {
           ))}
         </div>
       )}
-      <span className="ribbon-group__label">{group.label}</span>
+      <span className="ribbon-group__label">{t(group.label)}</span>
     </div>
   )
 }
