@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import type { WorkflowHeaderViewModel } from '../../../entities/workflow/model/types'
 import type { WorkflowPaletteTool } from '../../../entities/workflow/model/nodeCatalog'
 import { getToolLabel } from '../model/workspaceTools'
+import { t } from '../../../shared/i18n/t'
 
 interface Props {
   workflow: WorkflowHeaderViewModel
@@ -34,7 +35,7 @@ export function WorkspaceTopbar({ workflow, activeTool, paletteDefinitions, edit
   return (
     <header className="workspace-topbar">
       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-        <Link to="/" className="topbar-home-link" title="Back to home">Home</Link>
+        <Link to="/" className="topbar-home-link" title={t('Back to home')}>{t('Home')}</Link>
         <div style={{ display: 'grid', gap: '4px' }}>
           {editing ? (
             <input
@@ -54,7 +55,7 @@ export function WorkspaceTopbar({ workflow, activeTool, paletteDefinitions, edit
           ) : (
             <span
               className="workspace-topbar__project"
-              title="Double-click to rename workflow"
+              title={t('Double-click to rename workflow')}
               onDoubleClick={() => {
                 setDraft(workflow.workflowName)
                 setEditing(true)
@@ -72,8 +73,8 @@ export function WorkspaceTopbar({ workflow, activeTool, paletteDefinitions, edit
       <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
         {/* Pointer and annotation tools, undo, redo, layout and export are on the ribbon (Home and Annotate tabs). */}
         <span style={{ fontSize: '13px', opacity: 0.8 }}>
-          Current tool: {getToolLabel(activeTool, paletteDefinitions)}.{' '}
-          {toolHint(activeTool)}
+          {t('Current tool: {tool}.', { tool: t(getToolLabel(activeTool, paletteDefinitions)) })}{' '}
+          {t(toolHint(activeTool))}
         </span>
       </div>
     </header>

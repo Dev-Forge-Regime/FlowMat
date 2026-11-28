@@ -4,6 +4,9 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { detectLanguage, setLanguageForTest } from './language'
 import { ko } from './ko'
 import { issueTitle, severityWord, t } from './t'
+import { ribbonConfig } from '../../widgets/canvas-toolbar/config/ribbonConfig'
+import { getWorkflowPaletteDefinitions } from '../../entities/workflow/model/nodeCatalog'
+import { ANNOTATION_TOOL_DEFINITIONS, EDITOR_TOOL_DEFINITIONS } from '../../pages/workspace/model/workspaceTools'
 
 afterEach(() => setLanguageForTest('en'))
 
@@ -58,5 +61,16 @@ describe('Korean entries', () => {
       }
     }
     expect([...missing]).toEqual([])
+  })
+})
+
+describe('Korean entries for names that come from configuration', () => {
+  it('cover the ribbon, the kinds of step and the drawing tools, which are shown through t()', () => {
+    const names = [
+      ...ribbonConfig.flatMap((tab) => [tab.label, ...tab.groups.flatMap((group) => [group.label, ...group.buttons.map((button) => button.label)])]),
+      ...getWorkflowPaletteDefinitions().flatMap((definition) => [definition.label, definition.description]),
+      ...[...ANNOTATION_TOOL_DEFINITIONS, ...EDITOR_TOOL_DEFINITIONS].flatMap((definition) => [definition.label, definition.description]),
+    ]
+    expect(names.filter((name) => !(name in ko))).toEqual([])
   })
 })

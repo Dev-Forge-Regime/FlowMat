@@ -1,5 +1,6 @@
 import { useTheme, type ThemeMode } from './ThemeProvider'
 import { chooseLanguage, currentLanguage, type Language } from '../../shared/i18n/language'
+import { t } from '../../shared/i18n/t'
 
 const OPTIONS: Array<{ mode: ThemeMode; label: string }> = [
   { mode: 'light', label: 'Light' },
@@ -28,7 +29,7 @@ export function ThemeModeControl() {
             className={`theme-switcher__button ${mode === option.mode ? 'theme-switcher__button--active' : ''}`}
             onClick={() => setMode(option.mode)}
           >
-            {option.label}
+            {t(option.label)}
           </button>
         ))}
       </span>

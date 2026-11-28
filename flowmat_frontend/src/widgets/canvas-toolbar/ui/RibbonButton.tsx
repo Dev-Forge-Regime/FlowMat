@@ -1,4 +1,5 @@
 import type { RibbonButtonDefinition } from './types'
+import { t } from '../../../shared/i18n/t'
 
 interface Props {
   button: RibbonButtonDefinition
@@ -13,10 +14,10 @@ export function RibbonButton({ button }: Props) {
       className={`ribbon-button${active ? ' ribbon-button--active' : ''}`}
       onClick={onClick}
       disabled={disabled}
-      title={title ?? label}
+      title={t(title ?? label)}
     >
       <Icon size={18} strokeWidth={1.75} className="ribbon-button__icon" />
-      <span className="ribbon-button__label">{label}</span>
+      <span className="ribbon-button__label">{t(label)}</span>
     </button>
   )
 }
