@@ -276,3 +276,47 @@ export function usePaymentMutations(projectId: string) {
     }),
   }
 }
+
+/** The account codes of the journal export (docs/architecture/adr/ADR-061-accounting-export.md); version 0 is the defaults. */
+export interface AccountingProfileDto {
+  projectId: string
+  receivableAccount: string
+  revenueAccount: string
+  outputVatAccount: string
+  purchaseAccount: string
+  inputVatAccount: string
+  payableAccount: string
+  bankAccount: string
+  cashAccount: string
+  notesReceivableAccount: string
+  notesPayableAccount: string
+  version: number
+}
+
+export type AccountCodes = Omit<AccountingProfileDto, 'projectId' | 'version'>
+
+const accountingKey = (projectId: string) => ['accounting-profile', projectId]
+
+export function useAccountingProfileQuery(projectId: string) {
+  return useQuery<AccountingProfileDto>({
+    queryKey: accountingKey(projectId),
+    enabled: Boolean(projectId),
+    queryFn: async () => unwrapApiResponse(await httpClient.get<ApiEnvelope<AccountingProfileDto>>(
+      `/accounting-profiles/${encodeURIComponent(projectId)}`)),
+  })
+}
+
+export function useSaveAccountingProfile(projectId: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ codes, expectedVersion }: { codes: AccountCodes; expectedVersion: number }) =>
+      unwrapApiResponse(await httpClient.put<ApiEnvelope<AccountingProfileDto>>(`/accounting-profiles/${encodeURIComponent(projectId)}`,
+        { ...codes, expectedVersion })),
+    onSuccess: (saved) => client.setQueryData(accountingKey(projectId), saved),
+  })
+}
+
+/** The period's journal lines as CSV text (ADR-061 decision 1). */
+export async function fetchAccountingExport(projectId: string, from: string, to: string): Promise<string> {
+  return httpClient.get<string>(`/accounting-export?projectId=${encodeURIComponent(projectId)}&from=${from}&to=${to}`)
+}
