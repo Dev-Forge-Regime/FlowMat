@@ -76,7 +76,7 @@
 |---|---|---|---|
 | G1 | 코드 경계: 다른 모듈의 내부를 쓰지 않고, 공개 계약만 쓰고, 순환이 없다(`ModuleBoundaryTest`) | 있음 | — |
 | G2 | 테이블 소유와 모듈 사이 외래 키가 `modules.yml`과 같다(`ModuleCatalogDataTest`) | 있음 | — |
-| G3 | 업무 모듈 사이 외래 키 수의 상한(2026-11-13 V133 기준 21, 넣을 때 다시 센다). 늘리려면 ADR과 상한 수정 | 할 일 | W0 · 반나절, 테스트만 |
+| G3 | 업무 모듈 사이 외래 키 수의 상한. 2026-11-29(V142)에 21쌍이다. 늘리려면 ADR과 상한 수정, 줄면 상한도 내린다(`ModuleCatalogDataTest.foreignKeysBetweenBusinessModulesDoNotGrow`) | **들어감(2026-11-29)** | — |
 | G4 | 같은 트랜잭션이 필요 없는 모듈 사이 반응을 이벤트로(같은 DB의 outbox 표) | 첫 쓰임에 | W1 · 수주 확정 → 계획 제안에서 처음 쓴다 |
 | G5 | HTTP API 계약(OpenAPI)과 계약 테스트 | 있음(`OpenApiContractTest`) | — |
 | G6 | 새 모듈(`partner`·`sales`)은 다른 업무 모듈로 외래 키 없이 | 규칙 | W1 · 추가 비용 거의 없음 |

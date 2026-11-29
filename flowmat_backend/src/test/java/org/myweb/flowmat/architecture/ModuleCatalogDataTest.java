@@ -40,6 +40,11 @@ class ModuleCatalogDataTest {
     /** A module's classes come from its build directory or its jar under it. */
     private static final Pattern MODULE_OF_CLASS = Pattern.compile("/modules/([a-z]+)/build/");
 
+    /** Business modules' foreign keys into each other's tables, counted on 2026-11-29 (V142). Only ever lowered. */
+    private static final int CROSS_MODULE_FOREIGN_KEY_CEILING = 21;
+    /** Every module may point at these: projects and users scope all business data. */
+    private static final Set<String> SHARED_MODULES = Set.of("project", "platform");
+
     private static final ModuleCatalog CATALOG = ModuleCatalog.load();
     private static final Set<String> TABLES = new TreeSet<>();
     /** Referencing table to the tables its foreign keys point at. */
@@ -133,6 +138,32 @@ class ModuleCatalogDataTest {
                 .as("data.foreign_keys_to of %s and the modules its tables' foreign keys point at", id(module))
                 .containsExactlyElementsOf(referenced.getOrDefault(id(module), Set.of()));
         }
+    }
+
+    /**
+     * The table pairs whose foreign key crosses from one business module into another can only go down (ADR-049
+     * decision 2). The catalogue test above sees which modules point at which; this one also stops a second foreign key
+     * between modules already tied, which ties them tighter. New contexts point at other modules' rows by id. Taking a
+     * foreign key away lowers the count: lower the ceiling with it. Adding one needs an ADR and a higher ceiling.
+     * Foreign keys into the shared project and platform modules are not counted.
+     */
+    @Test
+    void foreignKeysBetweenBusinessModulesDoNotGrow() {
+        List<String> pairs = new ArrayList<>();
+        FOREIGN_KEYS.forEach((table, targets) -> {
+            for (String target : targets) {
+                String from = owner(table);
+                String to = owner(target);
+                if (from != null && to != null && !from.equals(to) && !SHARED_MODULES.contains(from)
+                    && !SHARED_MODULES.contains(to)) {
+                    pairs.add(from + "." + table + " -> " + to + "." + target);
+                }
+            }
+        });
+
+        assertThat(pairs)
+            .as("foreign keys between business modules (ADR-049): lower the ceiling when one goes, write an ADR to add one")
+            .hasSize(CROSS_MODULE_FOREIGN_KEY_CEILING);
     }
 
     /** The owning module, or null for an unowned table; ownership itself is the other test's concern. */

@@ -106,6 +106,7 @@ FlowMat은 아래 제품을 각각 복제하지 않는다. 필요한 개념만 �
 - [`ModuleCatalogTest`](../../flowmat_backend/src/test/java/org/myweb/flowmat/architecture/ModuleCatalogTest.java): 모듈 목록은 `settings.gradle`, `depends_on`은 각 모듈의 `build.gradle`, `contract`는 `publicapi` 패키지와 같아야 한다. 적힌 경로가 있어야 하고, 후보 저장소는 `repositories`에 있어야 한다.
 - [`ModuleCatalogDataTest`](../../flowmat_backend/src/test/java/org/myweb/flowmat/architecture/ModuleCatalogDataTest.java): 마이그레이션을 모두 적용한 DB에서 본다. 테이블은 그것을 매핑한 엔티티의 모듈이 소유한다. 테이블마다 소유 모듈이 하나이거나 `unowned_tables`에 있어야 하고, 모듈 사이 외래키는 `data.foreign_keys_to`와 같아야 한다.
 - 그래서 모듈을 더하거나, 모듈 의존을 바꾸거나, 다른 모듈의 테이블로 외래키를 새로 걸면 같은 변경에서 `modules.yml`을 고쳐야 테스트가 통과한다.
+- 업무 모듈 사이의 외래키 쌍 수에는 상한이 있다(`foreignKeysBetweenBusinessModulesDoNotGrow`, [ADR-049](adr/ADR-049-enterprise-suite-split-ready.md) 결정 2). `project`·`platform`으로 가는 것은 세지 않는다. 이미 이어진 두 모듈 사이에 외래키를 하나 더 거는 것도 막는다. 2026-11-29(V142)에 21쌍이다. 하나를 없애면 상한을 같이 내리고, 더하려면 ADR을 쓴다. 새 모듈은 다른 업무 모듈의 행을 id로만 가리킨다.
 
 2026-11-13에 확인한 데이터 묶임(V133까지, 테이블 135개)은 다음과 같다.
 
