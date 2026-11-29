@@ -1,0 +1,94 @@
+import type { SalesOrderDto, SalesOrderInput, SalesOrderStatus } from '../../../entities/sales/api/useSalesOrders'
+import { t } from '../../../shared/i18n/t'
+
+export interface SalesLineForm {
+  itemId: string
+  quantity: string
+  unitPrice: string
+  note: string
+}
+
+/** A quote as typed; numbers stay text so a half-typed value is kept as it is. */
+export interface SalesOrderForm {
+  partnerId: string
+  customerReference: string
+  orderDate: string
+  dueDate: string
+  note: string
+  lines: SalesLineForm[]
+}
+
+export const EMPTY_LINE: SalesLineForm = { itemId: '', quantity: '', unitPrice: '', note: '' }
+
+export function emptySalesOrderForm(today: string): SalesOrderForm {
+  return { partnerId: '', customerReference: '', orderDate: today, dueDate: '', note: '', lines: [{ ...EMPTY_LINE }] }
+}
+
+export function salesOrderForm(order: SalesOrderDto): SalesOrderForm {
+  return {
+    partnerId: order.partnerId,
+    customerReference: order.customerReference ?? '',
+    orderDate: order.orderDate,
+    dueDate: order.dueDate ?? '',
+    note: order.note ?? '',
+    lines: order.lines.map((line) => ({ itemId: line.itemId, quantity: String(line.quantity), unitPrice: String(line.unitPrice),
+      note: line.note ?? '' })),
+  }
+}
+
+const DECIMAL = /^\d{1,10}(\.\d{1,4})?$/
+
+/** What the server is sent, or why not; the server checks the same and more (active customer and items). */
+export function salesOrderPayload(form: SalesOrderForm): { input: SalesOrderInput | null; error: string | null } {
+  if (!form.partnerId) return { input: null, error: t('Choose the customer.') }
+  if (!form.orderDate) return { input: null, error: t('Give the order date.') }
+  if (form.dueDate && form.dueDate < form.orderDate) return { input: null, error: t('The due date cannot be before the order date.') }
+  const lines = form.lines.filter((line) => line.itemId || line.quantity.trim() || line.unitPrice.trim())
+  if (lines.length === 0) return { input: null, error: t('Add at least one line.') }
+  for (const [at, line] of lines.entries()) {
+    const n = at + 1
+    if (!line.itemId) return { input: null, error: t('Line {n}: choose an item.', { n }) }
+    const quantity = line.quantity.trim()
+    if (!DECIMAL.test(quantity) || Number(quantity) <= 0) {
+      return { input: null, error: t('Line {n}: the quantity is more than 0, with at most four decimals.', { n }) }
+    }
+    if (!DECIMAL.test(line.unitPrice.trim())) {
+      return { input: null, error: t('Line {n}: the unit price is 0 or more, with at most four decimals.', { n }) }
+    }
+  }
+  return {
+    error: null,
+    input: {
+      partnerId: form.partnerId,
+      customerReference: form.customerReference.trim() || null,
+      orderDate: form.orderDate,
+      dueDate: form.dueDate || null,
+      note: form.note.trim() || null,
+      lines: lines.map((line) => ({ itemId: line.itemId, quantity: Number(line.quantity.trim()), unitPrice: Number(line.unitPrice.trim()),
+        note: line.note.trim() || null })),
+    },
+  }
+}
+
+/** The value of a typed line, or null while it is not a number yet. */
+export function lineValue(line: SalesLineForm): number | null {
+  const quantity = Number(line.quantity)
+  const price = Number(line.unitPrice)
+  if (!line.quantity.trim() || !line.unitPrice.trim() || Number.isNaN(quantity) || Number.isNaN(price)) return null
+  return Math.round(quantity * price * 10000) / 10000
+}
+
+export function formTotal(form: SalesOrderForm): number {
+  return form.lines.reduce((sum, line) => sum + (lineValue(line) ?? 0), 0)
+}
+
+/** "Quote", "Confirmed" or "Cancelled" in the current language. */
+export function statusText(status: SalesOrderStatus): string {
+  return status === 'quote' ? t('Quote') : status === 'confirmed' ? t('Confirmed') : t('Cancelled')
+}
+
+/** Today as yyyy-mm-dd where the screen is. */
+export function localToday(now: Date): string {
+  const pad = (value: number) => String(value).padStart(2, '0')
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+}

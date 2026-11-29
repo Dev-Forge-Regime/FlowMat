@@ -3,6 +3,7 @@ let runsRoutePromise: Promise<typeof import('../../pages/runs/ui/RunsRoute')> | 
 let runDetailRoutePromise: Promise<typeof import('../../pages/runs/ui/RunDetailRoute')> | null = null
 let templatesRoutePromise: Promise<typeof import('../../pages/templates/ui/TemplatesRoute')> | null = null
 let partnersRoutePromise: Promise<typeof import('../../pages/partners/ui/PartnersRoute')> | null = null
+let salesRoutePromise: Promise<typeof import('../../pages/sales/ui/SalesOrdersRoute')> | null = null
 let rulesRoutePromise: Promise<typeof import('../../pages/rules/ui/RulesRoute')> | null = null
 
 export function preloadInventoryRoute() {
@@ -33,4 +34,9 @@ export function preloadRulesRoute() {
 export function preloadPartnersRoute() {
   partnersRoutePromise ??= import('../../pages/partners/ui/PartnersRoute')
   return partnersRoutePromise
+}
+
+export function preloadSalesRoute() {
+  salesRoutePromise ??= import('../../pages/sales/ui/SalesOrdersRoute')
+  return salesRoutePromise
 }

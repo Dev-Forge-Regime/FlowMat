@@ -1,0 +1,340 @@
+package org.myweb.flowmat.domain.sales.application;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.OffsetDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
+import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogItemView;
+import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogQuery;
+import org.myweb.flowmat.domain.catalog.application.publicapi.ItemStatusRule;
+import org.myweb.flowmat.domain.partner.application.publicapi.PartnerQuery;
+import org.myweb.flowmat.domain.partner.application.publicapi.PartnerView;
+import org.myweb.flowmat.domain.project.application.publicapi.ProjectAccess;
+import org.myweb.flowmat.domain.sales.api.dto.request.SalesOrderActionRequest;
+import org.myweb.flowmat.domain.sales.api.dto.request.SalesOrderLineRequest;
+import org.myweb.flowmat.domain.sales.api.dto.request.SalesOrderRequest;
+import org.myweb.flowmat.domain.sales.api.dto.response.SalesOrderLineResponse;
+import org.myweb.flowmat.domain.sales.api.dto.response.SalesOrderResponse;
+import org.myweb.flowmat.domain.sales.domain.entity.SalesOrder;
+import org.myweb.flowmat.domain.sales.domain.entity.SalesOrderLine;
+import org.myweb.flowmat.domain.sales.repository.SalesOrderLineRepository;
+import org.myweb.flowmat.domain.sales.repository.SalesOrderRepository;
+import org.myweb.flowmat.global.exception.BusinessException;
+import org.myweb.flowmat.global.exception.ErrorCode;
+import org.myweb.flowmat.global.id.IdGenerator;
+import org.myweb.flowmat.global.util.StorableText;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Quotes and sales orders (docs/architecture/adr/ADR-053-sales-orders.md). A quote is changed whole; confirmed, it becomes an
+ * order under the same number and its lines stay; either is cancelled with a reason. The customer is an active customer of the
+ * project, kept by id with the name it had; the lines keep the item's code, name and unit as they were.
+ */
+@Service
+@RequiredArgsConstructor
+public class SalesOrderService {
+    private static final String KEY = "sales-order|";
+    private static final int MAX_REFERENCE = 50;
+    private static final int MAX_NOTE = 500;
+    private static final int MAX_LINES = 200;
+    private static final int MAX_INTEGER_DIGITS = 10;
+    private static final int SCALE = 4;
+
+    private final SalesOrderRepository orders;
+    private final SalesOrderLineRepository lines;
+    private final PartnerQuery partners;
+    private final CatalogQuery catalog;
+    private final ProjectAccess access;
+    private final IdGenerator ids;
+
+    /** Newest number first; a status keeps only orders in it. */
+    @Transactional(readOnly = true)
+    public List<SalesOrderResponse> list(String projectId, String status) {
+        String project = required(projectId, "projectId");
+        access.requireProjectReadAccess(project);
+        String wanted = status == null || status.isBlank() ? null : status(status);
+        List<SalesOrder> found = orders.findAllByProjectId(project).stream()
+            .filter(order -> wanted == null || wanted.equals(order.getStatus()))
+            .sorted(Comparator.comparing(SalesOrder::getOrderNumber).reversed())
+            .toList();
+        Map<String, List<SalesOrderLine>> byOrder = found.isEmpty() ? Map.of()
+            : lines.findAllBySalesOrderIdIn(found.stream().map(SalesOrder::getSalesOrderId).toList()).stream()
+                .collect(Collectors.groupingBy(SalesOrderLine::getSalesOrderId));
+        return found.stream()
+            .map(order -> response(order, byOrder.getOrDefault(order.getSalesOrderId(), List.of()).stream()
+                .sorted(Comparator.comparingInt(SalesOrderLine::getLineNo)).toList()))
+            .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public SalesOrderResponse get(String salesOrderId) {
+        SalesOrder order = orders.findById(salesOrderId).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+        access.requireProjectReadAccess(order.getProjectId());
+        return response(order);
+    }
+
+    /** A new quote, numbered SO-0001 onwards in the project (ADR-053 decision 1). */
+    @Transactional
+    public SalesOrderResponse create(SalesOrderRequest request) {
+        if (request == null) {
+            throw bad("Send the quote.");
+        }
+        String projectId = required(request.projectId(), "projectId");
+        access.requireProjectWriteAccess(projectId);
+        SalesOrder order = new SalesOrder();
+        order.setSalesOrderId(ids.generate());
+        order.setProjectId(projectId);
+        order.setStatus(SalesOrder.QUOTE);
+        List<SalesOrderLine> typed = fill(order, request);
+        order.setVersion(0);
+        order.setCreatedBy(access.requireCurrentUserId());
+        order.setCreatedAt(now());
+        orders.lockKey(KEY + projectId);
+        order.setOrderNumber(String.format(Locale.ROOT, "SO-%04d", orders.countByProjectId(projectId) + 1));
+        orders.saveAndFlush(order);
+        lines.saveAllAndFlush(typed);
+        return response(order, typed);
+    }
+
+    /** Changes a quote whole, from the version the editor loaded; a confirmed or cancelled order is refused (ADR-053 decision 4). */
+    @Transactional
+    public SalesOrderResponse update(String salesOrderId, SalesOrderRequest request) {
+        SalesOrder order = lock(salesOrderId);
+        access.requireProjectWriteAccess(order.getProjectId());
+        if (request == null) {
+            throw bad("Send the quote.");
+        }
+        requireVersion(order, request.expectedVersion());
+        if (!SalesOrder.QUOTE.equals(order.getStatus())) {
+            throw new BusinessException(ErrorCode.CONFLICT, order.getOrderNumber() + " is " + order.getStatus()
+                + "; only a quote changes.");
+        }
+        List<SalesOrderLine> typed = fill(order, request);
+        lines.deleteAllOfOrder(order.getSalesOrderId());
+        touch(order);
+        orders.saveAndFlush(order);
+        lines.saveAllAndFlush(typed);
+        return response(order, typed);
+    }
+
+    /**
+     * A quote becomes a confirmed order; its customer and items must still be active. Confirming an order that already is answers
+     * it as it is, so a repeat after a lost answer is harmless.
+     */
+    @Transactional
+    public SalesOrderResponse confirm(String salesOrderId, SalesOrderActionRequest request) {
+        SalesOrder order = lock(salesOrderId);
+        access.requireProjectWriteAccess(order.getProjectId());
+        if (SalesOrder.CONFIRMED.equals(order.getStatus())) {
+            return response(order);
+        }
+        if (SalesOrder.CANCELLED.equals(order.getStatus())) {
+            throw new BusinessException(ErrorCode.CONFLICT, order.getOrderNumber() + " is cancelled.");
+        }
+        requireVersion(order, request == null ? null : request.expectedVersion());
+        List<SalesOrderLine> current = lines.findAllBySalesOrderIdOrderByLineNo(order.getSalesOrderId());
+        customer(order.getProjectId(), order.getPartnerId());
+        Map<String, CatalogItemView> items = catalog.findItems(current.stream().map(SalesOrderLine::getItemId).distinct().toList());
+        for (SalesOrderLine line : current) {
+            item(order.getProjectId(), line.getItemId(), items);
+        }
+        order.setStatus(SalesOrder.CONFIRMED);
+        order.setConfirmedBy(access.requireCurrentUserId());
+        order.setConfirmedAt(now());
+        touch(order);
+        orders.saveAndFlush(order);
+        return response(order, current);
+    }
+
+    /** Cancels a quote or an order, saying why. Cancelling one that already is answers it as it is. */
+    @Transactional
+    public SalesOrderResponse cancel(String salesOrderId, SalesOrderActionRequest request) {
+        SalesOrder order = lock(salesOrderId);
+        access.requireProjectWriteAccess(order.getProjectId());
+        if (SalesOrder.CANCELLED.equals(order.getStatus())) {
+            return response(order);
+        }
+        requireVersion(order, request == null ? null : request.expectedVersion());
+        String reason = text(request.reason(), "reason", MAX_NOTE);
+        if (reason == null) {
+            throw bad("Say why the order is cancelled.");
+        }
+        order.setStatus(SalesOrder.CANCELLED);
+        order.setCancelledBy(access.requireCurrentUserId());
+        order.setCancelledAt(now());
+        order.setCancelReason(reason);
+        touch(order);
+        orders.saveAndFlush(order);
+        return response(order);
+    }
+
+    private List<SalesOrderLine> fill(SalesOrder order, SalesOrderRequest request) {
+        PartnerView customer = customer(order.getProjectId(), required(request.partnerId(), "partnerId"));
+        if (request.orderDate() == null) {
+            throw bad("orderDate is required.");
+        }
+        if (request.dueDate() != null && request.dueDate().isBefore(request.orderDate())) {
+            throw bad("dueDate cannot be before orderDate.");
+        }
+        List<SalesOrderLineRequest> typed = request.lines() == null ? List.of() : request.lines();
+        if (typed.isEmpty()) {
+            throw bad("Add at least one line.");
+        }
+        if (typed.size() > MAX_LINES) {
+            throw bad("A sales order has at most " + MAX_LINES + " lines.");
+        }
+        List<String> itemIds = new ArrayList<>();
+        for (SalesOrderLineRequest line : typed) {
+            if (line == null) {
+                throw bad("A line is empty.");
+            }
+            itemIds.add(required(line.itemId(), "itemId"));
+        }
+        Map<String, CatalogItemView> items = catalog.findItems(itemIds.stream().distinct().toList());
+        List<SalesOrderLine> built = new ArrayList<>();
+        for (int i = 0; i < typed.size(); i++) {
+            SalesOrderLineRequest line = typed.get(i);
+            CatalogItemView item = item(order.getProjectId(), line.itemId().trim(), items);
+            SalesOrderLine saved = new SalesOrderLine();
+            saved.setLineId(ids.generate());
+            saved.setSalesOrderId(order.getSalesOrderId());
+            saved.setLineNo(i + 1);
+            saved.setItemId(item.itemId());
+            saved.setItemCode(item.itemCode());
+            saved.setItemName(item.itemName());
+            saved.setUnitCode(item.unitCode());
+            saved.setQuantity(amount(line.quantity(), "quantity", false, i + 1));
+            saved.setUnitPrice(amount(line.unitPrice(), "unitPrice", true, i + 1));
+            saved.setNote(text(line.note(), "note", MAX_NOTE));
+            built.add(saved);
+        }
+        order.setPartnerId(customer.partnerId());
+        order.setPartnerName(customer.partnerName());
+        order.setCustomerReference(text(request.customerReference(), "customerReference", MAX_REFERENCE));
+        order.setOrderDate(request.orderDate());
+        order.setDueDate(request.dueDate());
+        order.setNote(text(request.note(), "note", MAX_NOTE));
+        return built;
+    }
+
+    /** An active customer of the project: refused (400) when it is not a customer of it, (409) when it is switched off. */
+    private PartnerView customer(String projectId, String partnerId) {
+        PartnerView partner = partners.find(projectId, partnerId).filter(PartnerView::customer)
+            .orElseThrow(() -> bad("Choose a customer of this project."));
+        if (!partner.active()) {
+            throw new BusinessException(ErrorCode.CONFLICT, partner.partnerName() + " is switched off.");
+        }
+        return partner;
+    }
+
+    private static CatalogItemView item(String projectId, String itemId, Map<String, CatalogItemView> items) {
+        CatalogItemView item = items.get(itemId);
+        if (item == null || !projectId.equals(item.projectId())) {
+            throw bad("Choose an item of this project.");
+        }
+        if (!ItemStatusRule.isActive(item.itemStatus())) {
+            throw new BusinessException(ErrorCode.CONFLICT, ItemStatusRule.refusal(item.itemCode(), item.itemStatus(), "sell it"));
+        }
+        return item;
+    }
+
+    /** More than 0 (or 0 and more when it may be free), at most four decimals and ten whole digits. */
+    private static BigDecimal amount(BigDecimal value, String field, boolean zeroAllowed, int lineNo) {
+        String where = "Line " + lineNo + ": " + field;
+        if (value == null) {
+            throw bad(where + " is required.");
+        }
+        if (zeroAllowed ? value.signum() < 0 : value.signum() <= 0) {
+            throw bad(where + (zeroAllowed ? " cannot be below 0." : " must be more than 0."));
+        }
+        BigDecimal plain = value.stripTrailingZeros();
+        if (plain.scale() > SCALE) {
+            throw bad(where + " has more than four decimals.");
+        }
+        if (plain.precision() - plain.scale() > MAX_INTEGER_DIGITS) {
+            throw bad(where + " has more than " + MAX_INTEGER_DIGITS + " digits before the decimal point.");
+        }
+        return value.setScale(SCALE, RoundingMode.UNNECESSARY);
+    }
+
+    private SalesOrder lock(String salesOrderId) {
+        return orders.findForUpdate(salesOrderId).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+    }
+
+    private static void requireVersion(SalesOrder order, Long expected) {
+        if (expected == null) {
+            throw bad("expectedVersion is required.");
+        }
+        if (order.getVersion() != expected) {
+            throw new BusinessException(ErrorCode.CONFLICT, order.getOrderNumber() + " changed since it was opened; reload it and try again.");
+        }
+    }
+
+    private void touch(SalesOrder order) {
+        order.setVersion(order.getVersion() + 1);
+        order.setUpdatedBy(access.requireCurrentUserId());
+        order.setUpdatedAt(now());
+    }
+
+    private SalesOrderResponse response(SalesOrder order) {
+        return response(order, lines.findAllBySalesOrderIdOrderByLineNo(order.getSalesOrderId()));
+    }
+
+    private static SalesOrderResponse response(SalesOrder order, List<SalesOrderLine> lines) {
+        List<SalesOrderLineResponse> shown = lines.stream()
+            .map(line -> new SalesOrderLineResponse(line.getLineId(), line.getLineNo(), line.getItemId(), line.getItemCode(),
+                line.getItemName(), line.getUnitCode(), line.getQuantity(), line.getUnitPrice(), value(line), line.getNote()))
+            .toList();
+        BigDecimal total = shown.stream().map(SalesOrderLineResponse::lineValue).reduce(BigDecimal.ZERO.setScale(SCALE), BigDecimal::add);
+        return new SalesOrderResponse(order.getSalesOrderId(), order.getProjectId(), order.getOrderNumber(), order.getStatus(),
+            order.getPartnerId(), order.getPartnerName(), order.getCustomerReference(), order.getOrderDate(), order.getDueDate(),
+            order.getNote(), total, shown, order.getVersion(), order.getCreatedBy(), order.getCreatedAt(), order.getUpdatedBy(),
+            order.getUpdatedAt(), order.getConfirmedBy(), order.getConfirmedAt(), order.getCancelledBy(), order.getCancelledAt(),
+            order.getCancelReason());
+    }
+
+    /** The quantity times the unit price, to four decimals, as order values are kept (ADR-053 decision 3). */
+    static BigDecimal value(SalesOrderLine line) {
+        return line.getQuantity().multiply(line.getUnitPrice()).setScale(SCALE, RoundingMode.HALF_UP);
+    }
+
+    private static String status(String typed) {
+        String status = typed.trim().toLowerCase(Locale.ROOT);
+        if (!List.of(SalesOrder.QUOTE, SalesOrder.CONFIRMED, SalesOrder.CANCELLED).contains(status)) {
+            throw bad("status is quote, confirmed or cancelled.");
+        }
+        return status;
+    }
+
+    private static OffsetDateTime now() {
+        return OffsetDateTime.now().truncatedTo(ChronoUnit.MICROS);
+    }
+
+    private static String required(String value, String field) {
+        if (value == null || value.isBlank()) {
+            throw bad(field + " is required.");
+        }
+        return value.trim();
+    }
+
+    private static String text(String value, String field, int max) {
+        StorableText.require(value, field);
+        String trimmed = value == null || value.isBlank() ? null : value.trim();
+        if (trimmed != null && trimmed.length() > max) {
+            throw bad(field + " must be at most " + max + " characters.");
+        }
+        return trimmed;
+    }
+
+    private static BusinessException bad(String message) {
+        return new BusinessException(ErrorCode.BAD_REQUEST, message);
+    }
+}
