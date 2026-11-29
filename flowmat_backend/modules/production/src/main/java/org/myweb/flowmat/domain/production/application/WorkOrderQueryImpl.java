@@ -48,6 +48,20 @@ public class WorkOrderQueryImpl implements WorkOrderQuery {
     }
 
     @Override
+    public Map<String, List<WorkOrderView>> findByDemand(String projectId, String demandType, Collection<String> demandIds) {
+        if (projectId == null || demandType == null || demandIds.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        List<WorkOrder> found = workOrderRepository.findAllByProjectIdAndDemandTypeAndDemandIdInAndDeletedYn(projectId, demandType,
+            demandIds, NOT_DELETED);
+        Map<String, List<String>> picks = optionalItems.of(found.stream().map(WorkOrder::getWorkOrderId).toList());
+        return found.stream()
+            .sorted(java.util.Comparator.comparing(WorkOrder::getWorkOrderNumber, java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder())))
+            .collect(Collectors.groupingBy(WorkOrder::getDemandId, java.util.LinkedHashMap::new,
+                Collectors.mapping(order -> view(order, picks.getOrDefault(order.getWorkOrderId(), List.of())), Collectors.toList())));
+    }
+
+    @Override
     public List<WorkOrderDueView> findDueBy(Collection<String> projectIds, OffsetDateTime until) {
         if (projectIds.isEmpty()) {
             return List.of();

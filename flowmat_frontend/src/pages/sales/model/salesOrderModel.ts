@@ -92,3 +92,20 @@ export function localToday(now: Date): string {
   const pad = (value: number) => String(value).padStart(2, '0')
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
 }
+
+/**
+ * How much of a line is still to make: ordered, less what has shipped and what its work orders that are not cancelled will make
+ * (ADR-055 decision 1); never below 0.
+ */
+export function leftToMake(line: { quantity: number; shippedQuantity?: number;
+  workOrders?: { status: string; targetQuantity: number | null }[] }): number {
+  const planned = (line.workOrders ?? []).filter((order) => order.status !== 'cancelled')
+    .reduce((sum, order) => sum + (order.targetQuantity ?? 0), 0)
+  return Math.max(0, Math.round((line.quantity - (line.shippedQuantity ?? 0) - planned) * 10000) / 10000)
+}
+
+/** Whether the plan ends after the day the order is due, in the screen's time zone. */
+export function endsLate(finishAt: string | null | undefined, dueDate: string | null): boolean {
+  if (!finishAt || !dueDate) return false
+  return localToday(new Date(finishAt)) > dueDate
+}

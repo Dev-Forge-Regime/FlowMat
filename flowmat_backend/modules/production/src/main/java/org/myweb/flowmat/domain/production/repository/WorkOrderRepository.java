@@ -26,6 +26,9 @@ public interface WorkOrderRepository extends JpaRepository<WorkOrder, String> {
 
     List<WorkOrder> findAllByEquipmentIdAndDeletedYn(String equipmentId, String deletedYn);
 
+    List<WorkOrder> findAllByProjectIdAndDemandTypeAndDemandIdInAndDeletedYn(String projectId, String demandType,
+        Collection<String> demandIds, String deletedYn);
+
     List<WorkOrder> findAllByProjectIdInAndDeletedYnAndPlannedEndAtLessThanEqual(Collection<String> projectIds, String deletedYn,
                                                                                 OffsetDateTime until);
 }

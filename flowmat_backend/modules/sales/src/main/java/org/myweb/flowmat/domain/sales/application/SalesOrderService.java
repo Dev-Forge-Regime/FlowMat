@@ -16,12 +16,15 @@ import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogQuery;
 import org.myweb.flowmat.domain.catalog.application.publicapi.ItemStatusRule;
 import org.myweb.flowmat.domain.partner.application.publicapi.PartnerQuery;
 import org.myweb.flowmat.domain.partner.application.publicapi.PartnerView;
+import org.myweb.flowmat.domain.production.application.publicapi.WorkOrderQuery;
+import org.myweb.flowmat.domain.production.application.publicapi.WorkOrderView;
 import org.myweb.flowmat.domain.project.application.publicapi.ProjectAccess;
 import org.myweb.flowmat.domain.sales.api.dto.request.SalesOrderActionRequest;
 import org.myweb.flowmat.domain.sales.api.dto.request.SalesOrderLineRequest;
 import org.myweb.flowmat.domain.sales.api.dto.request.SalesOrderRequest;
 import org.myweb.flowmat.domain.sales.api.dto.response.SalesOrderLineResponse;
 import org.myweb.flowmat.domain.sales.api.dto.response.SalesOrderResponse;
+import org.myweb.flowmat.domain.sales.api.dto.response.SalesOrderWorkOrder;
 import org.myweb.flowmat.domain.sales.domain.entity.SalesOrder;
 import org.myweb.flowmat.domain.sales.domain.entity.SalesOrderLine;
 import org.myweb.flowmat.domain.sales.repository.SalesOrderLineRepository;
@@ -51,6 +54,7 @@ public class SalesOrderService {
     private final SalesOrderRepository orders;
     private final SalesOrderLineRepository lines;
     private final ShippedQuantities shipped;
+    private final WorkOrderQuery workOrders;
     private final PartnerQuery partners;
     private final CatalogQuery catalog;
     private final ProjectAccess access;
@@ -70,9 +74,10 @@ public class SalesOrderService {
             : lines.findAllBySalesOrderIdIn(found.stream().map(SalesOrder::getSalesOrderId).toList()).stream()
                 .collect(Collectors.groupingBy(SalesOrderLine::getSalesOrderId));
         Map<String, BigDecimal> sent = shipped.byOrderLine(found.stream().map(SalesOrder::getSalesOrderId).toList());
+        Map<String, List<SalesOrderWorkOrder>> made = madeFor(project, byOrder.values().stream().flatMap(List::stream).toList());
         return found.stream()
             .map(order -> response(order, byOrder.getOrDefault(order.getSalesOrderId(), List.of()).stream()
-                .sorted(Comparator.comparingInt(SalesOrderLine::getLineNo)).toList(), sent))
+                .sorted(Comparator.comparingInt(SalesOrderLine::getLineNo)).toList(), sent, made))
             .toList();
     }
 
@@ -103,7 +108,7 @@ public class SalesOrderService {
         order.setOrderNumber(String.format(Locale.ROOT, "SO-%04d", orders.countByProjectId(projectId) + 1));
         orders.saveAndFlush(order);
         lines.saveAllAndFlush(typed);
-        return response(order, typed, Map.of());
+        return response(order, typed, Map.of(), Map.of());
     }
 
     /** Changes a quote whole, from the version the editor loaded; a confirmed or cancelled order is refused (ADR-053 decision 4). */
@@ -124,7 +129,7 @@ public class SalesOrderService {
         touch(order);
         orders.saveAndFlush(order);
         lines.saveAllAndFlush(typed);
-        return response(order, typed, Map.of());
+        return response(order, typed, Map.of(), Map.of());
     }
 
     /**
@@ -153,7 +158,7 @@ public class SalesOrderService {
         order.setConfirmedAt(now());
         touch(order);
         orders.saveAndFlush(order);
-        return response(order, current, Map.of());
+        return response(order, current, Map.of(), Map.of());
     }
 
     /** Cancels a quote or an order, saying why. Cancelling one that already is answers it as it is. */
@@ -290,15 +295,28 @@ public class SalesOrderService {
     }
 
     private SalesOrderResponse response(SalesOrder order) {
-        return response(order, lines.findAllBySalesOrderIdOrderByLineNo(order.getSalesOrderId()),
-            shipped.byOrderLine(List.of(order.getSalesOrderId())));
+        List<SalesOrderLine> current = lines.findAllBySalesOrderIdOrderByLineNo(order.getSalesOrderId());
+        return response(order, current, shipped.byOrderLine(List.of(order.getSalesOrderId())), madeFor(order.getProjectId(), current));
     }
 
-    private static SalesOrderResponse response(SalesOrder order, List<SalesOrderLine> lines, Map<String, BigDecimal> sent) {
+    /** The work orders made for these lines, by line id (ADR-055 decision 4). */
+    private Map<String, List<SalesOrderWorkOrder>> madeFor(String projectId, List<SalesOrderLine> orderLines) {
+        if (orderLines.isEmpty()) {
+            return Map.of();
+        }
+        Map<String, List<WorkOrderView>> found = workOrders.findByDemand(projectId, SalesPlanDemandSource.TYPE,
+            orderLines.stream().map(SalesOrderLine::getLineId).toList());
+        return found.entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey, entry -> entry.getValue().stream()
+            .map(view -> new SalesOrderWorkOrder(view.workOrderId(), view.workOrderNumber(), view.workOrderStatus(), view.targetQuantity()))
+            .toList()));
+    }
+
+    private static SalesOrderResponse response(SalesOrder order, List<SalesOrderLine> lines, Map<String, BigDecimal> sent,
+                                               Map<String, List<SalesOrderWorkOrder>> made) {
         List<SalesOrderLineResponse> shown = lines.stream()
             .map(line -> new SalesOrderLineResponse(line.getLineId(), line.getLineNo(), line.getItemId(), line.getItemCode(),
                 line.getItemName(), line.getUnitCode(), line.getQuantity(), line.getUnitPrice(), value(line), line.getNote(),
-                sent.getOrDefault(line.getLineId(), BigDecimal.ZERO.setScale(SCALE))))
+                sent.getOrDefault(line.getLineId(), BigDecimal.ZERO.setScale(SCALE)), made.getOrDefault(line.getLineId(), List.of())))
             .toList();
         boolean any = shown.stream().anyMatch(line -> line.shippedQuantity().signum() > 0);
         boolean all = !shown.isEmpty() && shown.stream().allMatch(line -> line.shippedQuantity().compareTo(line.quantity()) >= 0);

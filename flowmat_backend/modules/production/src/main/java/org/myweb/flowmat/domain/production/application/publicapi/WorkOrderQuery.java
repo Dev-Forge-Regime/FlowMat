@@ -23,4 +23,10 @@ public interface WorkOrderQuery {
      * for reminders (docs/domain/notification.md NS6).
      */
     List<WorkOrderDueView> findDueBy(Collection<String> projectIds, OffsetDateTime until);
+
+    /**
+     * The project's work orders made for these demands of one type, deleted ones left out, by demand id; a demand with none is
+     * left out (docs/architecture/adr/ADR-055-order-to-plan.md decision 4).
+     */
+    Map<String, List<WorkOrderView>> findByDemand(String projectId, String demandType, Collection<String> demandIds);
 }
