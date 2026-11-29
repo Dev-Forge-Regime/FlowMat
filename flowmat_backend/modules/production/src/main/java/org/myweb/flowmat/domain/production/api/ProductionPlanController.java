@@ -9,14 +9,17 @@ import org.myweb.flowmat.domain.production.api.dto.response.PlanActualResponse;
 import org.myweb.flowmat.domain.production.api.dto.response.PlanConfirmationResponse;
 import org.myweb.flowmat.domain.production.api.dto.response.PlanConfirmationSummaryResponse;
 import org.myweb.flowmat.domain.production.api.dto.response.PlanPreviewResponse;
+import org.myweb.flowmat.domain.production.api.dto.response.PlanTargetResponse;
 import org.myweb.flowmat.domain.production.application.PlanActualService;
 import org.myweb.flowmat.domain.production.application.ProductionPlanConfirmationService;
 import org.myweb.flowmat.domain.production.application.ProductionPlanService;
+import org.myweb.flowmat.domain.production.application.PlanTargetService;
 import org.myweb.flowmat.global.response.ApiResponse;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -30,6 +33,14 @@ public class ProductionPlanController {
     private final ProductionPlanService productionPlanService;
     private final ProductionPlanConfirmationService confirmationService;
     private final PlanActualService planActualService;
+    private final PlanTargetService planTargetService;
+
+    /** The output ports that bring an item, for planning from a sales order line (docs/architecture/adr/ADR-055-order-to-plan.md). */
+    @GetMapping("/plan-targets")
+    public ApiResponse<List<PlanTargetResponse>> targets(@RequestParam(value = "projectId", required = false) String projectId,
+        @RequestParam(value = "itemId", required = false) String itemId) {
+        return ApiResponse.ok(planTargetService.targets(projectId, itemId));
+    }
 
     @PostMapping("/workflows/{workflowId}/plan-previews")
     public ApiResponse<PlanPreviewResponse> preview(@PathVariable("workflowId") String workflowId,

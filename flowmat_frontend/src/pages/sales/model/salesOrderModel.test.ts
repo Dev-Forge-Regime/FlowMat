@@ -27,3 +27,15 @@ describe('salesOrderPayload', () => {
     expect(localToday(new Date(2041, 0, 5))).toBe('2041-01-05')
   })
 })
+
+describe('planning from an order line', () => {
+  it('counts what is left to make and whether the plan ends after the due date', async () => {
+    const { endsLate, leftToMake } = await import('./salesOrderModel')
+    expect(leftToMake({ quantity: 8, shippedQuantity: 2, workOrders: [{ status: 'draft', targetQuantity: 3 },
+      { status: 'cancelled', targetQuantity: 5 }] })).toBe(3)
+    expect(leftToMake({ quantity: 8, shippedQuantity: 0, workOrders: [{ status: 'draft', targetQuantity: 10 }] })).toBe(0)
+    expect(endsLate('2041-09-21T09:00:00', '2041-09-20')).toBe(true)
+    expect(endsLate('2041-09-20T09:00:00', '2041-09-20')).toBe(false)
+    expect(endsLate(null, '2041-09-20')).toBe(false)
+  })
+})

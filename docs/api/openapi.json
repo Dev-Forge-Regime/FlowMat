@@ -1834,6 +1834,23 @@
         },
         "type" : "object"
       },
+      "ApiResponseListPlanTargetResponse" : {
+        "properties" : {
+          "data" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PlanTargetResponse"
+            },
+            "type" : "array"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseListPresenceMessage" : {
         "properties" : {
           "data" : {
@@ -5473,6 +5490,17 @@
           "open" : {
             "format" : "int64",
             "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "Demand" : {
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -10021,6 +10049,9 @@
           "basis" : {
             "$ref" : "#/components/schemas/Basis"
           },
+          "demand" : {
+            "$ref" : "#/components/schemas/Demand"
+          },
           "exclusiveChoices" : {
             "additionalProperties" : {
               "type" : "string"
@@ -10268,6 +10299,42 @@
             "type" : "string"
           },
           "planStatus" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PlanTargetResponse" : {
+        "properties" : {
+          "portName" : {
+            "type" : "string"
+          },
+          "processId" : {
+            "type" : "string"
+          },
+          "processIoId" : {
+            "type" : "string"
+          },
+          "processName" : {
+            "type" : "string"
+          },
+          "revisionId" : {
+            "type" : "string"
+          },
+          "revisionNo" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "terminal" : {
+            "type" : "boolean"
+          },
+          "unit" : {
+            "type" : "string"
+          },
+          "workflowId" : {
+            "type" : "string"
+          },
+          "workflowName" : {
             "type" : "string"
           }
         },
@@ -13318,6 +13385,12 @@
           },
           "unitPrice" : {
             "type" : "number"
+          },
+          "workOrders" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SalesOrderWorkOrder"
+            },
+            "type" : "array"
           }
         },
         "type" : "object"
@@ -13437,6 +13510,23 @@
           "version" : {
             "format" : "int64",
             "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "SalesOrderWorkOrder" : {
+        "properties" : {
+          "status" : {
+            "type" : "string"
+          },
+          "targetQuantity" : {
+            "type" : "number"
+          },
+          "workOrderId" : {
+            "type" : "string"
+          },
+          "workOrderNumber" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -23081,6 +23171,38 @@
           }
         },
         "tags" : [ "payment-controller" ]
+      }
+    },
+    "/plan-targets" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "itemId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListPlanTargetResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "production-plan-controller" ]
       }
     },
     "/plans" : {

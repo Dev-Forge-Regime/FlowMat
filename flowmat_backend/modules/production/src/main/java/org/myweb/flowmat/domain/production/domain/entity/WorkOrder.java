@@ -50,6 +50,12 @@ public class WorkOrder extends CreatedUpdatedAuditEntity {
     private String assignedTo;
     /** The equipment the order runs on (V32); readiness checks its time in the planned window. */
     private String equipmentId;
+    /** What the order is made for, such as {@code sales_order_line} (V147, docs/architecture/adr/ADR-055-order-to-plan.md). */
+    @Column(length = 30)
+    private String demandType;
+    /** The id of that demand in its own module; set with {@code demandType}. */
+    @Column(length = 50)
+    private String demandId;
     private String issuedBy;
     private OffsetDateTime issuedAt;
     private String approvedBy;

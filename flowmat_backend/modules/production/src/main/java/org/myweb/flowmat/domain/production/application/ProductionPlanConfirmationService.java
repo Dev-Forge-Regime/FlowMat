@@ -16,6 +16,7 @@ import org.myweb.flowmat.domain.production.api.dto.request.PlanPreviewRequest;
 import org.myweb.flowmat.domain.production.api.dto.request.WorkOrderCreateRequest;
 import org.myweb.flowmat.domain.production.api.dto.response.PlanConfirmationResponse;
 import org.myweb.flowmat.domain.production.api.dto.response.PlanPreviewResponse;
+import org.myweb.flowmat.domain.production.application.publicapi.PlanDemandSource;
 import org.myweb.flowmat.domain.production.domain.entity.PlanConfirmation;
 import org.myweb.flowmat.domain.production.repository.PlanConfirmationRepository;
 import org.myweb.flowmat.domain.project.application.publicapi.ProjectAccess;
@@ -47,6 +48,7 @@ public class ProductionPlanConfirmationService {
     private final org.myweb.flowmat.domain.production.repository.WorkOrderRepository workOrderRows;
     private final CatalogQuery catalogQuery;
     private final ProjectAccess projectAccess;
+    private final List<PlanDemandSource> demandSources;
 
     @Transactional
     public PlanConfirmationResponse confirm(String workflowId, PlanConfirmRequest request) {
@@ -86,12 +88,19 @@ public class ProductionPlanConfirmationService {
         }
 
         String targetItem = plans.targetItemOf(workflow.workflowId(), plan.revisionId(), request.target());
+        PlanDemandSource.PlanDemand demand = demand(workflow.projectId(), request.demand(), targetItem);
         String title = "Planned " + plain(plan.target()) + (plan.targetUnit() == null ? "" : " " + plan.targetUnit())
-            + (targetItem == null ? "" : " of " + itemName(targetItem));
+            + (targetItem == null ? "" : " of " + itemName(targetItem)) + (demand == null ? "" : " for " + demand.label());
         String workOrderId = workOrders.createWorkOrder(new WorkOrderCreateRequest(workflow.projectId(), title, workflow.workflowId(),
             null, targetItem, plan.target(), null, null, null, "From the plan of revision " + plan.revisionId() + ".", null, null))
             .workOrderId();
-        workOrderRows.findById(workOrderId).ifPresent(order -> order.setWorkflowRevisionId(plan.revisionId()));
+        workOrderRows.findById(workOrderId).ifPresent(order -> {
+            order.setWorkflowRevisionId(plan.revisionId());
+            if (demand != null) {
+                order.setDemandType(request.demand().type().trim());
+                order.setDemandId(demand.demandId());
+            }
+        });
         String purchaseOrderId = shortages.isEmpty() ? null
             : purchaseDrafts.draft(workflow.projectId(), request.supplierName(), "For the planned work order " + title, shortages);
 
@@ -108,6 +117,27 @@ public class ProductionPlanConfirmationService {
         confirmation.setCreatedBy(projectAccess.requireCurrentUserId());
         confirmation.setCreatedAt(OffsetDateTime.now());
         return response(confirmations.saveAndFlush(confirmation));
+    }
+
+    /**
+     * The demand the work order is made for, checked by the module that holds it (ADR-055 decision 3): it must be open in the
+     * project and ask for the item the plan brings. None when the request names none.
+     */
+    private PlanDemandSource.PlanDemand demand(String projectId, PlanConfirmRequest.Demand typed, String targetItem) {
+        if (typed == null) {
+            return null;
+        }
+        if (typed.type() == null || typed.type().isBlank() || typed.id() == null || typed.id().isBlank()) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "A demand has a type and an id.");
+        }
+        PlanDemandSource source = demandSources.stream().filter(one -> one.type().equals(typed.type().trim())).findFirst()
+            .orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST, "Demand type " + typed.type() + " is not known."));
+        PlanDemandSource.PlanDemand found = source.find(projectId, typed.id().trim())
+            .orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST, "The demand is not an open one of this project."));
+        if (targetItem == null || !targetItem.equals(found.itemId())) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, found.label() + " asks for another item than this plan brings.");
+        }
+        return found;
     }
 
     /** Items whose usable stock is not what the plan read, by id. */

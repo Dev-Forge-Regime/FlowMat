@@ -19,6 +19,8 @@ export interface SalesOrderLineDto {
   note: string | null
   /** What has left on shipments that are not cancelled (ADR-054). */
   shippedQuantity: number
+  /** The work orders made for this line (ADR-055); absent from a server before it. */
+  workOrders?: { workOrderId: string; workOrderNumber: string | null; status: string; targetQuantity: number | null }[]
 }
 
 /** A quote that becomes a sales order under the same number (docs/architecture/adr/ADR-053-sales-orders.md). */

@@ -504,4 +504,24 @@ export const ko: Record<string, string> = {
   'Sales order': '수주',
   From: '보내는 곳',
   'Supply value and tax are shown on sales invoices.': '공급가액과 세액은 매출 전표에 나옵니다.',
+
+  // Planning from an order line (ADR-055)
+  Production: '생산',
+  'Production for line {n}': '{n}번 줄 생산',
+  'Line {n}: {item} — {left} left to make': '{n}번 줄: {item} — 만들 것 {left}',
+  'Work orders for line {n}': '{n}번 줄 작업지시',
+  'Plan production': '생산 계획',
+  'Looking for flows that make this item...': '이 품목을 만드는 공정도를 찾는 중...',
+  'No published flow makes this item. Draw one with it at an output port and publish it.':
+    '이 품목을 만드는 발행된 공정도가 없습니다. 출력 포트에 이 품목을 둔 공정도를 그리고 발행하세요.',
+  'Flow and output': '공정도와 출력',
+  'Quantity to make': '만들 수량',
+  'Preview plan': '계획 보기',
+  'Plan for line {n}': '{n}번 줄 계획',
+  'The flow can make it.': '이 공정도로 만들 수 있습니다.',
+  'The flow cannot make it as planned.': '이 공정도로는 계획대로 만들 수 없습니다.',
+  'Ends {at}': '끝나는 때 {at}',
+  'Ends after the due date {date}.': '납기일 {date}보다 늦게 끝납니다.',
+  'Short: {items}': '모자람: {items}',
+  Close: '닫기',
 }
