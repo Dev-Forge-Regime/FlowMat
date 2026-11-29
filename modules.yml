@@ -209,6 +209,22 @@ modules:
       - 처음부터 다른 업무 모듈로 외래키 없이 만들었다(ADR-049 결정 1). 고객은 partner_id, 품목은 item_id로만 가리키고 그때의 이름을 남긴다.
       - 영업 단위(partner·sales·billing)의 둘째 모듈이다. 출하(E3)는 재고를 inventory의 공개 명령으로만 움직인다.
 
+  - id: billing
+    kind: backend-module
+    language: java
+    responsibility: 회사(공급자) 정보, 출하에서 매출 전표(공급가액·세액), 세금계산서 정보 내보내기(ADR-056). 입금·채권은 E5b
+    path: flowmat_backend/modules/billing
+    frontend: [flowmat_frontend/src/entities/billing, flowmat_frontend/src/pages/billing]
+    depends_on: [platform, project, partner, sales]
+    contract: none
+    data:
+      foreign_keys_to: [project]
+    status: internal
+    candidate_repository: Dev-Forge-Group/flowmat-crm
+    extraction_notes:
+      - 처음부터 다른 업무 모듈로 외래키 없이 만들었다(ADR-049 결정 1). 출하는 shipment_id, 거래처는 partner_id로만 가리키고 그때의 정보를 남긴다.
+      - 영업 단위(partner·sales·billing)의 셋째 모듈이다. sales의 ShipmentCancelGuard를 구현해 전표가 있는 출하의 취소를 막는다.
+
   - id: bom
     kind: backend-module
     language: java

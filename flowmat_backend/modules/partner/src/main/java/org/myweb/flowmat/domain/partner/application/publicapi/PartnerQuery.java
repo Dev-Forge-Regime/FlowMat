@@ -18,6 +18,9 @@ public interface PartnerQuery {
     /** All of a project's partners, switched-off ones too, in no particular order. */
     List<PartnerView> list(String projectId);
 
+    /** The partner's details an invoice shows, in this project; empty when there is none (ADR-056). */
+    Optional<PartnerBilling> billingDetails(String projectId, String partnerId);
+
     /** The project's partner with this name, ignoring case as names are unique. */
     Optional<PartnerView> findByName(String projectId, String name);
 }

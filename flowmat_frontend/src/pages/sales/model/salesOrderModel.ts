@@ -1,5 +1,6 @@
 import type { SalesOrderDto, SalesOrderInput, SalesOrderStatus } from '../../../entities/sales/api/useSalesOrders'
 import { t } from '../../../shared/i18n/t'
+import { localToday } from '../../../shared/lib/localDate'
 
 export interface SalesLineForm {
   itemId: string
@@ -87,11 +88,7 @@ export function statusText(status: SalesOrderStatus): string {
   return status === 'quote' ? t('Quote') : status === 'confirmed' ? t('Confirmed') : t('Cancelled')
 }
 
-/** Today as yyyy-mm-dd where the screen is. */
-export function localToday(now: Date): string {
-  const pad = (value: number) => String(value).padStart(2, '0')
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
-}
+export { localToday } from '../../../shared/lib/localDate'
 
 /**
  * How much of a line is still to make: ordered, less what has shipped and what its work orders that are not cancelled will make

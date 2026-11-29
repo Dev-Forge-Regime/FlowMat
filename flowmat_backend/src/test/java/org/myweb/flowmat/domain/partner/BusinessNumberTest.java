@@ -3,7 +3,7 @@ package org.myweb.flowmat.domain.partner;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
-import org.myweb.flowmat.domain.partner.application.BusinessNumber;
+import org.myweb.flowmat.domain.partner.application.publicapi.BusinessNumber;
 
 /** The check digit of Korean business registration numbers (docs/architecture/adr/ADR-051-partner.md decision 2). */
 class BusinessNumberTest {
