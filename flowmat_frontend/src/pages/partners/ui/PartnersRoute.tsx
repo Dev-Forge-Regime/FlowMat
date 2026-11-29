@@ -1,0 +1,135 @@
+import { useState, type FormEvent } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { usePartnerMutations, usePartnersQuery, type PartnerDto } from '../../../entities/partner/api/usePartners'
+import { t } from '../../../shared/i18n/t'
+import { errorMessage } from '../../../shared/lib/errorMessage'
+import {
+  EMPTY_PARTNER_FILTER,
+  EMPTY_PARTNER_FORM,
+  filterPartners,
+  partnerForm,
+  partnerPayload,
+  roleText,
+  type PartnerFilter,
+  type PartnerForm,
+} from '../model/partnerModel'
+import './partners.css'
+
+type TextField = Exclude<keyof PartnerForm, 'customer' | 'supplier' | 'active'>
+
+/** The optional fields, in the form's order; labels are read at render so they follow the language. */
+function fields(): { field: TextField; label: string; maxLength: number; placeholder?: string; inputMode?: 'tel' | 'email' | 'numeric' }[] {
+  return [
+    { field: 'partnerCode', label: t('Code'), maxLength: 30 },
+    { field: 'businessNumber', label: t('Business number'), maxLength: 12, placeholder: '123-45-67890', inputMode: 'numeric' },
+    { field: 'representative', label: t('Representative'), maxLength: 50 },
+    { field: 'contactName', label: t('Contact person'), maxLength: 50 },
+    { field: 'phone', label: t('Phone'), maxLength: 30, inputMode: 'tel' },
+    { field: 'email', label: t('E-mail'), maxLength: 100, inputMode: 'email' },
+    { field: 'address', label: t('Address'), maxLength: 200 },
+    { field: 'paymentTermsDays', label: t('Payment terms (days)'), maxLength: 3, inputMode: 'numeric' },
+    { field: 'note', label: t('Note'), maxLength: 500 },
+  ]
+}
+
+/**
+ * The customers and suppliers a project deals with, in one list (docs/architecture/adr/ADR-051-partner.md). A partner is a
+ * customer, a supplier or both; it is switched off, never deleted. Quotes, orders and invoices name partners from here.
+ */
+export function PartnersRoute() {
+  const { projectId = '' } = useParams<{ projectId: string }>()
+  const query = usePartnersQuery(projectId)
+  const { create, update } = usePartnerMutations(projectId)
+  const [filter, setFilter] = useState<PartnerFilter>(EMPTY_PARTNER_FILTER)
+  const [editing, setEditing] = useState<PartnerDto | null>(null)
+  const [form, setForm] = useState<PartnerForm>(EMPTY_PARTNER_FORM)
+  const [formError, setFormError] = useState<string | null>(null)
+  const all = query.data ?? []
+  const shown = filterPartners(all, filter)
+  const saveError = formError
+    ?? (create.isError ? errorMessage(create.error) : null)
+    ?? (update.isError ? errorMessage(update.error) : null)
+
+  function start(one: PartnerDto | null) {
+    setEditing(one)
+    setForm(one ? partnerForm(one) : EMPTY_PARTNER_FORM)
+    setFormError(null)
+    create.reset()
+    update.reset()
+  }
+
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    const payload = partnerPayload(form)
+    setFormError(payload.error)
+    if (!payload.input) return
+    if (editing) {
+      update.mutate({ partnerId: editing.partnerId, input: payload.input, active: form.active, expectedVersion: editing.version },
+        { onSuccess: () => start(null) })
+    } else create.mutate(payload.input, { onSuccess: () => start(null) })
+  }
+
+  return <div className="partners-route">
+    <Link to="/" style={{ fontSize: 13, color: 'var(--accent)' }}>{t('Back to home')}</Link>
+    <h1>{t('Partners')}</h1>
+    <p className="inspector-hint">{t('The customers you sell to and the suppliers you buy from, in one list. A partner can be both.')}</p>
+    <div className="partners-layout">
+      <section aria-label={t('Partner list')} style={{ minWidth: 0, overflowX: 'auto' }}>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end', marginBottom: 8 }}>
+          <label>{t('Search')}<input type="search" value={filter.search} placeholder={t('name, code, contact or number')}
+            onChange={(event) => setFilter({ ...filter, search: event.target.value })} /></label>
+          <label>{t('Role')}<select value={filter.role}
+            onChange={(event) => setFilter({ ...filter, role: event.target.value as PartnerFilter['role'] })}>
+            <option value="">{t('All')}</option>
+            <option value="customer">{t('Customers')}</option>
+            <option value="supplier">{t('Suppliers')}</option>
+          </select></label>
+          <label><input type="checkbox" checked={filter.showInactive}
+            onChange={(event) => setFilter({ ...filter, showInactive: event.target.checked })} /> {t('Show switched-off partners')}</label>
+        </div>
+        {query.isPending && <p>{t('Loading partners...')}</p>}
+        {query.isError && <p role="alert">{errorMessage(query.error, t('Could not load the partners.'))}</p>}
+        {query.isSuccess && all.length === 0 && <p className="inspector-hint">{t('No partners yet. Add the first one on the right.')}</p>}
+        {query.isSuccess && all.length > 0 && shown.length === 0 && <p className="inspector-hint">{t('No partner matches.')}</p>}
+        {shown.length > 0 && <table aria-label={t('Partners')} style={{ width: '100%', textAlign: 'left' }}>
+          <thead><tr>
+            <th>{t('Code')}</th><th>{t('Name')}</th><th>{t('Role')}</th><th>{t('Business number')}</th>
+            <th>{t('Contact person')}</th><th>{t('Phone')}</th><th>{t('Status')}</th><th />
+          </tr></thead>
+          <tbody>{shown.map((one) => <tr key={one.partnerId} style={{ color: one.active ? undefined : '#6b7280' }}>
+            <td>{one.partnerCode ?? '—'}</td>
+            <td>{one.partnerName}</td>
+            <td>{roleText(one)}</td>
+            <td>{one.businessNumber ?? '—'}</td>
+            <td>{one.contactName ?? '—'}</td>
+            <td>{one.phone ?? '—'}</td>
+            <td>{one.active ? t('active') : t('switched off')}</td>
+            <td><button type="button" aria-label={t('Edit {name}', { name: one.partnerName })} onClick={() => start(one)}>{t('Edit')}</button></td>
+          </tr>)}</tbody>
+        </table>}
+      </section>
+
+      <form onSubmit={submit} aria-label={editing ? t('Edit partner {name}', { name: editing.partnerName }) : t('New partner')}
+        style={{ display: 'grid', gap: 10, alignContent: 'start' }}>
+        <h2 style={{ margin: 0 }}>{editing ? t('Edit {name}', { name: editing.partnerName }) : t('New partner')}</h2>
+        <label>{t('Name')}<input value={form.partnerName} maxLength={100}
+          onChange={(event) => setForm({ ...form, partnerName: event.target.value })} /></label>
+        <fieldset style={{ display: 'flex', gap: 12 }}>
+          <legend>{t('Role')}</legend>
+          <label><input type="checkbox" checked={form.customer}
+            onChange={(event) => setForm({ ...form, customer: event.target.checked })} /> {t('Customer')}</label>
+          <label><input type="checkbox" checked={form.supplier}
+            onChange={(event) => setForm({ ...form, supplier: event.target.checked })} /> {t('Supplier')}</label>
+        </fieldset>
+        {fields().map(({ field, label, maxLength, placeholder, inputMode }) =>
+          <label key={field}>{label}<input value={form[field]} maxLength={maxLength} placeholder={placeholder} inputMode={inputMode}
+            onChange={(event) => setForm({ ...form, [field]: event.target.value })} /></label>)}
+        {editing && <label><input type="checkbox" checked={form.active}
+          onChange={(event) => setForm({ ...form, active: event.target.checked })} /> {t('Active')}</label>}
+        {saveError && <p role="alert">{saveError}</p>}
+        <button type="submit" disabled={create.isPending || update.isPending}>{editing ? t('Save partner') : t('Add partner')}</button>
+        {editing && <button type="button" onClick={() => start(null)}>{t('Stop editing')}</button>}
+      </form>
+    </div>
+  </div>
+}
