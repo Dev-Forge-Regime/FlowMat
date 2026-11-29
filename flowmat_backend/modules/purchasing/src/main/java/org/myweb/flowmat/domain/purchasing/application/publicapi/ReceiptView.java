@@ -1,0 +1,16 @@
+package org.myweb.flowmat.domain.purchasing.application.publicapi;
+
+import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+
+/**
+ * Stock received on a purchase order line, for the purchase invoices that bill it (docs/architecture/adr/ADR-058-purchase-invoices.md).
+ *
+ * @param supplierName  the name the purchase order keeps (ADR-052 decision 6)
+ * @param unitPrice     the order line's price; null when the line has none
+ * @param returnedOnLine what went back to the supplier on the same line so far, all receipts of it together
+ */
+public record ReceiptView(String receiptId, String purchaseOrderId, String orderNumber, String supplierName, String lineId, int lineNo,
+                          String itemId, String itemCode, String itemName, String unitCode, BigDecimal quantity, BigDecimal unitPrice,
+                          String lotNo, OffsetDateTime receivedAt, BigDecimal returnedOnLine) {
+}

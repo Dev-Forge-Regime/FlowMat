@@ -1,0 +1,228 @@
+package org.myweb.flowmat;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.myweb.flowmat.domain.project.application.publicapi.ProjectCalendarQuery;
+import org.myweb.flowmat.global.security.JwtProvider;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+/**
+ * Purchase invoices from receipts and payments to suppliers (docs/architecture/adr/ADR-058-purchase-invoices.md), in a project of
+ * its own: receipts at their order lines' prices in whole won, the supplier's number once, the supplier's total checked, payments
+ * filling the invoices that fall due first, an offset settling the rest, and what is owed always equal to recorded totals less live
+ * allocations.
+ */
+@AutoConfigureMockMvc
+class PurchaseInvoiceIntegrationTest extends IntegrationTestSupport {
+    @Autowired private MockMvc mvc;
+    @Autowired private ObjectMapper mapper;
+    @Autowired private JwtProvider jwt;
+    @Autowired private JdbcTemplate jdbc;
+    @Autowired private ProjectCalendarQuery calendar;
+
+    @Test
+    void receiptsBecomeAPurchaseInvoiceThatPaymentsSettle() throws Exception {
+        String tag = UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        String project = call(DEMO_OWNER, post("/projects"), Map.of("projectName", "Purchases " + tag, "ownerId", DEMO_OWNER), 200)
+            .path("projectId").asText();
+        LocalDate today = calendar.today(project);
+        Map<String, Object> millBody = new HashMap<>(Map.of("projectId", project, "partnerName", "Mill Co " + tag, "customer", false,
+            "supplier", true, "businessNumber", "220-81-62517"));
+        millBody.put("paymentTermsDays", 30);
+        String mill = call(DEMO_OWNER, post("/partners"), millBody, 200).path("partnerId").asText();
+        String oat = call(DEMO_OWNER, post("/partners"), Map.of("projectId", project, "partnerName", "Oat Co " + tag, "customer", false,
+            "supplier", true), 200).path("partnerId").asText();
+        String bakery = call(DEMO_OWNER, post("/partners"), Map.of("projectId", project, "partnerName", "Bakery " + tag, "customer", true),
+            200).path("partnerId").asText();
+        String flour = item(project, "PI-FLOUR-" + tag);
+        String sugar = item(project, "PI-SUGAR-" + tag);
+
+        // Flour 12 at 1,234.5 arrives as 4, 6 and 2; sugar comes on an order with no price.
+        JsonNode flourOrder = order(project, "Mill Co " + tag, flour, "12", new BigDecimal("1234.5"));
+        String flourLine = flourOrder.path("lines").get(0).path("lineId").asText();
+        receive(flourOrder, flourLine, "4");
+        receive(flourOrder, flourLine, "6");
+        JsonNode sugarOrder = order(project, "Mill Co " + tag, sugar, "3", null);
+        receive(sugarOrder, sugarOrder.path("lines").get(0).path("lineId").asText(), "3");
+
+        JsonNode candidates = candidates(project, mill);
+        assertEquals(3, candidates.size());
+        String r1 = candidates.get(0).path("receiptId").asText();
+        String r2 = candidates.get(1).path("receiptId").asText();
+        String unpriced = candidates.get(2).path("receiptId").asText();
+        assertEquals(0, new BigDecimal("4938").compareTo(candidates.get(0).path("supplyAmount").decimalValue()));
+        assertEquals(0, new BigDecimal("7407").compareTo(candidates.get(1).path("supplyAmount").decimalValue()));
+        assertTrue(candidates.get(2).path("supplyAmount").isNull());
+        call(DEMO_OWNER, get("/purchase-invoices/candidates").param("projectId", project).param("partnerId", bakery), null, 400);
+
+        // Refused: another supplier's receipt, one with no price, a tax type that is none, a total that is not the receipts', a viewer.
+        call(DEMO_OWNER, post("/purchase-invoices"), invoice(project, oat, List.of(r1), today, null, null), 400);
+        call(DEMO_OWNER, post("/purchase-invoices"), invoice(project, mill, List.of(r1, unpriced), today, null, null), 400);
+        Map<String, Object> vat = invoice(project, mill, List.of(r1), today, null, null);
+        vat.put("taxType", "vat");
+        call(DEMO_OWNER, post("/purchase-invoices"), vat, 400);
+        call(DEMO_OWNER, post("/purchase-invoices"), invoice(project, mill, List.of(r1, r2), today, "T-1", "13580"), 409);
+        String viewer = member(project);
+        call(viewer, post("/purchase-invoices"), invoice(project, mill, List.of(r1, r2), today, "T-1", null), 403);
+
+        // Recorded: 4,938 + 7,407 = 12,345 supply, 1,234 tax, due in Mill Co's 30 days; a repeat is the same one.
+        Map<String, Object> first = invoice(project, mill, List.of(r2, r1), today, "T-1", "13579");
+        JsonNode pin1 = call(DEMO_OWNER, post("/purchase-invoices"), first, 200);
+        assertEquals("PIN-0001", pin1.path("invoiceNumber").asText());
+        assertEquals(0, new BigDecimal("12345").compareTo(pin1.path("supplyAmount").decimalValue()));
+        assertEquals(0, new BigDecimal("1234").compareTo(pin1.path("taxAmount").decimalValue()));
+        assertEquals(0, new BigDecimal("13579").compareTo(pin1.path("balance").decimalValue()));
+        assertEquals(today.plusDays(30).toString(), pin1.path("dueDate").asText());
+        assertEquals("220-81-62517", pin1.path("partnerBusinessNumber").asText());
+        assertEquals(r1, pin1.path("lines").get(0).path("receiptId").asText());
+        assertEquals(pin1.path("invoiceId").asText(), call(DEMO_OWNER, post("/purchase-invoices"), first, 200).path("invoiceId").asText());
+        call(DEMO_OWNER, post("/purchase-invoices"), invoice(project, mill, List.of(r1), today, null, null), 409);
+
+        // The last 2 of flour: the supplier's number is once per supplier, ignoring case.
+        receive(flourOrder, flourLine, "2");
+        String r4 = null;
+        for (JsonNode one : candidates(project, mill)) {
+            if (!one.path("supplyAmount").isNull()) r4 = one.path("receiptId").asText();
+        }
+        call(DEMO_OWNER, post("/purchase-invoices"), invoice(project, mill, List.of(r4), today, "t-1", null), 409);
+        JsonNode pin2 = call(DEMO_OWNER, post("/purchase-invoices"), invoice(project, mill, List.of(r4), today, "T-2", null), 200);
+        assertEquals(0, new BigDecimal("2715").compareTo(pin2.path("totalAmount").decimalValue()));
+        assertEquals(1, candidates(project, mill).size());
+
+        // 10,000 paid fills PIN-0001 first; 6,294 owed, 15 days late on day 45.
+        JsonNode p1 = call(DEMO_OWNER, post("/supplier-payments"), payment(project, mill, "10000", "bank_transfer"), 200);
+        assertEquals("PAY-0001", p1.path("paymentNumber").asText());
+        assertEquals("PIN-0001", p1.path("allocations").get(0).path("invoiceNumber").asText());
+        JsonNode owed = owed(project, today.plusDays(45)).get(0);
+        assertEquals(0, new BigDecimal("16294").compareTo(owed.path("invoiced").decimalValue()));
+        assertEquals(0, new BigDecimal("10000").compareTo(owed.path("paid").decimalValue()));
+        assertEquals(0, new BigDecimal("6294").compareTo(owed.path("days1To30").decimalValue()));
+        assertEquals(2, owed.path("openInvoices").asInt());
+        call(viewer, post("/supplier-payments"), payment(project, mill, "1", "cash"), 403);
+        call(DEMO_OWNER, post("/supplier-payments"), payment(project, bakery, "1", "cash"), 400);
+
+        // A paid invoice is not cancelled while the payment is on it; the payment is cancelled with a reason first.
+        call(DEMO_OWNER, post("/purchase-invoices/" + pin1.path("invoiceId").asText() + "/cancel"), Map.of("reason", "Wrong price"), 409);
+        String p1Path = "/supplier-payments/" + p1.path("paymentId").asText();
+        call(DEMO_OWNER, post(p1Path + "/cancel"), Map.of("reason", " "), 400);
+        call(DEMO_OWNER, post(p1Path + "/cancel"), Map.of("reason", "Sent twice"), 200);
+        assertEquals(0, new BigDecimal("13579").compareTo(invoiceOf(pin1).path("balance").decimalValue()));
+        assertBalancesAddUp(project, today);
+
+        // Cancelled: PIN-0002's receipt can go on a new invoice.
+        String pin2Path = "/purchase-invoices/" + pin2.path("invoiceId").asText();
+        assertEquals("cancelled", call(DEMO_OWNER, post(pin2Path + "/cancel"), Map.of("reason", "Wrong number"), 200).path("status").asText());
+        assertEquals(2, candidates(project, mill).size());
+        JsonNode pin3 = call(DEMO_OWNER, post("/purchase-invoices"), invoice(project, mill, List.of(r4), today, "T-2", null), 200);
+        assertEquals("PIN-0003", pin3.path("invoiceNumber").asText());
+
+        // 13,000 paid and 3,294 settled by an offset for a return credit: nothing is owed.
+        call(DEMO_OWNER, post("/supplier-payments"), payment(project, mill, "13000", "bank_transfer"), 200);
+        JsonNode offset = call(DEMO_OWNER, post("/supplier-payments"), payment(project, mill, "3294", "offset"), 200);
+        assertEquals(0, new BigDecimal("3294").compareTo(offset.path("allocated").decimalValue()));
+        assertEquals(0, owed(project, today).size());
+        assertEquals(0, BigDecimal.ZERO.compareTo(invoiceOf(pin3).path("balance").decimalValue()));
+        assertBalancesAddUp(project, today);
+        assertEquals(3, call(viewer, get("/supplier-payments").param("projectId", project), null, 200).size());
+        call("unrelated-user", get("/payables").param("projectId", project), null, 403);
+    }
+
+    private void assertBalancesAddUp(String project, LocalDate on) throws Exception {
+        BigDecimal recorded = jdbc.queryForObject("select coalesce(sum(total_amount),0) from purchase_invoice where project_id = ? and status = 'recorded'",
+            BigDecimal.class, project);
+        BigDecimal live = jdbc.queryForObject("select coalesce(sum(amount),0) from supplier_payment_allocation where project_id = ? and released_at is null",
+            BigDecimal.class, project);
+        BigDecimal owed = BigDecimal.ZERO;
+        for (JsonNode row : owed(project, on)) {
+            BigDecimal aged = BigDecimal.ZERO;
+            for (String bucket : List.of("notDue", "days1To30", "days31To60", "days61To90", "over90")) {
+                aged = aged.add(row.path(bucket).decimalValue());
+            }
+            assertEquals(0, row.path("balance").decimalValue().compareTo(aged));
+            owed = owed.add(row.path("balance").decimalValue());
+        }
+        assertEquals(0, recorded.subtract(live).compareTo(owed));
+    }
+
+    private JsonNode order(String project, String supplier, String itemId, String quantity, BigDecimal price) throws Exception {
+        Map<String, Object> line = new HashMap<>(Map.of("itemId", itemId, "quantity", new BigDecimal(quantity)));
+        if (price != null) line.put("unitPrice", price);
+        JsonNode draft = call(DEMO_OWNER, post("/purchase-orders"), Map.of("projectId", project, "supplierName", supplier,
+            "lines", List.of(line)), 200);
+        return call(DEMO_OWNER, post("/purchase-orders/" + draft.path("purchaseOrderId").asText() + "/order"), null, 200);
+    }
+
+    private void receive(JsonNode order, String lineId, String quantity) throws Exception {
+        call(DEMO_OWNER, post("/purchase-orders/" + order.path("purchaseOrderId").asText() + "/receipts"), Map.of("requestId",
+            UUID.randomUUID().toString(), "lines", List.of(Map.of("lineId", lineId, "quantity", new BigDecimal(quantity), "location", "RM"))), 200);
+    }
+
+    private JsonNode candidates(String project, String supplier) throws Exception {
+        return call(DEMO_OWNER, get("/purchase-invoices/candidates").param("projectId", project).param("partnerId", supplier), null, 200);
+    }
+
+    private static Map<String, Object> invoice(String project, String supplier, List<String> receipts, LocalDate on, String number,
+                                               String supplierTotal) {
+        Map<String, Object> body = new HashMap<>(Map.of("projectId", project, "partnerId", supplier, "receiptIds", receipts,
+            "issueDate", on.toString(), "taxType", "taxable", "requestId", UUID.randomUUID().toString()));
+        body.put("supplierInvoiceNumber", number);
+        body.put("supplierTotal", supplierTotal == null ? null : new BigDecimal(supplierTotal));
+        return body;
+    }
+
+    private static Map<String, Object> payment(String project, String supplier, String amount, String method) {
+        Map<String, Object> body = new HashMap<>(Map.of("projectId", project, "partnerId", supplier, "paidOn", LocalDate.now().toString(),
+            "amount", new BigDecimal(amount), "method", method, "requestId", UUID.randomUUID().toString()));
+        body.put("allocations", null);
+        return body;
+    }
+
+    private JsonNode invoiceOf(JsonNode invoice) throws Exception {
+        return call(DEMO_OWNER, get("/purchase-invoices/" + invoice.path("invoiceId").asText()), null, 200);
+    }
+
+    private JsonNode owed(String project, LocalDate on) throws Exception {
+        return call(DEMO_OWNER, get("/payables").param("projectId", project).param("asOf", on.toString()), null, 200);
+    }
+
+    private String item(String projectId, String code) throws Exception {
+        return call(DEMO_OWNER, post("/items"), Map.of("projectId", projectId, "itemCode", code, "itemName", code.toLowerCase(),
+            "itemType", "raw_material", "unitId", "unit_kg"), 200).path("itemId").asText();
+    }
+
+    private String member(String projectId) {
+        String id = UUID.randomUUID().toString();
+        jdbc.update("insert into users(user_id,user_name,user_email,user_pwd,user_birth,user_tel) "
+            + "select ?,user_name,?,user_pwd,user_birth,user_tel from users where user_id=?", id, id + "@test.local", DEMO_OWNER);
+        jdbc.update("insert into project_member(project_member_id,project_id,user_id,project_role) values(?,?,?,?)",
+            UUID.randomUUID().toString(), projectId, id, "viewer");
+        return id;
+    }
+
+    private JsonNode call(String user, MockHttpServletRequestBuilder request, Object body, int expected) throws Exception {
+        request.header("Authorization", "Bearer " + jwt.generateAccessToken(user));
+        if (body != null) request.contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsBytes(body));
+        var response = mvc.perform(request).andReturn().getResponse();
+        String content = response.getContentAsString();
+        JsonNode parsed = content.isBlank() ? mapper.createObjectNode() : mapper.readTree(content);
+        assertEquals(expected, response.getStatus(), parsed.path("message").asText());
+        return parsed.path("data");
+    }
+}

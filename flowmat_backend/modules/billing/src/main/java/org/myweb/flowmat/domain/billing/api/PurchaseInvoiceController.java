@@ -1,0 +1,108 @@
+package org.myweb.flowmat.domain.billing.api;
+
+import java.time.LocalDate;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.myweb.flowmat.domain.billing.api.dto.request.PaymentApplyRequest;
+import org.myweb.flowmat.domain.billing.api.dto.request.PaymentCancelRequest;
+import org.myweb.flowmat.domain.billing.api.dto.request.PurchaseInvoiceRequest;
+import org.myweb.flowmat.domain.billing.api.dto.request.SupplierPaymentRequest;
+import org.myweb.flowmat.domain.billing.api.dto.response.PayableResponse;
+import org.myweb.flowmat.domain.billing.api.dto.response.PurchaseCandidateResponse;
+import org.myweb.flowmat.domain.billing.api.dto.response.PurchaseInvoiceResponse;
+import org.myweb.flowmat.domain.billing.api.dto.response.SupplierPaymentResponse;
+import org.myweb.flowmat.domain.billing.application.PayableService;
+import org.myweb.flowmat.domain.billing.application.PurchaseInvoiceService;
+import org.myweb.flowmat.domain.billing.application.SupplierPaymentService;
+import org.myweb.flowmat.global.response.ApiResponse;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/** Purchase invoices from receipts, payments to suppliers and what is owed to each (docs/architecture/adr/ADR-058-purchase-invoices.md). */
+@RestController
+@RequiredArgsConstructor
+public class PurchaseInvoiceController {
+
+    private final PurchaseInvoiceService invoices;
+    private final SupplierPaymentService payments;
+    private final PayableService payables;
+
+    @GetMapping("/purchase-invoices")
+    public ApiResponse<List<PurchaseInvoiceResponse>> list(@RequestParam(value = "projectId", required = false) String projectId,
+                                                           @RequestParam(value = "partnerId", required = false) String partnerId,
+                                                           @RequestParam(value = "status", required = false) String status) {
+        return ApiResponse.ok(invoices.list(projectId, partnerId, status));
+    }
+
+    @GetMapping("/purchase-invoices/candidates")
+    public ApiResponse<List<PurchaseCandidateResponse>> candidates(@RequestParam(value = "projectId", required = false) String projectId,
+                                                                   @RequestParam(value = "partnerId", required = false) String partnerId) {
+        return ApiResponse.ok(invoices.candidates(projectId, partnerId));
+    }
+
+    @GetMapping("/purchase-invoices/{invoiceId}")
+    public ApiResponse<PurchaseInvoiceResponse> get(@PathVariable("invoiceId") String invoiceId) {
+        return ApiResponse.ok(invoices.get(invoiceId));
+    }
+
+    @PostMapping("/purchase-invoices")
+    public ApiResponse<PurchaseInvoiceResponse> record(@RequestBody(required = false) PurchaseInvoiceRequest request) {
+        return ApiResponse.ok(invoices.record(request));
+    }
+
+    @PostMapping("/purchase-invoices/{invoiceId}/cancel")
+    public ApiResponse<PurchaseInvoiceResponse> cancel(@PathVariable("invoiceId") String invoiceId,
+                                                       @RequestBody(required = false) PaymentCancelRequest request) {
+        return ApiResponse.ok(invoices.cancel(invoiceId, request == null ? null : request.reason()));
+    }
+
+    @GetMapping("/supplier-payments")
+    public ApiResponse<List<SupplierPaymentResponse>> payments(@RequestParam(value = "projectId", required = false) String projectId,
+                                                               @RequestParam(value = "partnerId", required = false) String partnerId) {
+        return ApiResponse.ok(payments.list(projectId, partnerId));
+    }
+
+    @GetMapping("/supplier-payments/{paymentId}")
+    public ApiResponse<SupplierPaymentResponse> payment(@PathVariable("paymentId") String paymentId) {
+        return ApiResponse.ok(payments.get(paymentId));
+    }
+
+    /** Records a payment; allocations left out fill the supplier's invoices that fall due first (ADR-058 decision 5). */
+    @PostMapping("/supplier-payments")
+    public ApiResponse<SupplierPaymentResponse> pay(@RequestBody(required = false) SupplierPaymentRequest request) {
+        return ApiResponse.ok(payments.record(request));
+    }
+
+    @PostMapping("/supplier-payments/{paymentId}/allocations")
+    public ApiResponse<SupplierPaymentResponse> apply(@PathVariable("paymentId") String paymentId,
+                                                      @RequestBody(required = false) PaymentApplyRequest request) {
+        return ApiResponse.ok(payments.apply(paymentId, request));
+    }
+
+    @PostMapping("/supplier-payments/{paymentId}/cancel")
+    public ApiResponse<SupplierPaymentResponse> cancelPayment(@PathVariable("paymentId") String paymentId,
+                                                              @RequestBody(required = false) PaymentCancelRequest request) {
+        return ApiResponse.ok(payments.cancel(paymentId, request));
+    }
+
+    /** What is owed to each supplier on asOf (the project's today when left out), by days past due (ADR-058 decision 6). */
+    @GetMapping("/payables")
+    public ApiResponse<List<PayableResponse>> payables(@RequestParam(value = "projectId", required = false) String projectId,
+                                                       @RequestParam(value = "asOf", required = false)
+                                                       @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate asOf) {
+        return ApiResponse.ok(payables.payables(projectId, asOf));
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ApiResponse<Void>> invalidBody(HttpMessageNotReadableException exception) {
+        return ResponseEntity.badRequest().body(ApiResponse.error("Send it as JSON; dates are like 2026-12-01 and amounts are numbers."));
+    }
+}

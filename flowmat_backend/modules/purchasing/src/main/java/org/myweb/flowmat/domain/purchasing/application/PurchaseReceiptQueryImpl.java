@@ -1,0 +1,89 @@
+package org.myweb.flowmat.domain.purchasing.application;
+
+import java.math.BigDecimal;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
+import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogItemView;
+import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogQuery;
+import org.myweb.flowmat.domain.purchasing.application.publicapi.PurchaseReceiptQuery;
+import org.myweb.flowmat.domain.purchasing.application.publicapi.ReceiptView;
+import org.myweb.flowmat.domain.purchasing.domain.entity.PurchaseOrder;
+import org.myweb.flowmat.domain.purchasing.domain.entity.PurchaseOrderLine;
+import org.myweb.flowmat.domain.purchasing.domain.entity.PurchaseReceipt;
+import org.myweb.flowmat.domain.purchasing.domain.entity.PurchaseReturn;
+import org.myweb.flowmat.domain.purchasing.repository.PurchaseOrderLineRepository;
+import org.myweb.flowmat.domain.purchasing.repository.PurchaseOrderRepository;
+import org.myweb.flowmat.domain.purchasing.repository.PurchaseReceiptRepository;
+import org.myweb.flowmat.domain.purchasing.repository.PurchaseReturnRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class PurchaseReceiptQueryImpl implements PurchaseReceiptQuery {
+
+    private final PurchaseOrderRepository orders;
+    private final PurchaseOrderLineRepository lines;
+    private final PurchaseReceiptRepository receipts;
+    private final PurchaseReturnRepository returns;
+    private final CatalogQuery catalog;
+
+    @Override
+    public List<ReceiptView> receivedFrom(String projectId, String supplierName) {
+        if (supplierName == null || supplierName.isBlank()) {
+            return List.of();
+        }
+        String name = supplierName.trim().toLowerCase(Locale.ROOT);
+        List<PurchaseOrder> theirs = orders.findAllByProjectIdOrderByCreatedAtDescPurchaseOrderIdDesc(projectId).stream()
+            .filter(one -> one.getSupplierName() != null && one.getSupplierName().trim().toLowerCase(Locale.ROOT).equals(name))
+            .toList();
+        return views(theirs, receipts.findAllByPurchaseOrderIdInOrderByReceivedAtAscReceiptIdAsc(
+            theirs.stream().map(PurchaseOrder::getPurchaseOrderId).toList()));
+    }
+
+    @Override
+    public List<ReceiptView> find(String projectId, Collection<String> receiptIds) {
+        if (receiptIds == null || receiptIds.isEmpty()) {
+            return List.of();
+        }
+        List<PurchaseReceipt> found = receipts.findAllById(receiptIds);
+        List<PurchaseOrder> theirs = orders.findAllById(found.stream().map(PurchaseReceipt::getPurchaseOrderId).distinct().toList()).stream()
+            .filter(one -> projectId.equals(one.getProjectId())).toList();
+        return views(theirs, found);
+    }
+
+    private List<ReceiptView> views(List<PurchaseOrder> theirs, List<PurchaseReceipt> found) {
+        if (theirs.isEmpty() || found.isEmpty()) {
+            return List.of();
+        }
+        Map<String, PurchaseOrder> orderOf = theirs.stream().collect(Collectors.toMap(PurchaseOrder::getPurchaseOrderId, Function.identity()));
+        List<PurchaseReceipt> kept = found.stream().filter(one -> orderOf.containsKey(one.getPurchaseOrderId())).toList();
+        Map<String, PurchaseOrderLine> lineOf = lines.findAllById(kept.stream().map(PurchaseReceipt::getLineId).distinct().toList()).stream()
+            .collect(Collectors.toMap(PurchaseOrderLine::getLineId, Function.identity()));
+        Map<String, BigDecimal> returned = returns.findAllByPurchaseOrderIdIn(orderOf.keySet()).stream()
+            .collect(Collectors.groupingBy(PurchaseReturn::getLineId,
+                Collectors.reducing(BigDecimal.ZERO, PurchaseReturn::getQuantity, BigDecimal::add)));
+        Map<String, CatalogItemView> items = catalog.findItems(lineOf.values().stream().map(PurchaseOrderLine::getItemId).distinct().toList());
+        return kept.stream()
+            .filter(one -> lineOf.containsKey(one.getLineId()))
+            .sorted(Comparator.comparing(PurchaseReceipt::getReceivedAt).thenComparing(PurchaseReceipt::getReceiptId))
+            .map(one -> {
+                PurchaseOrder order = orderOf.get(one.getPurchaseOrderId());
+                PurchaseOrderLine line = lineOf.get(one.getLineId());
+                CatalogItemView item = items.get(line.getItemId());
+                return new ReceiptView(one.getReceiptId(), order.getPurchaseOrderId(), order.getOrderNumber(), order.getSupplierName(),
+                    line.getLineId(), line.getLineNo() == null ? 0 : line.getLineNo(), line.getItemId(),
+                    item == null ? line.getItemId() : item.itemCode(), item == null ? line.getItemId() : item.itemName(),
+                    item == null ? null : item.unitCode(), one.getQuantity(), line.getUnitPrice(), one.getLotNo(), one.getReceivedAt(),
+                    returned.getOrDefault(line.getLineId(), BigDecimal.ZERO));
+            })
+            .toList();
+    }
+}
