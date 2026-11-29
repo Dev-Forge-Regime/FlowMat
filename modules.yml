@@ -193,6 +193,22 @@ modules:
       - 처음부터 다른 업무 모듈로 외래키 없이 만들었다(ADR-049 결정 1). 다른 모듈은 partner_id만 저장하고 PartnerQuery로 읽는다.
       - 영업 단위(partner·sales·billing)의 첫 모듈이다. 떼면 자기 표만 옮긴다.
 
+  - id: sales
+    kind: backend-module
+    language: java
+    responsibility: 견적·수주(한 문서가 견적에서 수주가 된다). 출하는 E3(ADR-053)
+    path: flowmat_backend/modules/sales
+    frontend: [flowmat_frontend/src/entities/sales, flowmat_frontend/src/pages/sales]
+    depends_on: [platform, project, partner, catalog]
+    contract: publicapi
+    data:
+      foreign_keys_to: [project]
+    status: internal
+    candidate_repository: Dev-Forge-Group/flowmat-crm
+    extraction_notes:
+      - 처음부터 다른 업무 모듈로 외래키 없이 만들었다(ADR-049 결정 1). 고객은 partner_id, 품목은 item_id로만 가리키고 그때의 이름을 남긴다.
+      - 영업 단위(partner·sales·billing)의 둘째 모듈이다. 출하(E3)는 재고를 inventory의 공개 명령으로만 움직인다.
+
   - id: bom
     kind: backend-module
     language: java

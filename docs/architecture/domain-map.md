@@ -23,6 +23,7 @@
 | 제조 품질 | `quality` | 검사·불량, 검사 기준, 부적합·시정 조치 | QualityInspection, DefectLog, InspectionStandard, Nonconformity, CorrectiveAction | `InspectionStandardQuery`, `NonconformityQuery`, `RunInspectionCommand`. 조회 포트 `ProductionRunQuery`는 production이 구현한다(§4) |
 | 구매 | `purchasing` | 공급처의 구매 조건(납기·메모, 공급처는 거래처, ADR-052)·품목별 조건, 발주·승인·입고·반품·공급처 대변 | Supplier(구매 조건), SupplierItem, PurchaseOrder, PurchaseOrderLine | `PurchaseSupplyQuery`(주문 중 공급 조회) |
 | 거래처 | `partner` | 고객·공급처를 한 목록으로: 사업자등록번호, 담당자, 결제 조건, 끄기([ADR-051](adr/ADR-051-partner.md)). 외래 키는 `project`로만 | Partner | `PartnerQuery`, `PartnerView`, `PartnerCommand`(구매의 공급처 넣기·고치기, ADR-052) |
+| 영업 | `sales` | 견적·수주: 한 문서가 견적에서 같은 번호의 수주가 된다, 취소([ADR-053](adr/ADR-053-sales-orders.md)). 고객은 거래처 id, 품목은 item id로만. 외래 키는 `project`와 자기 표 사이에만 | SalesOrder, SalesOrderLine | `SalesOrderQuery`, `SalesOrderView` |
 | 인력·근무 | `workforce` | 작업자 달력·순환 근무표, 근태, 인건비 단가·급여 계산 | WorkerShift, WorkerRota, WorkerAttendance | `WorkerCalendarQuery`, `WorkerAttendanceQuery`, `WorkerLaborRateQuery`, `WorkerPayQuery`와 공개 view |
 | 플랫폼 | `project` | 조직 metadata, 프로젝트 데이터 격리·접근권한 집행 경계, 멤버·초대 | Organization, OrganizationMember, Project, ProjectMember, ProjectInvite | `ProjectMemberQuery`, `ProjectAccess`, `ProjectCalendarQuery`, `ProjectWorkflowCommand` |
 | 플랫폼 | `user` | 계정, 인증, 역할·권한, 로그인 이력(`modules/platform`) | User, Role, RolePermission, UserRole, SocialAccount, UserLoginHistory | `UserQuery`, `UserView` |

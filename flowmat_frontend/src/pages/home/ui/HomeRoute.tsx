@@ -24,6 +24,7 @@ import {
   preloadPartnersRoute,
   preloadRulesRoute,
   preloadRunsRoute,
+  preloadSalesRoute,
   preloadTemplatesRoute,
 } from '../../../app/router/routePreload'
 import { preloadWorkspaceExperience } from '../../workspace/ui/workspacePreload'
@@ -78,6 +79,11 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
               label: 'Partners',
               to: `/projects/${selectedProjectId}/partners`,
               preload: preloadPartnersRoute,
+            },
+            {
+              label: 'Sales',
+              to: `/projects/${selectedProjectId}/sales`,
+              preload: preloadSalesRoute,
             },
             {
               label: 'Runs',
