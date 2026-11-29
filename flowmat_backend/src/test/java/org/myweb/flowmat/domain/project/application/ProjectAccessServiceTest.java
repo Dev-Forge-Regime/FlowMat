@@ -3,6 +3,7 @@ package org.myweb.flowmat.domain.project.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
@@ -52,6 +53,10 @@ class ProjectAccessServiceTest {
     @Mock
     private PermissionService permissionService;
 
+    /** The edition check (ADR-059) lets everything through here; the test below makes it refuse. */
+    @Mock
+    private EditionGate editionGate;
+
     @InjectMocks
     private ProjectAccessService projectAccessService;
 
@@ -69,6 +74,19 @@ class ProjectAccessServiceTest {
         Project result = projectAccessService.requireReadableProject("project-1");
 
         assertThat(result.getProjectId()).isEqualTo("project-1");
+    }
+
+    @Test
+    void aModuleTheEditionLeavesOutIsRefusedAfterTheMembershipCheck() {
+        setAuthenticatedUser("owner-1");
+        Project project = project("project-9", "owner-1");
+        when(projectRepository.findByProjectIdAndDeletedYn("project-9", "N")).thenReturn(Optional.of(project));
+        doThrow(new BusinessException(ErrorCode.FORBIDDEN, "This project's edition leaves out MES."))
+            .when(editionGate).requireEntryModule("project-9");
+
+        assertThatThrownBy(() -> projectAccessService.requireReadableProject("project-9"))
+            .isInstanceOf(BusinessException.class)
+            .hasMessageContaining("leaves out MES");
     }
 
     @Test

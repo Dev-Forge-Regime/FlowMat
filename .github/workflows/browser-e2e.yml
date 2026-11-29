@@ -359,7 +359,7 @@ jobs:
           FLOWMAT_FEATURE_E2E_DISPOSABLE: '1'
         run: npm run test:e2e -- e2e/novice-task-real-api.spec.ts --pass-with-no-tests --workers=1 --retries=0 --trace=off
 
-      - name: Run the ERP journeys, quote to payment, purchase to payment and order to plan (ADR-050, ADR-054 to ADR-058)
+      - name: Run the ERP journeys, quote to payment in an ERP edition, purchase to payment and order to plan (ADR-050, ADR-054 to ADR-059)
         if: matrix.shard == 2
         working-directory: flowmat_frontend
         env:

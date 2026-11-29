@@ -3127,6 +3127,20 @@
         },
         "type" : "object"
       },
+      "ApiResponseProjectEditionResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/ProjectEditionResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseProjectInvitePreviewResponse" : {
         "properties" : {
           "data" : {
@@ -12144,6 +12158,52 @@
           }
         },
         "required" : [ "ownerId", "projectName" ],
+        "type" : "object"
+      },
+      "ProjectEditionRequest" : {
+        "properties" : {
+          "erp" : {
+            "type" : "boolean"
+          },
+          "expectedVersion" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "flow" : {
+            "type" : "boolean"
+          },
+          "mes" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ProjectEditionResponse" : {
+        "properties" : {
+          "erp" : {
+            "type" : "boolean"
+          },
+          "flow" : {
+            "type" : "boolean"
+          },
+          "mes" : {
+            "type" : "boolean"
+          },
+          "projectId" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "updatedBy" : {
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
         "type" : "object"
       },
       "ProjectInviteAcceptRequest" : {
@@ -26635,6 +26695,63 @@
           }
         },
         "tags" : [ "project-controller" ]
+      }
+    },
+    "/projects/{projectId}/edition" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseProjectEditionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "project-edition-controller" ]
+      },
+      "put" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ProjectEditionRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseProjectEditionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "project-edition-controller" ]
       }
     },
     "/projects/{projectId}/http-executions/attention" : {
