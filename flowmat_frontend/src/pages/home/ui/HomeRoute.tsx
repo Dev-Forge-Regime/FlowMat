@@ -21,6 +21,7 @@ import { useMyPermissionsQuery } from '../../../entities/auth/api/useMyPermissio
 import { refreshAccessToken, subscribeAuthChange, tokenStorage } from '../../../entities/auth/lib/authSession'
 import {
   preloadInventoryRoute,
+  preloadPartnersRoute,
   preloadRulesRoute,
   preloadRunsRoute,
   preloadTemplatesRoute,
@@ -72,6 +73,11 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
               label: 'Inventory',
               to: `/projects/${selectedProjectId}/inventory`,
               preload: preloadInventoryRoute,
+            },
+            {
+              label: 'Partners',
+              to: `/projects/${selectedProjectId}/partners`,
+              preload: preloadPartnersRoute,
             },
             {
               label: 'Runs',

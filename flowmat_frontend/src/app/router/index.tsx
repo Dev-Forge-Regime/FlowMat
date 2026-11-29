@@ -2,6 +2,7 @@ import { Suspense, lazy } from 'react'
 import { Navigate, createBrowserRouter } from 'react-router-dom'
 import {
   preloadInventoryRoute,
+  preloadPartnersRoute,
   preloadRulesRoute,
   preloadRunDetailRoute,
   preloadRunsRoute,
@@ -40,6 +41,9 @@ const WorkspaceRoute = lazy(() =>
 )
 const InventoryRoute = lazy(() =>
   preloadInventoryRoute().then((m) => ({ default: m.InventoryRoute }))
+)
+const PartnersRoute = lazy(() =>
+  preloadPartnersRoute().then((m) => ({ default: m.PartnersRoute }))
 )
 const RunsRoute = lazy(() =>
   preloadRunsRoute().then((m) => ({ default: m.RunsRoute }))
@@ -85,6 +89,7 @@ export const router = createBrowserRouter([
       { path: '/projects/:projectId/settings', element: withSuspense(<ProjectSettingsRoute />) },
       { path: '/projects/:projectId/workflows/:workflowId', element: withSuspense(<WorkspaceRoute />) },
       { path: '/projects/:projectId/inventory', element: withSuspense(<InventoryRoute />) },
+      { path: '/projects/:projectId/partners', element: withSuspense(<PartnersRoute />) },
       { path: '/projects/:projectId/runs', element: withSuspense(<RunsRoute />) },
       { path: '/projects/:projectId/runs/:runId', element: withSuspense(<RunDetailRoute />) },
       { path: '/projects/:projectId/templates', element: withSuspense(<TemplatesRoute />) },

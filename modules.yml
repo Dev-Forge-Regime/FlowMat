@@ -177,6 +177,22 @@ modules:
     extraction_notes:
       - MES 묶음의 production·quality가 품목과 설비를 외래키로 가리킨다.
 
+  - id: partner
+    kind: backend-module
+    language: java
+    responsibility: 거래처(고객·공급처를 하나의 목록으로). 사업자등록번호, 담당자, 결제 조건(ADR-051)
+    path: flowmat_backend/modules/partner
+    frontend: [flowmat_frontend/src/entities/partner, flowmat_frontend/src/pages/partners]
+    depends_on: [platform, project]
+    contract: publicapi
+    data:
+      foreign_keys_to: [project]
+    status: internal
+    candidate_repository: Dev-Forge-Group/flowmat-crm
+    extraction_notes:
+      - 처음부터 다른 업무 모듈로 외래키 없이 만들었다(ADR-049 결정 1). 다른 모듈은 partner_id만 저장하고 PartnerQuery로 읽는다.
+      - 영업 단위(partner·sales·billing)의 첫 모듈이다. 떼면 자기 표만 옮긴다.
+
   - id: bom
     kind: backend-module
     language: java
