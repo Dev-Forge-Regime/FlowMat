@@ -4,21 +4,22 @@ import { formatQty } from '../../../shared/lib/formatQty'
 import { projectToday } from './equipmentScheduleModel'
 import { isLate, knownSuppliers, owedQuantity, returnValue } from './purchaseOrderModel'
 
-/** The supplier form as typed (docs/domain/purchasing.md PO18-PO19). */
+/**
+ * The supplier form as typed (docs/domain/purchasing.md PO18-PO19). The contact details are the partner's and are changed under
+ * Partners (docs/architecture/adr/ADR-052-supplier-is-partner.md decision 3).
+ */
 export interface SupplierForm {
   supplierName: string
-  contact: string
   leadTimeDays: string
   note: string
   active: boolean
 }
 
-export const EMPTY_SUPPLIER_FORM: SupplierForm = { supplierName: '', contact: '', leadTimeDays: '', note: '', active: true }
+export const EMPTY_SUPPLIER_FORM: SupplierForm = { supplierName: '', leadTimeDays: '', note: '', active: true }
 
 export function supplierForm(supplier: SupplierDto): SupplierForm {
   return {
     supplierName: supplier.supplierName,
-    contact: supplier.contact ?? '',
     leadTimeDays: supplier.leadTimeDays == null ? '' : String(supplier.leadTimeDays),
     note: supplier.note ?? '',
     active: supplier.active,
@@ -34,7 +35,7 @@ export function supplierPayload(form: SupplierForm): { input: SupplierInput | nu
   if (days !== null && (!Number.isInteger(days) || days < 0 || days > 365)) {
     return { input: null, error: 'Lead time is a whole number of days from 0 to 365.' }
   }
-  return { input: { supplierName: name, contact: form.contact.trim() || null, leadTimeDays: days, note: form.note.trim() || null }, error: null }
+  return { input: { supplierName: name, leadTimeDays: days, note: form.note.trim() || null }, error: null }
 }
 
 /** The listed supplier with this name, ignoring case and surrounding spaces. */

@@ -36,10 +36,11 @@ describe('supplierModel', () => {
       expect(supplierPayload({ ...EMPTY_SUPPLIER_FORM, supplierName: 'Mill Co', leadTimeDays: days }).error)
         .toBe('Lead time is a whole number of days from 0 to 365.')
     }
-    expect(supplierPayload({ supplierName: ' Mill Co ', contact: ' ', leadTimeDays: '0', note: ' gate 2 ', active: true }))
-      .toEqual({ input: { supplierName: 'Mill Co', contact: null, leadTimeDays: 0, note: 'gate 2' }, error: null })
+    expect(supplierPayload({ supplierName: ' Mill Co ', leadTimeDays: '0', note: ' gate 2 ', active: true }))
+      .toEqual({ input: { supplierName: 'Mill Co', leadTimeDays: 0, note: 'gate 2' }, error: null })
+    // The partner's contact details are shown, not edited, here.
     expect(supplierForm(supplier({ leadTimeDays: null })))
-      .toEqual({ supplierName: 'Mill Co', contact: 'Kim 010-1234', leadTimeDays: '', note: '', active: true })
+      .toEqual({ supplierName: 'Mill Co', leadTimeDays: '', note: '', active: true })
   })
 
   it('offers the active listed suppliers once there is a list, else the ones already used', () => {

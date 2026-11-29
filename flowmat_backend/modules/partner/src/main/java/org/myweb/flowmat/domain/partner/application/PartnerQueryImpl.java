@@ -1,5 +1,6 @@
 package org.myweb.flowmat.domain.partner.application;
 
+import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.partner.application.publicapi.PartnerQuery;
@@ -21,7 +22,27 @@ class PartnerQueryImpl implements PartnerQuery {
         }
         return partners.findById(partnerId)
             .filter(partner -> partner.getProjectId().equals(projectId))
-            .map(partner -> new PartnerView(partner.getPartnerId(), partner.getProjectId(), partner.getPartnerName(),
-                partner.isCustomer(), partner.isSupplier(), partner.isActive()));
+            .map(PartnerService::view);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<PartnerView> findById(String partnerId) {
+        return partnerId == null ? Optional.empty() : partners.findById(partnerId).map(PartnerService::view);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PartnerView> list(String projectId) {
+        return projectId == null ? List.of() : partners.findAllByProjectId(projectId).stream().map(PartnerService::view).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<PartnerView> findByName(String projectId, String name) {
+        if (projectId == null || name == null || name.isBlank()) {
+            return Optional.empty();
+        }
+        return partners.findByName(projectId, name.trim()).map(PartnerService::view);
     }
 }

@@ -16,7 +16,6 @@ import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogQuery;
 import org.myweb.flowmat.domain.project.application.publicapi.ProjectAccess;
 import org.myweb.flowmat.domain.purchasing.api.dto.request.SupplierItemRequest;
 import org.myweb.flowmat.domain.purchasing.api.dto.response.SupplierItemResponse;
-import org.myweb.flowmat.domain.purchasing.domain.entity.Supplier;
 import org.myweb.flowmat.domain.purchasing.domain.entity.SupplierItem;
 import org.myweb.flowmat.domain.purchasing.repository.SupplierItemRepository;
 import org.myweb.flowmat.domain.purchasing.repository.SupplierRepository;
@@ -40,6 +39,7 @@ public class SupplierItemService {
 
     private final SupplierItemRepository supplierItems;
     private final SupplierRepository suppliers;
+    private final SupplierDirectory directory;
     private final CatalogQuery catalog;
     private final ProjectAccess access;
     private final IdGenerator ids;
@@ -54,8 +54,8 @@ public class SupplierItemService {
             return List.of();
         }
         Map<String, CatalogItemView> items = catalog.findItems(found.stream().map(SupplierItem::getItemId).toList());
-        Map<String, Supplier> byId = suppliers.findAllById(found.stream().map(SupplierItem::getSupplierId).collect(Collectors.toSet())).stream()
-            .collect(Collectors.toMap(Supplier::getSupplierId, Function.identity()));
+        Map<String, SupplierDirectory.Entry> byId = directory.all(project).stream()
+            .collect(Collectors.toMap(SupplierDirectory.Entry::id, Function.identity()));
         return found.stream()
             .map(one -> response(one, items.get(one.getItemId()), byId.get(one.getSupplierId())))
             .sorted(Comparator.comparing(SupplierItemResponse::itemCode).thenComparing(SupplierItemResponse::itemId))
@@ -89,7 +89,7 @@ public class SupplierItemService {
         }
         if (current.isPresent() && current.get().getSupplierId().equals(supplierId) && Objects.equals(current.get().getSupplierItemCode(), code)
             && same(current.get().getUnitPrice(), price)) {
-            return response(current.get(), item, suppliers.findById(supplierId).orElse(null));
+            return response(current.get(), item, directory.byId(projectId, supplierId).orElse(null));
         }
         Long seen = current.map(SupplierItem::getVersion).orElse(null);
         if (!Objects.equals(seen, request.expectedVersion())) {
@@ -100,10 +100,14 @@ public class SupplierItemService {
             supplierItems.flush();
             return null;
         }
-        Supplier supplier = suppliers.findById(supplierId).filter(one -> projectId.equals(one.getProjectId()))
+        SupplierDirectory.Entry supplier = directory.byId(projectId, supplierId)
             .orElseThrow(() -> bad("Choose a supplier of this project."));
-        if (!supplier.isActive()) {
-            throw new BusinessException(ErrorCode.CONFLICT, "Supplier " + supplier.getSupplierName() + " is inactive.");
+        if (!supplier.active()) {
+            throw new BusinessException(ErrorCode.CONFLICT, "Supplier " + supplier.name() + " is inactive.");
+        }
+        // A supplier chosen on the partner list has no terms yet; the usual supplier points at its terms (ADR-052 decision 2).
+        if (directory.lockTerms(supplierId).isEmpty()) {
+            suppliers.saveAndFlush(SupplierDirectory.newTerms(supplier.partner(), access.requireCurrentUserId()));
         }
         SupplierItem saved = current.orElseGet(() -> {
             SupplierItem created = new SupplierItem();
@@ -122,10 +126,10 @@ public class SupplierItemService {
         return response(supplierItems.saveAndFlush(saved), item, supplier);
     }
 
-    private static SupplierItemResponse response(SupplierItem one, CatalogItemView item, Supplier supplier) {
+    private static SupplierItemResponse response(SupplierItem one, CatalogItemView item, SupplierDirectory.Entry supplier) {
         return new SupplierItemResponse(one.getSupplierItemId(), one.getProjectId(), one.getItemId(),
-            item == null ? one.getItemId() : item.itemCode(), one.getSupplierId(), supplier == null ? one.getSupplierId() : supplier.getSupplierName(),
-            supplier != null && supplier.isActive(), one.getSupplierItemCode(), one.getUnitPrice(), one.getVersion(), one.getUpdatedBy(), one.getUpdatedAt());
+            item == null ? one.getItemId() : item.itemCode(), one.getSupplierId(), supplier == null ? one.getSupplierId() : supplier.name(),
+            supplier != null && supplier.active(), one.getSupplierItemCode(), one.getUnitPrice(), one.getVersion(), one.getUpdatedBy(), one.getUpdatedAt());
     }
 
     /** Empty while not agreed; else 0 or more, at most four decimals and ten whole digits, as order prices are kept (PO38). */

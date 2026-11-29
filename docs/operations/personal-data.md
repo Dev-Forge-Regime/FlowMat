@@ -27,7 +27,7 @@
 | `notification` | 알림 제목·본문 | 사용자 | 서버 | 알림 |
 | `admin_user_action_log` | 관리자가 바꾼 사용자 값(전·후), 이유 | 사용자 | 서버 | 관리 감사 |
 | `payment` | 금액, 결제 수단, PG 거래 ID | 결제한 사용자 | 결제 대행사 응답 | 결제 |
-| `partner`(V143), `supplier.contact`(V109) | 대표자, 담당자 이름, 전화, 이메일, 주소 | 거래처의 사람 | 고객사의 편집자 | 거래 관리([ADR-051](../architecture/adr/ADR-051-partner.md)). 공급처의 연락처는 E1b에서 거래처로 옮긴다 |
+| `partner`(V143) | 대표자, 담당자 이름, 전화, 이메일, 주소 | 거래처의 사람 | 고객사의 편집자 | 거래 관리([ADR-051](../architecture/adr/ADR-051-partner.md)). 공급처의 연락처(`supplier.contact`, V109)는 V144가 거래처로 옮기고 그 칸을 지웠다([ADR-052](../architecture/adr/ADR-052-supplier-is-partner.md)) |
 | Redis | 갱신 토큰(기기별), 로그인 실패 수 | 사용자 | 서버 | 세션, 무차별 대입 막기([로그인 보안](login-security.md)) |
 | 첨부 저장소 | 작업 지침 첨부(사진 등) | 사진에 찍힌 사람이 있을 수 있다 | 관리자 | 작업 지침 |
 

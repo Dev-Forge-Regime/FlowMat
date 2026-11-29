@@ -48,7 +48,6 @@ import org.myweb.flowmat.domain.purchasing.domain.entity.PurchaseOrderDateChange
 import org.myweb.flowmat.domain.purchasing.domain.entity.PurchaseOrderLine;
 import org.myweb.flowmat.domain.purchasing.domain.entity.PurchaseReceipt;
 import org.myweb.flowmat.domain.purchasing.domain.entity.PurchaseReturn;
-import org.myweb.flowmat.domain.purchasing.domain.entity.Supplier;
 import org.myweb.flowmat.domain.purchasing.domain.entity.SupplierItem;
 import org.myweb.flowmat.domain.purchasing.repository.PurchaseCreditChangeRepository;
 import org.myweb.flowmat.domain.purchasing.repository.PurchaseCreditRepository;
@@ -59,7 +58,6 @@ import org.myweb.flowmat.domain.purchasing.repository.PurchaseOrderRepository;
 import org.myweb.flowmat.domain.purchasing.repository.PurchaseReceiptRepository;
 import org.myweb.flowmat.domain.purchasing.repository.PurchaseReturnRepository;
 import org.myweb.flowmat.domain.purchasing.repository.SupplierItemRepository;
-import org.myweb.flowmat.domain.purchasing.repository.SupplierRepository;
 import org.myweb.flowmat.domain.quality.application.publicapi.NcrView;
 import org.myweb.flowmat.domain.quality.application.publicapi.NonconformityQuery;
 import org.myweb.flowmat.global.exception.BusinessException;
@@ -107,7 +105,7 @@ public class PurchaseOrderService {
     private final PurchaseCreditChangeRepository creditChanges;
     private final PurchaseOrderApprovalRepository approvals;
     private final SupplierService supplierList;
-    private final SupplierRepository suppliers;
+    private final SupplierDirectory directory;
     private final SupplierItemRepository supplierItems;
     private final PurchaseSettingService settings;
     private final NotificationCommand notifications;
@@ -237,8 +235,8 @@ public class PurchaseOrderService {
      * supplier is the order's, ignoring case; otherwise none.
      */
     private void keepSupplierCodes(PurchaseOrder order, List<PurchaseOrderLine> current) {
-        Map<String, String> names = suppliers.findAllByProjectId(order.getProjectId()).stream()
-            .collect(Collectors.toMap(Supplier::getSupplierId, Supplier::getSupplierName));
+        Map<String, String> names = directory.all(order.getProjectId()).stream()
+            .collect(Collectors.toMap(SupplierDirectory.Entry::id, SupplierDirectory.Entry::name));
         Map<String, SupplierItem> usual = supplierItems.findAllByProjectId(order.getProjectId()).stream()
             .collect(Collectors.toMap(SupplierItem::getItemId, Function.identity(), (one, other) -> one));
         for (PurchaseOrderLine line : current) {

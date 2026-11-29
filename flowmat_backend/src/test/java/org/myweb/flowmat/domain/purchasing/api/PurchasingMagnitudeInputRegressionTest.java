@@ -64,6 +64,10 @@ import org.myweb.flowmat.domain.purchasing.repository.PurchaseReturnRepository;
 import org.myweb.flowmat.domain.purchasing.repository.PurchaseSettingRepository;
 import org.myweb.flowmat.domain.purchasing.repository.SupplierItemRepository;
 import org.myweb.flowmat.domain.purchasing.repository.SupplierRepository;
+import org.myweb.flowmat.domain.purchasing.application.SupplierDirectory;
+import org.myweb.flowmat.domain.partner.application.publicapi.PartnerQuery;
+import org.myweb.flowmat.domain.partner.application.publicapi.PartnerView;
+import java.time.OffsetDateTime;
 import org.myweb.flowmat.domain.quality.application.publicapi.NonconformityQuery;
 import org.myweb.flowmat.global.exception.GlobalExceptionHandler;
 import org.myweb.flowmat.global.id.IdGenerator;
@@ -96,6 +100,7 @@ class PurchasingMagnitudeInputRegressionTest {
     private final PurchaseCreditRepository credits = mock(PurchaseCreditRepository.class);
     private final PurchaseCreditChangeRepository creditChanges = mock(PurchaseCreditChangeRepository.class);
     private final SupplierRepository suppliers = mock(SupplierRepository.class);
+    private final PartnerQuery partners = mock(PartnerQuery.class);
     private final SupplierItemRepository supplierItems = mock(SupplierItemRepository.class);
     private final SupplierService supplierList = mock(SupplierService.class);
     private final ProjectMemberQuery projectMembers = mock(ProjectMemberQuery.class);
@@ -107,10 +112,11 @@ class PurchasingMagnitudeInputRegressionTest {
     @BeforeEach
     void setUp() {
         PurchaseSettingService settingService = new PurchaseSettingService(settings, steps, orders, projectMembers, access, ids);
-        SupplierItemService supplierItemService = new SupplierItemService(supplierItems, suppliers, catalog, access, ids);
+        SupplierDirectory directory = new SupplierDirectory(partners, suppliers);
+        SupplierItemService supplierItemService = new SupplierItemService(supplierItems, suppliers, directory, catalog, access, ids);
         PurchaseOrderService orderService = new PurchaseOrderService(orders, lines, mock(PurchaseReceiptRepository.class),
             mock(PurchaseOrderDateChangeRepository.class), returns, credits, creditChanges, mock(PurchaseOrderApprovalRepository.class),
-            supplierList, suppliers, supplierItems, settingService, mock(NotificationCommand.class), projectMembers, catalog,
+            supplierList, directory, supplierItems, settingService, mock(NotificationCommand.class), projectMembers, catalog,
             mock(StockReceiptCommand.class), mock(StockReturnCommand.class), mock(StockRecordQuery.class), mock(LotQuery.class),
             mock(NonconformityQuery.class), mock(StockPlaceQuery.class), access, ids);
         mvc = MockMvcBuilders.standaloneSetup(new PurchaseSettingController(settingService),
@@ -131,12 +137,14 @@ class PurchasingMagnitudeInputRegressionTest {
         when(settings.saveAndFlush(any(PurchaseSetting.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(supplierItems.saveAndFlush(any(SupplierItem.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
+        // A supplier is a partner with the supplier role and purchasing terms under its id (ADR-052).
+        when(partners.find(PROJECT, SUPPLIER)).thenReturn(Optional.of(new PartnerView(SUPPLIER, PROJECT, SUPPLIER_NAME, false, true,
+            true, null, null, null, 0, OWNER, OffsetDateTime.now(), null, null)));
         Supplier supplier = new Supplier();
         supplier.setSupplierId(SUPPLIER);
         supplier.setProjectId(PROJECT);
-        supplier.setSupplierName(SUPPLIER_NAME);
-        supplier.setActiveYn("Y");
         when(suppliers.findById(SUPPLIER)).thenReturn(Optional.of(supplier));
+        when(suppliers.findForUpdate(SUPPLIER)).thenReturn(Optional.of(supplier));
 
         PurchaseOrder order = new PurchaseOrder();
         order.setPurchaseOrderId(ORDER);

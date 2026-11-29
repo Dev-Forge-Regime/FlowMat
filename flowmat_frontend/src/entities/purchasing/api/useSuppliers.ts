@@ -3,11 +3,15 @@ import { httpClient } from '../../../shared/api/httpClient'
 import { unwrapApiResponse } from '../../../shared/api/unwrapApiResponse'
 import type { ApiEnvelope } from '../../../shared/types/api'
 
-/** Someone a project buys from (docs/domain/purchasing.md PO18-PO21). */
+/**
+ * Someone a project buys from (docs/domain/purchasing.md PO18-PO21): a partner with the supplier role, under the partner's id
+ * (docs/architecture/adr/ADR-052-supplier-is-partner.md). The name, contact and state are the partner's.
+ */
 export interface SupplierDto {
   supplierId: string
   projectId: string
   supplierName: string
+  /** The partner's contact person, phone and e-mail as one line. */
   contact: string | null
   leadTimeDays: number | null
   note: string | null
@@ -19,9 +23,9 @@ export interface SupplierDto {
   updatedAt: string | null
 }
 
+/** The contact details are changed on the partner, not here. */
 export interface SupplierInput {
   supplierName: string
-  contact: string | null
   leadTimeDays: number | null
   note: string | null
 }

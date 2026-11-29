@@ -3,6 +3,10 @@ package org.myweb.flowmat.domain.purchasing.api;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -25,7 +29,11 @@ import org.myweb.flowmat.domain.purchasing.application.SupplierService;
 import org.myweb.flowmat.domain.purchasing.domain.entity.Supplier;
 import org.myweb.flowmat.domain.purchasing.repository.SupplierRepository;
 import org.myweb.flowmat.global.exception.GlobalExceptionHandler;
-import org.myweb.flowmat.global.id.IdGenerator;
+import org.myweb.flowmat.domain.partner.application.publicapi.PartnerCommand;
+import org.myweb.flowmat.domain.partner.application.publicapi.PartnerQuery;
+import org.myweb.flowmat.domain.partner.application.publicapi.PartnerView;
+import org.myweb.flowmat.domain.purchasing.application.SupplierDirectory;
+import java.time.OffsetDateTime;
 import org.springframework.http.MediaType;
 import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -37,24 +45,31 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 class SupplierLeadTimeInputRegressionTest {
     private final SupplierRepository suppliers = mock(SupplierRepository.class);
     private final ProjectAccessService access = mock(ProjectAccessService.class);
-    private final IdGenerator ids = mock(IdGenerator.class);
+    private final PartnerQuery partnerQuery = mock(PartnerQuery.class);
+    private final PartnerCommand partnerCommand = mock(PartnerCommand.class);
     private final ObjectMapper mapper = new ObjectMapper().registerModule(new JavaTimeModule());
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() {
-        mvc = MockMvcBuilders.standaloneSetup(new SupplierController(new SupplierService(suppliers, access, ids)))
+        SupplierDirectory directory = new SupplierDirectory(partnerQuery, suppliers);
+        mvc = MockMvcBuilders.standaloneSetup(new SupplierController(new SupplierService(suppliers, directory, partnerCommand, access)))
             .setControllerAdvice(new GlobalExceptionHandler())
             .setMessageConverters(new MappingJackson2HttpMessageConverter(mapper)).build();
         Supplier supplier = new Supplier();
         supplier.setSupplierId("supplier-1");
         supplier.setProjectId("project-1");
-        supplier.setSupplierName("Original supplier");
-        supplier.setActiveYn("Y");
         supplier.setLeadTimeDays(5);
         supplier.setVersion(0);
         when(suppliers.findForUpdate("supplier-1")).thenReturn(Optional.of(supplier));
-        when(ids.generate()).thenReturn("supplier-1");
+        when(suppliers.findById("supplier-1")).thenReturn(Optional.of(supplier));
+        // The supplier is a partner (ADR-052); its name and state are the partner's.
+        PartnerView partner = new PartnerView("supplier-1", "project-1", "Original supplier", false, true, true, null, null, null, 0,
+            "owner-1", OffsetDateTime.now(), null, null);
+        when(partnerQuery.findById("supplier-1")).thenReturn(Optional.of(partner));
+        when(partnerQuery.find("project-1", "supplier-1")).thenReturn(Optional.of(partner));
+        when(partnerCommand.addSupplier(eq("project-1"), anyString())).thenReturn(partner);
+        when(partnerCommand.changeSupplier(eq("project-1"), eq("supplier-1"), anyLong(), anyString(), anyBoolean())).thenReturn(partner);
         when(access.requireCurrentUserId()).thenReturn("owner-1");
         when(suppliers.saveAndFlush(any(Supplier.class))).thenAnswer(invocation -> invocation.getArgument(0));
     }

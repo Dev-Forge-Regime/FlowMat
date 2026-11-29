@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { useProjectTimeZone } from '../../../entities/project/api/useProjectTimeZone'
 import { usePurchaseOrdersQuery } from '../../../entities/purchasing/api/usePurchaseOrders'
 import {
@@ -32,7 +33,8 @@ import {
 } from '../model/supplierModel'
 
 /**
- * The suppliers a project buys from (docs/domain/purchasing.md PO18-PO21). Once one is listed, purchase orders name an active
+ * The suppliers a project buys from (docs/domain/purchasing.md PO18-PO21): the partners with the supplier role, whose name, contact
+ * and state are the partner's (docs/architecture/adr/ADR-052-supplier-is-partner.md). Once one is listed, purchase orders name an active
  * supplier from the list; a supplier is switched off, never deleted, and orders keep the name they were given. Below, how each
  * supplier's orders arrived against their dates (PO24), what was spent with each (PO41), and which supplier each item usually
  * comes from (PO29-PO31).
@@ -254,8 +256,10 @@ export function SuppliersPanel({ projectId, items }: { projectId: string; items:
       style={{ display: 'grid', gap: 10, alignContent: 'start' }}>
       <h3>{editing ? `Edit ${editing.supplierName}` : 'New supplier'}</h3>
       <label>Name<input value={form.supplierName} maxLength={100} onChange={(event) => setForm({ ...form, supplierName: event.target.value })} /></label>
-      <label>Contact<input value={form.contact} maxLength={200} placeholder="person, phone or e-mail"
-        onChange={(event) => setForm({ ...form, contact: event.target.value })} /></label>
+      <p className="inspector-hint" aria-label="Supplier contact">
+        {editing ? `Contact: ${editing.contact ?? 'none'}. ` : 'A supplier is a partner; its contact details are kept there. '}
+        <Link to={`/projects/${encodeURIComponent(projectId)}/partners`}>Change contact details under Partners</Link>
+      </p>
       <label>Lead time (days)<input type="number" min="0" max="365" step="1" value={form.leadTimeDays}
         onChange={(event) => setForm({ ...form, leadTimeDays: event.target.value })} /></label>
       <label>Note<input value={form.note} maxLength={500} onChange={(event) => setForm({ ...form, note: event.target.value })} /></label>

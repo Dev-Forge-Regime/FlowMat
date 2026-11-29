@@ -21,8 +21,8 @@
 | 제조 재고 | `inventory` | 재고 행, 거래 원장, LOT·계보, 위치, 창고 작업, 재고 경보 | Inventory, InventoryTransaction, LotMaster, LotTrace, StorageLocation, WarehouseTask, StockAlert | `LotQuery`(LOT 조회), `StockQuery`(원장 이동량, 가용 수량) (2026-10-03), `StockMovementCommand`(재고 이동)·`LotTraceCommand`(LOT 계보) (2026-11-07~08), `StockImportCommand`(재고 가져오기, 2026-11-20) |
 | 제조 실행 | `production` | 작업지시, 생산 실행과 투입·산출, 보정 전표, 재고 할당, 작업 지침, 준비 점검, 간이 MRP, 설비 부하 | WorkOrder, WorkOrderItem, ProductionRun, ProductionRunItem, RunStateSnapshot, ProductionRunCorrection, StockAllocation, WorkInstruction, RunInstructionCheck | `WorkOrderQuery`(작업지시 조회) (2026-10-03). 실행 조회는 quality가 정의한 `ProductionRunQuery`를 구현한다(§4) |
 | 제조 품질 | `quality` | 검사·불량, 검사 기준, 부적합·시정 조치 | QualityInspection, DefectLog, InspectionStandard, Nonconformity, CorrectiveAction | `InspectionStandardQuery`, `NonconformityQuery`, `RunInspectionCommand`. 조회 포트 `ProductionRunQuery`는 production이 구현한다(§4) |
-| 구매 | `purchasing` | 공급처·품목별 조건, 발주·승인·입고·반품·공급처 대변 | Supplier, SupplierItem, PurchaseOrder, PurchaseOrderLine | `PurchaseSupplyQuery`(주문 중 공급 조회) |
-| 거래처 | `partner` | 고객·공급처를 한 목록으로: 사업자등록번호, 담당자, 결제 조건, 끄기([ADR-051](adr/ADR-051-partner.md)). 외래 키는 `project`로만 | Partner | `PartnerQuery`, `PartnerView` |
+| 구매 | `purchasing` | 공급처의 구매 조건(납기·메모, 공급처는 거래처, ADR-052)·품목별 조건, 발주·승인·입고·반품·공급처 대변 | Supplier(구매 조건), SupplierItem, PurchaseOrder, PurchaseOrderLine | `PurchaseSupplyQuery`(주문 중 공급 조회) |
+| 거래처 | `partner` | 고객·공급처를 한 목록으로: 사업자등록번호, 담당자, 결제 조건, 끄기([ADR-051](adr/ADR-051-partner.md)). 외래 키는 `project`로만 | Partner | `PartnerQuery`, `PartnerView`, `PartnerCommand`(구매의 공급처 넣기·고치기, ADR-052) |
 | 인력·근무 | `workforce` | 작업자 달력·순환 근무표, 근태, 인건비 단가·급여 계산 | WorkerShift, WorkerRota, WorkerAttendance | `WorkerCalendarQuery`, `WorkerAttendanceQuery`, `WorkerLaborRateQuery`, `WorkerPayQuery`와 공개 view |
 | 플랫폼 | `project` | 조직 metadata, 프로젝트 데이터 격리·접근권한 집행 경계, 멤버·초대 | Organization, OrganizationMember, Project, ProjectMember, ProjectInvite | `ProjectMemberQuery`, `ProjectAccess`, `ProjectCalendarQuery`, `ProjectWorkflowCommand` |
 | 플랫폼 | `user` | 계정, 인증, 역할·권한, 로그인 이력(`modules/platform`) | User, Role, RolePermission, UserRole, SocialAccount, UserLoginHistory | `UserQuery`, `UserView` |
@@ -33,7 +33,7 @@
 
 이 표는 손으로 고치는 설명이라 늦을 수 있다. 모듈 목록, 모듈 사이 의존, 공개 API가 있는지, 데이터 소유는 테스트가 코드·DB와 대조하는 [`modules.yml`](../../modules.yml)이 기준이다(§6).
 
-Organization은 [ADR-001](adr/ADR-001-organization-project-boundary.md)에 따라 project 안에 구현돼 있다. 공급처는 아직 purchasing이 소유하고, 공통 거래처는 `partner`가 소유한다(ADR-051). 공급처를 거래처로 옮기는 일은 [전사 계획](../status/ENTERPRISE-PLAN-2026-11-29.md)의 E1b다. 독립 Site 엔티티와 CRM context는 없다. 보관 위치의 `site` 계층은 inventory의 `StorageLocation` 모델이다. `domain/erp`·`mes`·`scm`·`wms` 같은 대형 패키지는 만들지 않는다.
+Organization은 [ADR-001](adr/ADR-001-organization-project-boundary.md)에 따라 project 안에 구현돼 있다. 거래처(고객·공급처)는 `partner`가 소유한다(ADR-051). 공급처는 공급처 역할의 거래처이고, purchasing은 그 구매 조건만 갖는다(ADR-052, V144). 독립 Site 엔티티와 CRM context는 없다. 보관 위치의 `site` 계층은 inventory의 `StorageLocation` 모델이다. `domain/erp`·`mes`·`scm`·`wms` 같은 대형 패키지는 만들지 않는다.
 
 ## 2. Core와 도메인 확장
 
@@ -51,7 +51,7 @@ FlowMat은 아래 제품을 각각 복제하지 않는다. 필요한 개념만 �
 
 | 개념 | FlowMat에서 맡는 곳 | 지금 있는 것 | 남은 범위·경계 |
 |---|---|---|---|
-| ERP 기준정보 | `catalog`, `partner` | 품목 상세·상태·CSV, 단위 환산, 설비 정보, 거래처(고객·공급처) | 독립 사업장은 없음. 공급처는 아직 purchasing에 있음(E1b에서 거래처로) |
+| ERP 기준정보 | `catalog`, `partner` | 품목 상세·상태·CSV, 단위 환산, 설비 정보, 거래처(고객·공급처) | 독립 사업장은 없음. 공급처는 공급처 역할의 거래처(ADR-052) |
 | ERP 재고 회계 | `inventory`, `bom`, `catalog` | 재료비·재고 금액, 원가 누적, 품목 단가 이력 | 다중 통화·총계정원장 없음 |
 | MRP / SCM 계획 | `bom`, `production`, `purchasing` | 다단계 전개, 간이 MRP, 만들 수 있는 양, 재주문 목록, 발주 예정 공급·부족 시점 | 범용 공급망 계획 전체를 구현한 것은 아님 |
 | 구매 | `purchasing` | 공급처·단가, 단계별 승인, 발주·입고·반품·대변, 예정 공급. 입고·반품은 inventory 공개 명령([ADR-027](adr/ADR-027-purchasing.md)) | 발주서 전송 등 상세 잔여 범위는 [구매 계약](../domain/purchasing.md) 기준 |

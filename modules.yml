@@ -255,10 +255,10 @@ modules:
   - id: purchasing
     kind: backend-module
     language: java
-    responsibility: 공급처, 발주서와 승인, 입고·반품·대변
+    responsibility: 공급처의 구매 조건, 발주서와 승인, 입고·반품·대변. 공급처의 이름·연락처·켜짐은 거래처가 갖는다(ADR-052)
     path: flowmat_backend/modules/purchasing
     frontend: [flowmat_frontend/src/entities/purchasing]
-    depends_on: [platform, project, notification, catalog, inventory, quality]
+    depends_on: [platform, project, notification, catalog, inventory, quality, partner]
     contract: publicapi
     data:
       foreign_keys_to: []
@@ -267,6 +267,7 @@ modules:
     extraction_notes:
       - 다른 모듈과 외래키가 없다. 다른 모듈의 행은 id 값으로만 가리킨다.
       - 입고는 inventory의 공개 명령을 같은 프로세스에서 불러 재고에 반영한다(ADR-027). 서비스로 나누려면 입고와 재고 반영의 원자성을 먼저 정한다.
+      - 공급처는 거래처(partner)의 공개 계약 PartnerQuery·PartnerCommand로 읽고 고친다. 구매의 supplier 행은 거래처 id를 키로 한 구매 조건이다(ADR-052).
       - production이 purchasing의 publicapi를 쓴다.
 
   - id: workforce
