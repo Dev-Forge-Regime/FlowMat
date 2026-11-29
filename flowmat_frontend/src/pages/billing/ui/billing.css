@@ -24,6 +24,12 @@
   align-items: center;
 }
 
+/* A balance past its due date. */
+.billing-late {
+  color: #b45309;
+  font-weight: 600;
+}
+
 /* A phone: the form goes under the list. */
 @media (max-width: 760px) {
   .billing-layout {

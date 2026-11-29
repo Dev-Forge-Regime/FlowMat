@@ -9,9 +9,9 @@ test.use({ viewport: { width: 1600, height: 1000 }, trace: 'off', locale: 'en-US
  * The standalone ERP journey from quote to shipment (docs/architecture/adr/ADR-050-erp-stands-alone-editions.md decision 1,
  * ADR-054), with no process flow: a customer is added on the partner screen, a quote is written and confirmed, the order ships
  * from LOT stock earliest expiry first, the stock goes down by what left, the delivery note shows the customer, and the shipment
- * is invoiced with its tax (ADR-056).
+ * is invoiced with its tax (ADR-056) and paid in two goes until nothing is owed (ADR-057).
  */
-test('standalone ERP: quote, confirm, ship from LOT stock, delivery note', async ({ page }) => {
+test('standalone ERP: quote, confirm, ship from LOT stock, delivery note, invoice, payment', async ({ page }) => {
   test.setTimeout(120_000)
   const fixture = await disposableProject(page, 'Sales-journey')
   const { projectId, api } = fixture
@@ -91,6 +91,27 @@ test('standalone ERP: quote, confirm, ship from LOT stock, delivery note', async
     expect(invoices).toHaveLength(1)
     expect(invoices[0].totalAmount).toBe(10560)
     expect(invoices[0].partnerBusinessNumber).toBe('220-81-62517')
+
+    // Paid in two goes (ADR-057): 6,000 on the receivables screen leaves 4,560 owed, and the rest settles it.
+    await page.goto(`/projects/${projectId}/billing/receivables`)
+    const owed = page.getByRole('table', { name: 'Receivables' })
+    await expect(owed.getByRole('row', { name: new RegExp(`Corner Bakery ${tag}`) })).toContainText('10,560')
+    const payment = page.getByRole('form', { name: 'Record a payment' })
+    await payment.getByRole('combobox', { name: 'Customer', exact: true }).selectOption(customer)
+    await payment.getByLabel('Amount (won)').fill('6000')
+    await expect(payment.getByLabel('Amount on INV-0001')).toHaveValue('6000')
+    await payment.getByLabel('Payer or memo').fill('CORNER BAKERY')
+    await payment.getByRole('button', { name: 'Record payment' }).click()
+    await expect(payment.getByRole('status')).toHaveText('RCV-0001 recorded.')
+    await expect(owed.getByRole('row', { name: new RegExp(`Corner Bakery ${tag}`) })).toContainText('4,560')
+    const rest = await api<{ allocated: number; unapplied: number }>('POST', '/customer-payments', { projectId, partnerId: customer,
+      receivedOn: day(0), amount: 4560, method: 'bank_transfer', reference: null, note: null, allocations: null,
+      requestId: `journey-${tag}` })
+    expect(rest).toMatchObject({ allocated: 4560, unapplied: 0 })
+    await page.reload()
+    await expect(page.getByText('Nobody owes anything.')).toBeVisible()
+    const settled = await api<{ balance: number; paidAmount: number }[]>('GET', `/sales-invoices?projectId=${projectId}`)
+    expect(settled[0]).toMatchObject({ balance: 0, paidAmount: 10560 })
     completed = true
   } finally {
     await fixture.dispose(completed)

@@ -19,11 +19,15 @@ import org.myweb.flowmat.domain.billing.api.dto.request.SalesInvoiceRequest;
 import org.myweb.flowmat.domain.billing.api.dto.response.InvoiceCandidateResponse;
 import org.myweb.flowmat.domain.billing.api.dto.response.SalesInvoiceResponse;
 import org.myweb.flowmat.domain.billing.domain.entity.BillingProfile;
+import org.myweb.flowmat.domain.billing.domain.entity.CustomerPayment;
 import org.myweb.flowmat.domain.billing.domain.entity.InvoicedShipment;
+import org.myweb.flowmat.domain.billing.domain.entity.PaymentAllocation;
 import org.myweb.flowmat.domain.billing.domain.entity.SalesInvoice;
 import org.myweb.flowmat.domain.billing.domain.entity.SalesInvoiceLine;
 import org.myweb.flowmat.domain.billing.repository.BillingProfileRepository;
+import org.myweb.flowmat.domain.billing.repository.CustomerPaymentRepository;
 import org.myweb.flowmat.domain.billing.repository.InvoicedShipmentRepository;
+import org.myweb.flowmat.domain.billing.repository.PaymentAllocationRepository;
 import org.myweb.flowmat.domain.billing.repository.SalesInvoiceLineRepository;
 import org.myweb.flowmat.domain.billing.repository.SalesInvoiceRepository;
 import org.myweb.flowmat.domain.partner.application.publicapi.BusinessNumber;
@@ -47,7 +51,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 public class SalesInvoiceService {
-    private static final String KEY = "sales-invoice|";
     private static final int MAX_SHIPMENTS = 100;
     private static final int MAX_NOTE = 500;
     private static final int MAX_REQUEST_ID = 100;
@@ -56,6 +59,8 @@ public class SalesInvoiceService {
     private final SalesInvoiceLineRepository invoiceLines;
     private final InvoicedShipmentRepository invoiced;
     private final BillingProfileRepository profiles;
+    private final PaymentAllocationRepository allocations;
+    private final CustomerPaymentRepository payments;
     private final SalesShipmentQuery shipments;
     private final PartnerQuery partners;
     private final ProjectAccess access;
@@ -71,18 +76,21 @@ public class SalesInvoiceService {
             .filter(one -> status == null || status.isBlank() || status.trim().equals(one.getStatus()))
             .sorted(Comparator.comparing(SalesInvoice::getInvoiceNumber).reversed())
             .toList();
+        List<String> foundIds = found.stream().map(SalesInvoice::getInvoiceId).toList();
         Map<String, List<SalesInvoiceLine>> linesOf = found.isEmpty() ? Map.of()
-            : invoiceLines.findAllByInvoiceIdIn(found.stream().map(SalesInvoice::getInvoiceId).toList()).stream()
-                .collect(Collectors.groupingBy(SalesInvoiceLine::getInvoiceId));
+            : invoiceLines.findAllByInvoiceIdIn(foundIds).stream().collect(Collectors.groupingBy(SalesInvoiceLine::getInvoiceId));
+        Map<String, BigDecimal> paidOf = paid(foundIds);
         return found.stream().map(one -> response(one, linesOf.getOrDefault(one.getInvoiceId(), List.of()).stream()
-            .sorted(Comparator.comparingInt(SalesInvoiceLine::getLineNo)).toList())).toList();
+            .sorted(Comparator.comparingInt(SalesInvoiceLine::getLineNo)).toList(), paidOf.getOrDefault(one.getInvoiceId(), BigDecimal.ZERO)))
+            .toList();
     }
 
     @Transactional(readOnly = true)
     public SalesInvoiceResponse get(String invoiceId) {
         SalesInvoice invoice = invoices.findById(invoiceId).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
         access.requireProjectReadAccess(invoice.getProjectId());
-        return response(invoice, invoiceLines.findAllByInvoiceIdOrderByLineNo(invoiceId));
+        return response(invoice, invoiceLines.findAllByInvoiceIdOrderByLineNo(invoiceId),
+            paid(List.of(invoiceId)).getOrDefault(invoiceId, BigDecimal.ZERO));
     }
 
     /** The customer's shipments that are on no issued invoice, newest first, with their supply amounts. */
@@ -112,10 +120,11 @@ public class SalesInvoiceService {
         String projectId = required(request.projectId(), "projectId");
         access.requireProjectWriteAccess(projectId);
         String requestId = text(required(request.requestId(), "requestId"), "requestId", MAX_REQUEST_ID);
-        invoices.lockKey(KEY + projectId);
+        invoices.lockKey(BillingLock.of(projectId));
         SalesInvoice earlier = invoices.findByProjectIdAndRequestId(projectId, requestId).orElse(null);
         if (earlier != null) {
-            return response(earlier, invoiceLines.findAllByInvoiceIdOrderByLineNo(earlier.getInvoiceId()));
+            return response(earlier, invoiceLines.findAllByInvoiceIdOrderByLineNo(earlier.getInvoiceId()),
+                paid(List.of(earlier.getInvoiceId())).getOrDefault(earlier.getInvoiceId(), BigDecimal.ZERO));
         }
         BillingProfile company = profiles.findById(projectId)
             .orElseThrow(() -> new BusinessException(ErrorCode.CONFLICT, "Enter the company's business details before issuing invoices."));
@@ -214,29 +223,37 @@ public class SalesInvoiceService {
             row.setProjectId(projectId);
             return row;
         }).toList());
-        return response(invoice, lines);
+        return response(invoice, lines, BigDecimal.ZERO);
     }
 
     /** Cancels an invoice, saying why; its shipments can be invoiced again. A repeat answers it as it is (ADR-056 decision 7). */
     @Transactional
     public SalesInvoiceResponse cancel(String invoiceId, InvoiceCancelRequest request) {
+        String projectId = invoices.projectOf(invoiceId).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+        access.requireProjectWriteAccess(projectId);
+        // The billing lock before the invoice's row: a payment being recorded holds the lock and then touches the row.
+        invoices.lockKey(BillingLock.of(projectId));
         SalesInvoice invoice = invoices.findForUpdate(invoiceId).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
-        access.requireProjectWriteAccess(invoice.getProjectId());
         if (SalesInvoice.CANCELLED.equals(invoice.getStatus())) {
-            return response(invoice, invoiceLines.findAllByInvoiceIdOrderByLineNo(invoiceId));
+            return response(invoice, invoiceLines.findAllByInvoiceIdOrderByLineNo(invoiceId), BigDecimal.ZERO);
         }
         String reason = request == null ? null : text(request.reason(), "reason", MAX_NOTE);
         if (reason == null) {
             throw bad("Say why the invoice is cancelled.");
         }
-        invoices.lockKey(KEY + invoice.getProjectId());
+        List<PaymentAllocation> paid = allocations.findAllByInvoiceIdInAndReleasedAtIsNull(List.of(invoiceId));
+        if (!paid.isEmpty()) {
+            String numbers = payments.findAllById(paid.stream().map(PaymentAllocation::getPaymentId).distinct().toList()).stream()
+                .map(CustomerPayment::getPaymentNumber).sorted().collect(Collectors.joining(", "));
+            throw new BusinessException(ErrorCode.CONFLICT, "Payment " + numbers + " is on this invoice; cancel the payment first.");
+        }
         invoiced.deleteAllInBatch(invoiced.findAllByInvoiceId(invoiceId));
         invoice.setStatus(SalesInvoice.CANCELLED);
         invoice.setCancelledBy(access.requireCurrentUserId());
         invoice.setCancelledAt(now());
         invoice.setCancelReason(reason);
         invoices.saveAndFlush(invoice);
-        return response(invoice, invoiceLines.findAllByInvoiceIdOrderByLineNo(invoiceId));
+        return response(invoice, invoiceLines.findAllByInvoiceIdOrderByLineNo(invoiceId), BigDecimal.ZERO);
     }
 
     /**
@@ -282,11 +299,20 @@ public class SalesInvoiceService {
         return safe.matches(".*[,\"\\r\\n].*") ? "\"" + safe.replace("\"", "\"\"") + "\"" : safe;
     }
 
-    private static SalesInvoiceResponse response(SalesInvoice one, List<SalesInvoiceLine> lines) {
+    /** What the live allocations put on each of these invoices (ADR-057 decision 4). */
+    private Map<String, BigDecimal> paid(List<String> invoiceIds) {
+        return invoiceIds.isEmpty() ? Map.of() : allocations.findAllByInvoiceIdInAndReleasedAtIsNull(invoiceIds).stream()
+            .collect(Collectors.groupingBy(PaymentAllocation::getInvoiceId,
+                Collectors.reducing(BigDecimal.ZERO, PaymentAllocation::getAmount, BigDecimal::add)));
+    }
+
+    private static SalesInvoiceResponse response(SalesInvoice one, List<SalesInvoiceLine> lines, BigDecimal paid) {
+        boolean issued = SalesInvoice.ISSUED.equals(one.getStatus());
         return new SalesInvoiceResponse(one.getInvoiceId(), one.getProjectId(), one.getInvoiceNumber(), one.getStatus(), one.getTaxType(),
             one.getIssueDate(), one.getDueDate(), one.getPartnerId(), one.getPartnerName(), BusinessNumber.formatted(one.getPartnerBusinessNumber()),
             one.getPartnerRepresentative(), one.getPartnerAddress(), one.getCompanyName(), BusinessNumber.formatted(one.getCompanyBusinessNumber()),
-            one.getCompanyRepresentative(), one.getCompanyAddress(), one.getSupplyAmount(), one.getTaxAmount(), one.getTotalAmount(), one.getNote(),
+            one.getCompanyRepresentative(), one.getCompanyAddress(), one.getSupplyAmount(), one.getTaxAmount(), one.getTotalAmount(), paid,
+            issued ? one.getTotalAmount().subtract(paid) : BigDecimal.ZERO, one.getNote(),
             lines.stream().map(line -> new SalesInvoiceResponse.Line(line.getLineId(), line.getLineNo(), line.getShipmentId(),
                 line.getShipmentNumber(), line.getItemCode(), line.getItemName(), line.getUnitCode(), line.getQuantity(), line.getUnitPrice(),
                 line.getSupplyAmount())).toList(),

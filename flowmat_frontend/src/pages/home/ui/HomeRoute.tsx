@@ -26,6 +26,7 @@ import {
   preloadRunsRoute,
   preloadSalesRoute,
   preloadBillingRoute,
+  preloadReceivablesRoute,
   preloadTemplatesRoute,
 } from '../../../app/router/routePreload'
 import { preloadWorkspaceExperience } from '../../workspace/ui/workspacePreload'
@@ -90,6 +91,11 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
               label: 'Invoices',
               to: `/projects/${selectedProjectId}/billing`,
               preload: preloadBillingRoute,
+            },
+            {
+              label: 'Receivables',
+              to: `/projects/${selectedProjectId}/billing/receivables`,
+              preload: preloadReceivablesRoute,
             },
             {
               label: 'Runs',

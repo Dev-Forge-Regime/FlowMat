@@ -212,7 +212,7 @@ modules:
   - id: billing
     kind: backend-module
     language: java
-    responsibility: 회사(공급자) 정보, 출하에서 매출 전표(공급가액·세액), 세금계산서 정보 내보내기(ADR-056). 입금·채권은 E5b
+    responsibility: 회사(공급자) 정보, 출하에서 매출 전표(공급가액·세액), 세금계산서 정보 내보내기(ADR-056), 입금과 전표 배분·미수 연령(ADR-057)
     path: flowmat_backend/modules/billing
     frontend: [flowmat_frontend/src/entities/billing, flowmat_frontend/src/pages/billing]
     depends_on: [platform, project, partner, sales]
@@ -224,6 +224,7 @@ modules:
     extraction_notes:
       - 처음부터 다른 업무 모듈로 외래키 없이 만들었다(ADR-049 결정 1). 출하는 shipment_id, 거래처는 partner_id로만 가리키고 그때의 정보를 남긴다.
       - 영업 단위(partner·sales·billing)의 셋째 모듈이다. sales의 ShipmentCancelGuard를 구현해 전표가 있는 출하의 취소를 막는다.
+      - 전표·입금·배분은 프로젝트마다 잠금 하나로 줄을 선다(ADR-057 결정 7). 떼어 낼 때 이 잠금과 표 넷(전표·줄·입금·배분)을 함께 옮긴다.
 
   - id: bom
     kind: backend-module

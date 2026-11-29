@@ -29,6 +29,7 @@
 | `payment` | 금액, 결제 수단, PG 거래 ID | 결제한 사용자 | 결제 대행사 응답 | 결제 |
 | `partner`(V143) | 대표자, 담당자 이름, 전화, 이메일, 주소 | 거래처의 사람 | 고객사의 편집자 | 거래 관리([ADR-051](../architecture/adr/ADR-051-partner.md)). 공급처의 연락처(`supplier.contact`, V109)는 V144가 거래처로 옮기고 그 칸을 지웠다([ADR-052](../architecture/adr/ADR-052-supplier-is-partner.md)) |
 | `sales_invoice`(V148), `billing_profile`(V148) | 거래처·회사의 대표자 이름, 주소(전표에 발행 때의 것으로 남김) | 거래처·고객사의 대표자 | 고객사의 편집자 | 매출 전표와 세금계산서([ADR-056](../architecture/adr/ADR-056-sales-invoices.md)). 전표는 지우지 않고 취소만 한다 |
+| `customer_payment`(V149) | 입금자 이름(참조 칸, 통장에 찍힌 대로) | 고객사의 입금 담당자 | 고객사의 편집자 | 입금을 전표에 맞추기([ADR-057](../architecture/adr/ADR-057-customer-payments.md)). 입금은 지우지 않고 취소만 한다 |
 | Redis | 갱신 토큰(기기별), 로그인 실패 수 | 사용자 | 서버 | 세션, 무차별 대입 막기([로그인 보안](login-security.md)) |
 | 첨부 저장소 | 작업 지침 첨부(사진 등) | 사진에 찍힌 사람이 있을 수 있다 | 관리자 | 작업 지침 |
 
