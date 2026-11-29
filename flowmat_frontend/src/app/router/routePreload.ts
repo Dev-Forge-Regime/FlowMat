@@ -50,6 +50,7 @@ export function preloadShipmentNoteRoute() {
 
 let billingRoutePromise: Promise<typeof import('../../pages/billing/ui/BillingRoute')> | null = null
 let invoicePrintRoutePromise: Promise<typeof import('../../pages/billing/ui/InvoicePrintRoute')> | null = null
+let receivablesRoutePromise: Promise<typeof import('../../pages/billing/ui/ReceivablesRoute')> | null = null
 
 export function preloadBillingRoute() {
   billingRoutePromise ??= import('../../pages/billing/ui/BillingRoute')
@@ -59,4 +60,9 @@ export function preloadBillingRoute() {
 export function preloadInvoicePrintRoute() {
   invoicePrintRoutePromise ??= import('../../pages/billing/ui/InvoicePrintRoute')
   return invoicePrintRoutePromise
+}
+
+export function preloadReceivablesRoute() {
+  receivablesRoutePromise ??= import('../../pages/billing/ui/ReceivablesRoute')
+  return receivablesRoutePromise
 }

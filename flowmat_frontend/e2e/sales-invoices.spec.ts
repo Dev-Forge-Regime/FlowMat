@@ -21,7 +21,7 @@ test('sales invoices: company details, invoice from shipments, print, tax export
   const invoice = { invoiceId: 'inv-1', projectId, invoiceNumber: 'INV-0001', status: 'issued', taxType: 'taxable',
     issueDate: '2041-09-05', dueDate: '2041-10-05', partnerId: 'bakery', partnerName: 'Bakery', partnerBusinessNumber: '220-81-62517',
     partnerRepresentative: 'Kim', partnerAddress: '1 Mill Road', companyName: 'Mill Works', companyBusinessNumber: '123-45-67891',
-    companyRepresentative: 'Lee', companyAddress: null, supplyAmount: 6204, taxAmount: 620, totalAmount: 6824, note: null,
+    companyRepresentative: 'Lee', companyAddress: null, supplyAmount: 6204, taxAmount: 620, totalAmount: 6824, paidAmount: 0, balance: 6824, note: null,
     lines: [
       { lineId: 'il-1', lineNo: 1, shipmentId: 'sh-1', shipmentNumber: 'SH-0001', itemCode: 'BREAD', itemName: 'Bread', unitCode: 'ea',
         quantity: 3, unitPrice: 1234.5, supplyAmount: 3704 },

@@ -182,6 +182,17 @@
         },
         "type" : "object"
       },
+      "AllocationRequest" : {
+        "properties" : {
+          "amount" : {
+            "type" : "number"
+          },
+          "invoiceId" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "AnnotationPresencePayload" : {
         "properties" : {
           "annotationType" : {
@@ -417,6 +428,20 @@
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/ConnectorProfileVersionResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseCustomerPaymentResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/CustomerPaymentResponse"
           },
           "message" : {
             "type" : "string"
@@ -1122,6 +1147,23 @@
           "data" : {
             "items" : {
               "$ref" : "#/components/schemas/ConnectorProfileVersionResponse"
+            },
+            "type" : "array"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseListCustomerPaymentResponse" : {
+        "properties" : {
+          "data" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CustomerPaymentResponse"
             },
             "type" : "array"
           },
@@ -2108,6 +2150,23 @@
           "data" : {
             "items" : {
               "$ref" : "#/components/schemas/QualityInspectionResponse"
+            },
+            "type" : "array"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseListReceivableResponse" : {
+        "properties" : {
+          "data" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ReceivableResponse"
             },
             "type" : "array"
           },
@@ -5382,6 +5441,110 @@
           },
           "token" : {
             "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "CustomerPaymentRequest" : {
+        "properties" : {
+          "allocations" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AllocationRequest"
+            },
+            "type" : "array"
+          },
+          "amount" : {
+            "type" : "number"
+          },
+          "method" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "partnerId" : {
+            "type" : "string"
+          },
+          "projectId" : {
+            "type" : "string"
+          },
+          "receivedOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "reference" : {
+            "type" : "string"
+          },
+          "requestId" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "CustomerPaymentResponse" : {
+        "properties" : {
+          "allocated" : {
+            "type" : "number"
+          },
+          "allocations" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Allocation"
+            },
+            "type" : "array"
+          },
+          "amount" : {
+            "type" : "number"
+          },
+          "cancelReason" : {
+            "type" : "string"
+          },
+          "cancelledAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "cancelledBy" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "createdBy" : {
+            "type" : "string"
+          },
+          "method" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "partnerId" : {
+            "type" : "string"
+          },
+          "partnerName" : {
+            "type" : "string"
+          },
+          "paymentId" : {
+            "type" : "string"
+          },
+          "paymentNumber" : {
+            "type" : "string"
+          },
+          "projectId" : {
+            "type" : "string"
+          },
+          "receivedOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "reference" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "unapplied" : {
+            "type" : "number"
           }
         },
         "type" : "object"
@@ -9942,6 +10105,28 @@
         "required" : [ "userEmail" ],
         "type" : "object"
       },
+      "PaymentApplyRequest" : {
+        "properties" : {
+          "allocations" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AllocationRequest"
+            },
+            "type" : "array"
+          },
+          "requestId" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PaymentCancelRequest" : {
+        "properties" : {
+          "reason" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "PaymentResponse" : {
         "properties" : {
           "currency" : {
@@ -12491,6 +12676,52 @@
         },
         "type" : "object"
       },
+      "ReceivableResponse" : {
+        "properties" : {
+          "balance" : {
+            "type" : "number"
+          },
+          "days1To30" : {
+            "type" : "number"
+          },
+          "days31To60" : {
+            "type" : "number"
+          },
+          "days61To90" : {
+            "type" : "number"
+          },
+          "invoiced" : {
+            "type" : "number"
+          },
+          "notDue" : {
+            "type" : "number"
+          },
+          "oldestOpenDueDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "openInvoices" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "over90" : {
+            "type" : "number"
+          },
+          "partnerId" : {
+            "type" : "string"
+          },
+          "partnerName" : {
+            "type" : "string"
+          },
+          "received" : {
+            "type" : "number"
+          },
+          "unapplied" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
       "RefreshTokenRequest" : {
         "properties" : {
           "deviceId" : {
@@ -13521,6 +13752,9 @@
       },
       "SalesInvoiceResponse" : {
         "properties" : {
+          "balance" : {
+            "type" : "number"
+          },
           "cancelReason" : {
             "type" : "string"
           },
@@ -13572,6 +13806,9 @@
           },
           "note" : {
             "type" : "string"
+          },
+          "paidAmount" : {
+            "type" : "number"
           },
           "partnerAddress" : {
             "type" : "string"
@@ -18765,6 +19002,155 @@
           }
         },
         "tags" : [ "bom-controller" ]
+      }
+    },
+    "/customer-payments" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "partnerId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListCustomerPaymentResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customer-payment-controller" ]
+      },
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CustomerPaymentRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseCustomerPaymentResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customer-payment-controller" ]
+      }
+    },
+    "/customer-payments/{paymentId}" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "paymentId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseCustomerPaymentResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customer-payment-controller" ]
+      }
+    },
+    "/customer-payments/{paymentId}/allocations" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "paymentId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PaymentApplyRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseCustomerPaymentResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customer-payment-controller" ]
+      }
+    },
+    "/customer-payments/{paymentId}/cancel" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "paymentId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PaymentCancelRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseCustomerPaymentResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customer-payment-controller" ]
       }
     },
     "/defects" : {
@@ -28384,6 +28770,39 @@
           }
         },
         "tags" : [ "quality-summary-controller" ]
+      }
+    },
+    "/receivables" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "asOf",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListReceivableResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customer-payment-controller" ]
       }
     },
     "/run-state-snapshots" : {

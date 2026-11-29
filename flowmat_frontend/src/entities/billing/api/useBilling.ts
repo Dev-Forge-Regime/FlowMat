@@ -52,6 +52,10 @@ export interface SalesInvoiceDto {
   supplyAmount: number
   taxAmount: number
   totalAmount: number
+  /** What live payments put on it (ADR-057 decision 4). */
+  paidAmount: number
+  /** What is left to pay; 0 once cancelled. */
+  balance: number
   note: string | null
   lines: { lineId: string; lineNo: number; shipmentId: string; shipmentNumber: string; itemCode: string; itemName: string;
     unitCode: string | null; quantity: number; unitPrice: number; supplyAmount: number }[]
@@ -83,8 +87,72 @@ export interface InvoiceInput {
   requestId: string
 }
 
+export type PaymentMethod = 'bank_transfer' | 'cash' | 'card' | 'bill' | 'other'
+
+/** Money received from one customer and the invoices it is on (docs/architecture/adr/ADR-057-customer-payments.md). */
+export interface CustomerPaymentDto {
+  paymentId: string
+  projectId: string
+  paymentNumber: string
+  status: 'recorded' | 'cancelled'
+  partnerId: string
+  partnerName: string
+  receivedOn: string
+  amount: number
+  /** What its live allocations put on invoices. */
+  allocated: number
+  /** What is on no invoice yet; 0 once cancelled. */
+  unapplied: number
+  method: PaymentMethod
+  reference: string | null
+  note: string | null
+  allocations: { allocationId: string; invoiceId: string; invoiceNumber: string | null; amount: number; live: boolean;
+    createdAt: string }[]
+  createdBy: string
+  createdAt: string
+  cancelledBy: string | null
+  cancelledAt: string | null
+  cancelReason: string | null
+}
+
+export interface AllocationInput {
+  invoiceId: string
+  amount: number
+}
+
+export interface PaymentInput {
+  partnerId: string
+  receivedOn: string
+  amount: number
+  method: PaymentMethod
+  reference: string | null
+  note: string | null
+  /** null fills the invoices that fall due first; an empty list puts the money on none. */
+  allocations: AllocationInput[] | null
+  requestId: string
+}
+
+/** What one customer owes on a date, by days past due; the five ages add up to the balance (ADR-057 decision 5). */
+export interface ReceivableDto {
+  partnerId: string
+  partnerName: string
+  invoiced: number
+  received: number
+  balance: number
+  unapplied: number
+  notDue: number
+  days1To30: number
+  days31To60: number
+  days61To90: number
+  over90: number
+  openInvoices: number
+  oldestOpenDueDate: string | null
+}
+
 const profileKey = (projectId: string) => ['billing-profile', projectId]
 const invoicesKey = (projectId: string) => ['sales-invoices', projectId]
+const paymentsKey = (projectId: string) => ['customer-payments', projectId]
+const receivablesKey = (projectId: string) => ['receivables', projectId]
 
 export function useBillingProfileQuery(projectId: string) {
   return useQuery<BillingProfileDto | null>({
@@ -140,6 +208,7 @@ export function useInvoiceMutations(projectId: string) {
   const refresh = () => Promise.all([
     client.invalidateQueries({ queryKey: invoicesKey(projectId) }),
     client.invalidateQueries({ queryKey: ['invoice-candidates', projectId] }),
+    client.invalidateQueries({ queryKey: receivablesKey(projectId) }),
   ])
   return {
     issue: useMutation({
@@ -159,4 +228,51 @@ export function useInvoiceMutations(projectId: string) {
 /** The issued invoices of a period as CSV text, for tax invoices (ADR-056 decision 9). */
 export async function fetchTaxExport(projectId: string, from: string, to: string): Promise<string> {
   return httpClient.get<string>(`/sales-invoices/tax-export?projectId=${encodeURIComponent(projectId)}&from=${from}&to=${to}`)
+}
+
+export function useCustomerPaymentsQuery(projectId: string) {
+  return useQuery<CustomerPaymentDto[]>({
+    queryKey: paymentsKey(projectId),
+    enabled: Boolean(projectId),
+    queryFn: async () => unwrapApiResponse(await httpClient.get<ApiEnvelope<CustomerPaymentDto[]>>(
+      `/customer-payments?projectId=${encodeURIComponent(projectId)}`)),
+  })
+}
+
+/** What each customer owes on asOf (YYYY-MM-DD). */
+export function useReceivablesQuery(projectId: string, asOf: string) {
+  return useQuery<ReceivableDto[]>({
+    queryKey: [...receivablesKey(projectId), asOf],
+    enabled: Boolean(projectId && asOf),
+    queryFn: async () => unwrapApiResponse(await httpClient.get<ApiEnvelope<ReceivableDto[]>>(
+      `/receivables?projectId=${encodeURIComponent(projectId)}&asOf=${encodeURIComponent(asOf)}`)),
+  })
+}
+
+export function usePaymentMutations(projectId: string) {
+  const client = useQueryClient()
+  const refresh = () => Promise.all([
+    client.invalidateQueries({ queryKey: paymentsKey(projectId) }),
+    client.invalidateQueries({ queryKey: receivablesKey(projectId) }),
+    client.invalidateQueries({ queryKey: invoicesKey(projectId) }),
+  ])
+  return {
+    record: useMutation({
+      mutationFn: async (input: PaymentInput) =>
+        unwrapApiResponse(await httpClient.post<ApiEnvelope<CustomerPaymentDto>>('/customer-payments', { projectId, ...input })),
+      onSuccess: refresh,
+    }),
+    apply: useMutation({
+      mutationFn: async ({ paymentId, requestId }: { paymentId: string; requestId: string }) =>
+        unwrapApiResponse(await httpClient.post<ApiEnvelope<CustomerPaymentDto>>(
+          `/customer-payments/${encodeURIComponent(paymentId)}/allocations`, { requestId, allocations: null })),
+      onSuccess: refresh,
+    }),
+    cancel: useMutation({
+      mutationFn: async ({ paymentId, reason }: { paymentId: string; reason: string }) =>
+        unwrapApiResponse(await httpClient.post<ApiEnvelope<CustomerPaymentDto>>(
+          `/customer-payments/${encodeURIComponent(paymentId)}/cancel`, { reason })),
+      onSuccess: refresh,
+    }),
+  }
 }

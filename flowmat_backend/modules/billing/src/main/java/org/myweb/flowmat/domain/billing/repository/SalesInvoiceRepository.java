@@ -16,6 +16,10 @@ public interface SalesInvoiceRepository extends JpaRepository<SalesInvoice, Stri
 
     Optional<SalesInvoice> findByProjectIdAndRequestId(String projectId, String requestId);
 
+    /** The invoice's project, read without loading the invoice, so the billing lock is taken before the invoice's row. */
+    @Query("select i.projectId from SalesInvoice i where i.invoiceId = :id")
+    Optional<String> projectOf(@Param("id") String invoiceId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select i from SalesInvoice i where i.invoiceId = :id")
     Optional<SalesInvoice> findForUpdate(@Param("id") String invoiceId);
