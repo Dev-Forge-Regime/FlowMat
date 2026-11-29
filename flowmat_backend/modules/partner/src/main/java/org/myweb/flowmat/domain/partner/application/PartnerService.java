@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import org.myweb.flowmat.domain.partner.application.publicapi.BusinessNumber;
 import org.myweb.flowmat.domain.partner.api.dto.request.PartnerRequest;
 import org.myweb.flowmat.domain.partner.api.dto.response.PartnerResponse;
 import org.myweb.flowmat.domain.partner.application.publicapi.PartnerCommand;

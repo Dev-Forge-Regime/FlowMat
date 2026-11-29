@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router-dom'
 import { usePartnerQuery } from '../../../entities/partner/api/usePartners'
+import { useBillingProfileQuery } from '../../../entities/billing/api/useBilling'
 import { useProjectsQuery } from '../../../entities/project/api/useProjectsQuery'
 import { useShipmentQuery } from '../../../entities/sales/api/useSalesShipments'
 import { t } from '../../../shared/i18n/t'
@@ -9,8 +10,8 @@ import './sales.css'
 
 /**
  * A shipment's delivery note, to print or save as PDF from the browser (docs/architecture/adr/ADR-054-sales-shipments.md decision
- * 8): who receives it, what left and at what price. Supply value and tax come with sales invoices (E5); until the company's own
- * business details have a place, the sender is the project's name.
+ * 8): who receives it, what left and at what price. Supply value and tax are on the sales invoice (ADR-056); the sender is the
+ * company's business details, or the project's name before they are entered.
  */
 export function ShipmentNoteRoute() {
   const { projectId = '', shipmentId = '' } = useParams<{ projectId: string; shipmentId: string }>()
@@ -18,6 +19,8 @@ export function ShipmentNoteRoute() {
   const shipment = query.data
   const customer = usePartnerQuery(shipment?.partnerId ?? null).data
   const project = (useProjectsQuery().data ?? []).find((one) => one.projectId === projectId)
+  // The company's own details when they are in (ADR-056 decision 2); the project's name until then.
+  const company = useBillingProfileQuery(projectId).data
 
   if (query.isPending) return <p className="sales-route">{t('Loading the shipment...')}</p>
   if (query.isError || !shipment) return <p role="alert" className="sales-route">{errorMessage(query.error, t('Could not load the shipment.'))}</p>
@@ -34,7 +37,7 @@ export function ShipmentNoteRoute() {
       <dt>{t('Sales order')}</dt><dd>{shipment.orderNumber ?? '—'}</dd>
       <dt>{t('Customer order number')}</dt><dd>{shipment.customerReference ?? '—'}</dd>
       <dt>{t('Shipped on')}</dt><dd>{shipment.shippedOn}</dd>
-      <dt>{t('From')}</dt><dd>{project?.projectName ?? '—'}</dd>
+      <dt>{t('From')}</dt><dd>{company ? `${company.companyName} (${company.businessNumber})` : project?.projectName ?? '—'}</dd>
     </dl>
     <dl aria-label={t('Customer')} className="note-facts">
       <dt>{t('Customer')}</dt><dd>{shipment.partnerName ?? '—'}</dd>

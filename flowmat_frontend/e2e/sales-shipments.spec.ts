@@ -45,6 +45,8 @@ test('sales shipments: ship from suggested stock and print the delivery note', a
     if (method === 'GET' && pathname === '/api/notifications/unread-count') return ok(route, { unread: 0 })
     if (method === 'GET' && pathname === '/api/partners') return ok(route, [partner])
     if (method === 'GET' && pathname === '/api/partners/bakery') return ok(route, partner)
+    // No company details yet: the note names the project (ADR-056 decision 2).
+    if (method === 'GET' && pathname === `/api/billing-profiles/${projectId}`) return ok(route, null)
     if (method === 'GET' && pathname === '/api/sales-orders') return ok(route, [order()])
     if (method === 'GET' && pathname === '/api/sales-orders/so-1/shipping-options') {
       return ok(route, { salesOrderId: 'so-1', orderNumber: 'SO-0001', lines: [{ orderLineId: 'ol-1', lineNo: 1, itemId: 'bread',

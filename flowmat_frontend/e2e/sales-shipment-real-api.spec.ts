@@ -8,7 +8,8 @@ test.use({ viewport: { width: 1600, height: 1000 }, trace: 'off', locale: 'en-US
 /**
  * The standalone ERP journey from quote to shipment (docs/architecture/adr/ADR-050-erp-stands-alone-editions.md decision 1,
  * ADR-054), with no process flow: a customer is added on the partner screen, a quote is written and confirmed, the order ships
- * from LOT stock earliest expiry first, the stock goes down by what left, and the delivery note shows the customer.
+ * from LOT stock earliest expiry first, the stock goes down by what left, the delivery note shows the customer, and the shipment
+ * is invoiced with its tax (ADR-056).
  */
 test('standalone ERP: quote, confirm, ship from LOT stock, delivery note', async ({ page }) => {
   test.setTimeout(120_000)
@@ -75,6 +76,21 @@ test('standalone ERP: quote, confirm, ship from LOT stock, delivery note', async
     const lines = page.getByRole('table', { name: 'Delivery note lines' })
     await expect(lines.getByRole('row')).toHaveCount(4)
     await expect(lines.getByRole('row').last()).toContainText('9,600')
+
+    // Invoiced from the shipment (ADR-056): 9,600 supply and 960 tax once the company's details are in.
+    await api('PUT', `/billing-profiles/${projectId}`, { companyName: `Mill Works ${tag}`, businessNumber: '123-45-67891' })
+    await page.goto(`/projects/${projectId}/billing`)
+    const draft = page.getByRole('region', { name: 'New invoice' })
+    await draft.getByLabel('Customer').selectOption(customer)
+    await draft.getByLabel(/SH-0001/).check()
+    await expect(draft.getByLabel('Invoice amounts')).toHaveText('Supply 9,600 · Tax 960 · Total 10,560')
+    await draft.getByRole('button', { name: 'Issue invoice' }).click()
+    await expect(draft.getByRole('status')).toHaveText('INV-0001 issued.')
+    const invoices = await api<{ invoiceNumber: string; totalAmount: number; partnerBusinessNumber: string }[]>(
+      'GET', `/sales-invoices?projectId=${projectId}`)
+    expect(invoices).toHaveLength(1)
+    expect(invoices[0].totalAmount).toBe(10560)
+    expect(invoices[0].partnerBusinessNumber).toBe('220-81-62517')
     completed = true
   } finally {
     await fixture.dispose(completed)

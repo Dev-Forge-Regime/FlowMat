@@ -1,4 +1,4 @@
-package org.myweb.flowmat.domain.partner.application;
+package org.myweb.flowmat.domain.partner.application.publicapi;
 
 /**
  * Korean business registration numbers (사업자등록번호): ten digits, the last a check digit over the first nine with the

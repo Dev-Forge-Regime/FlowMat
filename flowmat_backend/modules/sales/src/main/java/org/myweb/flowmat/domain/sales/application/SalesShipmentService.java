@@ -26,6 +26,7 @@ import org.myweb.flowmat.domain.inventory.application.publicapi.StockView;
 import org.myweb.flowmat.domain.inventory.application.publicapi.StockViewQuery;
 import org.myweb.flowmat.domain.project.application.publicapi.ProjectAccess;
 import org.myweb.flowmat.domain.project.application.publicapi.ProjectCalendarQuery;
+import org.myweb.flowmat.domain.sales.application.publicapi.ShipmentCancelGuard;
 import org.myweb.flowmat.domain.sales.api.dto.request.SalesShipmentCancelRequest;
 import org.myweb.flowmat.domain.sales.api.dto.request.SalesShipmentLineRequest;
 import org.myweb.flowmat.domain.sales.api.dto.request.SalesShipmentRequest;
@@ -75,6 +76,7 @@ public class SalesShipmentService {
     private final ProjectCalendarQuery calendar;
     private final ProjectAccess access;
     private final IdGenerator ids;
+    private final List<ShipmentCancelGuard> cancelGuards;
 
     /** Newest number first; an order keeps only its own. */
     @Transactional(readOnly = true)
@@ -314,6 +316,8 @@ public class SalesShipmentService {
         if (reason == null) {
             throw bad("Say why the shipment is cancelled.");
         }
+        // A module holding something made from the shipment, such as an invoice, refuses first (ADR-056 decision 8).
+        cancelGuards.forEach(guard -> guard.checkCancel(shipment.getProjectId(), shipment.getShipmentId()));
         String actor = access.requireCurrentUserId();
         for (SalesShipmentLine line : shipmentLines.findAllByShipmentIdOrderByLineNo(shipment.getShipmentId())) {
             movements.reverseMovementsOf(REFERENCE, line.getLineId(), "Shipment " + shipment.getShipmentNumber() + " cancelled: " + reason, actor);
