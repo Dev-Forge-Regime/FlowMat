@@ -50,6 +50,7 @@
 | [ADR-046](ADR-046-resources-first-class.md) | 자원을 1급으로 | **Accepted** 2026-11-23(로드맵 §5의 6번) | 계획의 줄이 포트의 자원 종류를 갖고, 에너지·물은 재고로 보지 않는다(부족·초안 발주 없음). 품목 단가로 줄 비용, 자원별 합계, 계획 비용을 낸다. 프로젝트의 에너지·물 한도(V141)를 계획의 평균 사용량과 비교한다 |
 | [ADR-047](ADR-047-process-draft-from-a-description.md) | 제품 설명으로 공정 초안 | **Accepted** 2026-11-24(로드맵 §5의 7번 ①) | 홈의 "설명으로 시작"이 설명을 Claude(Java SDK, 구조화 출력)에 보내 공정·재료 초안을 받고, 서버가 검사한 뒤 보여 주며, 사람이 고르면 견본 빌더로 만든다. 기본은 꺼짐(키가 있어야 켬), 로그인·시간당 10번 |
 | [ADR-048](ADR-048-plan-through-loops.md) | 고리를 지나는 계획 | **Accepted** 2026-11-24(ADR-045 결정 8, 로드맵 §5의 5번) | 입구가 하나이고 그대로 넘기는 공정인 고리를 계획한다. 입구 앞의 새 양은 x(1 − g) / (1 − g¹⁰)(g = 한 바퀴에 돌아오는 몫), Exclusive 고리는 나가는 연결로 g = 0. 앞으로 확인은 바퀴마다 흘리고 포트에 남은 것은 기다린다. 고리마다 `loop` 가정, Plan 패널의 Loops |
+| [ADR-049](ADR-049-enterprise-suite-split-ready.md) | 전사 소프트웨어: 한 제품 안에서 뗄 수 있게, 신호가 오면 뗀다 | **Accepted** 2026-11-29(사용자 요청, 방식 위임) | 새 영역(영업·거래처·CRM)은 다른 업무 모듈로 외래 키 없이 id·공개 계약·이벤트로 만든다. 묶인 외래 키 21개는 늘지 않게 상한으로 막는다. 떼는 단위는 FlowMat 코어·운영 코어(ERP+MES)·영업·서비스·연동이고, 따로 사는 고객·따로 내는 판·따로 키우기·따로 지키기 신호가 온 단위만 뗀다. 원장은 inventory 하나. [전사 계획](../../status/ENTERPRISE-PLAN-2026-11-29.md) |
 | [editor ADR-0001](../../editor/adr-0001-flowmat-editor-core-boundary.md) | 에디터 Core 경계 | Accepted 2026-08-12 | 순수 TypeScript editor core를 React Flow와 분리한다 |
 
 ## 규칙
