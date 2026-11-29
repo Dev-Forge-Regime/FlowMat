@@ -7,6 +7,7 @@ import {
   preloadRunDetailRoute,
   preloadRunsRoute,
   preloadSalesRoute,
+  preloadShipmentNoteRoute,
   preloadTemplatesRoute,
 } from './routePreload'
 import { preloadWorkspaceRoute } from '../../pages/workspace/ui/workspacePreload'
@@ -48,6 +49,9 @@ const PartnersRoute = lazy(() =>
 )
 const SalesOrdersRoute = lazy(() =>
   preloadSalesRoute().then((m) => ({ default: m.SalesOrdersRoute }))
+)
+const ShipmentNoteRoute = lazy(() =>
+  preloadShipmentNoteRoute().then((m) => ({ default: m.ShipmentNoteRoute }))
 )
 const RunsRoute = lazy(() =>
   preloadRunsRoute().then((m) => ({ default: m.RunsRoute }))
@@ -95,6 +99,7 @@ export const router = createBrowserRouter([
       { path: '/projects/:projectId/inventory', element: withSuspense(<InventoryRoute />) },
       { path: '/projects/:projectId/partners', element: withSuspense(<PartnersRoute />) },
       { path: '/projects/:projectId/sales', element: withSuspense(<SalesOrdersRoute />) },
+      { path: '/projects/:projectId/sales/shipments/:shipmentId', element: withSuspense(<ShipmentNoteRoute />) },
       { path: '/projects/:projectId/runs', element: withSuspense(<RunsRoute />) },
       { path: '/projects/:projectId/runs/:runId', element: withSuspense(<RunDetailRoute />) },
       { path: '/projects/:projectId/templates', element: withSuspense(<TemplatesRoute />) },

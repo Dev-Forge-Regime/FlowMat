@@ -45,6 +45,11 @@ test('sales orders: quote, change, confirm, cancel', async ({ page }) => {
     if (method === 'GET' && pathname === '/api/partners') return ok(route, [customer])
     if (method === 'GET' && pathname === '/api/items') return ok(route, items)
     if (method === 'GET' && pathname === '/api/sales-orders') return ok(route, orders)
+    // A confirmed order shows its shipping panel (ADR-054); nothing is in stock here.
+    if (method === 'GET' && pathname === '/api/sales-shipments') return ok(route, [])
+    if (method === 'GET' && pathname.endsWith('/shipping-options')) {
+      return ok(route, { salesOrderId: 'so-1', orderNumber: 'SO-0001', lines: [] })
+    }
     if (method === 'POST' && pathname === '/api/sales-orders') {
       const body = request.postDataJSON() as Record<string, unknown>
       sent.push({ path: pathname, body })

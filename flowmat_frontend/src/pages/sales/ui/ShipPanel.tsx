@@ -1,0 +1,109 @@
+import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import type { SalesOrderDto } from '../../../entities/sales/api/useSalesOrders'
+import { useOrderShipmentsQuery, useShipmentMutations, useShippingOptionsQuery } from '../../../entities/sales/api/useSalesShipments'
+import { t } from '../../../shared/i18n/t'
+import { errorMessage } from '../../../shared/lib/errorMessage'
+import { formatQty } from '../../../shared/lib/formatQty'
+import { localToday } from '../model/salesOrderModel'
+import { shipmentPayload, stockLabel, suggestedPicks, type PicksForm } from '../model/shipmentModel'
+
+function newRequestId(): string {
+  return typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `ship-${Date.now()}-${Math.random()}`
+}
+
+/**
+ * Ships a confirmed order from stock (docs/architecture/adr/ADR-054-sales-shipments.md): the picks start from the server's
+ * suggestion, earliest expiry first; one request id is kept until the shipment is answered, so a repeat after a lost answer does
+ * not ship twice. Below, the order's shipments, each with its delivery note and a way to cancel it.
+ */
+export function ShipPanel({ projectId, order }: { projectId: string; order: SalesOrderDto }) {
+  const options = useShippingOptionsQuery(order.salesOrderId)
+  const shipments = useOrderShipmentsQuery(projectId, order.salesOrderId)
+  const { ship, cancel } = useShipmentMutations(projectId, order.salesOrderId)
+  const [picks, setPicks] = useState<PicksForm>({})
+  const [shippedOn, setShippedOn] = useState(() => localToday(new Date()))
+  const [note, setNote] = useState('')
+  const [formError, setFormError] = useState<string | null>(null)
+  const [reasons, setReasons] = useState<Record<string, string>>({})
+  const requestId = useRef(newRequestId())
+  const lines = options.data?.lines ?? []
+  const open = lines.filter((line) => line.remainingQuantity > 0)
+
+  useEffect(() => {
+    if (options.data) setPicks(suggestedPicks(options.data))
+  }, [options.data])
+
+  function setPick(orderLineId: string, at: number, patch: { inventoryId?: string; quantity?: string }) {
+    setPicks({ ...picks, [orderLineId]: (picks[orderLineId] ?? []).map((pick, i) => (i === at ? { ...pick, ...patch } : pick)) })
+  }
+
+  function submit() {
+    if (!options.data) return
+    const payload = shipmentPayload(options.data, picks, shippedOn, note, requestId.current)
+    setFormError(payload.error)
+    if (!payload.input) return
+    ship.mutate(payload.input, {
+      onSuccess: () => {
+        requestId.current = newRequestId()
+        setNote('')
+      },
+    })
+  }
+
+  return <section aria-label={t('Shipping')} style={{ display: 'grid', gap: 8, marginTop: 12 }}>
+    <h3 style={{ margin: 0 }}>{t('Shipping')}</h3>
+    {options.isPending && <p>{t('Loading stock...')}</p>}
+    {options.isError && <p role="alert">{errorMessage(options.error)}</p>}
+    {options.isSuccess && open.length === 0 && <p className="inspector-hint">{t('Everything on this order has shipped.')}</p>}
+    {open.map((line) => <fieldset key={line.orderLineId} aria-label={t('Ship line {n}', { n: line.lineNo })}
+      style={{ display: 'grid', gap: 4 }}>
+      <legend>{t('Line {n}: {item} — {left} of {ordered} left', { n: line.lineNo, item: `${line.itemCode} · ${line.itemName}`,
+        left: formatQty(line.remainingQuantity), ordered: formatQty(line.orderedQuantity) })}</legend>
+      {line.stock.length === 0 && <p className="inspector-hint">{t('No stock of this item can be shipped now.')}</p>}
+      {(picks[line.orderLineId] ?? []).map((pick, at) => <div key={at} style={{ display: 'flex', gap: 4 }}>
+        <select aria-label={t('Line {n} stock {m}', { n: line.lineNo, m: at + 1 })} value={pick.inventoryId} style={{ maxWidth: 260 }}
+          onChange={(event) => setPick(line.orderLineId, at, { inventoryId: event.target.value })}>
+          <option value="">{t('Choose stock')}</option>
+          {line.stock.map((stock) => <option key={stock.inventoryId} value={stock.inventoryId}>{stockLabel(stock)}</option>)}
+        </select>
+        <input aria-label={t('Line {n} quantity {m}', { n: line.lineNo, m: at + 1 })} inputMode="decimal" value={pick.quantity}
+          style={{ width: 70 }} onChange={(event) => setPick(line.orderLineId, at, { quantity: event.target.value })} />
+        <button type="button" aria-label={t('Remove stock {m} of line {n}', { n: line.lineNo, m: at + 1 })}
+          onClick={() => setPicks({ ...picks, [line.orderLineId]: (picks[line.orderLineId] ?? []).filter((_, i) => i !== at) })}>×</button>
+      </div>)}
+      {line.stock.length > 0 && <button type="button" style={{ justifySelf: 'start' }}
+        onClick={() => setPicks({ ...picks, [line.orderLineId]: [...(picks[line.orderLineId] ?? []), { inventoryId: '', quantity: '' }] })}>
+        {t('Add stock')}</button>}
+    </fieldset>)}
+    {open.length > 0 && <>
+      <div style={{ display: 'flex', gap: 8 }}>
+        <label>{t('Shipped on')}<input type="date" value={shippedOn} onChange={(event) => setShippedOn(event.target.value)} /></label>
+        <label style={{ flex: 1 }}>{t('Note')}<input value={note} maxLength={500} onChange={(event) => setNote(event.target.value)} /></label>
+      </div>
+      <button type="button" disabled={ship.isPending} onClick={submit}>{t('Ship')}</button>
+    </>}
+    {(formError ?? (ship.isError ? errorMessage(ship.error) : null)) &&
+      <p role="alert">{formError ?? errorMessage(ship.error)}</p>}
+    {(shipments.data ?? []).length > 0 && <table aria-label={t('Shipments')} style={{ width: '100%', textAlign: 'left' }}>
+      <thead><tr><th>{t('Number')}</th><th>{t('Shipped on')}</th><th>{t('Status')}</th><th>{t('Value')}</th><th /></tr></thead>
+      <tbody>{(shipments.data ?? []).map((one) => <tr key={one.shipmentId} style={{ color: one.status === 'cancelled' ? '#6b7280' : undefined }}>
+        <td>{one.shipmentNumber}</td>
+        <td>{one.shippedOn}</td>
+        <td>{one.status === 'shipped' ? t('Shipped') : t('Cancelled')}</td>
+        <td>{formatQty(one.shipmentValue)}</td>
+        <td style={{ display: 'flex', gap: 4 }}>
+          <Link to={`/projects/${encodeURIComponent(projectId)}/sales/shipments/${encodeURIComponent(one.shipmentId)}`}>{t('Delivery note')}</Link>
+          {one.status === 'shipped' && <>
+            <input aria-label={t('Reason to cancel {number}', { number: one.shipmentNumber })} value={reasons[one.shipmentId] ?? ''}
+              maxLength={500} style={{ width: 110 }} onChange={(event) => setReasons({ ...reasons, [one.shipmentId]: event.target.value })} />
+            <button type="button" disabled={cancel.isPending || !(reasons[one.shipmentId] ?? '').trim()}
+              onClick={() => cancel.mutate({ shipmentId: one.shipmentId, reason: (reasons[one.shipmentId] ?? '').trim() })}>
+              {t('Cancel shipment')}</button>
+          </>}
+        </td>
+      </tr>)}</tbody>
+    </table>}
+    {cancel.isError && <p role="alert">{errorMessage(cancel.error)}</p>}
+  </section>
+}

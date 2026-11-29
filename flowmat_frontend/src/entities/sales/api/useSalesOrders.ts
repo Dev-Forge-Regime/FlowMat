@@ -17,6 +17,8 @@ export interface SalesOrderLineDto {
   /** Quantity times unit price. */
   lineValue: number
   note: string | null
+  /** What has left on shipments that are not cancelled (ADR-054). */
+  shippedQuantity: number
 }
 
 /** A quote that becomes a sales order under the same number (docs/architecture/adr/ADR-053-sales-orders.md). */
@@ -44,6 +46,8 @@ export interface SalesOrderDto {
   cancelledBy: string | null
   cancelledAt: string | null
   cancelReason: string | null
+  /** Worked out from the shipments that are not cancelled. */
+  shipping: 'none' | 'partial' | 'full'
 }
 
 export interface SalesOrderLineInput {

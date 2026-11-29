@@ -79,7 +79,7 @@ reserved_quantity  <= quantity
 | 유형 | quantity | reserved | 외부 API | 비고 |
 |---|---|---|---|---|
 | `receipt` | +q | | ✓ | 입고 |
-| `issue` | −q | | ✓ | 출고. 가용량 초과 금지 |
+| `issue` | −q | | ✓ | 출고. 가용량 초과 금지. 다른 모듈은 `StockMovementCommand`의 `ISSUE`로 부른다(판매 출하, [ADR-054](../architecture/adr/ADR-054-sales-shipments.md)) |
 | `production_input` | −q | | 내부 | 생산 투입 |
 | `production_output` | +q | | 내부 | 생산 산출 |
 | `reserve` | | +q | ✓ | 가용량 초과 금지 |

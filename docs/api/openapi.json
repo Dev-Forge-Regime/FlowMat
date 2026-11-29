@@ -2174,6 +2174,23 @@
         },
         "type" : "object"
       },
+      "ApiResponseListSalesShipmentResponse" : {
+        "properties" : {
+          "data" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SalesShipmentResponse"
+            },
+            "type" : "array"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseListSocialAccountResponse" : {
         "properties" : {
           "data" : {
@@ -3226,10 +3243,38 @@
         },
         "type" : "object"
       },
+      "ApiResponseSalesShipmentResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/SalesShipmentResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseSequenceSnapshotResponse" : {
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/SequenceSnapshotResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseShippingOptionsResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/ShippingOptionsResponse"
           },
           "message" : {
             "type" : "string"
@@ -9387,6 +9432,51 @@
         },
         "type" : "object"
       },
+      "OrderLine" : {
+        "properties" : {
+          "itemCode" : {
+            "type" : "string"
+          },
+          "itemId" : {
+            "type" : "string"
+          },
+          "itemName" : {
+            "type" : "string"
+          },
+          "lineNo" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "orderLineId" : {
+            "type" : "string"
+          },
+          "orderedQuantity" : {
+            "type" : "number"
+          },
+          "remainingQuantity" : {
+            "type" : "number"
+          },
+          "shippedQuantity" : {
+            "type" : "number"
+          },
+          "stock" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Stock"
+            },
+            "type" : "array"
+          },
+          "suggested" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Pick"
+            },
+            "type" : "array"
+          },
+          "unitCode" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "OrganizationCreateRequest" : {
         "properties" : {
           "organizationName" : {
@@ -9715,6 +9805,17 @@
           },
           "userId" : {
             "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Pick" : {
+        "properties" : {
+          "inventoryId" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "number"
           }
         },
         "type" : "object"
@@ -13209,6 +13310,9 @@
           "quantity" : {
             "type" : "number"
           },
+          "shippedQuantity" : {
+            "type" : "number"
+          },
           "unitCode" : {
             "type" : "string"
           },
@@ -13317,6 +13421,9 @@
           "salesOrderId" : {
             "type" : "string"
           },
+          "shipping" : {
+            "type" : "string"
+          },
           "status" : {
             "type" : "string"
           },
@@ -13330,6 +13437,117 @@
           "version" : {
             "format" : "int64",
             "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "SalesShipmentCancelRequest" : {
+        "properties" : {
+          "reason" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "SalesShipmentLineRequest" : {
+        "properties" : {
+          "inventoryId" : {
+            "type" : "string"
+          },
+          "orderLineId" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "SalesShipmentRequest" : {
+        "properties" : {
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SalesShipmentLineRequest"
+            },
+            "type" : "array"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "requestId" : {
+            "type" : "string"
+          },
+          "salesOrderId" : {
+            "type" : "string"
+          },
+          "shippedOn" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "SalesShipmentResponse" : {
+        "properties" : {
+          "cancelReason" : {
+            "type" : "string"
+          },
+          "cancelledAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "cancelledBy" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "createdBy" : {
+            "type" : "string"
+          },
+          "customerReference" : {
+            "type" : "string"
+          },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Line"
+            },
+            "type" : "array"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "orderNumber" : {
+            "type" : "string"
+          },
+          "partnerId" : {
+            "type" : "string"
+          },
+          "partnerName" : {
+            "type" : "string"
+          },
+          "projectId" : {
+            "type" : "string"
+          },
+          "salesOrderId" : {
+            "type" : "string"
+          },
+          "shipmentId" : {
+            "type" : "string"
+          },
+          "shipmentNumber" : {
+            "type" : "string"
+          },
+          "shipmentValue" : {
+            "type" : "number"
+          },
+          "shippedOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -13448,6 +13666,23 @@
         },
         "type" : "object"
       },
+      "ShippingOptionsResponse" : {
+        "properties" : {
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OrderLine"
+            },
+            "type" : "array"
+          },
+          "orderNumber" : {
+            "type" : "string"
+          },
+          "salesOrderId" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "Skipped" : {
         "properties" : {
           "lotNo" : {
@@ -13544,6 +13779,30 @@
           "plannedMinutes" : {
             "format" : "int32",
             "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "Stock" : {
+        "properties" : {
+          "availableQuantity" : {
+            "type" : "number"
+          },
+          "expiryDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "inventoryId" : {
+            "type" : "string"
+          },
+          "location" : {
+            "type" : "string"
+          },
+          "lotId" : {
+            "type" : "string"
+          },
+          "lotNo" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -27914,6 +28173,146 @@
           }
         },
         "tags" : [ "sales-order-controller" ]
+      }
+    },
+    "/sales-orders/{salesOrderId}/shipping-options" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "salesOrderId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseShippingOptionsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sales-shipment-controller" ]
+      }
+    },
+    "/sales-shipments" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "salesOrderId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListSalesShipmentResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sales-shipment-controller" ]
+      },
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SalesShipmentRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseSalesShipmentResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sales-shipment-controller" ]
+      }
+    },
+    "/sales-shipments/{shipmentId}" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "shipmentId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseSalesShipmentResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sales-shipment-controller" ]
+      }
+    },
+    "/sales-shipments/{shipmentId}/cancel" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "shipmentId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SalesShipmentCancelRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseSalesShipmentResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sales-shipment-controller" ]
       }
     },
     "/stock-alerts" : {

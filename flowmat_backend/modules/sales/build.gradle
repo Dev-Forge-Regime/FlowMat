@@ -4,4 +4,5 @@ dependencies {
 	implementation project(':modules:project')
 	implementation project(':modules:partner')
 	implementation project(':modules:catalog')
+	implementation project(':modules:inventory')
 }
