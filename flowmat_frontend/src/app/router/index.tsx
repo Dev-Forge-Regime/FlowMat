@@ -10,6 +10,7 @@ import {
   preloadBillingRoute,
   preloadInvoicePrintRoute,
   preloadReceivablesRoute,
+  preloadPayablesRoute,
   preloadShipmentNoteRoute,
   preloadTemplatesRoute,
 } from './routePreload'
@@ -65,6 +66,9 @@ const InvoicePrintRoute = lazy(() =>
 const ReceivablesRoute = lazy(() =>
   preloadReceivablesRoute().then((m) => ({ default: m.ReceivablesRoute }))
 )
+const PayablesRoute = lazy(() =>
+  preloadPayablesRoute().then((m) => ({ default: m.PayablesRoute }))
+)
 const RunsRoute = lazy(() =>
   preloadRunsRoute().then((m) => ({ default: m.RunsRoute }))
 )
@@ -114,6 +118,7 @@ export const router = createBrowserRouter([
       { path: '/projects/:projectId/billing', element: withSuspense(<BillingRoute />) },
       { path: '/projects/:projectId/billing/invoices/:invoiceId', element: withSuspense(<InvoicePrintRoute />) },
       { path: '/projects/:projectId/billing/receivables', element: withSuspense(<ReceivablesRoute />) },
+      { path: '/projects/:projectId/billing/payables', element: withSuspense(<PayablesRoute />) },
       { path: '/projects/:projectId/sales/shipments/:shipmentId', element: withSuspense(<ShipmentNoteRoute />) },
       { path: '/projects/:projectId/runs', element: withSuspense(<RunsRoute />) },
       { path: '/projects/:projectId/runs/:runId', element: withSuspense(<RunDetailRoute />) },

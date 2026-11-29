@@ -29,7 +29,10 @@ export function BillingRoute() {
   return <div className="billing-route">
     <Link to="/" style={{ fontSize: 13, color: 'var(--accent)' }}>{t('Back to home')}</Link>
     <h1>{t('Invoices')}</h1>
-    <Link to={`/projects/${encodeURIComponent(projectId)}/billing/receivables`}>{t('Receivables and payments')}</Link>
+    <div style={{ display: 'flex', gap: 12 }}>
+      <Link to={`/projects/${encodeURIComponent(projectId)}/billing/receivables`}>{t('Receivables and payments')}</Link>
+      <Link to={`/projects/${encodeURIComponent(projectId)}/billing/payables`}>{t('Supplier invoices and payments')}</Link>
+    </div>
     <p className="inspector-hint">{t('Invoice what has shipped: supply amount and 10% tax in whole won. Tax invoices are issued from the export.')}</p>
     <div className="billing-layout">
       <div style={{ minWidth: 0, display: 'grid', gap: 16, alignContent: 'start' }}>
@@ -131,12 +134,12 @@ function InvoiceList({ projectId }: { projectId: string }) {
     {query.isSuccess && invoices.length === 0 && <p className="inspector-hint">{t('No invoices yet.')}</p>}
     {invoices.length > 0 && <table aria-label={t('Invoices')} style={{ width: '100%', textAlign: 'left' }}>
       <thead><tr><th>{t('Number')}</th><th>{t('Customer')}</th><th>{t('Issue date')}</th><th>{t('Due date')}</th><th>{t('Supply')}</th>
-        <th>{t('Tax')}</th><th>{t('Total')}</th><th>{t('Paid')}</th><th>{t('Balance')}</th><th>{t('Status')}</th><th /></tr></thead>
+        <th>{t('Tax')}</th><th>{t('Total')}</th><th>{t('Received')}</th><th>{t('Balance')}</th><th>{t('Status')}</th><th /></tr></thead>
       <tbody>{invoices.map((one) => <tr key={one.invoiceId} style={{ color: one.status === 'cancelled' ? '#6b7280' : undefined }}>
         <td>{one.invoiceNumber}</td><td>{one.partnerName}</td><td>{one.issueDate}</td><td>{one.dueDate}</td>
         <td>{won(one.supplyAmount)}</td><td>{won(one.taxAmount)}</td><td>{won(one.totalAmount)}</td>
         <td>{won(one.paidAmount)}</td><td>{won(one.balance)}</td>
-        <td>{one.status === 'cancelled' ? t('Cancelled') : one.balance === 0 ? t('Paid') : t('Issued')}</td>
+        <td>{one.status === 'cancelled' ? t('Cancelled') : one.balance === 0 ? t('Paid in full') : t('Issued')}</td>
         <td style={{ display: 'flex', gap: 4 }}>
           <Link to={`/projects/${encodeURIComponent(projectId)}/billing/invoices/${encodeURIComponent(one.invoiceId)}`}>{t('Print')}</Link>
           {one.status === 'issued' && <>

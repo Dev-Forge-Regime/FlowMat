@@ -1,0 +1,191 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { httpClient } from '../../../shared/api/httpClient'
+import { unwrapApiResponse } from '../../../shared/api/unwrapApiResponse'
+import type { ApiEnvelope } from '../../../shared/types/api'
+import type { AllocationInput, TaxType } from './useBilling'
+
+/** A supplier's invoice for receipts, as recorded (docs/architecture/adr/ADR-058-purchase-invoices.md). */
+export interface PurchaseInvoiceDto {
+  invoiceId: string
+  projectId: string
+  invoiceNumber: string
+  status: 'recorded' | 'cancelled'
+  taxType: TaxType
+  issueDate: string
+  dueDate: string
+  partnerId: string
+  partnerName: string
+  partnerBusinessNumber: string | null
+  supplierInvoiceNumber: string | null
+  supplyAmount: number
+  taxAmount: number
+  totalAmount: number
+  paidAmount: number
+  balance: number
+  note: string | null
+  lines: { lineId: string; lineNo: number; receiptId: string; purchaseOrderId: string; orderNumber: string; itemCode: string;
+    itemName: string; unitCode: string | null; quantity: number; unitPrice: number; supplyAmount: number }[]
+  createdBy: string
+  createdAt: string
+  cancelledBy: string | null
+  cancelledAt: string | null
+  cancelReason: string | null
+}
+
+/** A receipt from the supplier on no recorded purchase invoice; supplyAmount is null when its order line has no price. */
+export interface PurchaseCandidateDto {
+  receiptId: string
+  purchaseOrderId: string
+  orderNumber: string
+  lineNo: number
+  itemCode: string
+  itemName: string
+  unitCode: string | null
+  quantity: number
+  unitPrice: number | null
+  supplyAmount: number | null
+  lotNo: string | null
+  receivedOn: string
+  returnedOnLine: number
+}
+
+export interface PurchaseInvoiceInput {
+  partnerId: string
+  receiptIds: string[]
+  issueDate: string
+  taxType: TaxType
+  supplierInvoiceNumber: string | null
+  /** The total on the supplier's invoice; the server refuses it when the receipts work out otherwise. */
+  supplierTotal: number | null
+  note: string | null
+  requestId: string
+}
+
+export type SupplierPaymentMethod = 'bank_transfer' | 'cash' | 'card' | 'bill' | 'offset' | 'other'
+
+export interface SupplierPaymentDto {
+  paymentId: string
+  projectId: string
+  paymentNumber: string
+  status: 'recorded' | 'cancelled'
+  partnerId: string
+  partnerName: string
+  paidOn: string
+  amount: number
+  allocated: number
+  unapplied: number
+  method: SupplierPaymentMethod
+  reference: string | null
+  note: string | null
+  allocations: { allocationId: string; invoiceId: string; invoiceNumber: string | null; amount: number; live: boolean;
+    createdAt: string }[]
+  createdBy: string
+  createdAt: string
+  cancelledBy: string | null
+  cancelledAt: string | null
+  cancelReason: string | null
+}
+
+export interface SupplierPaymentInput {
+  partnerId: string
+  paidOn: string
+  amount: number
+  method: SupplierPaymentMethod
+  reference: string | null
+  note: string | null
+  allocations: AllocationInput[] | null
+  requestId: string
+}
+
+/** What is owed to one supplier on a date, by days past due (ADR-058 decision 6). */
+export interface PayableDto {
+  partnerId: string
+  partnerName: string
+  invoiced: number
+  paid: number
+  balance: number
+  unapplied: number
+  notDue: number
+  days1To30: number
+  days31To60: number
+  days61To90: number
+  over90: number
+  openInvoices: number
+  oldestOpenDueDate: string | null
+}
+
+const invoicesKey = (projectId: string) => ['purchase-invoices', projectId]
+const paymentsKey = (projectId: string) => ['supplier-payments', projectId]
+const payablesKey = (projectId: string) => ['payables', projectId]
+
+export function usePurchaseInvoicesQuery(projectId: string) {
+  return useQuery<PurchaseInvoiceDto[]>({
+    queryKey: invoicesKey(projectId),
+    enabled: Boolean(projectId),
+    queryFn: async () => unwrapApiResponse(await httpClient.get<ApiEnvelope<PurchaseInvoiceDto[]>>(
+      `/purchase-invoices?projectId=${encodeURIComponent(projectId)}`)),
+  })
+}
+
+export function usePurchaseCandidatesQuery(projectId: string, partnerId: string) {
+  return useQuery<PurchaseCandidateDto[]>({
+    queryKey: ['purchase-candidates', projectId, partnerId],
+    enabled: Boolean(projectId && partnerId),
+    queryFn: async () => unwrapApiResponse(await httpClient.get<ApiEnvelope<PurchaseCandidateDto[]>>(
+      `/purchase-invoices/candidates?projectId=${encodeURIComponent(projectId)}&partnerId=${encodeURIComponent(partnerId)}`)),
+  })
+}
+
+export function useSupplierPaymentsQuery(projectId: string) {
+  return useQuery<SupplierPaymentDto[]>({
+    queryKey: paymentsKey(projectId),
+    enabled: Boolean(projectId),
+    queryFn: async () => unwrapApiResponse(await httpClient.get<ApiEnvelope<SupplierPaymentDto[]>>(
+      `/supplier-payments?projectId=${encodeURIComponent(projectId)}`)),
+  })
+}
+
+export function usePayablesQuery(projectId: string, asOf: string) {
+  return useQuery<PayableDto[]>({
+    queryKey: [...payablesKey(projectId), asOf],
+    enabled: Boolean(projectId && asOf),
+    queryFn: async () => unwrapApiResponse(await httpClient.get<ApiEnvelope<PayableDto[]>>(
+      `/payables?projectId=${encodeURIComponent(projectId)}&asOf=${encodeURIComponent(asOf)}`)),
+  })
+}
+
+export function usePurchaseMutations(projectId: string) {
+  const client = useQueryClient()
+  const refresh = () => Promise.all([
+    client.invalidateQueries({ queryKey: invoicesKey(projectId) }),
+    client.invalidateQueries({ queryKey: ['purchase-candidates', projectId] }),
+    client.invalidateQueries({ queryKey: paymentsKey(projectId) }),
+    client.invalidateQueries({ queryKey: payablesKey(projectId) }),
+  ])
+  const post = async <T>(path: string, body: unknown) => unwrapApiResponse(await httpClient.post<ApiEnvelope<T>>(path, body))
+  return {
+    record: useMutation({
+      mutationFn: (input: PurchaseInvoiceInput) => post<PurchaseInvoiceDto>('/purchase-invoices', { projectId, ...input }),
+      onSuccess: refresh,
+    }),
+    cancelInvoice: useMutation({
+      mutationFn: ({ invoiceId, reason }: { invoiceId: string; reason: string }) =>
+        post<PurchaseInvoiceDto>(`/purchase-invoices/${encodeURIComponent(invoiceId)}/cancel`, { reason }),
+      onSuccess: refresh,
+    }),
+    pay: useMutation({
+      mutationFn: (input: SupplierPaymentInput) => post<SupplierPaymentDto>('/supplier-payments', { projectId, ...input }),
+      onSuccess: refresh,
+    }),
+    apply: useMutation({
+      mutationFn: ({ paymentId, requestId }: { paymentId: string; requestId: string }) =>
+        post<SupplierPaymentDto>(`/supplier-payments/${encodeURIComponent(paymentId)}/allocations`, { requestId, allocations: null }),
+      onSuccess: refresh,
+    }),
+    cancelPayment: useMutation({
+      mutationFn: ({ paymentId, reason }: { paymentId: string; reason: string }) =>
+        post<SupplierPaymentDto>(`/supplier-payments/${encodeURIComponent(paymentId)}/cancel`, { reason }),
+      onSuccess: refresh,
+    }),
+  }
+}

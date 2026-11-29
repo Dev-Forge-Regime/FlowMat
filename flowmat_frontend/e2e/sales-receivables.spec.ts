@@ -67,7 +67,7 @@ test('sales receivables: what is owed, a payment filling invoices by due date', 
   await expect(form.getByLabel('Amount on INV-0002')).toHaveValue('900')
   await form.getByLabel('Amount on INV-0002').fill('1000')
   await form.getByRole('button', { name: 'Record payment' }).click()
-  await expect(form.getByRole('alert')).toHaveText('The invoices take 2,100, more than the 2,000 received.')
+  await expect(form.getByRole('alert')).toHaveText('The invoices take 2,100, more than the 2,000 of the payment.')
   expect(sent).toEqual([])
   await form.getByRole('button', { name: 'Fill by due date' }).click()
   await expect(form.getByLabel('Left on no invoice')).toHaveText('On no invoice: 0')
