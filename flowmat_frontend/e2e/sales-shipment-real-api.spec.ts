@@ -118,6 +118,12 @@ test('standalone ERP: quote, confirm, ship from LOT stock, delivery note, invoic
     await expect(page.getByText('Nobody owes anything.')).toBeVisible()
     const settled = await api<{ balance: number; paidAmount: number }[]>('GET', `/sales-invoices?projectId=${projectId}`)
     expect(settled[0]).toMatchObject({ balance: 0, paidAmount: 10560 })
+
+    // The journal for the accounting program (ADR-061): the invoice on the default codes, balanced.
+    const journal = await (await request('GET', `/accounting-export?projectId=${projectId}&from=${day(-1)}&to=${day(1)}`)).text()
+    expect(journal).toContain(`INV-0001,sales,1,108,외상매출금,10560,0,Corner Bakery ${tag}`)
+    expect(journal).toContain('INV-0001,sales,2,401,매출,0,9600')
+    expect(journal).toContain('INV-0001,sales,3,255,부가세예수금,0,960')
     completed = true
   } finally {
     await fixture.dispose(completed)

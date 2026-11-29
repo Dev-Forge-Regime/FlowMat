@@ -55,6 +55,20 @@ test('sales invoices: company details, invoice from shipments, print, tax export
       issued = true
       return ok(route, invoice)
     }
+    // The journal export (ADR-061): the default account codes, then the CSV.
+    if (method === 'GET' && pathname === `/api/accounting-profiles/${projectId}`) {
+      return ok(route, { projectId, receivableAccount: '108', revenueAccount: '401', outputVatAccount: '255', purchaseAccount: '153',
+        inputVatAccount: '135', payableAccount: '251', bankAccount: '103', cashAccount: '101', notesReceivableAccount: '110',
+        notesPayableAccount: '252', version: 0 })
+    }
+    if (method === 'PUT' && pathname === `/api/accounting-profiles/${projectId}`) {
+      const body = request.postDataJSON() as Record<string, unknown>
+      sent.push({ path: pathname, body })
+      return ok(route, { projectId, ...body, version: 1 })
+    }
+    if (method === 'GET' && pathname === '/api/accounting-export') {
+      return route.fulfill({ status: 200, contentType: 'text/csv', body: 'date,voucher_number\n2041-09-05,INV-0001\n' })
+    }
     if (method === 'GET' && pathname === '/api/sales-invoices/tax-export') {
       return route.fulfill({ status: 200, contentType: 'text/csv', body: 'invoice_number,issue_date\nINV-0001,2041-09-05\n' })
     }
@@ -97,6 +111,19 @@ test('sales invoices: company details, invoice from shipments, print, tax export
   const download = page.waitForEvent('download')
   await exporting.getByRole('button', { name: 'Download CSV' }).click()
   expect((await download).suggestedFilename()).toMatch(/^sales-invoices-.*\.csv$/)
+
+  const accounting = page.getByRole('region', { name: 'Accounting export' })
+  await accounting.getByText('Account codes', { exact: true }).click()
+  const codes = accounting.getByRole('form', { name: 'Account codes' })
+  await expect(codes.getByLabel('매출', { exact: true })).toHaveValue('401')
+  await codes.getByLabel('매출', { exact: true }).fill('4010')
+  await codes.getByRole('button', { name: 'Save account codes' }).click()
+  await expect(codes.getByRole('status')).toHaveText('Saved.')
+  expect(sent.at(-1)).toEqual({ path: `/api/accounting-profiles/${projectId}`, body: expect.objectContaining({ revenueAccount: '4010',
+    receivableAccount: '108', expectedVersion: 0 }) })
+  const journal = page.waitForEvent('download')
+  await accounting.getByRole('button', { name: 'Download journal CSV' }).click()
+  expect((await journal).suggestedFilename()).toMatch(/^journal-.*\.csv$/)
 
   await list.getByRole('link', { name: 'Print' }).click()
   await expect(page.getByRole('heading', { name: 'Invoice INV-0001' })).toBeVisible()

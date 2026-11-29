@@ -1,6 +1,94 @@
 {
   "components" : {
     "schemas" : {
+      "AccountingProfileRequest" : {
+        "properties" : {
+          "bankAccount" : {
+            "type" : "string"
+          },
+          "cashAccount" : {
+            "type" : "string"
+          },
+          "expectedVersion" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "inputVatAccount" : {
+            "type" : "string"
+          },
+          "notesPayableAccount" : {
+            "type" : "string"
+          },
+          "notesReceivableAccount" : {
+            "type" : "string"
+          },
+          "outputVatAccount" : {
+            "type" : "string"
+          },
+          "payableAccount" : {
+            "type" : "string"
+          },
+          "purchaseAccount" : {
+            "type" : "string"
+          },
+          "receivableAccount" : {
+            "type" : "string"
+          },
+          "revenueAccount" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "AccountingProfileResponse" : {
+        "properties" : {
+          "bankAccount" : {
+            "type" : "string"
+          },
+          "cashAccount" : {
+            "type" : "string"
+          },
+          "inputVatAccount" : {
+            "type" : "string"
+          },
+          "notesPayableAccount" : {
+            "type" : "string"
+          },
+          "notesReceivableAccount" : {
+            "type" : "string"
+          },
+          "outputVatAccount" : {
+            "type" : "string"
+          },
+          "payableAccount" : {
+            "type" : "string"
+          },
+          "projectId" : {
+            "type" : "string"
+          },
+          "purchaseAccount" : {
+            "type" : "string"
+          },
+          "receivableAccount" : {
+            "type" : "string"
+          },
+          "revenueAccount" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "updatedBy" : {
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "Action" : {
         "properties" : {
           "actionNo" : {
@@ -210,6 +298,20 @@
               "type" : "array"
             },
             "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseAccountingProfileResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/AccountingProfileResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
           }
         },
         "type" : "object"
@@ -18163,6 +18265,104 @@
   },
   "openapi" : "3.1.0",
   "paths" : {
+    "/accounting-export" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "text/csv" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "accounting-controller" ]
+      }
+    },
+    "/accounting-profiles/{projectId}" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseAccountingProfileResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "accounting-controller" ]
+      },
+      "put" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AccountingProfileRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseAccountingProfileResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "accounting-controller" ]
+      }
+    },
     "/admin/projects" : {
       "get" : {
         "responses" : {

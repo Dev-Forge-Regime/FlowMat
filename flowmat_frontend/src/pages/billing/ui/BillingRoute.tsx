@@ -14,6 +14,7 @@ import { t } from '../../../shared/i18n/t'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { invoiceTotals, profileForm, profilePayload, taxTypeText, won, type ProfileForm } from '../model/billingModel'
 import { localToday } from '../../../shared/lib/localDate'
+import { AccountingExport } from './AccountingExport'
 import './billing.css'
 
 function newRequestId(): string {
@@ -38,6 +39,7 @@ export function BillingRoute() {
       <div style={{ minWidth: 0, display: 'grid', gap: 16, alignContent: 'start' }}>
         <InvoiceList projectId={projectId} />
         <TaxExport projectId={projectId} />
+        <AccountingExport projectId={projectId} />
       </div>
       <div style={{ display: 'grid', gap: 16, alignContent: 'start' }}>
         <NewInvoice projectId={projectId} />

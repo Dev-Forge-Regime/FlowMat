@@ -713,4 +713,9 @@ export const ko: Record<string, string> = {
   Visit: '방문',
   'The quote is linked to {number}.': '견적을 {number}에 이었습니다.',
   'Back to the deals': '영업 기회로',
+  'Accounting export': '회계 내보내기',
+  "The period's invoices, money in and money out as journal lines for your accounting program, on your account codes.": '기간의 전표와 입금·지급을 회계 프로그램에 올릴 분개 줄로, 회사의 계정 코드로 냅니다.',
+  'Account codes': '계정 코드',
+  'Save account codes': '계정 코드 저장',
+  'Download journal CSV': '분개 CSV 받기',
 }
