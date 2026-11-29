@@ -33,6 +33,7 @@ public class ProjectAccessService implements ProjectAccess {
     private final ProjectRepository projectRepository;
     private final ProjectMemberRepository projectMemberRepository;
     private final PermissionService permissionService;
+    private final EditionGate editionGate;
 
     @Override
     public String requireCurrentUserId() {
@@ -104,6 +105,7 @@ public class ProjectAccessService implements ProjectAccess {
         Project project = projectRepository.findByProjectIdAndDeletedYn(projectId, NOT_DELETED)
             .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
         ensureProjectReadAccess(project, userId);
+        editionGate.requireEntryModule(projectId);
         return project;
     }
 
@@ -117,6 +119,7 @@ public class ProjectAccessService implements ProjectAccess {
         Project project = projectRepository.findByProjectIdAndDeletedYn(projectId, NOT_DELETED)
             .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
         ensureProjectWriteAccess(project, userId);
+        editionGate.requireEntryModule(projectId);
     }
 
     @Override
@@ -129,6 +132,7 @@ public class ProjectAccessService implements ProjectAccess {
         Project project = projectRepository.findByProjectIdAndDeletedYn(projectId, NOT_DELETED)
             .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
         ensureProjectOwnerAccess(project, requireCurrentUserId());
+        editionGate.requireEntryModule(projectId);
         return project;
     }
 

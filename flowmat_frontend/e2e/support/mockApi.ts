@@ -47,6 +47,13 @@ export async function answerAuth(route: Route, pathname: string): Promise<boolea
     await ok(route, { available: false })
     return true
   }
+  // A project's edition (ADR-059): everything on, as for a project whose owner never chose. A spec about editions answers first.
+  const edition = /^\/api\/projects\/([^/]+)\/edition$/.exec(pathname)
+  if (edition && route.request().method() === 'GET') {
+    await ok(route, { projectId: decodeURIComponent(edition[1]), erp: true, mes: true, flow: true, version: 0, updatedBy: null,
+      updatedAt: null })
+    return true
+  }
   return false
 }
 

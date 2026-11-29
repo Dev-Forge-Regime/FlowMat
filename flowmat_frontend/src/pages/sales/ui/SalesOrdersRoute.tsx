@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useItemsQuery } from '../../../entities/catalog/api/useItemsQuery'
 import { usePartnersQuery } from '../../../entities/partner/api/usePartners'
+import { editionAllows, useProjectEditionQuery } from '../../../entities/project/api/useProjectEdition'
 import { useSalesOrderMutations, useSalesOrdersQuery, type SalesOrderDto } from '../../../entities/sales/api/useSalesOrders'
 import { t } from '../../../shared/i18n/t'
 import { errorMessage } from '../../../shared/lib/errorMessage'
@@ -28,6 +29,7 @@ import './sales.css'
  */
 export function SalesOrdersRoute() {
   const { projectId = '' } = useParams<{ projectId: string }>()
+  const edition = useProjectEditionQuery(projectId)
   const query = useSalesOrdersQuery(projectId)
   const customers = (usePartnersQuery(projectId).data ?? []).filter((one) => one.customer && one.active)
   const items = (useItemsQuery(projectId).data ?? []).filter((item) => !item.itemStatus || item.itemStatus === 'active')
@@ -154,7 +156,7 @@ export function SalesOrdersRoute() {
         </div>}
         {open && <button type="button" onClick={() => start(null)}>{t('New quote')}</button>}
       </form>
-      {open?.status === 'confirmed' && <OrderPlanPanel projectId={projectId} order={orders.find((one) => one.salesOrderId === open.salesOrderId) ?? open} />}
+      {open?.status === 'confirmed' && editionAllows(edition.data, 'mes') && <OrderPlanPanel projectId={projectId} order={orders.find((one) => one.salesOrderId === open.salesOrderId) ?? open} />}
       {open?.status === 'confirmed' && <ShipPanel key={open.salesOrderId} projectId={projectId} order={open} />}
       </div>
     </div>

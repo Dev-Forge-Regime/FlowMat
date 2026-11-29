@@ -1,9 +1,11 @@
 import { NotificationsPanel } from './NotificationsPanel'
 import { useEffect, useMemo, useState, type FormEvent, type MouseEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
 import { FlowCanvasBackground } from './FlowCanvasBackground'
 import { useCreateProjectMutation } from '../../../entities/project/api/useCreateProjectMutation'
 import { useProjectsQuery } from '../../../entities/project/api/useProjectsQuery'
+import { EDITION_PRESETS, editionAllows, projectEditionKey, saveProjectEdition, useProjectEditionQuery } from '../../../entities/project/api/useProjectEdition'
 import { useOrganizationsQuery } from '../../../entities/organization/api/useOrganizations'
 import { useCreateWorkflowMutation } from '../../../entities/workflow/api/useCreateWorkflowMutation'
 import { useWorkflowsQuery } from '../../../entities/workflow/api/useWorkflowsQuery'
@@ -43,6 +45,7 @@ type DashboardProps = {
 
 function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps) {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const currentUserQuery = useCurrentUserQuery()
   const currentUser = currentUserQuery.data
   const permissionsQuery = useMyPermissionsQuery(!!currentUser)
@@ -58,6 +61,8 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
   const [projectName, setProjectName] = useState('')
   const [projectDesc, setProjectDesc] = useState('')
   const [organizationId, setOrganizationId] = useState('')
+  // What the new project is for (ADR-059 decision 5): everything opens the flow editor, ERP the partners screen.
+  const [purpose, setPurpose] = useState<keyof typeof EDITION_PRESETS>('all')
   // Team organizations only; without a choice the project goes to the creator's personal one (OR6).
   const teamOrganizations = (useOrganizationsQuery().data ?? []).filter((organization) => organization.organizationType === 'team')
   const chosenOrganizationId = teamOrganizations.some((organization) => organization.organizationId === organizationId) ? organizationId : ''
@@ -68,6 +73,13 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
   const createWorkflowMutation = useCreateWorkflowMutation()
 
   const selectedProject = projects.find((project) => project.projectId === selectedProjectId)
+  // The selected project's edition (ADR-059): its menus, and whether it has process flows at all.
+  // Until it is known, the menus of a module and the workflow list wait; a server without editions answers with an error, and then
+  // everything shows as before.
+  const editionQuery = useProjectEditionQuery(selectedProjectId)
+  const edition = editionQuery.data
+  const editionKnown = editionQuery.isSuccess || editionQuery.isError
+  const flowOn = editionAllows(edition, 'flow')
 
   const projectLinks = useMemo(
     () =>
@@ -80,41 +92,49 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
             },
             {
               label: 'Partners',
+              module: 'erp' as const,
               to: `/projects/${selectedProjectId}/partners`,
               preload: preloadPartnersRoute,
             },
             {
               label: 'Sales',
+              module: 'erp' as const,
               to: `/projects/${selectedProjectId}/sales`,
               preload: preloadSalesRoute,
             },
             {
               label: 'Invoices',
+              module: 'erp' as const,
               to: `/projects/${selectedProjectId}/billing`,
               preload: preloadBillingRoute,
             },
             {
               label: 'Receivables',
+              module: 'erp' as const,
               to: `/projects/${selectedProjectId}/billing/receivables`,
               preload: preloadReceivablesRoute,
             },
             {
               label: 'Payables',
+              module: 'erp' as const,
               to: `/projects/${selectedProjectId}/billing/payables`,
               preload: preloadPayablesRoute,
             },
             {
               label: 'Runs',
+              module: 'flow' as const,
               to: `/projects/${selectedProjectId}/runs`,
               preload: preloadRunsRoute,
             },
             {
               label: 'Templates',
+              module: 'flow' as const,
               to: `/projects/${selectedProjectId}/templates`,
               preload: preloadTemplatesRoute,
             },
             {
               label: 'Rules',
+              module: 'flow' as const,
               to: `/projects/${selectedProjectId}/rules`,
               preload: preloadRulesRoute,
             },
@@ -123,9 +143,9 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
               to: `/projects/${selectedProjectId}/settings`,
               preload: async () => {},
             },
-          ]
+          ].filter((item) => !('module' in item) || (editionKnown && editionAllows(edition, item.module)))
         : [],
-    [selectedProjectId]
+    [selectedProjectId, edition, editionKnown]
   )
 
   useEffect(() => {
@@ -139,7 +159,7 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
     isLoading: isWorkflowsLoading,
     isError: isWorkflowsError,
     error: workflowsError,
-  } = useWorkflowsQuery(selectedProjectId)
+  } = useWorkflowsQuery(flowOn && editionKnown ? selectedProjectId : '')
 
   async function handleCreateProject(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -161,7 +181,17 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
 
     setProjectName('')
     setProjectDesc('')
+    // The edition is saved and known before the project is selected, so nothing of a module it leaves out is asked for.
+    if (purpose !== 'all') {
+      const saved = await saveProjectEdition(created.projectId, EDITION_PRESETS[purpose], 0)
+      queryClient.setQueryData(projectEditionKey(created.projectId), saved)
+    }
     setSelectedProjectId(created.projectId)
+    if (purpose === 'erp') {
+      setPurpose('all')
+      navigate(`/projects/${created.projectId}/partners`)
+      return
+    }
 
     // A new project opens straight in the editor with its first workflow, so a first-time user does not have to find
     // the second form. If that step fails the project stays selected and the workflow form shows the error.
@@ -282,7 +312,7 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
               새 프로젝트
             </label>
             <p className="mb-3 text-xs text-[#9694a3]">
-              첫 공정도도 함께 만들고 편집기를 엽니다.
+              {purpose === 'erp' ? '공정도 없이 거래처 화면을 엽니다.' : '첫 공정도도 함께 만들고 편집기를 엽니다.'}
             </p>
 
             <input
@@ -300,6 +330,17 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
               rows={2}
               className="mb-2 w-full resize-none rounded-[11px] border-2 border-[#26272f] bg-[#12131a] px-3.5 py-2.5 text-sm text-[#f2f1f6] outline-none placeholder:text-[#5f5d6b] focus:border-[#9b82ff] focus:shadow-[0_0_0_3px_rgba(124,92,255,0.28)]"
             />
+
+            <select
+              aria-label="쓰임"
+              value={purpose}
+              onChange={(event) => setPurpose(event.target.value as keyof typeof EDITION_PRESETS)}
+              className="mb-2 w-full rounded-[11px] border-2 border-[#26272f] bg-[#12131a] px-3.5 py-2.5 text-sm text-[#f2f1f6] outline-none focus:border-[#9b82ff]"
+            >
+              <option value="all">전체: ERP, MES, 공정도</option>
+              <option value="erp">ERP만: 거래처·영업·구매·전표 (공정도 없이)</option>
+              <option value="mes">MES와 공정도</option>
+            </select>
 
             {teamOrganizations.length > 0 && (
               <select
@@ -334,7 +375,7 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
             )}
           </form>
 
-          <form
+          {flowOn ? <form
             onSubmit={(event) => void handleCreateWorkflow(event)}
             className="flex h-full min-w-0 flex-col rounded-2xl bg-[#1a1b24] p-5 ring-1 ring-transparent transition focus-within:bg-[#202130] focus-within:ring-[#7c5cff]"
           >
@@ -381,7 +422,17 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
                   : '워크플로우 생성에 실패했습니다.'}
               </p>
             )}
-          </form>
+          </form> : <section aria-label="ERP로 시작하기" className="flex h-full min-w-0 flex-col rounded-2xl bg-[#1a1b24] p-5">
+            <h2 className="mb-1 text-[13px] font-semibold">ERP로 시작하기</h2>
+            <p className="mb-3 text-xs text-[#9694a3]">이 프로젝트는 공정도 없이 씁니다. 거래처를 넣고 견적·수주, 출하, 매출 전표, 입금 순서로 갑니다.</p>
+            <div className="flex flex-wrap gap-2">
+              {projectLinks.filter((item) => item.module === 'erp').map((item) => (
+                <Link key={item.label} to={item.to} className="rounded-full border border-[#26272f] px-3 py-1 text-[12.5px] text-[#9694a3] hover:border-[#7c5cff] hover:text-[#f2f1f6]">
+                  {item.label}
+                </Link>
+              ))}
+            </div>
+          </section>}
 
           <StartFromSample ownerId={currentUser?.userId} />
           <StartFromDescription ownerId={currentUser?.userId} />
@@ -449,6 +500,7 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
           })}
         </div>
 
+        {flowOn && <>
         <div className="mb-3.5 flex items-center justify-between">
           <h2 className="text-sm font-semibold text-[#9694a3]">워크플로우</h2>
         </div>
@@ -510,6 +562,7 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
             </Link>
           ))}
         </div>
+        </>}
       </div>
     </div>
   )

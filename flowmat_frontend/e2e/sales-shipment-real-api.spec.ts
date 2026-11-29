@@ -6,17 +6,23 @@ test.skip(process.env.REAL_API_E2E !== '1' || process.env.FLOWMAT_FEATURE_E2E_DI
 test.use({ viewport: { width: 1600, height: 1000 }, trace: 'off', locale: 'en-US' })
 
 /**
- * The standalone ERP journey from quote to shipment (docs/architecture/adr/ADR-050-erp-stands-alone-editions.md decision 1,
- * ADR-054), with no process flow: a customer is added on the partner screen, a quote is written and confirmed, the order ships
- * from LOT stock earliest expiry first, the stock goes down by what left, the delivery note shows the customer, and the shipment
- * is invoiced with its tax (ADR-056) and paid in two goes until nothing is owed (ADR-057).
+ * The standalone ERP journey from quote to payment (docs/architecture/adr/ADR-050-erp-stands-alone-editions.md decision 1,
+ * ADR-054), in a project whose edition is ERP alone (ADR-059), with no process flow: a customer is added on the partner screen, a
+ * quote is written and confirmed, the order ships from LOT stock earliest expiry first, the stock goes down by what left, the
+ * delivery note shows the customer, and the shipment is invoiced with its tax (ADR-056) and paid in two goes until nothing is owed
+ * (ADR-057).
  */
 test('standalone ERP: quote, confirm, ship from LOT stock, delivery note, invoice, payment', async ({ page }) => {
   test.setTimeout(120_000)
   const fixture = await disposableProject(page, 'Sales-journey')
-  const { projectId, api } = fixture
+  const { projectId, api, request } = fixture
   let completed = false
   try {
+    // An ERP edition (ADR-059): no process flows and no MES, and the server refuses them.
+    await api('PUT', `/projects/${projectId}/edition`, { erp: true, mes: false, flow: false, expectedVersion: 0 })
+    const flows = await request('GET', `/workflows?projectId=${projectId}`)
+    expect(flows.status()).toBe(403)
+    expect((await flows.json()).message).toContain('leaves out process flows')
     const tag = Date.now().toString(36).toUpperCase()
     const day = (offset: number) => {
       const date = new Date()

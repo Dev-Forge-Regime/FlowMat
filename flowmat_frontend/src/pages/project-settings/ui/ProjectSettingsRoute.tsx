@@ -11,6 +11,7 @@ import { useRemoveMemberMutation } from '../../../entities/project/api/useRemove
 import type { ProjectMemberDto, ProjectInviteDto } from '../../../shared/types/api'
 
 import { ProjectTimeZonePanel } from './ProjectTimeZonePanel'
+import { ProjectEditionPanel } from './ProjectEditionPanel'
 import { ResourceCapacityPanel } from './ResourceCapacityPanel'
 import { NotificationSubscriptionsPanel } from './NotificationSubscriptionsPanel'
 import { WorkerCalendarsPanel } from './WorkerCalendarsPanel'
@@ -322,6 +323,7 @@ export function ProjectSettingsRoute() {
         <span style={{ fontSize: 12, opacity: 0.5 }}>{projectId}</span>
       </header>
 
+      <ProjectEditionPanel key={`edition-${projectId}`} projectId={projectId} />
       <ProjectTimeZonePanel key={projectId} projectId={projectId} />
       <ResourceCapacityPanel key={`resources-${projectId}`} projectId={projectId} />
       <HTTPProfilesPanel key={`http-${projectId}`} projectId={projectId} />

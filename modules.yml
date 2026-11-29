@@ -69,7 +69,7 @@ modules:
   - id: project
     kind: backend-module
     language: java
-    responsibility: 데이터 격리와 접근권한 집행 경계. 프로젝트·멤버·초대·조직
+    responsibility: 데이터 격리와 접근권한 집행 경계. 프로젝트·멤버·초대·조직, 프로젝트가 켜는 모듈(에디션, ADR-059)
     path: flowmat_backend/modules/project
     frontend: [flowmat_frontend/src/entities/project, flowmat_frontend/src/entities/organization]
     depends_on: [platform]
