@@ -5,6 +5,7 @@ import { usePartnersQuery } from '../../../entities/partner/api/usePartners'
 import { useSalesOrderMutations, useSalesOrdersQuery, type SalesOrderDto } from '../../../entities/sales/api/useSalesOrders'
 import { t } from '../../../shared/i18n/t'
 import { errorMessage } from '../../../shared/lib/errorMessage'
+import { ShipPanel } from './ShipPanel'
 import { formatQty } from '../../../shared/lib/formatQty'
 import {
   EMPTY_LINE,
@@ -88,7 +89,8 @@ export function SalesOrdersRoute() {
           <tbody>{orders.map((order) => <tr key={order.salesOrderId} style={{ color: order.status === 'cancelled' ? '#6b7280' : undefined }}>
             <td>{order.orderNumber}</td>
             <td>{order.partnerName}</td>
-            <td>{statusText(order.status)}</td>
+            <td>{statusText(order.status)}{order.status === 'confirmed' && order.shipping !== 'none'
+              ? ` · ${order.shipping === 'full' ? t('shipped') : t('partly shipped')}` : ''}</td>
             <td>{order.orderDate}</td>
             <td>{order.dueDate ?? '—'}</td>
             <td>{formatQty(order.orderValue)}</td>
@@ -97,6 +99,7 @@ export function SalesOrdersRoute() {
         </table>}
       </section>
 
+      <div style={{ minWidth: 0 }}>
       <form onSubmit={submit} aria-label={open ? open.orderNumber : t('New quote')} style={{ display: 'grid', gap: 10, alignContent: 'start' }}>
         <h2 style={{ margin: 0 }}>{open ? `${open.orderNumber} · ${statusText(open.status)}` : t('New quote')}</h2>
         {open?.status === 'cancelled' && <p className="inspector-hint">{t('Cancelled: {reason}', { reason: open.cancelReason ?? '' })}</p>}
@@ -150,6 +153,8 @@ export function SalesOrdersRoute() {
         </div>}
         {open && <button type="button" onClick={() => start(null)}>{t('New quote')}</button>}
       </form>
+      {open?.status === 'confirmed' && <ShipPanel key={open.salesOrderId} projectId={projectId} order={open} />}
+      </div>
     </div>
   </div>
 }

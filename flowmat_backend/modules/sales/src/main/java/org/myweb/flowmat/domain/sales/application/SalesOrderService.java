@@ -50,6 +50,7 @@ public class SalesOrderService {
 
     private final SalesOrderRepository orders;
     private final SalesOrderLineRepository lines;
+    private final ShippedQuantities shipped;
     private final PartnerQuery partners;
     private final CatalogQuery catalog;
     private final ProjectAccess access;
@@ -68,9 +69,10 @@ public class SalesOrderService {
         Map<String, List<SalesOrderLine>> byOrder = found.isEmpty() ? Map.of()
             : lines.findAllBySalesOrderIdIn(found.stream().map(SalesOrder::getSalesOrderId).toList()).stream()
                 .collect(Collectors.groupingBy(SalesOrderLine::getSalesOrderId));
+        Map<String, BigDecimal> sent = shipped.byOrderLine(found.stream().map(SalesOrder::getSalesOrderId).toList());
         return found.stream()
             .map(order -> response(order, byOrder.getOrDefault(order.getSalesOrderId(), List.of()).stream()
-                .sorted(Comparator.comparingInt(SalesOrderLine::getLineNo)).toList()))
+                .sorted(Comparator.comparingInt(SalesOrderLine::getLineNo)).toList(), sent))
             .toList();
     }
 
@@ -101,7 +103,7 @@ public class SalesOrderService {
         order.setOrderNumber(String.format(Locale.ROOT, "SO-%04d", orders.countByProjectId(projectId) + 1));
         orders.saveAndFlush(order);
         lines.saveAllAndFlush(typed);
-        return response(order, typed);
+        return response(order, typed, Map.of());
     }
 
     /** Changes a quote whole, from the version the editor loaded; a confirmed or cancelled order is refused (ADR-053 decision 4). */
@@ -122,7 +124,7 @@ public class SalesOrderService {
         touch(order);
         orders.saveAndFlush(order);
         lines.saveAllAndFlush(typed);
-        return response(order, typed);
+        return response(order, typed, Map.of());
     }
 
     /**
@@ -151,7 +153,7 @@ public class SalesOrderService {
         order.setConfirmedAt(now());
         touch(order);
         orders.saveAndFlush(order);
-        return response(order, current);
+        return response(order, current, Map.of());
     }
 
     /** Cancels a quote or an order, saying why. Cancelling one that already is answers it as it is. */
@@ -163,6 +165,9 @@ public class SalesOrderService {
             return response(order);
         }
         requireVersion(order, request == null ? null : request.expectedVersion());
+        if (shipped.anyShipped(order.getSalesOrderId())) {
+            throw new BusinessException(ErrorCode.CONFLICT, order.getOrderNumber() + " has shipments; cancel them first.");
+        }
         String reason = text(request.reason(), "reason", MAX_NOTE);
         if (reason == null) {
             throw bad("Say why the order is cancelled.");
@@ -285,20 +290,25 @@ public class SalesOrderService {
     }
 
     private SalesOrderResponse response(SalesOrder order) {
-        return response(order, lines.findAllBySalesOrderIdOrderByLineNo(order.getSalesOrderId()));
+        return response(order, lines.findAllBySalesOrderIdOrderByLineNo(order.getSalesOrderId()),
+            shipped.byOrderLine(List.of(order.getSalesOrderId())));
     }
 
-    private static SalesOrderResponse response(SalesOrder order, List<SalesOrderLine> lines) {
+    private static SalesOrderResponse response(SalesOrder order, List<SalesOrderLine> lines, Map<String, BigDecimal> sent) {
         List<SalesOrderLineResponse> shown = lines.stream()
             .map(line -> new SalesOrderLineResponse(line.getLineId(), line.getLineNo(), line.getItemId(), line.getItemCode(),
-                line.getItemName(), line.getUnitCode(), line.getQuantity(), line.getUnitPrice(), value(line), line.getNote()))
+                line.getItemName(), line.getUnitCode(), line.getQuantity(), line.getUnitPrice(), value(line), line.getNote(),
+                sent.getOrDefault(line.getLineId(), BigDecimal.ZERO.setScale(SCALE))))
             .toList();
+        boolean any = shown.stream().anyMatch(line -> line.shippedQuantity().signum() > 0);
+        boolean all = !shown.isEmpty() && shown.stream().allMatch(line -> line.shippedQuantity().compareTo(line.quantity()) >= 0);
+        String shipping = all ? "full" : any ? "partial" : "none";
         BigDecimal total = shown.stream().map(SalesOrderLineResponse::lineValue).reduce(BigDecimal.ZERO.setScale(SCALE), BigDecimal::add);
         return new SalesOrderResponse(order.getSalesOrderId(), order.getProjectId(), order.getOrderNumber(), order.getStatus(),
             order.getPartnerId(), order.getPartnerName(), order.getCustomerReference(), order.getOrderDate(), order.getDueDate(),
             order.getNote(), total, shown, order.getVersion(), order.getCreatedBy(), order.getCreatedAt(), order.getUpdatedBy(),
             order.getUpdatedAt(), order.getConfirmedBy(), order.getConfirmedAt(), order.getCancelledBy(), order.getCancelledAt(),
-            order.getCancelReason());
+            order.getCancelReason(), shipping);
     }
 
     /** The quantity times the unit price, to four decimals, as order values are kept (ADR-053 decision 3). */

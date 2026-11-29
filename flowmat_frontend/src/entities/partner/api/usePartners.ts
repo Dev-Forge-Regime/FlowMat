@@ -76,3 +76,12 @@ export function usePartnerMutations(projectId: string) {
     }),
   }
 }
+
+/** One partner, for a document that shows its details (a delivery note). */
+export function usePartnerQuery(partnerId: string | null) {
+  return useQuery<PartnerDto>({
+    queryKey: ['partner', partnerId],
+    enabled: Boolean(partnerId),
+    queryFn: async () => unwrapApiResponse(await httpClient.get<ApiEnvelope<PartnerDto>>(`/partners/${encodeURIComponent(partnerId ?? '')}`)),
+  })
+}

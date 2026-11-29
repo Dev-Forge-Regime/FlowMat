@@ -20,6 +20,8 @@ public interface StockMovementCommand {
 
     /** The kinds of movement other contexts make; each is the inventory transaction type of the same name. */
     enum Kind {
+        /** Stock leaving, such as a sales shipment (docs/architecture/adr/ADR-054-sales-shipments.md); not from quarantine. */
+        ISSUE,
         RESERVE,
         RELEASE,
         PRODUCTION_INPUT,

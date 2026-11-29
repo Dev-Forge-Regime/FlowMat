@@ -40,3 +40,10 @@ export function preloadSalesRoute() {
   salesRoutePromise ??= import('../../pages/sales/ui/SalesOrdersRoute')
   return salesRoutePromise
 }
+
+let shipmentNoteRoutePromise: Promise<typeof import('../../pages/sales/ui/ShipmentNoteRoute')> | null = null
+
+export function preloadShipmentNoteRoute() {
+  shipmentNoteRoutePromise ??= import('../../pages/sales/ui/ShipmentNoteRoute')
+  return shipmentNoteRoutePromise
+}

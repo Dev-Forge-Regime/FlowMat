@@ -30,3 +30,26 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.shipment-note .note-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 2px 12px;
+  margin: 8px 0 16px;
+}
+
+.shipment-note .note-facts dd {
+  margin: 0;
+}
+
+.shipment-note th,
+.shipment-note td {
+  border-bottom: 1px solid #d1d5db;
+  padding: 4px 6px;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}
