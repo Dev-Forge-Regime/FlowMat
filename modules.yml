@@ -227,6 +227,22 @@ modules:
       - 전표·입금·배분은 프로젝트마다 잠금 하나로 줄을 선다(ADR-057 결정 7). 떼어 낼 때 이 잠금과 매출·매입의 표를 함께 옮긴다.
       - 매입은 purchasing의 PurchaseReceiptQuery로 입고를 읽기만 한다(ADR-058). purchasing은 billing을 모른다.
 
+  - id: crm
+    kind: backend-module
+    language: java
+    responsibility: 거래처 담당자, 연락 기록과 다음 할 일, 영업 기회에서 견적까지(ADR-060)
+    path: flowmat_backend/modules/crm
+    frontend: [flowmat_frontend/src/entities/crm, flowmat_frontend/src/pages/crm]
+    depends_on: [platform, project, partner, sales]
+    contract: none
+    data:
+      foreign_keys_to: [project]
+    status: internal
+    candidate_repository: Dev-Forge-Group/flowmat-crm
+    extraction_notes:
+      - 영업 단위(partner·sales·billing·crm)의 넷째 모듈이다. 거래처는 partner_id, 견적은 sales_order_id로만 가리킨다(ADR-049 결정 1).
+      - sales는 crm을 모른다. 기회에 견적을 잇는 쪽이 crm이고, 견적 상태는 sales의 SalesOrderQuery로 읽는다.
+
   - id: bom
     kind: backend-module
     language: java
@@ -367,15 +383,6 @@ modules:
     candidate_repository: Dev-Forge-Group/flowmat-ai
     extraction_notes:
       - 기능 범위가 정해지지 않았다(FM-AI-001~003 미착수).
-
-  - id: crm
-    kind: backend-module
-    language: java
-    responsibility: 고객·영업 업무. 범위 미정
-    status: proposed
-    candidate_repository: Dev-Forge-Group/flowmat-crm
-    extraction_notes:
-      - CRM 코드는 없다. 범위가 정해지면 이 저장소의 새 모듈로 시작한다.
 
 # 엔티티도, 읽고 쓰는 코드도 없는 테이블. V1이 만든 12개가 여기 있었고 V135(2026-11-14)가 지웠다.
 # 새 테이블은 소유 모듈의 엔티티가 매핑해야 한다. 여기 적는 것은 그럴 수 없는 까닭이 있을 때뿐이다.

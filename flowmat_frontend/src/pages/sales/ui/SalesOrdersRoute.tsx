@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
+import { linkQuote } from '../../../entities/crm/api/useCrm'
 import { useItemsQuery } from '../../../entities/catalog/api/useItemsQuery'
 import { usePartnersQuery } from '../../../entities/partner/api/usePartners'
 import { editionAllows, useProjectEditionQuery } from '../../../entities/project/api/useProjectEdition'
@@ -35,7 +37,13 @@ export function SalesOrdersRoute() {
   const items = (useItemsQuery(projectId).data ?? []).filter((item) => !item.itemStatus || item.itemStatus === 'active')
   const { create, update, confirm, cancel } = useSalesOrderMutations(projectId)
   const [open, setOpen] = useState<SalesOrderDto | null>(null)
-  const [form, setForm] = useState<SalesOrderForm>(() => emptySalesOrderForm(localToday(new Date())))
+  // Opened from a deal (ADR-060 decision 5): its customer is chosen, and the quote saved is linked back to it once.
+  const [search, setSearch] = useSearchParams()
+  const fromDeal = search.get('opportunity')
+  const client = useQueryClient()
+  const [linkedTo, setLinkedTo] = useState<string | null>(null)
+  const [form, setForm] = useState<SalesOrderForm>(() => ({ ...emptySalesOrderForm(localToday(new Date())),
+    partnerId: search.get('partner') ?? '' }))
   const [dirty, setDirty] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const [reason, setReason] = useState('')
@@ -71,12 +79,22 @@ export function SalesOrdersRoute() {
     if (!payload.input) return
     if (open) {
       update.mutate({ salesOrderId: open.salesOrderId, input: payload.input, expectedVersion: open.version }, { onSuccess: start })
-    } else create.mutate(payload.input, { onSuccess: start })
+    } else create.mutate(payload.input, { onSuccess: (made) => {
+      start(made)
+      if (!fromDeal) return
+      linkQuote(fromDeal, made.salesOrderId).then((deal) => {
+        setLinkedTo(deal.opportunityNumber)
+        setSearch({}, { replace: true })
+        void client.invalidateQueries({ queryKey: ['opportunities', projectId] })
+      }).catch((failure: unknown) => setFormError(errorMessage(failure)))
+    } })
   }
 
   return <div className="sales-route">
     <Link to="/" style={{ fontSize: 13, color: 'var(--accent)' }}>{t('Back to home')}</Link>
     <h1>{t('Sales orders')}</h1>
+    {linkedTo && <p role="status">{t('The quote is linked to {number}.', { number: linkedTo })}{' '}
+      <Link to={`/projects/${encodeURIComponent(projectId)}/crm`}>{t('Back to the deals')}</Link></p>}
     <p className="inspector-hint">{t('Write a quote for a customer and confirm it when they order; it keeps its number.')}{' '}
       <Link to={`/projects/${encodeURIComponent(projectId)}/partners`}>{t('Customers are kept under Partners.')}</Link></p>
     <div className="sales-layout">
