@@ -1,5 +1,6 @@
 package org.myweb.flowmat.domain.partner.application.publicapi;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -10,4 +11,13 @@ public interface PartnerQuery {
 
     /** The partner with this id in this project; empty when there is none, or it belongs to another project. */
     Optional<PartnerView> find(String projectId, String partnerId);
+
+    /** The partner with this id, in whichever project it is; for a caller that learns the project from it. */
+    Optional<PartnerView> findById(String partnerId);
+
+    /** All of a project's partners, switched-off ones too, in no particular order. */
+    List<PartnerView> list(String projectId);
+
+    /** The project's partner with this name, ignoring case as names are unique. */
+    Optional<PartnerView> findByName(String projectId, String name);
 }

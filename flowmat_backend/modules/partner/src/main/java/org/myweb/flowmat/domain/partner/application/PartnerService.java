@@ -6,9 +6,12 @@ import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.partner.api.dto.request.PartnerRequest;
 import org.myweb.flowmat.domain.partner.api.dto.response.PartnerResponse;
+import org.myweb.flowmat.domain.partner.application.publicapi.PartnerCommand;
+import org.myweb.flowmat.domain.partner.application.publicapi.PartnerView;
 import org.myweb.flowmat.domain.partner.domain.entity.Partner;
 import org.myweb.flowmat.domain.partner.repository.PartnerRepository;
 import org.myweb.flowmat.domain.project.application.publicapi.ProjectAccess;
@@ -119,6 +122,97 @@ public class PartnerService {
         partner.setUpdatedBy(access.requireCurrentUserId());
         partner.setUpdatedAt(OffsetDateTime.now().truncatedTo(ChronoUnit.MICROS));
         return response(partners.saveAndFlush(partner));
+    }
+
+    /** A supplier from purchasing's list (docs/architecture/adr/ADR-052-supplier-is-partner.md decision 5); see {@link PartnerCommand}. */
+    @Transactional
+    PartnerView addSupplier(String projectId, String name) {
+        String project = required(projectId, "projectId");
+        access.requireProjectWriteAccess(project);
+        String named = supplierName(name);
+        partners.lockKey(KEY + project);
+        Optional<Partner> same = partners.findByName(project, named);
+        if (same.isPresent()) {
+            Partner partner = same.get();
+            if (!partner.isActive()) {
+                throw new BusinessException(ErrorCode.CONFLICT, partner.getPartnerName()
+                    + " is a switched-off partner; switch it on under Partners first.");
+            }
+            if (partner.isSupplier()) {
+                throw new BusinessException(ErrorCode.CONFLICT, partner.getPartnerName() + " is already a supplier of this project.");
+            }
+            partner.setSupplierYn("Y");
+            return view(touched(partner));
+        }
+        Partner partner = new Partner();
+        partner.setPartnerId(ids.generate());
+        partner.setProjectId(project);
+        partner.setPartnerName(named);
+        partner.setCustomerYn("N");
+        partner.setSupplierYn("Y");
+        partner.setActiveYn("Y");
+        partner.setVersion(0);
+        partner.setCreatedBy(access.requireCurrentUserId());
+        partner.setCreatedAt(OffsetDateTime.now().truncatedTo(ChronoUnit.MICROS));
+        return view(partners.saveAndFlush(partner));
+    }
+
+    /** A supplier renamed or switched from purchasing's list (ADR-052 decision 4); see {@link PartnerCommand}. */
+    @Transactional
+    PartnerView changeSupplier(String projectId, String partnerId, long expectedVersion, String name, boolean active) {
+        Partner partner = partners.findForUpdate(partnerId).filter(one -> one.getProjectId().equals(projectId))
+            .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+        access.requireProjectWriteAccess(partner.getProjectId());
+        if (partner.getVersion() != expectedVersion) {
+            throw new BusinessException(ErrorCode.CONFLICT, partner.getPartnerName() + " changed since it was opened; reload it and try again.");
+        }
+        String named = supplierName(name);
+        boolean wasActive = partner.isActive() && partner.isSupplier();
+        boolean renamed = !partner.getPartnerName().equals(named);
+        if (!renamed && wasActive == active) {
+            return view(partner);
+        }
+        partners.lockKey(KEY + partner.getProjectId());
+        if (renamed) {
+            partners.findByName(partner.getProjectId(), named)
+                .filter(other -> !other.getPartnerId().equals(partner.getPartnerId()))
+                .ifPresent(other -> {
+                    throw new BusinessException(ErrorCode.CONFLICT, other.getPartnerName() + " is already a partner of this project.");
+                });
+            partner.setPartnerName(named);
+        }
+        if (active) {
+            partner.setSupplierYn("Y");
+            partner.setActiveYn("Y");
+        } else if (wasActive) {
+            if (partner.isCustomer()) {
+                partner.setSupplierYn("N");
+            } else {
+                partner.setActiveYn("N");
+            }
+        }
+        return view(touched(partner));
+    }
+
+    static PartnerView view(Partner partner) {
+        return new PartnerView(partner.getPartnerId(), partner.getProjectId(), partner.getPartnerName(), partner.isCustomer(),
+            partner.isSupplier(), partner.isActive(), partner.getContactName(), partner.getPhone(), partner.getEmail(),
+            partner.getVersion(), partner.getCreatedBy(), partner.getCreatedAt(), partner.getUpdatedBy(), partner.getUpdatedAt());
+    }
+
+    private Partner touched(Partner partner) {
+        partner.setVersion(partner.getVersion() + 1);
+        partner.setUpdatedBy(access.requireCurrentUserId());
+        partner.setUpdatedAt(OffsetDateTime.now().truncatedTo(ChronoUnit.MICROS));
+        return partners.saveAndFlush(partner);
+    }
+
+    private static String supplierName(String name) {
+        String named = text(name, "supplierName", MAX_NAME);
+        if (named == null) {
+            throw bad("Name the supplier.");
+        }
+        return named;
     }
 
     private static boolean matches(Partner partner, String needle, String digits) {

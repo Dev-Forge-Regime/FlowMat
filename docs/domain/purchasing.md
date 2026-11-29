@@ -56,7 +56,8 @@
 | PO16 | **인쇄용 발주서**(2026-10-24, 2ft, 화면만): 고른 발주서의 **Print**가 새 창에 발주서 한 장을 연다. 제목은 발주 번호, `Purchase order PO-0001`, 공급처·상태·예정일·주문 시각, 줄 표(#, 품목 코드, 이름, 수량과 단위, 단가, 금액), `Order value …`, 메모, 인쇄 때 숨는 **Print** 버튼. 모든 값은 HTML 이스케이프한다(`labelModel.escapeHtml`). 서버에 묻지 않고 보낸 기록도 남기지 않는다(보내기는 ADR-027 "결정하지 않은 것") | 팝업이 막히면 `Allow pop-ups for this site to print the purchase order.` |
 | PO17 | **필요 CSV의 주문 중**(2026-10-24, 2fu, 화면만): 작업지시 필요 CSV(`work-order-needs-YYYY-MM-DD.csv`)의 **마지막** 열 `on_order`(줄의 `onOrder`, 없으면 0). 앞 열의 순서는 그대로라 기존 열 위치로 읽는 쪽이 깨지지 않는다. `short`는 이미 주문 중을 뺀 값이다(PO8) | 없음 |
 | PO18 | **공급처 목록**(2026-10-24, 2fv, V109, ADR-027 결정 10): 이름 필수(앞뒤 공백 제거, 100자, 프로젝트 안에서 대소문자를 무시하고 하나), 연락처 200자, 납기 0–365 정수 일(선택), 메모 500자. 새 공급처는 활성, version 0. 이름 순(대소문자 무시), 끈 공급처도 보인다 | 400 형식, 409 같은 이름 |
-| PO19 | **고치기**: 통째로, 연 때의 `expectedVersion`이어야 하고 고칠 때마다 1 오른다. 지우지 않고 `active: false`로 끈다. 이름을 바꿔도 발주서는 받은 이름을 그대로 가진다 | 400 `expectedVersion` 없음, 409 버전·같은 이름 |
+| PO18a | **공급처는 거래처다**(2026-11-29, V144, [ADR-052](../architecture/adr/ADR-052-supplier-is-partner.md)): 공급처는 공급처 역할을 가진 [거래처](../architecture/adr/ADR-051-partner.md)다. 이름·연락처·켜짐은 거래처가 갖고, 구매는 납기와 메모만 거래처 id로 갖는다. 목록은 공급처 역할을 가진 거래처와 구매 조건이 있는 거래처다. 켜짐은 "거래처가 켜져 있고 공급처 역할이 있다"이고, 연락처 칸은 거래처의 담당자·전화·이메일이다. 구매에서 넣으면 공급처 역할만 가진 새 거래처가 생기고, 같은 이름의 거래처가 있으면 그 거래처가 공급처가 된다. 연락처는 거래처 화면에서만 고친다 | 400 연락처를 보냄, 409 이미 공급처·꺼진 거래처 |
+| PO19 | **고치기**: 통째로, 연 때의 `expectedVersion`이어야 한다. 판은 거래처 판과 구매 조건 판의 합이라, 어느 쪽이 바뀌어도 오르고 바뀐 것이 없으면 그대로다(V144부터). 지우지 않고 `active: false`로 끈다. 끄면 그 거래처에서 더는 사지 않는다는 뜻이라, 고객이기도 한 거래처는 공급처 역할만 꺼지고 아니면 거래처가 꺼진다. 이름과 켜짐은 거래처를 고친다. 이름을 바꿔도 발주서는 받은 이름을 그대로 가진다 | 400 `expectedVersion` 없음, 409 버전·같은 이름 |
 | PO20 | **발주서의 공급처**: 프로젝트에 공급처가 하나라도 있으면(끈 것 포함) 초안 만들기·고치기와 주문은 활성 공급처를 목록 표기로 쓴다(`  mill CO ` → `Mill Co`). 목록 전에 만든 초안도 주문 때 따른다. 목록이 없으면 자유 글(PO2). [보관 위치](storage-location.md) 목록과 같은 방식 | 400 목록에 없음, 409 꺼짐 |
 | PO21 | **납기**: 화면이 프로젝트 오늘 + 납기 일수를 예정일로 제안할 뿐 저장하지 않는다. 권한은 PO7과 같다 | 없음 |
 | PO22 | **주문 뒤 예정일 옮기기**(2026-10-24, 2fw, V110, ADR-027 결정 11): `ordered` 발주서만. `expectedDate`는 발주서의 예정일을 통째로(비우면 지움), `lines`는 옮길 줄만. 사유 필수 500자. 다 받은 줄의 날짜를 바꾸려 하면 400. 같은 날짜는 바뀐 것으로 치지 않아 다시 보내도 그대로 | 409 초안·끝난 발주서, 400 사유 없음·날짜 형식·없는 줄·같은 줄 두 번·다 받은 줄 |
@@ -108,8 +109,8 @@
 | `POST /purchase-orders/{id}/returns/{returnId}/credit` | 쓰기 | `{amount, creditNote?}`(PO47) |
 | `PUT /purchase-orders/{id}/returns/{returnId}/credit` | 쓰기 | `{amount?, creditNote?, reason}`(PO52) |
 | `GET /suppliers?projectId=` | 읽기 | 이름 순, 끈 공급처 포함(PO18) |
-| `POST /suppliers` | 쓰기 | `{projectId, supplierName, contact?, leadTimeDays?, note?}`(PO18) |
-| `PUT /suppliers/{id}` | 쓰기 | `{supplierName, contact?, leadTimeDays?, note?, active, expectedVersion}`(PO19) |
+| `POST /suppliers` | 쓰기 | `{projectId, supplierName, leadTimeDays?, note?}`(PO18, PO18a). 연락처는 거래처에서 |
+| `PUT /suppliers/{id}` | 쓰기 | `{supplierName, leadTimeDays?, note?, active, expectedVersion}`(PO19). `{id}`는 거래처 id |
 | `GET /supplier-items?projectId=` | 읽기 | 품목의 평소 공급처(PO31) |
 | `PUT /supplier-items` | 쓰기 | `{projectId, itemId, supplierId, supplierItemCode?, expectedVersion}`, 공급처를 비우면 지움(PO29) |
 | `GET /purchase-settings?projectId=` | 읽기 | 승인 한도(PO33)와 승인 단계(PO50) |

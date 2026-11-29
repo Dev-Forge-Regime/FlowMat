@@ -50,7 +50,7 @@ class SupplierIntegrationTest extends IntegrationTestSupport {
         JsonNode mill = call(DEMO_OWNER, post("/suppliers"), supplier(project, " Mill Co ", "5"), 200);
         assertEquals("Mill Co", mill.path("supplierName").asText());
         assertEquals(5, mill.path("leadTimeDays").asInt());
-        assertEquals("Kim 010-1234", mill.path("contact").asText());
+        assertTrue(mill.path("contact").isNull(), mill.toString());
         assertTrue(mill.path("active").asBoolean());
         assertEquals(0, mill.path("version").asLong());
         call(DEMO_OWNER, post("/suppliers"), supplier(project, "mill co", null), 409);
@@ -97,11 +97,85 @@ class SupplierIntegrationTest extends IntegrationTestSupport {
         call("unrelated-user", get("/suppliers").param("projectId", project), null, 403);
     }
 
+    /**
+     * A supplier is a partner with the supplier role (docs/architecture/adr/ADR-052-supplier-is-partner.md): what purchasing adds
+     * is on the partner list, a partner marked a supplier is on the supplier list, the contact details are the partner's, and
+     * switching a supplier off from purchasing leaves a partner that is also a customer a customer.
+     */
+    @Test
+    void aSupplierIsAPartnerWithTheSupplierRole() throws Exception {
+        String tag = UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        String project = call(DEMO_OWNER, post("/projects"), Map.of("projectName", "Supplier partners " + tag, "ownerId", DEMO_OWNER), 200)
+            .path("projectId").asText();
+        String flour = item(project, "SP-FLOUR-" + tag);
+
+        JsonNode mill = call(DEMO_OWNER, post("/suppliers"), supplier(project, "Mill Co", "5"), 200);
+        JsonNode millPartner = call(DEMO_OWNER, get("/partners/" + mill.path("supplierId").asText()), null, 200);
+        assertEquals("Mill Co", millPartner.path("partnerName").asText());
+        assertTrue(millPartner.path("supplier").asBoolean());
+        assertFalse(millPartner.path("customer").asBoolean());
+
+        // Contact details are kept on the partner and shown on the supplier list; purchasing does not take them any more.
+        Map<String, Object> withContact = supplier(project, "Salt Works", null);
+        withContact.put("contact", "Kim 010-1234");
+        call(DEMO_OWNER, post("/suppliers"), withContact, 400);
+        Map<String, Object> partnerChange = new HashMap<>();
+        partnerChange.put("partnerName", "Mill Co");
+        partnerChange.put("supplier", true);
+        partnerChange.put("contactName", "Kim");
+        partnerChange.put("phone", "010-1234-5678");
+        partnerChange.put("expectedVersion", 0);
+        call(DEMO_OWNER, put("/partners/" + mill.path("supplierId").asText()), partnerChange, 200);
+        JsonNode listedMill = onlyNamed(call(DEMO_OWNER, get("/suppliers").param("projectId", project), null, 200), "Mill Co");
+        assertEquals("Kim · 010-1234-5678", listedMill.path("contact").asText());
+        assertEquals(5, listedMill.path("leadTimeDays").asInt());
+        // The partner changed, so a supplier form opened before is stale.
+        call(DEMO_OWNER, put("/suppliers/" + mill.path("supplierId").asText()), change("Mill Co", true, 0), 409);
+
+        // A customer marked a supplier on the partner list is a supplier purchase orders may name, with no terms yet.
+        JsonNode bakery = call(DEMO_OWNER, post("/partners"), Map.of("projectId", project, "partnerName", "Bakery",
+            "customer", true, "supplier", true), 200);
+        JsonNode listedBakery = onlyNamed(call(DEMO_OWNER, get("/suppliers").param("projectId", project), null, 200), "Bakery");
+        assertTrue(listedBakery.path("active").asBoolean());
+        assertTrue(listedBakery.path("leadTimeDays").isNull());
+        assertEquals("Bakery", call(DEMO_OWNER, post("/purchase-orders"), order(project, "bakery", flour), 200).path("supplierName").asText());
+        // Chosen as an item's usual supplier, it gets its terms.
+        call(DEMO_OWNER, put("/supplier-items"), Map.of("projectId", project, "itemId", flour,
+            "supplierId", bakery.path("partnerId").asText()), 200);
+
+        // Switched off from purchasing: no more buying from it, but it stays a customer.
+        String bakeryPath = "/suppliers/" + bakery.path("partnerId").asText();
+        JsonNode off = call(DEMO_OWNER, put(bakeryPath), change("Bakery", false, listedBakery.path("version").asLong()), 200);
+        assertFalse(off.path("active").asBoolean());
+        JsonNode bakeryPartner = call(DEMO_OWNER, get("/partners/" + bakery.path("partnerId").asText()), null, 200);
+        assertTrue(bakeryPartner.path("active").asBoolean());
+        assertTrue(bakeryPartner.path("customer").asBoolean());
+        assertFalse(bakeryPartner.path("supplier").asBoolean());
+        call(DEMO_OWNER, post("/purchase-orders"), order(project, "Bakery", flour), 409);
+        // Still on the supplier list, switched off, since purchasing keeps its terms.
+        assertFalse(onlyNamed(call(DEMO_OWNER, get("/suppliers").param("projectId", project), null, 200), "Bakery").path("active").asBoolean());
+
+        // Adding a supplier named like a customer makes that customer a supplier; adding it again is refused.
+        JsonNode shop = call(DEMO_OWNER, post("/partners"), Map.of("projectId", project, "partnerName", "Corner Shop", "customer", true), 200);
+        JsonNode shopSupplier = call(DEMO_OWNER, post("/suppliers"), supplier(project, "corner shop", "3"), 200);
+        assertEquals(shop.path("partnerId").asText(), shopSupplier.path("supplierId").asText());
+        assertEquals("Corner Shop", shopSupplier.path("supplierName").asText());
+        call(DEMO_OWNER, post("/suppliers"), supplier(project, "Corner Shop", null), 409);
+    }
+
+    private static JsonNode onlyNamed(JsonNode list, String name) {
+        List<JsonNode> found = new ArrayList<>();
+        list.forEach(one -> {
+            if (name.equals(one.path("supplierName").asText())) found.add(one);
+        });
+        assertEquals(1, found.size(), list.toString());
+        return found.get(0);
+    }
+
     private static Map<String, Object> supplier(String projectId, String name, String leadTimeDays) {
         Map<String, Object> body = new HashMap<>();
         body.put("projectId", projectId);
         body.put("supplierName", name);
-        body.put("contact", "Kim 010-1234");
         if (leadTimeDays != null) body.put("leadTimeDays", new BigDecimal(leadTimeDays));
         return body;
     }
@@ -109,7 +183,6 @@ class SupplierIntegrationTest extends IntegrationTestSupport {
     private static Map<String, Object> change(String name, boolean active, long expectedVersion) {
         Map<String, Object> body = new HashMap<>();
         body.put("supplierName", name);
-        body.put("contact", "Kim 010-1234");
         body.put("leadTimeDays", 5);
         body.put("active", active);
         body.put("expectedVersion", expectedVersion);
