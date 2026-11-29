@@ -30,6 +30,7 @@ import {
   preloadBillingRoute,
   preloadReceivablesRoute,
   preloadPayablesRoute,
+  preloadCrmRoute,
   preloadTemplatesRoute,
 } from '../../../app/router/routePreload'
 import { preloadWorkspaceExperience } from '../../workspace/ui/workspacePreload'
@@ -95,6 +96,12 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
               module: 'erp' as const,
               to: `/projects/${selectedProjectId}/partners`,
               preload: preloadPartnersRoute,
+            },
+            {
+              label: 'Deals',
+              module: 'erp' as const,
+              to: `/projects/${selectedProjectId}/crm`,
+              preload: preloadCrmRoute,
             },
             {
               label: 'Sales',

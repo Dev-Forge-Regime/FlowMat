@@ -13,7 +13,7 @@ public enum EditionModule {
     FLOW("process flows");
 
     private static final Map<String, EditionModule> CONTEXTS = Map.of(
-        "partner", ERP, "sales", ERP, "billing", ERP, "purchasing", ERP,
+        "partner", ERP, "sales", ERP, "billing", ERP, "purchasing", ERP, "crm", ERP,
         "production", MES, "workforce", MES,
         "workflow", FLOW, "flowrun", FLOW, "rule", FLOW);
 

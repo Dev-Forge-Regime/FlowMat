@@ -1,0 +1,75 @@
+.crm-route {
+  padding: clamp(12px, 4vw, 32px);
+  max-width: 1200px;
+  margin: 0 auto;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.crm-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  gap: 24px;
+  margin-top: 16px;
+}
+
+.crm-layout form label,
+.crm-layout section > label {
+  display: grid;
+  gap: 2px;
+}
+
+/* The pipeline: one column per stage, side by side, scrolling sideways on a narrow screen. */
+.crm-pipeline {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(150px, 1fr));
+  gap: 8px;
+  overflow-x: auto;
+}
+
+.crm-stage h2 {
+  font-size: 13px;
+  margin: 0 0 6px;
+}
+
+.crm-stage h2 span {
+  font-weight: 400;
+  color: var(--text-muted, #6b7280);
+}
+
+.crm-card {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  text-align: left;
+  margin-bottom: 6px;
+  padding: 8px;
+  border: 1px solid var(--border, #d1d5db);
+  border-radius: 8px;
+  background: transparent;
+  font-size: 12.5px;
+}
+
+.crm-card[aria-pressed='true'] {
+  border-color: var(--accent, #7c5cff);
+}
+
+.crm-timeline {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.crm-overdue {
+  color: #b45309;
+}
+
+/* A phone: the forms go under the pipeline. */
+@media (max-width: 760px) {
+  .crm-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
