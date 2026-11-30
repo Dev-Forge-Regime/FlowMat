@@ -1,0 +1,100 @@
+/* The overview (docs/architecture/adr/ADR-062-overview.md). Chart colors are the reference palette's first two categorical
+   slots, validated as a pair in both modes; the light orange is under 3:1 on white, so the chart ships its table view. */
+.overview-route {
+  --ov-text: var(--text-h, #191919);
+  --ov-muted: var(--text, #666666);
+  --ov-grid: var(--border, #e5e5e5);
+  --ov-series-1: #257de0;
+  --ov-series-2: #f47230;
+  --ov-late: #b45309;
+  padding: clamp(12px, 4vw, 32px);
+  max-width: 1200px;
+  margin: 0 auto;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+/* The app's theme switch sets data-theme on the root (ThemeProvider), the system setting included. */
+:root[data-theme='dark'] .overview-route {
+  --ov-series-1: #338ced;
+  --ov-series-2: #e76624;
+  --ov-late: #f59e0b;
+}
+
+.overview-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.overview-tile {
+  border: 1px solid var(--border, #d1d5db);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: grid;
+  gap: 2px;
+}
+
+.overview-tile dt {
+  font-size: 12.5px;
+  color: var(--ov-muted);
+}
+
+.overview-tile dd {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--ov-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.overview-tile .overview-sub {
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--ov-muted);
+}
+
+.overview-tile .overview-late {
+  color: var(--ov-late);
+}
+
+.overview-chart svg {
+  max-width: 100%;
+  display: block;
+}
+
+.overview-chart .overview-hit:hover + g rect,
+.overview-chart .overview-hit:focus + g rect {
+  opacity: 0.8;
+}
+
+.overview-legend {
+  display: flex;
+  gap: 16px;
+  font-size: 12.5px;
+  color: var(--ov-text);
+  list-style: none;
+  padding: 0;
+  margin: 4px 0;
+}
+
+.overview-legend span {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  margin-right: 6px;
+  vertical-align: -1px;
+}
+
+.overview-route table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.overview-route td.overview-number,
+.overview-route th.overview-number {
+  text-align: right;
+}
