@@ -31,6 +31,7 @@ import {
   preloadReceivablesRoute,
   preloadPayablesRoute,
   preloadCrmRoute,
+  preloadOverviewRoute,
   preloadTemplatesRoute,
 } from '../../../app/router/routePreload'
 import { preloadWorkspaceExperience } from '../../workspace/ui/workspacePreload'
@@ -86,6 +87,11 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
     () =>
       selectedProjectId
         ? [
+            {
+              label: 'Overview',
+              to: `/projects/${selectedProjectId}/overview`,
+              preload: preloadOverviewRoute,
+            },
             {
               label: 'Inventory',
               to: `/projects/${selectedProjectId}/inventory`,
