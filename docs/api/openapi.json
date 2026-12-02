@@ -3087,6 +3087,20 @@
         },
         "type" : "object"
       },
+      "ApiResponsePartnerImportResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/PartnerImportResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponsePartnerResponse" : {
         "properties" : {
           "data" : {
@@ -10565,6 +10579,67 @@
         },
         "type" : "object"
       },
+      "PartnerImportRequest" : {
+        "properties" : {
+          "dryRun" : {
+            "type" : "boolean"
+          },
+          "projectId" : {
+            "type" : "string"
+          },
+          "rows" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PartnerRow"
+            },
+            "type" : "array"
+          },
+          "skipRows" : {
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "PartnerImportResponse" : {
+        "properties" : {
+          "applied" : {
+            "type" : "boolean"
+          },
+          "created" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "dryRun" : {
+            "type" : "boolean"
+          },
+          "errors" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "rows" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PartnerRowResult"
+            },
+            "type" : "array"
+          },
+          "skipped" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "unchanged" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "updated" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "PartnerRequest" : {
         "properties" : {
           "active" : {
@@ -10680,6 +10755,68 @@
           },
           "version" : {
             "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PartnerRow" : {
+        "properties" : {
+          "active" : {
+            "type" : "string"
+          },
+          "address" : {
+            "type" : "string"
+          },
+          "businessNumber" : {
+            "type" : "string"
+          },
+          "contactName" : {
+            "type" : "string"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "partnerCode" : {
+            "type" : "string"
+          },
+          "partnerName" : {
+            "type" : "string"
+          },
+          "paymentTermsDays" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          },
+          "representative" : {
+            "type" : "string"
+          },
+          "role" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PartnerRowResult" : {
+        "properties" : {
+          "action" : {
+            "type" : "string"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "partnerCode" : {
+            "type" : "string"
+          },
+          "partnerName" : {
+            "type" : "string"
+          },
+          "row" : {
+            "format" : "int32",
             "type" : "integer"
           }
         },
@@ -25338,6 +25475,32 @@
           }
         },
         "tags" : [ "partner-controller" ]
+      }
+    },
+    "/partners/import" : {
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PartnerImportRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponsePartnerImportResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "partner-import-controller" ]
       }
     },
     "/partners/{partnerId}" : {

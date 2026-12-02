@@ -30,3 +30,73 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* The spreadsheet panel above the list (ADR-063). */
+.partner-csv {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 13px;
+}
+
+.partner-csv p {
+  margin: 0;
+}
+
+.partner-csv-bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.partner-csv-file {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.partner-csv-check {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  display: grid;
+  gap: 8px;
+  overflow-x: auto;
+}
+
+.partner-csv-check table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.partner-csv-check td {
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+.partner-csv-skipped {
+  opacity: 0.6;
+}
+
+.partner-csv-error {
+  color: #dc2626;
+  font-weight: 600;
+}
+
+.partner-csv-done {
+  color: #047857;
+}
+
+:root[data-theme='dark'] .partner-csv-error {
+  color: #f87171;
+}
+
+:root[data-theme='dark'] .partner-csv-done {
+  color: #34d399;
+}
+
+.partner-csv-cancel {
+  justify-self: start;
+}
