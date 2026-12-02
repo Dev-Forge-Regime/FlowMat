@@ -3493,6 +3493,20 @@
         },
         "type" : "object"
       },
+      "ApiResponseReservationOptionsResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/ReservationOptionsResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseRunByProductValueResponse" : {
         "properties" : {
           "data" : {
@@ -11348,6 +11362,9 @@
           "quantity" : {
             "type" : "number"
           },
+          "reservedQuantity" : {
+            "type" : "number"
+          },
           "salesOrderId" : {
             "type" : "string"
           },
@@ -13714,6 +13731,23 @@
         "required" : [ "amount", "kind" ],
         "type" : "object"
       },
+      "ReservationOptionsResponse" : {
+        "properties" : {
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OrderLine"
+            },
+            "type" : "array"
+          },
+          "orderNumber" : {
+            "type" : "string"
+          },
+          "salesOrderId" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "Resource" : {
         "properties" : {
           "cost" : {
@@ -14825,6 +14859,15 @@
           "quantity" : {
             "type" : "number"
           },
+          "reservations" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SalesOrderReservationView"
+            },
+            "type" : "array"
+          },
+          "reservedQuantity" : {
+            "type" : "number"
+          },
           "shippedQuantity" : {
             "type" : "number"
           },
@@ -14873,6 +14916,29 @@
             "type" : "string"
           },
           "projectId" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "SalesOrderReservationView" : {
+        "properties" : {
+          "heldQuantity" : {
+            "type" : "number"
+          },
+          "inventoryId" : {
+            "type" : "string"
+          },
+          "location" : {
+            "type" : "string"
+          },
+          "lotId" : {
+            "type" : "string"
+          },
+          "lotNo" : {
+            "type" : "string"
+          },
+          "reservationId" : {
             "type" : "string"
           }
         },
@@ -14974,6 +15040,31 @@
             "type" : "string"
           },
           "workOrderNumber" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "SalesReservationReleaseRequest" : {
+        "properties" : {
+          "reason" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "SalesReservationRequest" : {
+        "properties" : {
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SalesShipmentLineRequest"
+            },
+            "type" : "array"
+          },
+          "requestId" : {
+            "type" : "string"
+          },
+          "salesOrderId" : {
             "type" : "string"
           }
         },
@@ -15329,6 +15420,9 @@
           "expiryDate" : {
             "format" : "date",
             "type" : "string"
+          },
+          "heldForLine" : {
+            "type" : "number"
           },
           "inventoryId" : {
             "type" : "string"
@@ -30826,6 +30920,66 @@
         "tags" : [ "plan-suggestion-controller" ]
       }
     },
+    "/sales-order-reservations" : {
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SalesReservationRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseSalesOrderResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sales-reservation-controller" ]
+      }
+    },
+    "/sales-order-reservations/{reservationId}/release" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "reservationId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SalesReservationReleaseRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseSalesOrderResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sales-reservation-controller" ]
+      }
+    },
     "/sales-orders" : {
       "get" : {
         "parameters" : [ {
@@ -31005,6 +31159,31 @@
           }
         },
         "tags" : [ "sales-order-controller" ]
+      }
+    },
+    "/sales-orders/{salesOrderId}/reservation-options" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "salesOrderId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseReservationOptionsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sales-reservation-controller" ]
       }
     },
     "/sales-orders/{salesOrderId}/shipping-options" : {

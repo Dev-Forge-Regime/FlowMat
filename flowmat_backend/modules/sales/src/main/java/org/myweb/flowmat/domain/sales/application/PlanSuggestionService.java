@@ -34,8 +34,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Which lines of confirmed orders still need production (docs/architecture/adr/ADR-065-order-plan-suggestions.md). Worked out
- * when read, never kept: the project's open lines take, earliest due first, what their own open work orders will still make and
- * then the free stock of their item that can be shipped; what is left is to plan. Nothing is made or held by reading it.
+ * when read, never kept: the project's open lines take, earliest due first, the stock they hold (ADR-066), what their own open
+ * work orders will still make and then the free stock of their item that can be shipped; what is left is to plan. Nothing is made or held by reading it.
  */
 @Service
 @RequiredArgsConstructor
@@ -47,6 +47,7 @@ public class PlanSuggestionService {
     private final SalesOrderRepository orders;
     private final SalesOrderLineRepository lines;
     private final ShippedQuantities shipped;
+    private final SalesReservations holding;
     private final WorkOrderQuery workOrders;
     private final StockViewQuery stock;
     private final LotQuery lots;
@@ -84,6 +85,7 @@ public class PlanSuggestionService {
             return List.of();
         }
 
+        Map<String, BigDecimal> held = holding.heldByLine(confirmed.keySet());
         Map<String, BigDecimal> coming = coming(project, open);
         Map<String, BigDecimal> free = freeStock(project, open.stream().map(SalesOrderLine::getItemId).collect(Collectors.toSet()));
         List<PlanSuggestionResponse> shown = new ArrayList<>();
@@ -91,8 +93,9 @@ public class PlanSuggestionService {
             SalesOrder order = confirmed.get(line.getSalesOrderId());
             BigDecimal done = sent.getOrDefault(line.getLineId(), BigDecimal.ZERO);
             BigDecimal left = line.getQuantity().subtract(done);
-            BigDecimal fromWorkOrders = coming.getOrDefault(line.getLineId(), BigDecimal.ZERO).min(left);
-            BigDecimal need = left.subtract(fromWorkOrders);
+            BigDecimal reserved = held.getOrDefault(line.getLineId(), BigDecimal.ZERO).min(left);
+            BigDecimal fromWorkOrders = coming.getOrDefault(line.getLineId(), BigDecimal.ZERO).min(left.subtract(reserved));
+            BigDecimal need = left.subtract(reserved).subtract(fromWorkOrders);
             BigDecimal inStock = free.getOrDefault(line.getItemId(), BigDecimal.ZERO);
             BigDecimal take = inStock.min(need).max(BigDecimal.ZERO);
             free.put(line.getItemId(), inStock.subtract(take));
@@ -101,7 +104,7 @@ public class PlanSuggestionService {
             }
             shown.add(new PlanSuggestionResponse(order.getSalesOrderId(), order.getOrderNumber(), order.getPartnerName(),
                 order.getDueDate(), line.getLineId(), line.getLineNo(), line.getItemId(), line.getItemCode(), line.getItemName(),
-                line.getUnitCode(), scaled(line.getQuantity()), scaled(done), scaled(left), scaled(fromWorkOrders), scaled(take),
+                line.getUnitCode(), scaled(line.getQuantity()), scaled(done), scaled(left), scaled(reserved), scaled(fromWorkOrders), scaled(take),
                 scaled(need.subtract(take))));
         }
         return shown;

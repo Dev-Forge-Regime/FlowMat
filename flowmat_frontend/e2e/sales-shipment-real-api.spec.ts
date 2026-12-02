@@ -62,16 +62,30 @@ test('standalone ERP: quote, confirm, ship from LOT stock, delivery note, invoic
     await order.getByRole('button', { name: 'Confirm order' }).click()
     await expect(order.getByRole('heading')).toHaveText('SO-0001 · Confirmed')
 
-    // Shipped from the suggested stock: the LOT that expires first, then the next.
+    // 3 of the later LOT held for the order (ADR-066): the record keeps them for it.
+    const holding = page.getByRole('region', { name: 'Held stock' })
+    const hold = holding.getByRole('group', { name: 'Hold for line 1' })
+    await expect(hold.getByLabel('Line 1 stock to hold 1')).toHaveValue(soon)
+    await hold.getByRole('button', { name: 'Remove stock to hold 1 of line 1' }).click()
+    await expect(hold.getByLabel('Line 1 stock to hold 1')).toHaveValue(late)
+    await expect(hold.getByLabel('Line 1 quantity to hold 1')).toHaveValue('3')
+    await holding.getByRole('button', { name: 'Hold stock' }).click()
+    await expect(holding.getByRole('list', { name: 'Stock held for SO-0001' })).toContainText(`LOT LATE-${tag} · 3 held`)
+    expect((await api<{ reservedQuantity: number }>('GET', `/inventories/${late}`)).reservedQuantity).toBe(3)
+
+    // Shipped from the suggested stock: what the order holds first, then the LOT that expires first.
     const shipping = page.getByRole('region', { name: 'Shipping' })
     const line = shipping.getByRole('group', { name: 'Ship line 1' })
-    await expect(line.getByLabel('Line 1 stock 1')).toHaveValue(soon)
-    await expect(line.getByLabel('Line 1 stock 2')).toHaveValue(late)
-    await expect(line.getByLabel('Line 1 quantity 2')).toHaveValue('3')
+    await expect(line.getByLabel('Line 1 stock 1')).toHaveValue(late)
+    await expect(line.getByLabel('Line 1 quantity 1')).toHaveValue('3')
+    await expect(line.getByLabel('Line 1 stock 2')).toHaveValue(soon)
+    await expect(line.getByLabel('Line 1 quantity 2')).toHaveValue('5')
     await shipping.getByRole('button', { name: 'Ship', exact: true }).click()
     await expect(shipping.getByText('Everything on this order has shipped.')).toBeVisible()
     expect((await api<{ quantity: number }>('GET', `/inventories/${soon}`)).quantity).toBe(0)
-    expect((await api<{ quantity: number }>('GET', `/inventories/${late}`)).quantity).toBe(2)
+    const after = await api<{ quantity: number; reservedQuantity: number }>('GET', `/inventories/${late}`)
+    expect(after.quantity).toBe(2)
+    expect(after.reservedQuantity).toBe(0)
     const orders = await api<{ shipping: string }[]>('GET', `/sales-orders?projectId=${projectId}`)
     expect(orders[0].shipping).toBe('full')
 

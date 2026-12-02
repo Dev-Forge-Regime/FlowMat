@@ -41,6 +41,10 @@ test('sales order plan: from an order line to a work order that names it', async
     if (method === 'GET' && pathname === '/api/notifications/unread-count') return ok(route, { unread: 0 })
     if (method === 'GET' && pathname === '/api/partners') return ok(route, [])
     if (method === 'GET' && pathname === '/api/sales-orders') return ok(route, [order()])
+    // Nothing to hold here (ADR-066).
+    if (method === 'GET' && /^\/api\/sales-orders\/[^/]+\/reservation-options$/.test(pathname)) {
+      return ok(route, { salesOrderId: pathname.split('/')[3], orderNumber: 'SO-0001', lines: [] })
+    }
     if (method === 'GET' && pathname === '/api/sales-order-plan-suggestions') {
       sent.push({ path: `${pathname}?${searchParams.toString()}`, body: {} })
       return ok(route, [suggestion()])

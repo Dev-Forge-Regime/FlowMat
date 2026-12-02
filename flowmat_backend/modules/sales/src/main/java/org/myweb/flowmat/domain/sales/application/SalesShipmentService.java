@@ -34,10 +34,12 @@ import org.myweb.flowmat.domain.sales.api.dto.response.SalesShipmentResponse;
 import org.myweb.flowmat.domain.sales.api.dto.response.ShippingOptionsResponse;
 import org.myweb.flowmat.domain.sales.domain.entity.SalesOrder;
 import org.myweb.flowmat.domain.sales.domain.entity.SalesOrderLine;
+import org.myweb.flowmat.domain.sales.domain.entity.SalesOrderReservation;
 import org.myweb.flowmat.domain.sales.domain.entity.SalesShipment;
 import org.myweb.flowmat.domain.sales.domain.entity.SalesShipmentLine;
 import org.myweb.flowmat.domain.sales.repository.SalesOrderLineRepository;
 import org.myweb.flowmat.domain.sales.repository.SalesOrderRepository;
+import org.myweb.flowmat.domain.sales.repository.SalesOrderReservationRepository;
 import org.myweb.flowmat.domain.sales.repository.SalesShipmentLineRepository;
 import org.myweb.flowmat.domain.sales.repository.SalesShipmentRepository;
 import org.myweb.flowmat.global.exception.BusinessException;
@@ -70,6 +72,8 @@ public class SalesShipmentService {
     private final SalesOrderRepository orders;
     private final SalesOrderLineRepository orderLines;
     private final ShippedQuantities shipped;
+    private final SalesReservations holding;
+    private final SalesOrderReservationRepository reservations;
     private final StockViewQuery stock;
     private final LotQuery lots;
     private final StockMovementCommand movements;
@@ -107,8 +111,9 @@ public class SalesShipmentService {
 
     /**
      * For each line of the order, what is left to ship and the stock it can leave from: records of its item that are not
-     * quarantined, have stock available and a usable, unexpired LOT; earliest expiry first, records without one after, oldest
-     * first within. The picks fill what is left in that order, not counting stock already picked for an earlier line.
+     * quarantined, have stock available to it (free, or held by this line, ADR-066) and a usable, unexpired LOT; those it holds
+     * first, then earliest expiry, records without one after, oldest first within. The picks take what the line holds first, then
+     * free stock earliest expiry first, not counting free stock already picked for an earlier line.
      */
     @Transactional(readOnly = true)
     public ShippingOptionsResponse options(String salesOrderId) {
@@ -116,10 +121,12 @@ public class SalesShipmentService {
         access.requireProjectReadAccess(order.getProjectId());
         List<SalesOrderLine> lines = orderLines.findAllBySalesOrderIdOrderByLineNo(order.getSalesOrderId());
         Map<String, BigDecimal> sent = shipped.byOrderLine(List.of(order.getSalesOrderId()));
+        Map<String, BigDecimal> heldOn = heldOn(holding.holding(List.of(order.getSalesOrderId())));
         Set<String> itemIds = lines.stream().map(SalesOrderLine::getItemId).collect(Collectors.toSet());
         List<StockView> records = stock.projectStocks(order.getProjectId()).stream()
-            .filter(one -> itemIds.contains(one.itemId()) && AVAILABLE.equals(one.inventoryStatus())
-                && one.availableQuantity() != null && one.availableQuantity().signum() > 0)
+            .filter(one -> itemIds.contains(one.itemId()) && AVAILABLE.equals(one.inventoryStatus()))
+            .filter(one -> one.availableQuantity() != null && one.availableQuantity().signum() > 0
+                || heldOn.keySet().stream().anyMatch(key -> key.endsWith("|" + one.inventoryId())))
             .toList();
         Map<String, LotView> lotsById = lots.findLots(records.stream().map(StockView::lotId).filter(Objects::nonNull).distinct().toList());
         LocalDate today = calendar.today(order.getProjectId());
@@ -131,27 +138,48 @@ public class SalesShipmentService {
             List<ShippingOptionsResponse.Stock> options = records.stream()
                 .filter(one -> one.itemId().equals(line.getItemId()))
                 .filter(one -> one.lotId() == null || shippable(lotsById.get(one.lotId()), today))
-                .sorted(Comparator.comparing((StockView one) -> expiry(lotsById, one), Comparator.nullsLast(Comparator.naturalOrder()))
-                    .thenComparing(StockView::createdAt, Comparator.nullsLast(Comparator.naturalOrder()))
-                    .thenComparing(StockView::inventoryId))
-                .map(one -> new ShippingOptionsResponse.Stock(one.inventoryId(), one.location(), one.lotId(),
-                    one.lotId() == null || lotsById.get(one.lotId()) == null ? null : lotsById.get(one.lotId()).lotNo(),
-                    expiry(lotsById, one), one.availableQuantity()))
+                .map(one -> {
+                    BigDecimal ours = heldOn.getOrDefault(line.getLineId() + "|" + one.inventoryId(), BigDecimal.ZERO);
+                    BigDecimal free = one.availableQuantity() == null ? BigDecimal.ZERO : one.availableQuantity().max(BigDecimal.ZERO);
+                    return new ShippingOptionsResponse.Stock(one.inventoryId(), one.location(), one.lotId(),
+                        one.lotId() == null || lotsById.get(one.lotId()) == null ? null : lotsById.get(one.lotId()).lotNo(),
+                        expiry(lotsById, one), free.add(ours), ours);
+                })
+                .filter(one -> one.availableQuantity().signum() > 0)
+                .sorted(Comparator.comparing((ShippingOptionsResponse.Stock one) -> one.heldForLine().signum() <= 0)
+                    .thenComparing(ShippingOptionsResponse.Stock::expiryDate, Comparator.nullsLast(Comparator.naturalOrder()))
+                    .thenComparing(one -> createdAt(records, one.inventoryId()), Comparator.nullsLast(Comparator.naturalOrder()))
+                    .thenComparing(ShippingOptionsResponse.Stock::inventoryId))
                 .toList();
-            List<ShippingOptionsResponse.Pick> picks = new ArrayList<>();
+            // What the line holds first; then free stock, which the lines share, earliest expiry first as without holds.
+            Map<String, BigDecimal> taking = new LinkedHashMap<>();
             BigDecimal toPick = remaining;
             for (ShippingOptionsResponse.Stock option : options) {
+                BigDecimal take = option.heldForLine().min(toPick);
+                if (take.signum() > 0) {
+                    taking.merge(option.inventoryId(), take, BigDecimal::add);
+                    toPick = toPick.subtract(take);
+                }
+            }
+            List<ShippingOptionsResponse.Stock> byExpiry = options.stream()
+                .sorted(Comparator.comparing(ShippingOptionsResponse.Stock::expiryDate, Comparator.nullsLast(Comparator.naturalOrder()))
+                    .thenComparing(one -> createdAt(records, one.inventoryId()), Comparator.nullsLast(Comparator.naturalOrder()))
+                    .thenComparing(ShippingOptionsResponse.Stock::inventoryId))
+                .toList();
+            for (ShippingOptionsResponse.Stock option : byExpiry) {
                 if (toPick.signum() <= 0) {
                     break;
                 }
-                BigDecimal free = left.computeIfAbsent(option.inventoryId(), id -> option.availableQuantity());
+                BigDecimal free = left.computeIfAbsent(option.inventoryId(), id -> option.availableQuantity().subtract(option.heldForLine()));
                 BigDecimal take = free.min(toPick);
                 if (take.signum() > 0) {
-                    picks.add(new ShippingOptionsResponse.Pick(option.inventoryId(), take));
+                    taking.merge(option.inventoryId(), take, BigDecimal::add);
                     left.put(option.inventoryId(), free.subtract(take));
                     toPick = toPick.subtract(take);
                 }
             }
+            List<ShippingOptionsResponse.Pick> picks = taking.entrySet().stream()
+                .map(entry -> new ShippingOptionsResponse.Pick(entry.getKey(), entry.getValue())).toList();
             shown.add(new ShippingOptionsResponse.OrderLine(line.getLineId(), line.getLineNo(), line.getItemId(), line.getItemCode(),
                 line.getItemName(), line.getUnitCode(), line.getQuantity(), done, remaining, options, picks));
         }
@@ -159,8 +187,9 @@ public class SalesShipmentService {
     }
 
     /**
-     * Ships lines of a confirmed order from stock records, one stock issue per line (ADR-054 decisions 1-3). The same request id
-     * answers the shipment it already made, so a repeat after a lost answer takes no more stock.
+     * Ships lines of a confirmed order from stock records, one stock issue per line (ADR-054 decisions 1-3). A line takes first
+     * what it holds on the record (ADR-066 decision 3), then free stock; the issue gives up that much of the reservation too. The
+     * same request id answers the shipment it already made, so a repeat after a lost answer takes no more stock.
      */
     @Transactional
     public SalesShipmentResponse ship(SalesShipmentRequest request) {
@@ -229,8 +258,15 @@ public class SalesShipmentService {
         }
         Map<String, LotView> lotsById = lots.findLots(records.values().stream().map(StockView::lotId).filter(Objects::nonNull).distinct().toList());
         LocalDate today = calendar.today(projectId);
+        // What each order line holds on each record, read under the order's lock; a line's shipment takes from it first.
+        Map<String, SalesOrderReservation> holds = holding.holding(List.of(order.getSalesOrderId())).values().stream()
+            .flatMap(List::stream)
+            .collect(Collectors.toMap(one -> one.getOrderLineId() + "|" + one.getInventoryId(), Function.identity()));
+        Map<String, BigDecimal> holdLeft = new HashMap<>();
+        holds.forEach((key, one) -> holdLeft.put(key, one.held()));
         Map<String, BigDecimal> taken = new HashMap<>();
         List<StockView> from = new ArrayList<>();
+        List<BigDecimal> fromHold = new ArrayList<>();
         for (int i = 0; i < typed.size(); i++) {
             SalesOrderLine orderLine = lineOf.get(i);
             StockView record = records.get(typed.get(i).inventoryId().trim());
@@ -251,13 +287,19 @@ public class SalesShipmentService {
                     throw new BusinessException(ErrorCode.CONFLICT, where + ": LOT " + lot.lotNo() + " expired on " + lot.expiryDate() + ".");
                 }
             }
-            BigDecimal wanted = taken.getOrDefault(record.inventoryId(), BigDecimal.ZERO).add(quantities.get(i));
-            if (wanted.compareTo(record.availableQuantity()) > 0) {
-                throw new BusinessException(ErrorCode.CONFLICT, where + ": only " + record.availableQuantity().stripTrailingZeros().toPlainString()
-                    + " is available at " + place(record) + ".");
+            String pair = orderLine.getLineId() + "|" + record.inventoryId();
+            BigDecimal ours = holdLeft.getOrDefault(pair, BigDecimal.ZERO);
+            BigDecimal useHold = ours.min(quantities.get(i));
+            BigDecimal wanted = taken.getOrDefault(record.inventoryId(), BigDecimal.ZERO).add(quantities.get(i).subtract(useHold));
+            if (wanted.compareTo(record.availableQuantity().max(BigDecimal.ZERO)) > 0) {
+                throw new BusinessException(ErrorCode.CONFLICT, where + ": only "
+                    + record.availableQuantity().max(BigDecimal.ZERO).add(ours).stripTrailingZeros().toPlainString()
+                    + " is available to it at " + place(record) + ".");
             }
+            holdLeft.put(pair, ours.subtract(useHold));
             taken.put(record.inventoryId(), wanted);
             from.add(record);
+            fromHold.add(useHold);
         }
 
         String actor = access.requireCurrentUserId();
@@ -293,18 +335,29 @@ public class SalesShipmentService {
             line.setLocation(record.location());
             line.setQuantity(quantities.get(i));
             line.setUnitPrice(orderLine.getUnitPrice());
+            SalesOrderReservation reservation = fromHold.get(i).signum() > 0 ? holds.get(orderLine.getLineId() + "|" + record.inventoryId()) : null;
+            line.setReservationId(reservation == null ? null : reservation.getReservationId());
+            line.setReservedQuantity(reservation == null ? BigDecimal.ZERO.setScale(SCALE) : fromHold.get(i));
+            if (reservation != null) {
+                reservation.setShippedQuantity(reservation.getShippedQuantity().add(fromHold.get(i)));
+                reservation.setUpdatedAt(now());
+            }
             saved.add(line);
         }
+        reservations.saveAllAndFlush(holds.values());
         shipmentLines.saveAllAndFlush(saved);
         for (SalesShipmentLine line : saved) {
-            movements.apply(new StockMovement(line.getInventoryId(), Kind.ISSUE, line.getQuantity().negate(), BigDecimal.ZERO, REFERENCE,
+            movements.apply(new StockMovement(line.getInventoryId(), Kind.ISSUE, line.getQuantity().negate(), line.getReservedQuantity().negate(), REFERENCE,
                 line.getLineId(), "Shipped on " + shipment.getShipmentNumber() + " for " + order.getOrderNumber() + " to " + order.getPartnerName(),
                 "sales-shipment-line:" + line.getLineId(), actor));
         }
         return response(shipment, order, saved);
     }
 
-    /** Cancels a shipment, saying why: inventory reverses its issues, checked against today's stock. A repeat answers it as it is. */
+    /**
+     * Cancels a shipment, saying why: inventory reverses its issues, checked against today's stock, and what a line took from its
+     * order line's reservation is held again (ADR-066 decision 3). A repeat answers it as it is.
+     */
     @Transactional
     public SalesShipmentResponse cancel(String shipmentId, SalesShipmentCancelRequest request) {
         SalesShipment shipment = shipments.findForUpdate(shipmentId).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
@@ -318,9 +371,18 @@ public class SalesShipmentService {
         }
         // A module holding something made from the shipment, such as an invoice, refuses first (ADR-056 decision 8).
         cancelGuards.forEach(guard -> guard.checkCancel(shipment.getProjectId(), shipment.getShipmentId()));
+        // The order's reservations change below: take its lock, after the shipment's, as nothing locks them the other way round.
+        orders.findForUpdate(shipment.getSalesOrderId()).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
         String actor = access.requireCurrentUserId();
         for (SalesShipmentLine line : shipmentLines.findAllByShipmentIdOrderByLineNo(shipment.getShipmentId())) {
             movements.reverseMovementsOf(REFERENCE, line.getLineId(), "Shipment " + shipment.getShipmentNumber() + " cancelled: " + reason, actor);
+            if (line.getReservationId() != null && line.getReservedQuantity().signum() > 0) {
+                SalesOrderReservation reservation = reservations.findById(line.getReservationId())
+                    .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+                reservation.setShippedQuantity(reservation.getShippedQuantity().subtract(line.getReservedQuantity()));
+                reservation.setUpdatedAt(now());
+                reservations.saveAndFlush(reservation);
+            }
         }
         shipment.setStatus(SalesShipment.CANCELLED);
         shipment.setCancelledBy(actor);
@@ -328,6 +390,18 @@ public class SalesShipmentService {
         shipment.setCancelReason(reason);
         shipments.saveAndFlush(shipment);
         return response(shipment);
+    }
+
+    /** What each order line holds on each record, keyed by order line id and record id. */
+    private static Map<String, BigDecimal> heldOn(Map<String, List<SalesOrderReservation>> byLine) {
+        Map<String, BigDecimal> held = new HashMap<>();
+        byLine.values().stream().flatMap(List::stream)
+            .forEach(one -> held.merge(one.getOrderLineId() + "|" + one.getInventoryId(), one.held(), BigDecimal::add));
+        return held;
+    }
+
+    private static java.time.OffsetDateTime createdAt(List<StockView> records, String inventoryId) {
+        return records.stream().filter(one -> one.inventoryId().equals(inventoryId)).map(StockView::createdAt).findFirst().orElse(null);
     }
 
     private static boolean shippable(LotView lot, LocalDate today) {

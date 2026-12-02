@@ -21,16 +21,18 @@ const DECIMAL = /^\d{1,10}(\.\d{1,4})?$/
 
 /**
  * The shipment to send, or why not: each pick more than 0 with at most four decimals, no line past what is left, no stock record
- * past what it has available. The server checks the same against the stock as it is when the shipment is written.
+ * past what it has available. A line takes what it holds on a record first (ADR-066); the rest comes from the record's free stock,
+ * which the lines share. The server checks the same against the stock as it is when the shipment is written.
  */
 export function shipmentPayload(options: ShippingOptionsDto, picks: PicksForm, shippedOn: string, note: string, requestId: string):
   { input: ShipmentInput | null; error: string | null } {
   if (!shippedOn) return { input: null, error: t('Give the shipping date.') }
   const lines: ShipmentInput['lines'] = []
-  const fromStock = new Map<string, number>()
-  const available = new Map<string, number>()
+  const fromFree = new Map<string, number>()
+  const free = new Map<string, number>()
   for (const line of options.lines) {
-    line.stock.forEach((one) => available.set(one.inventoryId, one.availableQuantity))
+    line.stock.forEach((one) => free.set(one.inventoryId, one.availableQuantity - (one.heldForLine ?? 0)))
+    const picked = new Map<string, number>()
     let total = 0
     for (const pick of picks[line.orderLineId] ?? []) {
       const typed = pick.quantity.trim()
@@ -41,15 +43,19 @@ export function shipmentPayload(options: ShippingOptionsDto, picks: PicksForm, s
       }
       const quantity = Number(typed)
       total += quantity
-      fromStock.set(pick.inventoryId, (fromStock.get(pick.inventoryId) ?? 0) + quantity)
+      picked.set(pick.inventoryId, (picked.get(pick.inventoryId) ?? 0) + quantity)
       lines.push({ orderLineId: line.orderLineId, inventoryId: pick.inventoryId, quantity })
     }
     if (total > line.remainingQuantity + 1e-9) {
       return { input: null, error: t('Line {n}: only {left} is left to ship.', { n: line.lineNo, left: formatQty(line.remainingQuantity) }) }
     }
+    for (const [inventoryId, quantity] of picked) {
+      const held = line.stock.find((one) => one.inventoryId === inventoryId)?.heldForLine ?? 0
+      fromFree.set(inventoryId, (fromFree.get(inventoryId) ?? 0) + Math.max(0, quantity - held))
+    }
   }
-  for (const [inventoryId, quantity] of fromStock) {
-    if (quantity > (available.get(inventoryId) ?? 0) + 1e-9) {
+  for (const [inventoryId, quantity] of fromFree) {
+    if (quantity > (free.get(inventoryId) ?? 0) + 1e-9) {
       return { input: null, error: t('More is picked from one stock record than it has available.') }
     }
   }
@@ -57,9 +63,11 @@ export function shipmentPayload(options: ShippingOptionsDto, picks: PicksForm, s
   return { input: { salesOrderId: options.salesOrderId, shippedOn, note: note.trim() || null, requestId, lines }, error: null }
 }
 
-/** "B1 · LOT 7 · until 2041-10-01 · 5 available", as a stock option reads. */
+/** "B1 · LOT 7 · until 2041-10-01 · 5 available · 3 held for this line", as a stock option reads. */
 export function stockLabel(stock: ShippingStockDto): string {
   return [stock.location || t('no location'), stock.lotNo ? `LOT ${stock.lotNo}` : null,
     stock.expiryDate ? t('until {date}', { date: stock.expiryDate }) : null,
-    t('{quantity} available', { quantity: formatQty(stock.availableQuantity) })].filter(Boolean).join(' · ')
+    t('{quantity} available', { quantity: formatQty(stock.availableQuantity) }),
+    (stock.heldForLine ?? 0) > 0 ? t('{quantity} held for this line', { quantity: formatQty(stock.heldForLine) }) : null]
+    .filter(Boolean).join(' · ')
 }

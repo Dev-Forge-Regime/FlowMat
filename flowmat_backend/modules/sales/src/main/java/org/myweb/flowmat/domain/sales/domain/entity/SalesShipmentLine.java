@@ -37,4 +37,7 @@ public class SalesShipmentLine {
     private String location;
     private BigDecimal quantity;
     private BigDecimal unitPrice;
+    /** The order line's reservation on this record it took from, if any, and how much (ADR-066 decision 3). */
+    private String reservationId;
+    private BigDecimal reservedQuantity = BigDecimal.ZERO;
 }

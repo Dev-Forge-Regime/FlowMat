@@ -16,6 +16,8 @@
 
 재고 수량은 계속 재고 명령으로만 바뀝니다. 할당은 `reserve`, 반환·사용 전환은 `release` 이동으로 남고(참조 `stock_allocation`·할당 ID), 이동 원장에서 보입니다.
 
+같은 재고 행의 예약 수량은 수주 줄의 예약(`sales_order_reservation`, [ADR-066](../architecture/adr/ADR-066-sales-order-reservations.md))도 쓴다. 참조는 `sales_order_reservation`·예약 ID이고, 작업지시 할당은 그것을 가용량으로 보지 않는다.
+
 ## 규칙
 
 | # | 규칙 | 위반 응답 |

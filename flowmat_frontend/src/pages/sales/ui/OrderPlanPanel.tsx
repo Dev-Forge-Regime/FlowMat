@@ -43,6 +43,7 @@ function LinePlan({ projectId, order, line, suggestion }: { projectId: string; o
           coming: formatQty(suggestion.openWorkOrderQuantity), stock: formatQty(suggestion.fromStock) })
         : t('Covered: {coming} coming from work orders, {stock} from free stock.', {
           coming: formatQty(suggestion.openWorkOrderQuantity), stock: formatQty(suggestion.fromStock) })}
+      {(suggestion.reservedQuantity ?? 0) > 0 && ` ${t('{quantity} is held for it.', { quantity: formatQty(suggestion.reservedQuantity) })}`}
     </p>}
     {made.length > 0 && <ul aria-label={t('Work orders for line {n}', { n: line.lineNo })} style={{ margin: 0 }}>
       {made.map((one) => <li key={one.workOrderId}>{one.workOrderNumber ?? one.workOrderId} · {one.status} ·{' '}
