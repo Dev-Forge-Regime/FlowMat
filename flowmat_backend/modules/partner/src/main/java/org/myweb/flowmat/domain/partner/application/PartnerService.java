@@ -30,7 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 public class PartnerService {
-    private static final String KEY = "partner|";
+    static final String KEY = "partner|";
     private static final int MAX_CODE = 30;
     private static final int MAX_NAME = 100;
     private static final int MAX_PERSON = 50;
@@ -241,7 +241,8 @@ public class PartnerService {
         }
     }
 
-    private static void fill(Partner partner, PartnerRequest request) {
+    /** The form's rules on a partner, shared with the import so a file row is held to the same ones. */
+    static void fill(Partner partner, PartnerRequest request) {
         String name = text(request.partnerName(), "partnerName", MAX_NAME);
         if (name == null) {
             throw bad("Name the partner.");

@@ -13,6 +13,7 @@ import {
   type PartnerFilter,
   type PartnerForm,
 } from '../model/partnerModel'
+import { PartnerCsvPanel } from './PartnerCsvPanel'
 import './partners.css'
 
 type TextField = Exclude<keyof PartnerForm, 'customer' | 'supplier' | 'active'>
@@ -73,6 +74,7 @@ export function PartnersRoute() {
     <Link to="/" style={{ fontSize: 13, color: 'var(--accent)' }}>{t('Back to home')}</Link>
     <h1>{t('Partners')}</h1>
     <p className="inspector-hint">{t('The customers you sell to and the suppliers you buy from, in one list. A partner can be both.')}</p>
+    <PartnerCsvPanel projectId={projectId} partners={all} />
     <div className="partners-layout">
       <section aria-label={t('Partner list')} style={{ minWidth: 0, overflowX: 'auto' }}>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end', marginBottom: 8 }}>

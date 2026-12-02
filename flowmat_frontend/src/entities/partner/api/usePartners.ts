@@ -85,3 +85,43 @@ export function usePartnerQuery(partnerId: string | null) {
     queryFn: async () => unwrapApiResponse(await httpClient.get<ApiEnvelope<PartnerDto>>(`/partners/${encodeURIComponent(partnerId ?? '')}`)),
   })
 }
+
+/** One file row for the import (docs/architecture/adr/ADR-063-partner-import.md); every value is text as it was in the file. */
+export interface PartnerImportRowDto {
+  partnerCode?: string
+  partnerName?: string
+  role?: string
+  businessNumber?: string
+  representative?: string
+  contactName?: string
+  phone?: string
+  email?: string
+  address?: string
+  paymentTermsDays?: string
+  note?: string
+  active?: string
+}
+
+export interface PartnerImportResultDto {
+  dryRun: boolean
+  applied: boolean
+  created: number
+  updated: number
+  unchanged: number
+  errors: number
+  skipped: number
+  rows: { row: number; partnerCode: string | null; partnerName: string | null; action: 'create' | 'update' | 'unchanged' | 'error' | 'skipped'; message: string | null }[]
+}
+
+/** Checks a file (dryRun) or saves it, all rows or none; rows left out are neither checked nor saved. */
+export function useImportPartnersMutation(projectId: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ rows, dryRun, skipRows }: { rows: PartnerImportRowDto[]; dryRun: boolean; skipRows?: number[] }) =>
+      unwrapApiResponse(await httpClient.post<ApiEnvelope<PartnerImportResultDto>>('/partners/import',
+        { projectId, dryRun, rows, skipRows: skipRows ?? [] })),
+    onSuccess: (result) => {
+      if (result.applied) void client.invalidateQueries({ queryKey: key(projectId) })
+    },
+  })
+}
