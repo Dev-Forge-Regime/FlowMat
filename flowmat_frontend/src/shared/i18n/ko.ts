@@ -750,4 +750,13 @@ export const ko: Record<string, string> = {
   Purchases: '매입',
   'Show as a table': '표로 보기',
   Month: '월',
+  'Suggestion for line {n}': '{n}번 줄 제안',
+  'Plan {plan} more: {coming} coming from work orders, {stock} from free stock.': '{plan} 더 계획하세요: 작업지시에서 올 것 {coming}, 남는 재고에서 {stock}.',
+  'Covered: {coming} coming from work orders, {stock} from free stock.': '모자라지 않습니다: 작업지시에서 올 것 {coming}, 남는 재고에서 {stock}.',
+  'Lines to plan': '계획할 수주 줄',
+  'Could not work out what is left to plan.': '계획할 양을 계산하지 못했습니다.',
+  'Confirmed orders whose work orders and free stock do not cover them, earliest due first.': '작업지시와 남는 재고로 모자라는 확정 수주입니다. 납기가 이른 것부터 보입니다.',
+  'Left to ship': '보낼 것',
+  'To plan': '계획할 양',
+  'Plan {number} line {n}': '{number} {n}번 줄 계획',
 }
