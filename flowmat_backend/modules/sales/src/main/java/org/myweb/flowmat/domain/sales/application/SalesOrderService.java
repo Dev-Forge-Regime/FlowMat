@@ -23,10 +23,12 @@ import org.myweb.flowmat.domain.sales.api.dto.request.SalesOrderActionRequest;
 import org.myweb.flowmat.domain.sales.api.dto.request.SalesOrderLineRequest;
 import org.myweb.flowmat.domain.sales.api.dto.request.SalesOrderRequest;
 import org.myweb.flowmat.domain.sales.api.dto.response.SalesOrderLineResponse;
+import org.myweb.flowmat.domain.sales.api.dto.response.SalesOrderReservationView;
 import org.myweb.flowmat.domain.sales.api.dto.response.SalesOrderResponse;
 import org.myweb.flowmat.domain.sales.api.dto.response.SalesOrderWorkOrder;
 import org.myweb.flowmat.domain.sales.domain.entity.SalesOrder;
 import org.myweb.flowmat.domain.sales.domain.entity.SalesOrderLine;
+import org.myweb.flowmat.domain.sales.domain.entity.SalesOrderReservation;
 import org.myweb.flowmat.domain.sales.repository.SalesOrderLineRepository;
 import org.myweb.flowmat.domain.sales.repository.SalesOrderRepository;
 import org.myweb.flowmat.global.exception.BusinessException;
@@ -54,6 +56,7 @@ public class SalesOrderService {
     private final SalesOrderRepository orders;
     private final SalesOrderLineRepository lines;
     private final ShippedQuantities shipped;
+    private final SalesReservations reservations;
     private final WorkOrderQuery workOrders;
     private final PartnerQuery partners;
     private final CatalogQuery catalog;
@@ -75,9 +78,10 @@ public class SalesOrderService {
                 .collect(Collectors.groupingBy(SalesOrderLine::getSalesOrderId));
         Map<String, BigDecimal> sent = shipped.byOrderLine(found.stream().map(SalesOrder::getSalesOrderId).toList());
         Map<String, List<SalesOrderWorkOrder>> made = madeFor(project, byOrder.values().stream().flatMap(List::stream).toList());
+        Map<String, List<SalesOrderReservation>> held = reservations.holding(found.stream().map(SalesOrder::getSalesOrderId).toList());
         return found.stream()
             .map(order -> response(order, byOrder.getOrDefault(order.getSalesOrderId(), List.of()).stream()
-                .sorted(Comparator.comparingInt(SalesOrderLine::getLineNo)).toList(), sent, made))
+                .sorted(Comparator.comparingInt(SalesOrderLine::getLineNo)).toList(), sent, made, held))
             .toList();
     }
 
@@ -108,7 +112,7 @@ public class SalesOrderService {
         order.setOrderNumber(String.format(Locale.ROOT, "SO-%04d", orders.countByProjectId(projectId) + 1));
         orders.saveAndFlush(order);
         lines.saveAllAndFlush(typed);
-        return response(order, typed, Map.of(), Map.of());
+        return response(order, typed, Map.of(), Map.of(), Map.of());
     }
 
     /** Changes a quote whole, from the version the editor loaded; a confirmed or cancelled order is refused (ADR-053 decision 4). */
@@ -129,7 +133,7 @@ public class SalesOrderService {
         touch(order);
         orders.saveAndFlush(order);
         lines.saveAllAndFlush(typed);
-        return response(order, typed, Map.of(), Map.of());
+        return response(order, typed, Map.of(), Map.of(), Map.of());
     }
 
     /**
@@ -158,10 +162,13 @@ public class SalesOrderService {
         order.setConfirmedAt(now());
         touch(order);
         orders.saveAndFlush(order);
-        return response(order, current, Map.of(), Map.of());
+        return response(order, current, Map.of(), Map.of(), Map.of());
     }
 
-    /** Cancels a quote or an order, saying why. Cancelling one that already is answers it as it is. */
+    /**
+     * Cancels a quote or an order, saying why; the stock its lines still hold is released (ADR-066 decision 6). Cancelling one that
+     * already is answers it as it is.
+     */
     @Transactional
     public SalesOrderResponse cancel(String salesOrderId, SalesOrderActionRequest request) {
         SalesOrder order = lock(salesOrderId);
@@ -177,8 +184,10 @@ public class SalesOrderService {
         if (reason == null) {
             throw bad("Say why the order is cancelled.");
         }
+        String actor = access.requireCurrentUserId();
+        reservations.releaseAll(order.getSalesOrderId(), order.getOrderNumber() + " cancelled: " + reason, actor);
         order.setStatus(SalesOrder.CANCELLED);
-        order.setCancelledBy(access.requireCurrentUserId());
+        order.setCancelledBy(actor);
         order.setCancelledAt(now());
         order.setCancelReason(reason);
         touch(order);
@@ -296,7 +305,8 @@ public class SalesOrderService {
 
     private SalesOrderResponse response(SalesOrder order) {
         List<SalesOrderLine> current = lines.findAllBySalesOrderIdOrderByLineNo(order.getSalesOrderId());
-        return response(order, current, shipped.byOrderLine(List.of(order.getSalesOrderId())), madeFor(order.getProjectId(), current));
+        return response(order, current, shipped.byOrderLine(List.of(order.getSalesOrderId())), madeFor(order.getProjectId(), current),
+            reservations.holding(List.of(order.getSalesOrderId())));
     }
 
     /** The work orders made for these lines, by line id (ADR-055 decision 4). */
@@ -312,11 +322,20 @@ public class SalesOrderService {
     }
 
     private static SalesOrderResponse response(SalesOrder order, List<SalesOrderLine> lines, Map<String, BigDecimal> sent,
-                                               Map<String, List<SalesOrderWorkOrder>> made) {
+                                               Map<String, List<SalesOrderWorkOrder>> made,
+                                               Map<String, List<SalesOrderReservation>> held) {
         List<SalesOrderLineResponse> shown = lines.stream()
-            .map(line -> new SalesOrderLineResponse(line.getLineId(), line.getLineNo(), line.getItemId(), line.getItemCode(),
-                line.getItemName(), line.getUnitCode(), line.getQuantity(), line.getUnitPrice(), value(line), line.getNote(),
-                sent.getOrDefault(line.getLineId(), BigDecimal.ZERO.setScale(SCALE)), made.getOrDefault(line.getLineId(), List.of())))
+            .map(line -> {
+                List<SalesOrderReservationView> holding = held.getOrDefault(line.getLineId(), List.of()).stream()
+                    .map(one -> new SalesOrderReservationView(one.getReservationId(), one.getInventoryId(), one.getLotId(),
+                        one.getLotNo(), one.getLocation(), one.held().setScale(SCALE, RoundingMode.HALF_UP)))
+                    .toList();
+                return new SalesOrderLineResponse(line.getLineId(), line.getLineNo(), line.getItemId(), line.getItemCode(),
+                    line.getItemName(), line.getUnitCode(), line.getQuantity(), line.getUnitPrice(), value(line), line.getNote(),
+                    sent.getOrDefault(line.getLineId(), BigDecimal.ZERO.setScale(SCALE)), made.getOrDefault(line.getLineId(), List.of()),
+                    holding.stream().map(SalesOrderReservationView::heldQuantity).reduce(BigDecimal.ZERO.setScale(SCALE), BigDecimal::add),
+                    holding);
+            })
             .toList();
         boolean any = shown.stream().anyMatch(line -> line.shippedQuantity().signum() > 0);
         boolean all = !shown.isEmpty() && shown.stream().allMatch(line -> line.shippedQuantity().compareTo(line.quantity()) >= 0);

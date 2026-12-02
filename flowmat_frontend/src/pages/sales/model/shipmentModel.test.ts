@@ -28,4 +28,18 @@ describe('shipmentModel', () => {
       .toBe('More is picked from one stock record than it has available.')
     expect(shipmentPayload(options, { l1: [] }, '2041-09-02', '', 'r').error).toBe('Pick what to ship.')
   })
+
+  it('lets a line take what it holds on a record, and shares only the free part with other lines (ADR-066)', () => {
+    const held: ShippingOptionsDto = { salesOrderId: 'so-1', orderNumber: 'SO-0001', lines: [
+      { ...options.lines[0], stock: [{ inventoryId: 'made', location: 'B1', lotId: 'lot-m', lotNo: 'M', expiryDate: null,
+        availableQuantity: 6, heldForLine: 4 }], suggested: [] },
+      { ...options.lines[0], orderLineId: 'l2', lineNo: 2, stock: [{ inventoryId: 'made', location: 'B1', lotId: 'lot-m', lotNo: 'M',
+        expiryDate: null, availableQuantity: 2, heldForLine: 0 }], suggested: [] }] }
+    expect(stockLabel(held.lines[0].stock[0])).toBe('B1 · LOT M · 6 available · 4 held for this line')
+    // Line 1 takes its 4 held and 1 free; line 2 the last free 1.
+    expect(shipmentPayload(held, { l1: [{ inventoryId: 'made', quantity: '5' }], l2: [{ inventoryId: 'made', quantity: '1' }] },
+      '2041-09-02', '', 'r').error).toBeNull()
+    expect(shipmentPayload(held, { l1: [{ inventoryId: 'made', quantity: '5' }], l2: [{ inventoryId: 'made', quantity: '2' }] },
+      '2041-09-02', '', 'r').error).toBe('More is picked from one stock record than it has available.')
+  })
 })

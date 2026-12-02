@@ -68,6 +68,8 @@ export interface PlanSuggestionDto {
   quantity: number
   shippedQuantity: number
   leftToShip: number
+  /** What the line holds (ADR-066); absent from a server before it. */
+  reservedQuantity?: number
   openWorkOrderQuantity: number
   fromStock: number
   toPlan: number
