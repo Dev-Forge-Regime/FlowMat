@@ -9,6 +9,7 @@ import { useSalesOrderMutations, useSalesOrdersQuery, type SalesOrderDto } from 
 import { t } from '../../../shared/i18n/t'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { OrderPlanPanel } from './OrderPlanPanel'
+import { PlanSuggestionsPanel } from './PlanSuggestionsPanel'
 import { ShipPanel } from './ShipPanel'
 import { formatQty } from '../../../shared/lib/formatQty'
 import {
@@ -99,6 +100,10 @@ export function SalesOrdersRoute() {
       <Link to={`/projects/${encodeURIComponent(projectId)}/partners`}>{t('Customers are kept under Partners.')}</Link></p>
     <div className="sales-layout">
       <section aria-label={t('Sales order list')} style={{ minWidth: 0, overflowX: 'auto' }}>
+        {editionAllows(edition.data, 'mes') && <PlanSuggestionsPanel projectId={projectId} onOpen={(salesOrderId) => {
+          const found = orders.find((one) => one.salesOrderId === salesOrderId)
+          if (found) start(found)
+        }} />}
         {query.isPending && <p>{t('Loading sales orders...')}</p>}
         {query.isError && <p role="alert">{errorMessage(query.error, t('Could not load the sales orders.'))}</p>}
         {query.isSuccess && orders.length === 0 && <p className="inspector-hint">{t('No quotes yet. Write the first one on the right.')}</p>}

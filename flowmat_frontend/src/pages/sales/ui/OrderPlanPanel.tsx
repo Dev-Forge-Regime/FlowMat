@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { SalesOrderDto, SalesOrderLineDto } from '../../../entities/sales/api/useSalesOrders'
-import { useOrderLinePlan, usePlanTargetsQuery } from '../../../entities/sales/api/useOrderPlan'
+import { useOrderLinePlan, usePlanSuggestionsQuery, usePlanTargetsQuery, type PlanSuggestionDto } from '../../../entities/sales/api/useOrderPlan'
 import type { PlanPreview } from '../../../entities/production/api/usePlanPreview'
 import { t } from '../../../shared/i18n/t'
 import { errorMessage } from '../../../shared/lib/errorMessage'
@@ -14,28 +14,42 @@ function newRequestId(): string {
 
 /**
  * Production for a confirmed order (docs/architecture/adr/ADR-055-order-to-plan.md): each line shows the work orders made for it
- * and plans more from a published flow that brings its item; the confirmed plan's draft work order names the line.
+ * and plans more from a published flow that brings its item; the confirmed plan's draft work order names the line. The suggestion
+ * (ADR-065) says how much is still to plan once its work orders and the free stock are counted, and starts the plan at it.
  */
 export function OrderPlanPanel({ projectId, order }: { projectId: string; order: SalesOrderDto }) {
+  const suggestions = usePlanSuggestionsQuery(projectId, order.salesOrderId)
+  const byLine = new Map((suggestions.data ?? []).map((one) => [one.lineId, one]))
   return <section aria-label={t('Production')} style={{ display: 'grid', gap: 8, marginTop: 12 }}>
     <h3 style={{ margin: 0 }}>{t('Production')}</h3>
-    {order.lines.map((line) => <LinePlan key={line.lineId} projectId={projectId} order={order} line={line} />)}
+    {order.lines.map((line) => <LinePlan key={line.lineId} projectId={projectId} order={order} line={line}
+      suggestion={suggestions.isSuccess ? byLine.get(line.lineId) ?? null : undefined} />)}
   </section>
 }
 
-function LinePlan({ projectId, order, line }: { projectId: string; order: SalesOrderDto; line: SalesOrderLineDto }) {
+/** `suggestion`: undefined while it loads, null when the line has nothing left to ship. */
+function LinePlan({ projectId, order, line, suggestion }: { projectId: string; order: SalesOrderDto; line: SalesOrderLineDto;
+  suggestion: PlanSuggestionDto | null | undefined }) {
   const [open, setOpen] = useState(false)
   const toMake = leftToMake(line)
   const made = line.workOrders ?? []
+  const initial = suggestion && suggestion.toPlan > 0 ? suggestion.toPlan : toMake || line.quantity
   return <div role="group" aria-label={t('Production for line {n}', { n: line.lineNo })} style={{ display: 'grid', gap: 4 }}>
     <p style={{ margin: 0 }}>{t('Line {n}: {item} — {left} left to make', { n: line.lineNo, item: `${line.itemCode} · ${line.itemName}`,
       left: formatQty(toMake) })}</p>
+    {suggestion && <p role="note" aria-label={t('Suggestion for line {n}', { n: line.lineNo })} style={{ margin: 0 }}>
+      {suggestion.toPlan > 0
+        ? t('Plan {plan} more: {coming} coming from work orders, {stock} from free stock.', { plan: formatQty(suggestion.toPlan),
+          coming: formatQty(suggestion.openWorkOrderQuantity), stock: formatQty(suggestion.fromStock) })
+        : t('Covered: {coming} coming from work orders, {stock} from free stock.', {
+          coming: formatQty(suggestion.openWorkOrderQuantity), stock: formatQty(suggestion.fromStock) })}
+    </p>}
     {made.length > 0 && <ul aria-label={t('Work orders for line {n}', { n: line.lineNo })} style={{ margin: 0 }}>
       {made.map((one) => <li key={one.workOrderId}>{one.workOrderNumber ?? one.workOrderId} · {one.status} ·{' '}
         {formatQty(one.targetQuantity)}</li>)}
     </ul>}
     {!open && <button type="button" style={{ justifySelf: 'start' }} onClick={() => setOpen(true)}>{t('Plan production')}</button>}
-    {open && <PlanForm projectId={projectId} order={order} line={line} initial={toMake || line.quantity} onDone={() => setOpen(false)} />}
+    {open && <PlanForm projectId={projectId} order={order} line={line} initial={initial} onDone={() => setOpen(false)} />}
   </div>
 }
 

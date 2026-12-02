@@ -49,3 +49,40 @@ export function useOrderLinePlan(projectId: string) {
     }),
   }
 }
+
+/**
+ * What a line of a confirmed order still needs made (docs/architecture/adr/ADR-065-order-plan-suggestions.md): left to ship, less
+ * what its open work orders will still make and the free stock it is first in line for (earliest due first); the rest is to plan.
+ */
+export interface PlanSuggestionDto {
+  salesOrderId: string
+  orderNumber: string
+  partnerName: string
+  dueDate: string | null
+  lineId: string
+  lineNo: number
+  itemId: string
+  itemCode: string
+  itemName: string
+  unitCode: string | null
+  quantity: number
+  shippedQuantity: number
+  leftToShip: number
+  openWorkOrderQuantity: number
+  fromStock: number
+  toPlan: number
+}
+
+/**
+ * The project's open order lines and what each still needs made; an order keeps only its own. Kept under the orders' key, so
+ * whatever reloads the orders (confirming, shipping, planning) reloads these too.
+ */
+export function usePlanSuggestionsQuery(projectId: string, salesOrderId?: string, enabled = true) {
+  return useQuery<PlanSuggestionDto[]>({
+    queryKey: ['sales-orders', projectId, 'plan-suggestions', salesOrderId ?? ''],
+    enabled: Boolean(projectId) && enabled,
+    queryFn: async () => unwrapApiResponse(await httpClient.get<ApiEnvelope<PlanSuggestionDto[]>>(
+      `/sales-order-plan-suggestions?projectId=${encodeURIComponent(projectId)}`
+        + (salesOrderId ? `&salesOrderId=${encodeURIComponent(salesOrderId)}` : ''))),
+  })
+}

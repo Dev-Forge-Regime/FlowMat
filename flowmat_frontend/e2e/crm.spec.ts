@@ -34,6 +34,8 @@ test('crm: a deal, an activity with a next step, and the quote it leads to', asy
     if (method === 'GET' && pathname === '/api/crm-activities') return ok(route, activities)
     if (method === 'GET' && pathname === '/api/crm-follow-ups') return ok(route, activities.filter((one) => one.nextStep))
     if (method === 'GET' && pathname === '/api/sales-orders') return ok(route, orders)
+    // The sales screen asks what is left to plan (ADR-065); nothing here.
+    if (method === 'GET' && pathname === '/api/sales-order-plan-suggestions') return ok(route, [])
     if (method === 'POST' && pathname === '/api/opportunities') {
       sent.push({ path: pathname, body: body() })
       deal = { ...body(), opportunityId: 'opp-1', projectId, opportunityNumber: 'OPP-0001', partnerName: 'Bakery', stage: 'lead',

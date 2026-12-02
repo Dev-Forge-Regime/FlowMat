@@ -2105,6 +2105,23 @@
         },
         "type" : "object"
       },
+      "ApiResponseListPlanSuggestionResponse" : {
+        "properties" : {
+          "data" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PlanSuggestionResponse"
+            },
+            "type" : "array"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseListPlanTargetResponse" : {
         "properties" : {
           "data" : {
@@ -11286,6 +11303,61 @@
             "type" : "string"
           },
           "planStatus" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PlanSuggestionResponse" : {
+        "properties" : {
+          "dueDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "fromStock" : {
+            "type" : "number"
+          },
+          "itemCode" : {
+            "type" : "string"
+          },
+          "itemId" : {
+            "type" : "string"
+          },
+          "itemName" : {
+            "type" : "string"
+          },
+          "leftToShip" : {
+            "type" : "number"
+          },
+          "lineId" : {
+            "type" : "string"
+          },
+          "lineNo" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "openWorkOrderQuantity" : {
+            "type" : "number"
+          },
+          "orderNumber" : {
+            "type" : "string"
+          },
+          "partnerName" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "salesOrderId" : {
+            "type" : "string"
+          },
+          "shippedQuantity" : {
+            "type" : "number"
+          },
+          "toPlan" : {
+            "type" : "number"
+          },
+          "unitCode" : {
             "type" : "string"
           }
         },
@@ -30720,6 +30792,38 @@
           }
         },
         "tags" : [ "billing-controller" ]
+      }
+    },
+    "/sales-order-plan-suggestions" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "salesOrderId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListPlanSuggestionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "plan-suggestion-controller" ]
       }
     },
     "/sales-orders" : {
