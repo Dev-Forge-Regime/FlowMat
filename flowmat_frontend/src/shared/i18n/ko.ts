@@ -810,4 +810,10 @@ export const ko: Record<string, string> = {
   'Hold stock': '재고 잡아 두기',
   '{quantity} is held for it.': '{quantity}은 잡아 두었습니다.',
   'Line {n}': '{n}번 줄',
+  'Closed': '닫힘',
+  'Closed: {reason}': '닫음: {reason}',
+  'Reason to close': '닫는 이유',
+  'Gives up what is left to ship; the order can be reopened.': '남은 수량을 보내지 않고 끝냅니다. 다시 열 수 있습니다.',
+  'Close order': '수주 닫기',
+  'Reopen order': '수주 다시 열기',
 }

@@ -37,7 +37,7 @@ export function SalesOrdersRoute() {
   const query = useSalesOrdersQuery(projectId)
   const customers = (usePartnersQuery(projectId).data ?? []).filter((one) => one.customer && one.active)
   const items = (useItemsQuery(projectId).data ?? []).filter((item) => !item.itemStatus || item.itemStatus === 'active')
-  const { create, update, confirm, cancel } = useSalesOrderMutations(projectId)
+  const { create, update, confirm, cancel, close, reopen } = useSalesOrderMutations(projectId)
   const [open, setOpen] = useState<SalesOrderDto | null>(null)
   // Opened from a deal (ADR-060 decision 5): its customer is chosen, and the quote saved is linked back to it once.
   const [search, setSearch] = useSearchParams()
@@ -49,9 +49,10 @@ export function SalesOrdersRoute() {
   const [dirty, setDirty] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const [reason, setReason] = useState('')
+  const [closeReason, setCloseReason] = useState('')
   const orders = query.data ?? []
   const editable = !open || open.status === 'quote'
-  const mutations = [create, update, confirm, cancel]
+  const mutations = [create, update, confirm, cancel, close, reopen]
   const busy = mutations.some((one) => one.isPending)
   const failed = mutations.find((one) => one.isError)
   const shownError = formError ?? (failed ? errorMessage(failed.error) : null)
@@ -62,6 +63,7 @@ export function SalesOrdersRoute() {
     setDirty(false)
     setFormError(null)
     setReason('')
+    setCloseReason('')
     mutations.forEach((one) => one.reset())
   }
 
@@ -116,7 +118,7 @@ export function SalesOrdersRoute() {
           <tbody>{orders.map((order) => <tr key={order.salesOrderId} style={{ color: order.status === 'cancelled' ? '#6b7280' : undefined }}>
             <td>{order.orderNumber}</td>
             <td>{order.partnerName}</td>
-            <td>{statusText(order.status)}{order.status === 'confirmed' && order.shipping !== 'none'
+            <td>{statusText(order.status)}{(order.status === 'confirmed' || order.status === 'closed') && order.shipping !== 'none'
               ? ` · ${order.shipping === 'full' ? t('shipped') : t('partly shipped')}` : ''}</td>
             <td>{order.orderDate}</td>
             <td>{order.dueDate ?? '—'}</td>
@@ -130,6 +132,7 @@ export function SalesOrdersRoute() {
       <form onSubmit={submit} aria-label={open ? open.orderNumber : t('New quote')} style={{ display: 'grid', gap: 10, alignContent: 'start' }}>
         <h2 style={{ margin: 0 }}>{open ? `${open.orderNumber} · ${statusText(open.status)}` : t('New quote')}</h2>
         {open?.status === 'cancelled' && <p className="inspector-hint">{t('Cancelled: {reason}', { reason: open.cancelReason ?? '' })}</p>}
+        {open?.status === 'closed' && <p className="inspector-hint">{t('Closed: {reason}', { reason: open.closeReason ?? '' })}</p>}
         <fieldset disabled={!editable || busy} style={{ display: 'grid', gap: 10, border: 0, padding: 0, margin: 0 }}>
           <label>{t('Customer')}<select value={form.partnerId} onChange={(event) => change({ ...form, partnerId: event.target.value })}>
             <option value="">{t('Choose a customer')}</option>
@@ -172,6 +175,17 @@ export function SalesOrdersRoute() {
           title={dirty ? t('Save the quote before confirming it.') : undefined}
           onClick={() => confirm.mutate({ salesOrderId: open.salesOrderId, expectedVersion: open.version }, { onSuccess: start })}>
           {t('Confirm order')}</button>}
+        {open?.status === 'confirmed' && <div style={{ display: 'flex', gap: 6, alignItems: 'end' }}>
+          <label style={{ flex: 1 }}>{t('Reason to close')}<input value={closeReason} maxLength={500}
+            onChange={(event) => setCloseReason(event.target.value)} /></label>
+          <button type="button" disabled={busy || !closeReason.trim()}
+            title={t('Gives up what is left to ship; the order can be reopened.')}
+            onClick={() => close.mutate({ salesOrderId: open.salesOrderId, expectedVersion: open.version, reason: closeReason.trim() },
+              { onSuccess: start })}>{t('Close order')}</button>
+        </div>}
+        {open?.status === 'closed' && <button type="button" disabled={busy}
+          onClick={() => reopen.mutate({ salesOrderId: open.salesOrderId, expectedVersion: open.version }, { onSuccess: start })}>
+          {t('Reopen order')}</button>}
         {open && open.status !== 'cancelled' && <div style={{ display: 'flex', gap: 6, alignItems: 'end' }}>
           <label style={{ flex: 1 }}>{t('Reason to cancel')}<input value={reason} maxLength={500} onChange={(event) => setReason(event.target.value)} /></label>
           <button type="button" disabled={busy || !reason.trim()}

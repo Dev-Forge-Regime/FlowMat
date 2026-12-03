@@ -83,9 +83,9 @@ export function formTotal(form: SalesOrderForm): number {
   return form.lines.reduce((sum, line) => sum + (lineValue(line) ?? 0), 0)
 }
 
-/** "Quote", "Confirmed" or "Cancelled" in the current language. */
+/** "Quote", "Confirmed", "Closed" or "Cancelled" in the current language. */
 export function statusText(status: SalesOrderStatus): string {
-  return status === 'quote' ? t('Quote') : status === 'confirmed' ? t('Confirmed') : t('Cancelled')
+  return status === 'quote' ? t('Quote') : status === 'confirmed' ? t('Confirmed') : status === 'closed' ? t('Closed') : t('Cancelled')
 }
 
 export { localToday } from '../../../shared/lib/localDate'

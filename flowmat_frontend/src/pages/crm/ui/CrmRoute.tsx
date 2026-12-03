@@ -58,7 +58,7 @@ export function CrmRoute() {
 }
 
 function orderStatusText(status: OpportunityDto['orderStatus']): string {
-  return status === 'confirmed' ? t('Confirmed') : status === 'cancelled' ? t('Cancelled') : t('Quote')
+  return status === 'confirmed' ? t('Confirmed') : status === 'closed' ? t('Closed') : status === 'cancelled' ? t('Cancelled') : t('Quote')
 }
 
 function NewOpportunity({ projectId, onOpened }: { projectId: string; onOpened: (id: string) => void }) {

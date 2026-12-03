@@ -195,6 +195,59 @@ public class SalesOrderService {
         return response(order);
     }
 
+    /**
+     * Closes a confirmed order that will not ship in full, saying why (ADR-067): the rest is given up, so it no longer ships, plans
+     * or holds stock; what it holds is released. Its shipments stay. Closing one that already is answers it as it is.
+     */
+    @Transactional
+    public SalesOrderResponse close(String salesOrderId, SalesOrderActionRequest request) {
+        SalesOrder order = lock(salesOrderId);
+        access.requireProjectWriteAccess(order.getProjectId());
+        if (SalesOrder.CLOSED.equals(order.getStatus())) {
+            return response(order);
+        }
+        if (!SalesOrder.CONFIRMED.equals(order.getStatus())) {
+            throw new BusinessException(ErrorCode.CONFLICT, order.getOrderNumber() + " is " + order.getStatus()
+                + "; only a confirmed order closes.");
+        }
+        requireVersion(order, request == null ? null : request.expectedVersion());
+        String reason = text(request.reason(), "reason", MAX_NOTE);
+        if (reason == null) {
+            throw bad("Say why the order is closed.");
+        }
+        String actor = access.requireCurrentUserId();
+        reservations.releaseAll(order.getSalesOrderId(), order.getOrderNumber() + " closed: " + reason, actor);
+        order.setStatus(SalesOrder.CLOSED);
+        order.setClosedBy(actor);
+        order.setClosedAt(now());
+        order.setCloseReason(reason);
+        touch(order);
+        orders.saveAndFlush(order);
+        return response(order);
+    }
+
+    /** Makes a closed order confirmed again, so the rest of it can ship (ADR-067 decision 4). Reopening a confirmed one answers it. */
+    @Transactional
+    public SalesOrderResponse reopen(String salesOrderId, SalesOrderActionRequest request) {
+        SalesOrder order = lock(salesOrderId);
+        access.requireProjectWriteAccess(order.getProjectId());
+        if (SalesOrder.CONFIRMED.equals(order.getStatus())) {
+            return response(order);
+        }
+        if (!SalesOrder.CLOSED.equals(order.getStatus())) {
+            throw new BusinessException(ErrorCode.CONFLICT, order.getOrderNumber() + " is " + order.getStatus()
+                + "; only a closed order reopens.");
+        }
+        requireVersion(order, request == null ? null : request.expectedVersion());
+        order.setStatus(SalesOrder.CONFIRMED);
+        order.setClosedBy(null);
+        order.setClosedAt(null);
+        order.setCloseReason(null);
+        touch(order);
+        orders.saveAndFlush(order);
+        return response(order);
+    }
+
     private List<SalesOrderLine> fill(SalesOrder order, SalesOrderRequest request) {
         PartnerView customer = customer(order.getProjectId(), required(request.partnerId(), "partnerId"));
         if (request.orderDate() == null) {
@@ -345,7 +398,7 @@ public class SalesOrderService {
             order.getPartnerId(), order.getPartnerName(), order.getCustomerReference(), order.getOrderDate(), order.getDueDate(),
             order.getNote(), total, shown, order.getVersion(), order.getCreatedBy(), order.getCreatedAt(), order.getUpdatedBy(),
             order.getUpdatedAt(), order.getConfirmedBy(), order.getConfirmedAt(), order.getCancelledBy(), order.getCancelledAt(),
-            order.getCancelReason(), shipping);
+            order.getCancelReason(), shipping, order.getClosedBy(), order.getClosedAt(), order.getCloseReason());
     }
 
     /** The quantity times the unit price, to four decimals, as order values are kept (ADR-053 decision 3). */
@@ -355,8 +408,8 @@ public class SalesOrderService {
 
     private static String status(String typed) {
         String status = typed.trim().toLowerCase(Locale.ROOT);
-        if (!List.of(SalesOrder.QUOTE, SalesOrder.CONFIRMED, SalesOrder.CANCELLED).contains(status)) {
-            throw bad("status is quote, confirmed or cancelled.");
+        if (!List.of(SalesOrder.QUOTE, SalesOrder.CONFIRMED, SalesOrder.CLOSED, SalesOrder.CANCELLED).contains(status)) {
+            throw bad("status is quote, confirmed, closed or cancelled.");
         }
         return status;
     }
