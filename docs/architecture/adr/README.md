@@ -67,6 +67,7 @@
 | [ADR-063](ADR-063-partner-import.md) | 거래처 CSV 가져오기·내보내기 | **Accepted** 2026-11-30 | 전사 계획 E11(마이그레이션 없음, `POST /partners/import`). 품목 CSV처럼 먼저 검사하고 틀린 줄이 있으면 저장 안 함, 줄 빼기. 코드로, 없으면 이름으로 찾음. 한국어 열 이름(거래처명·사업자등록번호 등)을 읽고 빈 칸은 그대로 |
 | [ADR-065](ADR-065-order-plan-suggestions.md) | 수주의 계획 제안: 무엇을 더 만들어야 하는지 읽을 때 계산한다 | **Accepted** 2026-11-30 | 전사 계획 E4b(마이그레이션 없음, 읽기만). 확정한 수주의 열린 줄마다 보낼 것 − 열린 작업지시가 더 만들 것 − 남는 재고(납기가 이른 줄부터)를 계획할 양으로 낸다. production의 `WorkOrderQuery.findOutputs`가 실제 실행의 산출과 LOT를 답한다. 수주 목록의 "계획할 수주 줄"과 수주의 생산 칸이 쓰고, 작업지시는 만들지 않는다 |
 | [ADR-066](ADR-066-sales-order-reservations.md) | 수주 예약: 만든 LOT를 그 수주 줄에 잡아 둔다 | **Accepted** 2026-11-30 | 전사 계획 E4c(V154). 수주 줄 × 재고 행의 예약(잡은·출하·푼 양), inventory `reserve`·`release`로만. 그 줄의 작업지시가 만든 LOT를 먼저 제안한다. 출하는 자기 예약을 먼저 쓰고 출고가 예약도 줄인다. 출하 취소는 다시 잡고, 풀기와 수주 취소는 돌려준다. `requestId` 재전송 안전. 계획 제안이 잡은 것을 센다 |
+| [ADR-067](ADR-067-sales-order-close.md) | 수주 닫기: 덜 보내고 끝난 수주의 남은 수량을 포기한다 | **Accepted** 2026-12-01 | 전사 계획 E15(V155). 확정한 수주를 사유와 함께 `closed`로, 잡아 둔 재고는 푼다. 출하·전표는 남는다. 닫힌 수주는 출하·잡기·계획 수요·계획 제안에서 빠진다. 다시 열면 확정으로. CRM은 닫힌 수주도 주문으로 본다 |
 | [editor ADR-0001](../../editor/adr-0001-flowmat-editor-core-boundary.md) | 에디터 Core 경계 | Accepted 2026-08-12 | 순수 TypeScript editor core를 React Flow와 분리한다 |
 
 ## 규칙

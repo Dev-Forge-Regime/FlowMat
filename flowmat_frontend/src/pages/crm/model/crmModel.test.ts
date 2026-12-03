@@ -17,6 +17,8 @@ describe('crmModel', () => {
     expect(overdue(null, '2026-11-29')).toBe(false)
     expect(suggestWon({ stage: 'proposal', orderStatus: 'confirmed' })).toBe(true)
     expect(suggestWon({ stage: 'won', orderStatus: 'confirmed' })).toBe(false)
+    // A closed order (ADR-067) was still ordered.
+    expect(suggestWon({ stage: 'proposal', orderStatus: 'closed' })).toBe(true)
     expect(suggestWon({ stage: 'proposal', orderStatus: 'quote' })).toBe(false)
   })
 })

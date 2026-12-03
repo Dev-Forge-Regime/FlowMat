@@ -37,7 +37,7 @@ export function overdue(nextStepOn: string | null, today: string): boolean {
   return Boolean(nextStepOn && nextStepOn < today)
 }
 
-/** Whether an opportunity whose quote was confirmed is still open, so closing it as won is suggested. */
+/** Whether an opportunity whose quote was confirmed (and maybe closed since, ADR-067) is still open, so closing it as won is suggested. */
 export function suggestWon(opportunity: Pick<OpportunityDto, 'stage' | 'orderStatus'>): boolean {
-  return opportunity.orderStatus === 'confirmed' && opportunity.stage !== 'won' && opportunity.stage !== 'lost'
+  return (opportunity.orderStatus === 'confirmed' || opportunity.orderStatus === 'closed') && opportunity.stage !== 'won' && opportunity.stage !== 'lost'
 }

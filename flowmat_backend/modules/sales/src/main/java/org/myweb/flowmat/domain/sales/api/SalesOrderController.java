@@ -61,6 +61,18 @@ public class SalesOrderController {
         return ApiResponse.ok(service.cancel(salesOrderId, request));
     }
 
+    @PostMapping("/{salesOrderId}/close")
+    public ApiResponse<SalesOrderResponse> close(@PathVariable("salesOrderId") String salesOrderId,
+                                                 @RequestBody(required = false) SalesOrderActionRequest request) {
+        return ApiResponse.ok(service.close(salesOrderId, request));
+    }
+
+    @PostMapping("/{salesOrderId}/reopen")
+    public ApiResponse<SalesOrderResponse> reopen(@PathVariable("salesOrderId") String salesOrderId,
+                                                  @RequestBody(required = false) SalesOrderActionRequest request) {
+        return ApiResponse.ok(service.reopen(salesOrderId, request));
+    }
+
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ApiResponse<Void>> invalidBody(HttpMessageNotReadableException exception) {
         return ResponseEntity.badRequest()

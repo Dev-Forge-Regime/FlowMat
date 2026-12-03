@@ -20,6 +20,8 @@ import lombok.Setter;
 public class SalesOrder {
     public static final String QUOTE = "quote";
     public static final String CONFIRMED = "confirmed";
+    /** Confirmed, then closed with the rest of it given up (ADR-067); it can be reopened. */
+    public static final String CLOSED = "closed";
     public static final String CANCELLED = "cancelled";
 
     @Id
@@ -52,4 +54,8 @@ public class SalesOrder {
     private OffsetDateTime cancelledAt;
     @Column(length = 500)
     private String cancelReason;
+    private String closedBy;
+    private OffsetDateTime closedAt;
+    @Column(length = 500)
+    private String closeReason;
 }

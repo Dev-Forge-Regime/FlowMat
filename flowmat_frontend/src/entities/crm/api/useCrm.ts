@@ -56,7 +56,7 @@ export interface OpportunityDto {
   note: string | null
   salesOrderId: string | null
   orderNumber: string | null
-  orderStatus: 'quote' | 'confirmed' | 'cancelled' | null
+  orderStatus: 'quote' | 'confirmed' | 'closed' | 'cancelled' | null
   version: number
 }
 

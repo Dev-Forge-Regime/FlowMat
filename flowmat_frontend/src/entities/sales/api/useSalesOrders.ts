@@ -3,7 +3,8 @@ import { httpClient } from '../../../shared/api/httpClient'
 import { unwrapApiResponse } from '../../../shared/api/unwrapApiResponse'
 import type { ApiEnvelope } from '../../../shared/types/api'
 
-export type SalesOrderStatus = 'quote' | 'confirmed' | 'cancelled'
+/** `closed`: confirmed, then closed with the rest given up (ADR-067); it can be reopened. */
+export type SalesOrderStatus = 'quote' | 'confirmed' | 'closed' | 'cancelled'
 
 export interface SalesOrderLineDto {
   lineId: string
@@ -63,6 +64,10 @@ export interface SalesOrderDto {
   cancelReason: string | null
   /** Worked out from the shipments that are not cancelled. */
   shipping: 'none' | 'partial' | 'full'
+  /** Who closed it, when and why (ADR-067); absent from a server before it. */
+  closedBy?: string | null
+  closedAt?: string | null
+  closeReason?: string | null
 }
 
 export interface SalesOrderLineInput {
@@ -116,6 +121,17 @@ export function useSalesOrderMutations(projectId: string) {
     cancel: useMutation({
       mutationFn: async ({ salesOrderId, expectedVersion, reason }: { salesOrderId: string; expectedVersion: number; reason: string }) =>
         unwrapApiResponse(await httpClient.post<ApiEnvelope<SalesOrderDto>>(`${path(salesOrderId)}/cancel`, { expectedVersion, reason })),
+      onSuccess: refresh,
+    }),
+    /** Gives up the rest of a confirmed order, saying why (ADR-067); what it holds is released. */
+    close: useMutation({
+      mutationFn: async ({ salesOrderId, expectedVersion, reason }: { salesOrderId: string; expectedVersion: number; reason: string }) =>
+        unwrapApiResponse(await httpClient.post<ApiEnvelope<SalesOrderDto>>(`${path(salesOrderId)}/close`, { expectedVersion, reason })),
+      onSuccess: refresh,
+    }),
+    reopen: useMutation({
+      mutationFn: async ({ salesOrderId, expectedVersion }: { salesOrderId: string; expectedVersion: number }) =>
+        unwrapApiResponse(await httpClient.post<ApiEnvelope<SalesOrderDto>>(`${path(salesOrderId)}/reopen`, { expectedVersion })),
       onSuccess: refresh,
     }),
   }
