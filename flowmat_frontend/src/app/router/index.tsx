@@ -14,6 +14,7 @@ import {
   preloadCrmRoute,
   preloadOverviewRoute,
   preloadShipmentNoteRoute,
+  preloadQuotePrintRoute,
   preloadTemplatesRoute,
 } from './routePreload'
 import { preloadWorkspaceRoute } from '../../pages/workspace/ui/workspacePreload'
@@ -58,6 +59,9 @@ const SalesOrdersRoute = lazy(() =>
 )
 const ShipmentNoteRoute = lazy(() =>
   preloadShipmentNoteRoute().then((m) => ({ default: m.ShipmentNoteRoute }))
+)
+const QuotePrintRoute = lazy(() =>
+  preloadQuotePrintRoute().then((m) => ({ default: m.QuotePrintRoute }))
 )
 const BillingRoute = lazy(() =>
   preloadBillingRoute().then((m) => ({ default: m.BillingRoute }))
@@ -130,6 +134,7 @@ export const router = createBrowserRouter([
       { path: '/projects/:projectId/crm', element: withSuspense(<CrmRoute />) },
       { path: '/projects/:projectId/overview', element: withSuspense(<OverviewRoute />) },
       { path: '/projects/:projectId/sales/shipments/:shipmentId', element: withSuspense(<ShipmentNoteRoute />) },
+      { path: '/projects/:projectId/sales/orders/:salesOrderId/quote', element: withSuspense(<QuotePrintRoute />) },
       { path: '/projects/:projectId/runs', element: withSuspense(<RunsRoute />) },
       { path: '/projects/:projectId/runs/:runId', element: withSuspense(<RunDetailRoute />) },
       { path: '/projects/:projectId/templates', element: withSuspense(<TemplatesRoute />) },

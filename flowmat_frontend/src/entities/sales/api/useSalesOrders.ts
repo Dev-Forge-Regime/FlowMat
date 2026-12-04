@@ -99,29 +99,33 @@ export function useSalesOrdersQuery(projectId: string) {
 
 export function useSalesOrderMutations(projectId: string) {
   const client = useQueryClient()
-  const refresh = () => client.invalidateQueries({ queryKey: key(projectId) })
+  // The list, and the one order a print holds (useSalesOrderQuery), so a print after a save shows the saved quote.
+  const refresh = (order?: SalesOrderDto) => Promise.all([
+    client.invalidateQueries({ queryKey: key(projectId) }),
+    order ? client.invalidateQueries({ queryKey: ['sales-order', order.salesOrderId] }) : Promise.resolve(),
+  ])
   const path = (salesOrderId: string) => `/sales-orders/${encodeURIComponent(salesOrderId)}`
   return {
     create: useMutation({
       mutationFn: async (input: SalesOrderInput) =>
         unwrapApiResponse(await httpClient.post<ApiEnvelope<SalesOrderDto>>('/sales-orders', { projectId, ...input })),
-      onSuccess: refresh,
+      onSuccess: (order: SalesOrderDto) => refresh(order),
     }),
     /** A quote sent whole, from the version it was opened at. */
     update: useMutation({
       mutationFn: async ({ salesOrderId, input, expectedVersion }: { salesOrderId: string; input: SalesOrderInput; expectedVersion: number }) =>
         unwrapApiResponse(await httpClient.put<ApiEnvelope<SalesOrderDto>>(path(salesOrderId), { ...input, expectedVersion })),
-      onSuccess: refresh,
+      onSuccess: (order: SalesOrderDto) => refresh(order),
     }),
     confirm: useMutation({
       mutationFn: async ({ salesOrderId, expectedVersion }: { salesOrderId: string; expectedVersion: number }) =>
         unwrapApiResponse(await httpClient.post<ApiEnvelope<SalesOrderDto>>(`${path(salesOrderId)}/confirm`, { expectedVersion })),
-      onSuccess: refresh,
+      onSuccess: (order: SalesOrderDto) => refresh(order),
     }),
     cancel: useMutation({
       mutationFn: async ({ salesOrderId, expectedVersion, reason }: { salesOrderId: string; expectedVersion: number; reason: string }) =>
         unwrapApiResponse(await httpClient.post<ApiEnvelope<SalesOrderDto>>(`${path(salesOrderId)}/cancel`, { expectedVersion, reason })),
-      onSuccess: refresh,
+      onSuccess: (order: SalesOrderDto) => refresh(order),
     }),
     /** Gives up the rest of a confirmed order, saying why (ADR-067); what it holds is released. */
     close: useMutation({
@@ -135,4 +139,14 @@ export function useSalesOrderMutations(projectId: string) {
       onSuccess: refresh,
     }),
   }
+}
+
+/** One quote or order, for a document that prints it (docs/architecture/adr/ADR-064-quote-print.md). */
+export function useSalesOrderQuery(salesOrderId: string) {
+  return useQuery<SalesOrderDto>({
+    queryKey: ['sales-order', salesOrderId],
+    enabled: Boolean(salesOrderId),
+    queryFn: async () => unwrapApiResponse(await httpClient.get<ApiEnvelope<SalesOrderDto>>(
+      `/sales-orders/${encodeURIComponent(salesOrderId)}`)),
+  })
 }

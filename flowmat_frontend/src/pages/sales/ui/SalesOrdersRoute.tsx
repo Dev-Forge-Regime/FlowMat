@@ -133,6 +133,9 @@ export function SalesOrdersRoute() {
         <h2 style={{ margin: 0 }}>{open ? `${open.orderNumber} · ${statusText(open.status)}` : t('New quote')}</h2>
         {open?.status === 'cancelled' && <p className="inspector-hint">{t('Cancelled: {reason}', { reason: open.cancelReason ?? '' })}</p>}
         {open?.status === 'closed' && <p className="inspector-hint">{t('Closed: {reason}', { reason: open.closeReason ?? '' })}</p>}
+        {open && open.status !== 'cancelled' && <Link to={`/projects/${encodeURIComponent(projectId)}/sales/orders/${encodeURIComponent(open.salesOrderId)}/quote`}
+          title={dirty ? t('The print shows the quote as last saved.') : undefined}>
+          {open.status === 'quote' ? t('Print quote') : t('Print order confirmation')}</Link>}
         <fieldset disabled={!editable || busy} style={{ display: 'grid', gap: 10, border: 0, padding: 0, margin: 0 }}>
           <label>{t('Customer')}<select value={form.partnerId} onChange={(event) => change({ ...form, partnerId: event.target.value })}>
             <option value="">{t('Choose a customer')}</option>
