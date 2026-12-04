@@ -103,6 +103,7 @@ public class PurchaseOrderService {
     private final PurchaseReturnRepository returns;
     private final PurchaseCreditRepository credits;
     private final PurchaseCreditChangeRepository creditChanges;
+    private final List<org.myweb.flowmat.domain.purchasing.application.publicapi.PurchaseCreditGuard> creditGuards;
     private final PurchaseOrderApprovalRepository approvals;
     private final SupplierService supplierList;
     private final SupplierDirectory directory;
@@ -596,6 +597,8 @@ public class PurchaseOrderService {
         if ((standing == null ? amount == null : amount != null && standing.compareTo(amount) == 0) && Objects.equals(standingNote, note)) {
             return response(order);
         }
+        // A module that used the credit, such as an offset payment, refuses a change that leaves less than it used (ADR-068).
+        creditGuards.forEach(guard -> guard.checkChange(order.getProjectId(), back.getReturnId(), amount));
         PurchaseCreditChange change = new PurchaseCreditChange();
         change.setChangeId(ids.generate());
         change.setReturnId(back.getReturnId());

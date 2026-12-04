@@ -16,6 +16,7 @@ import { localToday } from '../../../shared/lib/localDate'
 import { taxTypeText, won } from '../model/billingModel'
 import { SUPPLIER_PAYMENT_METHODS, supplierPaymentInput } from '../model/paymentModel'
 import { purchasePayload, purchaseTotals, type PurchaseForm } from '../model/purchaseModel'
+import { OffsetForm } from './OffsetForm'
 import { AgingTable, newRequestId, PaymentTable, RecordPaymentForm } from './PaymentParts'
 import './billing.css'
 
@@ -56,6 +57,8 @@ export function PayablesRoute() {
           noOpenText={t('Nothing recorded from this supplier is left to pay; the money stays on no invoice until one is recorded.')}
           pending={pay.isPending} error={pay.error} recordedNumber={pay.data?.paymentNumber ?? null}
           onRecord={(draft, done) => pay.mutate(supplierPaymentInput(draft), { onSuccess: done })} />
+        <OffsetForm projectId={projectId} suppliers={suppliers} pending={pay.isPending} error={pay.variables?.method === 'offset' ? pay.error : null}
+          recorded={pay.data ?? null} onRecord={(input, done) => pay.mutate(input, { onSuccess: done })} />
       </div>
     </div>
   </div>

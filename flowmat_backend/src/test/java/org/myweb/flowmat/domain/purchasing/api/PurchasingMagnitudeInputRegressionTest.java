@@ -115,7 +115,7 @@ class PurchasingMagnitudeInputRegressionTest {
         SupplierDirectory directory = new SupplierDirectory(partners, suppliers);
         SupplierItemService supplierItemService = new SupplierItemService(supplierItems, suppliers, directory, catalog, access, ids);
         PurchaseOrderService orderService = new PurchaseOrderService(orders, lines, mock(PurchaseReceiptRepository.class),
-            mock(PurchaseOrderDateChangeRepository.class), returns, credits, creditChanges, mock(PurchaseOrderApprovalRepository.class),
+            mock(PurchaseOrderDateChangeRepository.class), returns, credits, creditChanges, java.util.List.of(), mock(PurchaseOrderApprovalRepository.class),
             supplierList, directory, supplierItems, settingService, mock(NotificationCommand.class), projectMembers, catalog,
             mock(StockReceiptCommand.class), mock(StockReturnCommand.class), mock(StockRecordQuery.class), mock(LotQuery.class),
             mock(NonconformityQuery.class), mock(StockPlaceQuery.class), access, ids);

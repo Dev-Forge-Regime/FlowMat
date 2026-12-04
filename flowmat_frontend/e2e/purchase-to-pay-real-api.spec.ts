@@ -8,7 +8,7 @@ test.use({ viewport: { width: 1600, height: 1000 }, trace: 'off', locale: 'en-US
 /**
  * The standalone ERP journey from purchase to payment (docs/architecture/adr/ADR-050-erp-stands-alone-editions.md decision 1,
  * ADR-058): flour is ordered at a price and received in two goes, the supplier's invoice is recorded from both receipts on the
- * payables screen with its total checked, and two payments leave nothing owed.
+ * payables screen with its total checked, and a payment, an offset with a return credit (ADR-068) and a payment leave nothing owed.
  */
 test('standalone ERP: order, receive, record the supplier invoice, pay until nothing is owed', async ({ page }) => {
   test.setTimeout(120_000)
@@ -26,9 +26,11 @@ test('standalone ERP: order, receive, record the supplier invoice, pay until not
       lines: [{ itemId: flour, quantity: 10, unitPrice: 1234.5 }] })
     const order = await api<{ purchaseOrderId: string; orderNumber: string; lines: { lineId: string }[] }>('POST',
       `/purchase-orders/${draft.purchaseOrderId}/order`)
+    let stock = ''
     for (const quantity of [4, 6]) {
-      await api('POST', `/purchase-orders/${order.purchaseOrderId}/receipts`, { requestId: crypto.randomUUID(),
-        lines: [{ lineId: order.lines[0].lineId, quantity, location: 'RM' }] })
+      const received = await api<{ receipts: { inventoryId: string }[] }>('POST', `/purchase-orders/${order.purchaseOrderId}/receipts`,
+        { requestId: crypto.randomUUID(), lines: [{ lineId: order.lines[0].lineId, quantity, location: 'RM' }] })
+      stock = received.receipts[0].inventoryId
     }
 
     // The supplier's invoice for both receipts: 4,938 + 7,407 supply and 1,234 tax, its total checked.
@@ -46,7 +48,13 @@ test('standalone ERP: order, receive, record the supplier invoice, pay until not
     const owed = page.getByRole('table', { name: 'Payables' })
     await expect(owed.getByRole('row', { name: new RegExp(supplierName) })).toContainText('13,579')
 
-    // 10,000 on the screen, the rest by the API: nothing is owed.
+    // 1 kg went back after the bill and Mill credited 1,579 for it (ADR-068).
+    const returned = await api<{ returns: { returnId: string }[] }>('POST', `/purchase-orders/${order.purchaseOrderId}/returns`, {
+      requestId: crypto.randomUUID(), lineId: order.lines[0].lineId, inventoryId: stock, quantity: 1, reason: 'Wet bag', replacement: false })
+    const returnId = returned.returns[0].returnId
+    await api('POST', `/purchase-orders/${order.purchaseOrderId}/returns/${returnId}/credit`, { amount: 1579, creditNote: `CN-${tag}` })
+
+    // 10,000 on the screen, 1,579 settled with the credit on the screen, the rest by the API: nothing is owed.
     const pay = page.getByRole('form', { name: 'Record a payment to a supplier' })
     await pay.getByRole('combobox', { name: 'Supplier', exact: true }).selectOption(supplier)
     await pay.getByLabel('Amount (won)').fill('10000')
@@ -54,10 +62,17 @@ test('standalone ERP: order, receive, record the supplier invoice, pay until not
     await pay.getByRole('button', { name: 'Record payment' }).click()
     await expect(pay.getByRole('status')).toHaveText('PAY-0001 recorded.')
     await expect(owed.getByRole('row', { name: new RegExp(supplierName) })).toContainText('3,579')
+    const offset = page.getByRole('form', { name: 'Settle with return credits' })
+    await offset.getByRole('combobox', { name: 'Supplier', exact: true }).selectOption(supplier)
+    await expect(offset.getByLabel(`Use of the credit on ${order.orderNumber}`)).toHaveValue('1579')
+    await offset.getByRole('button', { name: 'Record the offset' }).click()
+    await expect(offset.getByRole('status')).toHaveText('PAY-0002 recorded.')
+    await expect(offset).toContainText('This supplier has no return credit left to use.')
+    await expect(owed.getByRole('row', { name: new RegExp(supplierName) })).toContainText('2,000')
     const rest = await api<{ allocated: number }>('POST', '/supplier-payments', { projectId, partnerId: supplier,
-      paidOn: new Date().toISOString().slice(0, 10), amount: 3579, method: 'bank_transfer', reference: null, note: null,
+      paidOn: new Date().toISOString().slice(0, 10), amount: 2000, method: 'bank_transfer', reference: null, note: null,
       allocations: null, requestId: `journey-${tag}` })
-    expect(rest.allocated).toBe(3579)
+    expect(rest.allocated).toBe(2000)
     await page.reload()
     await expect(page.getByText('Nothing is owed to suppliers.')).toBeVisible()
     const invoices = await api<{ balance: number; paidAmount: number; supplierInvoiceNumber: string }[]>('GET',

@@ -1289,6 +1289,23 @@
         },
         "type" : "object"
       },
+      "ApiResponseListCreditOptionResponse" : {
+        "properties" : {
+          "data" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CreditOptionResponse"
+            },
+            "type" : "array"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseListCrmActivityResponse" : {
         "properties" : {
           "data" : {
@@ -5744,6 +5761,76 @@
             "type" : "string"
           },
           "reason" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "CreditOptionResponse" : {
+        "properties" : {
+          "creditAmount" : {
+            "type" : "number"
+          },
+          "creditNote" : {
+            "type" : "string"
+          },
+          "creditedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "itemId" : {
+            "type" : "string"
+          },
+          "leftAmount" : {
+            "type" : "number"
+          },
+          "lotNo" : {
+            "type" : "string"
+          },
+          "orderNumber" : {
+            "type" : "string"
+          },
+          "purchaseOrderId" : {
+            "type" : "string"
+          },
+          "returnId" : {
+            "type" : "string"
+          },
+          "returnedQuantity" : {
+            "type" : "number"
+          },
+          "usedAmount" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "CreditUse" : {
+        "properties" : {
+          "amount" : {
+            "type" : "number"
+          },
+          "creditNote" : {
+            "type" : "string"
+          },
+          "live" : {
+            "type" : "boolean"
+          },
+          "orderNumber" : {
+            "type" : "string"
+          },
+          "returnId" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "CreditUseRequest" : {
+        "properties" : {
+          "amount" : {
+            "type" : "number"
+          },
+          "returnId" : {
             "type" : "string"
           }
         },
@@ -16113,6 +16200,12 @@
           "amount" : {
             "type" : "number"
           },
+          "credits" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CreditUseRequest"
+            },
+            "type" : "array"
+          },
           "method" : {
             "type" : "string"
           },
@@ -16168,6 +16261,12 @@
           },
           "createdBy" : {
             "type" : "string"
+          },
+          "credits" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CreditUse"
+            },
+            "type" : "array"
           },
           "method" : {
             "type" : "string"
@@ -31960,6 +32059,38 @@
           }
         },
         "tags" : [ "storage-location-controller" ]
+      }
+    },
+    "/supplier-credits" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "partnerId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListCreditOptionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "purchase-invoice-controller" ]
       }
     },
     "/supplier-items" : {
