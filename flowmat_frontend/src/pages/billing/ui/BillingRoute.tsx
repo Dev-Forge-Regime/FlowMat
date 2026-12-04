@@ -15,6 +15,7 @@ import { errorMessage } from '../../../shared/lib/errorMessage'
 import { invoiceTotals, profileForm, profilePayload, taxTypeText, won, type ProfileForm } from '../model/billingModel'
 import { localToday } from '../../../shared/lib/localDate'
 import { AccountingExport } from './AccountingExport'
+import { CreditNotePanel } from './CreditNotePanel'
 import './billing.css'
 
 function newRequestId(): string {
@@ -129,8 +130,10 @@ function InvoiceList({ projectId }: { projectId: string }) {
   const query = useInvoicesQuery(projectId)
   const { cancel } = useInvoiceMutations(projectId)
   const [reasons, setReasons] = useState<Record<string, string>>({})
+  const [crediting, setCrediting] = useState<string | null>(null)
   const invoices = query.data ?? []
-  return <section aria-label={t('Invoice list')} style={{ overflowX: 'auto' }}>
+  const credited = invoices.find((one) => one.invoiceId === crediting) ?? null
+  return <section aria-label={t('Invoice list')} style={{ overflowX: 'auto', display: 'grid', gap: 8 }}>
     {query.isPending && <p>{t('Loading invoices...')}</p>}
     {query.isError && <p role="alert">{errorMessage(query.error)}</p>}
     {query.isSuccess && invoices.length === 0 && <p className="inspector-hint">{t('No invoices yet.')}</p>}
@@ -144,6 +147,8 @@ function InvoiceList({ projectId }: { projectId: string }) {
         <td>{one.status === 'cancelled' ? t('Cancelled') : one.balance === 0 ? t('Paid in full') : t('Issued')}</td>
         <td style={{ display: 'flex', gap: 4 }}>
           <Link to={`/projects/${encodeURIComponent(projectId)}/billing/invoices/${encodeURIComponent(one.invoiceId)}`}>{t('Print')}</Link>
+          <button type="button" aria-label={t('Credit returns on {number}', { number: one.invoiceNumber })}
+            onClick={() => setCrediting(one.invoiceId)}>{t('Credit returns')}</button>
           {one.status === 'issued' && <>
             <input aria-label={t('Reason to cancel {number}', { number: one.invoiceNumber })} value={reasons[one.invoiceId] ?? ''}
               maxLength={500} style={{ width: 110 }} onChange={(event) => setReasons({ ...reasons, [one.invoiceId]: event.target.value })} />
@@ -155,6 +160,7 @@ function InvoiceList({ projectId }: { projectId: string }) {
       </tr>)}</tbody>
     </table>}
     {cancel.isError && <p role="alert">{errorMessage(cancel.error)}</p>}
+    {credited && <CreditNotePanel key={credited.invoiceId} projectId={projectId} invoice={credited} onClose={() => setCrediting(null)} />}
   </section>
 }
 

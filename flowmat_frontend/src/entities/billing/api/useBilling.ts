@@ -54,6 +54,8 @@ export interface SalesInvoiceDto {
   totalAmount: number
   /** What live payments put on it (ADR-057 decision 4). */
   paidAmount: number
+  /** What issued credit notes took off it (ADR-070); absent from a server before it. */
+  creditedAmount?: number
   /** What is left to pay; 0 once cancelled. */
   balance: number
   note: string | null

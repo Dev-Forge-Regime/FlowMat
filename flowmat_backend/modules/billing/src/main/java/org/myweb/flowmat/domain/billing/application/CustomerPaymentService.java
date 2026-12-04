@@ -51,6 +51,7 @@ public class CustomerPaymentService {
     private final CustomerPaymentRepository payments;
     private final PaymentAllocationRepository allocations;
     private final SalesInvoiceRepository invoices;
+    private final InvoiceCredits invoiceCredits;
     private final PartnerQuery partners;
     private final ProjectAccess access;
     private final IdGenerator ids;
@@ -189,9 +190,12 @@ public class CustomerPaymentService {
         Map<String, BigDecimal> paid = allocations.findAllByInvoiceIdInAndReleasedAtIsNull(theirs.stream().map(SalesInvoice::getInvoiceId).toList())
             .stream().collect(Collectors.groupingBy(PaymentAllocation::getInvoiceId,
                 Collectors.reducing(BigDecimal.ZERO, PaymentAllocation::getAmount, BigDecimal::add)));
+        // What a credit note took off is not owed (ADR-070 decision 4).
+        Map<String, BigDecimal> credited = invoiceCredits.byInvoice(theirs.stream().map(SalesInvoice::getInvoiceId).toList());
         Map<String, Allocations.Open> open = theirs.stream()
             .map(one -> new Allocations.Open(one.getInvoiceId(), one.getInvoiceNumber(), one.getDueDate(),
-                one.getTotalAmount().subtract(paid.getOrDefault(one.getInvoiceId(), BigDecimal.ZERO))))
+                one.getTotalAmount().subtract(paid.getOrDefault(one.getInvoiceId(), BigDecimal.ZERO))
+                    .subtract(credited.getOrDefault(one.getInvoiceId(), BigDecimal.ZERO))))
             .collect(Collectors.toMap(Allocations.Open::invoiceId, Function.identity()));
         List<Allocations.Share> shares = wanted == null ? Allocations.fill(List.copyOf(open.values()), left) : named(payment, wanted, open, left);
         OffsetDateTime at = now();

@@ -32,6 +32,8 @@ import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.myweb.flowmat.domain.billing.repository.SalesCreditNoteRepository;
+import org.myweb.flowmat.domain.billing.domain.entity.SalesCreditNote;
 
 /**
  * Journal lines for an accounting program (docs/architecture/adr/ADR-061-accounting-export.md): sales and purchase invoices,
@@ -49,6 +51,7 @@ public class AccountingExportService {
 
     private final AccountingProfileRepository profiles;
     private final SalesInvoiceRepository salesInvoices;
+    private final SalesCreditNoteRepository creditNotes;
     private final PurchaseInvoiceRepository purchaseInvoices;
     private final CustomerPaymentRepository customerPayments;
     private final SupplierPaymentRepository supplierPayments;
@@ -117,6 +120,19 @@ public class AccountingExportService {
             voucher.credit(codes.getRevenueAccount(), "매출", one.getSupplyAmount());
             voucher.credit(codes.getOutputVatAccount(), "부가세예수금", one.getTaxAmount());
             period.add(vouchers, voucher, cancelledOn(project, SalesInvoice.CANCELLED.equals(one.getStatus()), one.getCancelledAt()));
+        }
+        // A credit note takes returned goods off an invoice (ADR-070 decision 5): the sale and its tax go back, and so does what is owed.
+        Map<String, SalesInvoice> invoiceOf = new HashMap<>();
+        salesInvoices.findAllByProjectId(project).forEach(one -> invoiceOf.put(one.getInvoiceId(), one));
+        for (SalesCreditNote one : creditNotes.findAllByProjectId(project)) {
+            SalesInvoice invoice = invoiceOf.get(one.getInvoiceId());
+            Voucher voucher = new Voucher(one.getIssueDate(), one.getCreditNumber(), "sales_credit", 0, one.getPartnerName(),
+                invoice == null ? null : BusinessNumber.formatted(invoice.getPartnerBusinessNumber()),
+                "매출 환입 " + one.getCreditNumber() + (invoice == null ? "" : " (" + invoice.getInvoiceNumber() + ")"));
+            voucher.debit(codes.getRevenueAccount(), "매출", one.getSupplyAmount());
+            voucher.debit(codes.getOutputVatAccount(), "부가세예수금", one.getTaxAmount());
+            voucher.credit(codes.getReceivableAccount(), "외상매출금", one.getTotalAmount());
+            period.add(vouchers, voucher, cancelledOn(project, !one.issued(), one.getCancelledAt()));
         }
         for (CustomerPayment one : customerPayments.findAllByProjectId(project)) {
             Voucher voucher = new Voucher(one.getReceivedOn(), one.getPaymentNumber(), "receipt", 1, one.getPartnerName(),

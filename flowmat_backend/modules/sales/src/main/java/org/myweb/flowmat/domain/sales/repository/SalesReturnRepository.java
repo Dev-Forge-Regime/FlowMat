@@ -15,6 +15,8 @@ public interface SalesReturnRepository extends JpaRepository<SalesReturn, String
 
     List<SalesReturn> findAllByShipmentLineIdIn(Collection<String> shipmentLineIds);
 
+    List<SalesReturn> findAllByShipmentIdIn(Collection<String> shipmentIds);
+
     long countByProjectId(String projectId);
 
     Optional<SalesReturn> findByProjectIdAndRequestId(String projectId, String requestId);
