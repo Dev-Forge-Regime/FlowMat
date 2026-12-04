@@ -63,6 +63,7 @@ public class SalesReturnService {
     private final StockMovementCommand movements;
     private final ProjectAccess access;
     private final IdGenerator ids;
+    private final List<org.myweb.flowmat.domain.sales.application.publicapi.ReturnCancelGuard> cancelGuards;
 
     /** Newest number first; an order keeps only its own. */
     @Transactional(readOnly = true)
@@ -179,6 +180,8 @@ public class SalesReturnService {
         if (reason == null) {
             throw bad("Say why the return is cancelled.");
         }
+        // A module holding something made from the return, such as a credit note, refuses first (ADR-070 decision 6).
+        cancelGuards.forEach(guard -> guard.checkCancel(found.getProjectId(), found.getReturnId()));
         if (found.replace()) {
             SalesOrderLine orderLine = orderLines.findById(found.getOrderLineId()).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
             BigDecimal sent = shipped.byOrderLine(List.of(order.getSalesOrderId())).getOrDefault(orderLine.getLineId(), BigDecimal.ZERO);

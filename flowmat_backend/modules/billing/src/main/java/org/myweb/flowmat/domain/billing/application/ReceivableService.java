@@ -29,7 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * What each customer owes (docs/architecture/adr/ADR-057-customer-payments.md decision 5): issued invoices less the live allocations
- * on them, aged by days past due on a date, and money received that is on no invoice yet.
+ * and issued credit notes on them (ADR-070), aged by days past due on a date, and money received that is on no invoice yet.
  */
 @Service
 @RequiredArgsConstructor
@@ -37,6 +37,7 @@ public class ReceivableService {
     private final SalesInvoiceRepository invoices;
     private final PaymentAllocationRepository allocations;
     private final CustomerPaymentRepository payments;
+    private final InvoiceCredits credits;
     private final PartnerQuery partners;
     private final ProjectCalendarQuery calendar;
     private final ProjectAccess access;
@@ -57,6 +58,7 @@ public class ReceivableService {
             Collectors.reducing(BigDecimal.ZERO, PaymentAllocation::getAmount, BigDecimal::add)));
         Map<String, BigDecimal> allocatedOf = live.stream().collect(Collectors.groupingBy(PaymentAllocation::getPaymentId,
             Collectors.reducing(BigDecimal.ZERO, PaymentAllocation::getAmount, BigDecimal::add)));
+        Map<String, BigDecimal> creditedOf = credits.byInvoice(issued.stream().map(SalesInvoice::getInvoiceId).toList());
         List<CustomerPayment> recorded = payments.findAllByProjectId(project).stream()
             .filter(one -> CustomerPayment.RECORDED.equals(one.getStatus())).toList();
 
@@ -64,8 +66,10 @@ public class ReceivableService {
         for (SalesInvoice invoice : issued) {
             Row row = rows.computeIfAbsent(invoice.getPartnerId(), id -> new Row(invoice.getPartnerName()));
             BigDecimal paid = paidOf.getOrDefault(invoice.getInvoiceId(), BigDecimal.ZERO);
-            BigDecimal balance = invoice.getTotalAmount().subtract(paid);
-            row.invoiced = row.invoiced.add(invoice.getTotalAmount());
+            BigDecimal credited = creditedOf.getOrDefault(invoice.getInvoiceId(), BigDecimal.ZERO);
+            BigDecimal balance = invoice.getTotalAmount().subtract(paid).subtract(credited);
+            // What a credit note took off is not invoiced any more (ADR-070 decision 4).
+            row.invoiced = row.invoiced.add(invoice.getTotalAmount()).subtract(credited);
             row.received = row.received.add(paid);
             if (balance.signum() > 0) {
                 row.aged[Allocations.bucket(invoice.getDueDate(), on)] = row.aged[Allocations.bucket(invoice.getDueDate(), on)].add(balance);

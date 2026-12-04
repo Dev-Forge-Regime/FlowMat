@@ -42,6 +42,10 @@ import org.myweb.flowmat.global.id.IdGenerator;
 import org.myweb.flowmat.global.util.StorableText;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.myweb.flowmat.domain.billing.repository.SalesCreditNoteRepository;
+import org.myweb.flowmat.domain.billing.repository.SalesCreditNoteLineRepository;
+import org.myweb.flowmat.domain.billing.domain.entity.SalesCreditNote;
+import org.myweb.flowmat.domain.billing.domain.entity.SalesCreditNoteLine;
 
 /**
  * Sales invoices for one customer's shipments (docs/architecture/adr/ADR-056-sales-invoices.md). Amounts are whole won; both sides'
@@ -61,6 +65,9 @@ public class SalesInvoiceService {
     private final BillingProfileRepository profiles;
     private final PaymentAllocationRepository allocations;
     private final CustomerPaymentRepository payments;
+    private final InvoiceCredits credits;
+    private final SalesCreditNoteLineRepository creditLines;
+    private final SalesCreditNoteRepository creditNotes;
     private final SalesShipmentQuery shipments;
     private final PartnerQuery partners;
     private final ProjectAccess access;
@@ -80,8 +87,10 @@ public class SalesInvoiceService {
         Map<String, List<SalesInvoiceLine>> linesOf = found.isEmpty() ? Map.of()
             : invoiceLines.findAllByInvoiceIdIn(foundIds).stream().collect(Collectors.groupingBy(SalesInvoiceLine::getInvoiceId));
         Map<String, BigDecimal> paidOf = paid(foundIds);
+        Map<String, BigDecimal> creditedOf = credits.byInvoice(foundIds);
         return found.stream().map(one -> response(one, linesOf.getOrDefault(one.getInvoiceId(), List.of()).stream()
-            .sorted(Comparator.comparingInt(SalesInvoiceLine::getLineNo)).toList(), paidOf.getOrDefault(one.getInvoiceId(), BigDecimal.ZERO)))
+            .sorted(Comparator.comparingInt(SalesInvoiceLine::getLineNo)).toList(), paidOf.getOrDefault(one.getInvoiceId(), BigDecimal.ZERO),
+            creditedOf.getOrDefault(one.getInvoiceId(), BigDecimal.ZERO)))
             .toList();
     }
 
@@ -90,7 +99,8 @@ public class SalesInvoiceService {
         SalesInvoice invoice = invoices.findById(invoiceId).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
         access.requireProjectReadAccess(invoice.getProjectId());
         return response(invoice, invoiceLines.findAllByInvoiceIdOrderByLineNo(invoiceId),
-            paid(List.of(invoiceId)).getOrDefault(invoiceId, BigDecimal.ZERO));
+            paid(List.of(invoiceId)).getOrDefault(invoiceId, BigDecimal.ZERO),
+            credits.byInvoice(List.of(invoiceId)).getOrDefault(invoiceId, BigDecimal.ZERO));
     }
 
     /** The customer's shipments that are on no issued invoice, newest first, with their supply amounts. */
@@ -124,7 +134,8 @@ public class SalesInvoiceService {
         SalesInvoice earlier = invoices.findByProjectIdAndRequestId(projectId, requestId).orElse(null);
         if (earlier != null) {
             return response(earlier, invoiceLines.findAllByInvoiceIdOrderByLineNo(earlier.getInvoiceId()),
-                paid(List.of(earlier.getInvoiceId())).getOrDefault(earlier.getInvoiceId(), BigDecimal.ZERO));
+                paid(List.of(earlier.getInvoiceId())).getOrDefault(earlier.getInvoiceId(), BigDecimal.ZERO),
+                credits.byInvoice(List.of(earlier.getInvoiceId())).getOrDefault(earlier.getInvoiceId(), BigDecimal.ZERO));
         }
         BillingProfile company = profiles.findById(projectId)
             .orElseThrow(() -> new BusinessException(ErrorCode.CONFLICT, "Enter the company's business details before issuing invoices."));
@@ -223,7 +234,7 @@ public class SalesInvoiceService {
             row.setProjectId(projectId);
             return row;
         }).toList());
-        return response(invoice, lines, BigDecimal.ZERO);
+        return response(invoice, lines, BigDecimal.ZERO, BigDecimal.ZERO);
     }
 
     /** Cancels an invoice, saying why; its shipments can be invoiced again. A repeat answers it as it is (ADR-056 decision 7). */
@@ -235,7 +246,7 @@ public class SalesInvoiceService {
         invoices.lockKey(BillingLock.of(projectId));
         SalesInvoice invoice = invoices.findForUpdate(invoiceId).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
         if (SalesInvoice.CANCELLED.equals(invoice.getStatus())) {
-            return response(invoice, invoiceLines.findAllByInvoiceIdOrderByLineNo(invoiceId), BigDecimal.ZERO);
+            return response(invoice, invoiceLines.findAllByInvoiceIdOrderByLineNo(invoiceId), BigDecimal.ZERO, BigDecimal.ZERO);
         }
         String reason = request == null ? null : text(request.reason(), "reason", MAX_NOTE);
         if (reason == null) {
@@ -247,18 +258,26 @@ public class SalesInvoiceService {
                 .map(CustomerPayment::getPaymentNumber).sorted().collect(Collectors.joining(", "));
             throw new BusinessException(ErrorCode.CONFLICT, "Payment " + numbers + " is on this invoice; cancel the payment first.");
         }
+        String notes = creditNotes.findAllByInvoiceIdIn(List.of(invoiceId)).stream()
+            .filter(SalesCreditNote::issued)
+            .map(SalesCreditNote::getCreditNumber).sorted().collect(Collectors.joining(", "));
+        if (!notes.isEmpty()) {
+            throw new BusinessException(ErrorCode.CONFLICT, "Credit note " + notes + " is on this invoice; cancel it first.");
+        }
         invoiced.deleteAllInBatch(invoiced.findAllByInvoiceId(invoiceId));
         invoice.setStatus(SalesInvoice.CANCELLED);
         invoice.setCancelledBy(access.requireCurrentUserId());
         invoice.setCancelledAt(now());
         invoice.setCancelReason(reason);
         invoices.saveAndFlush(invoice);
-        return response(invoice, invoiceLines.findAllByInvoiceIdOrderByLineNo(invoiceId), BigDecimal.ZERO);
+        return response(invoice, invoiceLines.findAllByInvoiceIdOrderByLineNo(invoiceId), BigDecimal.ZERO, BigDecimal.ZERO);
     }
 
     /**
      * The issued invoices of a period as CSV, one row each, in the order a tax invoice form takes them (ADR-056 decision 9): issue
-     * date, supplier and buyer numbers, names and representatives, supply amount, tax, the first item and how many more, note.
+     * date, supplier and buyer numbers, names and representatives, supply amount, tax, the first item and how many more, note. The
+     * issued credit notes of the period follow as amended tax invoices (ADR-070 decision 5): minus amounts, the invoice they amend
+     * and why in the note.
      */
     @Transactional(readOnly = true)
     public String taxExport(String projectId, LocalDate from, LocalDate to) {
@@ -287,6 +306,30 @@ public class SalesInvoiceService {
                 one.getSupplyAmount().toPlainString(), one.getTaxAmount().toPlainString(), one.getTotalAmount().toPlainString(), cell(item),
                 cell(one.getNote())))).append('\n');
         }
+        List<SalesCreditNote> notes = creditNotes.findAllByProjectId(project).stream()
+            .filter(SalesCreditNote::issued)
+            .filter(one -> !one.getIssueDate().isBefore(from) && !one.getIssueDate().isAfter(to))
+            .sorted(Comparator.comparing(SalesCreditNote::getIssueDate)
+                .thenComparing(SalesCreditNote::getCreditNumber))
+            .toList();
+        Map<String, SalesInvoice> amended = notes.isEmpty() ? Map.of() : invoices.findAllById(notes.stream()
+            .map(SalesCreditNote::getInvoiceId).distinct().toList()).stream()
+            .collect(Collectors.toMap(SalesInvoice::getInvoiceId, Function.identity()));
+        Map<String, List<SalesCreditNoteLine>> creditLinesOf = notes.isEmpty() ? Map.of()
+            : creditLines.findAllByCreditNoteIdIn(notes.stream().map(SalesCreditNote::getCreditNoteId)
+                .toList()).stream().collect(Collectors.groupingBy(SalesCreditNoteLine::getCreditNoteId));
+        for (SalesCreditNote one : notes) {
+            SalesInvoice invoice = amended.get(one.getInvoiceId());
+            List<SalesCreditNoteLine> lines = creditLinesOf.getOrDefault(one.getCreditNoteId(), List.of())
+                .stream().sorted(Comparator.comparingInt(SalesCreditNoteLine::getLineNo)).toList();
+            String item = lines.isEmpty() ? "" : lines.get(0).getItemName() + (lines.size() > 1 ? " and " + (lines.size() - 1) + " more" : "");
+            csv.append(String.join(",", List.of(cell(one.getCreditNumber()), cell(one.getIssueDate().toString()), cell(invoice.getTaxType()),
+                cell(BusinessNumber.formatted(invoice.getCompanyBusinessNumber())), cell(invoice.getCompanyName()),
+                cell(invoice.getCompanyRepresentative()), cell(BusinessNumber.formatted(invoice.getPartnerBusinessNumber())),
+                cell(invoice.getPartnerName()), cell(invoice.getPartnerRepresentative()), one.getSupplyAmount().negate().toPlainString(),
+                one.getTaxAmount().negate().toPlainString(), one.getTotalAmount().negate().toPlainString(), cell(item),
+                cell("Amends " + invoice.getInvoiceNumber() + " (returned goods): " + one.getReason())))).append('\n');
+        }
         return csv.toString();
     }
 
@@ -306,17 +349,18 @@ public class SalesInvoiceService {
                 Collectors.reducing(BigDecimal.ZERO, PaymentAllocation::getAmount, BigDecimal::add)));
     }
 
-    private static SalesInvoiceResponse response(SalesInvoice one, List<SalesInvoiceLine> lines, BigDecimal paid) {
+    private static SalesInvoiceResponse response(SalesInvoice one, List<SalesInvoiceLine> lines, BigDecimal paid, BigDecimal credited) {
         boolean issued = SalesInvoice.ISSUED.equals(one.getStatus());
         return new SalesInvoiceResponse(one.getInvoiceId(), one.getProjectId(), one.getInvoiceNumber(), one.getStatus(), one.getTaxType(),
             one.getIssueDate(), one.getDueDate(), one.getPartnerId(), one.getPartnerName(), BusinessNumber.formatted(one.getPartnerBusinessNumber()),
             one.getPartnerRepresentative(), one.getPartnerAddress(), one.getCompanyName(), BusinessNumber.formatted(one.getCompanyBusinessNumber()),
             one.getCompanyRepresentative(), one.getCompanyAddress(), one.getSupplyAmount(), one.getTaxAmount(), one.getTotalAmount(), paid,
-            issued ? one.getTotalAmount().subtract(paid) : BigDecimal.ZERO, one.getNote(),
+            issued ? one.getTotalAmount().subtract(paid).subtract(credited) : BigDecimal.ZERO, one.getNote(),
             lines.stream().map(line -> new SalesInvoiceResponse.Line(line.getLineId(), line.getLineNo(), line.getShipmentId(),
                 line.getShipmentNumber(), line.getItemCode(), line.getItemName(), line.getUnitCode(), line.getQuantity(), line.getUnitPrice(),
                 line.getSupplyAmount())).toList(),
-            one.getCreatedBy(), one.getCreatedAt(), one.getCancelledBy(), one.getCancelledAt(), one.getCancelReason());
+            one.getCreatedBy(), one.getCreatedAt(), one.getCancelledBy(), one.getCancelledAt(), one.getCancelReason(),
+            issued ? credited : BigDecimal.ZERO);
     }
 
     private static OffsetDateTime now() {
