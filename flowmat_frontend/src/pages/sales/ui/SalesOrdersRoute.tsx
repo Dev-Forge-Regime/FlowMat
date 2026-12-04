@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { linkQuote } from '../../../entities/crm/api/useCrm'
 import { useItemsQuery } from '../../../entities/catalog/api/useItemsQuery'
 import { usePartnersQuery } from '../../../entities/partner/api/usePartners'
+import { useSalesPricesQuery } from '../../../entities/sales/api/useSalesPrices'
 import { editionAllows, useProjectEditionQuery } from '../../../entities/project/api/useProjectEdition'
 import {
   fetchCreditCheck, useSalesOrderMutations, useSalesOrdersQuery, type CreditCheckDto, type SalesOrderDto,
@@ -12,6 +13,7 @@ import { t } from '../../../shared/i18n/t'
 import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
 import { OrderPlanPanel } from './OrderPlanPanel'
 import { PlanSuggestionsPanel } from './PlanSuggestionsPanel'
+import { PriceListPanel } from './PriceListPanel'
 import { ReservePanel } from './ReservePanel'
 import { ReturnPanel } from './ReturnPanel'
 import { ShipPanel } from './ShipPanel'
@@ -22,6 +24,7 @@ import {
   emptySalesOrderForm,
   formTotal,
   lineValue,
+  listedPrice,
   localToday,
   salesOrderForm,
   salesOrderPayload,
@@ -59,6 +62,8 @@ export function SalesOrdersRoute() {
   const [creditReason, setCreditReason] = useState('')
   const orders = query.data ?? []
   const editable = !open || open.status === 'quote'
+  // The customer's own prices (ADR-072): a line's item fills its price when the price is still empty.
+  const prices = useSalesPricesQuery(projectId, editable ? form.partnerId : '').data ?? []
   const mutations = [create, update, confirm, cancel, close, reopen]
   const busy = mutations.some((one) => one.isPending)
   const failed = mutations.find((one) => one.isError)
@@ -135,6 +140,7 @@ export function SalesOrdersRoute() {
             <td><button type="button" aria-label={t('Open {number}', { number: order.orderNumber })} onClick={() => start(order)}>{t('Open')}</button></td>
           </tr>)}</tbody>
         </table>}
+        <PriceListPanel projectId={projectId} customers={customers} items={items} />
       </section>
 
       <div style={{ minWidth: 0 }}>
@@ -162,7 +168,10 @@ export function SalesOrdersRoute() {
             <thead><tr><th>{t('Item')}</th><th>{t('Quantity')}</th><th>{t('Unit price')}</th><th>{t('Value')}</th><th /></tr></thead>
             <tbody>{form.lines.map((line, at) => <tr key={at}>
               <td><select aria-label={t('Line {n} item', { n: at + 1 })} value={line.itemId} style={{ maxWidth: 150 }}
-                onChange={(event) => changeLine(at, { itemId: event.target.value })}>
+                onChange={(event) => {
+                  const listed = line.unitPrice.trim() ? null : listedPrice(prices, event.target.value)
+                  changeLine(at, listed === null ? { itemId: event.target.value } : { itemId: event.target.value, unitPrice: listed })
+                }}>
                 <option value="">{t('Choose an item')}</option>
                 {open?.lines.filter((saved) => saved.itemId === line.itemId && !items.some((item) => item.itemId === saved.itemId))
                   .slice(0, 1).map((saved) => <option key={saved.itemId} value={saved.itemId}>{saved.itemCode}</option>)}

@@ -887,4 +887,16 @@ export const ko: Record<string, string> = {
   'Reason to go over the limit': '한도를 넘기는 이유',
   'Confirm over the limit': '한도를 넘겨 확정',
   'Confirmed over the credit limit: {reason}': '여신 한도를 넘겨 확정함: {reason}',
+  // ADR-072: customer price lists
+  'Customer prices': '고객별 단가',
+  'A quote line for the customer starts from its price here; quotes keep their own prices.': '그 고객의 견적 줄은 여기 단가로 시작합니다. 이미 쓴 견적의 단가는 그대로입니다.',
+  'Price list customer': '단가표 고객',
+  'Could not load the prices.': '단가를 불러오지 못했습니다.',
+  'No prices for this customer yet.': '이 고객의 단가가 아직 없습니다.',
+  'Price of {item}': '{item} 단가',
+  'New price item': '새 단가 품목',
+  'New price': '새 단가',
+  'Add price': '단가 추가',
+  Remove: '삭제',
+  'A price is 0 or more, with at most four decimals.': '단가는 0 이상이고 소수 넷째 자리까지입니다.',
 }
