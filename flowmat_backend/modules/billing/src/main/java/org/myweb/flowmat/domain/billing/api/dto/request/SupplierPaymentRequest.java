@@ -9,7 +9,9 @@ import java.util.List;
  *
  * @param method      bank_transfer, cash, card, bill, offset or other
  * @param allocations null puts it on the supplier's invoices that fall due first; an empty list puts it on none
+ * @param credits     for an offset, the supplier's return credits it uses, adding up to the amount (ADR-068); none for other methods
  */
 public record SupplierPaymentRequest(String projectId, String partnerId, LocalDate paidOn, BigDecimal amount, String method,
-                                     String reference, String note, List<AllocationRequest> allocations, String requestId) {
+                                     String reference, String note, List<AllocationRequest> allocations, String requestId,
+                                     List<CreditUseRequest> credits) {
 }

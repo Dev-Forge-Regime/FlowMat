@@ -84,6 +84,23 @@ export interface SupplierPaymentDto {
   cancelledBy: string | null
   cancelledAt: string | null
   cancelReason: string | null
+  /** The return credits an offset used (ADR-068); absent from a server before it. */
+  credits?: { returnId: string; orderNumber: string | null; creditNote: string | null; amount: number; live: boolean }[]
+}
+
+/** A supplier's return credit and what offsets can still use of it (docs/architecture/adr/ADR-068-return-credit-offset.md). */
+export interface SupplierCreditDto {
+  returnId: string
+  purchaseOrderId: string
+  orderNumber: string
+  itemId: string | null
+  lotNo: string | null
+  returnedQuantity: number | null
+  creditNote: string | null
+  creditedAt: string
+  creditAmount: number
+  usedAmount: number
+  leftAmount: number
 }
 
 export interface SupplierPaymentInput {
@@ -95,6 +112,8 @@ export interface SupplierPaymentInput {
   note: string | null
   allocations: AllocationInput[] | null
   requestId: string
+  /** For an offset, the return credits it uses, adding up to the amount (ADR-068). */
+  credits?: { returnId: string; amount: number }[]
 }
 
 /** What is owed to one supplier on a date, by days past due (ADR-058 decision 6). */
@@ -154,6 +173,15 @@ export function usePayablesQuery(projectId: string, asOf: string) {
   })
 }
 
+export function useSupplierCreditsQuery(projectId: string, partnerId: string) {
+  return useQuery<SupplierCreditDto[]>({
+    queryKey: ['supplier-credits', projectId, partnerId],
+    enabled: Boolean(projectId && partnerId),
+    queryFn: async () => unwrapApiResponse(await httpClient.get<ApiEnvelope<SupplierCreditDto[]>>(
+      `/supplier-credits?projectId=${encodeURIComponent(projectId)}&partnerId=${encodeURIComponent(partnerId)}`)),
+  })
+}
+
 export function usePurchaseMutations(projectId: string) {
   const client = useQueryClient()
   const refresh = () => Promise.all([
@@ -161,6 +189,7 @@ export function usePurchaseMutations(projectId: string) {
     client.invalidateQueries({ queryKey: ['purchase-candidates', projectId] }),
     client.invalidateQueries({ queryKey: paymentsKey(projectId) }),
     client.invalidateQueries({ queryKey: payablesKey(projectId) }),
+    client.invalidateQueries({ queryKey: ['supplier-credits', projectId] }),
   ])
   const post = async <T>(path: string, body: unknown) => unwrapApiResponse(await httpClient.post<ApiEnvelope<T>>(path, body))
   return {

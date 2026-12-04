@@ -34,6 +34,7 @@ public class PurchaseInvoiceController {
     private final PurchaseInvoiceService invoices;
     private final SupplierPaymentService payments;
     private final PayableService payables;
+    private final org.myweb.flowmat.domain.billing.application.ReturnCredits returnCredits;
 
     @GetMapping("/purchase-invoices")
     public ApiResponse<List<PurchaseInvoiceResponse>> list(@RequestParam(value = "projectId", required = false) String projectId,
@@ -94,6 +95,13 @@ public class PurchaseInvoiceController {
     }
 
     /** What is owed to each supplier on asOf (the project's today when left out), by days past due (ADR-058 decision 6). */
+    @GetMapping("/supplier-credits")
+    public ApiResponse<java.util.List<org.myweb.flowmat.domain.billing.api.dto.response.CreditOptionResponse>> credits(
+        @org.springframework.web.bind.annotation.RequestParam(value = "projectId", required = false) String projectId,
+        @org.springframework.web.bind.annotation.RequestParam(value = "partnerId", required = false) String partnerId) {
+        return ApiResponse.ok(returnCredits.options(projectId, partnerId));
+    }
+
     @GetMapping("/payables")
     public ApiResponse<List<PayableResponse>> payables(@RequestParam(value = "projectId", required = false) String projectId,
                                                        @RequestParam(value = "asOf", required = false)

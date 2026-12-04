@@ -1,0 +1,62 @@
+import { useEffect, useRef, useState } from 'react'
+import { useSupplierCreditsQuery, type SupplierPaymentDto, type SupplierPaymentInput } from '../../../entities/billing/api/usePurchases'
+import { t } from '../../../shared/i18n/t'
+import { errorMessage } from '../../../shared/lib/errorMessage'
+import { localToday } from '../../../shared/lib/localDate'
+import { won } from '../model/billingModel'
+import { fullCredits, offsetPayload, type CreditUses } from '../model/offsetModel'
+import { newRequestId } from './PaymentParts'
+
+/**
+ * Settles a supplier's invoices with what they credited for returns (docs/architecture/adr/ADR-068-return-credit-offset.md): the
+ * supplier's credits with what is left of each, all of it to start; the offset is their sum, on the invoices that fall due first.
+ */
+export function OffsetForm({ projectId, suppliers, pending, error, recorded, onRecord }: {
+  projectId: string; suppliers: { partnerId: string; partnerName: string }[]; pending: boolean; error: unknown
+  recorded: SupplierPaymentDto | null; onRecord: (input: SupplierPaymentInput, done: () => void) => void
+}) {
+  const [partnerId, setPartnerId] = useState('')
+  const [paidOn, setPaidOn] = useState(() => localToday(new Date()))
+  const [uses, setUses] = useState<CreditUses>({})
+  const [problem, setProblem] = useState<string | null>(null)
+  const requestId = useRef(newRequestId('offset'))
+  const query = useSupplierCreditsQuery(projectId, partnerId)
+  const credits = query.data ?? []
+  const open = credits.filter((one) => one.leftAmount > 0)
+  const total = open.reduce((sum, one) => sum + (Number((uses[one.returnId] ?? '').replace(/,/g, '')) || 0), 0)
+  const shown = problem ?? (error ? errorMessage(error) : null)
+
+  useEffect(() => {
+    if (query.data) setUses(fullCredits(query.data))
+  }, [query.data])
+
+  return <form aria-label={t('Settle with return credits')} style={{ display: 'grid', gap: 6, alignContent: 'start' }} onSubmit={(event) => {
+    event.preventDefault()
+    const payload = offsetPayload(partnerId, paidOn, credits, uses, requestId.current)
+    setProblem(payload.error)
+    if (payload.input) onRecord(payload.input, () => { requestId.current = newRequestId('offset') })
+  }}>
+    <h2 style={{ margin: 0 }}>{t('Settle with return credits')}</h2>
+    <p className="inspector-hint" style={{ margin: 0 }}>{t('What a supplier credited for returns settles their invoices without money.')}</p>
+    <label>{t('Supplier')}<select value={partnerId} onChange={(event) => { setPartnerId(event.target.value); setProblem(null) }}>
+      <option value="">{t('Choose a supplier')}</option>
+      {suppliers.map((one) => <option key={one.partnerId} value={one.partnerId}>{one.partnerName}</option>)}
+    </select></label>
+    <label>{t('Settled on')}<input type="date" value={paidOn} onChange={(event) => setPaidOn(event.target.value)} /></label>
+    {partnerId && query.isSuccess && open.length === 0 && <p className="inspector-hint">{t('This supplier has no return credit left to use.')}</p>}
+    {query.isError && <p role="alert">{errorMessage(query.error)}</p>}
+    {open.length > 0 && <fieldset aria-label={t('Credits to use')} style={{ display: 'grid', gap: 2 }}>
+      <legend>{t('Credits to use')}</legend>
+      {open.map((one) => <label key={one.returnId} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+        <span style={{ flex: 1 }}>{t('{number}{note} · {left} left of {credit}', { number: one.orderNumber,
+          note: one.creditNote ? ` · ${one.creditNote}` : '', left: won(one.leftAmount), credit: won(one.creditAmount) })}</span>
+        <input aria-label={t('Use of the credit on {number}', { number: one.orderNumber })} inputMode="numeric" style={{ width: 110 }}
+          value={uses[one.returnId] ?? ''} onChange={(event) => setUses({ ...uses, [one.returnId]: event.target.value })} />
+      </label>)}
+      <span aria-label={t('Offset total')}>{t('Offset: {amount}', { amount: won(total) })}</span>
+    </fieldset>}
+    {open.length > 0 && <button type="submit" disabled={pending}>{t('Record the offset')}</button>}
+    {recorded && recorded.method === 'offset' && <p role="status">{t('{number} recorded.', { number: recorded.paymentNumber })}</p>}
+    {shown && <p role="alert">{shown}</p>}
+  </form>
+}

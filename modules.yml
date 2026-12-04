@@ -212,7 +212,7 @@ modules:
   - id: billing
     kind: backend-module
     language: java
-    responsibility: 회사(공급자) 정보, 출하에서 매출 전표(공급가액·세액), 세금계산서 정보 내보내기(ADR-056), 입금과 전표 배분·미수 연령(ADR-057), 입고에서 매입 전표·지급·미지급 연령(ADR-058), 회계 분개 내보내기(ADR-061)
+    responsibility: 회사(공급자) 정보, 출하에서 매출 전표(공급가액·세액), 세금계산서 정보 내보내기(ADR-056), 입금과 전표 배분·미수 연령(ADR-057), 입고에서 매입 전표·지급·미지급 연령(ADR-058), 회계 분개 내보내기(ADR-061), 반품 크레딧 상계(ADR-068, purchasing의 PurchaseCreditGuard 구현)
     path: flowmat_backend/modules/billing
     frontend: [flowmat_frontend/src/entities/billing, flowmat_frontend/src/pages/billing]
     depends_on: [platform, project, partner, sales, purchasing]
