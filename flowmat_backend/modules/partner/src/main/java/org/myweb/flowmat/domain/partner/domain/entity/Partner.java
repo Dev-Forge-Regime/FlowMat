@@ -4,6 +4,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import lombok.Getter;
 import lombok.Setter;
@@ -47,6 +48,8 @@ public class Partner {
     private String address;
     /** Days from an invoice to its payment, 0-365; null when not agreed. */
     private Integer paymentTermsDays;
+    /** The most this customer may owe, in whole won (ADR-071); null when there is no limit. */
+    private BigDecimal creditLimit;
     @Column(length = 500)
     private String note;
     @JdbcTypeCode(SqlTypes.CHAR)

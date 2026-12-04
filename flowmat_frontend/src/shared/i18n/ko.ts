@@ -877,4 +877,14 @@ export const ko: Record<string, string> = {
   'Cancel credit note': '마이너스 전표 취소',
   'Credit returns on {number}': '{number} 반품 공제',
   'Credit returns': '반품 공제',
+  // ADR-071: credit limits
+  'Credit limit (won)': '여신 한도(원)',
+  'No limit': '한도 없음',
+  'A credit limit is whole won from 0; leave it empty for no limit.': '여신 한도는 0 이상의 원 단위입니다. 한도가 없으면 비워 두세요.',
+  'Credit limit': '여신 한도',
+  '{customer} would owe {total} won, over its credit limit of {limit} won.': '{customer}의 받을 돈이 {total}원이 되어 여신 한도 {limit}원을 넘습니다.',
+  'Owed and shipped {owed} · still to ship {open} · this order {mine}': '미수·미청구 출하 {owed} · 남은 수주 {open} · 이 수주 {mine}',
+  'Reason to go over the limit': '한도를 넘기는 이유',
+  'Confirm over the limit': '한도를 넘겨 확정',
+  'Confirmed over the credit limit: {reason}': '여신 한도를 넘겨 확정함: {reason}',
 }

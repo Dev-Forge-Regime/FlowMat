@@ -68,6 +68,31 @@ export interface SalesOrderDto {
   closedBy?: string | null
   closedAt?: string | null
   closeReason?: string | null
+  /** Who confirmed it over the customer's credit limit, when and why (ADR-071); absent from a server before it. */
+  creditOverrideBy?: string | null
+  creditOverrideAt?: string | null
+  creditOverrideReason?: string | null
+}
+
+/**
+ * Where a quote would take its customer against the credit limit (docs/architecture/adr/ADR-071-credit-limit.md), in whole won
+ * with tax: owed and shipped-not-invoiced, still to ship on other confirmed orders, and this order. No limit is null, never over.
+ */
+export interface CreditCheckDto {
+  salesOrderId: string
+  partnerId: string
+  creditLimit: number | null
+  owed: number
+  openOrders: number
+  thisOrder: number
+  total: number
+  over: boolean
+}
+
+/** The credit check of one quote, asked for when its confirm is refused (ADR-071 decision 3). */
+export async function fetchCreditCheck(salesOrderId: string): Promise<CreditCheckDto> {
+  return unwrapApiResponse(await httpClient.get<ApiEnvelope<CreditCheckDto>>(
+    `/sales-orders/${encodeURIComponent(salesOrderId)}/credit`))
 }
 
 export interface SalesOrderLineInput {
@@ -117,9 +142,12 @@ export function useSalesOrderMutations(projectId: string) {
         unwrapApiResponse(await httpClient.put<ApiEnvelope<SalesOrderDto>>(path(salesOrderId), { ...input, expectedVersion })),
       onSuccess: (order: SalesOrderDto) => refresh(order),
     }),
+    /** Over the customer's credit limit it goes through only with overCreditLimit and a reason (ADR-071 decision 3). */
     confirm: useMutation({
-      mutationFn: async ({ salesOrderId, expectedVersion }: { salesOrderId: string; expectedVersion: number }) =>
-        unwrapApiResponse(await httpClient.post<ApiEnvelope<SalesOrderDto>>(`${path(salesOrderId)}/confirm`, { expectedVersion })),
+      mutationFn: async ({ salesOrderId, expectedVersion, overCreditLimit, reason }:
+        { salesOrderId: string; expectedVersion: number; overCreditLimit?: boolean; reason?: string }) =>
+        unwrapApiResponse(await httpClient.post<ApiEnvelope<SalesOrderDto>>(`${path(salesOrderId)}/confirm`,
+          overCreditLimit ? { expectedVersion, overCreditLimit, reason } : { expectedVersion })),
       onSuccess: (order: SalesOrderDto) => refresh(order),
     }),
     cancel: useMutation({

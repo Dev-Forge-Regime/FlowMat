@@ -11,7 +11,7 @@ import {
 const partner = (over: Partial<PartnerDto>): PartnerDto => ({
   partnerId: 'p', projectId: 'prj', partnerCode: null, partnerName: 'Mill Co', customer: true, supplier: false,
   businessNumber: null, representative: null, contactName: null, phone: null, email: null, address: null,
-  paymentTermsDays: null, note: null, active: true, version: 0, createdBy: 'u', createdAt: '2041-01-01T00:00:00Z',
+  paymentTermsDays: null, creditLimit: null, note: null, active: true, version: 0, createdBy: 'u', createdAt: '2041-01-01T00:00:00Z',
   updatedBy: null, updatedAt: null, ...over,
 })
 
@@ -32,6 +32,14 @@ describe('partnerPayload', () => {
     expect(partnerPayload({ ...EMPTY_PARTNER_FORM, partnerName: 'A', customer: false }).error)
       .toBe('A partner is a customer, a supplier or both.')
     expect(partnerPayload({ ...EMPTY_PARTNER_FORM, partnerName: 'A', paymentTermsDays: '1.5' }).input).toBeNull()
+  })
+
+  it('sends a credit limit as whole won, commas allowed, and empty as no limit (ADR-071)', () => {
+    expect(partnerPayload({ ...EMPTY_PARTNER_FORM, partnerName: 'A', creditLimit: '30,000,000' }).input?.creditLimit).toBe(30000000)
+    expect(partnerPayload({ ...EMPTY_PARTNER_FORM, partnerName: 'A', creditLimit: ' ' }).input?.creditLimit).toBeNull()
+    expect(partnerPayload({ ...EMPTY_PARTNER_FORM, partnerName: 'A', creditLimit: '-1' }).error)
+      .toBe('A credit limit is whole won from 0; leave it empty for no limit.')
+    expect(partnerPayload({ ...EMPTY_PARTNER_FORM, partnerName: 'A', creditLimit: '10.5' }).input).toBeNull()
   })
 })
 

@@ -19,6 +19,8 @@ export interface PartnerDto {
   email: string | null
   address: string | null
   paymentTermsDays: number | null
+  /** The most a customer may owe, in whole won; null for no limit (ADR-071). */
+  creditLimit: number | null
   note: string | null
   active: boolean
   version: number
@@ -40,6 +42,8 @@ export interface PartnerInput {
   email: string | null
   address: string | null
   paymentTermsDays: number | null
+  /** The most a customer may owe, in whole won; null for no limit (ADR-071). */
+  creditLimit: number | null
   note: string | null
 }
 

@@ -29,6 +29,7 @@ function fields(): { field: TextField; label: string; maxLength: number; placeho
     { field: 'email', label: t('E-mail'), maxLength: 100, inputMode: 'email' },
     { field: 'address', label: t('Address'), maxLength: 200 },
     { field: 'paymentTermsDays', label: t('Payment terms (days)'), maxLength: 3, inputMode: 'numeric' },
+    { field: 'creditLimit', label: t('Credit limit (won)'), maxLength: 17, placeholder: t('No limit'), inputMode: 'numeric' },
     { field: 'note', label: t('Note'), maxLength: 500 },
   ]
 }

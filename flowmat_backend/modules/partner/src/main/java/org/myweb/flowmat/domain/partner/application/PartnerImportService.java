@@ -182,6 +182,8 @@ public class PartnerImportService {
             keep(row.email(), existing == null ? null : existing.getEmail()),
             keep(row.address(), existing == null ? null : existing.getAddress()),
             days(row.paymentTermsDays(), existing == null ? null : existing.getPaymentTermsDays()),
+            // The file has no credit limit column; an update keeps the one set on the screen (ADR-071).
+            existing == null ? null : existing.getCreditLimit(),
             keep(row.note(), existing == null ? null : existing.getNote()),
             null, null);
         Partner checked = new Partner();
@@ -235,7 +237,7 @@ public class PartnerImportService {
     private static PartnerRequest with(PartnerRequest wanted, boolean active, long version) {
         return new PartnerRequest(null, wanted.partnerCode(), wanted.partnerName(), wanted.customer(), wanted.supplier(),
             wanted.businessNumber(), wanted.representative(), wanted.contactName(), wanted.phone(), wanted.email(), wanted.address(),
-            wanted.paymentTermsDays(), wanted.note(), active, version);
+            wanted.paymentTermsDays(), wanted.creditLimit(), wanted.note(), active, version);
     }
 
     private static void differ(List<String> changes, String field, Object before, Object after) {

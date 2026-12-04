@@ -180,7 +180,7 @@ modules:
   - id: partner
     kind: backend-module
     language: java
-    responsibility: 거래처(고객·공급처를 하나의 목록으로). 사업자등록번호, 담당자, 결제 조건(ADR-051)
+    responsibility: 거래처(고객·공급처를 하나의 목록으로). 사업자등록번호, 담당자, 결제 조건(ADR-051), 여신 한도(ADR-071)
     path: flowmat_backend/modules/partner
     frontend: [flowmat_frontend/src/entities/partner, flowmat_frontend/src/pages/partners]
     depends_on: [platform, project]
@@ -196,7 +196,7 @@ modules:
   - id: sales
     kind: backend-module
     language: java
-    responsibility: 견적·수주(한 문서가 견적에서 수주가 된다, ADR-053), 출하와 명세서(재고는 inventory 공개 명령으로, ADR-054), 수주 줄의 생산 수요(ADR-055), 수주의 계획 제안(ADR-065), 수주 줄의 재고 예약(inventory 공개 명령으로, ADR-066), 고객 반품(inventory 공개 입고 명령으로, ADR-069)
+    responsibility: 견적·수주(한 문서가 견적에서 수주가 된다, ADR-053), 출하와 명세서(재고는 inventory 공개 명령으로, ADR-054), 수주 줄의 생산 수요(ADR-055), 수주의 계획 제안(ADR-065), 수주 줄의 재고 예약(inventory 공개 명령으로, ADR-066), 고객 반품(inventory 공개 입고 명령으로, ADR-069), 수주 확정 때 여신 한도 검사(받을 돈은 billing이 CustomerBalanceSource로, ADR-071)
     path: flowmat_backend/modules/sales
     frontend: [flowmat_frontend/src/entities/sales, flowmat_frontend/src/pages/sales]
     depends_on: [platform, project, partner, catalog, inventory, production]
@@ -212,7 +212,7 @@ modules:
   - id: billing
     kind: backend-module
     language: java
-    responsibility: 회사(공급자) 정보, 출하에서 매출 전표(공급가액·세액), 세금계산서 정보 내보내기(ADR-056), 입금과 전표 배분·미수 연령(ADR-057), 입고에서 매입 전표·지급·미지급 연령(ADR-058), 회계 분개 내보내기(ADR-061), 반품 크레딧 상계(ADR-068, purchasing의 PurchaseCreditGuard 구현), 고객 반품의 마이너스 매출 전표(ADR-070, sales의 ReturnCancelGuard 구현)
+    responsibility: 회사(공급자) 정보, 출하에서 매출 전표(공급가액·세액), 세금계산서 정보 내보내기(ADR-056), 입금과 전표 배분·미수 연령(ADR-057), 입고에서 매입 전표·지급·미지급 연령(ADR-058), 회계 분개 내보내기(ADR-061), 반품 크레딧 상계(ADR-068, purchasing의 PurchaseCreditGuard 구현), 고객 반품의 마이너스 매출 전표(ADR-070, sales의 ReturnCancelGuard 구현), 여신 한도의 받을 돈(ADR-071, sales의 CustomerBalanceSource 구현)
     path: flowmat_backend/modules/billing
     frontend: [flowmat_frontend/src/entities/billing, flowmat_frontend/src/pages/billing]
     depends_on: [platform, project, partner, sales, purchasing]
