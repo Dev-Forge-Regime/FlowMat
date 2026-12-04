@@ -196,7 +196,7 @@ modules:
   - id: sales
     kind: backend-module
     language: java
-    responsibility: 견적·수주(한 문서가 견적에서 수주가 된다, ADR-053), 출하와 명세서(재고는 inventory 공개 명령으로, ADR-054), 수주 줄의 생산 수요(ADR-055), 수주의 계획 제안(ADR-065), 수주 줄의 재고 예약(inventory 공개 명령으로, ADR-066), 고객 반품(inventory 공개 입고 명령으로, ADR-069), 수주 확정 때 여신 한도 검사(받을 돈은 billing이 CustomerBalanceSource로, ADR-071)
+    responsibility: 견적·수주(한 문서가 견적에서 수주가 된다, ADR-053), 출하와 명세서(재고는 inventory 공개 명령으로, ADR-054), 수주 줄의 생산 수요(ADR-055), 수주의 계획 제안(ADR-065), 수주 줄의 재고 예약(inventory 공개 명령으로, ADR-066), 고객 반품(inventory 공개 입고 명령으로, ADR-069), 수주 확정 때 여신 한도 검사(받을 돈은 billing이 CustomerBalanceSource로, ADR-071), 고객별 단가(ADR-072)
     path: flowmat_backend/modules/sales
     frontend: [flowmat_frontend/src/entities/sales, flowmat_frontend/src/pages/sales]
     depends_on: [platform, project, partner, catalog, inventory, production]

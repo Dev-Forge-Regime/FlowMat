@@ -106,3 +106,9 @@ export function endsLate(finishAt: string | null | undefined, dueDate: string | 
   if (!finishAt || !dueDate) return false
   return localToday(new Date(finishAt)) > dueDate
 }
+
+/** The customer's own price for an item, as the form types it (ADR-072); null when the price list has none. */
+export function listedPrice(prices: { itemId: string; unitPrice: number }[], itemId: string): string | null {
+  const found = prices.find((one) => one.itemId === itemId)
+  return found ? String(found.unitPrice) : null
+}
