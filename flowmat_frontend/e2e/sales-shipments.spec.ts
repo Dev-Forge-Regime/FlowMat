@@ -42,6 +42,8 @@ test('sales shipments: ship from suggested stock and print the delivery note', a
     const method = request.method()
     if (method === 'GET' && pathname === '/api/projects') return ok(route, [{ projectId, projectName: 'Mill Works', ownerId: 'demo-owner' }])
     if (method === 'GET' && ['/api/organizations', '/api/notifications', '/api/items', '/api/workflows'].includes(pathname)) return ok(route, [])
+    // Nothing came back here (ADR-069).
+    if (method === 'GET' && pathname === '/api/sales-returns') return ok(route, [])
     if (method === 'GET' && pathname === '/api/notifications/unread-count') return ok(route, { unread: 0 })
     if (method === 'GET' && pathname === '/api/partners') return ok(route, [partner])
     if (method === 'GET' && pathname === '/api/partners/bakery') return ok(route, partner)

@@ -40,6 +40,8 @@ test('sales reservations: hold the LOT made for a line, ship it first, release i
     const method = request.method()
     if (method === 'GET' && ['/api/projects', '/api/organizations', '/api/notifications', '/api/items', '/api/sales-shipments',
       '/api/partners', '/api/sales-order-plan-suggestions'].includes(pathname)) return ok(route, [])
+    // Nothing came back here (ADR-069).
+    if (method === 'GET' && pathname === '/api/sales-returns') return ok(route, [])
     if (method === 'GET' && pathname === '/api/notifications/unread-count') return ok(route, { unread: 0 })
     if (method === 'GET' && pathname === '/api/sales-orders') return ok(route, [order()])
     if (method === 'GET' && pathname === '/api/sales-orders/so-1/reservation-options') return ok(route, holdOptions())
