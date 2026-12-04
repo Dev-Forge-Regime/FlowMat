@@ -22,6 +22,7 @@ import org.myweb.flowmat.domain.project.application.publicapi.ProjectAccess;
 import org.myweb.flowmat.domain.sales.api.dto.request.SalesOrderActionRequest;
 import org.myweb.flowmat.domain.sales.api.dto.request.SalesOrderLineRequest;
 import org.myweb.flowmat.domain.sales.api.dto.request.SalesOrderRequest;
+import org.myweb.flowmat.domain.sales.api.dto.response.CreditCheckResponse;
 import org.myweb.flowmat.domain.sales.api.dto.response.SalesOrderLineResponse;
 import org.myweb.flowmat.domain.sales.api.dto.response.SalesOrderReservationView;
 import org.myweb.flowmat.domain.sales.api.dto.response.SalesOrderResponse;
@@ -47,6 +48,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class SalesOrderService {
     private static final String KEY = "sales-order|";
+    private static final String CREDIT_KEY = "sales-credit|";
     private static final int MAX_REFERENCE = 50;
     private static final int MAX_NOTE = 500;
     private static final int MAX_LINES = 200;
@@ -57,6 +59,7 @@ public class SalesOrderService {
     private final SalesOrderLineRepository lines;
     private final ShippedQuantities shipped;
     private final SalesReservations reservations;
+    private final CreditLimits credit;
     private final WorkOrderQuery workOrders;
     private final PartnerQuery partners;
     private final CatalogQuery catalog;
@@ -157,12 +160,38 @@ public class SalesOrderService {
         for (SalesOrderLine line : current) {
             item(order.getProjectId(), line.getItemId(), items);
         }
+        String actor = access.requireCurrentUserId();
+        // One customer's confirms go one at a time, so two quotes cannot each pass the limit the pair goes over (ADR-071 decision 4).
+        orders.lockKey(CREDIT_KEY + order.getProjectId() + "|" + order.getPartnerId());
+        CreditCheckResponse check = credit.check(order, current);
+        if (check.over()) {
+            String reason = request != null && Boolean.TRUE.equals(request.overCreditLimit()) ? text(request.reason(), "reason", MAX_NOTE) : null;
+            if (reason == null) {
+                throw new BusinessException(ErrorCode.CONFLICT, order.getOrderNumber() + " would take " + order.getPartnerName()
+                    + " to " + won(check.total()) + ", over its credit limit of " + won(check.creditLimit())
+                    + "; confirm it over the limit with a reason, or wait for payment.");
+            }
+            order.setCreditOverrideBy(actor);
+            order.setCreditOverrideAt(now());
+            order.setCreditOverrideReason(reason);
+        }
         order.setStatus(SalesOrder.CONFIRMED);
-        order.setConfirmedBy(access.requireCurrentUserId());
+        order.setConfirmedBy(actor);
         order.setConfirmedAt(now());
         touch(order);
         orders.saveAndFlush(order);
         return response(order, current, Map.of(), Map.of(), Map.of());
+    }
+
+    /**
+     * Where confirming this quote would take its customer against the credit limit (ADR-071 decision 3); read only, so the screen
+     * can ask for a reason before it confirms. A confirmed order answers what it counts now, with itself as this order.
+     */
+    @Transactional(readOnly = true)
+    public CreditCheckResponse creditCheck(String salesOrderId) {
+        SalesOrder order = orders.findById(salesOrderId).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+        access.requireProjectReadAccess(order.getProjectId());
+        return credit.check(order, lines.findAllBySalesOrderIdOrderByLineNo(order.getSalesOrderId()));
     }
 
     /**
@@ -398,7 +427,8 @@ public class SalesOrderService {
             order.getPartnerId(), order.getPartnerName(), order.getCustomerReference(), order.getOrderDate(), order.getDueDate(),
             order.getNote(), total, shown, order.getVersion(), order.getCreatedBy(), order.getCreatedAt(), order.getUpdatedBy(),
             order.getUpdatedAt(), order.getConfirmedBy(), order.getConfirmedAt(), order.getCancelledBy(), order.getCancelledAt(),
-            order.getCancelReason(), shipping, order.getClosedBy(), order.getClosedAt(), order.getCloseReason());
+            order.getCancelReason(), shipping, order.getClosedBy(), order.getClosedAt(), order.getCloseReason(),
+            order.getCreditOverrideBy(), order.getCreditOverrideAt(), order.getCreditOverrideReason());
     }
 
     /** The quantity times the unit price, to four decimals, as order values are kept (ADR-053 decision 3). */
@@ -423,6 +453,11 @@ public class SalesOrderService {
             throw bad(field + " is required.");
         }
         return value.trim();
+    }
+
+    /** Whole won as 1,234,000 won, for a message. */
+    private static String won(BigDecimal amount) {
+        return String.format(Locale.ROOT, "%,d won", amount.setScale(0, RoundingMode.HALF_UP).toBigIntegerExact());
     }
 
     private static String text(String value, String field, int max) {

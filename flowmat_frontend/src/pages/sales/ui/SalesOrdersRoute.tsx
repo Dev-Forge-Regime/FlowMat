@@ -5,15 +5,18 @@ import { linkQuote } from '../../../entities/crm/api/useCrm'
 import { useItemsQuery } from '../../../entities/catalog/api/useItemsQuery'
 import { usePartnersQuery } from '../../../entities/partner/api/usePartners'
 import { editionAllows, useProjectEditionQuery } from '../../../entities/project/api/useProjectEdition'
-import { useSalesOrderMutations, useSalesOrdersQuery, type SalesOrderDto } from '../../../entities/sales/api/useSalesOrders'
+import {
+  fetchCreditCheck, useSalesOrderMutations, useSalesOrdersQuery, type CreditCheckDto, type SalesOrderDto,
+} from '../../../entities/sales/api/useSalesOrders'
 import { t } from '../../../shared/i18n/t'
-import { errorMessage } from '../../../shared/lib/errorMessage'
+import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
 import { OrderPlanPanel } from './OrderPlanPanel'
 import { PlanSuggestionsPanel } from './PlanSuggestionsPanel'
 import { ReservePanel } from './ReservePanel'
 import { ReturnPanel } from './ReturnPanel'
 import { ShipPanel } from './ShipPanel'
 import { formatQty } from '../../../shared/lib/formatQty'
+import { won } from '../../billing/model/billingModel'
 import {
   EMPTY_LINE,
   emptySalesOrderForm,
@@ -51,6 +54,9 @@ export function SalesOrdersRoute() {
   const [formError, setFormError] = useState<string | null>(null)
   const [reason, setReason] = useState('')
   const [closeReason, setCloseReason] = useState('')
+  // A confirm refused for the customer's credit limit (ADR-071): the numbers, and why it is confirmed anyway.
+  const [credit, setCredit] = useState<CreditCheckDto | null>(null)
+  const [creditReason, setCreditReason] = useState('')
   const orders = query.data ?? []
   const editable = !open || open.status === 'quote'
   const mutations = [create, update, confirm, cancel, close, reopen]
@@ -65,6 +71,8 @@ export function SalesOrdersRoute() {
     setFormError(null)
     setReason('')
     setCloseReason('')
+    setCredit(null)
+    setCreditReason('')
     mutations.forEach((one) => one.reset())
   }
 
@@ -177,8 +185,30 @@ export function SalesOrdersRoute() {
         {shownError && <p role="alert">{shownError}</p>}
         {open?.status === 'quote' && <button type="button" disabled={busy || dirty}
           title={dirty ? t('Save the quote before confirming it.') : undefined}
-          onClick={() => confirm.mutate({ salesOrderId: open.salesOrderId, expectedVersion: open.version }, { onSuccess: start })}>
+          onClick={() => confirm.mutate({ salesOrderId: open.salesOrderId, expectedVersion: open.version }, {
+            onSuccess: start,
+            onError: (failure) => {
+              if (errorStatus(failure) !== 409) return
+              fetchCreditCheck(open.salesOrderId).then((check) => setCredit(check.over ? check : null)).catch(() => setCredit(null))
+            },
+          })}>
           {t('Confirm order')}</button>}
+        {open?.status === 'quote' && credit?.salesOrderId === open.salesOrderId && <div role="group" aria-label={t('Credit limit')}
+          className="inspector-hint" style={{ display: 'grid', gap: 6 }}>
+          <p style={{ margin: 0 }}>{t('{customer} would owe {total} won, over its credit limit of {limit} won.', {
+            customer: open.partnerName, total: won(credit.total), limit: won(credit.creditLimit ?? 0) })}</p>
+          <p style={{ margin: 0 }}>{t('Owed and shipped {owed} · still to ship {open} · this order {mine}', {
+            owed: won(credit.owed), open: won(credit.openOrders), mine: won(credit.thisOrder) })}</p>
+          <div style={{ display: 'flex', gap: 6, alignItems: 'end' }}>
+            <label style={{ flex: 1 }}>{t('Reason to go over the limit')}<input value={creditReason} maxLength={500}
+              onChange={(event) => setCreditReason(event.target.value)} /></label>
+            <button type="button" disabled={busy || dirty || !creditReason.trim()}
+              onClick={() => confirm.mutate({ salesOrderId: open.salesOrderId, expectedVersion: open.version, overCreditLimit: true,
+                reason: creditReason.trim() }, { onSuccess: start })}>{t('Confirm over the limit')}</button>
+          </div>
+        </div>}
+        {open?.creditOverrideReason && <p className="inspector-hint">{t('Confirmed over the credit limit: {reason}',
+          { reason: open.creditOverrideReason })}</p>}
         {open?.status === 'confirmed' && <div style={{ display: 'flex', gap: 6, alignItems: 'end' }}>
           <label style={{ flex: 1 }}>{t('Reason to close')}<input value={closeReason} maxLength={500}
             onChange={(event) => setCloseReason(event.target.value)} /></label>

@@ -15,13 +15,14 @@ export interface PartnerForm {
   email: string
   address: string
   paymentTermsDays: string
+  creditLimit: string
   note: string
   active: boolean
 }
 
 export const EMPTY_PARTNER_FORM: PartnerForm = {
   partnerCode: '', partnerName: '', customer: true, supplier: false, businessNumber: '', representative: '', contactName: '',
-  phone: '', email: '', address: '', paymentTermsDays: '', note: '', active: true,
+  phone: '', email: '', address: '', paymentTermsDays: '', creditLimit: '', note: '', active: true,
 }
 
 export function partnerForm(partner: PartnerDto): PartnerForm {
@@ -37,6 +38,7 @@ export function partnerForm(partner: PartnerDto): PartnerForm {
     email: partner.email ?? '',
     address: partner.address ?? '',
     paymentTermsDays: partner.paymentTermsDays == null ? '' : String(partner.paymentTermsDays),
+    creditLimit: partner.creditLimit == null ? '' : String(partner.creditLimit),
     note: partner.note ?? '',
     active: partner.active,
   }
@@ -45,6 +47,9 @@ export function partnerForm(partner: PartnerDto): PartnerForm {
 export { businessNumberDigits, formattedBusinessNumber, validBusinessNumber } from '../../../shared/lib/businessNumber'
 
 const blank = (text: string) => (text.trim() ? text.trim() : null)
+
+/** Thirteen digits of won, as the server keeps (ADR-071). */
+const MAX_CREDIT_LIMIT = 9_999_999_999_999
 
 /** What the server is sent, or why not; the server checks the same and more (names and codes that are taken). */
 export function partnerPayload(form: PartnerForm): { input: PartnerInput | null; error: string | null } {
@@ -71,6 +76,14 @@ export function partnerPayload(form: PartnerForm): { input: PartnerInput | null;
     }
     paymentTermsDays = days
   }
+  let creditLimit: number | null = null
+  if (form.creditLimit.trim()) {
+    const won = Number(form.creditLimit.replace(/,/g, '').trim())
+    if (!Number.isInteger(won) || won < 0 || won > MAX_CREDIT_LIMIT) {
+      return { input: null, error: t('A credit limit is whole won from 0; leave it empty for no limit.') }
+    }
+    creditLimit = won
+  }
   return {
     error: null,
     input: {
@@ -85,6 +98,7 @@ export function partnerPayload(form: PartnerForm): { input: PartnerInput | null;
       email,
       address: blank(form.address),
       paymentTermsDays,
+      creditLimit,
       note: blank(form.note),
     },
   }

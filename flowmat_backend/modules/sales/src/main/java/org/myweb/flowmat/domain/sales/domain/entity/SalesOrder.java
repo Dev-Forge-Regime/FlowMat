@@ -58,4 +58,9 @@ public class SalesOrder {
     private OffsetDateTime closedAt;
     @Column(length = 500)
     private String closeReason;
+    /** Who confirmed it over the customer's credit limit, when and why (ADR-071); empty when it was not over. */
+    private String creditOverrideBy;
+    private OffsetDateTime creditOverrideAt;
+    @Column(length = 500)
+    private String creditOverrideReason;
 }

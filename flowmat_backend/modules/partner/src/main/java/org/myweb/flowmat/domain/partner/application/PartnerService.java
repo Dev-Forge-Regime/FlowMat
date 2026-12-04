@@ -39,6 +39,8 @@ public class PartnerService {
     private static final int MAX_ADDRESS = 200;
     private static final int MAX_NOTE = 500;
     private static final int MAX_TERMS_DAYS = 365;
+    /** Thirteen digits of won, as numeric(15,0) keeps with room (ADR-071). */
+    private static final BigDecimal MAX_CREDIT_LIMIT = new BigDecimal("9999999999999");
 
     private final PartnerRepository partners;
     private final ProjectAccess access;
@@ -263,6 +265,7 @@ public class PartnerService {
         partner.setEmail(email(request.email()));
         partner.setAddress(text(request.address(), "address", MAX_ADDRESS));
         partner.setPaymentTermsDays(terms(request.paymentTermsDays()));
+        partner.setCreditLimit(creditLimit(request.creditLimit()));
         partner.setNote(text(request.note(), "note", MAX_NOTE));
     }
 
@@ -299,11 +302,21 @@ public class PartnerService {
         return days.intValueExact();
     }
 
+    private static BigDecimal creditLimit(BigDecimal won) {
+        if (won == null) {
+            return null;
+        }
+        if (won.signum() < 0 || won.compareTo(MAX_CREDIT_LIMIT) > 0 || won.stripTrailingZeros().scale() > 0) {
+            throw bad("creditLimit is whole won from 0 to " + MAX_CREDIT_LIMIT.toPlainString() + "; leave it empty for no limit.");
+        }
+        return won.setScale(0);
+    }
+
     private static PartnerResponse response(Partner partner) {
         return new PartnerResponse(partner.getPartnerId(), partner.getProjectId(), partner.getPartnerCode(), partner.getPartnerName(),
             partner.isCustomer(), partner.isSupplier(), BusinessNumber.formatted(partner.getBusinessNumber()), partner.getRepresentative(),
             partner.getContactName(), partner.getPhone(), partner.getEmail(), partner.getAddress(), partner.getPaymentTermsDays(),
-            partner.getNote(), partner.isActive(), partner.getVersion(), partner.getCreatedBy(), partner.getCreatedAt(),
+            partner.getCreditLimit(), partner.getNote(), partner.isActive(), partner.getVersion(), partner.getCreatedBy(), partner.getCreatedAt(),
             partner.getUpdatedBy(), partner.getUpdatedAt());
     }
 

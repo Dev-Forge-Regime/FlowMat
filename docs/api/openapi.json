@@ -540,6 +540,20 @@
         },
         "type" : "object"
       },
+      "ApiResponseCreditCheckResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/CreditCheckResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseCreditNoteResponse" : {
         "properties" : {
           "data" : {
@@ -5884,6 +5898,35 @@
         },
         "type" : "object"
       },
+      "CreditCheckResponse" : {
+        "properties" : {
+          "creditLimit" : {
+            "type" : "number"
+          },
+          "openOrders" : {
+            "type" : "number"
+          },
+          "over" : {
+            "type" : "boolean"
+          },
+          "owed" : {
+            "type" : "number"
+          },
+          "partnerId" : {
+            "type" : "string"
+          },
+          "salesOrderId" : {
+            "type" : "string"
+          },
+          "thisOrder" : {
+            "type" : "number"
+          },
+          "total" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
       "CreditNoteRequest" : {
         "properties" : {
           "invoiceId" : {
@@ -10954,6 +10997,9 @@
           "contactName" : {
             "type" : "string"
           },
+          "creditLimit" : {
+            "type" : "number"
+          },
           "customer" : {
             "type" : "boolean"
           },
@@ -11011,6 +11057,9 @@
           },
           "createdBy" : {
             "type" : "string"
+          },
+          "creditLimit" : {
+            "type" : "number"
           },
           "customer" : {
             "type" : "boolean"
@@ -15249,6 +15298,9 @@
             "format" : "int64",
             "type" : "integer"
           },
+          "overCreditLimit" : {
+            "type" : "boolean"
+          },
           "reason" : {
             "type" : "string"
           }
@@ -15418,6 +15470,16 @@
             "type" : "string"
           },
           "createdBy" : {
+            "type" : "string"
+          },
+          "creditOverrideAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "creditOverrideBy" : {
+            "type" : "string"
+          },
+          "creditOverrideReason" : {
             "type" : "string"
           },
           "customerReference" : {
@@ -31902,6 +31964,31 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ApiResponseSalesOrderResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sales-order-controller" ]
+      }
+    },
+    "/sales-orders/{salesOrderId}/credit" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "salesOrderId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseCreditCheckResponse"
                 }
               }
             },

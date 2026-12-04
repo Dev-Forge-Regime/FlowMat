@@ -1,5 +1,6 @@
 package org.myweb.flowmat.domain.partner.application;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -7,6 +8,7 @@ import org.myweb.flowmat.domain.partner.application.publicapi.BusinessNumber;
 import org.myweb.flowmat.domain.partner.application.publicapi.PartnerBilling;
 import org.myweb.flowmat.domain.partner.application.publicapi.PartnerQuery;
 import org.myweb.flowmat.domain.partner.application.publicapi.PartnerView;
+import org.myweb.flowmat.domain.partner.domain.entity.Partner;
 import org.myweb.flowmat.domain.partner.repository.PartnerRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,6 +40,17 @@ class PartnerQueryImpl implements PartnerQuery {
             .map(partner -> new PartnerBilling(partner.getPartnerId(), partner.getPartnerName(), partner.isCustomer(), partner.isActive(),
                 BusinessNumber.formatted(partner.getBusinessNumber()), partner.getRepresentative(), partner.getAddress(),
                 partner.getEmail(), partner.getPaymentTermsDays()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<BigDecimal> creditLimit(String projectId, String partnerId) {
+        if (projectId == null || partnerId == null) {
+            return Optional.empty();
+        }
+        return partners.findById(partnerId)
+            .filter(partner -> partner.getProjectId().equals(projectId))
+            .map(Partner::getCreditLimit);
     }
 
     @Override

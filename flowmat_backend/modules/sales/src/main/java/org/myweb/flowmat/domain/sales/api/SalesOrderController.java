@@ -4,6 +4,7 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.sales.api.dto.request.SalesOrderActionRequest;
 import org.myweb.flowmat.domain.sales.api.dto.request.SalesOrderRequest;
+import org.myweb.flowmat.domain.sales.api.dto.response.CreditCheckResponse;
 import org.myweb.flowmat.domain.sales.api.dto.response.SalesOrderResponse;
 import org.myweb.flowmat.domain.sales.application.SalesOrderService;
 import org.myweb.flowmat.global.response.ApiResponse;
@@ -47,6 +48,11 @@ public class SalesOrderController {
     public ApiResponse<SalesOrderResponse> update(@PathVariable("salesOrderId") String salesOrderId,
                                                   @RequestBody(required = false) SalesOrderRequest request) {
         return ApiResponse.ok(service.update(salesOrderId, request));
+    }
+
+    @GetMapping("/{salesOrderId}/credit")
+    public ApiResponse<CreditCheckResponse> credit(@PathVariable("salesOrderId") String salesOrderId) {
+        return ApiResponse.ok(service.creditCheck(salesOrderId));
     }
 
     @PostMapping("/{salesOrderId}/confirm")

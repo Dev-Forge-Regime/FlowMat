@@ -1,5 +1,6 @@
 package org.myweb.flowmat.domain.partner.application.publicapi;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
@@ -20,6 +21,9 @@ public interface PartnerQuery {
 
     /** The partner's details an invoice shows, in this project; empty when there is none (ADR-056). */
     Optional<PartnerBilling> billingDetails(String projectId, String partnerId);
+
+    /** The customer's credit limit in whole won, in this project; empty when it has none or there is no such partner (ADR-071). */
+    Optional<BigDecimal> creditLimit(String projectId, String partnerId);
 
     /** The project's partner with this name, ignoring case as names are unique. */
     Optional<PartnerView> findByName(String projectId, String name);

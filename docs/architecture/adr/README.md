@@ -72,6 +72,7 @@
 | [ADR-068](ADR-068-return-credit-offset.md) | 반품 크레딧으로 상계: 구매 쪽 되돌림을 돈까지 닫는다 | **Accepted** 2026-12-01 | 전사 계획 E14(V156). 상계 지급이 쓰는 반품 크레딧을 적는다(같은 공급처, 원 단위, 남은 양 이하, 합 = 상계 금액). 취소하면 풀린다. purchasing의 `PurchaseCreditQuery`로 읽고, 크레딧을 쓴 양 아래로 바꾸면 billing의 `PurchaseCreditGuard`가 409 |
 | [ADR-069](ADR-069-sales-returns.md) | 고객 반품: 출하한 재고를 그 LOT로 되돌려 받는다 | **Accepted** 2026-12-02 | 전사 계획 E13a(V157). 출하 줄의 일부를 inventory `StockReceiptCommand`로 같은 LOT·위치에 넣는다(RT-0001, 이유 필수, `requestId`). 다시 보낼 반품은 보낼 수량으로 돌아간다. 반품 취소는 역분개, 반품이 남은 출하는 취소 못 함. 돈(마이너스 전표)은 E13b |
 | [ADR-070](ADR-070-sales-credit-notes.md) | 마이너스 매출 전표: 반품을 청구한 전표에서 뺀다 | **Accepted** 2026-12-02 | 전사 계획 E13b(V158). 다시 보내지 않는 반품을 원 전표의 단가·세율로 CN-0001에 담아 남은 받을 돈까지 뺀다(환불은 범위 밖). 잔액·미수·입금 배분이 따른다. 분개는 차변 매출·부가세 대변 외상매출금, 세금계산서 CSV에 수정 줄. 반품 취소는 billing이 구현한 `ReturnCancelGuard`가 막는다 |
+| [ADR-071](ADR-071-credit-limit.md) | 여신 한도: 받을 돈이 한도를 넘는 수주는 이유가 있을 때만 확정한다 | **Accepted** 2026-12-04 | 전사 계획 E16(V159). 거래처의 원 단위 한도. 받을 돈(전표 − 마이너스 전표 − 입금 + 전표 없는 출하) + 다른 확정 수주의 남은 양 + 이 수주를 부가세 10%로 견준다. 넘으면 확정이 409, `overCreditLimit`와 이유가 있으면 확정하고 남긴다. billing이 sales의 `CustomerBalanceSource`를 구현 |
 | [editor ADR-0001](../../editor/adr-0001-flowmat-editor-core-boundary.md) | 에디터 Core 경계 | Accepted 2026-08-12 | 순수 TypeScript editor core를 React Flow와 분리한다 |
 
 ## 규칙
