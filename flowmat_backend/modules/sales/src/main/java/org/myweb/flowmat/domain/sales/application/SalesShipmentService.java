@@ -74,6 +74,7 @@ public class SalesShipmentService {
     private final ShippedQuantities shipped;
     private final SalesReservations holding;
     private final SalesOrderReservationRepository reservations;
+    private final org.myweb.flowmat.domain.sales.repository.SalesReturnRepository returns;
     private final StockViewQuery stock;
     private final LotQuery lots;
     private final StockMovementCommand movements;
@@ -368,6 +369,11 @@ public class SalesShipmentService {
         String reason = request == null ? null : text(request.reason(), "reason", MAX_NOTE);
         if (reason == null) {
             throw bad("Say why the shipment is cancelled.");
+        }
+        // What came back from it is cancelled first, so its stock is not counted twice (ADR-069 decision 5).
+        if (returns.findAllByShipmentLineIdIn(shipmentLines.findAllByShipmentIdOrderByLineNo(shipment.getShipmentId()).stream()
+                .map(SalesShipmentLine::getLineId).toList()).stream().anyMatch(org.myweb.flowmat.domain.sales.domain.entity.SalesReturn::live)) {
+            throw new BusinessException(ErrorCode.CONFLICT, shipment.getShipmentNumber() + " has returns; cancel them first.");
         }
         // A module holding something made from the shipment, such as an invoice, refuses first (ADR-056 decision 8).
         cancelGuards.forEach(guard -> guard.checkCancel(shipment.getProjectId(), shipment.getShipmentId()));

@@ -70,6 +70,7 @@
 | [ADR-066](ADR-066-sales-order-reservations.md) | 수주 예약: 만든 LOT를 그 수주 줄에 잡아 둔다 | **Accepted** 2026-11-30 | 전사 계획 E4c(V154). 수주 줄 × 재고 행의 예약(잡은·출하·푼 양), inventory `reserve`·`release`로만. 그 줄의 작업지시가 만든 LOT를 먼저 제안한다. 출하는 자기 예약을 먼저 쓰고 출고가 예약도 줄인다. 출하 취소는 다시 잡고, 풀기와 수주 취소는 돌려준다. `requestId` 재전송 안전. 계획 제안이 잡은 것을 센다 |
 | [ADR-067](ADR-067-sales-order-close.md) | 수주 닫기: 덜 보내고 끝난 수주의 남은 수량을 포기한다 | **Accepted** 2026-12-01 | 전사 계획 E15(V155). 확정한 수주를 사유와 함께 `closed`로, 잡아 둔 재고는 푼다. 출하·전표는 남는다. 닫힌 수주는 출하·잡기·계획 수요·계획 제안에서 빠진다. 다시 열면 확정으로. CRM은 닫힌 수주도 주문으로 본다 |
 | [ADR-068](ADR-068-return-credit-offset.md) | 반품 크레딧으로 상계: 구매 쪽 되돌림을 돈까지 닫는다 | **Accepted** 2026-12-01 | 전사 계획 E14(V156). 상계 지급이 쓰는 반품 크레딧을 적는다(같은 공급처, 원 단위, 남은 양 이하, 합 = 상계 금액). 취소하면 풀린다. purchasing의 `PurchaseCreditQuery`로 읽고, 크레딧을 쓴 양 아래로 바꾸면 billing의 `PurchaseCreditGuard`가 409 |
+| [ADR-069](ADR-069-sales-returns.md) | 고객 반품: 출하한 재고를 그 LOT로 되돌려 받는다 | **Accepted** 2026-12-02 | 전사 계획 E13a(V157). 출하 줄의 일부를 inventory `StockReceiptCommand`로 같은 LOT·위치에 넣는다(RT-0001, 이유 필수, `requestId`). 다시 보낼 반품은 보낼 수량으로 돌아간다. 반품 취소는 역분개, 반품이 남은 출하는 취소 못 함. 돈(마이너스 전표)은 E13b |
 | [editor ADR-0001](../../editor/adr-0001-flowmat-editor-core-boundary.md) | 에디터 Core 경계 | Accepted 2026-08-12 | 순수 TypeScript editor core를 React Flow와 분리한다 |
 
 ## 규칙

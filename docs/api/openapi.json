@@ -2564,6 +2564,23 @@
         },
         "type" : "object"
       },
+      "ApiResponseListSalesReturnResponse" : {
+        "properties" : {
+          "data" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SalesReturnResponse"
+            },
+            "type" : "array"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseListSalesShipmentResponse" : {
         "properties" : {
           "data" : {
@@ -3724,6 +3741,20 @@
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/SalesOrderResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseSalesReturnResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/SalesReturnResponse"
           },
           "message" : {
             "type" : "string"
@@ -15299,6 +15330,119 @@
             "type" : "string"
           },
           "salesOrderId" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "SalesReturnRequest" : {
+        "properties" : {
+          "location" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "replace" : {
+            "type" : "boolean"
+          },
+          "requestId" : {
+            "type" : "string"
+          },
+          "returnedOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "shipmentLineId" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "SalesReturnResponse" : {
+        "properties" : {
+          "cancelReason" : {
+            "type" : "string"
+          },
+          "cancelledAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "cancelledBy" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "createdBy" : {
+            "type" : "string"
+          },
+          "inventoryId" : {
+            "type" : "string"
+          },
+          "itemCode" : {
+            "type" : "string"
+          },
+          "itemId" : {
+            "type" : "string"
+          },
+          "itemName" : {
+            "type" : "string"
+          },
+          "location" : {
+            "type" : "string"
+          },
+          "lotNo" : {
+            "type" : "string"
+          },
+          "orderLineId" : {
+            "type" : "string"
+          },
+          "orderNumber" : {
+            "type" : "string"
+          },
+          "projectId" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "replace" : {
+            "type" : "boolean"
+          },
+          "returnId" : {
+            "type" : "string"
+          },
+          "returnNumber" : {
+            "type" : "string"
+          },
+          "returnedOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "salesOrderId" : {
+            "type" : "string"
+          },
+          "shipmentId" : {
+            "type" : "string"
+          },
+          "shipmentLineId" : {
+            "type" : "string"
+          },
+          "shipmentNumber" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "unitCode" : {
             "type" : "string"
           }
         },
@@ -31549,6 +31693,96 @@
           }
         },
         "tags" : [ "sales-shipment-controller" ]
+      }
+    },
+    "/sales-returns" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "salesOrderId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListSalesReturnResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sales-return-controller" ]
+      },
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SalesReturnRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseSalesReturnResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sales-return-controller" ]
+      }
+    },
+    "/sales-returns/{returnId}/cancel" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "returnId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SalesShipmentCancelRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseSalesReturnResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sales-return-controller" ]
       }
     },
     "/sales-shipments" : {

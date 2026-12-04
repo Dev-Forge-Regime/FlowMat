@@ -89,6 +89,17 @@ test('standalone ERP: quote, confirm, ship from LOT stock, delivery note, invoic
     const orders = await api<{ shipping: string }[]>('GET', `/sales-orders?projectId=${projectId}`)
     expect(orders[0].shipping).toBe('full')
 
+    // 1 of the earlier LOT came back for good (ADR-069): it is stock again in that LOT, and the order stays shipped in full.
+    const returns = page.getByRole('region', { name: 'Returns' })
+    const take = returns.getByRole('group', { name: 'Take back' })
+    await take.getByLabel('Shipped line').selectOption({ label: `SH-0001 · SJ-BREAD-${tag} · LOT SOON-${tag} · 5 can come back` })
+    await take.getByLabel('Quantity').fill('1')
+    await take.getByLabel('Reason').fill('Torn bag')
+    await take.getByRole('button', { name: 'Record return' }).click()
+    await expect(returns.getByRole('table', { name: 'Returns of SO-0001' })).toContainText('RT-0001 · SH-0001')
+    expect((await api<{ quantity: number }>('GET', `/inventories/${soon}`)).quantity).toBe(1)
+    expect((await api<{ shipping: string }[]>('GET', `/sales-orders?projectId=${projectId}`))[0].shipping).toBe('full')
+
     // The delivery note names the customer and what left.
     await shipping.getByRole('table', { name: 'Shipments' }).getByRole('link', { name: 'Delivery note' }).click()
     await expect(page.getByRole('heading', { name: 'Delivery note' })).toBeVisible()

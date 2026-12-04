@@ -11,6 +11,7 @@ import { errorMessage } from '../../../shared/lib/errorMessage'
 import { OrderPlanPanel } from './OrderPlanPanel'
 import { PlanSuggestionsPanel } from './PlanSuggestionsPanel'
 import { ReservePanel } from './ReservePanel'
+import { ReturnPanel } from './ReturnPanel'
 import { ShipPanel } from './ShipPanel'
 import { formatQty } from '../../../shared/lib/formatQty'
 import {
@@ -201,6 +202,8 @@ export function SalesOrdersRoute() {
       {open?.status === 'confirmed' && <ReservePanel key={`hold-${open.salesOrderId}`} projectId={projectId}
         order={orders.find((one) => one.salesOrderId === open.salesOrderId) ?? open} />}
       {open?.status === 'confirmed' && <ShipPanel key={open.salesOrderId} projectId={projectId} order={open} />}
+      {(open?.status === 'confirmed' || open?.status === 'closed') && <ReturnPanel key={`return-${open.salesOrderId}`}
+        projectId={projectId} order={open} />}
       </div>
     </div>
   </div>

@@ -38,6 +38,8 @@ test('sales order plan: from an order line to a work order that names it', async
     if (method === 'GET' && ['/api/projects', '/api/organizations', '/api/notifications', '/api/items', '/api/sales-shipments'].includes(pathname)) {
       return ok(route, [])
     }
+    // Nothing came back here (ADR-069).
+    if (method === 'GET' && pathname === '/api/sales-returns') return ok(route, [])
     if (method === 'GET' && pathname === '/api/notifications/unread-count') return ok(route, { unread: 0 })
     if (method === 'GET' && pathname === '/api/partners') return ok(route, [])
     if (method === 'GET' && pathname === '/api/sales-orders') return ok(route, [order()])
