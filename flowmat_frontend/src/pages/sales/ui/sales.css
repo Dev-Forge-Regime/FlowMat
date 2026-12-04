@@ -31,21 +31,53 @@
   }
 }
 
-.shipment-note .note-facts {
+.shipment-note .note-facts,
+.quote-print .note-facts {
   display: grid;
   grid-template-columns: max-content 1fr;
   gap: 2px 12px;
   margin: 8px 0 16px;
 }
 
-.shipment-note .note-facts dd {
+.shipment-note .note-facts dd,
+.quote-print .note-facts dd {
   margin: 0;
 }
 
 .shipment-note th,
-.shipment-note td {
+.shipment-note td,
+.quote-print th,
+.quote-print td {
   border-bottom: 1px solid #d1d5db;
   padding: 4px 6px;
+}
+
+/* The quote (ADR-064): the two parties side by side, one under the other on a phone. */
+.quote-parties {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.quote-print-controls {
+  display: flex;
+  gap: 12px;
+  align-items: end;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.quote-print-controls label {
+  display: grid;
+  gap: 2px;
+  font-size: 13px;
+}
+
+@media (max-width: 600px) {
+  .quote-parties {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
 }
 
 @media print {

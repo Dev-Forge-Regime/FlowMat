@@ -48,6 +48,13 @@ export function preloadShipmentNoteRoute() {
   return shipmentNoteRoutePromise
 }
 
+let quotePrintRoutePromise: Promise<typeof import('../../pages/sales/ui/QuotePrintRoute')> | null = null
+
+export function preloadQuotePrintRoute() {
+  quotePrintRoutePromise ??= import('../../pages/sales/ui/QuotePrintRoute')
+  return quotePrintRoutePromise
+}
+
 let billingRoutePromise: Promise<typeof import('../../pages/billing/ui/BillingRoute')> | null = null
 let invoicePrintRoutePromise: Promise<typeof import('../../pages/billing/ui/InvoicePrintRoute')> | null = null
 let receivablesRoutePromise: Promise<typeof import('../../pages/billing/ui/ReceivablesRoute')> | null = null
