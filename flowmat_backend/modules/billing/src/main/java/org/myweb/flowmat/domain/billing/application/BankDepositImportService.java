@@ -1,0 +1,215 @@
+package org.myweb.flowmat.domain.billing.application;
+
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.text.Normalizer;
+import java.time.DateTimeException;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import lombok.RequiredArgsConstructor;
+import org.myweb.flowmat.domain.billing.api.dto.request.BankDepositImportRequest;
+import org.myweb.flowmat.domain.billing.api.dto.request.CustomerPaymentRequest;
+import org.myweb.flowmat.domain.billing.api.dto.response.BankDepositImportResponse;
+import org.myweb.flowmat.domain.billing.api.dto.response.BankDepositImportResponse.Candidate;
+import org.myweb.flowmat.domain.billing.api.dto.response.BankDepositImportResponse.RowResult;
+import org.myweb.flowmat.domain.billing.api.dto.response.CustomerPaymentResponse;
+import org.myweb.flowmat.domain.billing.repository.CustomerPaymentRepository;
+import org.myweb.flowmat.domain.partner.application.publicapi.PartnerQuery;
+import org.myweb.flowmat.domain.partner.application.publicapi.PartnerView;
+import org.myweb.flowmat.domain.project.application.publicapi.ProjectAccess;
+import org.myweb.flowmat.global.exception.BusinessException;
+import org.myweb.flowmat.global.exception.ErrorCode;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Bank statement deposits as customer payments (docs/architecture/adr/ADR-073-bank-deposits.md). Each row is matched to an active
+ * customer by the depositor's name, or to the one the screen chose, and recorded as a bank transfer that pays the customer's
+ * invoices falling due first (ADR-057 decision 3). A row's request id comes from what it says, so the same file sent again records
+ * nothing twice.
+ */
+@Service
+@RequiredArgsConstructor
+public class BankDepositImportService {
+    static final int MAX_ROWS = 1000;
+    private static final int MAX_REFERENCE = 100;
+    private static final Pattern DATE = Pattern.compile("^(\\d{4})[-./]?(\\d{1,2})[-./]?(\\d{1,2})");
+    private static final Pattern COMPANY_MARKS = Pattern.compile("\\(주\\)|㈜|주식회사|\\(유\\)|유한회사|\\(사\\)|사단법인");
+
+    private final CustomerPaymentService payments;
+    private final CustomerPaymentRepository recorded;
+    private final PartnerQuery partners;
+    private final ProjectAccess access;
+
+    @Transactional
+    public BankDepositImportResponse importDeposits(BankDepositImportRequest request) {
+        if (request == null || request.rows() == null) {
+            throw bad("Send the deposits.");
+        }
+        if (request.projectId() == null || request.projectId().isBlank()) {
+            throw bad("projectId is required.");
+        }
+        String project = request.projectId().trim();
+        access.requireProjectWriteAccess(project);
+        if (request.rows().isEmpty()) {
+            throw bad("The file has no deposits.");
+        }
+        if (request.rows().size() > MAX_ROWS) {
+            throw bad("Send at most " + MAX_ROWS + " deposits at a time.");
+        }
+        boolean dryRun = !Boolean.FALSE.equals(request.dryRun());
+        List<PartnerView> customers = partners.list(project).stream().filter(one -> one.customer() && one.active()).toList();
+        Map<String, Integer> seen = new HashMap<>();
+        List<RowResult> results = new ArrayList<>();
+        int matched = 0;
+        int done = 0;
+        int already = 0;
+        int unmatched = 0;
+        int errors = 0;
+        for (int i = 0; i < request.rows().size(); i++) {
+            BankDepositImportRequest.Row row = request.rows().get(i);
+            int number = i + 1;
+            String depositor = trimmed(row == null ? null : row.depositor());
+            String memo = trimmed(row == null ? null : row.memo());
+            LocalDate on = date(row == null ? null : row.receivedOn());
+            BigDecimal amount = Allocations.won(amount(row == null ? null : row.amount()));
+            if (on == null || amount == null) {
+                errors++;
+                results.add(new RowResult(number, on, amount, depositor, "error", null, null, List.of(), null,
+                    on == null ? "The date cannot be read; write it like 2041-09-01." : "The amount is whole won, more than 0."));
+                continue;
+            }
+            // The same deposit twice in one file is two deposits; the count keeps their request ids apart.
+            String key = on + "|" + amount.toPlainString() + "|" + normalized(depositor) + "|" + (memo == null ? "" : memo);
+            int occurrence = seen.merge(key, 1, Integer::sum);
+            String requestId = "bank-" + digest(project + "|" + key + "|" + occurrence);
+            var earlier = recorded.findByProjectIdAndRequestId(project, requestId);
+            if (earlier.isPresent()) {
+                already++;
+                results.add(new RowResult(number, on, amount, depositor, "already", earlier.get().getPartnerId(),
+                    earlier.get().getPartnerName(), List.of(), earlier.get().getPaymentNumber(), "Recorded from an earlier file."));
+                continue;
+            }
+            Match match = match(customers, depositor, trimmed(row.partnerId()));
+            if (match.error() != null) {
+                errors++;
+                results.add(new RowResult(number, on, amount, depositor, "error", null, null, List.of(), null, match.error()));
+                continue;
+            }
+            if (match.customer() == null) {
+                unmatched++;
+                results.add(new RowResult(number, on, amount, depositor, match.candidates().isEmpty() ? "unmatched" : "ambiguous",
+                    null, null, match.candidates(), null, match.candidates().isEmpty()
+                        ? "No customer has this name; choose one." : "More than one customer could be it; choose one."));
+                continue;
+            }
+            PartnerView customer = match.customer();
+            if (dryRun) {
+                matched++;
+                results.add(new RowResult(number, on, amount, depositor, "match", customer.partnerId(), customer.partnerName(),
+                    List.of(), null, match.note()));
+                continue;
+            }
+            CustomerPaymentResponse payment = payments.record(new CustomerPaymentRequest(project, customer.partnerId(), on, amount,
+                "bank_transfer", reference(depositor, memo), null, null, requestId));
+            done++;
+            results.add(new RowResult(number, on, amount, depositor, "recorded", customer.partnerId(), customer.partnerName(),
+                List.of(), payment.paymentNumber(), match.note()));
+        }
+        return new BankDepositImportResponse(dryRun, matched, done, already, unmatched, errors, results);
+    }
+
+    private record Match(PartnerView customer, List<Candidate> candidates, String note, String error) {
+    }
+
+    /** The customer chosen, or the one whose name is the depositor's, or the only one whose name holds it or is held by it. */
+    private static Match match(List<PartnerView> customers, String depositor, String chosen) {
+        if (chosen != null) {
+            return customers.stream().filter(one -> one.partnerId().equals(chosen)).findFirst()
+                .map(one -> new Match(one, List.of(), "Chosen on the screen.", null))
+                .orElseGet(() -> new Match(null, List.of(), null, "Choose an active customer of this project."));
+        }
+        String name = normalized(depositor);
+        if (name.isEmpty()) {
+            return new Match(null, List.of(), null, null);
+        }
+        List<PartnerView> same = customers.stream().filter(one -> normalized(one.partnerName()).equals(name)).toList();
+        if (same.size() == 1) {
+            return new Match(same.get(0), List.of(), null, null);
+        }
+        List<PartnerView> near = same.size() > 1 ? same : name.length() < 2 ? List.of() : customers.stream().filter(one -> {
+            String other = normalized(one.partnerName());
+            return other.length() >= 2 && (other.contains(name) || name.contains(other));
+        }).toList();
+        if (near.size() == 1) {
+            return new Match(near.get(0), List.of(), "Matched by part of the name; check it.", null);
+        }
+        return new Match(null, near.stream().map(one -> new Candidate(one.partnerId(), one.partnerName())).toList(), null, null);
+    }
+
+    /** A name to compare: no company marks such as (주) or 주식회사, no spaces or punctuation, lower case. */
+    static String normalized(String name) {
+        if (name == null) {
+            return "";
+        }
+        String plain = Normalizer.normalize(name, Normalizer.Form.NFKC);
+        return COMPANY_MARKS.matcher(plain).replaceAll("").toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]", "");
+    }
+
+    static LocalDate date(String typed) {
+        if (typed == null) {
+            return null;
+        }
+        Matcher found = DATE.matcher(typed.trim());
+        if (!found.find()) {
+            return null;
+        }
+        try {
+            return LocalDate.of(Integer.parseInt(found.group(1)), Integer.parseInt(found.group(2)), Integer.parseInt(found.group(3)));
+        } catch (DateTimeException wrong) {
+            return null;
+        }
+    }
+
+    private static BigDecimal amount(String typed) {
+        if (typed == null) {
+            return null;
+        }
+        String plain = typed.replace(",", "").replace("원", "").replace("₩", "").trim();
+        if (!plain.matches("\\d{1,16}(\\.0+)?")) {
+            return null;
+        }
+        return new BigDecimal(plain);
+    }
+
+    private static String reference(String depositor, String memo) {
+        String text = depositor == null ? memo : memo == null ? depositor : depositor + " · " + memo;
+        return text == null ? null : text.length() > MAX_REFERENCE ? text.substring(0, MAX_REFERENCE) : text;
+    }
+
+    private static String trimmed(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    private static String digest(String text) {
+        try {
+            byte[] hash = MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(hash).substring(0, 40);
+        } catch (NoSuchAlgorithmException impossible) {
+            throw new IllegalStateException(impossible);
+        }
+    }
+
+    private static BusinessException bad(String message) {
+        return new BusinessException(ErrorCode.BAD_REQUEST, message);
+    }
+}

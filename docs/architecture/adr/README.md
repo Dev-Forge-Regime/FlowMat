@@ -74,6 +74,7 @@
 | [ADR-070](ADR-070-sales-credit-notes.md) | 마이너스 매출 전표: 반품을 청구한 전표에서 뺀다 | **Accepted** 2026-12-02 | 전사 계획 E13b(V158). 다시 보내지 않는 반품을 원 전표의 단가·세율로 CN-0001에 담아 남은 받을 돈까지 뺀다(환불은 범위 밖). 잔액·미수·입금 배분이 따른다. 분개는 차변 매출·부가세 대변 외상매출금, 세금계산서 CSV에 수정 줄. 반품 취소는 billing이 구현한 `ReturnCancelGuard`가 막는다 |
 | [ADR-071](ADR-071-credit-limit.md) | 여신 한도: 받을 돈이 한도를 넘는 수주는 이유가 있을 때만 확정한다 | **Accepted** 2026-12-04 | 전사 계획 E16(V159). 거래처의 원 단위 한도. 받을 돈(전표 − 마이너스 전표 − 입금 + 전표 없는 출하) + 다른 확정 수주의 남은 양 + 이 수주를 부가세 10%로 견준다. 넘으면 확정이 409, `overCreditLimit`와 이유가 있으면 확정하고 남긴다. billing이 sales의 `CustomerBalanceSource`를 구현 |
 | [ADR-072](ADR-072-customer-prices.md) | 고객별 단가: 견적 줄이 그 고객의 단가로 시작한다 | **Accepted** 2026-12-04 | 전사 계획 E17(V160). 고객 × 품목마다 단가 하나(`sales_price`, 외래 키는 project만). 수주 줄과 같은 단가 규칙. 견적 화면이 비어 있는 단가 칸을 채우고, 견적은 단가를 복사하므로 단가표를 바꿔도 그대로다 |
+| [ADR-073](ADR-073-bank-deposits.md) | 통장 입금 가져오기: 거래내역의 입금을 고객의 입금으로 기록한다 | **Accepted** 2026-12-04 | 전사 계획 E18(마이그레이션 없음, `POST /customer-payments/bank-import`). 화면이 CSV를 읽고 서버가 입금자 이름으로 켜진 고객을 맞춘다(일부 일치·후보·못 찾음). 먼저 확인, 기록은 은행 이체 입금으로 기한이 이른 전표부터. 줄의 내용으로 만든 `requestId`로 같은 파일을 다시 보내도 한 번만 |
 | [editor ADR-0001](../../editor/adr-0001-flowmat-editor-core-boundary.md) | 에디터 Core 경계 | Accepted 2026-08-12 | 순수 TypeScript editor core를 React Flow와 분리한다 |
 
 ## 규칙
