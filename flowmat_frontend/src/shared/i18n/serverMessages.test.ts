@@ -15,6 +15,7 @@ describe('server messages in Korean', () => {
     expect(translateServerMessage('Only 3,000 of RCV-0001 is on no invoice; refund at most that.'))
       .toBe('RCV-0001 가운데 전표에 없는 돈은 3,000뿐입니다. 그 이하로 환불하세요.')
     expect(translateServerMessage('Not enough available stock: 4 available, 10 needed.')).toBe('가용 재고가 부족합니다: 가용 4, 필요 10.')
+    expect(translateServerMessage('Raw milk is short by 34.0564 kg.')).toBe('Raw milk이(가) 34.0564 kg 부족합니다.')
   })
 
   it('prefers the most specific template, keeps unknown messages and stays English in English', () => {

@@ -1,3 +1,4 @@
+import { translateServerMessage } from '../../../shared/i18n/serverMessages'
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { SalesOrderDto, SalesOrderLineDto } from '../../../entities/sales/api/useSalesOrders'
@@ -100,7 +101,7 @@ function PlanForm({ projectId, order, line, initial, onDone }: { projectId: stri
       <span>{plan.feasible ? t('The flow can make it.') : t('The flow cannot make it as planned.')}</span>
       {plan.finishAt && <span>{t('Ends {at}', { at: plan.finishAt.slice(0, 16).replace('T', ' ') })}</span>}
       {endsLate(plan.finishAt, order.dueDate) && <strong>{t('Ends after the due date {date}.', { date: order.dueDate ?? '' })}</strong>}
-      {plan.limits.filter((limit) => limit.kind !== 'equipment-time').map((limit) => <span key={`${limit.kind}-${limit.at}`}>{limit.message}</span>)}
+      {plan.limits.filter((limit) => limit.kind !== 'equipment-time').map((limit) => <span key={`${limit.kind}-${limit.at}`}>{translateServerMessage(limit.message)}</span>)}
       {shortages.length > 0 && <>
         <span>{t('Short: {items}', { items: shortages.map((row) => `${row.itemName ?? row.itemId} ${formatQty(row.shortage)} ${row.unit ?? ''}`.trim()).join(', ') })}</span>
         <label>{t('Supplier for the shortages')}<input value={supplier} maxLength={100} onChange={(event) => setSupplier(event.target.value)} /></label>
