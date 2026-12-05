@@ -61,10 +61,15 @@ class SalesMarginIntegrationTest extends IntegrationTestSupport {
         String line = order.path("lines").get(0).path("lineId").asText();
         call(DEMO_OWNER, post("/sales-orders/" + orderId + "/confirm"), Map.of("expectedVersion", 0), 200);
 
-        // 실행 하나가 밀가루 10(2,000)으로 빵 4를 만든다: 하나에 500.
+        // 실행 하나가 밀가루 10(2,000)과 오븐 20분(시간당 60, 20)으로 빵 4를 만든다: 하나에 505(ADR-078).
         String run = madeBy(project, bread, line, made, madeLot, 4);
         call(DEMO_OWNER, post("/production-runs/" + run + "/items"), Map.of("itemId", flour, "inventoryId", flourShelf,
             "direction", "input", "unit", "ea", "plannedQty", 10, "actualQty", 10), 200);
+        String oven = call(DEMO_OWNER, post("/equipments"), Map.of("projectId", project, "equipmentName", "Oven " + tag,
+            "equipmentType", "machine", "details", Map.of("capacityPerHour", 10)), 200).path("equipmentId").asText();
+        call(DEMO_OWNER, put("/equipments/" + oven + "/hourly-cost"), Map.of("hourlyCost", 60, "expectedVersion", 0), 200);
+        call(DEMO_OWNER, post("/production-runs/" + run + "/equipment-time"), Map.of("requestId", UUID.randomUUID().toString(),
+            "runningMinutes", 20, "equipmentId", oven), 200);
         call(DEMO_OWNER, post("/production-runs/" + run + "/finish"), Map.of("actualOutputQty", 4), 200);
         assertEquals(run, jdbc.queryForObject("select production_run_id from lot_master where lot_id = ?", String.class, madeLot));
 
@@ -75,8 +80,8 @@ class SalesMarginIntegrationTest extends IntegrationTestSupport {
                 Map.of("orderLineId", line, "inventoryId", bought, "quantity", 2))), 200);
         JsonNode first = only(margins(project, null, null));
         assertDecimal("5000", first.path("revenue"));
-        assertDecimal("2100", first.path("cost"));   // 3 × 500 + 2 × 300
-        assertDecimal("2900", first.path("margin"));
+        assertDecimal("2115", first.path("cost"));   // 3 × 505 + 2 × 300
+        assertDecimal("2885", first.path("margin"));
         assertTrue(first.path("costComplete").asBoolean());
         assertEquals("mixed", first.path("lines").get(0).path("basis").asText());
 
@@ -91,8 +96,8 @@ class SalesMarginIntegrationTest extends IntegrationTestSupport {
         BigDecimal stockBefore = jdbc.queryForObject("select sum(quantity) from inventory where project_id = ?", BigDecimal.class, project);
         JsonNode after = only(margins(project, today.toString(), today.toString()));
         assertDecimal("4000", after.path("revenue"));
-        assertDecimal("1800", after.path("cost"));
-        assertDecimal("2200", after.path("margin"));
+        assertDecimal("1815", after.path("cost"));
+        assertDecimal("2185", after.path("margin"));
         assertDecimal("4", after.path("lines").get(0).path("quantity"));
         assertEquals(0, stockBefore.compareTo(
             jdbc.queryForObject("select sum(quantity) from inventory where project_id = ?", BigDecimal.class, project)));
