@@ -27,7 +27,7 @@ test('bank deposits: check a statement, choose a customer, record', async ({ pag
     if (method === 'GET' && ['/api/projects', '/api/organizations', '/api/notifications'].includes(pathname)) return ok(route, [])
     if (method === 'GET' && pathname === '/api/notifications/unread-count') return ok(route, { unread: 0 })
     if (method === 'GET' && pathname === '/api/partners') return ok(route, customers)
-    if (method === 'GET' && ['/api/sales-invoices', '/api/receivables', '/api/customer-payments'].includes(pathname)) return ok(route, [])
+    if (method === 'GET' && ['/api/sales-invoices', '/api/receivables', '/api/customer-payments', '/api/customer-refunds'].includes(pathname)) return ok(route, [])
     if (method === 'POST' && pathname === '/api/customer-payments/bank-import') {
       const body = request.postDataJSON() as { dryRun: boolean; rows: unknown }
       sent.push({ dryRun: body.dryRun, rows: body.rows })

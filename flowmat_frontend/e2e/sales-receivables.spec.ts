@@ -44,6 +44,7 @@ test('sales receivables: what is owed, a payment filling invoices by due date', 
     }
     if (method === 'GET' && pathname === '/api/receivables') return ok(route, [owed(paid ? 1300 : 3300)])
     if (method === 'GET' && pathname === '/api/customer-payments') return ok(route, paid ? [payment] : [])
+    if (method === 'GET' && pathname === '/api/customer-refunds') return ok(route, [])
     if (method === 'POST' && pathname === '/api/customer-payments') {
       sent.push(request.postDataJSON() as Record<string, unknown>)
       paid = true

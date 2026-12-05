@@ -105,6 +105,8 @@ export interface CustomerPaymentDto {
   allocated: number
   /** What is on no invoice yet; 0 once cancelled. */
   unapplied: number
+  /** What live refunds gave back (ADR-076), already taken off unapplied. */
+  refunded: number
   method: PaymentMethod
   reference: string | null
   note: string | null

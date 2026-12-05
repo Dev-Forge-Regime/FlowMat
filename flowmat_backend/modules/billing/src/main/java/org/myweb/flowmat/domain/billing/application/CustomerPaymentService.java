@@ -52,6 +52,7 @@ public class CustomerPaymentService {
     private final PaymentAllocationRepository allocations;
     private final SalesInvoiceRepository invoices;
     private final InvoiceCredits invoiceCredits;
+    private final PaymentRefunds refunds;
     private final PartnerQuery partners;
     private final ProjectAccess access;
     private final IdGenerator ids;
@@ -138,7 +139,7 @@ public class CustomerPaymentService {
             throw new BusinessException(ErrorCode.CONFLICT, payment.getPaymentNumber() + " is cancelled.");
         }
         BigDecimal left = payment.getAmount().subtract(sum(allocations.findAllByPaymentIdIn(List.of(paymentId)).stream()
-            .filter(PaymentAllocation::live).toList()));
+            .filter(PaymentAllocation::live).toList())).subtract(refunds.byPayment(List.of(paymentId)).getOrDefault(paymentId, BigDecimal.ZERO));
         if (left.signum() <= 0) {
             throw new BusinessException(ErrorCode.CONFLICT, payment.getPaymentNumber() + " is all on invoices already.");
         }
@@ -158,6 +159,10 @@ public class CustomerPaymentService {
         String reason = request == null ? null : text(request.reason(), "reason", MAX_NOTE);
         if (reason == null) {
             throw bad("Say why the payment is cancelled.");
+        }
+        if (refunds.byPayment(List.of(paymentId)).getOrDefault(paymentId, BigDecimal.ZERO).signum() > 0) {
+            throw new BusinessException(ErrorCode.CONFLICT, "Some of " + payment.getPaymentNumber()
+                + " was refunded; cancel the refund first (ADR-076).");
         }
         OffsetDateTime at = now();
         List<PaymentAllocation> live = allocations.findAllByPaymentIdIn(List.of(paymentId)).stream().filter(PaymentAllocation::live).toList();
@@ -260,18 +265,20 @@ public class CustomerPaymentService {
             .collect(Collectors.toSet());
         Map<String, String> numbers = invoices.findAllById(invoiceIds).stream()
             .collect(Collectors.toMap(SalesInvoice::getInvoiceId, SalesInvoice::getInvoiceNumber));
+        Map<String, BigDecimal> refundedOf = refunds.byPayment(found.stream().map(CustomerPayment::getPaymentId).toList());
         return found.stream().map(one -> {
             List<PaymentAllocation> rows = allocationsOf.getOrDefault(one.getPaymentId(), List.of()).stream()
                 .sorted(Comparator.comparing(PaymentAllocation::getCreatedAt)
                     .thenComparing(row -> numbers.getOrDefault(row.getInvoiceId(), ""))).toList();
             BigDecimal allocated = sum(rows.stream().filter(PaymentAllocation::live).toList());
+            BigDecimal refunded = refundedOf.getOrDefault(one.getPaymentId(), BigDecimal.ZERO);
             boolean recorded = CustomerPayment.RECORDED.equals(one.getStatus());
             return new CustomerPaymentResponse(one.getPaymentId(), one.getProjectId(), one.getPaymentNumber(), one.getStatus(),
                 one.getPartnerId(), one.getPartnerName(), one.getReceivedOn(), one.getAmount(), allocated,
-                recorded ? one.getAmount().subtract(allocated) : BigDecimal.ZERO, one.getMethod(), one.getReference(), one.getNote(),
+                recorded ? one.getAmount().subtract(allocated).subtract(refunded) : BigDecimal.ZERO, one.getMethod(), one.getReference(), one.getNote(),
                 rows.stream().map(row -> new CustomerPaymentResponse.Allocation(row.getAllocationId(), row.getInvoiceId(),
                     numbers.get(row.getInvoiceId()), row.getAmount(), row.live(), row.getCreatedAt())).toList(),
-                one.getCreatedBy(), one.getCreatedAt(), one.getCancelledBy(), one.getCancelledAt(), one.getCancelReason());
+                one.getCreatedBy(), one.getCreatedAt(), one.getCancelledBy(), one.getCancelledAt(), one.getCancelReason(), refunded);
         }).toList();
     }
 
