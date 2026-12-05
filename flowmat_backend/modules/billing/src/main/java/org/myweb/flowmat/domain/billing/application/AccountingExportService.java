@@ -55,6 +55,7 @@ public class AccountingExportService {
     private final SalesInvoiceRepository salesInvoices;
     private final SalesCreditNoteRepository creditNotes;
     private final SalesWriteOffRepository writeOffs;
+    private final org.myweb.flowmat.domain.billing.repository.CustomerRefundRepository refunds;
     private final PurchaseInvoiceRepository purchaseInvoices;
     private final CustomerPaymentRepository customerPayments;
     private final SupplierPaymentRepository supplierPayments;
@@ -161,6 +162,18 @@ public class AccountingExportService {
             }
             voucher.credit(codes.getReceivableAccount(), "외상매출금", one.getAmount());
             period.add(vouchers, voucher, cancelledOn(project, CustomerPayment.CANCELLED.equals(one.getStatus()), one.getCancelledAt()));
+        }
+        // 환불은 받은 돈을 돌려주어 외상매출금을 되살린다(ADR-076).
+        for (org.myweb.flowmat.domain.billing.domain.entity.CustomerRefund one : refunds.findAllByProjectId(project)) {
+            Voucher voucher = new Voucher(one.getRefundedOn(), one.getRefundNumber(), "refund", 1, one.getPartnerName(),
+                businessNumber(project, one.getPartnerId(), partnerOf), "환불 " + one.getRefundNumber());
+            voucher.debit(codes.getReceivableAccount(), "외상매출금", one.getAmount());
+            if ("cash".equals(one.getMethod())) {
+                voucher.credit(codes.getCashAccount(), "현금", one.getAmount());
+            } else {
+                voucher.credit(codes.getBankAccount(), "보통예금", one.getAmount());
+            }
+            period.add(vouchers, voucher, cancelledOn(project, !one.issued(), one.getCancelledAt()));
         }
         for (PurchaseInvoice one : purchaseInvoices.findAllByProjectId(project)) {
             Voucher voucher = new Voucher(one.getIssueDate(), one.getInvoiceNumber(), "purchase", 2, one.getPartnerName(),

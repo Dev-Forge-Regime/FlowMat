@@ -14,6 +14,7 @@ import { customerPaymentInput, PAYMENT_METHODS } from '../model/paymentModel'
 import { AgingTable, PaymentTable, RecordPaymentForm } from './PaymentParts'
 import './billing.css'
 import { BankDepositPanel } from './BankDepositPanel'
+import { RefundPanel } from './RefundPanel'
 
 /**
  * What customers owe and the money they sent (docs/architecture/adr/ADR-057-customer-payments.md): balances by days past due,
@@ -41,6 +42,7 @@ export function ReceivablesRoute() {
           failure={apply.error ?? cancel.error}
           onApply={(paymentId, requestId, done) => apply.mutate({ paymentId, requestId }, { onSettled: done })}
           onCancel={(paymentId, reason) => cancel.mutate({ paymentId, reason })} />
+        <RefundPanel projectId={projectId} payments={payments.data ?? []} />
         <BankDepositPanel projectId={projectId} customers={customers} />
       </div>
       <RecordPaymentForm<PaymentMethod> formLabel={t('Record a payment')} partyLabel={t('Customer')} choosePartyText={t('Choose a customer')}

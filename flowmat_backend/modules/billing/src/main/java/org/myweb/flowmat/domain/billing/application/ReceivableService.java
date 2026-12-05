@@ -38,6 +38,7 @@ public class ReceivableService {
     private final PaymentAllocationRepository allocations;
     private final CustomerPaymentRepository payments;
     private final InvoiceCredits credits;
+    private final PaymentRefunds refunds;
     private final PartnerQuery partners;
     private final ProjectCalendarQuery calendar;
     private final ProjectAccess access;
@@ -61,6 +62,7 @@ public class ReceivableService {
         Map<String, BigDecimal> creditedOf = credits.byInvoice(issued.stream().map(SalesInvoice::getInvoiceId).toList());
         List<CustomerPayment> recorded = payments.findAllByProjectId(project).stream()
             .filter(one -> CustomerPayment.RECORDED.equals(one.getStatus())).toList();
+        Map<String, BigDecimal> refundedOf = refunds.byPayment(recorded.stream().map(CustomerPayment::getPaymentId).toList());
 
         Map<String, Row> rows = new HashMap<>();
         for (SalesInvoice invoice : issued) {
@@ -81,7 +83,8 @@ public class ReceivableService {
         }
         for (CustomerPayment payment : recorded) {
             Row row = rows.computeIfAbsent(payment.getPartnerId(), id -> new Row(payment.getPartnerName()));
-            row.unapplied = row.unapplied.add(payment.getAmount().subtract(allocatedOf.getOrDefault(payment.getPaymentId(), BigDecimal.ZERO)));
+            row.unapplied = row.unapplied.add(payment.getAmount().subtract(allocatedOf.getOrDefault(payment.getPaymentId(), BigDecimal.ZERO))
+                .subtract(refundedOf.getOrDefault(payment.getPaymentId(), BigDecimal.ZERO)));
         }
         Set<String> ids = new LinkedHashSet<>(rows.keySet());
         Map<String, String> names = ids.isEmpty() ? Map.of() : partners.list(project).stream()

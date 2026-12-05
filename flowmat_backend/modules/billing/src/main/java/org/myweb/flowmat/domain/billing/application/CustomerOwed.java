@@ -29,6 +29,7 @@ class CustomerOwed implements CustomerBalanceSource {
     private final CustomerPaymentRepository payments;
     private final InvoicedShipmentRepository invoiced;
     private final InvoiceCredits credits;
+    private final PaymentRefunds refunds;
     private final SalesShipmentQuery shipments;
 
     @Override
@@ -40,9 +41,11 @@ class CustomerOwed implements CustomerBalanceSource {
         BigDecimal billed = sum(issued.stream().map(SalesInvoice::getTotalAmount).toList())
             .subtract(ids.isEmpty() ? BigDecimal.ZERO : sum(List.copyOf(credits.byInvoice(ids).values())));
         // A payment is only ever put on its own customer's invoices, so all of them come off what it was billed.
-        BigDecimal paid = sum(payments.findAllByProjectId(projectId).stream()
-            .filter(one -> CustomerPayment.RECORDED.equals(one.getStatus()) && partnerId.equals(one.getPartnerId()))
-            .map(CustomerPayment::getAmount).toList());
+        List<CustomerPayment> theirs = payments.findAllByProjectId(projectId).stream()
+            .filter(one -> CustomerPayment.RECORDED.equals(one.getStatus()) && partnerId.equals(one.getPartnerId())).toList();
+        // What was given back (ADR-076) is money the customer no longer paid.
+        BigDecimal paid = sum(theirs.stream().map(CustomerPayment::getAmount).toList())
+            .subtract(sum(List.copyOf(refunds.byPayment(theirs.stream().map(CustomerPayment::getPaymentId).toList()).values())));
         List<ShipmentView> sent = shipments.shippedTo(projectId, partnerId).stream().filter(ShipmentView::shipped).toList();
         Set<String> onInvoice = sent.isEmpty() ? Set.of()
             : invoiced.findAllByShipmentIdIn(sent.stream().map(ShipmentView::shipmentId).toList()).stream()
