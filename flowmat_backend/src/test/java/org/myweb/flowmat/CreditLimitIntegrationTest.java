@@ -107,6 +107,22 @@ class CreditLimitIntegrationTest extends IntegrationTestSupport {
         assertEquals(DEMO_OWNER, over.path("creditOverrideBy").asText());
         call(post("/sales-orders/" + second + "/confirm"), Map.of("expectedVersion", over.path("version").asLong()), 200);
 
+        // 한도를 넘긴 고객에게 출하하려면 이유가 있어야 하고, 출하가 그 이유를 남긴다(ADR-074).
+        // 첫 수주의 남은 4는 4,400, 둘째 수주는 22,000, 받을 돈 5,500: 31,900이 30,000을 넘는다.
+        JsonNode standing = call(get("/sales-orders/" + firstId + "/credit"), null, 200);
+        assertDecimal("4400", standing.path("thisOrder"));
+        assertDecimal("31900", standing.path("total"));
+        Map<String, Object> ship = new HashMap<>(Map.of("salesOrderId", firstId, "shippedOn", today.toString(),
+            "requestId", UUID.randomUUID().toString(), "lines", List.of(Map.of("orderLineId",
+                first.path("lines").get(0).path("lineId").asText(), "inventoryId", shelf, "quantity", 2))));
+        call(post("/sales-shipments"), ship, 409);
+        ship.put("overCreditLimit", true);
+        call(post("/sales-shipments"), ship, 409);
+        ship.put("creditReason", "Paid by cheque today");
+        JsonNode overShip = call(post("/sales-shipments"), ship, 200);
+        assertEquals("Paid by cheque today", overShip.path("creditOverrideReason").asText());
+        assertEquals(DEMO_OWNER, overShip.path("creditOverrideBy").asText());
+
         // A customer with no limit is never over.
         String cafeQuote = quote(project, cafe, bread, 90, today).path("salesOrderId").asText();
         check = call(get("/sales-orders/" + cafeQuote + "/credit"), null, 200);

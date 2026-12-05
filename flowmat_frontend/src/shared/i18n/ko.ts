@@ -887,6 +887,11 @@ export const ko: Record<string, string> = {
   'Reason to go over the limit': '한도를 넘기는 이유',
   'Confirm over the limit': '한도를 넘겨 확정',
   'Confirmed over the credit limit: {reason}': '여신 한도를 넘겨 확정함: {reason}',
+  // ADR-074: credit limit at shipment
+  '{customer} owes {total} won with its open orders, over its credit limit of {limit} won.': '{customer}의 받을 돈이 남은 수주까지 {total}원으로 여신 한도 {limit}원을 넘습니다.',
+  'Reason to ship anyway': '그래도 보내는 이유',
+  'Ship over the limit': '한도를 넘겨 출하',
+  'over the credit limit': '한도 넘김',
   // ADR-072: customer price lists
   'Customer prices': '고객별 단가',
   'A quote line for the customer starts from its price here; quotes keep their own prices.': '그 고객의 견적 줄은 여기 단가로 시작합니다. 이미 쓴 견적의 단가는 그대로입니다.',

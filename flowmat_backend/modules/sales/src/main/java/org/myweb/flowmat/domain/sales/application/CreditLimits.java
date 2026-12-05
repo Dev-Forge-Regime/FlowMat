@@ -22,6 +22,8 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 class CreditLimits {
+    /** 한 고객의 확정과 출하가 하나씩 지나가게 잡는 잠금 키의 앞부분(ADR-071 결정 4, ADR-074). */
+    static final String KEY = "sales-credit|";
     private static final BigDecimal RATE = new BigDecimal("0.1");
 
     private final SalesOrderRepository orders;
@@ -53,6 +55,27 @@ class CreditLimits {
         BigDecimal total = owed.add(open).add(mine);
         boolean over = limit != null && total.compareTo(limit) > 0;
         return new CreditCheckResponse(order.getSalesOrderId(), partner, limit, owed, open, mine, total, over);
+    }
+
+    /**
+     * 확정한 수주의 고객이 지금 어디에 있는지(ADR-074): 받을 돈 + 다른 확정 수주의 남은 양 + 이 수주의 남은 양. 출하는 남은 양을
+     * 출하한 것으로 옮길 뿐이라 이 합계를 바꾸지 않는다.
+     */
+    CreditCheckResponse standing(SalesOrder order) {
+        List<SalesOrderLine> mine = lines.findAllBySalesOrderIdOrderByLineNo(order.getSalesOrderId());
+        Map<String, BigDecimal> sent = shipped.byOrderLine(List.of(order.getSalesOrderId()));
+        return check(order, mine.stream().map(line -> {
+            SalesOrderLine left = new SalesOrderLine();
+            left.setLineId(line.getLineId());
+            left.setUnitPrice(line.getUnitPrice());
+            left.setQuantity(line.getQuantity().subtract(sent.getOrDefault(line.getLineId(), BigDecimal.ZERO)));
+            return left;
+        }).toList());
+    }
+
+    /** Whole won as 1,234,000 won, for a message. */
+    static String won(BigDecimal amount) {
+        return String.format(java.util.Locale.ROOT, "%,d won", amount.setScale(0, RoundingMode.HALF_UP).toBigIntegerExact());
     }
 
     /** A line's amount left to invoice, rounded half up to the won; nothing when it is all shipped or more. */

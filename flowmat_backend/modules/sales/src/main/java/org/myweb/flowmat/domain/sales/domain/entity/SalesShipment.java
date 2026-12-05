@@ -39,4 +39,9 @@ public class SalesShipment {
     private OffsetDateTime cancelledAt;
     @Column(length = 500)
     private String cancelReason;
+    /** 여신 한도를 넘긴 고객에게 보낼 때 누가·언제·왜(ADR-074). */
+    private String creditOverrideBy;
+    private OffsetDateTime creditOverrideAt;
+    @Column(length = 500)
+    private String creditOverrideReason;
 }
