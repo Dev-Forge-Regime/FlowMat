@@ -4,12 +4,12 @@ import { join, relative, sep } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 /**
- * `lib/flowmat-editor` is a copy of Dev-Forge-Group/flowmat-editor, kept until FlowMat installs the published
+ * `lib/flowmat-editor` is a copy of Dev-Forge-Regime/flowmat-editor, kept until FlowMat installs the published
  * `@dev-forge-group/flowmat-editor` package. Its source of truth is that repository: change the editor there, release
  * it, and bring the release here (or switch to the package), never edit the copy alone. The copy's contents are pinned
  * below, so an edit here fails until the hash is updated on purpose with the release it matches.
  */
-const COPY_MATCHES = 'flowmat-editor 0.1.0 (Dev-Forge-Group/flowmat-editor 942d8f0), with its own boundary test paths'
+const COPY_MATCHES = 'flowmat-editor 0.1.0 (Dev-Forge-Regime/flowmat-editor 942d8f0), with its own boundary test paths'
 const COPY_SHA256 = 'f7cab7d0dce689ca51ebee14b25a2b0247f452b054d83d26bee49086535ef850'
 
 const SRC = join(process.cwd(), 'src')
@@ -32,7 +32,7 @@ function copyHash() {
 
 describe('the flowmat-editor copy', () => {
   it(`stays as released (${COPY_MATCHES})`, () => {
-    expect(copyHash(), 'Change Dev-Forge-Group/flowmat-editor instead, then bring its release here').toBe(COPY_SHA256)
+    expect(copyHash(), 'Change Dev-Forge-Regime/flowmat-editor instead, then bring its release here').toBe(COPY_SHA256)
   })
 
   it('is imported only through its two entries, as the package will be', () => {
