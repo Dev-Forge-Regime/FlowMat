@@ -112,7 +112,7 @@ jobs:
         working-directory: flowmat_frontend
         env:
           PLAYWRIGHT_JSON_OUTPUT_FILE: playwright-results/mock-${{ matrix.shard }}.json
-        run: npm run test:e2e -- --workers=1 --trace=off --pass-with-no-tests --reporter=line,json,./e2e/support/already-passed/reporter.ts --output=test-results/mock-${{ matrix.shard }}
+        run: npm run test:e2e -- --workers=2 --trace=off --pass-with-no-tests --reporter=line,json,./e2e/support/already-passed/reporter.ts --output=test-results/mock-${{ matrix.shard }}
 
       # A failed check's page, as Playwright last saw it, goes into the log too, so a rare failure can be read without
       # downloading the artifacts.

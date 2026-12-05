@@ -133,6 +133,25 @@ tasks.named('test') {
 	// them once per JVM). On a 4-core machine the suite took 438 s in one, 319 s in two and 339 s in three; on CI's
 	// runner the test step took 8 m 8 s in one and 8 m 29 s in two (2026-11-21), so the default stays one.
 	maxParallelForks = providers.gradleProperty('test.forks').map { it as int }.getOrElse(1)
+	// -Ptest.shard=I/N runs only the test classes whose name falls in shard I of N, so CI can spread the suite over N
+	// runners (one runner's cores are already busy, see above). A nested class goes with its outer class. The shards'
+	// coverage is added up afterwards with -Pcoverage.exec (below), against the same limits.
+	def testShard = providers.gradleProperty('test.shard').orNull
+	if (testShard) {
+		def parts = testShard.split('/')
+		int shardIndex = parts[0] as int
+		int shardCount = parts[1] as int
+		if (shardCount < 1 || shardIndex < 1 || shardIndex > shardCount) {
+			throw new GradleException("test.shard must be I/N with 1 <= I <= N, not ${testShard}")
+		}
+		exclude { element ->
+			if (element.directory || !element.name.endsWith('.class')) return false
+			def name = element.relativePath.pathString - ~/\.class$/
+			int nested = name.indexOf('$')
+			if (nested >= 0) name = name.substring(0, nested)
+			Math.floorMod(name.hashCode(), shardCount) != shardIndex - 1
+		}
+	}
 	// The module catalog tests read these files, which are not on the test classpath: without them as inputs, a change
 	// to the catalog or to a module's dependencies alone would leave the test task up to date.
 	inputs.file(file('../modules.yml')).withPropertyName('moduleCatalog')
@@ -196,6 +215,17 @@ tasks.named('jacocoTestReport') {
 	reports {
 		xml.required = true
 		html.required = true
+	}
+}
+
+// -Pcoverage.exec=<dir> adds every .exec file under dir: CI's coverage job checks the shards' pieces together, with
+// `-x test`, so the limits apply to the whole suite exactly as in one run.
+def coverageExec = providers.gradleProperty('coverage.exec').orNull
+if (coverageExec) {
+	[tasks.named('jacocoTestReport'), tasks.named('jacocoTestCoverageVerification')].each { coverageTask ->
+		coverageTask.configure {
+			executionData.from(fileTree(file(coverageExec)) { include '**/*.exec' })
+		}
 	}
 }
 
