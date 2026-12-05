@@ -78,6 +78,7 @@
 | [ADR-074](ADR-074-credit-on-shipment.md) | 출하할 때도 여신 한도를 본다 | **Accepted** 2026-12-05 | 전사 계획 E19(V161). 고객이 지금 한도를 넘으면 출하가 409, `overCreditLimit`와 `creditReason`이 있으면 보내고 출하에 남긴다. 확정과 같은 고객 잠금. 확정한 수주의 `/credit`은 남은 양으로 센다 |
 | [ADR-075](ADR-075-bad-debt.md) | 대손 처리: 받지 못할 돈을 매출 전표에서 떼어 낸다 | **Accepted** 2026-12-05 | 전사 계획 E20(V162). 전표에 남은 받을 돈까지, 이유 필수, WO-0001. 살아 있는 대손은 마이너스 전표처럼 잔액에서 빠진다(미수·입금·여신 한도가 같이). 취소만, 대손이 있는 전표는 취소 409. 분개는 대손상각비(기본 835)/외상매출금 |
 | [ADR-076](ADR-076-customer-refunds.md) | 고객 환불: 전표에 없는 입금을 돌려준다 | **Accepted** 2026-12-05 | 전사 계획 E21(V163). 입금 하나에서 배분·환불하고 남은 돈까지, 이유 필수, RF-0001. 입금의 unapplied·미수·여신 한도가 같이 줄어든다. 취소만, 환불이 있는 입금은 취소 409. 분개는 외상매출금/보통예금(현금) |
+| [ADR-077](ADR-077-sales-margins.md) | 수주 손익: 보낸 LOT의 실제 원가로 읽을 때 계산한다 | **Accepted** 2026-12-05 | 전사 계획 E22(마이그레이션 없음, 읽기만). 출하일 기간, 반품을 뺀 수량 × 출하 단가. 만든 LOT는 실행의 (투입 + 인건비) ÷ 산출, 산 것은 출하일 품목 단가. 원가를 모르면 이익을 비움. 소유자만(인건비). production `RunUnitCostQuery` |
 | [editor ADR-0001](../../editor/adr-0001-flowmat-editor-core-boundary.md) | 에디터 Core 경계 | Accepted 2026-08-12 | 순수 TypeScript editor core를 React Flow와 분리한다 |
 
 ## 규칙

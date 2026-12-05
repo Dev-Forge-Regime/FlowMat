@@ -2646,6 +2646,23 @@
         },
         "type" : "object"
       },
+      "ApiResponseListSalesMarginResponse" : {
+        "properties" : {
+          "data" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SalesMarginResponse"
+            },
+            "type" : "array"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseListSalesOrderResponse" : {
         "properties" : {
           "data" : {
@@ -15538,6 +15555,41 @@
           },
           "totalAmount" : {
             "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "SalesMarginResponse" : {
+        "properties" : {
+          "cost" : {
+            "type" : "number"
+          },
+          "costComplete" : {
+            "type" : "boolean"
+          },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Line"
+            },
+            "type" : "array"
+          },
+          "margin" : {
+            "type" : "number"
+          },
+          "orderNumber" : {
+            "type" : "string"
+          },
+          "partnerName" : {
+            "type" : "string"
+          },
+          "revenue" : {
+            "type" : "number"
+          },
+          "salesOrderId" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -32190,6 +32242,47 @@
           }
         },
         "tags" : [ "credit-note-controller" ]
+      }
+    },
+    "/sales-margins" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListSalesMarginResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sales-margin-controller" ]
       }
     },
     "/sales-order-plan-suggestions" : {

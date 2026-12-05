@@ -42,6 +42,12 @@ public class RunCostService {
         ProductionRun run = productionRunRepository.findByProductionRunIdAndDeletedYn(productionRunId, "N")
             .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
         projectAccessService.requireProjectReadAccess(run.getProjectId());
+        return costOf(run);
+    }
+
+    /** The same cost without an access check, for a caller that has checked the project itself (RunUnitCostQuery). */
+    RunCostResponse costOf(ProductionRun run) {
+        String productionRunId = run.getProductionRunId();
         boolean finished = "finished".equalsIgnoreCase(run.getRunStatus());
         OffsetDateTime basisAt = finished ? run.getActualEndAt() : null;
         CostBasis basis = !finished ? CostBasis.CURRENT : basisAt == null ? CostBasis.ESTIMATED : CostBasis.HISTORICAL;
