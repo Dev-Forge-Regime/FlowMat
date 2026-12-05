@@ -20,6 +20,7 @@ const ACCOUNTS: { field: keyof AccountCodes; label: string }[] = [
   { field: 'cashAccount', label: '현금' },
   { field: 'notesReceivableAccount', label: '받을어음' },
   { field: 'notesPayableAccount', label: '지급어음' },
+  { field: 'badDebtAccount', label: '대손상각비' },
 ]
 
 /**
@@ -70,7 +71,7 @@ export function AccountingExport({ projectId }: { projectId: string }) {
           if (query.data) save.mutate({ codes, expectedVersion: query.data.version })
         }}>
         {ACCOUNTS.map(({ field, label }) => <label key={field} style={{ display: 'grid', gap: 2 }}>{label}
-          <input value={codes[field]} maxLength={20} onChange={(event) => setCodes({ ...codes, [field]: event.target.value })} /></label>)}
+          <input value={codes[field] ?? ''} maxLength={20} onChange={(event) => setCodes({ ...codes, [field]: event.target.value })} /></label>)}
         {save.isError && <p role="alert">{errorMessage(save.error)}</p>}
         {save.isSuccess && <p role="status">{t('Saved.')}</p>}
         <button type="submit" disabled={save.isPending}>{t('Save account codes')}</button>

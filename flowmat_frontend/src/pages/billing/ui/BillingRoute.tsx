@@ -16,6 +16,7 @@ import { invoiceTotals, profileForm, profilePayload, taxTypeText, won, type Prof
 import { localToday } from '../../../shared/lib/localDate'
 import { AccountingExport } from './AccountingExport'
 import { CreditNotePanel } from './CreditNotePanel'
+import { WriteOffPanel } from './WriteOffPanel'
 import './billing.css'
 
 function newRequestId(): string {
@@ -133,6 +134,8 @@ function InvoiceList({ projectId }: { projectId: string }) {
   const [crediting, setCrediting] = useState<string | null>(null)
   const invoices = query.data ?? []
   const credited = invoices.find((one) => one.invoiceId === crediting) ?? null
+  const [writingOff, setWritingOff] = useState<string | null>(null)
+  const writtenOff = invoices.find((one) => one.invoiceId === writingOff) ?? null
   return <section aria-label={t('Invoice list')} style={{ overflowX: 'auto', display: 'grid', gap: 8 }}>
     {query.isPending && <p>{t('Loading invoices...')}</p>}
     {query.isError && <p role="alert">{errorMessage(query.error)}</p>}
@@ -149,6 +152,8 @@ function InvoiceList({ projectId }: { projectId: string }) {
           <Link to={`/projects/${encodeURIComponent(projectId)}/billing/invoices/${encodeURIComponent(one.invoiceId)}`}>{t('Print')}</Link>
           <button type="button" aria-label={t('Credit returns on {number}', { number: one.invoiceNumber })}
             onClick={() => setCrediting(one.invoiceId)}>{t('Credit returns')}</button>
+          <button type="button" aria-label={t('Write off {number}', { number: one.invoiceNumber })}
+            onClick={() => setWritingOff(one.invoiceId)}>{t('Write off')}</button>
           {one.status === 'issued' && <>
             <input aria-label={t('Reason to cancel {number}', { number: one.invoiceNumber })} value={reasons[one.invoiceId] ?? ''}
               maxLength={500} style={{ width: 110 }} onChange={(event) => setReasons({ ...reasons, [one.invoiceId]: event.target.value })} />
@@ -161,6 +166,7 @@ function InvoiceList({ projectId }: { projectId: string }) {
     </table>}
     {cancel.isError && <p role="alert">{errorMessage(cancel.error)}</p>}
     {credited && <CreditNotePanel key={credited.invoiceId} projectId={projectId} invoice={credited} onClose={() => setCrediting(null)} />}
+    {writtenOff && <WriteOffPanel key={writtenOff.invoiceId} projectId={projectId} invoice={writtenOff} onClose={() => setWritingOff(null)} />}
   </section>
 }
 

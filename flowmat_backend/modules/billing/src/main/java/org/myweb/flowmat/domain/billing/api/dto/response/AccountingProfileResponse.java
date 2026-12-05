@@ -6,5 +6,5 @@ import java.time.OffsetDateTime;
 public record AccountingProfileResponse(String projectId, String receivableAccount, String revenueAccount, String outputVatAccount,
                                         String purchaseAccount, String inputVatAccount, String payableAccount, String bankAccount,
                                         String cashAccount, String notesReceivableAccount, String notesPayableAccount, long version,
-                                        String updatedBy, OffsetDateTime updatedAt) {
+                                        String updatedBy, OffsetDateTime updatedAt, String badDebtAccount) {
 }

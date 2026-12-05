@@ -7,5 +7,6 @@ package org.myweb.flowmat.domain.billing.api.dto.request;
  */
 public record AccountingProfileRequest(String receivableAccount, String revenueAccount, String outputVatAccount, String purchaseAccount,
                                        String inputVatAccount, String payableAccount, String bankAccount, String cashAccount,
-                                       String notesReceivableAccount, String notesPayableAccount, Long expectedVersion) {
+                                       String notesReceivableAccount, String notesPayableAccount, Long expectedVersion,
+                                       String badDebtAccount) {
 }

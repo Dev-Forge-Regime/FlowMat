@@ -66,6 +66,7 @@ public class SalesInvoiceService {
     private final PaymentAllocationRepository allocations;
     private final CustomerPaymentRepository payments;
     private final InvoiceCredits credits;
+    private final org.myweb.flowmat.domain.billing.repository.SalesWriteOffRepository writeOffs;
     private final SalesCreditNoteLineRepository creditLines;
     private final SalesCreditNoteRepository creditNotes;
     private final SalesShipmentQuery shipments;
@@ -263,6 +264,12 @@ public class SalesInvoiceService {
             .map(SalesCreditNote::getCreditNumber).sorted().collect(Collectors.joining(", "));
         if (!notes.isEmpty()) {
             throw new BusinessException(ErrorCode.CONFLICT, "Credit note " + notes + " is on this invoice; cancel it first.");
+        }
+        String written = writeOffs.findAllByInvoiceIdIn(List.of(invoiceId)).stream()
+            .filter(org.myweb.flowmat.domain.billing.domain.entity.SalesWriteOff::issued)
+            .map(org.myweb.flowmat.domain.billing.domain.entity.SalesWriteOff::getWriteOffNumber).sorted().collect(Collectors.joining(", "));
+        if (!written.isEmpty()) {
+            throw new BusinessException(ErrorCode.CONFLICT, "Write-off " + written + " is on this invoice; cancel it first.");
         }
         invoiced.deleteAllInBatch(invoiced.findAllByInvoiceId(invoiceId));
         invoice.setStatus(SalesInvoice.CANCELLED);

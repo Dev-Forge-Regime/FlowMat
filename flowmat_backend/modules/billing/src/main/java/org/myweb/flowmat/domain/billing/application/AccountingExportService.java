@@ -33,7 +33,9 @@ import org.myweb.flowmat.global.exception.ErrorCode;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.myweb.flowmat.domain.billing.repository.SalesCreditNoteRepository;
+import org.myweb.flowmat.domain.billing.repository.SalesWriteOffRepository;
 import org.myweb.flowmat.domain.billing.domain.entity.SalesCreditNote;
+import org.myweb.flowmat.domain.billing.domain.entity.SalesWriteOff;
 
 /**
  * Journal lines for an accounting program (docs/architecture/adr/ADR-061-accounting-export.md): sales and purchase invoices,
@@ -52,6 +54,7 @@ public class AccountingExportService {
     private final AccountingProfileRepository profiles;
     private final SalesInvoiceRepository salesInvoices;
     private final SalesCreditNoteRepository creditNotes;
+    private final SalesWriteOffRepository writeOffs;
     private final PurchaseInvoiceRepository purchaseInvoices;
     private final CustomerPaymentRepository customerPayments;
     private final SupplierPaymentRepository supplierPayments;
@@ -91,6 +94,10 @@ public class AccountingExportService {
         profile.setCashAccount(code(request.cashAccount(), "cashAccount"));
         profile.setNotesReceivableAccount(code(request.notesReceivableAccount(), "notesReceivableAccount"));
         profile.setNotesPayableAccount(code(request.notesPayableAccount(), "notesPayableAccount"));
+        // 대손상각비를 보내지 않는 화면은 저장된 것을 그대로 둔다(ADR-075).
+        profile.setBadDebtAccount(request.badDebtAccount() == null
+            ? (profile.getBadDebtAccount() == null ? DEFAULTS.getBadDebtAccount() : profile.getBadDebtAccount())
+            : code(request.badDebtAccount(), "badDebtAccount"));
         profile.setVersion(current + 1);
         profile.setUpdatedBy(access.requireCurrentUserId());
         profile.setUpdatedAt(OffsetDateTime.now().truncatedTo(ChronoUnit.MICROS));
@@ -132,6 +139,16 @@ public class AccountingExportService {
             voucher.debit(codes.getRevenueAccount(), "매출", one.getSupplyAmount());
             voucher.debit(codes.getOutputVatAccount(), "부가세예수금", one.getTaxAmount());
             voucher.credit(codes.getReceivableAccount(), "외상매출금", one.getTotalAmount());
+            period.add(vouchers, voucher, cancelledOn(project, !one.issued(), one.getCancelledAt()));
+        }
+        // 대손은 받지 못할 돈을 비용으로 돌린다(ADR-075).
+        for (SalesWriteOff one : writeOffs.findAllByProjectId(project)) {
+            SalesInvoice invoice = invoiceOf.get(one.getInvoiceId());
+            Voucher voucher = new Voucher(one.getWrittenOffOn(), one.getWriteOffNumber(), "bad_debt", 0, one.getPartnerName(),
+                invoice == null ? null : BusinessNumber.formatted(invoice.getPartnerBusinessNumber()),
+                "대손 " + one.getWriteOffNumber() + (invoice == null ? "" : " (" + invoice.getInvoiceNumber() + ")"));
+            voucher.debit(codes.getBadDebtAccount(), "대손상각비", one.getAmount());
+            voucher.credit(codes.getReceivableAccount(), "외상매출금", one.getAmount());
             period.add(vouchers, voucher, cancelledOn(project, !one.issued(), one.getCancelledAt()));
         }
         for (CustomerPayment one : customerPayments.findAllByProjectId(project)) {
@@ -247,7 +264,7 @@ public class AccountingExportService {
         return new AccountingProfileResponse(projectId, one.getReceivableAccount(), one.getRevenueAccount(), one.getOutputVatAccount(),
             one.getPurchaseAccount(), one.getInputVatAccount(), one.getPayableAccount(), one.getBankAccount(), one.getCashAccount(),
             one.getNotesReceivableAccount(), one.getNotesPayableAccount(), saved == null ? 0 : saved.getVersion(),
-            saved == null ? null : saved.getUpdatedBy(), saved == null ? null : saved.getUpdatedAt());
+            saved == null ? null : saved.getUpdatedBy(), saved == null ? null : saved.getUpdatedAt(), one.getBadDebtAccount());
     }
 
     private static AccountingProfile defaults() {
@@ -262,6 +279,7 @@ public class AccountingExportService {
         profile.setCashAccount("101");
         profile.setNotesReceivableAccount("110");
         profile.setNotesPayableAccount("252");
+        profile.setBadDebtAccount("835");
         return profile;
     }
 
