@@ -1,0 +1,83 @@
+import { expect, test } from '@playwright/test'
+import { answerAuth, mockedLogin, ok } from './support/mockApi'
+
+test.use({ timezoneId: 'UTC', locale: 'en-US' })
+
+// Bank deposits (ADR-073): a statement saved as CSV is checked first, each deposit matched to a customer by its depositor or
+// chosen here, and only then recorded; what the server matched and what was chosen go back with the rows.
+test('bank deposits: check a statement, choose a customer, record', async ({ page }) => {
+  const projectId = 'prj-bank'
+  const sent: { dryRun: unknown; rows: unknown }[] = []
+  const unexpectedApi: string[] = []
+  const pageErrors: string[] = []
+  page.on('pageerror', (error) => pageErrors.push(error.message))
+  const partner = (partnerId: string, partnerName: string) => ({ partnerId, projectId, partnerCode: null, partnerName, customer: true,
+    supplier: false, businessNumber: null, representative: null, contactName: null, phone: null, email: null, address: null,
+    paymentTermsDays: null, creditLimit: null, note: null, active: true, version: 0, createdBy: 'demo-owner',
+    createdAt: '2041-09-01T09:00:00Z', updatedBy: null, updatedAt: null })
+  const customers = [partner('bakery', 'Bakery Co'), partner('cafe-1', 'Cafe One'), partner('cafe-2', 'Cafe Two')]
+  const result = (row: number, receivedOn: string, amount: number, depositor: string, status: string, partnerId: string | null,
+    partnerName: string | null, extra: Record<string, unknown> = {}) => ({ row, receivedOn, amount, depositor, status, partnerId,
+    partnerName, candidates: [], paymentNumber: null, message: null, ...extra })
+  await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
+    const request = route.request()
+    const { pathname } = new URL(request.url())
+    if (await answerAuth(route, pathname)) return
+    const method = request.method()
+    if (method === 'GET' && ['/api/projects', '/api/organizations', '/api/notifications'].includes(pathname)) return ok(route, [])
+    if (method === 'GET' && pathname === '/api/notifications/unread-count') return ok(route, { unread: 0 })
+    if (method === 'GET' && pathname === '/api/partners') return ok(route, customers)
+    if (method === 'GET' && ['/api/sales-invoices', '/api/receivables', '/api/customer-payments'].includes(pathname)) return ok(route, [])
+    if (method === 'POST' && pathname === '/api/customer-payments/bank-import') {
+      const body = request.postDataJSON() as { dryRun: boolean; rows: unknown }
+      sent.push({ dryRun: body.dryRun, rows: body.rows })
+      if (body.dryRun) {
+        return ok(route, { dryRun: true, matched: 1, recorded: 0, already: 0, unmatched: 1, errors: 0, rows: [
+          result(1, '2041-09-01', 5000, 'BAKERY CO', 'match', 'bakery', 'Bakery Co'),
+          result(2, '2041-09-02', 3000, 'CAFE', 'ambiguous', null, null, { candidates: [
+            { partnerId: 'cafe-1', partnerName: 'Cafe One' }, { partnerId: 'cafe-2', partnerName: 'Cafe Two' }] }),
+        ] })
+      }
+      return ok(route, { dryRun: false, matched: 0, recorded: 2, already: 0, unmatched: 0, errors: 0, rows: [
+        result(1, '2041-09-01', 5000, 'BAKERY CO', 'recorded', 'bakery', 'Bakery Co', { paymentNumber: 'RCV-0001' }),
+        result(2, '2041-09-02', 3000, 'CAFE', 'recorded', 'cafe-2', 'Cafe Two', { paymentNumber: 'RCV-0002' }),
+      ] })
+    }
+    unexpectedApi.push(`${method} ${pathname}`)
+    return route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ success: false, data: null,
+      message: 'Unexpected mocked API request' }) })
+  })
+
+  await mockedLogin(page)
+  await page.goto(`/projects/${projectId}/billing/receivables`)
+  const panel = page.getByRole('region', { name: 'Bank deposits' })
+  await expect(panel).toBeVisible({ timeout: 15_000 })
+
+  // A file without the columns is stopped here.
+  await panel.getByLabel('Bank statement file').setInputFiles({ name: 'wrong.csv', mimeType: 'text/csv',
+    buffer: Buffer.from('date,amount\n2041-09-01,100\n') })
+  await expect(panel.getByRole('alert')).toHaveText('The file needs date, deposit amount and depositor columns.')
+  expect(sent).toEqual([])
+
+  // Checked first: one matched, one to choose; a withdrawal line is left out.
+  await panel.getByLabel('Bank statement file').setInputFiles({ name: 'bank.csv', mimeType: 'text/csv',
+    buffer: Buffer.from('거래일시,출금액,입금액,입금자명,적요\n2041.09.01 10:22,,"5,000",BAKERY CO,\n2041.09.01,700,,,\n2041.09.02,,3000,CAFE,Sept\n') })
+  await expect(panel.getByRole('status')).toHaveText('1 matched, 1 need a customer, 0 with problems.')
+  await expect(panel.getByLabel('Customer of deposit 1')).toHaveValue('bakery')
+  await expect(panel.getByRole('button', { name: 'Record 1 deposits' })).toBeEnabled()
+  await panel.getByLabel('Customer of deposit 2').selectOption('cafe-2')
+  await panel.getByRole('button', { name: 'Record 2 deposits' }).click()
+  await expect(panel.getByRole('status')).toHaveText('Recorded 2; 0 were recorded before; 0 left without a customer.')
+  await expect(panel.getByRole('table', { name: 'Deposits' }).getByRole('row', { name: /RCV-0002/ })).toContainText('Cafe Two')
+
+  expect(sent).toEqual([
+    { dryRun: true, rows: [
+      { receivedOn: '2041.09.01 10:22', amount: '5,000', depositor: 'BAKERY CO', memo: '', partnerId: null },
+      { receivedOn: '2041.09.02', amount: '3000', depositor: 'CAFE', memo: 'Sept', partnerId: null }] },
+    { dryRun: false, rows: [
+      { receivedOn: '2041.09.01 10:22', amount: '5,000', depositor: 'BAKERY CO', memo: '', partnerId: 'bakery' },
+      { receivedOn: '2041.09.02', amount: '3000', depositor: 'CAFE', memo: 'Sept', partnerId: 'cafe-2' }] },
+  ])
+  expect(unexpectedApi).toEqual([])
+  expect(pageErrors).toEqual([])
+})

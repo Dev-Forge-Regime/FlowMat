@@ -330,6 +330,20 @@
         },
         "type" : "object"
       },
+      "ApiResponseBankDepositImportResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/BankDepositImportResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseBillingProfileResponse" : {
         "properties" : {
           "data" : {
@@ -4645,6 +4659,57 @@
           },
           "userId" : {
             "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "BankDepositImportRequest" : {
+        "properties" : {
+          "dryRun" : {
+            "type" : "boolean"
+          },
+          "projectId" : {
+            "type" : "string"
+          },
+          "rows" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Row"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "BankDepositImportResponse" : {
+        "properties" : {
+          "already" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "dryRun" : {
+            "type" : "boolean"
+          },
+          "errors" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "matched" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "recorded" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "rows" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RowResult"
+            },
+            "type" : "array"
+          },
+          "unmatched" : {
+            "format" : "int32",
+            "type" : "integer"
           }
         },
         "type" : "object"
@@ -21222,6 +21287,32 @@
           }
         },
         "tags" : [ "customer-payment-controller" ]
+      }
+    },
+    "/customer-payments/bank-import" : {
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BankDepositImportRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseBankDepositImportResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "bank-deposit-controller" ]
       }
     },
     "/customer-payments/{paymentId}" : {
