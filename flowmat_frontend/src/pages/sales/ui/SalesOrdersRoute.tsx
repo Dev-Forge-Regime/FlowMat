@@ -13,6 +13,7 @@ import { t } from '../../../shared/i18n/t'
 import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
 import { OrderPlanPanel } from './OrderPlanPanel'
 import { PlanSuggestionsPanel } from './PlanSuggestionsPanel'
+import { SalesMarginPanel } from './SalesMarginPanel'
 import { PriceListPanel } from './PriceListPanel'
 import { ReservePanel } from './ReservePanel'
 import { ReturnPanel } from './ReturnPanel'
@@ -121,6 +122,7 @@ export function SalesOrdersRoute() {
           const found = orders.find((one) => one.salesOrderId === salesOrderId)
           if (found) start(found)
         }} />}
+        <SalesMarginPanel projectId={projectId} />
         {query.isPending && <p>{t('Loading sales orders...')}</p>}
         {query.isError && <p role="alert">{errorMessage(query.error, t('Could not load the sales orders.'))}</p>}
         {query.isSuccess && orders.length === 0 && <p className="inspector-hint">{t('No quotes yet. Write the first one on the right.')}</p>}

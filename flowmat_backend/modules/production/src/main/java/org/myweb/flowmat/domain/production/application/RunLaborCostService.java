@@ -87,6 +87,18 @@ public class RunLaborCostService {
             priced.people(), priced.premiumCost(), priced.premiumsComplete());
     }
 
+    /**
+     * What the run's worked time cost with the pay premiums, and whether every record had a rate; without an access check, for a
+     * caller that has checked owner access itself (RunUnitCostQuery).
+     */
+    LaborTotal totalOf(ProductionRun run) {
+        Priced priced = price(run.getProjectId(), List.of(run));
+        return new LaborTotal(priced.premiumCost() == null ? priced.cost() : priced.premiumCost(), priced.complete());
+    }
+
+    record LaborTotal(BigDecimal cost, boolean complete) {
+    }
+
     private record Priced(int minutes, BigDecimal cost, boolean complete, List<RunLaborCostResponse.Person> people,
                           List<RunLaborCostResponse.Line> lines, BigDecimal premiumCost, boolean premiumsComplete) {
     }
