@@ -9,7 +9,7 @@
 **바뀐 것**
 
 - ADR-079를 썼다. ADR-049 결정 3과 ADR-050 결정 3의 상태 줄에 "목표 상태로서 ADR-079가 대신한다"를 적었다.
-- npm 스코프 `@dev-forge-group`은 식별자라 두었다(A2).
+- 조직 이름을 `Dev-Forge-Regime`으로 바꿨다: `modules.yml`, `AGENTS.md`, 편집기 스킬, 분리 후보, 월간 계획, 편집기 사본 테스트의 설명 문구. npm 스코프 `@dev-forge-group`은 식별자라 두었다(A2).
 - `modules.yml`: `workflow`·`flowrun`의 후보 저장소(flowmat-mes)를 지웠다(FlowMat에 남는다). `partner`·`sales`·`billing`의 후보를 flowmat-crm에서 flowmat-erp로 바꿨다(ADR-050의 ERP 에디션과 같게). 저장소 역할 문구를 ADR-079에 맞췄다.
 - 로드맵 §1 저장소 표, §8 "이번 달에 하지 않는 일", §12 P2의 5·6번을 고쳤다. 전사 계획과 분리 후보 문서 머리에 ADR-079를 가리키는 줄을 더했다.
 

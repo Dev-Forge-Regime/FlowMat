@@ -11,7 +11,7 @@
 - 지금의 외부 HTTP 연동은 프로젝트별 프로필과 판(허용된 작업 목록), Flow Run 단계의 요청 미리 보기·명시 실행·결과 적용이다([`FlowRunHttpExecutionService`](../../../flowmat_backend/modules/flowrun/src/main/java/org/myweb/flowmat/domain/flowrun/application/FlowRunHttpExecutionService.java)). 사람이 단계를 실행할 때만 돈다. 정해진 때에 반복해 가져오거나 보내는 일은 없다(FM-INT-002).
 - 연동 모듈은 다른 모듈에 공개 계약을 준다. 프로필의 작업을 찾는 `ConnectorProfileQuery`(끄기 스위치와 대상 정책을 매번 다시 본다), 한 번 보내는 `ConnectorHttpGateway`(보냈을 수도 있는지 알려 준다), 경계가 있는 JSON 변환 `ConnectorMappingQuery`(`from`·`literal`·`object`, 배열 반복은 없다)다. 자격 증명은 DB가 아니라 서버 설정의 이름으로만 있다.
 - 품목·재고 CSV 가져오기가 이미 줄마다 검사하고, 틀린 줄을 빼고 나머지를 한 트랜잭션으로 저장한다([item-import](../../domain/item-import.md) I13, [stock-import](../../domain/stock-import.md) S12). 외부에서 가져오는 자료도 같은 규칙을 지나야 한다.
-- 보내는 쪽은 이 순서를 따른다.
+- 보내는 쪽은 대상을 확인하고, 바뀐 것만 보내고, 다시 읽어 보낸 값과 맞는지 보고, 항목마다 성공·실패·확인 불가를 남긴다.
 
 ## 결정
 
