@@ -23,32 +23,32 @@
 
 schema: 1
 product: FlowMat
-repository: Dev-Forge-Group/FlowMat
+repository: Dev-Forge-Regime/FlowMat
 
 # state: active(쓰는 중) | empty(이름만 있고 내용 없음, 2026-11-13 확인)
 repositories:
-  Dev-Forge-Group/FlowMat:
+  Dev-Forge-Regime/FlowMat:
     state: active
-    role: 제품 조립. 프론트·백엔드·DB 마이그레이션·문서·회귀 기준
-  Dev-Forge-Group/flowmat-editor:
+    role: FlowMat 흐름 플랫폼(정의·실행·시뮬레이션·출력 연결)과 웹·앱 셸. 업무 제품이 떨어져 나가기 전까지는 그 코드·DB 마이그레이션·회귀 기준도 여기 있다(ADR-079)
+  Dev-Forge-Regime/flowmat-editor:
     state: active
     role: 편집기 라이브러리. GitHub Packages의 npm 패키지로 배포
-  Dev-Forge-Group/flowmat-compute:
+  Dev-Forge-Regime/flowmat-compute:
     state: empty
-    role: 후보. 시뮬레이션의 순수 계산, 그래프 분석
-  Dev-Forge-Group/flowmat-ai:
+    role: 후보. 흐름 커널·조건식·시뮬레이션의 순수 계산. 서비스가 아니라 Rust 라이브러리(crate·WASM 패키지)로 시작한다(ADR-079)
+  Dev-Forge-Regime/flowmat-ai:
     state: empty
-    role: 후보. 생산 최적화·추천 같은 FlowMat 전용 AI 기능
-  Dev-Forge-Group/flowmat-erp:
+    role: 후보. 공정 초안·작업 순서 같은 제안. 원장에 쓰지 않고 제안만 돌려준다(ADR-079)
+  Dev-Forge-Regime/flowmat-erp:
     state: empty
-    role: 후보. 합의한 ERP 업무 모듈
-  Dev-Forge-Group/flowmat-mes:
+    role: 후보. 기록의 제품. 품목·BOM·재고 원장·구매·영업·청구. 재고 원장의 유일한 쓰기 주체(ADR-079)
+  Dev-Forge-Regime/flowmat-mes:
     state: empty
-    role: 후보. 생산 실행·현장 기능 중 합의한 범위
-  Dev-Forge-Group/flowmat-crm:
+    role: 후보. 실행의 제품. 작업지시 수행·WIP·품질·설비·인력·현장 게이트웨이. 재고 이동은 ERP 명령으로 요청한다(ADR-079)
+  Dev-Forge-Regime/flowmat-crm:
     state: empty
-    role: 후보. 범위가 확정된 고객·영업 업무
-  Dev-Forge-Group/devforge-deploy:
+    role: 후보. 고객 관계. 담당자·연락 기록·영업 기회. 거래처와 수주는 ERP의 것을 id로 가리킨다(ADR-079)
+  Dev-Forge-Regime/devforge-deploy:
     state: empty
     role: 후보. 제품별·환경별 배포 조합. FlowMat은 아직 컨테이너 이미지를 만들지 않는다
 
@@ -117,7 +117,6 @@ modules:
     data:
       foreign_keys_to: [connector]
     status: internal
-    candidate_repository: Dev-Forge-Group/flowmat-mes
     extraction_notes:
       - 업종과 무관한 Core다(domain-map §2). MES 저장소로 옮기면 다른 업종의 확장이 MES에 의존하게 된다.
 
@@ -133,7 +132,6 @@ modules:
       # flow_run이 production_run을 가리킨다. 코드 의존(production → flowrun)과 반대 방향이다.
       foreign_keys_to: [connector, production, project, workflow]
     status: internal
-    candidate_repository: Dev-Forge-Group/flowmat-mes
     extraction_notes:
       - 업종과 무관한 Core다(domain-map §2). flow_run이 production_run을 외래키로 가리킨다.
 
@@ -173,9 +171,10 @@ modules:
     data:
       foreign_keys_to: [project]
     status: internal
-    candidate_repository: Dev-Forge-Group/flowmat-erp
+    candidate_repository: Dev-Forge-Regime/flowmat-erp
     extraction_notes:
       - MES 묶음의 production·quality가 품목과 설비를 외래키로 가리킨다.
+      - ADR-079 결정 3(2026-12-05): 품목·단위·환산은 ERP, 설비·설비 달력·정지·전환은 MES의 운영 모델이다. 통째로 flowmat-erp로 옮기지 않고 C2 계획에서 나눈다.
 
   - id: partner
     kind: backend-module
@@ -188,7 +187,7 @@ modules:
     data:
       foreign_keys_to: [project]
     status: internal
-    candidate_repository: Dev-Forge-Group/flowmat-crm
+    candidate_repository: Dev-Forge-Regime/flowmat-erp
     extraction_notes:
       - 처음부터 다른 업무 모듈로 외래키 없이 만들었다(ADR-049 결정 1). 다른 모듈은 partner_id만 저장하고 PartnerQuery로 읽는다.
       - 영업 단위(partner·sales·billing)의 첫 모듈이다. 떼면 자기 표만 옮긴다.
@@ -204,7 +203,7 @@ modules:
     data:
       foreign_keys_to: [project]
     status: internal
-    candidate_repository: Dev-Forge-Group/flowmat-crm
+    candidate_repository: Dev-Forge-Regime/flowmat-erp
     extraction_notes:
       - 처음부터 다른 업무 모듈로 외래키 없이 만들었다(ADR-049 결정 1). 고객은 partner_id, 품목은 item_id로만 가리키고 그때의 이름을 남긴다.
       - 영업 단위(partner·sales·billing)의 둘째 모듈이다. 출하(E3)는 재고를 inventory의 공개 명령으로만 움직인다.
@@ -220,7 +219,7 @@ modules:
     data:
       foreign_keys_to: [project]
     status: internal
-    candidate_repository: Dev-Forge-Group/flowmat-crm
+    candidate_repository: Dev-Forge-Regime/flowmat-erp
     extraction_notes:
       - 처음부터 다른 업무 모듈로 외래키 없이 만들었다(ADR-049 결정 1). 출하는 shipment_id, 거래처는 partner_id로만 가리키고 그때의 정보를 남긴다.
       - 영업 단위(partner·sales·billing)의 셋째 모듈이다. sales의 ShipmentCancelGuard를 구현해 전표가 있는 출하의 취소를 막는다.
@@ -238,7 +237,7 @@ modules:
     data:
       foreign_keys_to: [project]
     status: internal
-    candidate_repository: Dev-Forge-Group/flowmat-crm
+    candidate_repository: Dev-Forge-Regime/flowmat-crm
     extraction_notes:
       - 영업 단위(partner·sales·billing·crm)의 넷째 모듈이다. 거래처는 partner_id, 견적은 sales_order_id로만 가리킨다(ADR-049 결정 1).
       - sales는 crm을 모른다. 기회에 견적을 잇는 쪽이 crm이고, 견적 상태는 sales의 SalesOrderQuery로 읽는다.
@@ -254,7 +253,7 @@ modules:
     data:
       foreign_keys_to: []
     status: internal
-    candidate_repository: Dev-Forge-Group/flowmat-erp
+    candidate_repository: Dev-Forge-Regime/flowmat-erp
     extraction_notes:
       - 다른 모듈과 외래키가 없다. production과 inventory가 publicapi로 읽는다.
 
@@ -271,7 +270,7 @@ modules:
       # 반대 방향이고, production도 inventory를 가리키므로 두 모듈의 테이블은 서로 묶여 있다.
       foreign_keys_to: [catalog, production, project]
     status: internal
-    candidate_repository: Dev-Forge-Group/flowmat-erp
+    candidate_repository: Dev-Forge-Regime/flowmat-erp
     extraction_notes:
       - DB에서 MES 묶음의 production과 서로 외래키로 묶여 있다(warehouse_task → stock_allocation·work_order, stock_allocation → inventory·lot_master). ERP와 MES를 나누려면 이 외래키부터 없앤다.
 
@@ -298,7 +297,7 @@ modules:
       # nonconformity가 production_run을 가리킨다. 코드 의존(production → quality)과 반대 방향이다.
       foreign_keys_to: [catalog, inventory, production, project]
     status: internal
-    candidate_repository: Dev-Forge-Group/flowmat-mes
+    candidate_repository: Dev-Forge-Regime/flowmat-mes
     extraction_notes:
       - ERP 묶음의 catalog·inventory를 외래키로 가리킨다(inspection_standard·nonconformity → item, nonconformity → lot_master).
 
@@ -313,7 +312,7 @@ modules:
     data:
       foreign_keys_to: []
     status: internal
-    candidate_repository: Dev-Forge-Group/flowmat-erp
+    candidate_repository: Dev-Forge-Regime/flowmat-erp
     extraction_notes:
       - 다른 모듈과 외래키가 없다. 다른 모듈의 행은 id 값으로만 가리킨다.
       - 입고는 inventory의 공개 명령을 같은 프로세스에서 불러 재고에 반영한다(ADR-027). 서비스로 나누려면 입고와 재고 반영의 원자성을 먼저 정한다.
@@ -331,7 +330,9 @@ modules:
     data:
       foreign_keys_to: [project]
     status: internal
-    candidate_repository: Dev-Forge-Group/flowmat-mes
+    candidate_repository: Dev-Forge-Regime/flowmat-mes
+    extraction_notes:
+      - ADR-079 결정 3(2026-12-05): 근무표·교대·출퇴근·작업자 배치는 MES, 노무 단가(원가)는 ERP 쪽으로 나눠 본다. 나누는 일은 C2 계획에서.
 
   - id: production
     kind: backend-module
@@ -344,11 +345,12 @@ modules:
     data:
       foreign_keys_to: [catalog, inventory, project, workflow]
     status: internal
-    candidate_repository: Dev-Forge-Group/flowmat-mes
+    candidate_repository: Dev-Forge-Regime/flowmat-mes
     extraction_notes:
       - 가장 위에 있는 모듈이다. 다른 업무 모듈 9개와 platform·project·notification을 모두 쓴다.
       - inventory가 정의한 PickWorkOrders·WorkOrderAllocations와 quality가 정의한 ProductionRunQuery를 구현한다(ADR-036 결정 6). 저장소를 나누면 이 포트를 바꿀 때마다 두 저장소를 함께 릴리스해야 한다.
       - DB에서 inventory와 서로 외래키로 묶여 있고(stock_allocation → inventory·lot_master, warehouse_task → stock_allocation·work_order), flowrun과 quality가 production_run을 가리킨다. DB를 나누려면 이 외래키부터 없앤다.
+      - ADR-079 결정 4(D-ROUTING, 2026-12-05): 목표 상태에서 MES가 Manufacturing Routing의 원본을 갖고, production_run → workflow_revision 외래 키와 workflow·flowrun 의존을 푼다. C2 계획에서.
 
   # ── 프론트 라이브러리 ───────────────────────────────────────────────────
   - id: editor
@@ -358,7 +360,7 @@ modules:
     path: flowmat_frontend/src/lib/flowmat-editor
     contract: 패키지 진입점 `.`(코어)과 `./react`
     status: extracting
-    repository: Dev-Forge-Group/flowmat-editor
+    repository: Dev-Forge-Regime/flowmat-editor
     package: "@dev-forge-group/flowmat-editor"
     extraction_notes:
       - 원본은 flowmat-editor 저장소다. 여기 path는 그 릴리스의 사본이고 flowmat_frontend/src/lib/flowmatEditorCopy.test.ts가 내용을 고정한다.
@@ -370,7 +372,7 @@ modules:
     language: 미정
     responsibility: 시뮬레이션의 순수 계산, 그래프 분석 등 선택한 범위
     status: proposed
-    candidate_repository: Dev-Forge-Group/flowmat-compute
+    candidate_repository: Dev-Forge-Regime/flowmat-compute
     extraction_notes:
       - 지금 시뮬레이션은 production의 dry-run 경로에서 DB 트랜잭션과 섞여 돈다. 떼어 낼 순수 계산 코드가 아직 없다.
       - 먼저 이 저장소 안에 JPA 없는 modules/compute로 나누고 기존 시뮬레이션 테스트와 결과를 맞춘다. 다른 언어나 WASM 실행 대상이 실제로 필요해질 때 저장소로 옮긴다.
@@ -380,7 +382,7 @@ modules:
     language: python
     responsibility: 생산 최적화·추천 같은 FlowMat 전용 AI 기능
     status: proposed
-    candidate_repository: Dev-Forge-Group/flowmat-ai
+    candidate_repository: Dev-Forge-Regime/flowmat-ai
     extraction_notes:
       - 기능 범위가 정해지지 않았다(FM-AI-001~003 미착수).
 

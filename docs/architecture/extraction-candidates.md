@@ -1,5 +1,7 @@
 # FlowMat 분리 후보와 초기화 전 프로젝트
 
+> 2026-12-05: 제품 경계와 목표 상태, 순서는 [ADR-079](adr/ADR-079-product-family.md)가 정한다. 아래 표의 ERP·MES·CRM 행은 그 이전의 기록이다. 영업 단위(partner·sales·billing)의 후보는 flowmat-erp로, 흐름 엔진(workflow·flowrun)은 FlowMat에 남는 것으로 바뀌었다(`modules.yml`).
+
 기준일: 2026-11-10 KST. 현재 개발 우선순위는 FlowMat이다. 저장소마다 맡을 역할과 시작 조건은 [1년 개발 계획](../status/ROADMAP-2026-11-23.md) §1에 있다. 이 목록은 Git 저장소가 있는 폴더뿐 아니라 실제 소스가 있는 하위 프로젝트와 아직 추출하지 않은 후보도 추적한다. 후보 이름은 현재 원격 저장소의 존재나 구현 완료를 뜻하지 않는다.
 
 현재 정본은 `flowmat_frontend`와 `flowmat_backend`다. 백엔드의 15개 Gradle 모듈은 이미 같은 제품 안에서 빌드되며, 각 폴더에 `.git`이 없는 것이 초기화 누락은 아니다. 루트의 과거 Gradle skeleton과 `legacy`도 새 활성 프로젝트로 취급하지 않는다. 경계는 [도메인 지도](domain-map.md)의 공개 API·의존 순서와 기존 경계 테스트를 따른다.
@@ -8,8 +10,8 @@
 | --- | --- | --- |
 | ERP | backend `catalog`, `bom`, `inventory`, `purchasing` 모듈과 대응 frontend entities/pages | **우선:** 승인→부분 입고→putaway→LOT·원장·반품 대사를 기존 API로 연결하고 실패 복구를 검증한다. 별도 저장소는 독립 변경·릴리스 수요와 소비 계약을 확인한 뒤 판단한다. |
 | MES | backend `production`, `quality`, `workforce`, `workflow`, `flowrun` 및 기존 재고 공개 계약 | 구매·창고 여정 다음에 생산·품질·LOT까지 한 여정을 확장한다. ERP/MES 양쪽에 품목·재고·BOM 쓰기 책임을 복사하지 않는다. |
-| flowmat-editor | 정본은 [Dev-Forge-Group/flowmat-editor](https://github.com/Dev-Forge-Group/flowmat-editor)이고 `@dev-forge-group/flowmat-editor@0.1.0`으로 발행돼 있다(2026-11-08). `flowmat_frontend/src/lib/flowmat-editor`는 그 릴리스의 사본이며 테스트가 내용을 고정한다. 제품의 저장·권한 adapter는 FlowMat에 있다 | FlowMat이 사본 대신 패키지를 설치하도록 바꾸고 사본을 지운다. 그 전에는 사본을 고치지 않고 편집기 저장소에서 고쳐 릴리스를 가져온다. |
-| flowmat-compute | 기존 production·flowrun·workflow·rule 계산과 실행 계약 | 대표 입력의 병목을 측정하고 Java/TypeScript 개선과 비교한다. 개정·단위·정밀도·권한·취소·비물리 실행 계약과 단일 원장 writer를 고정한 뒤 별도 언어/실행 단위를 선택한다. |
+| flowmat-editor | 정본은 [Dev-Forge-Regime/flowmat-editor](https://github.com/Dev-Forge-Regime/flowmat-editor)이고 `@dev-forge-group/flowmat-editor@0.1.0`으로 발행돼 있다(2026-11-08). `flowmat_frontend/src/lib/flowmat-editor`는 그 릴리스의 사본이며 테스트가 내용을 고정한다. 제품의 저장·권한 adapter는 FlowMat에 있다 | FlowMat이 사본 대신 패키지를 설치하도록 바꾸고 사본을 지운다. 그 전에는 사본을 고치지 않고 편집기 저장소에서 고쳐 릴리스를 가져온다. |
+| flowmat-compute | `compute/condition-expression`·`compute/flow-kernel`(Rust, WASM). 고정 입력의 원본은 Java 테스트가 쓰는 FlowMat 쪽 | **2026-12-05 ADR-079 A1:** 서비스가 아니라 라이브러리로 옮긴다. 이력·고정 입력·WASM 재현 빌드를 지키고, FlowMat은 판 하나를 고정해 쓴다. 따로 도는 계산 서비스는 측정한 병목이 생길 때다. 서버의 정본은 Java다. |
 | flowmat-ai | 이 checkout에서 독립 FlowMat AI 프로젝트는 확인되지 않음 | 실제 의사결정 한 가지와 평가 사례·데이터 audience·비용·fallback·운영 owner를 먼저 정한다. UniPlace AI 사본을 FlowMat 정본으로 복제하지 않는다. |
 | flowmat-crm | 이 저장소의 영업 단위(partner·sales·billing·crm, ADR-049 결정 3)가 후보다. `crm` 모듈(ADR-060)은 담당자·연락 기록·영업 기회만 갖고, 공급처·구매는 purchasing 책임 | 떼는 신호(ADR-049)가 오면 영업 단위를 함께 뗀다. 기존 공급처 기능을 이름만 바꿔 별도 제품으로 만들지 않는다. |
 | devforge-deploy | 현 `.github/workflows`, backend `compose.yaml`과 제품별 배포 정의 | 기존 릴리스의 source·artifact·DB·설정 호환과 격리 환경 적용·복구를 먼저 연결한다. 여러 저장소 산출물을 조합해야 할 때 활성 원본과 불변 버전 관리 책임을 확정한다. |

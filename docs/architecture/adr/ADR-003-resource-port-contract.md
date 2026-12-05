@@ -4,7 +4,7 @@
 
 ## 상태
 
-**Accepted (원칙)** — 아래 결정 1~10.
+**Accepted (원칙)** — 아래 결정 1~10. (2026-12-05) 결정 9-(b)의 실행기는 [ADR-079](ADR-079-product-family.md) 결정 7(실행기 종류, 결과 불명확, 실패 정책)의 틀 위에서 별도 ADR로 정한다. 결정 10의 Core는 ADR-079 결정 2의 흐름 엔진이다.
 **Experimental / Evolvable** — 아래 "Resource Type Registry"(정확한 `resourceType` 값 목록). ADR의 핵심 결정이 아니며 실증하면서 바꾼다.
 
 상태 이력:

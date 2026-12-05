@@ -1,5 +1,7 @@
 # 전사 소프트웨어 개발 계획 (ERP·MES·CRM과 그 밖)
 
+> **2026-12-05:** 목표 구조와 제품 경계는 [ADR-079](../architecture/adr/ADR-079-product-family.md)가 정한다. 이 문서의 "떼는 단위 다섯"과 "운영 코어(ERP+MES) 한 단위"는 목표가 아니라 지금의 결합을 적은 것으로 읽는다. ERP는 품목·BOM·재고 원장, MES는 실행·WIP, CRM은 고객 관계의 주인이다. 차례(§5)의 기능 일은 그대로다.
+
 > **현행 계획** · 2026-11-29. 방식의 결정은 [ADR-049](../architecture/adr/ADR-049-enterprise-suite-split-ready.md)(뗄 수 있게 만들고 신호가 오면 뗀다)와 [ADR-050](../architecture/adr/ADR-050-erp-stands-alone-editions.md)(ERP 단독 가치, 에디션, 핵심부터 차례로)이다. [1년 로드맵](ROADMAP-2026-11-23.md)의 이정표와 우선순위를 따르고, 그 §12 P2의 6번("ERP·MES·CRM 분리는 마지막")을 자세히 한 것이다.
 
 ## 1. 요약
