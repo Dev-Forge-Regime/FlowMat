@@ -48,7 +48,6 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class SalesOrderService {
     private static final String KEY = "sales-order|";
-    private static final String CREDIT_KEY = "sales-credit|";
     private static final int MAX_REFERENCE = 50;
     private static final int MAX_NOTE = 500;
     private static final int MAX_LINES = 200;
@@ -162,7 +161,7 @@ public class SalesOrderService {
         }
         String actor = access.requireCurrentUserId();
         // One customer's confirms go one at a time, so two quotes cannot each pass the limit the pair goes over (ADR-071 decision 4).
-        orders.lockKey(CREDIT_KEY + order.getProjectId() + "|" + order.getPartnerId());
+        orders.lockKey(CreditLimits.KEY + order.getProjectId() + "|" + order.getPartnerId());
         CreditCheckResponse check = credit.check(order, current);
         if (check.over()) {
             String reason = request != null && Boolean.TRUE.equals(request.overCreditLimit()) ? text(request.reason(), "reason", MAX_NOTE) : null;
@@ -191,6 +190,9 @@ public class SalesOrderService {
     public CreditCheckResponse creditCheck(String salesOrderId) {
         SalesOrder order = orders.findById(salesOrderId).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
         access.requireProjectReadAccess(order.getProjectId());
+        if (SalesOrder.CONFIRMED.equals(order.getStatus())) {
+            return credit.standing(order);
+        }
         return credit.check(order, lines.findAllBySalesOrderIdOrderByLineNo(order.getSalesOrderId()));
     }
 

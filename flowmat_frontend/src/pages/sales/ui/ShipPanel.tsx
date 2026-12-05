@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import type { SalesOrderDto } from '../../../entities/sales/api/useSalesOrders'
+import { fetchCreditCheck, type CreditCheckDto, type SalesOrderDto } from '../../../entities/sales/api/useSalesOrders'
 import { useOrderShipmentsQuery, useShipmentMutations, useShippingOptionsQuery } from '../../../entities/sales/api/useSalesShipments'
 import { t } from '../../../shared/i18n/t'
-import { errorMessage } from '../../../shared/lib/errorMessage'
+import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
+import { won } from '../../billing/model/billingModel'
 import { formatQty } from '../../../shared/lib/formatQty'
 import { localToday } from '../model/salesOrderModel'
 import { shipmentPayload, stockLabel, suggestedPicks, type PicksForm } from '../model/shipmentModel'
@@ -27,6 +28,9 @@ export function ShipPanel({ projectId, order }: { projectId: string; order: Sale
   const [formError, setFormError] = useState<string | null>(null)
   const [reasons, setReasons] = useState<Record<string, string>>({})
   const requestId = useRef(newRequestId())
+  // 고객이 여신 한도를 넘겨 출하가 막혔을 때의 금액과 넘기는 이유(ADR-074).
+  const [credit, setCredit] = useState<CreditCheckDto | null>(null)
+  const [creditReason, setCreditReason] = useState('')
   const lines = options.data?.lines ?? []
   const open = lines.filter((line) => line.remainingQuantity > 0)
 
@@ -38,15 +42,22 @@ export function ShipPanel({ projectId, order }: { projectId: string; order: Sale
     setPicks({ ...picks, [orderLineId]: (picks[orderLineId] ?? []).map((pick, i) => (i === at ? { ...pick, ...patch } : pick)) })
   }
 
-  function submit() {
+  function submit(overLimit = false) {
     if (!options.data) return
     const payload = shipmentPayload(options.data, picks, shippedOn, note, requestId.current)
     setFormError(payload.error)
     if (!payload.input) return
-    ship.mutate(payload.input, {
+    const input = overLimit ? { ...payload.input, overCreditLimit: true, creditReason: creditReason.trim() } : payload.input
+    ship.mutate(input, {
       onSuccess: () => {
         requestId.current = newRequestId()
         setNote('')
+        setCredit(null)
+        setCreditReason('')
+      },
+      onError: (failure) => {
+        if (overLimit || errorStatus(failure) !== 409) return
+        fetchCreditCheck(order.salesOrderId).then((check) => setCredit(check.over ? check : null)).catch(() => setCredit(null))
       },
     })
   }
@@ -81,16 +92,27 @@ export function ShipPanel({ projectId, order }: { projectId: string; order: Sale
         <label>{t('Shipped on')}<input type="date" value={shippedOn} onChange={(event) => setShippedOn(event.target.value)} /></label>
         <label style={{ flex: 1 }}>{t('Note')}<input value={note} maxLength={500} onChange={(event) => setNote(event.target.value)} /></label>
       </div>
-      <button type="button" disabled={ship.isPending} onClick={submit}>{t('Ship')}</button>
+      <button type="button" disabled={ship.isPending} onClick={() => submit()}>{t('Ship')}</button>
     </>}
     {(formError ?? (ship.isError ? errorMessage(ship.error) : null)) &&
       <p role="alert">{formError ?? errorMessage(ship.error)}</p>}
+    {credit && <div role="group" aria-label={t('Credit limit')} className="inspector-hint" style={{ display: 'grid', gap: 6 }}>
+      <p style={{ margin: 0 }}>{t('{customer} owes {total} won with its open orders, over its credit limit of {limit} won.', {
+        customer: order.partnerName, total: won(credit.total), limit: won(credit.creditLimit ?? 0) })}</p>
+      <div style={{ display: 'flex', gap: 6, alignItems: 'end' }}>
+        <label style={{ flex: 1 }}>{t('Reason to ship anyway')}<input value={creditReason} maxLength={500}
+          onChange={(event) => setCreditReason(event.target.value)} /></label>
+        <button type="button" disabled={ship.isPending || !creditReason.trim()} onClick={() => submit(true)}>
+          {t('Ship over the limit')}</button>
+      </div>
+    </div>}
     {(shipments.data ?? []).length > 0 && <table aria-label={t('Shipments')} style={{ width: '100%', textAlign: 'left' }}>
       <thead><tr><th>{t('Number')}</th><th>{t('Shipped on')}</th><th>{t('Status')}</th><th>{t('Value')}</th><th /></tr></thead>
       <tbody>{(shipments.data ?? []).map((one) => <tr key={one.shipmentId} style={{ color: one.status === 'cancelled' ? '#6b7280' : undefined }}>
         <td>{one.shipmentNumber}</td>
         <td>{one.shippedOn}</td>
-        <td>{one.status === 'shipped' ? t('Shipped') : t('Cancelled')}</td>
+        <td title={one.creditOverrideReason ?? undefined}>{one.status === 'shipped' ? t('Shipped') : t('Cancelled')}
+          {one.creditOverrideReason ? ` · ${t('over the credit limit')}` : ''}</td>
         <td>{formatQty(one.shipmentValue)}</td>
         <td style={{ display: 'flex', gap: 4 }}>
           <Link to={`/projects/${encodeURIComponent(projectId)}/sales/shipments/${encodeURIComponent(one.shipmentId)}`}>{t('Delivery note')}</Link>

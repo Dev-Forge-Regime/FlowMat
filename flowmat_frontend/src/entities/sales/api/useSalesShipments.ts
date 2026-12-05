@@ -37,6 +37,8 @@ export interface SalesShipmentDto {
   cancelledBy: string | null
   cancelledAt: string | null
   cancelReason: string | null
+  /** 한도를 넘긴 고객에게 보낸 이유(ADR-074); 그 전 서버에는 없다. */
+  creditOverrideReason?: string | null
 }
 
 export interface ShippingStockDto {
@@ -77,6 +79,9 @@ export interface ShipmentInput {
   /** The same id for a repeat of this request, so a lost answer does not ship twice. */
   requestId: string
   lines: { orderLineId: string; inventoryId: string; quantity: number }[]
+  /** 여신 한도를 넘긴 고객에게 보낼 때만, 이유와 함께(ADR-074). */
+  overCreditLimit?: boolean
+  creditReason?: string
 }
 
 const optionsKey = (salesOrderId: string) => ['shipping-options', salesOrderId]

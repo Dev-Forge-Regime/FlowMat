@@ -30,6 +30,7 @@ import org.myweb.flowmat.domain.sales.application.publicapi.ShipmentCancelGuard;
 import org.myweb.flowmat.domain.sales.api.dto.request.SalesShipmentCancelRequest;
 import org.myweb.flowmat.domain.sales.api.dto.request.SalesShipmentLineRequest;
 import org.myweb.flowmat.domain.sales.api.dto.request.SalesShipmentRequest;
+import org.myweb.flowmat.domain.sales.api.dto.response.CreditCheckResponse;
 import org.myweb.flowmat.domain.sales.api.dto.response.SalesShipmentResponse;
 import org.myweb.flowmat.domain.sales.api.dto.response.ShippingOptionsResponse;
 import org.myweb.flowmat.domain.sales.domain.entity.SalesOrder;
@@ -82,6 +83,7 @@ public class SalesShipmentService {
     private final ProjectAccess access;
     private final IdGenerator ids;
     private final List<ShipmentCancelGuard> cancelGuards;
+    private final CreditLimits credit;
 
     /** Newest number first; an order keeps only its own. */
     @Transactional(readOnly = true)
@@ -252,6 +254,18 @@ public class SalesShipmentService {
             lineOf.add(orderLine);
             quantities.add(quantity);
         }
+        // 한도를 넘긴 고객에게는 이유가 있을 때만 보낸다(ADR-074). 같은 고객의 확정·출하는 하나씩 한다.
+        orders.lockKey(CreditLimits.KEY + projectId + "|" + order.getPartnerId());
+        CreditCheckResponse check = credit.standing(order);
+        String overReason = null;
+        if (check.over()) {
+            overReason = Boolean.TRUE.equals(request.overCreditLimit()) ? text(request.creditReason(), "creditReason", MAX_NOTE) : null;
+            if (overReason == null) {
+                throw new BusinessException(ErrorCode.CONFLICT, order.getPartnerName() + " owes " + CreditLimits.won(check.total())
+                    + " with its open orders, over its credit limit of " + CreditLimits.won(check.creditLimit())
+                    + "; ship with a reason, or wait for payment.");
+            }
+        }
         // Lock the records of each item before reading them, so the checks below hold until the issues are written.
         Map<String, StockView> records = new HashMap<>();
         for (String itemId : lineOf.stream().map(SalesOrderLine::getItemId).distinct().sorted().toList()) {
@@ -316,6 +330,11 @@ public class SalesShipmentService {
         shipment.setRequestId(requestId);
         shipment.setCreatedBy(actor);
         shipment.setCreatedAt(now());
+        if (overReason != null) {
+            shipment.setCreditOverrideBy(actor);
+            shipment.setCreditOverrideAt(now());
+            shipment.setCreditOverrideReason(overReason);
+        }
         shipments.saveAndFlush(shipment);
         List<SalesShipmentLine> saved = new ArrayList<>();
         for (int i = 0; i < typed.size(); i++) {
@@ -457,7 +476,8 @@ public class SalesShipmentService {
             shipment.getSalesOrderId(), order == null ? null : order.getOrderNumber(), order == null ? null : order.getPartnerId(),
             order == null ? null : order.getPartnerName(), order == null ? null : order.getCustomerReference(), shipment.getShippedOn(),
             shipment.getNote(), total, shown, shipment.getCreatedBy(), shipment.getCreatedAt(), shipment.getCancelledBy(),
-            shipment.getCancelledAt(), shipment.getCancelReason());
+            shipment.getCancelledAt(), shipment.getCancelReason(), shipment.getCreditOverrideBy(), shipment.getCreditOverrideAt(),
+            shipment.getCreditOverrideReason());
     }
 
     private static OffsetDateTime now() {
