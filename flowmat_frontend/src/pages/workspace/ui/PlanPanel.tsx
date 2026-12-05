@@ -1,3 +1,4 @@
+import { translateServerMessage } from '../../../shared/i18n/serverMessages'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { usePlanConfirmMutation, usePlanPreviewMutation, type PlanRequirement, type PlanTarget } from '../../../entities/production/api/usePlanPreview'
 import type { WorkflowCanvasViewModel } from '../../../entities/workflow/model/types'
@@ -136,7 +137,7 @@ export function PlanPanel({ canvas, nameOf }: Props) {
           </ul>
           {plan.limits.length > 0 && (
             <ul aria-label={t('Limits')} style={{ margin: '8px 0 0', paddingLeft: '18px' }}>
-              {plan.limits.map((limit, index) => <li key={index}>{(currentLanguage() === 'ko' && planLimitText(limit, plan, nameOf)) || limit.message}</li>)}
+              {plan.limits.map((limit, index) => <li key={index}>{(currentLanguage() === 'ko' && planLimitText(limit, plan, nameOf)) || translateServerMessage(limit.message)}</li>)}
             </ul>
           )}
           {plan.assumptions.some((assumption) => assumption.kind === 'loop') && (
