@@ -1,3 +1,12 @@
+// Plugins resolve from Maven Central first, where Spring Boot publishes the artifacts its Gradle plugin needs, and the
+// plugin portal second: the portal's mirror of those artifacts did not answer on CI several times (2026-12-05).
+pluginManagement {
+	repositories {
+		mavenCentral()
+		gradlePluginPortal()
+	}
+}
+
 rootProject.name = 'flowmat_backend'
 
 // One Gradle module per bounded context (docs/architecture/domain-map.md §4), plus platform for the shared

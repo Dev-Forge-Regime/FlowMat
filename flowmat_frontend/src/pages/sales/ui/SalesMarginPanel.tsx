@@ -35,7 +35,7 @@ export function SalesMarginPanel({ projectId }: { projectId: string }) {
   }
   return <section aria-label={t('Margins')} style={{ display: 'grid', gap: 6, marginBottom: 12, minWidth: 0, overflowX: 'auto' }}>
     <h2 style={{ margin: 0, fontSize: 16 }}>{t('Margins')}</h2>
-    <p className="inspector-hint" style={{ margin: 0 }}>{t('What was shipped earned, before tax: made LOTs cost what their runs used and paid for, bought ones the item price. Returns come off.')}</p>
+    <p className="inspector-hint" style={{ margin: 0 }}>{t('What was shipped earned, before tax: made LOTs cost what their runs used, paid workers and ran equipment for, bought ones the item price. Returns come off.')}</p>
     <div style={{ display: 'flex', gap: 8, alignItems: 'end', flexWrap: 'wrap' }}>
       <label>{t('Shipped from')}<input type="date" value={from} onChange={(event) => setFrom(event.target.value)} /></label>
       <label>{t('to')}<input type="date" value={to} onChange={(event) => setTo(event.target.value)} /></label>

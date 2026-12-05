@@ -961,7 +961,7 @@ export const ko: Record<string, string> = {
   'Show margins': '손익 보기',
   'Hide margins': '손익 닫기',
   Margins: '손익',
-  'What was shipped earned, before tax: made LOTs cost what their runs used and paid for, bought ones the item price. Returns come off.': '보낸 것의 세전 손익입니다. 만든 LOT는 그 실행의 투입과 인건비, 산 것은 품목 단가로 원가를 잡고, 반품은 뺍니다.',
+  'What was shipped earned, before tax: made LOTs cost what their runs used, paid workers and ran equipment for, bought ones the item price. Returns come off.': '보낸 것의 세전 손익입니다. 만든 LOT는 그 실행의 투입·인건비·설비 시간, 산 것은 품목 단가로 원가를 잡고, 반품은 뺍니다.',
   'Shipped from': '출하일',
   to: '~',
   'Loading margins...': '손익을 불러오는 중...',
