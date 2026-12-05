@@ -1,8 +1,10 @@
-/** Extracts a user-facing message from a thrown UiError (or any unknown error). */
+import { translateServerMessage } from '../i18n/serverMessages'
+
+/** Extracts a user-facing message from a thrown UiError (or any unknown error), in the screens' language when known. */
 export function errorMessage(error: unknown, fallback = 'Something went wrong.'): string {
   if (typeof error === 'object' && error !== null && 'message' in error) {
     const message = (error as { message: unknown }).message
-    if (typeof message === 'string' && message.trim().length > 0) return message
+    if (typeof message === 'string' && message.trim().length > 0) return translateServerMessage(message)
   }
   return fallback
 }
