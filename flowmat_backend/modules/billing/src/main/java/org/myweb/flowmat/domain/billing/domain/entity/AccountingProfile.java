@@ -25,6 +25,8 @@ public class AccountingProfile {
     private String cashAccount;
     private String notesReceivableAccount;
     private String notesPayableAccount;
+    /** 대손상각비(ADR-075); 있던 프로젝트는 835로 시작한다. */
+    private String badDebtAccount;
     private long version;
     private String updatedBy;
     private OffsetDateTime updatedAt;

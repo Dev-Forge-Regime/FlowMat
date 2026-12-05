@@ -3,6 +3,9 @@
     "schemas" : {
       "AccountingProfileRequest" : {
         "properties" : {
+          "badDebtAccount" : {
+            "type" : "string"
+          },
           "bankAccount" : {
             "type" : "string"
           },
@@ -42,6 +45,9 @@
       },
       "AccountingProfileResponse" : {
         "properties" : {
+          "badDebtAccount" : {
+            "type" : "string"
+          },
           "bankAccount" : {
             "type" : "string"
           },
@@ -3014,6 +3020,23 @@
         },
         "type" : "object"
       },
+      "ApiResponseListWriteOffResponse" : {
+        "properties" : {
+          "data" : {
+            "items" : {
+              "$ref" : "#/components/schemas/WriteOffResponse"
+            },
+            "type" : "array"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseLotRecallQuarantineResponse" : {
         "properties" : {
           "data" : {
@@ -4588,6 +4611,20 @@
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/WorkflowValidationResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseWriteOffResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/WriteOffResponse"
           },
           "message" : {
             "type" : "string"
@@ -19227,6 +19264,83 @@
           }
         },
         "type" : "object"
+      },
+      "WriteOffRequest" : {
+        "properties" : {
+          "amount" : {
+            "type" : "number"
+          },
+          "invoiceId" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "requestId" : {
+            "type" : "string"
+          },
+          "writtenOffOn" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "WriteOffResponse" : {
+        "properties" : {
+          "amount" : {
+            "type" : "number"
+          },
+          "cancelReason" : {
+            "type" : "string"
+          },
+          "cancelledAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "cancelledBy" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "createdBy" : {
+            "type" : "string"
+          },
+          "invoiceId" : {
+            "type" : "string"
+          },
+          "invoiceNumber" : {
+            "type" : "string"
+          },
+          "partnerId" : {
+            "type" : "string"
+          },
+          "partnerName" : {
+            "type" : "string"
+          },
+          "projectId" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "writeOffId" : {
+            "type" : "string"
+          },
+          "writeOffNumber" : {
+            "type" : "string"
+          },
+          "writtenOffOn" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
       }
     },
     "securitySchemes" : {
@@ -32610,6 +32724,89 @@
           }
         },
         "tags" : [ "sales-shipment-controller" ]
+      }
+    },
+    "/sales-write-offs" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListWriteOffResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "write-off-controller" ]
+      },
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WriteOffRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseWriteOffResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "write-off-controller" ]
+      }
+    },
+    "/sales-write-offs/{writeOffId}/cancel" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "writeOffId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/InvoiceCancelRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseWriteOffResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "write-off-controller" ]
       }
     },
     "/stock-alerts" : {

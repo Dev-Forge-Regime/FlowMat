@@ -292,6 +292,8 @@ export interface AccountingProfileDto {
   cashAccount: string
   notesReceivableAccount: string
   notesPayableAccount: string
+  /** 대손상각비(ADR-075); 그 전 서버에는 없다. */
+  badDebtAccount?: string
   version: number
 }
 
