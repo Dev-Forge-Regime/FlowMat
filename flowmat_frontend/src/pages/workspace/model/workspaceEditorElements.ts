@@ -10,7 +10,7 @@ import {
   type EditorDocument,
   type EditorElement,
   type Vec2,
-} from '../../../lib/flowmat-editor'
+} from '@dev-forge-regime/flowmat-editor'
 
 /** New editor elements placed on the workspace, freehand strokes made relative, and what a selection's style reads as. */
 

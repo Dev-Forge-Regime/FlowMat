@@ -7,7 +7,7 @@ import {
   saveEditorDocument,
 } from '../../../entities/editor-document/api/editorDocumentApi'
 import type { WorkflowEditorTool, WorkflowPaletteTool } from '../../../entities/workflow/model/nodeCatalog'
-import { insertElement, snapPoint, type Vec2 } from '../../../lib/flowmat-editor'
+import { insertElement, snapPoint, type Vec2 } from '@dev-forge-regime/flowmat-editor'
 import type { WorkspaceEditorCommandApi } from '../ui/WorkspaceEditorLayer'
 import { createWorkspaceEditorElement, WORKSPACE_EDITOR_GRID_SIZE } from './workspaceEditorElements'
 

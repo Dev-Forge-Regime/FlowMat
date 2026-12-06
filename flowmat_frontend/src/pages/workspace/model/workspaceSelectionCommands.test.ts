@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { CanvasAnnotationViewModel } from '../../../entities/workflow/model/types'
 import type { WorkspaceEditorCommandApi, WorkspaceEditorSelectionSnapshot } from '../ui/WorkspaceEditorLayer'
-import { toElementId } from '../../../lib/flowmat-editor'
+import { toElementId } from '@dev-forge-regime/flowmat-editor'
 import { buildRibbonTabs } from '../../../widgets/canvas-toolbar/config/ribbonConfig'
 import { createWorkspaceSelectionCommands } from './workspaceSelectionCommands'
 

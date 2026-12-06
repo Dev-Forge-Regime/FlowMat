@@ -1,4 +1,4 @@
-import type { EditorDocument, ElementId } from '../../../lib/flowmat-editor'
+import type { EditorDocument, ElementId } from '@dev-forge-regime/flowmat-editor'
 
 export interface WorkspaceEditorSelectionCapabilities {
   selectionKind: 'none' | 'backend' | 'annotation' | 'mixed'
