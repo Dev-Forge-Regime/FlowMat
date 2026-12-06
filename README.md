@@ -68,10 +68,12 @@ npm run test:e2e
 npm run build
 ```
 
-`compute/condition-expression` is a Rust implementation of the condition language that gives the same answers,
-messages and positions as the backend's Java one, checked against shared fixtures and built for WebAssembly. The server
-still uses Java ([performance baseline §5](docs/operations/performance-baseline.md)); see its
-[README](compute/condition-expression/README.md).
+The condition language and the flow kernel also have a Rust implementation, in
+[flowmat-compute](https://github.com/Dev-Forge-Regime/flowmat-compute), that gives the same answers, messages and
+positions as the backend's Java one. The editor runs it as WebAssembly. `compute/COMPUTE_VERSION` names the version
+FlowMat uses; `compute.yml` checks it against the fixtures Java writes in `compute/*/fixtures` and checks that it builds
+the editor's module byte for byte. The server still uses Java ([performance baseline §5](docs/operations/performance-baseline.md)); see its
+[README](https://github.com/Dev-Forge-Regime/flowmat-compute/blob/main/condition-expression/README.md).
 
 The canonical applications are `flowmat_backend` and `flowmat_frontend`.
 `legacy` is retained for historical compatibility and is not part of the
