@@ -81,6 +81,21 @@
 
 **다음**: 태그와 접근(위 "남은 문제")이 정해지면 FlowMat 쪽 2단계 PR.
 
+- 2026-12-06: 접근 문제는 풀렸다(flowmat-compute 공개). 태그는 아직 없어 판을 커밋 SHA로 고정한다.
+
+**2단계: FlowMat이 판을 고정해 쓰기(2026-12-06)**
+
+- `compute/COMPUTE_VERSION`: flowmat-compute `7da4b96`(옮긴 첫 판). 태그 `v0.1.0`이 생기면 이 커밋에 단다.
+- `scripts/compute/checkout.sh`: 그 판을 받고 FlowMat의 고정 입력을 그 위에 덮는다. `compute.yml`과 `scripts/perf/condition-bench.sh`가 쓴다.
+- `compute.yml`: 두 크레이트를 FlowMat의 고정 입력으로 `cargo test`와 WASM 대조, 그 판으로 편집기 모듈을 빌드해 커밋된 모듈과 바이트 비교, 편집기 모듈로 조건식 고정 입력 대조. `fmt`·`clippy`는 소스가 있는 flowmat-compute의 CI가 본다.
+- FlowMat에서 지운 것: `compute/Cargo.toml`·`Cargo.lock`·`.gitignore`, 두 크레이트의 소스·테스트·예제·WASM 스크립트·툴체인 파일. 남긴 것: `compute/*/fixtures`(Java가 답을 씀), `compute/sequence-optimizer`, 편집기 모듈.
+- `modules.yml`: `compute`를 `independent`(원본은 flowmat-compute, 여기엔 판 고정과 고정 입력)로, flowmat-compute 저장소를 `active`로.
+- README·AGENTS.md·PR 검사 스킬·문서 링크 9개·코드 주석을 새 위치로.
+
+**테스트(로컬)**: 고정한 판을 받아 두 크레이트 `cargo test` 통과, 그 판의 편집기 모듈이 커밋된 모듈과 바이트가 같다(660,071바이트). 프런트 lint·typecheck, 커널·조건식·카탈로그 Vitest 18건 통과. 백엔드 `ModuleCatalogTest`, 조건식·커널·순서 고정 입력 테스트 통과. `FlowKernelWalkFixtureTest`는 Testcontainers가 필요해 로컬(Docker 없음)에서는 못 돌렸다. CI에서 본다.
+
+**측정값**: 판을 받아 release WASM을 처음 빌드하는 데 약 41초(의존성 포함, 로컬).
+
 ## A2. 편집기 패키지 스코프와 소비 구조 (계획)
 
 **사실**
