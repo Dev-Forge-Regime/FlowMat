@@ -24,6 +24,7 @@ import org.myweb.flowmat.domain.workflow.domain.entity.ProcessExecutionBinding;
 import org.myweb.flowmat.domain.workflow.domain.entity.ProcessIo;
 import org.myweb.flowmat.domain.workflow.domain.entity.Workflow;
 import org.myweb.flowmat.domain.workflow.repository.ProcessExecutionBindingRepository;
+import org.myweb.flowmat.domain.workflow.repository.ProcessExecutorRepository;
 import org.myweb.flowmat.domain.workflow.repository.ProcessIoRepository;
 import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
@@ -38,6 +39,7 @@ public class ProcessExecutionBindingService {
     private static final Set<String> GATEWAYS = Set.of("exclusive", "join", "split");
     private final WorkflowAccessService access;
     private final ProcessExecutionBindingRepository bindings;
+    private final ProcessExecutorRepository nodeExecutors;
     private final ProcessIoRepository ports;
     private final ConnectorProfileQuery profiles;
     private final ConnectorMappingQuery mappings;
@@ -69,6 +71,9 @@ public class ProcessExecutionBindingService {
         access.requireWorkflowWriteAccess(process.getWorkflowId());
         boolean clear = validateRequest(request);
         if (!clear) requireOrdinary(process);
+        if (!clear && nodeExecutors.existsById(processId)) {
+            throw conflict("This node already has an executor (ADR-082); remove it before binding HTTP.");
+        }
         ProcessExecutionBinding row = bindings.findById(processId).orElseGet(() -> {
             ProcessExecutionBinding fresh = new ProcessExecutionBinding();
             fresh.setProcessId(processId);

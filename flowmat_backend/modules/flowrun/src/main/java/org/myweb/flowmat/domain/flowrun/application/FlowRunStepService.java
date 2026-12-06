@@ -201,19 +201,25 @@ public class FlowRunStepService {
     /** As {@link #complete(String, String, FlowRunStepCompleteRequest)} on a run the caller has locked and may change (ADR-011). */
     @Transactional
     public FlowRunStepResponse complete(FlowRun run, String stepId, FlowRunStepCompleteRequest request) {
-        return completeReport(run, stepId, request, null);
+        return completeReport(run, stepId, request, null, false);
     }
 
     /** Internal claimed executor path; callers cannot supply this token through the public step API. */
     FlowRunStepResponse completeHttp(FlowRun run, String stepId, FlowRunStepCompleteRequest request, String claimToken) {
-        return completeReport(run, stepId, request, claimToken);
+        return completeReport(run, stepId, request, claimToken, false);
     }
 
-    private FlowRunStepResponse completeReport(FlowRun run, String stepId, FlowRunStepCompleteRequest request, String claimToken) {
+    /** Internal node executor path (ADR-082): the call's claim token, checked against its recorded result. */
+    FlowRunStepResponse completeExecutor(FlowRun run, String stepId, FlowRunStepCompleteRequest request, String claimToken) {
+        return completeReport(run, stepId, request, claimToken, true);
+    }
+
+    private FlowRunStepResponse completeReport(FlowRun run, String stepId, FlowRunStepCompleteRequest request, String claimToken,
+        boolean executor) {
         String runId = run.getFlowRunId();
         FlowRunStep step = requireStep(runId, stepId);
         FlowRunStepAttempt attempt = attemptLifecycle.runningAttempt(step, request == null ? null : request.attemptNo());
-        requireReportOwner(run, step, attempt.getAttemptId(), claimToken);
+        requireReportOwner(run, step, attempt.getAttemptId(), claimToken, executor);
         JsonNode output = request != null && request.outputSnapshot() != null
             ? request.outputSnapshot() : objectMapper.createObjectNode();
         FlowRunGraph graph = "graph".equals(run.getExecutionMode()) ? graph(run) : null;
@@ -267,21 +273,31 @@ public class FlowRunStepService {
     /** As {@link #fail(String, String, FlowRunStepFailRequest)} on a run the caller has locked and may change (ADR-011). */
     @Transactional
     public FlowRunStepResponse fail(FlowRun run, String stepId, FlowRunStepFailRequest request) {
-        return failReport(run, stepId, request, null);
+        return failReport(run, stepId, request, null, false, true);
     }
 
     /** Internal claimed executor path, with the exact durable attempt claim checked below. */
     FlowRunStepResponse failHttp(FlowRun run, String stepId, FlowRunStepFailRequest request, String claimToken) {
-        return failReport(run, stepId, request, claimToken);
+        return failReport(run, stepId, request, claimToken, false, true);
     }
 
-    private FlowRunStepResponse failReport(FlowRun run, String stepId, FlowRunStepFailRequest request, String claimToken) {
+    /**
+     * Internal node executor path (ADR-082). {@code retryable} false: the same input would fail the same way, so the
+     * connection's retry policy is not applied; stop and skip still are (decision 3).
+     */
+    FlowRunStepResponse failExecutor(FlowRun run, String stepId, FlowRunStepFailRequest request, String claimToken,
+        boolean retryable) {
+        return failReport(run, stepId, request, claimToken, true, retryable);
+    }
+
+    private FlowRunStepResponse failReport(FlowRun run, String stepId, FlowRunStepFailRequest request, String claimToken,
+        boolean executor, boolean retryable) {
         String runId = run.getFlowRunId();
         FlowRunStep step = requireStep(runId, stepId);
         FlowRunStepAttempt attempt = attemptLifecycle.runningAttempt(step, request.attemptNo());
-        requireReportOwner(run, step, attempt.getAttemptId(), claimToken);
+        requireReportOwner(run, step, attempt.getAttemptId(), claimToken, executor);
         recordFailure(run, step, attempt, request.errorCode().trim(), request.errorMessage(),
-            accessService.requireCurrentUserId());
+            accessService.requireCurrentUserId(), retryable);
         return response(step);
     }
 
@@ -318,7 +334,7 @@ public class FlowRunStepService {
         eventRecorder.record(runId, step.getStepId(), "step_timed_out", objectMapper.createObjectNode()
             .put("attemptNo", attempt.getAttemptNo()).put("timeoutAt", attempt.getTimeoutAt().toString()), null);
         recordFailure(run, step, attempt, "TIMEOUT",
-            "Attempt " + attempt.getAttemptNo() + " ran longer than " + seconds + " seconds.", null);
+            "Attempt " + attempt.getAttemptNo() + " ran longer than " + seconds + " seconds.", null, true);
         return true;
     }
 
@@ -383,7 +399,7 @@ public class FlowRunStepService {
      * (EP4, EP6). {@code actorId} null is the system, for a timeout (EP7).
      */
     private void recordFailure(FlowRun run, FlowRunStep step, FlowRunStepAttempt attempt, String code, String message,
-        String actorId) {
+        String actorId, boolean retryable) {
         // Stored to the microsecond, so the retryAt answered here is the one saved.
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(java.time.temporal.ChronoUnit.MICROS);
         attempt.setStatus("failed");
@@ -415,7 +431,7 @@ public class FlowRunStepService {
             if (failure != null) {
                 runService.failLocked(run, failure.code(), failure.message(), null);
             }
-        } else if ("retry".equals(policy) && attempt.getAttemptNo() <= node.retryLimit()) {
+        } else if (retryable && "retry".equals(policy) && attempt.getAttemptNo() <= node.retryLimit()) {
             long delay = node.delayBeforeRetry(attempt.getAttemptNo());
             if (delay > 0) {
                 waitToRetry(step, attempt, now.plusSeconds(delay), null, actorId);
@@ -459,8 +475,29 @@ public class FlowRunStepService {
         return stepRepository.countRunningGraphSteps(run.getWorkflowRevisionId(), nodeId);
     }
 
-    private void requireReportOwner(FlowRun run, FlowRunStep step, String attemptId, String claimToken) {
+    private void requireReportOwner(FlowRun run, FlowRunStep step, String attemptId, String claimToken, boolean executor) {
+        if (executor) {
+            // The call recorded its result before the step is told; only that call's token applies it (ADR-082 decision 3).
+            Boolean owned = jdbc.queryForObject("select exists(select 1 from flow_run_executor_call where attempt_id = ?"
+                + " and claim_token = ? and status in ('SUCCEEDED','FAILED','CANCELLED'))", Boolean.class, attemptId, claimToken);
+            if (!Boolean.TRUE.equals(owned)) throw new BusinessException(ErrorCode.CONFLICT, "Executor call is no longer current.");
+            return;
+        }
         if (claimToken == null) {
+            if ("actual".equals(run.getRunType()) && "graph".equals(run.getExecutionMode()) && run.getProductionRunId() == null) {
+                for (JsonNode pin : snapshot(run).path("nodeExecutors")) {
+                    if (step.getNodeId().equals(pin.path("processId").asText())) {
+                        throw new BusinessException(ErrorCode.CONFLICT,
+                            "An actual executor-bound step reports through its executor (ADR-082).");
+                    }
+                }
+            }
+            Boolean called = jdbc.queryForObject("select exists(select 1 from flow_run_executor_call where attempt_id = ?"
+                + " or (step_id = ? and status in ('PENDING','ACCEPTED','OUTCOME_UNKNOWN')))", Boolean.class, attemptId,
+                step.getStepId());
+            if (Boolean.TRUE.equals(called)) {
+                throw new BusinessException(ErrorCode.CONFLICT, "This attempt is owned by its executor call.");
+            }
             if ("actual".equals(run.getRunType()) && "graph".equals(run.getExecutionMode()) && run.getProductionRunId() == null) {
                 JsonNode published = snapshot(run);
                 if (published.path("schemaVersion").asInt() == 4 && published.path("nodeBindings").isArray()) {
