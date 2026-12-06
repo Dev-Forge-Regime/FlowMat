@@ -18,7 +18,7 @@ GitHub contributors에 AI 도구 계정이 올라가지 않도록 커밋 메타�
 - `flowmat_backend/modules/<context>`는 한 제품의 Gradle 모듈이다. 폴더마다 `git init`하지 않는다. 모듈 경계는 `modules.yml`, [domain-map](docs/architecture/domain-map.md), ADR, 실제 빌드와 DB 외래 키를 함께 본다. YAML만 바꿔서는 도메인이 나뉘지 않는다.
 - 편집기의 정본은 `Dev-Forge-Regime/flowmat-editor`다. `flowmat_frontend/src/lib/flowmat-editor`는 릴리스 사본이라 여기에 기능을 더하지 않는다. 편집기 저장소에서 고치고 버전을 낸 뒤 이 사본(또는 패키지)을 바꾼다. `flowmatEditorCopy.test.ts`가 사본의 해시를 고정해 둔다.
 - 분리 후보 저장소(`flowmat-compute`, `flowmat-erp`, `flowmat-mes`, `flowmat-crm`, `flowmat-ai`)가 있다고 구현이 옮겨진 것은 아니다. 지금 무엇이 어디서 도는지는 [CURRENT_CAPABILITIES](docs/status/CURRENT_CAPABILITIES.md)와 [분리 후보](docs/architecture/extraction-candidates.md)로 확인한다. 보관 문서의 할 일보다 현행 ADR과 이 두 문서를 믿는다.
-- Rust 등 다른 언어의 계산은 같은 입력으로 Java와 답을 비교하는 실험이다([compute](compute/condition-expression/README.md)). 벤치마크와 계약 테스트를 통과하기 전에는 Java·TypeScript 정본을 바꾸지 않는다.
+- Rust 등 다른 언어의 계산은 같은 입력으로 Java와 답을 비교하는 실험이다([compute](https://github.com/Dev-Forge-Regime/flowmat-compute/blob/main/condition-expression/README.md)). 벤치마크와 계약 테스트를 통과하기 전에는 Java·TypeScript 정본을 바꾸지 않는다.
 - 저장소의 `.gitignore`, 추적되는 생성물, 브랜치 구조를 에이전트 작업을 쉽게 하려고 바꾸지 않는다.
 
 ## 원장과 DB

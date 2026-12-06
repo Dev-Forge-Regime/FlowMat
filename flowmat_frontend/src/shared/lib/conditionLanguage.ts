@@ -3,8 +3,8 @@ import { loadKernelModule } from './flowKernel'
 
 /**
  * FlowMat's condition language, checked in the browser by the server's own rules: the Rust implementation in
- * compute/condition-expression, which the flow kernel's WebAssembly module links in and exports (flowmat_flow_kernel.wasm,
- * rebuilt by compute/flow-kernel/wasm/build.sh and checked against its source in CI). It answers as the backend's
+ * flowmat-compute's condition-expression, which the flow kernel's WebAssembly module links in and exports (flowmat_flow_kernel.wasm,
+ * rebuilt by flowmat-compute's flow-kernel/wasm/build.sh and checked against its source in CI). It answers as the backend's
  * ConditionExpression does, message and position alike, so the editor can show while someone types what saving would
  * refuse. The server still checks on save; this only tells sooner.
  */

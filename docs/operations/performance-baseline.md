@@ -63,7 +63,7 @@ SQL 문 수는 로컬 Compose DB에 잠시 `log_statement = 'all'`을 켜고, �
 
 ## 5. 조건식 언어: Java와 Rust(2026-11-20)
 
-[월간 계획](../status/MONTH-PLAN-2026-11-16.md)의 "계산 하나를 Rust로 구현해 같은 입력으로 비교"다. §3대로 DB를 읽지 않는 계산을 골랐다. 공정 연결의 조건과 포트의 검증 규칙에 쓰는 조건식 언어(`ConditionExpression`)다. Rust 구현은 [`compute/condition-expression`](../../compute/condition-expression/README.md)에 있다.
+[월간 계획](../status/MONTH-PLAN-2026-11-16.md)의 "계산 하나를 Rust로 구현해 같은 입력으로 비교"다. §3대로 DB를 읽지 않는 계산을 골랐다. 공정 연결의 조건과 포트의 검증 규칙에 쓰는 조건식 언어(`ConditionExpression`)다. Rust 구현은 [`compute/condition-expression`](https://github.com/Dev-Forge-Regime/flowmat-compute/blob/main/condition-expression/README.md)에 있다.
 
 **같은 답인가.** 두 구현이 같은 고정 입력을 읽는다. 손으로 고른 원문 141개와 스냅숏 15개, 고정 시드로 만든 원문 1,500개와 스냅숏 24개다. 컴파일되는 원문 1,200개는 모든 스냅숏에서 평가해 결과 28,161개를 비교하고, 컴파일되지 않는 원문 441개는 오류 문구와 위치를 비교한다. Java가 답을 파일에 적고(`ConditionExpressionFixtureTest`), Rust(`cargo test`)와 그 WebAssembly 빌드(`node wasm/check-fixtures.mjs`)가 모두 같은 답을 낸다. 문자열을 코드 포인트 순서로 비교하게 바꾸거나 공백 표에서 U+001C를 빼면 Rust 테스트가 실패하는 것도 확인했다. 맞추면서 드러난 Java의 성질은 이렇다. 이 줄들이 두 구현의 계약이다.
 
