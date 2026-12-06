@@ -19,6 +19,7 @@ import org.myweb.flowmat.domain.partner.application.publicapi.PartnerView;
 import org.myweb.flowmat.domain.production.application.publicapi.WorkOrderQuery;
 import org.myweb.flowmat.domain.production.application.publicapi.WorkOrderView;
 import org.myweb.flowmat.domain.project.application.publicapi.ProjectAccess;
+import org.myweb.flowmat.domain.project.application.publicapi.ProjectDirectory;
 import org.myweb.flowmat.domain.sales.api.dto.request.SalesOrderActionRequest;
 import org.myweb.flowmat.domain.sales.api.dto.request.SalesOrderLineRequest;
 import org.myweb.flowmat.domain.sales.api.dto.request.SalesOrderRequest;
@@ -35,6 +36,7 @@ import org.myweb.flowmat.domain.sales.repository.SalesOrderRepository;
 import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
 import org.myweb.flowmat.global.id.IdGenerator;
+import org.myweb.flowmat.global.outbox.OutboxWriter;
 import org.myweb.flowmat.global.util.StorableText;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -56,6 +58,8 @@ public class SalesOrderService {
 
     private final SalesOrderRepository orders;
     private final SalesOrderLineRepository lines;
+    private final OutboxWriter outbox;
+    private final ProjectDirectory directory;
     private final ShippedQuantities shipped;
     private final SalesReservations reservations;
     private final CreditLimits credit;
@@ -179,7 +183,32 @@ public class SalesOrderService {
         order.setConfirmedAt(now());
         touch(order);
         orders.saveAndFlush(order);
+        confirmedEvent(order, current);
         return response(order, current, Map.of(), Map.of(), Map.of());
+    }
+
+    /** erp.sales.order.confirmed v1 (docs/architecture/adr/ADR-080-outbox-events.md decision 6), with the confirm. */
+    private void confirmedEvent(SalesOrder order, List<SalesOrderLine> current) {
+        Map<String, Object> payload = new java.util.LinkedHashMap<>();
+        payload.put("salesOrderId", order.getSalesOrderId());
+        payload.put("orderNumber", order.getOrderNumber());
+        payload.put("partnerId", order.getPartnerId());
+        payload.put("partnerName", order.getPartnerName());
+        payload.put("dueDate", order.getDueDate() == null ? null : order.getDueDate().toString());
+        payload.put("confirmedBy", order.getConfirmedBy());
+        payload.put("lines", current.stream().map(line -> {
+            Map<String, Object> one = new java.util.LinkedHashMap<>();
+            one.put("lineId", line.getLineId());
+            one.put("lineNo", line.getLineNo());
+            one.put("itemId", line.getItemId());
+            one.put("itemCode", line.getItemCode());
+            one.put("itemName", line.getItemName());
+            one.put("quantity", line.getQuantity());
+            one.put("unitCode", line.getUnitCode());
+            return one;
+        }).toList());
+        outbox.append(SalesEvents.ORDER_CONFIRMED, 1, "sales", directory.organizationOf(order.getProjectId()).orElse(null),
+            order.getProjectId(), order.getSalesOrderId(), order.getVersion(), null, payload);
     }
 
     /**
