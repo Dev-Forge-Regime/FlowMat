@@ -66,6 +66,7 @@ public class WorkflowRevisionService {
     private final IdGenerator idGenerator;
     private final GuidedViewService guidedViewService;
     private final ProcessExecutionBindingService bindingService;
+    private final ProcessExecutorService executorService;
 
     @Transactional(isolation = Isolation.REPEATABLE_READ)
     public WorkflowRevisionResponse publish(String workflowId) {
@@ -113,7 +114,8 @@ public class WorkflowRevisionService {
             bindings,
             guidedViewService.snapshot(workflowId),
             processIds.isEmpty() ? List.of() : requirementRepository.findAllByProcessIdInOrderByProcessIdAscSortOrderAsc(processIds)
-                .stream().map(ProcessRequirementResponse::from).toList()
+                .stream().map(ProcessRequirementResponse::from).toList(),
+            executorService.snapshotExecutors(processes)
         );
 
         WorkflowRevision revision = new WorkflowRevision();

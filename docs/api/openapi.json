@@ -826,6 +826,20 @@
         },
         "type" : "object"
       },
+      "ApiResponseFlowRunExecutorCallResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/FlowRunExecutorCallResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseFlowRunHttpAttentionPageResponse" : {
         "properties" : {
           "data" : {
@@ -1609,6 +1623,23 @@
         },
         "type" : "object"
       },
+      "ApiResponseListFlowRunExecutorCallResponse" : {
+        "properties" : {
+          "data" : {
+            "items" : {
+              "$ref" : "#/components/schemas/FlowRunExecutorCallResponse"
+            },
+            "type" : "array"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseListFlowRunHttpExecutionResponse" : {
         "properties" : {
           "data" : {
@@ -1937,6 +1968,23 @@
           "data" : {
             "items" : {
               "$ref" : "#/components/schemas/LotResponse"
+            },
+            "type" : "array"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseListNodeExecutorDescriptorResponse" : {
+        "properties" : {
+          "data" : {
+            "items" : {
+              "$ref" : "#/components/schemas/NodeExecutorDescriptorResponse"
             },
             "type" : "array"
           },
@@ -3443,6 +3491,20 @@
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/ProcessExecutionPolicyResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseProcessExecutorResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/ProcessExecutorResponse"
           },
           "message" : {
             "type" : "string"
@@ -8108,6 +8170,67 @@
         },
         "type" : "object"
       },
+      "FlowRunExecutorCallRequest" : {
+        "properties" : {
+          "requestId" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "FlowRunExecutorCallResponse" : {
+        "properties" : {
+          "attemptId" : {
+            "type" : "string"
+          },
+          "callId" : {
+            "type" : "string"
+          },
+          "deadlineAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "endedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "errorCode" : {
+            "type" : "string"
+          },
+          "errorMessage" : {
+            "type" : "string"
+          },
+          "executorId" : {
+            "type" : "string"
+          },
+          "executorVersion" : {
+            "type" : "string"
+          },
+          "flowRunId" : {
+            "type" : "string"
+          },
+          "jobId" : {
+            "type" : "string"
+          },
+          "output" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
+          "requestId" : {
+            "type" : "string"
+          },
+          "startedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "stepId" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "FlowRunFailRequest" : {
         "properties" : {
           "errorCode" : {
@@ -10447,6 +10570,30 @@
         },
         "type" : "object"
       },
+      "NodeExecutorDescriptorResponse" : {
+        "properties" : {
+          "executorId" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "sideEffects" : {
+            "type" : "string"
+          },
+          "timeoutSeconds" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "NonconformityCloseRequest" : {
         "properties" : {
           "note" : {
@@ -12570,6 +12717,42 @@
           "timeoutSeconds" : {
             "format" : "int32",
             "type" : "integer"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "ProcessExecutorRequest" : {
+        "properties" : {
+          "config" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
+          "executorId" : {
+            "type" : "string"
+          },
+          "expectedVersion" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "ProcessExecutorResponse" : {
+        "properties" : {
+          "config" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
+          "executorId" : {
+            "type" : "string"
+          },
+          "executorVersion" : {
+            "type" : "string"
+          },
+          "processId" : {
+            "type" : "string"
           },
           "version" : {
             "format" : "int64",
@@ -23603,6 +23786,117 @@
         "tags" : [ "flow-run-http-execution-controller" ]
       }
     },
+    "/flow-runs/{flowRunId}/steps/{stepId}/executor-calls" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "flowRunId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "stepId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListFlowRunExecutorCallResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "flow-run-executor-controller" ]
+      },
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "flowRunId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "stepId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FlowRunExecutorCallRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseFlowRunExecutorCallResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "flow-run-executor-controller" ]
+      }
+    },
+    "/flow-runs/{flowRunId}/steps/{stepId}/executor-calls/{callId}/cancel" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "flowRunId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "stepId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "callId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseFlowRunExecutorCallResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "flow-run-executor-controller" ]
+      }
+    },
     "/flow-runs/{flowRunId}/steps/{stepId}/fail" : {
       "post" : {
         "parameters" : [ {
@@ -25513,6 +25807,23 @@
           }
         },
         "tags" : [ "material-requirement-controller" ]
+      }
+    },
+    "/node-executors" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListNodeExecutorDescriptorResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "process-executor-controller" ]
       }
     },
     "/nonconformities" : {
@@ -27546,6 +27857,64 @@
           }
         },
         "tags" : [ "process-execution-policy-controller" ]
+      }
+    },
+    "/processes/{processId}/executor" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "processId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseProcessExecutorResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "process-executor-controller" ]
+      },
+      "put" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "processId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ProcessExecutorRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseProcessExecutorResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "process-executor-controller" ]
       }
     },
     "/processes/{processId}/position" : {

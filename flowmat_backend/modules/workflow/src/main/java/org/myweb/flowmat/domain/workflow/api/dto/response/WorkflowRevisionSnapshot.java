@@ -24,6 +24,8 @@ public record WorkflowRevisionSnapshot(
     /** The guided views as they were at publish (ADR-037); left out when there were none. */
     @JsonInclude(JsonInclude.Include.NON_EMPTY) List<GuidedViewResponse> guidedViews,
     /** Nodes' execution requirements as fixed at publish (ADR-043 decision 4); left out when there were none. */
-    @JsonInclude(JsonInclude.Include.NON_EMPTY) List<ProcessRequirementResponse> processRequirements
+    @JsonInclude(JsonInclude.Include.NON_EMPTY) List<ProcessRequirementResponse> processRequirements,
+    /** Nodes' executors at the version that runs them (docs/architecture/adr/ADR-082-node-executor-spi.md decision 4). */
+    @JsonInclude(JsonInclude.Include.NON_EMPTY) List<NodeExecutorPinResponse> nodeExecutors
 ) {
 }

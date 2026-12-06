@@ -135,3 +135,14 @@
 - **첫 이벤트와 받는 쪽.** 수주 확정이 `erp.sales.order.confirmed` v1을 같은 트랜잭션에 적는다. 계획 제안(`OrderConfirmedPlanNotice`)이 받아, 더 계획할 줄이 있으면 확정한 사람에게 알림을 한 번 보낸다. MES를 끈 프로젝트에는 보내지 않는다.
 - **확인.** `OutboxIntegrationTest`(실제 Postgres) 3건: 확정 → 이벤트 → 알림 한 번(다시 전달해도 하나), 거절된 확정은 이벤트 없음, MES 꺼짐은 알림 없음 / 실패 다섯 번 → `failed` → 재처리 / 같은 집합체 순서. 모듈 경계·카탈로그 테스트 통과.
 - **남은 것.** 브로커 선택과 프로세스 밖 전달, 오래된 기록 정리, 실패 이벤트 화면, 정합성 대조(ADR-080 "결정하지 않은 것").
+
+## B1. 노드 실행기 SPI와 첫 내장 실행기
+
+결정은 [ADR-082](../architecture/adr/ADR-082-node-executor-spi.md)다.
+
+- **표.** V165: `process_executor`(초안 노드의 실행기와 설정), `flow_run_executor_call`(시도 하나에 호출 하나, `(step_id, request_id)` 유일, 끝나지 않은 호출은 단계마다 하나).
+- **SPI.** `workflow`의 `application.publicapi.executor`: `NodeExecutor`(자기 설명·설정 검사·실행·조회·취소), `ExecutorDescriptor`, `ExecutorRequest`, `ExecutorOutcome`(성공·실패·받아 둠·결과 불명확), `NodeExecutors`. 발행이 판을 스냅숏 `nodeExecutors`에 고정한다.
+- **호스트.** `FlowRunExecutorService`: 잡아서 커밋 → 트랜잭션 없이 실행(시간 제한) → 기록 → 단계 반영. HTTP 연동 실행과 같은 순서다. 같은 `requestId`는 기록을 돌려주거나 조회만 한다.
+- **첫 실행기.** `data.transform` 1.0.0: 입력 스키마, 매핑, 검사. 분기는 그래프의 게이트웨이가 출력을 보고 한다.
+- **확인.** `NodeExecutorIntegrationTest`(실제 Postgres) 2건. 제조 표에 행이 생기지 않음을 함께 본다.
+- **남은 것.** 화면(실행기 설정, 실행 버튼, 결과·실패), 실행 결과 JSON 출력(B3), 도메인 팩과 판 호환 규칙(B2), HTTP 연동 실행을 SPI로 옮기기.
