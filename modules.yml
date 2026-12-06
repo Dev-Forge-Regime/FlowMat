@@ -32,7 +32,7 @@ repositories:
     role: FlowMat 흐름 플랫폼(정의·실행·시뮬레이션·출력 연결)과 웹·앱 셸. 업무 제품이 떨어져 나가기 전까지는 그 코드·DB 마이그레이션·회귀 기준도 여기 있다(ADR-079)
   Dev-Forge-Regime/flowmat-editor:
     state: active
-    role: 편집기 라이브러리. GitHub Packages의 npm 패키지로 배포
+    role: 편집기 라이브러리. npmjs.com의 공개 패키지 @dev-forge-regime/flowmat-editor로 배포
   Dev-Forge-Regime/flowmat-compute:
     state: active
     role: 후보. 흐름 커널·조건식·시뮬레이션의 순수 계산. 서비스가 아니라 Rust 라이브러리(crate·WASM 패키지)로 시작한다(ADR-079)
@@ -357,14 +357,15 @@ modules:
     kind: frontend-library
     language: typescript
     responsibility: 도형 편집기 코어와 React 어댑터. 제품 API 형식을 모른다
-    path: flowmat_frontend/src/lib/flowmat-editor
+    path: flowmat_frontend/package.json
     contract: 패키지 진입점 `.`(코어)과 `./react`
-    status: extracting
+    status: independent
     repository: Dev-Forge-Regime/flowmat-editor
-    package: "@dev-forge-group/flowmat-editor"
+    package: "@dev-forge-regime/flowmat-editor"
     extraction_notes:
-      - 원본은 flowmat-editor 저장소다. 여기 path는 그 릴리스의 사본이고 flowmat_frontend/src/lib/flowmatEditorCopy.test.ts가 내용을 고정한다.
-      - FlowMat이 패키지를 설치하도록 바꾸면 사본을 지우고 status를 independent로 올린다. 패키지 읽기 권한(CI는 GITHUB_TOKEN, 개발자는 read:packages 토큰)이 먼저다.
+      - 원본은 flowmat-editor 저장소다. npmjs.com에 공개로 내고(0.1.1부터, provenance), FlowMat은 flowmat_frontend/package.json에서 판 하나를 정확히 고정해 쓴다(ADR-079 A2).
+      - flowmat_frontend/src/lib/flowmatEditorPackage.test.ts가 고정한 판, 사본이 없음, 두 진입점으로만 쓰는지를 본다.
+      - 0.1.0까지는 조직의 옛 이름으로 GitHub Packages(@dev-forge-group/flowmat-editor)에 남는다.
 
   # ── 다른 저장소로 옮긴 것 ────────────────────────────────────────────────
   - id: compute

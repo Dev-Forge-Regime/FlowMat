@@ -1,5 +1,5 @@
 import type { PointerEvent as ReactPointerEvent } from 'react'
-import { toElementId, type ElementId, type LineEndpoint, type ResizeHandle } from '../../../lib/flowmat-editor'
+import { toElementId, type ElementId, type LineEndpoint, type ResizeHandle } from '@dev-forge-regime/flowmat-editor'
 
 /** What a press or a key on the drawing layer is about, read from the element it landed on or the key. */
 
