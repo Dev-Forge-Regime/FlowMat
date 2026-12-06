@@ -107,3 +107,16 @@
 4. 옛 스코프 0.1.0은 지우지 않는다(이전 커밋의 재현 빌드를 위해). 더 받을 수 없게 되면 이 문서에 적는다.
 
 **필요한 사람 결정**: 안 A·B 중 무엇, B면 npm 조직 이름과 발행 토큰.
+
+## C1. 아웃박스와 이벤트 계약
+
+결정은 [ADR-080](../architecture/adr/ADR-080-outbox-events.md)이다.
+
+- **표.** V164: `outbox_event`(봉투와 상태·시도·다음 시도·마지막 오류), `outbox_delivery`(이벤트 × 받는 쪽).
+- **쓰기.** `platform`의 `OutboxWriter.append`는 부르는 쪽 트랜잭션 안에서만 쓴다. 상관 id는 요청 id다.
+- **전달.** `OutboxDispatcher`가 5초마다(`app.outbox.dispatch-interval`) 대기 이벤트를 `FOR NO KEY UPDATE SKIP LOCKED`로 잡아 받는 쪽마다 따로 트랜잭션에서 넘긴다. 처리와 전달 기록이 한 트랜잭션이라 다시 전달해도 결과는 한 번이다.
+  - 처음에는 `FOR UPDATE`로 잡았는데, 전달 기록의 외래 키가 같은 이벤트 행에 key-share 잠금을 걸어 바깥 트랜잭션과 서로 기다렸다. key-share와 겹치지 않는 `FOR NO KEY UPDATE`로 바꿨다.
+- **순서와 실패.** 같은 집합체의 앞 이벤트가 끝나지 않았으면 기다린다. 실패는 30초부터 두 배씩(최대 1시간) 늦추고, 다섯 번이면 `failed`로 둔다. `retry(eventId)`가 다시 돌린다.
+- **첫 이벤트와 받는 쪽.** 수주 확정이 `erp.sales.order.confirmed` v1을 같은 트랜잭션에 적는다. 계획 제안(`OrderConfirmedPlanNotice`)이 받아, 더 계획할 줄이 있으면 확정한 사람에게 알림을 한 번 보낸다. MES를 끈 프로젝트에는 보내지 않는다.
+- **확인.** `OutboxIntegrationTest`(실제 Postgres) 3건: 확정 → 이벤트 → 알림 한 번(다시 전달해도 하나), 거절된 확정은 이벤트 없음, MES 꺼짐은 알림 없음 / 실패 다섯 번 → `failed` → 재처리 / 같은 집합체 순서. 모듈 경계·카탈로그 테스트 통과.
+- **남은 것.** 브로커 선택과 프로세스 밖 전달, 오래된 기록 정리, 실패 이벤트 화면, 정합성 대조(ADR-080 "결정하지 않은 것").
