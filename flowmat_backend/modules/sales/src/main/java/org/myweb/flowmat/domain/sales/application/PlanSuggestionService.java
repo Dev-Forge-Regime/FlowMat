@@ -65,8 +65,12 @@ public class PlanSuggestionService {
         }
         String project = projectId.trim();
         access.requireProjectReadAccess(project);
-        String only = salesOrderId == null || salesOrderId.isBlank() ? null : salesOrderId.trim();
+        return suggestions(project, salesOrderId == null || salesOrderId.isBlank() ? null : salesOrderId.trim());
+    }
 
+    /** The same lines without an access check, for a caller that checks who sees them (OrderConfirmedPlanNotice). */
+    @Transactional(readOnly = true)
+    public List<PlanSuggestionResponse> suggestions(String project, String only) {
         Map<String, SalesOrder> confirmed = orders.findAllByProjectId(project).stream()
             .filter(order -> SalesOrder.CONFIRMED.equals(order.getStatus()))
             .collect(Collectors.toMap(SalesOrder::getSalesOrderId, Function.identity()));
