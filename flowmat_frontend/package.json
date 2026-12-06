@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@dagrejs/dagre": "^3.0.0",
+    "@dev-forge-regime/flowmat-editor": "0.1.1",
     "@stomp/stompjs": "^7.3.0",
     "@tailwindcss/vite": "^4.3.4",
     "@tanstack/react-query": "^5.108.1",

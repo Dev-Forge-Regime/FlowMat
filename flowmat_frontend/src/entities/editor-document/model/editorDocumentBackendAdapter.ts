@@ -14,7 +14,7 @@ import {
   type SerializedEditorElement,
   type ShapeStyle,
   type TextStyle,
-} from '../../../lib/flowmat-editor'
+} from '@dev-forge-regime/flowmat-editor'
 
 export interface BackendEditorDocumentDto {
   schemaVersion: number
