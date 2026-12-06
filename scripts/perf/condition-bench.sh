@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Condition language timing comparison (docs/operations/performance-baseline.md §6). Java (the backend's
-# ConditionExpression, in a test JVM) and Rust (compute/condition-expression, release build) each first check that they
+# ConditionExpression, in a test JVM) and Rust (flowmat-compute's condition-expression at the version in
+# compute/COMPUTE_VERSION, release build) each first check that they
 # answer every fixture case as recorded, then compile every source of
 # compute/condition-expression/fixtures/generated.json and evaluate every compiled one against every snapshot, round
 # after round. The two reports are printed side by side and kept in flowmat_backend/build/condition-bench/.
 #
 # Run from the repository root:  scripts/perf/condition-bench.sh
-# Needs JDK 21, Node and a Rust toolchain (rustup picks the version in compute/condition-expression/rust-toolchain.toml).
+# Needs JDK 21, Node, git and a Rust toolchain (rustup picks the version in the crate's rust-toolchain.toml).
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -18,7 +19,8 @@ printf '== Java\n'
   --tests '*ConditionExpressionFixtureTest' --tests '*ConditionExpressionBenchmarkTest')
 
 printf '== Rust\n'
-(cd "$ROOT/compute/condition-expression" && cargo test --release -q --test fixtures \
+COMPUTE=$("$ROOT/scripts/compute/checkout.sh")
+(cd "$COMPUTE/condition-expression" && cargo test --release -q --test fixtures \
   && cargo run --release -q --example bench > "$OUT/rust.json")
 
 node - "$OUT/java.json" "$OUT/rust.json" <<'NODE'
