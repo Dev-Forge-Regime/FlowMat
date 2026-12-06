@@ -5,7 +5,7 @@ import {
   toElementId,
   type EditorDocument,
   type EditorElement,
-} from '../../../lib/flowmat-editor'
+} from '@dev-forge-regime/flowmat-editor'
 import type { CanvasAnnotationViewModel } from '../../../entities/workflow/model/types'
 import {
   addConnector,

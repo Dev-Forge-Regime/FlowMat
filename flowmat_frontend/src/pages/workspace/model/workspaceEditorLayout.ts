@@ -1,4 +1,4 @@
-import { recomputeBoundLines, type EditorDocument, type ElementId } from '../../../lib/flowmat-editor'
+import { recomputeBoundLines, type EditorDocument, type ElementId } from '@dev-forge-regime/flowmat-editor'
 import {
   computeAlignedPosition,
   computeDistributedPositions,
