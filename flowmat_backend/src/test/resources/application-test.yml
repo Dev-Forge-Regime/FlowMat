@@ -3,6 +3,9 @@ spring:
     init-sqls:
       - SET flowmat.demo_seed_enabled = 'true'
 app:
+  outbox:
+    # Tests deliver the outbox themselves (OutboxDispatcher.dispatchDue).
+    dispatch-interval: PT1H
   integration:
     schedule:
       # Tests take scheduled runs themselves (IntegrationRunService.runDue).
