@@ -13,7 +13,7 @@
   - `ProcessConnectionServiceImpl.validateConnectionContract`: 연결 하나의 계약. 포트 방향, 같은 품목, 스키마 호환을 본다.
   - `FlowRunGraph`(400줄): 발행된 판을 실행할 때의 경로 결정이다. 배타 게이트웨이, 수량 분할, 합류, 손실률·지연을 다룬다.
   - 여기에 조건식 언어 `ConditionExpression`과 포트 스키마 `PortSchema`가 쓰인다.
-- 편집기에는 조건식만 Rust→WebAssembly로 같은 답을 낸다([compute](../../../compute/condition-expression/README.md), 11-20).
+- 편집기에는 조건식만 Rust→WebAssembly로 같은 답을 낸다([compute](https://github.com/Dev-Forge-Regime/flowmat-compute/blob/main/condition-expression/README.md), 11-20).
   - 그 밖의 검증은 저장된 그래프를 서버에 물어야 보인다(`useWorkflowValidationQuery`).
   - 흐름을 "돌려 보려면" 발행하고 실행(`simulation` 종류)을 만들어야 한다.
 - 검증이 쓰는 바깥 정보는 둘뿐이다. 알려진 단위 코드(`CatalogQuery.isKnownUnitCode`)와 표준 자원 종류(`ResourceTypes`, 고정 목록)다. 나머지는 모두 그래프 안의 값이다.

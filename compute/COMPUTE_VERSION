@@ -1,0 +1,6 @@
+# The flowmat-compute version FlowMat uses (ADR-079 A1). The Rust crates (condition language, flow kernel) live in
+# Dev-Forge-Regime/flowmat-compute; the fixtures under compute/*/fixtures stay here, where Java writes the answers.
+# compute.yml checks this version against those fixtures and checks that it builds the editor's committed module
+# (flowmat_frontend/src/shared/wasm/flowmat_flow_kernel.wasm) byte for byte. Change it together with the module.
+repository=https://github.com/Dev-Forge-Regime/flowmat-compute
+commit=7da4b96a600a0204c898015fda0451c142d059ea

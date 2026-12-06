@@ -1,6 +1,6 @@
 /**
  * FlowMat's flow kernel in the browser (docs/architecture/adr/ADR-040-flow-kernel.md): the Rust crate in
- * compute/flow-kernel, built to WebAssembly (flowmat_flow_kernel.wasm, rebuilt by its wasm/build.sh and checked against
+ * flowmat-compute's flow-kernel (the version in compute/COMPUTE_VERSION), built to WebAssembly (flowmat_flow_kernel.wasm, rebuilt by its wasm/build.sh and checked against
  * its source in CI). It checks a draft as the backend's WorkflowValidationService does and routes a published revision
  * as FlowRunGraph does, with the same answers on every graph Java recorded in its fixtures. The server's check still
  * decides at publish; this lets the editor show the same issues while someone draws.

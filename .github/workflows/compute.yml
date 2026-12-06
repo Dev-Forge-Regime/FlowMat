@@ -1,8 +1,9 @@
 name: Compute (Rust)
 
-# The Rust crates in compute/: the condition language (compute/condition-expression) and the flow kernel
-# (compute/flow-kernel). Runs when a crate or its shared fixtures change; the backend workflow checks the Java side of
-# the same fixtures.
+# The Rust crates (the condition language and the flow kernel) live in Dev-Forge-Regime/flowmat-compute (ADR-079 A1).
+# This checks the version compute/COMPUTE_VERSION names against the fixtures Java writes here (compute/*/fixtures), and
+# that it builds the editor's committed module byte for byte. Runs when the version, the fixtures or the module change;
+# the backend workflow checks the Java side of the same fixtures.
 on:
   push:
     branches: [ 'release-validation/**' ]
@@ -31,32 +32,31 @@ permissions:
   contents: read
 
 jobs:
-  condition-expression:
+  crate:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: compute/condition-expression
+    strategy:
+      fail-fast: false
+      matrix:
+        crate: [ condition-expression, flow-kernel ]
 
     steps:
     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+    - name: Check out the pinned flowmat-compute with this repository's fixtures
+      run: echo "COMPUTE=$(scripts/compute/checkout.sh "$RUNNER_TEMP/flowmat-compute")" >> "$GITHUB_ENV"
+
     # rustup is on the runner; with no arguments it installs the version, components and target that
     # rust-toolchain.toml names.
     - name: Rust toolchain
+      working-directory: ${{ env.COMPUTE }}/${{ matrix.crate }}
       run: rustup toolchain install
 
-    - name: Format
-      run: cargo fmt --check
-
-    - name: Lint
-      run: cargo clippy --locked --all-targets -- -D warnings
-
-    - name: Lint the WebAssembly build
-      run: cargo clippy --locked --lib --target wasm32-unknown-unknown -- -D warnings
-
     - name: Test against the shared fixtures
+      working-directory: ${{ env.COMPUTE }}/${{ matrix.crate }}
       run: cargo test --locked
 
     - name: Build for WebAssembly
+      working-directory: ${{ env.COMPUTE }}/${{ matrix.crate }}
       run: cargo build --locked --release --lib --target wasm32-unknown-unknown
 
     - name: Use Node.js 22
@@ -65,48 +65,30 @@ jobs:
         node-version: 22.x
 
     - name: Check the fixtures through the WebAssembly build
+      working-directory: ${{ env.COMPUTE }}/${{ matrix.crate }}
       run: node wasm/check-fixtures.mjs
 
-  # The flow kernel (ADR-040): validation and routing against the answers Java writes into its fixtures. The backend
-  # workflow checks the Java side of the same files.
-  flow-kernel:
+  # The editor ships flowmat_frontend/src/shared/wasm/flowmat_flow_kernel.wasm; it must be what the pinned version
+  # builds, and the editor's condition checker runs on the same bytes.
+  editor-module:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: compute/flow-kernel
-
     steps:
     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+    - name: Check out the pinned flowmat-compute with this repository's fixtures
+      run: echo "COMPUTE=$(scripts/compute/checkout.sh "$RUNNER_TEMP/flowmat-compute")" >> "$GITHUB_ENV"
+
     - name: Rust toolchain
+      working-directory: ${{ env.COMPUTE }}/flow-kernel
       run: rustup toolchain install
 
-    - name: Format
-      run: cargo fmt --check
-
-    - name: Lint
-      run: cargo clippy --locked --all-targets -- -D warnings
-
-    - name: Lint the WebAssembly build
-      run: cargo clippy --locked --lib --target wasm32-unknown-unknown -- -D warnings
-
-    - name: Test against the shared fixtures
-      run: cargo test --locked
-
-    - name: Build for WebAssembly
-      run: cargo build --locked --release --lib --target wasm32-unknown-unknown
-
-    # The editor ships flowmat_frontend/src/shared/wasm/flowmat_flow_kernel.wasm; it must be what this source builds.
-    - name: Check the editor's module against the source
-      run: wasm/build.sh --check
+    - name: Check the editor's module against the pinned source
+      run: '"$COMPUTE/flow-kernel/wasm/build.sh" --check "$GITHUB_WORKSPACE/flowmat_frontend/src/shared/wasm/flowmat_flow_kernel.wasm"'
 
     - name: Use Node.js 22
       uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
       with:
         node-version: 22.x
 
-    - name: Check the fixtures through the WebAssembly build
-      run: node wasm/check-fixtures.mjs
-
-    # The editor's condition checker runs on the same module, which links the condition language in.
     - name: Check the condition fixtures through the editor's module
-      run: node ../condition-expression/wasm/check-fixtures.mjs ../../flowmat_frontend/src/shared/wasm/flowmat_flow_kernel.wasm
+      run: node "$COMPUTE/condition-expression/wasm/check-fixtures.mjs" "$GITHUB_WORKSPACE/flowmat_frontend/src/shared/wasm/flowmat_flow_kernel.wasm"
