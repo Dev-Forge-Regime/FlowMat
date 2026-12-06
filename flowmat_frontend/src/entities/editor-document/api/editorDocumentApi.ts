@@ -6,7 +6,7 @@ import {
   type BackendEditorDocumentDto,
   type ServerEditorDocument,
 } from '../model/editorDocumentBackendAdapter'
-import type { EditorDocument } from '../../../lib/flowmat-editor'
+import type { EditorDocument } from '@dev-forge-regime/flowmat-editor'
 import { httpClient } from '../../../shared/api/httpClient'
 import { unwrapApiResponse } from '../../../shared/api/unwrapApiResponse'
 import type { ApiEnvelope } from '../../../shared/types/api'

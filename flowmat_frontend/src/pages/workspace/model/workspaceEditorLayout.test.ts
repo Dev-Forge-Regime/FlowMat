@@ -9,7 +9,7 @@ import {
   ungroupEditorElements,
   type EditorDocument,
   type EditorElement,
-} from '../../../lib/flowmat-editor'
+} from '@dev-forge-regime/flowmat-editor'
 import { alignWorkspaceEditorElements, distributeWorkspaceEditorElements } from './workspaceEditorLayout'
 
 const rectangle = (id: string, x: number, y: number) => createRectangleElement({

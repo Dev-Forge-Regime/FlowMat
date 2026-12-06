@@ -50,7 +50,7 @@
 
 - `git filter-repo`로 `compute/Cargo.toml`·`Cargo.lock`·`condition-expression/`·`flow-kernel/`만 남기고 경로를 저장소 루트로 바꿨다. 원래 커밋 15개(2026-11-20 ~ 11-24)의 작성자·날짜·내용이 그대로다. AI 도구의 작성자·공동 작성자 표기는 없다.
 - 옮긴 트리는 FlowMat `94f73cb`의 같은 경로와 파일이 모두 같다(`diff -r`).
-- 저장소 정리 커밋 하나: `build.sh`는 `dist/`에 쓰고 `--check FILE`로 비교한다. 경로 바꿔 붙이기는 그대로(`/compute`, `/cargo`). `FIXTURES_SOURCE`, `scripts/sync-fixtures.sh`, CI, 작성자 표기 검사, README·AGENTS.md·CLAUDE.md, 크레이트 README의 FlowMat 문서 링크를 절대 주소로.
+- 저장소 정리 커밋 하나: `build.sh`는 `dist/`에 쓰고 `--check FILE`로 비교한다. 경로 바꿔 붙이기는 그대로(`/compute`, `/cargo`). `FIXTURES_SOURCE`, `scripts/sync-fixtures.sh`, CI, 작성자 표기 검사, README·AGENTS.md, 크레이트 README의 FlowMat 문서 링크를 절대 주소로.
 - 저장소의 첫 커밋(README)과는 병합 커밋으로 이었다. force push는 하지 않았다.
 
 **테스트(로컬, Rust 1.97.0)**
@@ -96,32 +96,27 @@
 
 **측정값**: 판을 받아 release WASM을 처음 빌드하는 데 약 41초(의존성 포함, 로컬).
 
-## A2. 편집기 패키지 스코프와 소비 구조 (계획)
+**결과(2026-12-06)**: FlowMat #244 squash merge `4e79a2b`. 검사 15개 모두 통과. 백엔드 3/3 조각은 처음에 Spring Boot 4.2.0 Gradle 플러그인을 내려받지 못해 테스트 전에 멈췄고(빌드 9초), 다시 돌려 통과했다. 테스트가 아니라 CI의 플러그인 저장소 접근이 불안정했던 것으로 기록한다. flowmat-compute#2(`401d334`)로 `FIXTURES_SOURCE`를 이력 재작성 뒤 SHA(`813e5e3`)로 고쳤다.
 
-**사실**
+## A2. 편집기 패키지 스코프와 소비 구조
 
-- 패키지는 `@dev-forge-group/flowmat-editor@0.1.0`, GitHub Packages(npm)에 있다. 편집기 저장소의 `package.json`은 아직 옛 조직 URL을 적고 있다.
-- GitHub Packages의 npm 패키지는 스코프가 소유 계정 이름과 같아야 한다. 조직 이름이 바뀌었으므로 다음 릴리스는 `@dev-forge-regime/flowmat-editor`로 낸다.
-- GitHub Packages의 npm 레지스트리는 공개 패키지도 인증해야 받을 수 있다. FlowMat은 공개 저장소라, 패키지로 바꾸면 토큰 없는 사람은 `npm ci`를 못 한다. 2026-11부터 막혀 있던 `read:packages` 토큰 문제가 이것이다.
+**결정(2026-12-06)**: npmjs.com 공개, 이름 `@dev-forge-regime/flowmat-editor`.
 
-**선택지**
+**바뀐 것**
 
-| 안 | 내용 | 장점 | 단점 |
-|---|---|---|---|
-| A. GitHub Packages, 새 스코프 | `@dev-forge-regime/flowmat-editor@0.1.1`(내용 그대로)을 낸다. FlowMat CI에 `packages: read`, 패키지 설정에서 FlowMat 저장소에 읽기 허용 | 지금 발행 흐름 그대로 | 개발자마다 토큰. 외부 기여자는 설치 불가 |
-| B. npmjs.com 공개 | 편집기 저장소는 공개라 npmjs에 `@dev-forge-regime/flowmat-editor`로 공개 발행 | 토큰 없이 설치, CI 단순 | 공개 발행(외부에 내는 일)이라 사람 승인. npm 조직 이름 확보 |
-| C. 저장소 태그를 Git 의존으로 | `github:Dev-Forge-Regime/flowmat-editor#v0.1.1` | 레지스트리 없음 | 설치 때 빌드가 필요하고 재현성이 약함 |
+- flowmat-editor#5(`b40ccde`): 이름·저장소 주소·`publishConfig`(npmjs, public, provenance), 판 0.1.1, Publish 워크플로를 npmjs로(`NPM_TOKEN`, `id-token: write`), README의 설치 안내. 소스는 0.1.0(`942d8f0`)과 같다.
+- 발행: Publish 워크플로(main, run 47626218413). 첫 두 시도는 거절됐다. 토큰에 2FA 우회가 없었고(403), 그다음은 npm 조직이 아직 없었다(404 Scope not found). 조직을 만들고 토큰을 바꾼 뒤 세 번째에 발행됐고, 워크플로가 `v0.1.1` 태그를 달았다.
+- FlowMat: `flowmat_frontend/package.json`에 `"@dev-forge-regime/flowmat-editor": "0.1.1"`(정확한 판). import 20곳을 패키지 진입점(`.`, `./react`)으로 바꾸고 `src/lib/flowmat-editor` 사본(45파일)과 `flowmatEditorCopy.test.ts`를 지웠다. `flowmatEditorPackage.test.ts`가 고정한 판, 설치된 판, 사본 없음, 진입점 두 개로만 쓰는지를 본다. `modules.yml`의 `editor`는 `independent`.
 
-**권장: B.** 편집기는 이미 공개 소스이고, 공개 FlowMat이 토큰 없이 빌드되어야 한다. B가 승인되지 않으면 A로 하고 개발자 토큰 안내를 `docs/local-development.md`에 쓴다.
+**확인**
 
-**순서(어느 안이든)**
+- npm의 0.1.1 tarball(`sha512-+VFU+yKfq6wB…`, provenance 증명 있음)의 `dist`가 태그 소스로 빌드한 `dist`와 같다. 그 소스의 테스트가 아닌 파일은 지운 사본과 모두 같다. 그래서 FlowMat의 편집기 동작은 바뀌지 않는다.
+- 프런트: lint, typecheck, e2e 타입 검사, Vitest 184파일 1,174건, build.
 
-1. 편집기 저장소: `package.json`의 `name`·`repository`를 새 조직으로, 소스는 그대로 0.1.1 발행. 이 단계에 기능 변경을 섞지 않는다.
-2. FlowMat: `.npmrc`(A만), `package.json` 의존 추가, `src/lib/flowmat-editor`를 지우고 import를 패키지로. `flowmatEditorCopy.test.ts`는 사본이 없어지므로 "설치된 판이 고정한 판과 같은지" 보는 테스트로 바꾼다.
-3. 프런트 검사 전부, 모의 E2E, 편집기가 지나는 실 API 여정.
-4. 옛 스코프 0.1.0은 지우지 않는다(이전 커밋의 재현 빌드를 위해). 더 받을 수 없게 되면 이 문서에 적는다.
+**남은 것**
 
-**필요한 사람 결정**: 안 A·B 중 무엇, B면 npm 조직 이름과 발행 토큰.
+- 0.1.0까지는 GitHub Packages의 옛 이름(`@dev-forge-group/flowmat-editor`)에 남는다. 지우지 않는다(이전 커밋의 재현 빌드).
+- 되돌리기: 이 PR을 되돌리면 사본과 사본 테스트가 돌아온다. 패키지 판은 npm에 남는다.
 
 ## C1. 아웃박스와 이벤트 계약
 

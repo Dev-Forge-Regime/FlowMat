@@ -6,7 +6,7 @@ import {
   toElementId,
   type EditorDocument,
   type EditorElement,
-} from '../../../lib/flowmat-editor'
+} from '@dev-forge-regime/flowmat-editor'
 import { getWorkspaceEditorSelectionCapabilities, splitWorkspaceEditorSelection } from './workspaceEditorSelection'
 
 const rectangle = (id: string, parentId: string | null = null) => createRectangleElement({

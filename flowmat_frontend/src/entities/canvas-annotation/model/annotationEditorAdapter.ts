@@ -11,7 +11,7 @@ import {
   type PolygonElement,
   type ShapeStyle,
   type TextStyle,
-} from '../../../lib/flowmat-editor'
+} from '@dev-forge-regime/flowmat-editor'
 import type { CanvasAnnotationViewModel } from '../../workflow/model/types'
 import type {
   CreateCanvasAnnotationInput,

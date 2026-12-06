@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createLineElement, createTriangleElement, toElementId } from '../../../lib/flowmat-editor'
+import { createLineElement, createTriangleElement, toElementId } from '@dev-forge-regime/flowmat-editor'
 import {
   annotationToEditorElement,
   annotationsToEditorDocument,

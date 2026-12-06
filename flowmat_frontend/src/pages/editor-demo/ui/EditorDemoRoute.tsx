@@ -21,7 +21,7 @@ import {
   Ungroup,
   Undo2,
 } from 'lucide-react'
-import { SvgEditorSurface } from '../../../lib/flowmat-editor/react'
+import { SvgEditorSurface } from '@dev-forge-regime/flowmat-editor/react'
 import {
   angleBetween,
   boxCenter,
@@ -69,7 +69,7 @@ import {
   type LineEndpoint,
   type ResizeHandle,
   type Vec2,
-} from '../../../lib/flowmat-editor'
+} from '@dev-forge-regime/flowmat-editor'
 import { fetchEditorDocument, saveEditorDocument } from '../../../entities/editor-document/api/editorDocumentApi'
 
 type DemoTool = 'select' | 'rectangle' | 'ellipse' | 'triangle' | 'line' | 'freehand' | 'text'

@@ -26,7 +26,7 @@ import {
   type LineEndpoint,
   type ResizeHandle,
   type Vec2,
-} from '../../../lib/flowmat-editor'
+} from '@dev-forge-regime/flowmat-editor'
 import type { AlignDirection, DistributeAxis } from '../../../entities/canvas-annotation/model/annotationLayout'
 import type { CanvasAnnotationViewModel } from '../../../entities/workflow/model/types'
 import {
