@@ -34,7 +34,7 @@ repositories:
     state: active
     role: 편집기 라이브러리. GitHub Packages의 npm 패키지로 배포
   Dev-Forge-Regime/flowmat-compute:
-    state: empty
+    state: active
     role: 후보. 흐름 커널·조건식·시뮬레이션의 순수 계산. 서비스가 아니라 Rust 라이브러리(crate·WASM 패키지)로 시작한다(ADR-079)
   Dev-Forge-Regime/flowmat-ai:
     state: empty
@@ -366,17 +366,20 @@ modules:
       - 원본은 flowmat-editor 저장소다. 여기 path는 그 릴리스의 사본이고 flowmat_frontend/src/lib/flowmatEditorCopy.test.ts가 내용을 고정한다.
       - FlowMat이 패키지를 설치하도록 바꾸면 사본을 지우고 status를 independent로 올린다. 패키지 읽기 권한(CI는 GITHUB_TOKEN, 개발자는 read:packages 토큰)이 먼저다.
 
-  # ── 제안: 코드가 아직 없다 ──────────────────────────────────────────────
+  # ── 다른 저장소로 옮긴 것 ────────────────────────────────────────────────
   - id: compute
-    kind: backend-module
-    language: 미정
-    responsibility: 시뮬레이션의 순수 계산, 그래프 분석 등 선택한 범위
-    status: proposed
-    candidate_repository: Dev-Forge-Regime/flowmat-compute
+    kind: library
+    language: rust
+    responsibility: 조건식 언어와 흐름 커널(검증·경로·돌려 보기·시간)의 Rust 구현. 편집기가 WebAssembly로 쓴다. 서버의 정본은 Java다(ADR-040 결정 6)
+    path: compute
+    status: independent
+    repository: Dev-Forge-Regime/flowmat-compute
     extraction_notes:
-      - 지금 시뮬레이션은 production의 dry-run 경로에서 DB 트랜잭션과 섞여 돈다. 떼어 낼 순수 계산 코드가 아직 없다.
-      - 먼저 이 저장소 안에 JPA 없는 modules/compute로 나누고 기존 시뮬레이션 테스트와 결과를 맞춘다. 다른 언어나 WASM 실행 대상이 실제로 필요해질 때 저장소로 옮긴다.
+      - 2026-12-05 ADR-079 A1로 이력과 함께 옮겼다. 여기에는 쓰는 판(compute/COMPUTE_VERSION)과 Java가 답을 쓰는 고정 입력(compute/*/fixtures)만 남는다.
+      - compute.yml이 그 판을 고정 입력으로 돌리고, 그 판이 편집기 모듈(flowmat_frontend/src/shared/wasm/flowmat_flow_kernel.wasm)을 바이트까지 같게 빌드하는지 본다.
+      - compute/sequence-optimizer(Python 최적화 풀이기)는 아직 여기 있다. 옮긴다면 flowmat-compute다(ADR-079 결정 11).
 
+  # ── 제안: 코드가 아직 없다 ──────────────────────────────────────────────
   - id: ai
     kind: service
     language: python
