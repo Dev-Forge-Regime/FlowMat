@@ -25,6 +25,7 @@ import org.myweb.flowmat.domain.workflow.domain.entity.ProcessExecutionBinding;
 import org.myweb.flowmat.domain.workflow.domain.entity.ProcessIo;
 import org.myweb.flowmat.domain.workflow.domain.entity.Workflow;
 import org.myweb.flowmat.domain.workflow.repository.ProcessExecutionBindingRepository;
+import org.myweb.flowmat.domain.workflow.repository.ProcessExecutorRepository;
 import org.myweb.flowmat.domain.workflow.repository.ProcessIoRepository;
 import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
@@ -34,6 +35,7 @@ class ProcessExecutionBindingServiceTest {
     @Mock WorkflowAccessService access;
     @Mock ProcessExecutionBindingRepository bindings;
     @Mock ProcessIoRepository ports;
+    @Mock ProcessExecutorRepository nodeExecutors;
     @Mock ConnectorProfileQuery profiles;
     @Mock ConnectorMappingQuery mappings;
     @Mock EntityManager entities;
@@ -45,7 +47,7 @@ class ProcessExecutionBindingServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new ProcessExecutionBindingService(access, bindings, ports, profiles, mappings, entities, json);
+        service = new ProcessExecutionBindingService(access, bindings, nodeExecutors, ports, profiles, mappings, entities, json);
         process = process("node");
         workflow = new Workflow();
         workflow.setWorkflowId("workflow");
