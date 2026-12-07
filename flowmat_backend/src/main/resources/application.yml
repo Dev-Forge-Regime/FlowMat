@@ -175,6 +175,14 @@ spring:
   config:
     activate:
       on-profile: prod
+# The API documents are for development: production serves neither the OpenAPI JSON nor Swagger UI (whose bundled
+# DOMPurify carries CVE-2026-144292 with no fixed release yet). Development, tests and the published contract
+# (docs/api/openapi.json) keep them.
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
 management:
   server:
     port: ${MANAGEMENT_SERVER_PORT:8081}
