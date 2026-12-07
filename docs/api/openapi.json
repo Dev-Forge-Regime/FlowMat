@@ -1470,6 +1470,23 @@
         },
         "type" : "object"
       },
+      "ApiResponseListDomainPackResponse" : {
+        "properties" : {
+          "data" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DomainPackResponse"
+            },
+            "type" : "array"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseListEquipmentCalendarHistoryResponse" : {
         "properties" : {
           "data" : {
@@ -3309,6 +3326,20 @@
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/OrganizationResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponsePackNodeResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/PackNodeResponse"
           },
           "message" : {
             "type" : "string"
@@ -6914,6 +6945,29 @@
             "type" : "string"
           },
           "type" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "DomainPackResponse" : {
+        "properties" : {
+          "description" : {
+            "type" : "string"
+          },
+          "nodeTypes" : {
+            "items" : {
+              "$ref" : "#/components/schemas/NodeType"
+            },
+            "type" : "array"
+          },
+          "packId" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "version" : {
             "type" : "string"
           }
         },
@@ -10594,6 +10648,49 @@
         },
         "type" : "object"
       },
+      "NodeType" : {
+        "properties" : {
+          "config" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "executorId" : {
+            "type" : "string"
+          },
+          "executorVersion" : {
+            "type" : "string"
+          },
+          "inputs" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Port"
+            },
+            "type" : "array"
+          },
+          "nodeTypeId" : {
+            "type" : "string"
+          },
+          "outputs" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Port"
+            },
+            "type" : "array"
+          },
+          "retryLimit" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "timeoutSeconds" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "NonconformityCloseRequest" : {
         "properties" : {
           "note" : {
@@ -11249,6 +11346,54 @@
           },
           "quantity" : {
             "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "PackNodeCreateRequest" : {
+        "properties" : {
+          "nodeTypeId" : {
+            "type" : "string"
+          },
+          "packId" : {
+            "type" : "string"
+          },
+          "posX" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "posY" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "processName" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PackNodeResponse" : {
+        "properties" : {
+          "executor" : {
+            "$ref" : "#/components/schemas/ProcessExecutorResponse"
+          },
+          "nodeTypeId" : {
+            "type" : "string"
+          },
+          "packId" : {
+            "type" : "string"
+          },
+          "packVersion" : {
+            "type" : "string"
+          },
+          "ports" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ProcessIoResponse"
+            },
+            "type" : "array"
+          },
+          "process" : {
+            "$ref" : "#/components/schemas/ProcessResponse"
           }
         },
         "type" : "object"
@@ -22085,6 +22230,23 @@
           }
         },
         "tags" : [ "defect-controller" ]
+      }
+    },
+    "/domain-packs" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListDomainPackResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "domain-pack-controller" ]
       }
     },
     "/equipment-load" : {
@@ -36582,6 +36744,41 @@
           }
         },
         "tags" : [ "guided-view-controller" ]
+      }
+    },
+    "/workflows/{workflowId}/pack-nodes" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "workflowId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PackNodeCreateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponsePackNodeResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "domain-pack-controller" ]
       }
     },
     "/workflows/{workflowId}/plan-confirmations" : {

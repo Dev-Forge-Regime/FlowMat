@@ -1,0 +1,75 @@
+# Software and data pack (docs/architecture/adr/ADR-083-domain-pack-format.md).
+# A file → check → store pipeline with an error path. Nothing here is manufacturing: no items, stock or BOM.
+formatVersion: 1
+id: software-data
+version: 0.1.0
+title: Software and data
+description: Read a batch of records, check it, and store it or send it for review.
+nodeTypes:
+  - id: read-batch
+    title: Read batch
+    description: Takes the run's input batch (attrs.rows, attrs.source) and passes it on.
+    executor: {id: data.transform, version: 1.0.0}
+    ports:
+      outputs:
+        - name: batch
+          resourceType: data
+          schema: {type: object, properties: {rows: {type: number}, source: {type: string}}, required: [rows]}
+    config:
+      inputSchema: {type: object, properties: {rows: {type: number}, source: {type: string}}, required: [rows]}
+      output:
+        object:
+          rows: {from: /attrs/rows}
+          source: {from: /attrs/source, required: false}
+    policy: {timeoutSeconds: 60, retryLimit: 0}
+
+  - id: check-batch
+    title: Check batch
+    description: Fails with a reason when the batch is empty; marks it valid otherwise.
+    executor: {id: data.transform, version: 1.0.0}
+    ports:
+      inputs:
+        - name: batch
+          resourceType: data
+          schema: {type: object, properties: {rows: {type: number}, source: {type: string}}, required: [rows]}
+      outputs:
+        - name: checked batch
+          resourceType: data
+          schema: {type: object, properties: {rows: {type: number}, valid: {type: boolean}}, required: [rows, valid]}
+    config:
+      inputSchema: {type: object, properties: {rows: {type: number}}, required: [rows]}
+      output:
+        object:
+          rows: {from: /attrs/rows}
+          valid: {literal: true}
+      checks:
+        - {rule: attrs.rows > 0, message: The batch has no rows.}
+    policy: {timeoutSeconds: 60, retryLimit: 0}
+
+  - id: store-dataset
+    title: Store dataset
+    description: Records how many rows were stored.
+    executor: {id: data.transform, version: 1.0.0}
+    ports:
+      inputs:
+        - name: checked batch
+          resourceType: data
+          schema: {type: object, properties: {rows: {type: number}, valid: {type: boolean}}, required: [rows, valid]}
+      outputs:
+        - name: dataset
+          resourceType: data
+          schema: {type: object, properties: {stored: {type: number}}, required: [stored]}
+    config:
+      output:
+        object:
+          stored: {from: /attrs/rows}
+    policy: {timeoutSeconds: 60, retryLimit: 0}
+
+  - id: review
+    title: Review by hand
+    description: A person looks at the batch and reports the result. No executor.
+    ports:
+      inputs:
+        - name: checked batch
+          resourceType: data
+          schema: {type: object, properties: {rows: {type: number}, valid: {type: boolean}}, required: [rows, valid]}
