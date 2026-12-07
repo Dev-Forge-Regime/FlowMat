@@ -4,7 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springdoc.webmvc.api.OpenApiWebMvcResource;
+import org.springdoc.webmvc.ui.SwaggerConfigResource;
+import org.springdoc.webmvc.ui.SwaggerWelcomeWebMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.ApplicationContext;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -48,6 +52,17 @@ class ProdMigrationIsolationTest {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private ApplicationContext context;
+
+    /** Production serves neither the OpenAPI JSON nor Swagger UI: their handlers are not there at all. */
+    @Test
+    void productionProfileServesNoApiDocuments() {
+        assertThat(context.getBeanNamesForType(OpenApiWebMvcResource.class)).as("/v3/api-docs").isEmpty();
+        assertThat(context.getBeanNamesForType(SwaggerWelcomeWebMvc.class)).as("/swagger-ui.html").isEmpty();
+        assertThat(context.getBeanNamesForType(SwaggerConfigResource.class)).as("/v3/api-docs/swagger-config").isEmpty();
+    }
 
     @Test
     void productionProfileDoesNotInsertDemoRows() {
