@@ -141,3 +141,14 @@
 - **첫 실행기.** `data.transform` 1.0.0: 입력 스키마, 매핑, 검사. 분기는 그래프의 게이트웨이가 출력을 보고 한다.
 - **확인.** `NodeExecutorIntegrationTest`(실제 Postgres) 2건. 제조 표에 행이 생기지 않음을 함께 본다.
 - **남은 것.** 화면(실행기 설정, 실행 버튼, 결과·실패), 실행 결과 JSON 출력(B3), 도메인 팩과 판 호환 규칙(B2), HTTP 연동 실행을 SPI로 옮기기.
+
+## B2. 도메인 팩 형식과 소프트웨어·데이터 팩(일부)
+
+결정은 [ADR-083](../architecture/adr/ADR-083-domain-pack-format.md)이다.
+
+- **형식.** `packs/<id>/manifest.yaml`(형식 v1): 노드 종류마다 포트·스키마·검증식, 실행기 `{id, version}`, 설정 견본, 정책. 서버 시작 때 검사하고, 모르는 칸이나 싣지 않은 실행기 판이면 서버가 뜨지 않는다. 권한 칸은 없다.
+- **표.** V166: `process_pack_node`(노드가 어느 팩의 어느 종류에서 왔는지).
+- **팩 노드.** `POST /workflows/{id}/pack-nodes`가 기존 서비스로 노드·포트·정책·실행기를 한 트랜잭션에 만든다. 발행이 팩 판을 스냅숏 `domainPacks`에 고정한다.
+- **첫 팩.** `software-data` 0.1.0: `read-batch`·`check-batch`·`store-dataset`(모두 `data.transform` 1.0.0)과 사람이 보는 `review`.
+- **확인.** `DomainPackIntegrationTest`(ERP·MES를 끈 프로젝트에서 만들기 → 발행 → 실행 끝까지, 제조 표 행 없음), `DomainPackRegistryTest`.
+- **남은 것.** 제조 팩(`ResourceTypes` 옮기기), 팩 팔레트 화면, 팩의 고정 입력 테스트와 견본 갱신.
