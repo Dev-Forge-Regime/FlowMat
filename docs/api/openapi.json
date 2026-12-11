@@ -1218,6 +1218,20 @@
         },
         "type" : "object"
       },
+      "ApiResponseJsonNode" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseLaborPremiumRuleResponse" : {
         "properties" : {
           "data" : {
@@ -23782,6 +23796,31 @@
           }
         },
         "tags" : [ "flow-run-controller" ]
+      }
+    },
+    "/flow-runs/{flowRunId}/result" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "flowRunId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseJsonNode"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "flow-run-result-controller" ]
       }
     },
     "/flow-runs/{flowRunId}/steps" : {
