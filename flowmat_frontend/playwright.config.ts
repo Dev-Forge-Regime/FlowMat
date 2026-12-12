@@ -43,6 +43,8 @@ export default defineConfig({
   reporter: process.env.CI ? [['line'], ...recorder] : [['list'], ...recorder],
   use: {
     baseURL: process.env.BASE_URL ?? origin,
+    // A pilot rehearsal serves https://localhost with Caddy's own certificate (docs/operations/pilot-deployment.md §7).
+    ignoreHTTPSErrors: process.env.E2E_IGNORE_HTTPS_ERRORS === '1',
     trace: 'retain-on-failure',
   },
   ...(process.env.BASE_URL
