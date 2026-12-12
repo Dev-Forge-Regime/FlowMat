@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { ExecutionPolicySection } from './ExecutionPolicySection'
 import { RequirementsSection } from './RequirementsSection'
 import { ProcessExecutionBindingSection } from './ProcessExecutionBindingSection'
+import { WebhookExecutorSection } from './WebhookExecutorSection'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { useItemsQuery } from '../../../entities/catalog/api/useItemsQuery'
 import { useUnitsQuery } from '../../../entities/catalog/api/useUnitsQuery'
@@ -455,6 +456,8 @@ export function NodeInspector({
       <ExecutionPolicySection key={node.id} processId={node.id} />
       {!['exclusive', 'join', 'split'].includes(node.nodeType.toLowerCase()) && <ProcessExecutionBindingSection
         key={`http-${node.id}`} processId={node.id} projectId={node.projectId} outputs={node.outputs} />}
+      {!['exclusive', 'join', 'split'].includes(node.nodeType.toLowerCase()) && <WebhookExecutorSection
+        key={`webhook-${node.id}`} processId={node.id} projectId={node.projectId} />}
     </div>
   )
 }

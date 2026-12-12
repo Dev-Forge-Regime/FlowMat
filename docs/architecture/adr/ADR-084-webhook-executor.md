@@ -8,7 +8,7 @@
 
 - 위험 등급: 높음(서버가 밖으로 나가는 호출). 기본 꺼짐이고, 배포가 켜고 허용 목록을 채워야만 돈다.
 - 재고 원장, 제조 쓰기 경로, 권한 규칙은 바뀌지 않는다.
-- **구현됨(2026-12-12).** `WebhookPostExecutor`(`webhook.post` 1.0.0), 게이트웨이의 `Idempotency-Key` 길과 켜짐 조회. 마이그레이션 없음. 확인은 `WebhookExecutorIntegrationTest`. 화면은 바뀌지 않았다(실행기 설정을 고치는 칸은 아직 없고, 결과·실패 사유는 기존 실행기 칸에 나온다).
+- **구현됨(2026-12-12).** `WebhookPostExecutor`(`webhook.post` 1.0.0), 게이트웨이의 `Idempotency-Key` 길과 켜짐 조회. 마이그레이션 없음. 확인은 `WebhookExecutorIntegrationTest`. 결과·실패 사유는 기존 실행기 칸에 나온다. **화면(2026-12-12):** 노드 검사기의 "웹훅" 칸에서 프로젝트의 켜진 HTTP 프로필과 그 POST 작업을 고르고 `idempotent`를 정한다(URL 칸은 없다). 꺼져 있으면 실행기 목록(`GET /node-executors`)의 `unavailableReason`을 그 칸에 먼저 보인다. 다른 실행기가 붙은 노드는 덮어쓰지 않는다. 모의 E2E `webhook-executor.spec.ts`.
 
 ## 배경
 
