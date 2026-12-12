@@ -85,6 +85,7 @@
 | [ADR-081](ADR-081-data-ownership-migration-plan.md) | 데이터 소유 확정과 이전 계획(트랙 C2) | **Proposed** 2026-12-06 | catalog를 품목(ERP)·설비(MES)로, workforce를 운영(MES)과 노무 단가로 나눈다. Routing 표와 두 외래 키(production_run→workflow_revision, flow_run→production_run) 해제, 단독 모드 기준정보, 원본 전환, 모듈 사이 외래 키 21개의 순서와 되돌리기 |
 | [ADR-082](ADR-082-node-executor-spi.md) | 노드 실행기 SPI와 첫 내장 실행기(데이터 변환) | **Accepted** 2026-12-06 | ADR-079 트랙 B1(V165). 실행기는 자기 설명·설정 검사·실행·조회·취소, 상태는 호스트가 갖는다. 결과는 성공·실패(재시도 가능 여부)·받아 둠·결과 불명확. 같은 `requestId`는 다시 돌지 않고, 불명확·받아 둔 호출은 조회만. 실행기 판은 발행 때 고정. 첫 실행기 `data.transform`(스키마·매핑·검사), 분기는 그래프의 게이트웨이 |
 | [ADR-083](ADR-083-domain-pack-format.md) | 도메인 팩 형식 v1과 소프트웨어·데이터 팩 v0.1 | **Accepted** 2026-12-07 | ADR-079 트랙 B2 일부(V166). 팩은 클래스 경로의 `packs/<id>/manifest.yaml`, 서버 시작 때 검사(실패면 뜨지 않음). 노드 종류마다 포트·스키마·실행기(정확한 판)·설정 견본·정책, 권한 칸은 없다. 팩 노드는 기존 서비스로 만든 보통 노드이고, 발행이 팩 판을 `domainPacks`에 고정. 첫 팩 `software-data` 0.1.0(읽기·검사·저장·사람 검토). 제조 팩은 다음 |
+| [ADR-084](ADR-084-webhook-executor.md) | 웹훅 출력(외부 상태 변경)의 실행기 | **Accepted** 2026-12-12 | ADR-079 결정 8의 웹훅. 실행기 `webhook.post`(HTTP, 외부 부작용)가 `connector` 모듈의 게이트웨이 하나로만 보낸다(배포 허용 출처 + 프로젝트 HTTP 프로필, 사설·루프백·메타데이터 주소 차단, 재지정 안 따름, 128 KiB·시간 제한). 기본 꺼짐, 설정은 URL이 아니라 프로필 작업, `Idempotency-Key`=`requestId`, 보냈는지 모르면 결과 불명확, 상태를 바꾸는 호출은 `idempotent`일 때만 재시도 |
 | [editor ADR-0001](../../editor/adr-0001-flowmat-editor-core-boundary.md) | 에디터 Core 경계 | Accepted 2026-08-12 | 순수 TypeScript editor core를 React Flow와 분리한다 |
 
 ## 규칙
