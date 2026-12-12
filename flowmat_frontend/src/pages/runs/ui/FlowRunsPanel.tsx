@@ -10,6 +10,8 @@ import type { FlowRunEvent } from '../model/flowRunEventsJson'
 import { pinnedHttpBinding } from '../../../entities/connector/model/httpExecutionState'
 import { rawRunInputBody } from '../../../entities/connector/model/connectorForms'
 import { FlowRunHttpExecutionPanel } from './FlowRunHttpExecutionPanel'
+import { FlowRunExecutorPanel, pinnedExecutor } from './FlowRunExecutorPanel'
+import { FlowRunResultPanel } from './FlowRunResultPanel'
 import { FlowRunEventLog } from './FlowRunEventLog'
 import { FlowRunJsonValue } from './FlowRunJsonValue'
 import type { ApiEnvelope, WorkflowDto, WorkflowRevisionDetailDto, WorkflowRevisionDto } from '../../../shared/types/api'
@@ -547,6 +549,8 @@ export function FlowRunsPanel({
           </div>
           <FlowRunJsonValue label="Run input" json={selectedRun.inputPayloadJson} value={selectedRun.inputPayload} />
           <FlowRunJsonValue label="Final run output" json={selectedRun.outputPayloadJson} value={selectedRun.outputPayload} />
+          {!selectedRun.productionRunId && <FlowRunResultPanel runId={selectedRunId} runStatus={selectedRun.status}
+            stepsVersion={steps.map((step) => `${step.stepId}:${step.status}`).join(',')} />}
           {selectedRun.status === 'running' && !selectedRun.productionRunId && selectedRun.executionMode !== 'graph' && (
             <>
               <form onSubmit={(event) => void createStep(event)} style={{ display: 'grid', gap: 8, maxWidth: 560 }}>
@@ -590,7 +594,10 @@ export function FlowRunsPanel({
             const bindingVerified = !requiresBindingCheck || (revisionQuery.isSuccess && !revisionQuery.isFetching
               && nodes.some((node) => node.processId === step.nodeId))
             const httpBinding = requiresBindingCheck && bindingVerified ? pinnedHttpBinding(revisionQuery.data?.snapshot, step.nodeId) : null
-            const mayReportManually = bindingVerified && !httpBinding
+            // A node with an executor runs through it (ADR-082); an actual run takes no hand report for it.
+            const executor = selectedRun.executionMode === 'graph' && !selectedRun.productionRunId && revisionQuery.isSuccess
+              ? pinnedExecutor(revisionQuery.data?.snapshot, step.nodeId) : null
+            const mayReportManually = bindingVerified && !httpBinding && !(executor && requiresBindingCheck)
             const transfer = transferSummaries.get(step.stepId)
             return (
             <div key={step.stepId} role="group" aria-label={`Flow step ${step.sequenceNo}`} ref={(node) => {
@@ -719,6 +726,9 @@ export function FlowRunsPanel({
               {httpBinding && <FlowRunHttpExecutionPanel key={`${selectedRunId}:${step.stepId}`}
                 projectId={projectId} runId={selectedRunId} stepId={step.stepId} sequenceNo={step.sequenceNo}
                 runStatus={selectedRun.status} stepStatus={step.status} binding={httpBinding} />}
+              {executor && <FlowRunExecutorPanel key={`exec:${selectedRunId}:${step.stepId}`} runId={selectedRunId}
+                stepId={step.stepId} sequenceNo={step.sequenceNo} runStatus={selectedRun.status} stepStatus={step.status}
+                executor={executor} onChanged={() => refreshRun(selectedRunId)} />}
               {expandedStepId === step.stepId && (
                 <div style={{ marginTop: 8, fontSize: 13 }}>
                   <FlowRunJsonValue label="Input snapshot" json={step.inputSnapshotJson}
