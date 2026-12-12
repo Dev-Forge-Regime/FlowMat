@@ -48,8 +48,16 @@ test('a Korean browser checks and fixes the flow in Korean, and can switch to En
   })
 
   await mockedLogin(page)
+  // The home header and the notifications speak Korean.
+  await expect(page.getByRole('button', { name: '로그아웃', exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: '조직', exact: true })).toBeVisible()
+  await expect(page.getByRole('region', { name: '알림' })).toContainText('새 알림이 없습니다.')
   await page.goto('/projects/prj-e2e/workflows/wf-ko')
   await expect(page.locator('details[aria-label="여기서 시작"] summary')).toContainText('5단계 중', { timeout: 15_000 })
+  // So does the view dock at the canvas's bottom right.
+  const dock = page.getByRole('toolbar', { name: '보기 도구' })
+  await expect(dock.getByRole('button', { name: '방향 있는 경로 따라가기' })).toHaveText('경로')
+  await expect(dock.getByRole('button', { name: '의미 레이더 열기' })).toHaveText('지도')
 
   const check = page.getByRole('region', { name: '공정도 검사' })
   await expect(check.getByRole('button', { name: '발행' })).toBeVisible()
@@ -85,6 +93,8 @@ test('a Korean browser enters items and stock in Korean, with a way back to the 
     if (pathname === '/api/projects/prj-e2e') return ok(route, { projectId: 'prj-e2e', projectName: '우유 시험', ownerId: 'demo-owner' })
     // The stock tab adds up open work orders; an empty list is not that shape.
     if (pathname === '/api/material-requirements') return ok(route, { orders: 0, problems: [], lines: [] })
+    if (pathname === '/api/units') return ok(route, [{ unitId: 'unit_kg', unitCode: 'kg', unitName: 'Kilogram', unitType: 'mass',
+      baseUnitCode: null, conversionRate: 1, activeYn: 'Y' }])
     return ok(route, [])
   })
   await mockedLogin(page)
@@ -92,7 +102,39 @@ test('a Korean browser enters items and stock in Korean, with a way back to the 
   await expect(page.getByRole('link', { name: '공정도로 돌아가기' })).toBeVisible({ timeout: 15_000 })
   await expect(page.getByRole('tab', { name: '품목 (0)' })).toHaveAttribute('aria-selected', 'true')
   await expect(page.getByRole('heading', { name: '품목 추가' })).toBeVisible()
+  // A seeded unit and the codes the form stores are named in Korean; the values sent stay the codes.
+  const itemForm = page.locator('section').filter({ has: page.getByRole('heading', { name: '품목 추가' }) })
+  const field = (label: string) => itemForm.locator('label').filter({ has: page.getByText(label, { exact: true }) })
+  await expect(field('단위').locator('option[value="unit_kg"]')).toHaveText('kg · 킬로그램 (무게)')
+  await expect(field('분류').locator('option[value="material"]')).toHaveText('자재')
+  await expect(page.getByText('CSV 가져오기', { exact: true })).toBeVisible()
   await page.getByRole('tab', { name: '재고', exact: true }).click()
   await expect(page.getByRole('heading', { name: '재고 추가' })).toBeVisible()
   await expect(page.getByRole('link', { name: '공정도로 돌아가기' })).toHaveAttribute('href', '/projects/prj-e2e/workflows/wf-ko')
+})
+
+test('a Korean browser signs in in Korean, and at 1440 px the account mark clears the theme and language pill', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
+    const { pathname } = new URL(route.request().url())
+    if (await answerAuth(route, pathname)) return
+    return ok(route, [])
+  })
+  await page.goto('/')
+  await expect(page.getByText('아이디 또는 이메일', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: '로그인하기', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: '회원가입', exact: true }).first().click()
+  await expect(page.getByRole('button', { name: '코드 보내기', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: '계정 만들기', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: '로그인', exact: true }).first().click()
+
+  await mockedLogin(page)
+  const pill = await page.locator('.theme-switcher').boundingBox()
+  for (const target of [page.locator('header').getByText('DE', { exact: true }), page.getByRole('button', { name: '로그아웃', exact: true })]) {
+    const box = await target.boundingBox()
+    expect(pill && box, 'the pill and the header control are on the page').toBeTruthy()
+    const apart = box!.x + box!.width <= pill!.x || pill!.x + pill!.width <= box!.x
+      || box!.y + box!.height <= pill!.y || pill!.y + pill!.height <= box!.y
+    expect(apart, 'the header control does not sit under the theme and language pill').toBe(true)
+  }
 })

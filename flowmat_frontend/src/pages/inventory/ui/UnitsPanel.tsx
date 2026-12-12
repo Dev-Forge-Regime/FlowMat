@@ -8,8 +8,8 @@ import {
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
 import type { UnitDto } from '../../../shared/types/api'
+import { UNIT_TYPES } from '../model/itemOptions'
 
-const UNIT_TYPE_SUGGESTIONS = ['count', 'mass', 'volume', 'length', 'area', 'time', 'energy']
 
 const cell = { padding: '8px 6px' } as const
 
@@ -167,7 +167,7 @@ export function UnitsPanel({ canManage }: { canManage: boolean }) {
                     required
                   />
                   <datalist id="unit-type-suggestions">
-                    {UNIT_TYPE_SUGGESTIONS.map((type) => <option key={type} value={type} />)}
+                    {UNIT_TYPES.map((type) => <option key={type} value={type} />)}
                   </datalist>
                 </label>
               </div>

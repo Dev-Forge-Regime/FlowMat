@@ -3,6 +3,7 @@ import { useImportItemsMutation } from '../../../entities/catalog/api/useImportI
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import type { ItemDto, ItemImportResultDto, ItemImportRowDto, UnitDto } from '../../../shared/types/api'
 import { itemsCsv, rowsFromCsv } from '../model/itemCsvModel'
+import { t } from '../../../shared/i18n/t'
 
 const cell = { padding: '4px 6px' } as const
 
@@ -49,7 +50,7 @@ export function ItemCsvPanel({ projectId, items, units }: { projectId: string; i
       try {
         text = await chosen.text()
       } catch {
-        if (generation === selectionGeneration.current) setReadError('The item file could not be read. Choose the file again.')
+        if (generation === selectionGeneration.current) setReadError(t('The item file could not be read. Choose the file again.'))
         return
       }
       if (generation !== selectionGeneration.current) return
@@ -63,7 +64,7 @@ export function ItemCsvPanel({ projectId, items, units }: { projectId: string; i
         const result = await importMutation.mutateAsync({ rows: parsed.rows, dryRun: true })
         if (generation === selectionGeneration.current) setCheck(result)
       } catch (error) {
-        if (generation === selectionGeneration.current) setReadError(errorMessage(error, 'The file could not be checked.'))
+        if (generation === selectionGeneration.current) setReadError(errorMessage(error, t('The file could not be checked.')))
       }
     } finally {
       if (generation === selectionGeneration.current) setChecking(false)
@@ -87,7 +88,7 @@ export function ItemCsvPanel({ projectId, items, units }: { projectId: string; i
       if (generation === selectionGeneration.current) {
         // The shown check is still the one for the earlier choice.
         setLeftOut(previous)
-        setReadError(errorMessage(error, 'The file could not be checked.'))
+        setReadError(errorMessage(error, t('The file could not be checked.')))
       }
     } finally {
       if (generation === selectionGeneration.current) setChecking(false)
@@ -107,7 +108,7 @@ export function ItemCsvPanel({ projectId, items, units }: { projectId: string; i
         setLeftOut([])
       }
     } catch (error) {
-      setReadError(errorMessage(error, 'The item changes could not be confirmed.'))
+      setReadError(errorMessage(error, t('The item changes could not be confirmed.')))
     } finally {
       setSaving(false)
     }
@@ -120,40 +121,42 @@ export function ItemCsvPanel({ projectId, items, units }: { projectId: string; i
   const lastIn = file ? file.rows.length - leftOut.length <= 1 : true
 
   return (
-    <section aria-busy={checking || saving} aria-label="Items spreadsheet" style={{ display: 'grid', gap: 8, marginBottom: 12, fontSize: 13 }}>
+    <section aria-busy={checking || saving} aria-label={t('Items spreadsheet')} style={{ display: 'grid', gap: 8, marginBottom: 12, fontSize: 13 }}>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <button
           type="button"
           disabled={items.length === 0}
           onClick={() => download(itemsCsv(items, (id) => unitCodes.get(id)), `items-${new Date().toISOString().slice(0, 10)}.csv`)}
         >
-          Export CSV
+          {t('Export CSV')}
         </button>
         <label style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
-          <span>Import CSV</span>
-          <input type="file" accept=".csv,text/csv" aria-label="Import items file" disabled={saving} onChange={(e) => {
+          <span>{t('Import CSV')}</span>
+          <input type="file" accept=".csv,text/csv" aria-label={t('Import items file')} disabled={saving} onChange={(e) => {
             const chosen = e.target.files?.[0]
             void choose(chosen)
             e.target.value = ''
           }} />
         </label>
-        <span className="inspector-hint">Matched by item code: new codes are added, existing ones updated; blank cells leave a value as it is.</span>
+        <span className="inspector-hint">{t('Matched by item code: new codes are added, existing ones updated; blank cells leave a value as it is.')}</span>
       </div>
       {readError && <p role="alert" style={{ color: '#dc2626', margin: 0 }}>{readError}</p>}
-      {checking && <p role="status" style={{ margin: 0 }}>Reading and checking item file...</p>}
+      {checking && <p role="status" style={{ margin: 0 }}>{t('Reading and checking item file...')}</p>}
       {done?.applied && (
         <p role="status" style={{ color: '#047857', margin: 0 }}>
-          Saved: {done.created} added, {done.updated} updated, {done.unchanged} unchanged
-          {done.skipped > 0 ? `, ${done.skipped} left out` : ''}.
+          {t('Saved: {added} added, {updated} updated, {unchanged} unchanged',
+            { added: done.created, updated: done.updated, unchanged: done.unchanged })}
+          {done.skipped > 0 ? `, ${t('{count} left out', { count: done.skipped })}` : ''}.
         </p>
       )}
       {file && check && (
-        <div aria-label="Import check" style={{ border: '1px solid var(--border)', borderRadius: 8, padding: 10 }}>
+        <div aria-label={t('Import check')} style={{ border: '1px solid var(--border)', borderRadius: 8, padding: 10 }}>
           <p style={{ margin: '0 0 6px' }}>
-            <strong>{file.name}</strong>: {check.created} to add, {check.updated} to update, {check.unchanged} unchanged
-            {check.errors > 0 && <strong style={{ color: '#dc2626' }}>, {check.errors} with problems</strong>}
-            {check.skipped > 0 && <span>, {check.skipped} left out</span>}
-            {file.ignored.length > 0 && <span style={{ opacity: 0.7 }}> · ignored columns: {file.ignored.join(', ')}</span>}
+            <strong>{file.name}</strong>: {t('{added} to add, {updated} to update, {unchanged} unchanged',
+              { added: check.created, updated: check.updated, unchanged: check.unchanged })}
+            {check.errors > 0 && <strong style={{ color: '#dc2626' }}>, {t('{count} with problems', { count: check.errors })}</strong>}
+            {check.skipped > 0 && <span>, {t('{count} left out', { count: check.skipped })}</span>}
+            {file.ignored.length > 0 && <span style={{ opacity: 0.7 }}> · {t('ignored columns: {columns}', { columns: file.ignored.join(', ') })}</span>}
           </p>
           {listed.length > 0 && (
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
@@ -163,8 +166,8 @@ export function ItemCsvPanel({ projectId, items, units }: { projectId: string; i
                     <td style={{ ...cell, width: 1 }}>
                       <input
                         type="checkbox"
-                        aria-label={`Import line ${row.row + 1}`}
-                        title="Untick to leave this line out of the import"
+                        aria-label={t('Import line {line}', { line: row.row + 1 })}
+                        title={t('Untick to leave this line out of the import')}
                         checked={!leftOut.includes(row.row)}
                         disabled={checking || saving || (!leftOut.includes(row.row) && lastIn)}
                         onChange={(e) => void leaveOut(e.target.checked
@@ -172,12 +175,13 @@ export function ItemCsvPanel({ projectId, items, units }: { projectId: string; i
                           : [...leftOut, row.row])}
                       />
                     </td>
-                    <td style={{ ...cell, opacity: 0.6, whiteSpace: 'nowrap' }}>line {row.row + 1}</td>
+                    <td style={{ ...cell, opacity: 0.6, whiteSpace: 'nowrap' }}>{t('line {line}', { line: row.row + 1 })}</td>
                     <td style={cell}>
                       <code>{row.itemCode ?? '-'}</code>
                     </td>
                     <td style={{ ...cell, color: row.action === 'error' ? '#dc2626' : undefined, fontWeight: row.action === 'error' ? 600 : 400 }}>
-                      {row.action === 'create' ? 'add' : row.action === 'skipped' ? 'left out' : row.action}
+                      {row.action === 'create' ? t('add') : row.action === 'skipped' ? t('left out') : row.action === 'update' ? t('update')
+                        : row.action === 'unchanged' ? t('unchanged') : t('error')}
                     </td>
                     <td style={cell}>{row.message ?? ''}</td>
                   </tr>
@@ -187,16 +191,16 @@ export function ItemCsvPanel({ projectId, items, units }: { projectId: string; i
           )}
           <div style={{ display: 'flex', gap: 8, marginTop: 8, alignItems: 'center' }}>
             <button type="button" disabled={check.errors > 0 || changes === 0 || checking || saving} onClick={() => void save()}>
-              {changes === 0 ? 'Nothing to save' : `Save ${changes} change${changes === 1 ? '' : 's'}`}
+              {changes === 0 ? t('Nothing to save') : changes === 1 ? t('Save 1 change') : t('Save {count} changes', { count: changes })}
             </button>
 
             {check.errors > 0 && (
               <>
                 <button type="button" disabled={checking || saving || wrong.length >= (file.rows.length - leftOut.length)}
                   onClick={() => void leaveOut([...leftOut, ...wrong])}>
-                  Leave out the {wrong.length} line{wrong.length === 1 ? '' : 's'} with problems
+                  {wrong.length === 1 ? t('Leave out the 1 line with problems') : t('Leave out the {count} lines with problems', { count: wrong.length })}
                 </button>
-                <span className="inspector-hint">Or fix them and choose the file again.</span>
+                <span className="inspector-hint">{t('Or fix them and choose the file again.')}</span>
               </>
             )}
           </div>
@@ -204,7 +208,7 @@ export function ItemCsvPanel({ projectId, items, units }: { projectId: string; i
       )}
       {(checking || file) && (
         <button type="button" disabled={saving} style={{ background: 'transparent', justifySelf: 'start' }} onClick={() => void choose(undefined)}>
-          Cancel
+          {t('Cancel')}
         </button>
       )}
     </section>
