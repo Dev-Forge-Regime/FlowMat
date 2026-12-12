@@ -119,8 +119,10 @@ class WebhookExecutorIntegrationTest extends IntegrationTestSupport {
         assertEquals(requestId, first.body().path("requestId").asText());
         assertEquals(7, first.body().path("input").path("orderNo").asInt());
 
-        // Off: nothing is sent.
+        // Off: the executor list says why before a run, and nothing is sent.
+        assertTrue(webhookDescriptor().path("unavailableReason").isNull());
         properties.setEnabled(false);
+        assertEquals("Webhooks are turned off on this server.", webhookDescriptor().path("unavailableReason").asText());
         JsonNode off = call(run(plain), UUID.randomUUID().toString());
         assertEquals("FAILED", off.path("status").asText());
         assertEquals("WEBHOOK_DISABLED", off.path("errorCode").asText());
@@ -166,6 +168,13 @@ class WebhookExecutorIntegrationTest extends IntegrationTestSupport {
         open.setPrivateCidrs(List.of("0.0.0.0/0", "::/0"));
         assertThrows(BusinessException.class, () -> new ConnectorTargetPolicy(open).validateAddresses(
             URI.create(origin + "/hooks/flow"), new InetAddress[] {InetAddress.getLoopbackAddress()}));
+    }
+
+    private JsonNode webhookDescriptor() throws Exception {
+        for (JsonNode descriptor : data(get("/node-executors"), null)) {
+            if ("webhook.post".equals(descriptor.path("executorId").asText())) return descriptor;
+        }
+        throw new AssertionError("webhook.post is not listed");
     }
 
     private String profile(String project) throws Exception {

@@ -167,6 +167,18 @@ async function mockWorkspaceApi(page: Page) {
       body: JSON.stringify({ success: true, data: [], message: null }) })
   })
 
+  await page.route('**/api/processes/process-e2e/executor', async (route) => {
+    await route.fulfill({ status: 200, contentType: 'application/json',
+      body: JSON.stringify({ success: true, data: {
+        processId: 'process-e2e', executorId: null, executorVersion: null, config: null, version: 0,
+      }, message: null }) })
+  })
+
+  await page.route('**/api/node-executors', async (route) => {
+    await route.fulfill({ status: 200, contentType: 'application/json',
+      body: JSON.stringify({ success: true, data: [], message: null }) })
+  })
+
   await page.route('**/api/project-members?projectId=prj-e2e', async (route) => {
     await route.fulfill({ status: 200, contentType: 'application/json',
       body: JSON.stringify({ success: true, data: [{
@@ -598,6 +610,8 @@ test('authenticated user can open workspace, select a node, and switch canvas to
       '/api/processes/process-e2e/requirements',
       '/api/equipments',
       '/api/projects/prj-e2e/http-profiles',
+      '/api/processes/process-e2e/executor',
+      '/api/node-executors',
     ].map(async (path) => {
       const response = await page.waitForResponse((response) =>
         new URL(response.url()).pathname === path && response.request().method() === 'GET')
