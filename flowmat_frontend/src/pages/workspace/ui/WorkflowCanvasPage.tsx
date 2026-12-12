@@ -25,6 +25,7 @@ import { useWorkflowsQuery } from '../../../entities/workflow/api/useWorkflowsQu
 import { useUpdateWorkflowMutation } from '../../../entities/workflow/api/useUpdateWorkflowMutation'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { NodePaletteSidebar } from './NodePaletteSidebar'
+import { DomainPackSection } from './DomainPackSection'
 import { SemanticPassport, type PassportPosition } from './SemanticPassport'
 import { RouteProbe } from './RouteProbe'
 import { DiagramNav } from './DiagramNav'
@@ -417,7 +418,12 @@ export function WorkflowCanvasPage({ canvas, projectId: _projectId }: Props) {
         <aside className="workspace-panel workspace-panel--left"
           style={{ width: localPanelWidths.left, padding: 0, overflow: 'hidden' }}>
           {/* Shapes, text and freehand are on the ribbon's Annotate tab, with align, distribute and group. */}
-          <NodePaletteSidebar paletteDefinitions={paletteDefinitions} activeTool={activeTool} setActiveTool={setActiveTool} />
+          <div className="flex h-full flex-col">
+            <div className="min-h-0 flex-1">
+              <NodePaletteSidebar paletteDefinitions={paletteDefinitions} activeTool={activeTool} setActiveTool={setActiveTool} />
+            </div>
+            <DomainPackSection workflowId={canvas.workflow.workflowId} canEdit={canEditAnnotations} nodeCount={canvas.nodes.length} />
+          </div>
         </aside>
 
         <div className="panel-resize-handle" onMouseDown={makeResizeHandler('left')} />
