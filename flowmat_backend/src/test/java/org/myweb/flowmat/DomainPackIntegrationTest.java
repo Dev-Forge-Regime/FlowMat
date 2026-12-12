@@ -1,6 +1,7 @@
 package org.myweb.flowmat;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -38,7 +39,11 @@ class DomainPackIntegrationTest extends IntegrationTestSupport {
     @Test
     void aFlowBuiltFromTheSoftwareDataPackPinsItsVersionAndRunsInAFlowOnlyProject() throws Exception {
         JsonNode packs = data(get("/domain-packs"), null);
-        JsonNode pack = packs.get(0);
+        JsonNode pack = null;
+        for (JsonNode candidate : packs) {
+            if ("software-data".equals(candidate.path("packId").asText())) pack = candidate;
+        }
+        assertNotNull(pack, packs.toString());
         assertEquals("software-data", pack.path("packId").asText());
         assertEquals("0.1.0", pack.path("version").asText());
         assertEquals(List.of("read-batch", "check-batch", "store-dataset", "review"), ids(pack.path("nodeTypes")));

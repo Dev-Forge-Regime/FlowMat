@@ -70,3 +70,7 @@
 - `DomainPackIntegrationTest`: 팩 목록, ERP·MES를 끈 프로젝트(흐름만)에서 팩 노드 셋으로 흐름을 만들고(포트·정책·실행기가 함께 생김), 없는 노드 종류는 400이며 아무것도 남지 않음, 발행 스냅숏의 `domainPacks`·`nodeExecutors`, 실행기로 실행 끝까지, 제조 표에 행 없음.
 - `DomainPackRegistryTest`: 매니페스트를 읽음 / 서버가 싣지 않는 실행기 판과 모르는 칸(`permissions`)은 팩을 멈춤.
 - 회귀: `NodeExecutorIntegrationTest`, 발행·판 비교, 모듈 경계·카탈로그, `OpenApiContractTest`.
+
+## 두 번째 팩으로 본 형식(2026-12-12)
+
+신호 처리 팩 `signal-processing` 0.1.0([설명](../../domain/signal-processing-pack.md))을 형식 v1 그대로 실었다. 더한 것은 내장 실행기 `signal.transform` 1.0.0(ADR-082 SPI)과 매니페스트 하나이고, 엔진·형식·DB는 고치지 않았다(`formatVersion` 1 그대로). 찾은 한계: 포트 스키마에 목록 형이 없어 표본 목록(`samples`)을 포트에 적지 못하고 실행기가 검사한다. 목록 형은 Java·흐름 커널·편집기의 포트 검사를 함께 바꿀 때 형식 판을 올려 더한다. 확인은 `SignalPackIntegrationTest`.
