@@ -190,6 +190,15 @@
 - **확인.** `RunResultExportIntegrationTest`(YAML·정의, 없는 실행의 YAML 404), `OpenApiContractTest`(계약 갱신), `ProjectIsolationSweepIntegrationTest`, 모듈 경계 테스트, 모의 E2E `flow-run-executor-result.spec.ts`.
 - **다음.** 웹훅 실행기 구현(12-28 ~ 01-08).
 
+## B 출력. 웹훅 실행기
+
+- **실행기.** `webhook.post` 1.0.0(HTTP, 외부 부작용). 설정 `{profileVersionId, operationId, idempotent}`, URL은 받지 않는다. 보내는 길은 `connector`의 게이트웨이 하나(배포 허용 출처, 사설·루프백·메타데이터 차단, DNS 고정, 재지정 안 따름, 128 KiB, 전체 15초). 게이트웨이에 `Idempotency-Key` 머리말 길과 켜짐 조회를 더했다([ADR-084](../architecture/adr/ADR-084-webhook-executor.md)).
+- **결과 분류.** 성공 → 출력 `{status, response}`. 꺼짐·정책·자격 증명 → 재시도 없는 실패. 4xx·3xx → 실패. 5xx·408·429 → 멱등이면 재시도 가능 실패, 아니면 결과 불명확. 보냈는지 모름 → 결과 불명확, 다시 물으면 멱등일 때만 같은 키로 다시 보낸다.
+- **바뀌지 않은 것.** DB(마이그레이션 없음), 기존 HTTP 실행 바인딩, 제조 쓰기 경로, 화면.
+- **확인.** `WebhookExecutorIntegrationTest`, connector·`FlowRunHttp*` 테스트 전부, `NodeExecutorIntegrationTest`, 팩 테스트 둘, `OpenApiContractTest`, `ModuleBoundaryTest`.
+- **남은 문제.** 본문 서명(HMAC)과 비밀값 회전, 같은 출처의 동시 실행 한도, 실행기 설정 화면(ADR-084 "결정하지 않은 것").
+- **다음.** 1개월 계획(01-08까지)의 개발 일이 모두 들어갔다. 다음 계획은 로드맵 §8을 먼저 고친 뒤(ADR-079 결정 14).
+
 ## 2026-12-06 외부 검토: B 트랙 착수와 다음 1개월
 
 받아들인 것: B 트랙을 지금 시작하고, 비제조 흐름 하나를 제품 화면에서 끝까지 돌려 증명하며, 그동안 제조 쪽(재고 원장, 제조 쓰기 경로, 기존 마이그레이션)은 바꾸지 않는다. rc는 HEAD에 바로 달지 않고 점검표가 통과한 SHA에 달며, B 때문에 rc를 미루지 않고, 사람 검증(비전문가 시험, 파일럿)을 나란히 한다. 고친 것: B의 단계 번호는 검토안의 번호 대신 ADR-079 트랙 표의 B1–B3에 맞췄다. 점검표는 2026-11-24 `96814e8`에서 이미 통과했으나 그 뒤 ERP E1–E12·에디션·아웃박스가 들어왔으므로 다시 돌린다. 외부 ERP 어댑터(D4)와 회계 공통 규격은 따로 설계하지 않고 B3의 출력 연결과 파일럿의 요구에서 시작한다. 가격은 정가를 보류하고 파일럿 조건만 정한다. 계획은 [로드맵 §8](ROADMAP-2026-11-23.md)에 있다.
