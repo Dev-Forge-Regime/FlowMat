@@ -62,6 +62,9 @@ FlowRun을 장기적으로 도메인 독립적인 실행 Core로 쓴다. 지금 
 | `POST …/steps/{stepId}/preview` | 완료 전 연결별 라우팅 미리보기(GR-10) |
 | `GET …/steps/{stepId}/lineage`, `GET …/steps/{stepId}/attempts` | 출처 단계 체인(Join은 여러 출처, GR-28), 시도 목록 |
 | `GET /flow-runs/{flowRunId}/events` | 이벤트 원장(시각 순, F19) |
+| `POST …/steps/{stepId}/executor-calls {requestId}`, `GET …/executor-calls`, `POST …/executor-calls/{callId}/cancel` | 노드 실행기로 단계 실행·호출 기록·받아 둔 일 취소([ADR-082](../architecture/adr/ADR-082-node-executor-spi.md)) |
+| `GET /node-executors`, `GET`·`PUT /processes/{processId}/executor` | 서버가 실은 실행기, 노드의 실행기와 설정(발행 때 판 고정) |
+| `GET /flow-runs/{flowRunId}/result` | 실행 결과 JSON(재현 정보·단계별 입출력·실패 원인, [형식](run-result-export.md)) |
 
 ## 이벤트
 
@@ -116,7 +119,7 @@ Runs 화면의 Flow Runs 탭(`FlowRunsPanel`)
 
 시간 제한·재시도 횟수와 간격·동시 실행 제한은 [ADR-004](../architecture/adr/ADR-004-flow-run-execution-policy.md)(Accepted 2026-10-05)대로 [노드 실행 정책](flow-run-execution-policy.md)에 구현했다(2026-10-10, §2 2cp, V67, 로컬 검증만). 다음은 아직 없다.
 
-- 노드 자동 실행기(서버는 단계를 시작하지 않는다)
+- ~~노드 자동 실행기~~ → 실행기 SPI와 내장 `data.transform`([ADR-082](../architecture/adr/ADR-082-node-executor-spi.md), V165, 2026-12-06). 단계마다 호출이 필요하고, 실행 전체를 서버가 혼자 끝까지 돌리지는 않는다
 - 정책 편집 화면, 수동 실행·생산 연결 실행의 정책, 제한 초과 대기열
 - ~~여러 진입 연결의 합류~~ → Join 게이트웨이(2ef, [ADR-007](../architecture/adr/ADR-007-join-gateway.md), GR-21–GR-28)
 - ~~수량 분할~~ → Split 게이트웨이(2eh, [ADR-008](../architecture/adr/ADR-008-quantity-split.md), GR-29–GR-36). 연결 손실률은 2ei([ADR-009](../architecture/adr/ADR-009-connection-loss-rate.md), GR-37–GR-44). 연결 지연은 2ej([ADR-010](../architecture/adr/ADR-010-connection-delay.md), GR-45–GR-52). 개수 단위의 정수 나눔·흐름률은 아직

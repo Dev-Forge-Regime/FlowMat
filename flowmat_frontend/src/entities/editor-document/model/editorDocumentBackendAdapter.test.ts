@@ -6,7 +6,7 @@ import {
   createRectangleElement,
   createTriangleElement,
   toElementId,
-} from '../../../lib/flowmat-editor'
+} from '@dev-forge-regime/flowmat-editor'
 import {
   backendDtoToEditorDocument,
   editorDocumentToBackendSaveInput,

@@ -29,7 +29,7 @@ import {
   type ElementBinding,
   type ElementId,
   type Vec2,
-} from '../../../lib/flowmat-editor'
+} from '@dev-forge-regime/flowmat-editor'
 import { annotationsToEditorDocument } from '../../../entities/canvas-annotation/model/annotationEditorAdapter'
 import {
   AnchorPointOverlay,
@@ -38,7 +38,7 @@ import {
   SelectionHandles,
   SelectionOutline,
   SvgElementView,
-} from '../../../lib/flowmat-editor/react'
+} from '@dev-forge-regime/flowmat-editor/react'
 import { useEditorDocumentQuery } from '../../../entities/editor-document/api/editorDocumentApi'
 import type { CanvasAnnotationViewModel } from '../../../entities/workflow/model/types'
 import type { WorkflowPaletteTool } from '../../../entities/workflow/model/nodeCatalog'
