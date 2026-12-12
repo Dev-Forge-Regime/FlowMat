@@ -32,5 +32,13 @@ public interface NodeExecutor {
         return CancelOutcome.NOT_CANCELLABLE;
     }
 
+    /**
+     * Why this server cannot run the executor now (for example, it is turned off by the deployment), or null when it can.
+     * Shown where a node's executor is chosen, so a person sees the reason before a run fails with it.
+     */
+    default String unavailableReason() {
+        return null;
+    }
+
     enum CancelOutcome { CANCELLED, NOT_CANCELLABLE, ALREADY_FINISHED }
 }
