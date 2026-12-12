@@ -33,8 +33,9 @@ test('novice task: draw melon milk and plan 1,000 bottles through the Korean scr
   let completed = false
   try {
     await page.goto('/')
-    await page.locator('input').nth(0).fill('demo-owner')
-    await page.locator('input[type="password"]').fill('demo1234')
+    // A pilot rehearsal logs in with an account it signed up (docs/operations/pilot-rehearsal-2026-12-12.md); there is no demo account there.
+    await page.locator('input').nth(0).fill(process.env.E2E_USER ?? 'demo-owner')
+    await page.locator('input[type="password"]').fill(process.env.E2E_PASSWORD ?? 'demo1234')
     const login = posted(page, '/auth/login')
     await page.getByRole('button', { name: 'Log in', exact: true }).click()
     token = (await data(await login)).accessToken

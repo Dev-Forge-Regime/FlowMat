@@ -3,6 +3,7 @@ package org.myweb.flowmat.global.mail;
 import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
@@ -16,8 +17,17 @@ public class MailService {
 
     private final JavaMailSender mailSender;
 
-    @Value("${spring.mail.username:}")
+    /**
+     * The sender. Many SMTP services log in with a name that is not an address (an API key name, an access key id), so the
+     * sender can be set apart with app.mail.from (APP_MAIL_FROM); without it the login name is used, as before
+     * (docs/operations/pilot-rehearsal-2026-12-12.md).
+     */
     private String fromAddress;
+
+    @Autowired
+    void configureSender(@Value("${app.mail.from:}") String from, @Value("${spring.mail.username:}") String username) {
+        this.fromAddress = from != null && !from.isBlank() ? from.strip() : username;
+    }
 
     @Value("${app.frontend-url:http://localhost:5173}")
     private String frontendUrl;
