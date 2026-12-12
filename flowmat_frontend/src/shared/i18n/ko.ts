@@ -1003,5 +1003,6 @@ export const ko: Record<string, string> = {
   'Could not run the step.': '단계를 실행하지 못했습니다.',
   'Why the run failed': '실행이 실패한 이유',
   'Download result (JSON)': '결과 내려받기(JSON)',
+  'Download result (YAML)': '결과 내려받기(YAML)',
   'Could not load the run result.': '실행 결과를 불러오지 못했습니다.',
 }
