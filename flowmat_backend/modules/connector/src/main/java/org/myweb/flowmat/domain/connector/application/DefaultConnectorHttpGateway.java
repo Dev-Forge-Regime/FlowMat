@@ -16,8 +16,11 @@ import java.net.InetAddress;
 import java.net.URI;
 import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 import org.myweb.flowmat.domain.connector.application.publicapi.CancellableConnectorHttpGateway;
 import org.myweb.flowmat.domain.connector.application.publicapi.ConnectorHttpCancellation;
 import org.myweb.flowmat.domain.connector.application.publicapi.ConnectorHttpOutcome;
@@ -31,6 +34,7 @@ import org.springframework.stereotype.Component;
 public class DefaultConnectorHttpGateway implements CancellableConnectorHttpGateway {
     private static final int MAX_BYTES = ConnectorHttpTransport.MAX_BYTES;
     private static final Set<String> METHODS = Set.of("GET", "POST", "PUT", "PATCH", "DELETE");
+    private static final Pattern IDEMPOTENCY_KEY = Pattern.compile("[A-Za-z0-9._:-]{1,128}");
     private static final ObjectMapper JSON = new ObjectMapper(JsonFactory.builder()
         .streamReadConstraints(StreamReadConstraints.builder().maxNestingDepth(32)
             .maxNumberLength(1000).maxStringLength(MAX_BYTES).build())
@@ -53,18 +57,31 @@ public class DefaultConnectorHttpGateway implements CancellableConnectorHttpGate
 
     @Override
     public ConnectorHttpOutcome execute(ConnectorProfileOperation operation, JsonNode requestBody) {
-        return executeInternal(operation, requestBody, null);
+        return executeInternal(operation, requestBody, null, null);
+    }
+
+    @Override
+    public ConnectorHttpOutcome execute(ConnectorProfileOperation operation, JsonNode requestBody, String idempotencyKey) {
+        if (idempotencyKey == null || !IDEMPOTENCY_KEY.matcher(idempotencyKey).matches()) {
+            return failure("TRANSPORT_FAILED", null, "INVALID_REQUEST", false);
+        }
+        return executeInternal(operation, requestBody, null, idempotencyKey);
+    }
+
+    @Override
+    public boolean enabled() {
+        return properties.isEnabled();
     }
 
     @Override
     public ConnectorHttpOutcome execute(ConnectorProfileOperation operation, JsonNode requestBody,
                                         ConnectorHttpCancellation cancellation) {
         if (cancellation == null) return failure("TRANSPORT_FAILED", null, "INVALID_REQUEST", false);
-        return executeInternal(operation, requestBody, cancellation);
+        return executeInternal(operation, requestBody, cancellation, null);
     }
 
     private ConnectorHttpOutcome executeInternal(ConnectorProfileOperation operation, JsonNode requestBody,
-                                                 ConnectorHttpCancellation cancellation) {
+                                                 ConnectorHttpCancellation cancellation, String idempotencyKey) {
         if (cancellation != null && cancellation.isCancelled()) {
             return failure("TRANSPORT_FAILED", null, "CANCELLED", false);
         }
@@ -100,7 +117,12 @@ public class DefaultConnectorHttpGateway implements CancellableConnectorHttpGate
         }
         ConnectorHttpTransport.TransportResponse remote;
         try {
-            var request = new ConnectorHttpTransport.TransportRequest(target, operation.method(), resolved.headers(), body, () -> {
+            Map<String, String> headers = new HashMap<>(resolved.headers());
+            // A credential header is never replaced; the key only adds a header the credential does not set.
+            if (idempotencyKey != null && headers.keySet().stream().noneMatch("Idempotency-Key"::equalsIgnoreCase)) {
+                headers.put("Idempotency-Key", idempotencyKey);
+            }
+            var request = new ConnectorHttpTransport.TransportRequest(target, operation.method(), headers, body, () -> {
                 policy.validateProfile(operation.projectId(), operation.baseOrigin(), operation.credentialAlias());
                 try {
                     InetAddress[] approved = policy.validateAddresses(target, InetAddress.getAllByName(target.getHost()));

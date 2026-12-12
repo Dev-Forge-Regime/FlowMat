@@ -8,6 +8,7 @@
 
 - 위험 등급: 높음(서버가 밖으로 나가는 호출). 기본 꺼짐이고, 배포가 켜고 허용 목록을 채워야만 돈다.
 - 재고 원장, 제조 쓰기 경로, 권한 규칙은 바뀌지 않는다.
+- **구현됨(2026-12-12).** `WebhookPostExecutor`(`webhook.post` 1.0.0), 게이트웨이의 `Idempotency-Key` 길과 켜짐 조회. 마이그레이션 없음. 확인은 `WebhookExecutorIntegrationTest`. 화면은 바뀌지 않았다(실행기 설정을 고치는 칸은 아직 없고, 결과·실패 사유는 기존 실행기 칸에 나온다).
 
 ## 배경
 
@@ -70,8 +71,8 @@
 - 좋은 점: SSRF 방어가 한 곳이다. URL이 흐름에 들어가지 않아 흐름 편집 권한으로 서버를 아무 데나 보낼 수 없다. 결과 불명확이 그대로 드러나 상태를 바꾸는 호출이 두 번 가지 않는다.
 - 비용: 웹훅 하나를 쓰려면 배포 허용 목록과 프로젝트 HTTP 프로필을 먼저 만들어야 한다. 받는 쪽이 멱등이 아니면 실패 때 사람이 확인해야 한다.
 
-## 검증(구현 때)
+## 검증
 
-- 통합 테스트(로컬 HTTP 서버): 되는 길(본문·`Idempotency-Key`·출력), 꺼짐이면 호출 없음, 허용 목록 밖의 프로필 거절, 기본 설정에서 루프백 거절, 시간 초과는 `Unknown`이고 다시 보내지 않음, 5xx는 `idempotent`에 따라 재시도 가능 실패 또는 `Unknown`, 재지정은 따라가지 않음.
-- 회귀: `NodeExecutorIntegrationTest`, 연동 HTTP 테스트, `DomainPackIntegrationTest`.
-- 화면이 바뀌면 모의 E2E 하나.
+- `WebhookExecutorIntegrationTest`(로컬 HTTP 서버, 진짜 게이트웨이·전송): 되는 길(본문의 `requestId`·입력, `Idempotency-Key` = `requestId`, 출력의 상태·응답), 꺼짐이면 보내지 않음(`WEBHOOK_DISABLED`), 다른 프로젝트의 프로필은 보내기 전에 거절(`WEBHOOK_TARGET_REJECTED`), 302는 따라가지 않음, 500은 멱등이 아니면 결과 불명확·멱등이면 재시도 가능 실패, 읽기 시간 초과는 결과 불명확이고 같은 `requestId`로 다시 물어도 보내지 않음, 진짜 주소 정책은 사설 대역을 모두 열어도 루프백을 거절.
+- 회귀: `NodeExecutorIntegrationTest`, `FlowRunHttp*` 테스트와 connector 테스트 전부, `DomainPackIntegrationTest`, `SignalPackIntegrationTest`, `OpenApiContractTest`, `ModuleBoundaryTest`.
+- 화면이 바뀌지 않아 모의 E2E는 더하지 않았다.

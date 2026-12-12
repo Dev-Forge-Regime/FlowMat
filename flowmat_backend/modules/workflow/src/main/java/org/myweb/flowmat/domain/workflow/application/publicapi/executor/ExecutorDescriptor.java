@@ -24,7 +24,7 @@ public record ExecutorDescriptor(String id, String version, Kind kind, SideEffec
         }
     }
 
-    /** ADR-079 decision 7. Only built-in executors exist so far; HTTP and manual steps run through their own paths. */
+    /** ADR-079 decision 7. Built-in executors, and webhook.post (HTTP, ADR-084); manual steps run through their own path. */
     public enum Kind { BUILTIN, MANUAL, HTTP, DEVICE }
 
     /**
