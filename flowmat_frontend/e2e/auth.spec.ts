@@ -123,6 +123,12 @@ async function mockWorkspaceApi(page: Page) {
       body: JSON.stringify({ success: true, data: { available: false }, message: null }) })
   })
 
+  // The workspace's node palette lists the server's domain packs (ADR-083); none here.
+  await page.route('**/api/domain-packs', async (route) => {
+    await route.fulfill({ status: 200, contentType: 'application/json',
+      body: JSON.stringify({ success: true, data: [], message: null }) })
+  })
+
   await page.route('**/api/processes/process-e2e/execution-policy', async (route) => {
     await route.fulfill({ status: 200, contentType: 'application/json',
       body: JSON.stringify({ success: true, data: {
