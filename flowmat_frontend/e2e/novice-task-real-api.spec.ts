@@ -37,7 +37,7 @@ test('novice task: draw melon milk and plan 1,000 bottles through the Korean scr
     await page.locator('input').nth(0).fill(process.env.E2E_USER ?? 'demo-owner')
     await page.locator('input[type="password"]').fill(process.env.E2E_PASSWORD ?? 'demo1234')
     const login = posted(page, '/auth/login')
-    await page.getByRole('button', { name: 'Log in', exact: true }).click()
+    await page.getByRole('button', { name: '로그인하기', exact: true }).click()
     token = (await data(await login)).accessToken
     lap('login')
 
