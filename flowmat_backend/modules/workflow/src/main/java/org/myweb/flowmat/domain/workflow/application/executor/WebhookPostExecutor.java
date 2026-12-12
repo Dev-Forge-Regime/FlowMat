@@ -55,6 +55,11 @@ class WebhookPostExecutor implements NodeExecutor {
     }
 
     @Override
+    public String unavailableReason() {
+        return gateway.enabled() ? null : "Webhooks are turned off on this server.";
+    }
+
+    @Override
     public void validateConfig(JsonNode config) {
         if (config == null || !config.isObject()) throw bad("config must be an object.");
         config.fieldNames().forEachRemaining(name -> {

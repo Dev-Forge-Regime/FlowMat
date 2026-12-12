@@ -10656,6 +10656,9 @@
           "title" : {
             "type" : "string"
           },
+          "unavailableReason" : {
+            "type" : "string"
+          },
           "version" : {
             "type" : "string"
           }
