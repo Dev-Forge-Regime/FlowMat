@@ -1,9 +1,10 @@
+import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 // A step that runs through its node's executor (ADR-082), the reason the run failed, and the result file
 // (docs/domain/run-result-export.md). The API is answered here; the real one is in executor-flow-real-api.spec.ts.
-test('a step runs through its executor, the failure says why, and the result downloads as JSON', async ({ page }) => {
+test('a step runs through its executor, the failure says why, and the result downloads as JSON and YAML', async ({ page }) => {
   const now = new Date().toISOString()
   let calls: Record<string, unknown>[] = []
   let sentRequestId: unknown = null
@@ -16,7 +17,7 @@ test('a step runs through its executor, the failure says why, and the result dow
 
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const request = route.request()
-    const { pathname } = new URL(request.url())
+    const { pathname, searchParams } = new URL(request.url())
     const method = request.method()
     if (await answerAuth(route, pathname)) return
     if (pathname === '/api/projects') return ok(route, [])
@@ -36,6 +37,10 @@ test('a step runs through its executor, the failure says why, and the result dow
       Object.assign(step, { status: 'failed', errorCode: 'CHECK_FAILED', errorMessage: 'The batch has no rows.' })
       Object.assign(run, { status: 'failed', endedAt: now })
       return ok(route, calls[0])
+    }
+    if (pathname === '/api/flow-runs/run-x/result' && searchParams.get('format') === 'yaml') {
+      return route.fulfill({ status: 200, contentType: 'application/yaml',
+        body: '---\nformat: "flowmat.run-result"\nformatVersion: 1\n' })
     }
     if (pathname === '/api/flow-runs/run-x/result') return ok(route, { format: 'flowmat.run-result', formatVersion: 1,
       reproduction: { flowRunId: 'run-x', workflowRevisionId: 'rev-x' }, run, steps: [step],
@@ -63,4 +68,10 @@ test('a step runs through its executor, the failure says why, and the result dow
   await page.getByRole('button', { name: 'Download result (JSON)' }).click()
   const file = await download
   expect(file.suggestedFilename()).toBe('flow-run-run-x.json')
+
+  const yamlDownload = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download result (YAML)' }).click()
+  const yamlFile = await yamlDownload
+  expect(yamlFile.suggestedFilename()).toBe('flow-run-run-x.yaml')
+  expect(await readFile(await yamlFile.path(), 'utf8')).toContain('format: "flowmat.run-result"')
 })

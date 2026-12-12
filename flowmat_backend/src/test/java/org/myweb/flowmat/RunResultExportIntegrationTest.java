@@ -9,6 +9,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -24,10 +27,12 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 /**
  * A run's result as a file (docs/domain/run-result-export.md): what each step took and gave, why the run failed, and
- * what reproduces it, for a flow made from the software and data pack in a project with ERP and MES off.
+ * what reproduces it, as JSON and as YAML, for a flow made from the software and data pack in a project with ERP and MES off.
  */
 @AutoConfigureMockMvc
 class RunResultExportIntegrationTest extends IntegrationTestSupport {
+    private static final YAMLMapper YAML = new YAMLMapper();
+
     @Autowired private MockMvc mockMvc;
     @Autowired private ObjectMapper mapper;
     @Autowired private JwtProvider jwtProvider;
@@ -68,6 +73,26 @@ class RunResultExportIntegrationTest extends IntegrationTestSupport {
         assertEquals("SUCCEEDED", steps.get(2).path("executorCall").path("status").asText());
         assertTrue(result.path("failure").isNull());
 
+        // YAML: the same document, as a file. Read back, it is the JSON form's tree but for when it was made.
+        var yamlResponse = mockMvc.perform(auth(get("/flow-runs/" + done + "/result").param("format", "yaml")))
+            .andExpect(status().isOk()).andReturn().getResponse();
+        assertTrue(yamlResponse.getContentType().startsWith("application/yaml"), yamlResponse.getContentType());
+        assertEquals("attachment; filename=\"flow-run-" + done + ".yaml\"",
+            yamlResponse.getHeader("Content-Disposition"));
+        assertEquals(withoutTime(result), withoutTime(YAML.readTree(yamlResponse.getContentAsString(StandardCharsets.UTF_8))));
+
+        // The published definition, as JSON and as YAML, with the same reproduction information.
+        JsonNode definition = data(get("/workflows/" + workflow + "/revisions/" + revision + "/definition"), null);
+        assertEquals("flowmat.workflow-definition", definition.path("format").asText());
+        assertEquals(1, definition.path("formatVersion").asInt());
+        assertEquals(reproduction.path("domainPacks"), definition.path("reproduction").path("domainPacks"));
+        assertEquals(reproduction.path("executors"), definition.path("reproduction").path("executors"));
+        assertEquals(3, definition.path("definition").path("processes").size());
+        String definitionYaml = mockMvc.perform(auth(get("/workflows/" + workflow + "/revisions/" + revision + "/definition")
+                .param("format", "yaml"))).andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertEquals(withoutTime(definition), withoutTime(YAML.readTree(definitionYaml)));
+
         // An empty batch: the check fails, and the file says where and why.
         String empty = runThrough(workflow, revision, 0, 2);
         JsonNode failedResult = data(get("/flow-runs/" + empty + "/result"), null);
@@ -79,6 +104,13 @@ class RunResultExportIntegrationTest extends IntegrationTestSupport {
         assertEquals("failed", failedResult.path("steps").get(1).path("status").asText());
 
         mockMvc.perform(auth(get("/flow-runs/no-such-run/result"))).andExpect(status().isNotFound());
+        mockMvc.perform(auth(get("/flow-runs/no-such-run/result").param("format", "yaml"))).andExpect(status().isNotFound());
+    }
+
+    private static JsonNode withoutTime(JsonNode document) {
+        ObjectNode copy = document.deepCopy();
+        copy.remove("generatedAt");
+        return copy;
     }
 
     /** Starts a run with this many rows and runs its first {@code stepsToRun} steps through their executors. */

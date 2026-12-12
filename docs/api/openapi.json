@@ -23815,6 +23815,11 @@
                 "schema" : {
                   "$ref" : "#/components/schemas/ApiResponseJsonNode"
                 }
+              },
+              "application/yaml" : {
+                "schema" : {
+                  "type" : "string"
+                }
               }
             },
             "description" : "OK"
@@ -37062,6 +37067,43 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ApiResponseWorkflowRevisionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "workflow-revision-controller" ]
+      }
+    },
+    "/workflows/{workflowId}/revisions/{revisionId}/definition" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "workflowId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "revisionId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseJsonNode"
+                }
+              },
+              "application/yaml" : {
+                "schema" : {
+                  "type" : "string"
                 }
               }
             },
