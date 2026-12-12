@@ -16,6 +16,15 @@ export function issueTitle(code: string): string | null {
   return currentLanguage() === 'ko' ? ko[`issue:${code}`] ?? null : null
 }
 
+/**
+ * A name that comes from data rather than the code, in the current language: a seeded unit ("unit:Kilogram"), a unit type,
+ * or a stored code such as an item's category or status. The "<group>:<name>" key is looked up in ko; a name someone typed
+ * themselves, or one with no entry, shows as it is.
+ */
+export function nameOf(group: string, name: string): string {
+  return currentLanguage() === 'ko' ? ko[`${group}:${name}`] ?? name : name
+}
+
 /** "error" and "warning" as words in the current language. */
 export function severityWord(severity: string): string {
   return t(severity === 'error' ? 'error' : severity === 'warning' ? 'warning' : severity)
