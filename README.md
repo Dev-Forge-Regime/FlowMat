@@ -2,7 +2,7 @@
 
 **공정도를 그리면, 필요한 재료·부족분·병목이 나온다.** 2D 편집기로 생산 공정을 그리고, 그 공정을 재고·BOM·LOT·구매 위에서 계획하고 실행하는 제조 운영 도구다.
 
-> 이 문서는 저장소를 처음 여는 사람(채용 담당, 리드 개발자)을 위한 안내다. 화면은 이 저장소를 실제로 띄워 찍었고, 적힌 명령은 같은 환경에서 돌려 본 것만 쓴다. 돌리지 못한 것은 그렇다고 적었다. 기능의 정본 목록은 [CURRENT_CAPABILITIES](docs/status/CURRENT_CAPABILITIES.md)다.
+> 이 문서는 저장소를 처음 여는 사람(채용 담당, 리드 개발자)을 위한 안내다. 화면은 이 저장소를 실제로 띄워 찍었고, 적힌 명령은 직접 돌려 본 것이고, 돌리지 못한 것은 그렇다고 적었다. 기능의 정본 목록은 [CURRENT_CAPABILITIES](docs/status/CURRENT_CAPABILITIES.md)다.
 
 ## 1. 무엇이고, 어떤 문제를 푸나
 
@@ -180,14 +180,14 @@ cd flowmat_frontend && npm ci && npm run lint && npm run typecheck && npx tsc --
 cd flowmat_backend && ./gradlew test jacocoTestCoverageVerification && ./gradlew build -x test
 ```
 
-이 환경에서 확인한 것:
+이 README를 쓰며 돌려 본 것:
 
 | 명령 | 결과 |
 |---|---|
 | `npm ci`, `npm run lint`, `npm run typecheck`, `npx tsc --noEmit -p tsconfig.e2e.json`, `npm run build` | 통과 |
 | `npm test` (Vitest) | 184개 파일 1,174건 통과 |
 | `./gradlew test --tests '*ModuleBoundaryTest'` (모듈 경계 ArchUnit) | 통과 |
-| `REAL_API_E2E=1 npx playwright test e2e/executor-flow-real-api.spec.ts` 길 | 위 방식으로 띄운 서버에 대고 통과(스크린샷용으로 복사해 돌림) |
+| `REAL_API_E2E=1 npx playwright test e2e/executor-flow-real-api.spec.ts` 길 | 위 방식으로 띄운 서버에 대고 통과 |
 | `./gradlew test jacocoTestCoverageVerification`, `./gradlew build -x test` 전체 | **돌리지 않았다.** 통합 테스트가 Testcontainers로 DB를 띄우는 긴 작업이다. CI(`backend.yml`)가 판정한다 |
 | 모의 E2E(`npm run test:e2e`), 나머지 실 API E2E | **돌리지 않았다** |
 
@@ -197,8 +197,7 @@ cd flowmat_backend && ./gradlew test jacocoTestCoverageVerification && ./gradlew
 
 | 증상 | 확인할 것 |
 |---|---|
-| Docker Hub가 429로 이미지를 못 받는다 | `docker pull mirror.gcr.io/library/postgres:16`, `.../redis:7.4`를 받고 `docker tag`로 `postgres:16`, `redis:7.4`로 바꾼다(이 환경에서 쓴 방법) |
-| 컨테이너 안에서 `docker`가 데몬에 못 붙는다 | `nohup dockerd >/tmp/dockerd.log 2>&1 &`로 먼저 띄운다 |
+| Docker Hub가 429로 이미지를 못 받는다 | `docker pull mirror.gcr.io/library/postgres:16`, `.../redis:7.4`를 받고 `docker tag`로 `postgres:16`, `redis:7.4`로 바꾼다 |
 | Compose가 `POSTGRES_*`를 요구한다 | 위처럼 셸에 내보내거나 `flowmat_backend/.env`를 `.env.example`에서 만든다 |
 | 5432·6379 포트가 이미 쓰인다 | `POSTGRES_HOST_PORT`·`REDIS_HOST_PORT`와 `DB_URL`·`REDIS_PORT`를 같이 바꾼다. 사본을 둘 띄우면 [local-development](docs/local-development.md)의 "사본 두 개" 표를 따른다 |
 | 프로필 없이 띄우면 데모 계정이 없다 | `--spring.profiles.active=dev`를 붙인다. 기본 프로필은 일부러 두지 않았다 |
