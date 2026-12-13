@@ -74,3 +74,5 @@
 ## 두 번째 팩으로 본 형식(2026-12-12)
 
 신호 처리 팩 `signal-processing` 0.1.0([설명](../../domain/signal-processing-pack.md))을 형식 v1 그대로 실었다. 더한 것은 내장 실행기 `signal.transform` 1.0.0(ADR-082 SPI)과 매니페스트 하나이고, 엔진·형식·DB는 고치지 않았다(`formatVersion` 1 그대로). 찾은 한계: 포트 스키마에 목록 형이 없어 표본 목록(`samples`)을 포트에 적지 못하고 실행기가 검사한다. 목록 형은 Java·흐름 커널·편집기의 포트 검사를 함께 바꿀 때 형식 판을 올려 더한다. 확인은 `SignalPackIntegrationTest`.
+
+**목록 형(2026-12-13).** 위의 한계를 [ADR-085](ADR-085-port-list-type.md)로 풀었다. 포트 스키마에 스칼라 하나의 목록을 더하고(Java·흐름 커널·편집기), 그것을 쓰는 팩은 `formatVersion: 2`다. 한 팩의 여러 판을 함께 싣고 발행은 노드가 만들어진 판을 고정한다. `signal-processing` 0.2.0이 표본을 목록으로 선언하고, 0.1.0과 이 형식 v1은 그대로다.

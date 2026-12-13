@@ -64,4 +64,35 @@ class DomainPackRegistryTest {
              "nodeTypes": [{"id": "look", "title": "Look"}]}
             """), executors)).hasMessage("manifest has an unknown field permissions.");
     }
+
+    @Test
+    void formatTwoReadsAListPortAndFormatOneRefusesIt() throws Exception {
+        String manifest = """
+            {"formatVersion": %d, "id": "demo", "version": "0.2.0", "title": "Demo",
+             "nodeTypes": [{"id": "look", "title": "Look",
+                            "ports": {"inputs": [{"name": "signal", "resourceType": "signal",
+                              "schema": {"type": "object", "properties": {"samples": %s}, "required": ["samples"]}}]}}]}
+            """;
+        String list = "{\"type\": \"array\", \"items\": {\"type\": \"number\"}}";
+        DomainPack pack = DomainPackRegistry.read(mapper.readTree(manifest.formatted(2, list)), executors);
+        assertThat(pack.formatVersion()).isEqualTo(2);
+        assertThat(pack.nodeType("look").orElseThrow().inputs().get(0).schema().path("properties").path("samples")
+            .path("items").path("type").asText()).isEqualTo("number");
+
+        assertThatThrownBy(() -> DomainPackRegistry.read(mapper.readTree(manifest.formatted(1, list)), executors))
+            .hasMessage("nodeType look.ports.inputs signal: formatVersion 1 has no list type; use formatVersion 2.");
+        assertThatThrownBy(() -> DomainPackRegistry.read(mapper.readTree(manifest.formatted(2,
+            "{\"type\": \"array\", \"items\": {\"type\": \"array\"}}")), executors))
+            .hasMessage("nodeType look.ports.inputs signal: schemaJson.properties.samples.items.type must be string, "
+                + "number, or boolean.");
+        assertThatThrownBy(() -> DomainPackRegistry.read(mapper.readTree(manifest.formatted(3, list)), executors))
+            .hasMessage("formatVersion must be 1 or 2.");
+    }
+
+    @Test
+    void versionsCompareByNumber() {
+        assertThat(DomainPackRegistry.compareVersions("0.10.0", "0.9.0")).isPositive();
+        assertThat(DomainPackRegistry.compareVersions("0.1.0", "0.2.0")).isNegative();
+        assertThat(DomainPackRegistry.compareVersions("1.0.0", "1.0.0")).isZero();
+    }
 }
