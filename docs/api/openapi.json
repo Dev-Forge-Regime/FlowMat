@@ -3234,6 +3234,20 @@
         },
         "type" : "object"
       },
+      "ApiResponseMailTestResult" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/MailTestResult"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseMapStringInteger" : {
         "properties" : {
           "data" : {
@@ -10528,6 +10542,17 @@
               "$ref" : "#/components/schemas/Node"
             },
             "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "MailTestResult" : {
+        "properties" : {
+          "failure" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -19978,6 +20003,23 @@
           }
         },
         "tags" : [ "accounting-controller" ]
+      }
+    },
+    "/admin/mail/test" : {
+      "post" : {
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseMailTestResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "admin-mail-controller" ]
       }
     },
     "/admin/projects" : {
