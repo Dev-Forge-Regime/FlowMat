@@ -49,13 +49,13 @@ export function StockMovementSummaryPanel({ projectId }: { projectId: string }) 
         </button>
         <span className="inspector-hint">Both days included. Opening + in − out ± moved and corrected = closing.</span>
       </div>
-      {!period && <p style={{ color: '#dc2626', fontSize: 12, margin: 0 }}>Pick a start day on or before the end day.</p>}
+      {!period && <p style={{ color: 'var(--danger)', fontSize: 12, margin: 0 }}>Pick a start day on or before the end day.</p>}
       {summaryQuery.isError && (
-        <p style={{ color: '#dc2626', fontSize: 12 }}>{errorMessage(summaryQuery.error, 'Failed to add up the period.')}</p>
+        <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(summaryQuery.error, 'Failed to add up the period.')}</p>
       )}
       {summaryQuery.data && lines.length === 0 && <p className="inspector-hint">No stock and no movements in this period.</p>}
       {unexplained.length > 0 && (
-        <p role="note" style={{ color: '#b45309', fontSize: 12, margin: 0 }}>
+        <p role="note" style={{ color: 'var(--warning)', fontSize: 12, margin: 0 }}>
           {unexplained.length} item{unexplained.length === 1 ? '' : 's'} changed outside the ledger (records from before it); their
           closing does not add up.
         </p>
@@ -83,15 +83,15 @@ export function StockMovementSummaryPanel({ projectId }: { projectId: string }) 
                   {line.unit && <span style={{ opacity: 0.6 }}> ({line.unit})</span>}
                 </td>
                 <td style={num}>{qty(line.opening)}</td>
-                <td style={{ ...num, color: line.received ? '#047857' : undefined }}>{qty(line.received)}</td>
-                <td style={{ ...num, color: line.produced ? '#047857' : undefined }}>{qty(line.produced)}</td>
-                <td style={{ ...num, color: line.issued ? '#b91c1c' : undefined }}>{qty(line.issued)}</td>
-                <td style={{ ...num, color: line.consumed ? '#b91c1c' : undefined }}>{qty(line.consumed)}</td>
+                <td style={{ ...num, color: line.received ? 'var(--success)' : undefined }}>{qty(line.received)}</td>
+                <td style={{ ...num, color: line.produced ? 'var(--success)' : undefined }}>{qty(line.produced)}</td>
+                <td style={{ ...num, color: line.issued ? 'var(--danger)' : undefined }}>{qty(line.issued)}</td>
+                <td style={{ ...num, color: line.consumed ? 'var(--danger)' : undefined }}>{qty(line.consumed)}</td>
                 <td style={num}>{qty(line.transferred)}</td>
                 <td style={num}>{qty(line.corrected)}</td>
                 <td style={{ ...num, fontWeight: 600 }} title={line.unexplained ? `Does not add up by ${formatQty(line.unexplained)}` : undefined}>
                   {formatQty(line.closing)}
-                  {line.unexplained !== 0 && <span style={{ color: '#b45309' }}> *</span>}
+                  {line.unexplained !== 0 && <span style={{ color: 'var(--warning)' }}> *</span>}
                 </td>
               </tr>
             ))}

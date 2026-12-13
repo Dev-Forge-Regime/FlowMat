@@ -46,7 +46,7 @@ export function EquipmentHourlyCostPanel({ equipmentId, projectId }: { equipment
       }}>Reload current rate</button>
     </form>
     <p className="inspector-hint" style={{ margin: 0 }}>Blank clears the rate. Zero is a known rate. Reload discards unsaved edits.</p>
-    {error && <p role="alert" style={{ margin: 0, color: '#b91c1c' }}>{error}</p>}
+    {error && <p role="alert" style={{ margin: 0, color: 'var(--danger)' }}>{error}</p>}
     {unconfirmed && <p role="status" style={{ margin: 0 }}>Rate save is unconfirmed. Retry with these values to recover the saved rate.</p>}
     {(history.data?.length ?? 0) > 0 && <ul aria-label="Hourly cost changes" style={{ margin: 0, paddingLeft: 18, fontSize: 12 }}>
       {history.data!.slice(0, 5).map((change) => <li key={change.version}>

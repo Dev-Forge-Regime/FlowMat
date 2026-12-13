@@ -62,7 +62,7 @@ export function HolidaysPanel({ projectId }: { projectId: string }) {
           Add holiday
         </button>
       </form>
-      {error && <p style={{ color: '#dc2626', fontSize: 12, margin: '6px 0 0' }}>{errorMessage(error, 'The holiday change failed.')}</p>}
+      {error && <p style={{ color: 'var(--danger)', fontSize: 12, margin: '6px 0 0' }}>{errorMessage(error, 'The holiday change failed.')}</p>}
       {holidays.length === 0 ? (
         <p className="inspector-hint">No holidays yet.</p>
       ) : (

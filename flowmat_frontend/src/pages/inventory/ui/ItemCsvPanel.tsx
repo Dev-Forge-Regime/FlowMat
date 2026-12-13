@@ -140,10 +140,10 @@ export function ItemCsvPanel({ projectId, items, units }: { projectId: string; i
         </label>
         <span className="inspector-hint">{t('Matched by item code: new codes are added, existing ones updated; blank cells leave a value as it is.')}</span>
       </div>
-      {readError && <p role="alert" style={{ color: '#dc2626', margin: 0 }}>{readError}</p>}
+      {readError && <p role="alert" style={{ color: 'var(--danger)', margin: 0 }}>{readError}</p>}
       {checking && <p role="status" style={{ margin: 0 }}>{t('Reading and checking item file...')}</p>}
       {done?.applied && (
-        <p role="status" style={{ color: '#047857', margin: 0 }}>
+        <p role="status" style={{ color: 'var(--success)', margin: 0 }}>
           {t('Saved: {added} added, {updated} updated, {unchanged} unchanged',
             { added: done.created, updated: done.updated, unchanged: done.unchanged })}
           {done.skipped > 0 ? `, ${t('{count} left out', { count: done.skipped })}` : ''}.
@@ -154,7 +154,7 @@ export function ItemCsvPanel({ projectId, items, units }: { projectId: string; i
           <p style={{ margin: '0 0 6px' }}>
             <strong>{file.name}</strong>: {t('{added} to add, {updated} to update, {unchanged} unchanged',
               { added: check.created, updated: check.updated, unchanged: check.unchanged })}
-            {check.errors > 0 && <strong style={{ color: '#dc2626' }}>, {t('{count} with problems', { count: check.errors })}</strong>}
+            {check.errors > 0 && <strong style={{ color: 'var(--danger)' }}>, {t('{count} with problems', { count: check.errors })}</strong>}
             {check.skipped > 0 && <span>, {t('{count} left out', { count: check.skipped })}</span>}
             {file.ignored.length > 0 && <span style={{ opacity: 0.7 }}> · {t('ignored columns: {columns}', { columns: file.ignored.join(', ') })}</span>}
           </p>
@@ -179,7 +179,7 @@ export function ItemCsvPanel({ projectId, items, units }: { projectId: string; i
                     <td style={cell}>
                       <code>{row.itemCode ?? '-'}</code>
                     </td>
-                    <td style={{ ...cell, color: row.action === 'error' ? '#dc2626' : undefined, fontWeight: row.action === 'error' ? 600 : 400 }}>
+                    <td style={{ ...cell, color: row.action === 'error' ? 'var(--danger)' : undefined, fontWeight: row.action === 'error' ? 600 : 400 }}>
                       {row.action === 'create' ? t('add') : row.action === 'skipped' ? t('left out') : row.action === 'update' ? t('update')
                         : row.action === 'unchanged' ? t('unchanged') : t('error')}
                     </td>

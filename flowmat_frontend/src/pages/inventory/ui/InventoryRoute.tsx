@@ -202,7 +202,7 @@ export function InventoryRoute() {
   const isPending = createMutation.isPending || updateMutation.isPending
 
   return (
-    <div className="inventory-route" style={{ padding: 'clamp(12px, 4vw, 32px)', maxWidth: 1120, margin: '0 auto' }}>
+    <div className="inventory-route app-page">
       {fromWorkflow && (
         <>
           <Link to={`/projects/${encodeURIComponent(projectId)}/workflows/${encodeURIComponent(fromWorkflow)}`}
@@ -273,9 +273,9 @@ export function InventoryRoute() {
         <section>
           <ItemCsvPanel projectId={projectId} items={items} units={units} />
           {itemsQuery.isLoading && <p>{t('Loading items...')}</p>}
-          {itemsQuery.isError && <p style={{ color: '#dc2626' }}>{t('Failed to load items.')}</p>}
+          {itemsQuery.isError && <p style={{ color: 'var(--danger)' }}>{t('Failed to load items.')}</p>}
           {deleteMutation.isError && (
-            <p role="alert" style={{ color: '#dc2626', fontSize: 13 }}>
+            <p role="alert" style={{ color: 'var(--danger)', fontSize: 13 }}>
               {errorMessage(deleteMutation.error, t('The item could not be deleted.'))}
             </p>
           )}
@@ -283,7 +283,7 @@ export function InventoryRoute() {
             <p className="inspector-hint">{t('No items found. Add one from the form on the right.')}</p>
           )}
           {duplicateCodes(items).length > 0 && (
-            <p role="note" style={{ color: '#b45309', fontSize: 12, margin: '0 0 8px' }}>
+            <p role="note" style={{ color: 'var(--warning)', fontSize: 12, margin: '0 0 8px' }}>
               {t('Some codes are used by more than one item: {codes}. Edit one of them to give it a code of its own; imports cannot tell them apart.',
                 { codes: duplicateCodes(items).map((duplicate) => `${duplicate.code} (${duplicate.count})`).join(', ') })}
             </p>
@@ -368,7 +368,7 @@ export function InventoryRoute() {
                     <button
                       type="button"
                       onClick={() => handleDelete(item.itemId)}
-                      style={{ fontSize: 12, color: '#dc2626', border: '1px solid #fca5a5', background: '#fef2f2' }}
+                      style={{ fontSize: 12, color: 'var(--danger)', border: '1px solid var(--danger-border)', background: 'var(--danger-bg)' }}
                     >
                       {t('Delete')}
                     </button>
@@ -517,7 +517,7 @@ export function InventoryRoute() {
               )}
             </div>
             {(createMutation.isError || updateMutation.isError) && (
-              <p style={{ color: '#dc2626', fontSize: 12, margin: 0 }}>
+              <p style={{ color: 'var(--danger)', fontSize: 12, margin: 0 }}>
                 {errorMessage(createMutation.error ?? updateMutation.error, 'Failed to save item.')}
               </p>
             )}
