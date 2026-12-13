@@ -126,13 +126,7 @@ class DataTransformExecutor implements NodeExecutor {
         for (Map.Entry<String, String> property : schema.properties().entrySet()) {
             JsonNode value = attrs.get(property.getKey());
             if (value == null || value.isNull()) continue;
-            boolean valid = switch (property.getValue()) {
-                case "string" -> value.isTextual();
-                case "number" -> value.isNumber();
-                case "boolean" -> value.isBoolean();
-                default -> false;
-            };
-            if (!valid) return "Input attrs." + property.getKey() + " must be " + property.getValue() + ".";
+            if (!PortSchema.matches(property.getValue(), value)) return "Input attrs." + property.getKey() + " must be " + property.getValue() + ".";
         }
         return null;
     }

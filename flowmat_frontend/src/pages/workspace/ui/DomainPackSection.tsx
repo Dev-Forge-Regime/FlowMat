@@ -4,8 +4,8 @@ import { t } from '../../../shared/i18n/t'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 
 /**
- * Nodes from the server's domain packs (ADR-083). A click adds the node with its ports, policy and executor. New nodes
- * are placed in rows so that they do not land on each other.
+ * Nodes from the server's domain packs (ADR-083). A click adds the node with its ports, policy and executor, from the
+ * newest version shown (ADR-085). New nodes are placed in rows so that they do not land on each other.
  */
 export function DomainPackSection({ workflowId, canEdit, nodeCount }: {
   workflowId: string; canEdit: boolean; nodeCount: number
@@ -14,10 +14,10 @@ export function DomainPackSection({ workflowId, canEdit, nodeCount }: {
   const add = useAddPackNode()
   const [problem, setProblem] = useState<string | null>(null)
 
-  async function addNode(packId: string, nodeTypeId: string) {
+  async function addNode(packId: string, packVersion: string, nodeTypeId: string) {
     setProblem(null)
     try {
-      await add.mutateAsync({ workflowId, packId, nodeTypeId,
+      await add.mutateAsync({ workflowId, packId, packVersion, nodeTypeId,
         posX: 80 + (nodeCount % 5) * 260, posY: 120 + Math.floor(nodeCount / 5) * 200 })
     } catch (error) {
       setProblem(errorMessage(error, t('Could not add the node.')))
@@ -36,7 +36,7 @@ export function DomainPackSection({ workflowId, canEdit, nodeCount }: {
             {pack.nodeTypes.map((type) => (
               <button key={type.nodeTypeId} type="button" disabled={!canEdit || add.isPending}
                 title={type.description ? t(type.description) : undefined}
-                onClick={() => void addNode(pack.packId, type.nodeTypeId)}
+                onClick={() => void addNode(pack.packId, pack.version, type.nodeTypeId)}
                 className="rounded border border-[var(--border)] px-1.5 py-1 text-left hover:border-[var(--accent)] disabled:opacity-50">
                 {t('Add {name}', { name: t(type.title) })}{type.executorId ? '' : ` (${t('by hand')})`}
               </button>
