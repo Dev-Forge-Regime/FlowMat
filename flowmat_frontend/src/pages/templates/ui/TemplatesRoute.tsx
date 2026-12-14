@@ -115,7 +115,7 @@ export function TemplatesRoute() {
   }
 
   return (
-    <div style={{ padding: 32, maxWidth: canManage ? 1180 : 900, margin: '0 auto' }}>
+    <div className="app-page" style={{ maxWidth: canManage ? 1200 : 900 }}>
       <Link to="/" style={{ fontSize: 13, color: 'var(--accent)' }}>Back to home</Link>
       <h1>Process Templates</h1>
 
@@ -128,16 +128,16 @@ export function TemplatesRoute() {
           ))}
         </select>
       </label>
-      {applyNotice && <p style={{ color: '#047857', fontSize: 13 }}>{applyNotice}</p>}
+      {applyNotice && <p style={{ color: 'var(--success)', fontSize: 13 }}>{applyNotice}</p>}
       {applyMutation.isError && (
-        <p style={{ color: '#dc2626', fontSize: 13 }}>{errorMessage(applyMutation.error, 'Failed to apply template.')}</p>
+        <p style={{ color: 'var(--danger)', fontSize: 13 }}>{errorMessage(applyMutation.error, 'Failed to apply template.')}</p>
       )}
 
       <div style={{ display: 'grid', gridTemplateColumns: canManage ? '1fr 340px' : '1fr', gap: 24, alignItems: 'start' }}>
         <section>
           {templatesQuery.isLoading && <p>Loading templates...</p>}
           {templatesQuery.isError && (
-            <p style={{ color: '#dc2626' }}>{errorMessage(templatesQuery.error, 'Failed to load templates.')}</p>
+            <p style={{ color: 'var(--danger)' }}>{errorMessage(templatesQuery.error, 'Failed to load templates.')}</p>
           )}
           {!templatesQuery.isLoading && templates.length === 0 && <p className="inspector-hint">No templates available.</p>}
 
@@ -184,7 +184,7 @@ export function TemplatesRoute() {
                       type="button"
                       onClick={() => handleDelete(template)}
                       disabled={deleteMutation.isPending}
-                      style={{ flex: 1, fontSize: 12, color: '#dc2626', border: '1px solid #fca5a5', background: '#fef2f2' }}
+                      style={{ flex: 1, fontSize: 12, color: 'var(--danger)', border: '1px solid var(--danger-border)', background: 'var(--danger-bg)' }}
                     >
                       Delete
                     </button>
@@ -194,7 +194,7 @@ export function TemplatesRoute() {
             ))}
           </div>
           {deleteMutation.isError && (
-            <p style={{ color: '#dc2626', fontSize: 12 }}>{errorMessage(deleteMutation.error, 'Failed to delete template.')}</p>
+            <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(deleteMutation.error, 'Failed to delete template.')}</p>
           )}
         </section>
 
@@ -270,7 +270,7 @@ export function TemplatesRoute() {
                 )}
               </div>
               {saveMutation.isError && (
-                <p style={{ color: '#dc2626', fontSize: 12, margin: 0 }}>
+                <p style={{ color: 'var(--danger)', fontSize: 12, margin: 0 }}>
                   {errorMessage(saveMutation.error, 'Failed to save template.')}
                 </p>
               )}

@@ -153,7 +153,7 @@ export function BomLineImport({ projectId, bomId }: { projectId: string; bomId: 
       </div>
       {checking && <p role="status" style={{ margin: 0 }}>Reading and checking materials file...</p>}
       {message && (
-        <p role={message.error ? 'alert' : 'status'} style={{ margin: 0, color: message.error ? '#dc2626' : '#047857' }}>
+        <p role={message.error ? 'alert' : 'status'} style={{ margin: 0, color: message.error ? 'var(--danger)' : 'var(--success)' }}>
           {message.text}
         </p>
       )}
@@ -161,11 +161,11 @@ export function BomLineImport({ projectId, bomId }: { projectId: string; bomId: 
         <div aria-label="Materials import check" style={{ border: '1px solid var(--border)', borderRadius: 8, padding: 8 }}>
           <p style={{ margin: '0 0 4px' }}>
             {check.added} to add{check.removed ? `, ${check.removed} to remove` : ''}
-            {check.errors > 0 && <strong style={{ color: '#dc2626' }}>, {check.errors} with problems</strong>}
+            {check.errors > 0 && <strong style={{ color: 'var(--danger)' }}>, {check.errors} with problems</strong>}
             {check.skipped > 0 && <span>, {check.skipped} left out</span>}
           </p>
           {replace && check.skippedCurrent > 0 && (
-            <p style={{ margin: '0 0 4px', color: '#b45309' }}>
+            <p style={{ margin: '0 0 4px', color: 'var(--warning)' }}>
               {check.skippedCurrent === 1
                 ? '1 left-out line names a material this BOM has now. Replacing removes it, and it is not added back.'
                 : `${check.skippedCurrent} left-out lines name materials this BOM has now. Replacing removes them, and they are not added back.`}
@@ -191,10 +191,10 @@ export function BomLineImport({ projectId, bomId }: { projectId: string; bomId: 
                   <td style={cell}>
                     <code>{row.itemCode ?? '-'}</code>
                   </td>
-                  <td style={{ ...cell, color: row.action === 'error' ? '#dc2626' : undefined, fontWeight: row.action === 'error' ? 600 : 400 }}>
+                  <td style={{ ...cell, color: row.action === 'error' ? 'var(--danger)' : undefined, fontWeight: row.action === 'error' ? 600 : 400 }}>
                     {row.action === 'skipped' ? 'left out' : row.action}
                   </td>
-                  <td style={{ ...cell, color: row.action === 'error' ? '#dc2626' : row.action === 'skipped' ? '#b45309' : undefined }}>
+                  <td style={{ ...cell, color: row.action === 'error' ? 'var(--danger)' : row.action === 'skipped' ? 'var(--warning)' : undefined }}>
                     {row.message ?? ''}
                   </td>
                 </tr>

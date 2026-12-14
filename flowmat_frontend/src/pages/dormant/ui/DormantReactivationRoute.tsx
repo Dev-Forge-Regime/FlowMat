@@ -67,7 +67,7 @@ export function DormantReactivationRoute() {
     <div style={shellStyle}>
       <div style={cardStyle}>
         <h2 style={{ margin: 0 }}>Dormant Account</h2>
-        <p style={{ margin: 0, color: phase === 'error' ? '#dc2626' : 'inherit' }}>{message}</p>
+        <p style={{ margin: 0, color: phase === 'error' ? 'var(--danger)' : 'inherit' }}>{message}</p>
         {phase !== 'processing' && (
           <Link to="/" style={{ color: 'var(--accent)', fontSize: 13 }}>
             Back to home

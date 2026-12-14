@@ -281,7 +281,7 @@ export function OrganizationsRoute() {
     : organizations[0]
 
   return (
-    <div style={{ minHeight: '100svh', padding: 32, maxWidth: 1080, margin: '0 auto', display: 'grid', gap: 24,
+    <div className="app-page" style={{ minHeight: '100svh', display: 'grid', gap: 24,
       alignContent: 'start', boxSizing: 'border-box' }}>
       <header style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
         <Link to="/" style={{ fontSize: 13, color: 'var(--accent)', textDecoration: 'none' }}>← Home</Link>

@@ -30,8 +30,8 @@ import {
  */
 
 const RESULT_STYLE = {
-  pass: { symbol: '✓', color: '#047857', label: 'Pass' },
-  fail: { symbol: '✕', color: '#b91c1c', label: 'Fail' },
+  pass: { symbol: '✓', color: 'var(--success)', label: 'Pass' },
+  fail: { symbol: '✕', color: 'var(--danger)', label: 'Fail' },
 } as const
 
 const field = { display: 'grid', gap: 4 } as const
@@ -65,7 +65,7 @@ export function InspectionList({
                 {item.inspectionType}
                 {measurement ? `: ${measurement}` : ''}
               </span>
-              {item.lotStatus === 'quarantined' && <span style={{ color: '#b45309' }}>LOT quarantined</span>}
+              {item.lotStatus === 'quarantined' && <span style={{ color: 'var(--warning)' }}>LOT quarantined</span>}
             </div>
             <div>
               {subjectOf(item)}
@@ -120,7 +120,7 @@ export function DefectList({
             </span>
             <span style={{ display: 'flex', gap: 8 }}>
               {ncrOf?.(item) && <span aria-label="Nonconformity" style={{ fontWeight: 600 }}>{ncrOf(item)}</span>}
-              <span style={{ color: item.resolved ? '#047857' : '#b45309' }}>{item.resolved ? 'Resolved' : 'Open'}</span>
+              <span style={{ color: item.resolved ? 'var(--success)' : 'var(--warning)' }}>{item.resolved ? 'Resolved' : 'Open'}</span>
             </span>
           </div>
           <div>
@@ -232,7 +232,7 @@ function ResolveDefectForm({
         </div>
       )}
       {error && (
-        <p role="alert" style={{ color: '#dc2626', fontSize: 12, margin: 0 }}>
+        <p role="alert" style={{ color: 'var(--danger)', fontSize: 12, margin: 0 }}>
           {error}
         </p>
       )}
@@ -409,12 +409,12 @@ export function InspectionForm({
         </label>
       )}
       {error && (
-        <p role="alert" style={{ color: '#dc2626', fontSize: 12, margin: 0 }}>
+        <p role="alert" style={{ color: 'var(--danger)', fontSize: 12, margin: 0 }}>
           {error}
         </p>
       )}
       {savedNote && (
-        <p role="status" style={{ color: '#047857', fontSize: 12, margin: 0 }}>
+        <p role="status" style={{ color: 'var(--success)', fontSize: 12, margin: 0 }}>
           Saved. What you typed while it saved is kept here as the next inspection.
         </p>
       )}
@@ -511,7 +511,7 @@ export function DefectForm({
         <input value={draft.reason} maxLength={2000} onChange={(e) => setDraft({ ...draft, reason: e.target.value })} />
       </label>
       {error && (
-        <p role="alert" style={{ color: '#dc2626', fontSize: 12, margin: 0 }}>
+        <p role="alert" style={{ color: 'var(--danger)', fontSize: 12, margin: 0 }}>
           {error}
         </p>
       )}

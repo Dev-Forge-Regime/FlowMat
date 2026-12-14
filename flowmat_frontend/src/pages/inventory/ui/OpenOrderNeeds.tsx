@@ -44,7 +44,7 @@ export function OpenOrderNeeds({ projectId }: { projectId: string }) {
   const drafts = useUsualSupplierDrafts(projectId)
   const [bought, setBought] = useState<{ error: boolean; text: string } | null>(null)
   if (needsQuery.isError) {
-    return <p style={{ color: '#dc2626', fontSize: 12 }}>{errorMessage(needsQuery.error, 'Failed to add up open work orders.')}</p>
+    return <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(needsQuery.error, 'Failed to add up open work orders.')}</p>
   }
   if (!needs || (needs.orders === 0 && needs.problems.length === 0)) return null
   const short = needs.lines.filter((line) => line.shortage > 0)
@@ -107,7 +107,7 @@ export function OpenOrderNeeds({ projectId }: { projectId: string }) {
   return (
     <section aria-label="Open work order needs" style={{ border: '1px solid var(--border)', borderRadius: 12, padding: 12, marginBottom: 16 }}>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-        <strong style={{ fontSize: 13, color: short.length ? '#b91c1c' : underSafety.length || tooLate.length ? '#b45309' : undefined }}>
+        <strong style={{ fontSize: 13, color: short.length ? 'var(--danger)' : underSafety.length || tooLate.length ? 'var(--warning)' : undefined }}>
           {short.length === 0
             ? `${needs.orders} open work order${needs.orders === 1 ? '' : 's'}: all ${needs.lines.length} materials covered`
             : `${needs.orders} open work order${needs.orders === 1 ? '' : 's'}: ${short.length} material${short.length === 1 ? '' : 's'} short`}
@@ -121,7 +121,7 @@ export function OpenOrderNeeds({ projectId }: { projectId: string }) {
         )}
       </div>
       {needs.problems.length > 0 && (
-        <p role="note" style={{ color: '#b45309', fontSize: 12, margin: '4px 0 0' }}>
+        <p role="note" style={{ color: 'var(--warning)', fontSize: 12, margin: '4px 0 0' }}>
           Not counted: {needs.problems.join('; ')}
         </p>
       )}
@@ -143,13 +143,13 @@ export function OpenOrderNeeds({ projectId }: { projectId: string }) {
         </div>
       )}
       {drafted && (
-        <p role={drafted.error ? 'alert' : 'status'} style={{ fontSize: 12, margin: '4px 0 0', color: drafted.error ? '#b91c1c' : '#047857' }}>
+        <p role={drafted.error ? 'alert' : 'status'} style={{ fontSize: 12, margin: '4px 0 0', color: drafted.error ? 'var(--danger)' : 'var(--success)' }}>
           {drafted.text}{' '}
           {!drafted.error && <Link to={`/projects/${encodeURIComponent(projectId)}/runs?view=work-orders`}>Open Work Orders</Link>}
         </p>
       )}
       {bought && (
-        <p role={bought.error ? 'alert' : 'status'} style={{ fontSize: 12, margin: '4px 0 0', color: bought.error ? '#b91c1c' : '#047857' }}>
+        <p role={bought.error ? 'alert' : 'status'} style={{ fontSize: 12, margin: '4px 0 0', color: bought.error ? 'var(--danger)' : 'var(--success)' }}>
           {bought.text}{' '}
           {!bought.error && <Link to={`/projects/${encodeURIComponent(projectId)}/inventory?tab=purchasing`}>Open Purchasing</Link>}
         </p>
@@ -196,7 +196,7 @@ export function OpenOrderNeeds({ projectId }: { projectId: string }) {
                     // A shortage of an item that takes no new stock cannot be ordered away (docs/domain/item-status.md).
                     const item = itemById.get(line.itemId)
                     return item && !isActiveItem(item) ? (
-                      <span style={{ display: 'block', fontSize: 11, color: '#b45309' }}>{item.itemStatus}: not reordered</span>
+                      <span style={{ display: 'block', fontSize: 11, color: 'var(--warning)' }}>{item.itemStatus}: not reordered</span>
                     ) : null
                   })()}
                 </td>
@@ -205,7 +205,7 @@ export function OpenOrderNeeds({ projectId }: { projectId: string }) {
                 </td>
                 <td style={num}>{formatQty(line.usable)}</td>
                 <td style={num}>{line.plannedSupply ? formatQty(line.plannedSupply) : '-'}</td>
-                <td style={{ ...num, color: line.shortage ? '#b91c1c' : undefined, fontWeight: line.shortage ? 600 : 400 }}>
+                <td style={{ ...num, color: line.shortage ? 'var(--danger)' : undefined, fontWeight: line.shortage ? 600 : 400 }}>
                   {line.shortage ? formatQty(line.shortage) : '-'}
                   {line.shortage > 0 && itemById.get(line.itemId)?.purchaseUnit && (
                     <div className="inspector-hint" style={{ fontWeight: 400 }}>
@@ -218,7 +218,7 @@ export function OpenOrderNeeds({ projectId }: { projectId: string }) {
                   const left = after.get(line.itemId)
                   const safety = itemById.get(line.itemId)?.safetyStockQty
                   return (
-                    <td style={{ ...num, color: left?.underSafety ? '#b45309' : undefined }}>
+                    <td style={{ ...num, color: left?.underSafety ? 'var(--warning)' : undefined }}>
                       {formatQty(left?.left ?? 0)}
                       {left?.underSafety ? (
                         <div style={{ fontSize: 11 }}>{formatQty(left.underSafety)} under safety {formatQty(safety ?? 0)}</div>
@@ -234,7 +234,7 @@ export function OpenOrderNeeds({ projectId }: { projectId: string }) {
                   // Red when short in total; orange when covered in total but short before an order arrives (PO25).
                   const from = runsShort.get(line.itemId)
                   return (
-                    <td style={{ ...cell, color: from ? (line.shortage ? '#b91c1c' : '#b45309') : undefined }}>
+                    <td style={{ ...cell, color: from ? (line.shortage ? 'var(--danger)' : 'var(--warning)') : undefined }}>
                       {from ? (
                         <>
                           {from.date ?? 'no date'} · {from.label}

@@ -196,11 +196,11 @@ export function RunDetailRoute() {
   const backLink = run ? `/projects/${projectId}/runs?workflowId=${run.workflowId}` : `/projects/${projectId}/runs`
 
   return (
-    <div style={{ padding: 32, maxWidth: 1120, margin: '0 auto' }}>
+    <div className="app-page">
       <Link to={backLink} style={{ fontSize: 13, color: 'var(--accent)' }}>Back to runs</Link>
 
       {runQuery.isLoading && <p>Loading run...</p>}
-      {runQuery.isError && <p style={{ color: '#dc2626' }}>{errorMessage(runQuery.error, 'Failed to load run.')}</p>}
+      {runQuery.isError && <p style={{ color: 'var(--danger)' }}>{errorMessage(runQuery.error, 'Failed to load run.')}</p>}
 
       {run && (
         <>
@@ -241,14 +241,14 @@ export function RunDetailRoute() {
             <section>
               <h3 style={{ marginTop: 0 }}>Recorded items</h3>
               {cancelMutation.isError && (
-                <p style={{ color: '#dc2626', fontSize: 12 }}>
+                <p style={{ color: 'var(--danger)', fontSize: 12 }}>
                   {errorMessage(cancelMutation.error, 'The item could not be cancelled.')}
                 </p>
               )}
               {cancelNote && <p role="status" style={{ fontSize: 12 }}>{cancelNote}</p>}
               {runItemsQuery.isLoading && <p>Loading items...</p>}
               {runItemsQuery.isError && (
-                <p style={{ color: '#dc2626' }}>{errorMessage(runItemsQuery.error, 'Failed to load run items.')}</p>
+                <p style={{ color: 'var(--danger)' }}>{errorMessage(runItemsQuery.error, 'Failed to load run items.')}</p>
               )}
               {!runItemsQuery.isLoading && runItems.length === 0 && (
                 <p className="inspector-hint">No material movements recorded yet.</p>
@@ -275,7 +275,7 @@ export function RunDetailRoute() {
                           ...(item.cancelled ? { opacity: 0.45, textDecoration: 'line-through' } : {}),
                         }}
                       >
-                        <td style={{ ...cell, color: item.direction === 'input' ? '#0369a1' : '#047857' }}>
+                        <td style={{ ...cell, color: item.direction === 'input' ? '#0369a1' : 'var(--success)' }}>
                           {item.direction === 'input' ? '↓ input' : '↑ output'}
                         </td>
                         <td style={cell}>
@@ -463,7 +463,7 @@ export function RunDetailRoute() {
                           ))}
                         </select>
                         {lotTracked && inventoriesForItem.length === 0 && (
-                          <span style={{ fontSize: 11, color: '#b45309' }}>
+                          <span style={{ fontSize: 11, color: 'var(--warning)' }}>
                             This item tracks LOTs. Register a LOT and its stock record on the Inventory page first.
                           </span>
                         )}
@@ -509,17 +509,17 @@ export function RunDetailRoute() {
                         </button>
                       )}
                       {allocation && (
-                        <p role="status" style={{ color: '#047857', fontSize: 12, margin: 0 }}>
+                        <p role="status" style={{ color: 'var(--success)', fontSize: 12, margin: 0 }}>
                           {allocation}
                         </p>
                       )}
                       {allocateMutation.isError && (
-                        <p role="alert" style={{ color: '#dc2626', fontSize: 12, margin: 0 }}>
+                        <p role="alert" style={{ color: 'var(--danger)', fontSize: 12, margin: 0 }}>
                           {errorMessage(allocateMutation.error, 'The LOTs could not be split.')}
                         </p>
                       )}
                       {recordMutation.isError && (
-                        <p role="alert" style={{ color: '#dc2626', fontSize: 12, margin: 0 }}>
+                        <p role="alert" style={{ color: 'var(--danger)', fontSize: 12, margin: 0 }}>
                           {errorMessage(recordMutation.error, 'Failed to record item.')}
                         </p>
                       )}
@@ -548,12 +548,12 @@ export function RunDetailRoute() {
                       </label>
                       <ChecklistFinishNote runId={runId} />
                       {qualityWarning && (
-                        <p role="note" aria-label="Quality before finishing" style={{ color: '#b45309', fontSize: 12, margin: 0 }}>
+                        <p role="note" aria-label="Quality before finishing" style={{ color: 'var(--warning)', fontSize: 12, margin: 0 }}>
                           {qualityWarning}
                         </p>
                       )}
                       {byProductNote && (
-                        <p role="note" aria-label="By-products before finishing" style={{ color: '#b45309', fontSize: 12, margin: 0 }}>
+                        <p role="note" aria-label="By-products before finishing" style={{ color: 'var(--warning)', fontSize: 12, margin: 0 }}>
                           {byProductNote}
                         </p>
                       )}
@@ -561,7 +561,7 @@ export function RunDetailRoute() {
                         {finishMutation.isPending ? 'Finishing...' : 'Finish'}
                       </button>
                       {finishMutation.isError && (
-                        <p style={{ color: '#dc2626', fontSize: 12, margin: 0 }}>
+                        <p style={{ color: 'var(--danger)', fontSize: 12, margin: 0 }}>
                           {errorMessage(finishMutation.error, 'Failed to finish run.')}
                         </p>
                       )}

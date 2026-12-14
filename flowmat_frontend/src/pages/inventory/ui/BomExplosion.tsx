@@ -22,11 +22,11 @@ export function BomExplosion({ bomId, quantity }: { bomId: string; quantity: num
     <details style={{ marginTop: 10 }}>
       <summary style={{ cursor: 'pointer', fontSize: 13 }}>Through sub-assemblies (all levels)</summary>
       <AsOfInput label="Explosion as of" value={on} onChange={setOn} />
-      {query.isError && <p role="alert" style={{ color: '#dc2626', fontSize: 12 }}>{errorMessage(query.error, 'Could not explode the BOM.')}</p>}
+      {query.isError && <p role="alert" style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(query.error, 'Could not explode the BOM.')}</p>}
       {explosion && (
         <div role="region" aria-label="BOM explosion" style={{ display: 'grid', gap: 8, fontSize: 12, marginTop: 6 }}>
           <span>{explosionSummary(explosion)}{explosion.asOf ? ` · as of ${explosion.asOf}` : ''}</span>
-          {explosion.problems.length > 0 && <p role="note" style={{ color: '#b45309', margin: 0 }}>Not counted: {explosion.problems.join('; ')}</p>}
+          {explosion.problems.length > 0 && <p role="note" style={{ color: 'var(--warning)', margin: 0 }}>Not counted: {explosion.problems.join('; ')}</p>}
           <table aria-label="Exploded materials" style={{ width: '100%', borderCollapse: 'collapse' }}>
             <tbody>
               {explosion.lines.map((line, index) => (

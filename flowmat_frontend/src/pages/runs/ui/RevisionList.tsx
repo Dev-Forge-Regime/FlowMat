@@ -30,7 +30,7 @@ export function RevisionList({ workflowId, revisions }: { workflowId: string; re
         ))}
       </ul>
       {retire.isError && (
-        <p role="alert" style={{ color: '#dc2626', margin: '4px 0 0' }}>{errorMessage(retire.error, 'The revision could not be retired.')}</p>
+        <p role="alert" style={{ color: 'var(--danger)', margin: '4px 0 0' }}>{errorMessage(retire.error, 'The revision could not be retired.')}</p>
       )}
     </details>
   )
