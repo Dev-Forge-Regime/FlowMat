@@ -4,6 +4,7 @@ import { useProjectTimeZone } from '../../../entities/project/api/useProjectTime
 import type { FlowRunEvent } from '../model/flowRunEventsJson'
 import { eventTimeline } from '../model/eventTimeline'
 import { usableZone, zoneCaption, zoneTimeText } from '../model/zoneTime'
+import { t } from '../../../shared/i18n/t'
 
 type TimelineStep = { stepId: string; nodeId: string; sequenceNo: number }
 type TimelineNode = { processId: string; processName: string }
@@ -27,7 +28,7 @@ export function FlowRunEventTimeline({ events, steps, nodes }: {
   return (
     <section aria-label="Event timeline" className="event-timeline">
       <button type="button" aria-expanded={shown} onClick={() => setShown(!shown)}>
-        {shown ? 'Hide event timeline' : 'Show event timeline'}
+        {shown ? t('Hide event timeline') : t('Show event timeline')}
       </button>
       {shown && <EventTimelineChart events={events} steps={steps} nodes={nodes} />}
     </section>
@@ -43,20 +44,20 @@ function EventTimelineChart({ events, steps, nodes }: {
   // Read only once the timeline is shown, so the event log itself asks for nothing more.
   const { projectId = '' } = useParams<{ projectId: string }>()
   const zone = usableZone(useProjectTimeZone(projectId).query.data?.timeZone)
-  if (!timeline) return <p className="inspector-hint">No event has a time to place.</p>
+  if (!timeline) return <p className="inspector-hint">{t('No event has a time to place.')}</p>
   const timeText = (time: number) => zoneTimeText(time, zone)
 
   return (
     <>
       <p className="inspector-hint">
-        The events shown, on one time axis: ● a change, ▲ a problem, ◆ a retry. Long quiet stretches are folded (≈ their real length).
+        {t('The events shown, on one time axis: ● a change, ▲ a problem, ◆ a retry. Long quiet stretches are folded (≈ their real length).')}
         {' '}{zoneCaption(zone)}
       </p>
       <table className="run-timing__table">
         <thead>
           <tr>
-            <th scope="col">Lane</th>
-            <th scope="col">Events</th>
+            <th scope="col">{t('Lane')}</th>
+            <th scope="col">{t('Events')}</th>
             <th scope="col" className="run-timing__lane">
               <span className="run-timing__axis">
                 <span style={{ left: 0 }}>{timeText(timeline.start)}</span>
