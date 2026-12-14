@@ -31,6 +31,7 @@ import { WorkOrderBatchPlan } from './WorkOrderBatchPlan'
 import { WorkOrderAllocations } from './WorkOrderAllocations'
 import { WorkOrderReschedule } from './WorkOrderReschedule'
 import { useEquipmentQuery } from '../../../entities/catalog/api/useEquipment'
+import { t } from '../../../shared/i18n/t'
 
 const PRIORITIES = ['low', 'normal', 'high', 'urgent']
 
@@ -268,7 +269,7 @@ export function WorkOrdersPanel({
   }
 
   function runAction(order: WorkOrderDto, action: WorkOrderTransition) {
-    if (!window.confirm(`${order.workOrderNumber}: ${ACTION_CONFIRM[action]}`)) return
+    if (!window.confirm(`${order.workOrderNumber}: ${t(ACTION_CONFIRM[action])}`)) return
     transitionMutation.mutate(
       { workOrderId: order.workOrderId, action },
       {
@@ -282,24 +283,24 @@ export function WorkOrdersPanel({
   return (
     <div style={{ display: 'grid', gridTemplateColumns: '1fr 340px', gap: 24, alignItems: 'start' }}>
       <section>
-        {ordersQuery.isLoading && <p>Loading work orders...</p>}
+        {ordersQuery.isLoading && <p>{t('Loading work orders...')}</p>}
         {ordersQuery.isError && (
-          <p style={{ color: 'var(--danger)' }}>{errorMessage(ordersQuery.error, 'Failed to load work orders.')}</p>
+          <p style={{ color: 'var(--danger)' }}>{errorMessage(ordersQuery.error, t('Failed to load work orders.'))}</p>
         )}
         {!ordersQuery.isLoading && orders.length === 0 && (
           <p className="inspector-hint">
-            No work orders yet. Create a draft, have the project owner approve it, then start runs against it.
+            {t('No work orders yet. Create a draft, have the project owner approve it, then start runs against it.')}
           </p>
         )}
         {orders.length > 0 && (
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
             <thead>
               <tr style={{ borderBottom: '2px solid var(--border)', textAlign: 'left' }}>
-                <th style={cell}>Order</th>
-                <th style={cell}>Status</th>
-                <th style={cell}>Target</th>
-                <th style={cell}>Progress</th>
-                <th style={cell}>Planned</th>
+                <th style={cell}>{t('Order')}</th>
+                <th style={cell}>{t('Status')}</th>
+                <th style={cell}>{t('Target')}</th>
+                <th style={cell}>{t('Progress')}</th>
+                <th style={cell}>{t('Planned')}</th>
                 <th style={cell}></th>
               </tr>
             </thead>
@@ -381,10 +382,10 @@ export function WorkOrdersPanel({
                     <td style={{ ...cell, whiteSpace: 'nowrap' }}>
                       <button type="button" aria-expanded={scheduleFor === order.workOrderId}
                         onClick={() => setScheduleFor((current) => current === order.workOrderId ? null : order.workOrderId)}
-                        style={{ marginRight: 4, fontSize: 12 }}>Schedule</button>
+                        style={{ marginRight: 4, fontSize: 12 }}>{t('Schedule')}</button>
                       {isWorkOrderEditable(order.workOrderStatus) && (
                         <button type="button" onClick={() => startEdit(order)} style={{ marginRight: 4, fontSize: 12 }}>
-                          Edit
+                          {t('Edit')}
                         </button>
                       )}
                       {availableWorkOrderActions(order.workOrderStatus).map((action) => (
@@ -401,7 +402,7 @@ export function WorkOrdersPanel({
                               : {}),
                           }}
                         >
-                          {ACTION_LABELS[action]}
+                          {t(ACTION_LABELS[action])}
                         </button>
                       ))}
                       {order.workOrderStatus !== 'completed' && order.workOrderStatus !== 'cancelled' && (
@@ -411,7 +412,7 @@ export function WorkOrdersPanel({
                           onClick={() => setReadinessFor((current) => (current === order.workOrderId ? null : order.workOrderId))}
                           style={{ fontSize: 12 }}
                         >
-                          Readiness
+                          {t('Readiness')}
                         </button>
                       )}
                     </td>
@@ -448,14 +449,14 @@ export function WorkOrdersPanel({
         )}
         {transitionMutation.isError && (
           <p style={{ color: 'var(--danger)', fontSize: 12 }}>
-            {errorMessage(transitionMutation.error, 'Failed to update work order.')}
+            {errorMessage(transitionMutation.error, t('Failed to update work order.'))}
           </p>
         )}
         <WorkOrderBatchPlan projectId={projectId} orders={orders} />
       </section>
 
       <section style={{ border: '1px solid var(--border)', borderRadius: 12, padding: 18 }}>
-        <h3 style={{ marginTop: 0 }}>{editing ? `Edit ${editing.workOrderNumber}` : 'New Work Order'}</h3>
+        <h3 style={{ marginTop: 0 }}>{editing ? t('Edit {number}', { number: editing.workOrderNumber }) : t('New Work Order')}</h3>
         {madeFor && !editing && (
           <p role="note" className="inspector-hint" style={{ marginTop: 0 }}>
             {madeFor}
@@ -463,7 +464,7 @@ export function WorkOrdersPanel({
         )}
         <form onSubmit={(e) => void handleSubmit(e)} style={{ display: 'grid', gap: 10 }}>
           <label style={{ display: 'grid', gap: 4 }}>
-            <span>Title *</span>
+            <span>{t('Title *')}</span>
             <input
               value={form.workOrderTitle}
               onChange={(e) => setForm((f) => ({ ...f, workOrderTitle: e.target.value }))}
@@ -472,23 +473,23 @@ export function WorkOrdersPanel({
             />
           </label>
           <label style={{ display: 'grid', gap: 4 }}>
-            <span>Workflow</span>
+            <span>{t('Workflow')}</span>
             <select value={form.workflowId} onChange={(e) => setForm((f) => ({ ...f, workflowId: e.target.value }))}>
-              <option value="">Any workflow</option>
+              <option value="">{t('Any workflow')}</option>
               {workflows.map((wf) => <option key={wf.workflowId} value={wf.workflowId}>{wf.workflowName}</option>)}
             </select>
           </label>
           <ItemScanInput items={pickableItems(items)} onPick={(item) => selectTargetItem(item.itemId)} />
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 100px', gap: 8 }}>
             <label style={{ display: 'grid', gap: 4 }}>
-              <span>Target item</span>
+              <span>{t('Target item')}</span>
               <select aria-label="Target item" value={form.targetItemId} onChange={(e) => selectTargetItem(e.target.value)}>
-                <option value="">None</option>
+                <option value="">{t('None')}</option>
                 {pickableItems(items, form.targetItemId).map((item) => <option key={item.itemId} value={item.itemId}>{item.itemCode} · {item.itemName}</option>)}
               </select>
             </label>
             <label style={{ display: 'grid', gap: 4 }}>
-              <span>Quantity</span>
+              <span>{t('Quantity')}</span>
               <input
                 type="number"
                 min="0"
@@ -500,7 +501,7 @@ export function WorkOrdersPanel({
           </div>
           {form.targetItemId && (
             <label style={{ display: 'grid', gap: 4 }}>
-              <span>BOM</span>
+              <span>{t('BOM')}</span>
               <select
                 aria-label="BOM"
                 value={form.bomId}
@@ -509,7 +510,7 @@ export function WorkOrdersPanel({
                   setForm((f) => ({ ...f, bomId: e.target.value }))
                 }}
               >
-                <option value="">{hasApproved ? 'Select by planned start' : 'None — record materials by hand'}</option>
+                <option value="">{hasApproved ? t('Select by planned start') : t('None — record materials by hand')}</option>
                 {bomChoices.map((bom) => (
                   <option key={bom.bomId} value={bom.bomId}>
                     {bom.bomName} v{bom.bomVersion} ({bom.bomStatus.replace('_', ' ')})
@@ -523,7 +524,7 @@ export function WorkOrdersPanel({
               )}
               {!form.bomId && hasApproved && (
                 <span style={{ fontSize: 11, opacity: 0.7 }}>
-                  The server selects the approved revision for the planned start in the project time zone.
+                  {t('The server selects the approved revision for the planned start in the project time zone.')}
                   {!form.plannedStartAt && ' Set a planned start or pick a revision; without either the order has no BOM.'}
                 </span>
               )}
@@ -534,11 +535,11 @@ export function WorkOrdersPanel({
               )}
               {!form.bomId && hasApproved && plannedDay && effectiveBom.isError && (
                 <span style={{ fontSize: 11, color: 'var(--warning)' }}>
-                  {errorMessage(effectiveBom.error, 'No approved revision covers this day.')}
+                  {errorMessage(effectiveBom.error, t('No approved revision covers this day.'))}
                 </span>
               )}
               {bomChoices.length === 0 && (
-                <span style={{ fontSize: 11, opacity: 0.6 }}>No BOM for this item yet. Create one on the Inventory → BOMs tab.</span>
+                <span style={{ fontSize: 11, opacity: 0.6 }}>{t('No BOM for this item yet. Create one on the Inventory → BOMs tab.')}</span>
               )}
               {canMake && canMake.bomId === form.bomId && canMake.buildable != null && (
                 <span
@@ -558,7 +559,7 @@ export function WorkOrdersPanel({
           )}
           {optionalChoices.length > 0 && (
             <fieldset aria-label="Optional materials" style={{ display: 'grid', gap: 4, border: 'none', padding: 0, margin: 0 }}>
-              <span>Optional materials</span>
+              <span>{t('Optional materials')}</span>
               {optionalChoices.map((choice) => (
                 <label key={choice.bomLineId} style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12 }}>
                   <input
@@ -577,14 +578,14 @@ export function WorkOrdersPanel({
             </fieldset>
           )}
           <label style={{ display: 'grid', gap: 4 }}>
-            <span>Priority</span>
+            <span>{t('Priority')}</span>
             <select value={form.priority} onChange={(e) => setForm((f) => ({ ...f, priority: e.target.value }))}>
               {PRIORITIES.map((priority) => <option key={priority} value={priority}>{priority}</option>)}
             </select>
           </label>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
             <label style={{ display: 'grid', gap: 4 }}>
-              <span>Planned start</span>
+              <span>{t('Planned start')}</span>
               <input
                 type="datetime-local"
                 value={form.plannedStartAt}
@@ -592,7 +593,7 @@ export function WorkOrdersPanel({
               />
             </label>
             <label style={{ display: 'grid', gap: 4 }}>
-              <span>Planned end</span>
+              <span>{t('Planned end')}</span>
               <input
                 type="datetime-local"
                 value={form.plannedEndAt}
@@ -601,7 +602,7 @@ export function WorkOrdersPanel({
             </label>
           </div>
           <label style={{ display: 'grid', gap: 4 }}>
-            <span>Instruction</span>
+            <span>{t('Instruction')}</span>
             <textarea
               rows={3}
               value={form.instruction}
@@ -609,7 +610,7 @@ export function WorkOrdersPanel({
             />
           </label>
           <label style={{ display: 'grid', gap: 4 }}>
-            <span>Instruction link</span>
+            <span>{t('Instruction link')}</span>
             <input
               type="url"
               value={form.instructionUrl}
@@ -620,17 +621,17 @@ export function WorkOrdersPanel({
           </label>
           <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
             <button type="submit" disabled={saveMutation.isPending}>
-              {saveMutation.isPending ? 'Saving...' : editing ? 'Save draft' : 'Create draft'}
+              {saveMutation.isPending ? t('Saving...') : editing ? t('Save draft') : t('Create draft')}
             </button>
             {editing && (
               <button type="button" onClick={resetForm} style={{ background: 'transparent' }}>
-                Cancel
+                {t('Cancel')}
               </button>
             )}
           </div>
           {saveMutation.isError && (
             <p style={{ color: 'var(--danger)', fontSize: 12, margin: 0 }}>
-              {errorMessage(saveMutation.error, 'Failed to save work order.')}
+              {errorMessage(saveMutation.error, t('Failed to save work order.'))}
             </p>
           )}
           <span style={{ fontSize: 11, opacity: 0.6 }}>
