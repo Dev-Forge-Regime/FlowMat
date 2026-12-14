@@ -187,7 +187,7 @@ export function OAuthCallbackRoute() {
       <div style={shellStyle}>
         <div style={cardStyle}>
           <h2 style={{ margin: 0 }}>OAuth Sign-In Failed</h2>
-          <p style={{ margin: 0, color: '#dc2626' }}>{errorMessage}</p>
+          <p style={{ margin: 0, color: 'var(--danger)' }}>{errorMessage}</p>
           <Link to="/" style={{ color: 'var(--accent)' }}>Back to home</Link>
         </div>
       </div>
@@ -210,7 +210,7 @@ export function OAuthCallbackRoute() {
           <input type="date" value={userBirth} onChange={(event) => setUserBirth(event.target.value)} />
         </label>
         <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Password (8 or more characters, not your user ID)" required minLength={8} />
-        {errorMessage && <p style={{ margin: 0, color: '#dc2626', fontSize: 13 }}>{errorMessage}</p>}
+        {errorMessage && <p style={{ margin: 0, color: 'var(--danger)', fontSize: 13 }}>{errorMessage}</p>}
         <button type="submit" disabled={submitting}>
           {submitting ? 'Completing...' : 'Complete Sign-Up'}
         </button>

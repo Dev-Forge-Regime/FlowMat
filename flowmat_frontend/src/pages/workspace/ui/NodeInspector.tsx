@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { ExecutionPolicySection } from './ExecutionPolicySection'
 import { RequirementsSection } from './RequirementsSection'
 import { ProcessExecutionBindingSection } from './ProcessExecutionBindingSection'
+import { WebhookExecutorSection } from './WebhookExecutorSection'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { useItemsQuery } from '../../../entities/catalog/api/useItemsQuery'
 import { useUnitsQuery } from '../../../entities/catalog/api/useUnitsQuery'
@@ -227,9 +228,9 @@ export function NodeInspector({
             type="button"
             onClick={() => void onNodeDelete(node.id)}
             style={{
-              border: '1px solid #fca5a5',
-              color: '#991b1b',
-              background: '#fef2f2',
+              border: '1px solid var(--danger-border)',
+              color: 'var(--danger)',
+              background: 'var(--danger-bg)',
             }}
           >
             {t('Delete Node')}
@@ -428,7 +429,7 @@ export function NodeInspector({
             </details>
 
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-              {portError && <p role="alert" style={{ color: '#991b1b' }}>{portError}</p>}
+              {portError && <p role="alert" style={{ color: 'var(--danger)' }}>{portError}</p>}
               <button type="submit" disabled={!hasValidPortSelection(portForm)}>
                 {editingPortId ? t('Save Port') : t('Create Port')}
               </button>
@@ -437,9 +438,9 @@ export function NodeInspector({
                   type="button"
                   onClick={() => void handlePortDelete()}
                   style={{
-                    border: '1px solid #fca5a5',
-                    color: '#991b1b',
-                    background: '#fef2f2',
+                    border: '1px solid var(--danger-border)',
+                    color: 'var(--danger)',
+                    background: 'var(--danger-bg)',
                   }}
                 >
                   {t('Delete Port')}
@@ -455,6 +456,8 @@ export function NodeInspector({
       <ExecutionPolicySection key={node.id} processId={node.id} />
       {!['exclusive', 'join', 'split'].includes(node.nodeType.toLowerCase()) && <ProcessExecutionBindingSection
         key={`http-${node.id}`} processId={node.id} projectId={node.projectId} outputs={node.outputs} />}
+      {!['exclusive', 'join', 'split'].includes(node.nodeType.toLowerCase()) && <WebhookExecutorSection
+        key={`webhook-${node.id}`} processId={node.id} projectId={node.projectId} />}
     </div>
   )
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Navigate, Outlet } from 'react-router-dom'
 import { refreshAccessToken, subscribeAuthChange, tokenStorage } from '../../entities/auth/lib/authSession'
+import { t } from '../../shared/i18n/t'
 
 /**
  * Layout route that redirects unauthenticated users to the home (login) page.
@@ -28,7 +29,7 @@ export function AuthGuard() {
   }, [needsRestore])
 
   if (needsRestore) {
-    return <div className="workspace-loading">Restoring session...</div>
+    return <div className="workspace-loading">{t('Restoring session...')}</div>
   }
 
   if (!accessToken) {

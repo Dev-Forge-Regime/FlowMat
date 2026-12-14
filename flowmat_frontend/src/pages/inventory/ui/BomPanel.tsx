@@ -32,7 +32,7 @@ import { pickableItems } from '../model/itemStatusModel'
 
 const STATUS_COLORS: Record<BomDto['bomStatus'], string> = {
   draft: '#64748b',
-  pending_approval: '#b45309',
+  pending_approval: 'var(--warning)',
   approved: '#15803d',
   retired: '#9ca3af',
 }
@@ -43,13 +43,13 @@ const cell = { padding: '6px 6px' } as const
 function BuildableCell({ entry, itemLabel }: { entry: BuildableQuantityDto | undefined; itemLabel: Map<string, string> }) {
   if (!entry) return null
   if (entry.problem) {
-    return <span style={{ color: '#b45309' }} title={entry.problem}>can't tell</span>
+    return <span style={{ color: 'var(--warning)' }} title={entry.problem}>can't tell</span>
   }
   if (entry.buildable == null) return null
   const limiting = entry.limitingItemId ? itemLabel.get(entry.limitingItemId) ?? entry.limitingItemId : null
   return (
     <span
-      style={{ color: Number(entry.buildable) > 0 ? undefined : '#dc2626' }}
+      style={{ color: Number(entry.buildable) > 0 ? undefined : 'var(--danger)' }}
       title={limiting ? `${limiting} runs out first` : undefined}
     >
       can make {formatQty(entry.buildable)} {entry.targetUnit}
@@ -78,7 +78,7 @@ export function BomPanel({ projectId, items, units }: { projectId: string; items
     <div style={{ display: 'grid', gridTemplateColumns: '1fr 380px', gap: 24, alignItems: 'start' }}>
       <section>
         {bomsQuery.isLoading && <p>Loading BOMs...</p>}
-        {bomsQuery.isError && <p style={{ color: '#dc2626' }}>{errorMessage(bomsQuery.error, 'Failed to load BOMs.')}</p>}
+        {bomsQuery.isError && <p style={{ color: 'var(--danger)' }}>{errorMessage(bomsQuery.error, 'Failed to load BOMs.')}</p>}
         {!bomsQuery.isLoading && boms.length === 0 && (
           <p className="inspector-hint">No BOMs yet. Create one for a product from the form on the right.</p>
         )}
@@ -242,7 +242,7 @@ function CreateBomForm({
           {createMutation.isPending ? 'Creating...' : 'Create draft'}
         </button>
         {createMutation.isError && (
-          <p style={{ color: '#dc2626', fontSize: 12, margin: 0 }}>{errorMessage(createMutation.error, 'Failed to create BOM.')}</p>
+          <p style={{ color: 'var(--danger)', fontSize: 12, margin: 0 }}>{errorMessage(createMutation.error, 'Failed to create BOM.')}</p>
         )}
       </form>
     </>
@@ -487,11 +487,11 @@ function BomDetail({
           <button type="submit" disabled={add.isPending}>Add</button>
         </form>
       )}
-      {editable && scrapError && <p role="alert" style={{ color: '#dc2626', fontSize: 12, margin: '0 0 8px' }}>{scrapError}</p>}
+      {editable && scrapError && <p role="alert" style={{ color: 'var(--danger)', fontSize: 12, margin: '0 0 8px' }}>{scrapError}</p>}
       {editable && <BomLineImport projectId={projectId} bomId={bom.bomId} />}
 
       {overlaps.length > 0 && (
-        <p data-testid="bom-period-overlap" style={{ fontSize: 12, color: '#b45309', margin: '0 0 8px' }}>
+        <p data-testid="bom-period-overlap" style={{ fontSize: 12, color: 'var(--warning)', margin: '0 0 8px' }}>
           Its effective period ({periodLabel(bom)}) overlaps approved{' '}
           {overlaps.map((other) => `v${other.bomVersion} (${periodLabel(other)})`).join(', ')}. Approving does not retire
           them: end their period or retire them, and give this revision its own, before approving.
@@ -510,7 +510,7 @@ function BomDetail({
           </button>
         ))}
       </div>
-      {error && <p style={{ color: '#dc2626', fontSize: 12, margin: '8px 0 0' }}>{errorMessage(error, 'The BOM change failed.')}</p>}
+      {error && <p style={{ color: 'var(--danger)', fontSize: 12, margin: '8px 0 0' }}>{errorMessage(error, 'The BOM change failed.')}</p>}
       {revisionUnconfirmed && (
         <p role="status" style={{ fontSize: 12, margin: '8px 0 0' }}>
           Revision creation is unconfirmed. Retry New revision on this source to recover the same revision.
@@ -522,7 +522,7 @@ function BomDetail({
           {buildable && buildable.buildable != null && (
             <p style={{ margin: '0 0 8px', fontSize: 13 }} data-testid="bom-buildable">
               Can make now:{' '}
-              <strong style={{ color: Number(buildable.buildable) > 0 ? undefined : '#dc2626' }}>
+              <strong style={{ color: Number(buildable.buildable) > 0 ? undefined : 'var(--danger)' }}>
                 {formatQty(buildable.buildable)} {buildable.targetUnit}
               </strong>
               {buildable.limitingItemId && (
@@ -541,7 +541,7 @@ function BomDetail({
             </p>
           )}
           {buildableQuery.isError && (
-            <p style={{ color: '#dc2626', fontSize: 12, margin: '0 0 8px' }}>
+            <p style={{ color: 'var(--danger)', fontSize: 12, margin: '0 0 8px' }}>
               {errorMessage(buildableQuery.error, 'Could not work out what the stock can make.')}
             </p>
           )}
@@ -557,7 +557,7 @@ function BomDetail({
             />
           </label>
           {requirementsQuery.isError && (
-            <p style={{ color: '#dc2626', fontSize: 12 }}>{errorMessage(requirementsQuery.error, 'Could not calculate.')}</p>
+            <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(requirementsQuery.error, 'Could not calculate.')}</p>
           )}
           {requirementsQuery.data && (
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, marginTop: 6 }}>
@@ -586,7 +586,7 @@ function BomDetail({
                       </td>
                       <td style={{ ...cell, textAlign: 'right', fontSize: 12 }}>
                         {have !== undefined && (
-                          <span style={{ color: short ? '#dc2626' : undefined, opacity: short ? 1 : 0.7 }}>
+                          <span style={{ color: short ? 'var(--danger)' : undefined, opacity: short ? 1 : 0.7 }}>
                             {formatQty(have)} in stock{short ? ` · ${formatQty(short)} short` : ''}
                           </span>
                         )}
@@ -604,7 +604,7 @@ function BomDetail({
                   <td style={{ ...cell, textAlign: 'right' }}>
                     <strong>{formatQty(requirementsQuery.data.materialCost ?? 0)}</strong>
                     {requirementsQuery.data.costComplete === false && (
-                      <span style={{ display: 'block', fontSize: 11, color: '#b45309' }}>some materials have no unit cost</span>
+                      <span style={{ display: 'block', fontSize: 11, color: 'var(--warning)' }}>some materials have no unit cost</span>
                     )}
                   </td>
                 </tr>

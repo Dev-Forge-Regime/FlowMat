@@ -75,9 +75,9 @@ function UserRoleDrawer({ user, roles }: { user: UserDto; roles: RoleDto[] }) {
 
   return (
     <div style={{ padding: '12px 0', display: 'grid', gap: 10 }}>
-      {actionError && <p style={{ color: '#dc2626', fontSize: 13, margin: 0 }}>{actionError}</p>}
+      {actionError && <p style={{ color: 'var(--danger)', fontSize: 13, margin: 0 }}>{actionError}</p>}
       {isLoading && <span style={{ opacity: 0.5, fontSize: 13 }}>Loading…</span>}
-      {isError && <span style={{ color: '#dc2626', fontSize: 13 }}>{error instanceof Error ? error.message : 'Error'}</span>}
+      {isError && <span style={{ color: 'var(--danger)', fontSize: 13 }}>{error instanceof Error ? error.message : 'Error'}</span>}
 
       {!isLoading && !isError && (
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -89,7 +89,7 @@ function UserRoleDrawer({ user, roles }: { user: UserDto; roles: RoleDto[] }) {
                 type="button"
                 onClick={() => void handleRevoke(ur)}
                 disabled={revokeMutation.isPending}
-                style={{ fontSize: 10, padding: '1px 6px', borderRadius: 4, cursor: 'pointer', color: '#dc2626', borderColor: '#dc2626', background: 'transparent' }}
+                style={{ fontSize: 10, padding: '1px 6px', borderRadius: 4, cursor: 'pointer', color: 'var(--danger)', borderColor: 'var(--danger)', background: 'transparent' }}
               >
                 ✕
               </button>
@@ -141,7 +141,7 @@ function UsersPanel({ roles }: { roles: RoleDto[] }) {
       </form>
 
       {isLoading && <p style={{ opacity: 0.5 }}>Searching…</p>}
-      {isError && <p style={{ color: '#dc2626', fontSize: 13 }}>{error instanceof Error ? error.message : 'Search failed.'}</p>}
+      {isError && <p style={{ color: 'var(--danger)', fontSize: 13 }}>{error instanceof Error ? error.message : 'Search failed.'}</p>}
       {!isLoading && !isError && submitted && users.length === 0 && (
         <p style={{ opacity: 0.5 }}>No users found.</p>
       )}
@@ -189,7 +189,7 @@ export function AdminRoute() {
   const { data: roles = [], isLoading: rolesLoading, isError: rolesError, error: rolesErr } = useRolesQuery()
 
   return (
-    <div style={{ minHeight: '100svh', padding: 32, maxWidth: 900, margin: '0 auto', display: 'grid', gap: 24, boxSizing: 'border-box' }}>
+    <div className="app-page" style={{ minHeight: '100svh', maxWidth: 900, display: 'grid', gap: 24 }}>
       <header style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
         <Link to="/" style={{ fontSize: 13, color: 'var(--accent)', textDecoration: 'none' }}>← Home</Link>
         <h1 style={{ margin: 0 }}>Admin — Role Management</h1>
@@ -197,7 +197,7 @@ export function AdminRoute() {
 
       {rolesLoading && <p style={{ opacity: 0.5 }}>Loading…</p>}
       {rolesError && (
-        <p style={{ color: '#dc2626' }}>
+        <p style={{ color: 'var(--danger)' }}>
           {rolesErr instanceof Error ? rolesErr.message : 'Failed to load. Check permissions.'}
         </p>
       )}

@@ -3,9 +3,9 @@ import { useQualityInspectionsQuery } from '../api/useQuality'
 import { checklistCounts, checklistSummary, limitsText, receiptChecklist } from '../model/standardModel'
 
 const STATUS = {
-  missing: { label: 'Not checked', color: '#b45309' },
+  missing: { label: 'Not checked', color: 'var(--warning)' },
   pass: { label: '✓ Pass', color: '#166534' },
-  fail: { label: '✕ Fail', color: '#b91c1c' },
+  fail: { label: '✕ Fail', color: 'var(--danger)' },
 } as const
 
 /**
@@ -23,7 +23,7 @@ export function ReceiptChecklist({ projectId, lotId, itemId }: { projectId: stri
   return (
     <section aria-label="Receipt checklist" style={{ marginBottom: 12 }}>
       <h4 style={{ margin: '0 0 4px' }}>Receipt checks</h4>
-      <p role="status" style={{ margin: '0 0 6px', fontSize: 13, color: attention ? '#b45309' : '#166534' }}>
+      <p role="status" style={{ margin: '0 0 6px', fontSize: 13, color: attention ? 'var(--warning)' : '#166534' }}>
         {checklistSummary(counts)}
       </p>
       <table aria-label="Receipt checks for this LOT" style={{ width: '100%', fontSize: 12, borderCollapse: 'collapse' }}>

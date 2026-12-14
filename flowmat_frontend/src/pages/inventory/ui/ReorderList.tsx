@@ -97,7 +97,7 @@ export function ReorderList({ projectId }: { projectId: string }) {
   // Without a location list there is nothing to pick, so the list shows only when something is short.
   if (places.length === 0) {
     if (reorderQuery.isError) {
-      return <p style={{ color: '#dc2626', fontSize: 12 }}>{errorMessage(reorderQuery.error, 'Failed to load the reorder list.')}</p>
+      return <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(reorderQuery.error, 'Failed to load the reorder list.')}</p>
     }
     if (lines.length === 0) return null
   }
@@ -136,7 +136,7 @@ export function ReorderList({ projectId }: { projectId: string }) {
       </div>
       {drafted && <p role={drafted.error ? 'alert' : 'status'} style={{ fontSize: 12, margin: '4px 0' }}>{drafted.text}</p>}
       {reorderQuery.isError && (
-        <p style={{ color: '#dc2626', fontSize: 12 }}>{errorMessage(reorderQuery.error, 'Failed to load the reorder list.')}</p>
+        <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(reorderQuery.error, 'Failed to load the reorder list.')}</p>
       )}
       {lines.length > 0 && (
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12, marginTop: 6 }}>
@@ -171,9 +171,9 @@ export function ReorderList({ projectId }: { projectId: string }) {
                     {formatQty(line.availableQuantity)} {line.unit ?? ''}
                   </td>
                   <td style={num}>{formatQty(line.safetyStockQty)}</td>
-                  <td style={{ ...num, color: '#b91c1c', fontWeight: 600 }}>{formatQty(line.shortageQuantity)}</td>
+                  <td style={{ ...num, color: 'var(--danger)', fontWeight: 600 }}>{formatQty(line.shortageQuantity)}</td>
                   <td style={num}>{line.leadTimeDays != null ? `${line.leadTimeDays} d` : '-'}</td>
-                  <td style={{ ...num, color: usage?.coverBelowLeadTime ? '#b45309' : undefined }}>
+                  <td style={{ ...num, color: usage?.coverBelowLeadTime ? 'var(--warning)' : undefined }}>
                     {usage ? coverLabel(usage) : '-'}
                   </td>
                   <td style={{ ...num, fontWeight: 600 }}>
@@ -247,7 +247,7 @@ function PlaceSafetyStocks({ projectId, place, items }: { projectId: string; pla
           onChange={(event) => setQuantity(event.target.value)} />
         <button type="submit" disabled={set.isPending}>Save</button>
       </form>
-      {failure && <p role="alert" style={{ color: '#dc2626', margin: '4px 0 0' }}>{failure}</p>}
+      {failure && <p role="alert" style={{ color: 'var(--danger)', margin: '4px 0 0' }}>{failure}</p>}
     </div>
   )
 }

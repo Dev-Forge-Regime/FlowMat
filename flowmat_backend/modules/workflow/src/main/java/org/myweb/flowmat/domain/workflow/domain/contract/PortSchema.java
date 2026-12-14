@@ -17,10 +17,15 @@ import org.myweb.flowmat.global.exception.ErrorCode;
 /**
  * The small interoperable subset of schemaJson supported by workflow ports. Properties and required names are kept in name
  * order, so a check that stops at the first mismatch names the same one every time, here and in the flow kernel (ADR-040).
+ *
+ * <p>A property is a scalar ({@code string}, {@code number}, {@code boolean}) or a list of one scalar,
+ * {@code {"type":"array","items":{"type":"number"}}}, kept as the kind {@code number[]}
+ * (docs/architecture/adr/ADR-085-port-list-type.md). A list is not a condition attribute: conditions compare scalars.
  */
 public record PortSchema(Map<String, String> properties, Set<String> required) {
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final Set<String> TYPES = Set.of("string", "number", "boolean");
+    private static final String LIST = "[]";
 
     public PortSchema {
         properties = Collections.unmodifiableMap(new TreeMap<>(properties));
@@ -45,13 +50,7 @@ public record PortSchema(Map<String, String> properties, Set<String> required) {
                 if (!name.matches("[A-Za-z_][A-Za-z0-9_]*")) {
                     throw bad("schemaJson.properties has invalid name '" + name + "'.");
                 }
-                JsonNode property = entry.getValue();
-                String type = property != null && property.isObject() && property.path("type").isTextual()
-                    ? property.path("type").asText() : "";
-                if (!TYPES.contains(type)) {
-                    throw bad("schemaJson.properties." + name + ".type must be string, number, or boolean.");
-                }
-                properties.put(name, type);
+                properties.put(name, kind(name, entry.getValue()));
             });
         }
         JsonNode requiredNodes = json.get("required");
@@ -68,6 +67,55 @@ public record PortSchema(Map<String, String> properties, Set<String> required) {
             }
         }
         return new PortSchema(properties, required);
+    }
+
+    private static String kind(String name, JsonNode property) {
+        String type = typeOf(property);
+        if (TYPES.contains(type)) return type;
+        if (!"array".equals(type)) {
+            throw bad("schemaJson.properties." + name + ".type must be string, number, boolean, or array.");
+        }
+        String item = typeOf(property.get("items"));
+        if (!TYPES.contains(item)) {
+            throw bad("schemaJson.properties." + name + ".items.type must be string, number, or boolean.");
+        }
+        return item + LIST;
+    }
+
+    private static String typeOf(JsonNode node) {
+        return node != null && node.isObject() && node.path("type").isTextual() ? node.path("type").asText() : "";
+    }
+
+    /** Whether a kind is a list ({@code number[]}). */
+    public static boolean isList(String kind) {
+        return kind.endsWith(LIST);
+    }
+
+    /** The scalar properties, which a condition may name; a list is not compared (ADR-085). */
+    public Set<String> conditionNames() {
+        Set<String> names = new TreeSet<>();
+        properties.forEach((name, kind) -> {
+            if (!isList(kind)) names.add(name);
+        });
+        return names;
+    }
+
+    /** Whether a value has the kind: a scalar of that type, or a list whose every item has the list's type. */
+    public static boolean matches(String kind, JsonNode value) {
+        if (isList(kind)) {
+            if (!value.isArray()) return false;
+            String item = kind.substring(0, kind.length() - LIST.length());
+            for (JsonNode element : value) {
+                if (!matches(item, element)) return false;
+            }
+            return true;
+        }
+        return switch (kind) {
+            case "string" -> value.isTextual();
+            case "number" -> value.isNumber();
+            case "boolean" -> value.isBoolean();
+            default -> false;
+        };
     }
 
     /** Unknown schema metadata is also stored in jsonb, so its text and keys must be storable. */

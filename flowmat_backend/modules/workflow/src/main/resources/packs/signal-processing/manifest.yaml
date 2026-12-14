@@ -1,0 +1,71 @@
+# Signal processing pack (docs/architecture/adr/ADR-083-domain-pack-format.md), the second field after software-data
+# (ADR-079 decision 6: "next check: hardware signal processing"). One sampled signal goes through pure arithmetic:
+# read → smooth → thin out → find threshold crossings. Nothing here is manufacturing and nothing leaves the server.
+#
+# Port schemas name only the scalars (count, sampleRateHz, crossings). The format's schema has no list type, so
+# attrs.samples is not declared on the ports; the executor checks it (docs/domain/signal-processing-pack.md).
+formatVersion: 1
+id: signal-processing
+version: 0.1.0
+title: Signal processing
+description: Smooth a sampled signal, thin it out and find where it crosses a threshold.
+nodeTypes:
+  - id: read-signal
+    title: Read signal
+    description: Takes the run's input signal (attrs.samples, attrs.sampleRateHz), checks it and passes it on.
+    executor: {id: signal.transform, version: 1.0.0}
+    ports:
+      outputs:
+        - name: signal
+          resourceType: signal
+          schema: {type: object, properties: {count: {type: number}, sampleRateHz: {type: number}}, required: [count, sampleRateHz]}
+    config: {operation: validate}
+    policy: {timeoutSeconds: 60, retryLimit: 0}
+
+  - id: smooth-signal
+    title: Smooth signal
+    description: Moving average over 5 samples. The output is 4 samples shorter than the input.
+    executor: {id: signal.transform, version: 1.0.0}
+    ports:
+      inputs:
+        - name: signal
+          resourceType: signal
+          schema: {type: object, properties: {count: {type: number}, sampleRateHz: {type: number}}, required: [count, sampleRateHz]}
+      outputs:
+        - name: smoothed signal
+          resourceType: signal
+          schema: {type: object, properties: {count: {type: number}, sampleRateHz: {type: number}}, required: [count, sampleRateHz]}
+    config: {operation: moving-average, window: 5}
+    policy: {timeoutSeconds: 60, retryLimit: 0}
+
+  - id: decimate-signal
+    title: Decimate signal
+    description: Keeps every 2nd sample and halves the sample rate.
+    executor: {id: signal.transform, version: 1.0.0}
+    ports:
+      inputs:
+        - name: signal
+          resourceType: signal
+          schema: {type: object, properties: {count: {type: number}, sampleRateHz: {type: number}}, required: [count, sampleRateHz]}
+      outputs:
+        - name: decimated signal
+          resourceType: signal
+          schema: {type: object, properties: {count: {type: number}, sampleRateHz: {type: number}}, required: [count, sampleRateHz]}
+    config: {operation: decimate, factor: 2}
+    policy: {timeoutSeconds: 60, retryLimit: 0}
+
+  - id: detect-crossings
+    title: Detect threshold crossings
+    description: Finds where the signal rises through 0.5 and when.
+    executor: {id: signal.transform, version: 1.0.0}
+    ports:
+      inputs:
+        - name: signal
+          resourceType: signal
+          schema: {type: object, properties: {count: {type: number}, sampleRateHz: {type: number}}, required: [count, sampleRateHz]}
+      outputs:
+        - name: crossings
+          resourceType: data
+          schema: {type: object, properties: {crossings: {type: number}, sampleRateHz: {type: number}}, required: [crossings]}
+    config: {operation: threshold-crossings, threshold: 0.5, direction: rising}
+    policy: {timeoutSeconds: 60, retryLimit: 0}

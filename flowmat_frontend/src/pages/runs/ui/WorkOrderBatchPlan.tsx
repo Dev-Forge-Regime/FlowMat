@@ -160,17 +160,17 @@ export function WorkOrderBatchPlan({ projectId, orders }: { projectId: string; o
         </div>
         {orderNote && <p aria-label="Suggested order" role="status" style={{ fontSize: 12 }}>{orderNote}</p>}
         {reorder.isError && (
-          <p role="alert" style={{ color: '#dc2626', fontSize: 12 }}>{errorMessage(reorder.error, 'Failed to suggest an order.')}</p>
+          <p role="alert" style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(reorder.error, 'Failed to suggest an order.')}</p>
         )}
         {suggest.isError && (
-          <p role="alert" style={{ color: '#dc2626', fontSize: 12 }}>{errorMessage(suggest.error, 'Failed to suggest dates.')}</p>
+          <p role="alert" style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(suggest.error, 'Failed to suggest dates.')}</p>
         )}
         {result && (
           <ol aria-label="Suggested dates" style={{ fontSize: 12, paddingLeft: 18 }}>
             {result.lines.map((line) => (
               <li key={line.workOrderId}>
                 <strong>{line.workOrderNumber}</strong>{' '}
-                {line.suggestion ? planSummary(line.suggestion) : <span style={{ color: '#b45309' }}>{line.problem}</span>}
+                {line.suggestion ? planSummary(line.suggestion) : <span style={{ color: 'var(--warning)' }}>{line.problem}</span>}
                 {line.suggestion && line.workOrderStatus !== 'draft' && (
                   <span className="inspector-hint"> · keeps its dates until the project owner reschedules it</span>
                 )}
@@ -190,7 +190,7 @@ export function WorkOrderBatchPlan({ projectId, orders }: { projectId: string; o
         )}
         {done && <p role="status" style={{ fontSize: 12 }}>Saved the dates of {saved} draft{saved === 1 ? '' : 's'}.</p>}
         {saveError !== null && (
-          <p role="alert" style={{ color: '#dc2626', fontSize: 12 }}>
+          <p role="alert" style={{ color: 'var(--danger)', fontSize: 12 }}>
             {errorMessage(saveError, 'Failed to save the dates.')} {saved ?? 0} saved before it.
           </p>
         )}
@@ -217,7 +217,7 @@ export function WorkOrderBatchPlan({ projectId, orders }: { projectId: string; o
           </p>
         )}
         {outcome && outcome.error !== null && (
-          <p role="alert" style={{ color: '#dc2626', fontSize: 12 }}>
+          <p role="alert" style={{ color: 'var(--danger)', fontSize: 12 }}>
             {errorMessage(outcome.error, 'Failed to reschedule.')} {outcome.done.length} rescheduled before it.
           </p>
         )}

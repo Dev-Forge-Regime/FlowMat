@@ -46,7 +46,7 @@ export function BomWhereUsed({
       </label>
       {allLevels && itemId && <WhereUsedAllLevels projectId={projectId} itemId={itemId} onOpen={onOpen} />}
       {!allLevels && whereUsedQuery.isError && (
-        <p style={{ color: '#dc2626', fontSize: 12 }}>{errorMessage(whereUsedQuery.error, 'Failed to look it up.')}</p>
+        <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(whereUsedQuery.error, 'Failed to look it up.')}</p>
       )}
       {!allLevels && itemId && !whereUsedQuery.isLoading && rows.length === 0 && (
         <p className="inspector-hint">No BOM uses this item.</p>
@@ -110,7 +110,7 @@ function WhereUsedTree({ projectId, itemId, on, onOpen }: {
   const treeQuery = useBomWhereUsedTreeQuery(projectId, itemId, on)
   const tree = treeQuery.data
   if (treeQuery.isError) {
-    return <p style={{ color: '#dc2626', fontSize: 12 }}>{errorMessage(treeQuery.error, 'Failed to look it up.')}</p>
+    return <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(treeQuery.error, 'Failed to look it up.')}</p>
   }
   if (!tree) return null
   if (tree.uses.length === 0) {
@@ -164,7 +164,7 @@ function WhereUsedTree({ projectId, itemId, on, onOpen }: {
         </tbody>
       </table>
       {tree.problems.length > 0 && (
-        <p role="note" style={{ color: '#b45309', fontSize: 12, margin: '4px 0 0' }}>Not converted: {tree.problems.join('; ')}</p>
+        <p role="note" style={{ color: 'var(--warning)', fontSize: 12, margin: '4px 0 0' }}>Not converted: {tree.problems.join('; ')}</p>
       )}
     </div>
   )

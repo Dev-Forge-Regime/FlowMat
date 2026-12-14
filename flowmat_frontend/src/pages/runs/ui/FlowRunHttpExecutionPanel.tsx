@@ -8,6 +8,7 @@ import { httpClient } from '../../../shared/api/httpClient'
 import { unwrapApiResponse } from '../../../shared/api/unwrapApiResponse'
 import type { ApiEnvelope } from '../../../shared/types/api'
 import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
+import { t } from '../../../shared/i18n/t'
 
 export function FlowRunHttpExecutionPanel({ projectId, runId, stepId, sequenceNo, runStatus, stepStatus, binding }: {
   projectId: string; runId: string; stepId: string; sequenceNo: number; runStatus: string; stepStatus: string; binding: PinnedHttpBinding
@@ -75,21 +76,21 @@ export function FlowRunHttpExecutionPanel({ projectId, runId, stepId, sequenceNo
       await execute.mutateAsync(id)
       setConfirmed(false)
     } catch (error) {
-      setProblem(`${errorMessage(error, 'Could not confirm the HTTP result.')} Retry only with the same request ID; do not start a second request.`)
+      setProblem(`${errorMessage(error, t('Could not confirm the HTTP result.'))} Retry only with the same request ID; do not start a second request.`)
     }
   }
 
   return <section aria-label={`HTTP execution for step ${sequenceNo}`} style={{ display: 'grid', gap: 8, marginTop: 12,
     borderTop: '1px solid var(--border)', paddingTop: 12 }}>
-    <h4 style={{ margin: 0 }}>{accessDenied ? 'HTTP execution' : `HTTP operation: ${binding.operationId}`}</h4>
+    <h4 style={{ margin: 0 }}>{accessDenied ? t('HTTP execution') : `HTTP operation: ${binding.operationId}`}</h4>
     {!accessDenied && <span style={{ overflowWrap: 'anywhere' }}>Pinned profile revision: {binding.profileVersionId}</span>}
-    {profileVersion.isPending && <p>Checking the pinned HTTP destination...</p>}
-    {profileVersion.isError && <p role="alert">{errorMessage(profileVersion.error, 'Could not verify the HTTP destination. Sending is blocked.')}</p>}
+    {profileVersion.isPending && <p>{t('Checking the pinned HTTP destination...')}</p>}
+    {profileVersion.isError && <p role="alert">{errorMessage(profileVersion.error, t('Could not verify the HTTP destination. Sending is blocked.'))}</p>}
     {operation && <strong style={{ overflowWrap: 'anywhere' }}>{operation.method} {profileVersion.data!.baseOrigin}{operation.relativePath}</strong>}
-    {!accessDenied && !profileVersion.isPending && !profileVersion.isError && !operation && <p role="alert">The pinned HTTP operation is unavailable. Sending is blocked.</p>}
-    {query.isPending && <p>Loading HTTP results...</p>}
-    {query.isError && <p role="alert">{errorMessage(query.error, 'Could not load HTTP results. Sending is blocked until results can be checked.')}</p>}
-    {attempts.isError && <p role="alert">{errorMessage(attempts.error, 'Could not check the current attempt.')}</p>}
+    {!accessDenied && !profileVersion.isPending && !profileVersion.isError && !operation && <p role="alert">{t('The pinned HTTP operation is unavailable. Sending is blocked.')}</p>}
+    {query.isPending && <p>{t('Loading HTTP results...')}</p>}
+    {query.isError && <p role="alert">{errorMessage(query.error, t('Could not load HTTP results. Sending is blocked until results can be checked.'))}</p>}
+    {attempts.isError && <p role="alert">{errorMessage(attempts.error, t('Could not check the current attempt.'))}</p>}
     {!accessDenied && !profileUnavailable && owner && active && <HttpRequestPreview key={JSON.stringify([projectId, runId, stepId, binding.processId,
       binding.profileVersionId, binding.operationId, runStatus, stepStatus, pending])}
       runId={runId} stepId={stepId} disabled={pending} />}
@@ -98,29 +99,29 @@ export function FlowRunHttpExecutionPanel({ projectId, runId, stepId, sequenceNo
       <small style={{ overflowWrap: 'anywhere' }}>Request ID: {row.requestId}</small>
       <small>Started: {new Date(row.startedAt).toLocaleString()}{row.completedAt ? ` · Ended: ${new Date(row.completedAt).toLocaleString()}` : ''}</small>
       {row.errorCode && <span>{row.errorCode}</span>}
-      {row.outputJson && <details><summary>Mapped output</summary>
+      {row.outputJson && <details><summary>{t('Mapped output')}</summary>
         <pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{row.outputJson}</pre>
       </details>}
       {owner && active && canApplyHttpExecution(row) && <button type="button" disabled={pending}
         onClick={async () => {
           setProblem(null)
           try { await apply.mutateAsync(row.executionId) }
-          catch (error) { setProblem(errorMessage(error, 'Could not apply the saved result. No HTTP request was resent.')) }
-        }}>{apply.isPending ? 'Applying...' : 'Apply saved result'}</button>}
+          catch (error) { setProblem(errorMessage(error, t('Could not apply the saved result. No HTTP request was resent.'))) }
+        }}>{apply.isPending ? t('Applying...') : t('Apply saved result')}</button>}
     </article>)}
-    {unappliedTransmission && <p role="status">A previous HTTP transmission has not been applied. Another request is blocked; check the recorded result.</p>}
-    {!owner && <p>Only the project owner can send an HTTP request or apply a saved result.</p>}
+    {unappliedTransmission && <p role="status">{t('A previous HTTP transmission has not been applied. Another request is blocked; check the recorded result.')}</p>}
+    {!owner && <p>{t('Only the project owner can send an HTTP request or apply a saved result.')}</p>}
     {owner && maySend && <>
-      {resumeRequest && <p>A previous browser request has no confirmed result. Retrying uses its saved request ID.</p>}
+      {resumeRequest && <p>{t('A previous browser request has no confirmed result. Retrying uses its saved request ID.')}</p>}
       <label style={{ display: 'flex', gap: 8, alignItems: 'start' }}>
         <input type="checkbox" checked={confirmed} disabled={pending} onChange={(event) => setConfirmed(event.target.checked)} />
         I understand this sends an external HTTP request
       </label>
       <button type="button" disabled={pending || !confirmed} onClick={() => { void send() }}>
-        {execute.isPending ? 'Waiting for HTTP result...' : resumeRequest ? 'Retry same request' : rows.length ? 'Execute next attempt' : 'Execute HTTP request'}
+        {execute.isPending ? t('Waiting for HTTP result...') : resumeRequest ? t('Retry same request') : rows.length ? t('Execute next attempt') : t('Execute HTTP request')}
       </button>
     </>}
-    <button type="button" disabled={checking || pending} onClick={() => { void refreshResults() }}>Refresh saved results</button>
+    <button type="button" disabled={checking || pending} onClick={() => { void refreshResults() }}>{t('Refresh saved results')}</button>
     {!accessDenied && problem && <p role="alert">{problem}</p>}
   </section>
 }
@@ -132,16 +133,16 @@ function HttpRequestPreview({ runId, stepId, disabled }: { runId: string; stepId
   const result = preview.isSuccess ? preview.data : undefined
   return <div style={{ display: 'grid', gap: 6, minWidth: 0 }}>
     <button type="button" disabled={disabled || preview.isPending} onClick={() => { preview.mutate() }}>
-      {preview.isPending ? 'Preparing HTTP request preview...' : 'Preview HTTP request'}
+      {preview.isPending ? t('Preparing HTTP request preview...') : t('Preview HTTP request')}
     </button>
-    <small>This preview does not send a request or reserve an attempt. Execution checks permissions, configuration and the current step again.</small>
-    {preview.isError && <p role="alert">{errorMessage(preview.error, 'Could not preview the HTTP request.')}</p>}
+    <small>{t('This preview does not send a request or reserve an attempt. Execution checks permissions, configuration and the current step again.')}</small>
+    {preview.isError && <p role="alert">{errorMessage(preview.error, t('Could not preview the HTTP request.'))}</p>}
     {result && <div aria-label="HTTP request preview" style={{ display: 'grid', gap: 4, minWidth: 0 }}>
       <strong style={{ overflowWrap: 'anywhere' }}>{result.method} {result.target}</strong>
       <small style={{ overflowWrap: 'anywhere' }}>Profile revision: {result.profileVersionId} · Operation: {result.operationId}</small>
       {result.hasRequestBody
         ? <pre aria-label="HTTP request preview JSON" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', margin: 0 }}>{result.requestJson}</pre>
-        : <p style={{ margin: 0 }}>No request body (GET).</p>}
+        : <p style={{ margin: 0 }}>{t('No request body (GET).')}</p>}
     </div>}
   </div>
 }

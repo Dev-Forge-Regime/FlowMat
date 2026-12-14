@@ -123,13 +123,13 @@ export function QualitySection({
       {intro}
       <h4 style={{ margin: '8px 0 4px' }}>Inspections</h4>
       {inspectionsQuery.isError && (
-        <p style={{ color: '#dc2626', fontSize: 12 }}>{errorMessage(inspectionsQuery.error, 'Failed to load inspections.')}</p>
+        <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(inspectionsQuery.error, 'Failed to load inspections.')}</p>
       )}
       {inspections.length === 0 && !inspectionsQuery.isLoading && <p className="inspector-hint">No inspections yet.</p>}
       <InspectionList inspections={inspections} subjectOf={subjectOf} onLogDefect={(inspection) => openForm({ defectFrom: inspection })} />
 
       <h4 style={{ margin: '12px 0 4px' }}>Defects</h4>
-      {defectsQuery.isError && <p style={{ color: '#dc2626', fontSize: 12 }}>{errorMessage(defectsQuery.error, 'Failed to load defects.')}</p>}
+      {defectsQuery.isError && <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(defectsQuery.error, 'Failed to load defects.')}</p>}
       {defects.length === 0 && !defectsQuery.isLoading && <p className="inspector-hint">No defects logged.</p>}
       <DefectList
         defects={defects}
@@ -173,12 +173,12 @@ export function QualitySection({
       )}
       {raised && <p role="status" style={{ fontSize: 12, margin: '4px 0' }}>{raised}</p>}
       {ncrError && (
-        <p role="alert" style={{ color: '#dc2626', fontSize: 12 }}>
+        <p role="alert" style={{ color: 'var(--danger)', fontSize: 12 }}>
           {errorMessage(ncrError, 'The nonconformity could not be saved.')}
         </p>
       )}
       {resolveMutation.isError && (
-        <p role="alert" style={{ color: '#dc2626', fontSize: 12 }}>
+        <p role="alert" style={{ color: 'var(--danger)', fontSize: 12 }}>
           {errorMessage(resolveMutation.error, 'The defect could not be resolved.')}
         </p>
       )}
@@ -226,7 +226,7 @@ export function QualitySection({
         />
       )}
       {saveError && (
-        <p role="alert" style={{ color: '#dc2626', fontSize: 12 }}>
+        <p role="alert" style={{ color: 'var(--danger)', fontSize: 12 }}>
           {saveError}
         </p>
       )}

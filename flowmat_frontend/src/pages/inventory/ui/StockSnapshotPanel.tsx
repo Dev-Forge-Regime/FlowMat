@@ -64,7 +64,7 @@ export function StockSnapshotPanel({ projectId }: { projectId: string }) {
       </div>
 
       {snapshotQuery.isError && (
-        <p style={{ color: '#dc2626', fontSize: 12 }}>{errorMessage(snapshotQuery.error, 'Failed to rebuild the stock.')}</p>
+        <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(snapshotQuery.error, 'Failed to rebuild the stock.')}</p>
       )}
       {snapshot && (
         <p aria-label="Stock on a date summary" style={{ margin: 0, fontSize: 13 }}>
