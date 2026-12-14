@@ -115,7 +115,7 @@ jobs:
 
     # The coverage job adds these pieces up; the classes left out bring the pieces of their last run.
     - name: Keep the coverage pieces
-      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: backend-coverage-${{ matrix.shard }}
         path: flowmat_backend/build/test-impact/exec/
@@ -124,7 +124,7 @@ jobs:
 
     - name: Preserve test reports
       if: always()
-      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: backend-reports-${{ matrix.shard }}
         path: |
@@ -165,7 +165,7 @@ jobs:
 
     - name: Preserve coverage report
       if: always()
-      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: backend-coverage-report
         path: flowmat_backend/build/reports/jacoco/test/
