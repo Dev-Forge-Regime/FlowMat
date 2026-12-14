@@ -1,6 +1,7 @@
 import { useRunStepActions, useRunStepsQuery } from '../../../entities/production/api/useRunSteps'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { stepDeadline, stepQuantityText, stepStartsFrom, stepWaitsFor } from '../model/runStepsModel'
+import { t } from '../../../shared/i18n/t'
 
 /**
  * The run's process steps (docs/architecture/adr/ADR-011-production-steps.md decision 9): one line for each, with Start or
@@ -15,8 +16,8 @@ export function RunStepsPanel({ runId, open }: { runId: string; open: boolean })
   if (steps.length === 0) return null
   const failure = [actions.start, actions.complete].find((mutation) => mutation.isError)
   return (
-    <section aria-label="Process steps" style={{ border: '1px solid var(--border)', borderRadius: 12, padding: 18 }}>
-      <h3 style={{ marginTop: 0 }}>Process steps</h3>
+    <section aria-label={t('Process steps')} style={{ border: '1px solid var(--border)', borderRadius: 12, padding: 18 }}>
+      <h3 style={{ marginTop: 0 }}>{t('Process steps')}</h3>
       <ol style={{ margin: 0, paddingLeft: 20, display: 'grid', gap: 6, fontSize: 13 }}>
         {steps.map((step) => {
           const name = step.nodeName ?? step.nodeId
@@ -29,26 +30,26 @@ export function RunStepsPanel({ runId, open }: { runId: string; open: boolean })
               <strong>{name}</strong> {step.status}
               {quantity && <span className="inspector-hint"> · {quantity}</span>}
               {startsFrom && <span className="inspector-hint">
-                {' '}· from {new Date(startsFrom).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' })}
+                {' '}· {t('from {when}', { when: new Date(startsFrom).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' }) })}
                 {waitsFor && ` (${waitsFor})`}</span>}
               {deadline && <span className="inspector-hint" style={deadline.late ? { color: 'var(--warning)' } : undefined}>
-                {' '}· {deadline.late ? 'late since' : 'due by'} {new Date(deadline.at).toLocaleTimeString()}</span>}
+                {' '}· {t(deadline.late ? 'late since {time}' : 'due by {time}', { time: new Date(deadline.at).toLocaleTimeString() })}</span>}
               {step.instructionRequired > 0 && <span className="inspector-hint">
-                {' '}· {step.instructionDone} of {step.instructionRequired} instruction steps confirmed</span>}
+                {' '}· {t('{done} of {total} instruction steps confirmed', { done: step.instructionDone, total: step.instructionRequired })}</span>}
               {open && !step.gateway && step.status === 'planned' && (
-                <button type="button" style={{ marginLeft: 8 }} aria-label={`Start ${name}`} disabled={actions.start.isPending}
-                  onClick={() => actions.start.mutate(step.stepId)}>Start</button>
+                <button type="button" style={{ marginLeft: 8 }} aria-label={t('Start {name}', { name })} disabled={actions.start.isPending}
+                  onClick={() => actions.start.mutate(step.stepId)}>{t('Start')}</button>
               )}
               {open && step.status === 'running' && (
-                <button type="button" style={{ marginLeft: 8 }} aria-label={`Complete ${name}`} disabled={actions.complete.isPending}
-                  onClick={() => actions.complete.mutate(step.stepId)}>Complete</button>
+                <button type="button" style={{ marginLeft: 8 }} aria-label={t('Complete {name}', { name })} disabled={actions.complete.isPending}
+                  onClick={() => actions.complete.mutate(step.stepId)}>{t('Complete')}</button>
               )}
             </li>
           )
         })}
       </ol>
       {failure && <p role="alert">{errorMessage(failure.error)}</p>}
-      <p className="inspector-hint" style={{ marginBottom: 0 }}>Complete takes what was recorded for the process as its output.</p>
+      <p className="inspector-hint" style={{ marginBottom: 0 }}>{t('Complete takes what was recorded for the process as its output.')}</p>
     </section>
   )
 }
