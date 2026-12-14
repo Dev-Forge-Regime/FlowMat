@@ -18,6 +18,7 @@ import { WorkerCalendarsPanel } from './WorkerCalendarsPanel'
 import { LaborPremiumsPanel } from './LaborPremiumsPanel'
 import { HTTPProfilesPanel } from './HTTPProfilesPanel'
 import { IntegrationJobsPanel } from './IntegrationJobsPanel'
+import { t } from '../../../shared/i18n/t'
 
 const ROLES = ['viewer', 'editor'] as const
 
@@ -92,7 +93,7 @@ function MembersPanel({ projectId, owner }: { projectId: string; owner: boolean 
     try {
       await updateRoleMutation.mutateAsync({ projectMemberId: member.projectMemberId, projectRole: newRole })
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Failed to update role.')
+      setActionError(err instanceof Error ? err.message : t('Failed to update role.'))
     }
   }
 
@@ -103,25 +104,25 @@ function MembersPanel({ projectId, owner }: { projectId: string; owner: boolean 
     try {
       await removeMutation.mutateAsync(member.projectMemberId)
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Failed to remove member.')
+      setActionError(err instanceof Error ? err.message : t('Failed to remove member.'))
     }
   }
 
   return (
     <div style={sectionStyle}>
-      <h2 style={{ margin: 0 }}>Members</h2>
-      {actionError && <p style={{ color: '#dc2626', fontSize: 13, margin: 0 }}>{actionError}</p>}
-      {isLoading && <p style={{ opacity: 0.5 }}>Loading members…</p>}
-      {query.isError && <p role="alert">{errorMessage(query.error, 'Failed to load members.')}</p>}
-      {!isLoading && !query.isError && members.length === 0 && <p style={{ opacity: 0.5 }}>No members found.</p>}
+      <h2 style={{ margin: 0 }}>{t('Members')}</h2>
+      {actionError && <p style={{ color: 'var(--danger)', fontSize: 13, margin: 0 }}>{actionError}</p>}
+      {isLoading && <p style={{ opacity: 0.5 }}>{t('Loading members…')}</p>}
+      {query.isError && <p role="alert">{errorMessage(query.error, t('Failed to load members.'))}</p>}
+      {!isLoading && !query.isError && members.length === 0 && <p style={{ opacity: 0.5 }}>{t('No members found.')}</p>}
       {members.length > 0 && (
         <table style={tableStyle}>
           <thead>
             <tr>
-              <th style={thStyle}>User</th>
-              <th style={thStyle}>Role</th>
-              <th style={thStyle}>Joined</th>
-              <th style={thStyle}>Actions</th>
+              <th style={thStyle}>{t('User')}</th>
+              <th style={thStyle}>{t('Role')}</th>
+              <th style={thStyle}>{t('Joined')}</th>
+              <th style={thStyle}>{t('Actions')}</th>
             </tr>
           </thead>
           <tbody>
@@ -157,15 +158,15 @@ function MembersPanel({ projectId, owner }: { projectId: string; owner: boolean 
                         disabled={updateRoleMutation.isPending}
                         style={{ fontSize: 12, padding: '3px 10px', borderRadius: 6, cursor: 'pointer' }}
                       >
-                        Save
+                        {t('Save')}
                       </button>
                       <button
                         type="button"
                         onClick={() => void handleRemove(m)}
                         disabled={removeMutation.isPending}
-                        style={{ fontSize: 12, padding: '3px 10px', borderRadius: 6, cursor: 'pointer', color: '#dc2626', borderColor: '#dc2626' }}
+                        style={{ fontSize: 12, padding: '3px 10px', borderRadius: 6, cursor: 'pointer', color: 'var(--danger)', borderColor: 'var(--danger)' }}
                       >
-                        Remove
+                        {t('Remove')}
                       </button>
                     </div>
                   )}
@@ -199,7 +200,7 @@ function InvitesPanel({ projectId }: { projectId: string }) {
       await createMutation.mutateAsync({ projectId, invitedEmail: email, projectRole: role })
       setEmail('')
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Failed to send invitation.')
+      setFormError(err instanceof Error ? err.message : t('Failed to send invitation.'))
     }
   }
 
@@ -209,7 +210,7 @@ function InvitesPanel({ projectId }: { projectId: string }) {
     try {
       await cancelMutation.mutateAsync(invite.inviteId)
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Failed to cancel invitation.')
+      setActionError(err instanceof Error ? err.message : t('Failed to cancel invitation.'))
     }
   }
 
@@ -217,14 +218,14 @@ function InvitesPanel({ projectId }: { projectId: string }) {
 
   return (
     <div style={sectionStyle}>
-      <h2 style={{ margin: 0 }}>Invitations</h2>
+      <h2 style={{ margin: 0 }}>{t('Invitations')}</h2>
 
       {!accessDenied && <form
         onSubmit={(e) => void handleInvite(e)}
         style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap' }}
       >
         <div style={{ display: 'grid', gap: 4 }}>
-          <label style={{ fontSize: 12, opacity: 0.7 }}>Email</label>
+          <label style={{ fontSize: 12, opacity: 0.7 }}>{t('Email')}</label>
           <input
             type="email"
             value={email}
@@ -235,7 +236,7 @@ function InvitesPanel({ projectId }: { projectId: string }) {
           />
         </div>
         <div style={{ display: 'grid', gap: 4 }}>
-          <label style={{ fontSize: 12, opacity: 0.7 }}>Role</label>
+          <label style={{ fontSize: 12, opacity: 0.7 }}>{t('Role')}</label>
           <select value={role} onChange={(e) => setRole(e.target.value as 'viewer' | 'editor')} style={{ borderRadius: 6 }}>
             {ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
           </select>
@@ -245,24 +246,24 @@ function InvitesPanel({ projectId }: { projectId: string }) {
           disabled={createMutation.isPending}
           style={{ padding: '6px 16px', borderRadius: 8, cursor: 'pointer', height: 36 }}
         >
-          {createMutation.isPending ? 'Sending…' : 'Send Invite'}
+          {createMutation.isPending ? t('Sending…') : t('Send Invite')}
         </button>
       </form>}
 
-      {formError && <p style={{ color: '#dc2626', fontSize: 13, margin: 0 }}>{formError}</p>}
-      {actionError && <p style={{ color: '#dc2626', fontSize: 13, margin: 0 }}>{actionError}</p>}
+      {formError && <p style={{ color: 'var(--danger)', fontSize: 13, margin: 0 }}>{formError}</p>}
+      {actionError && <p style={{ color: 'var(--danger)', fontSize: 13, margin: 0 }}>{actionError}</p>}
 
-      {isLoading && <p style={{ opacity: 0.5 }}>Loading invitations…</p>}
-      {query.isError && <p role="alert">{errorMessage(query.error, 'Failed to load invitations.')}</p>}
-      {!isLoading && !query.isError && pending.length === 0 && <p style={{ opacity: 0.5 }}>No pending invitations.</p>}
+      {isLoading && <p style={{ opacity: 0.5 }}>{t('Loading invitations…')}</p>}
+      {query.isError && <p role="alert">{errorMessage(query.error, t('Failed to load invitations.'))}</p>}
+      {!isLoading && !query.isError && pending.length === 0 && <p style={{ opacity: 0.5 }}>{t('No pending invitations.')}</p>}
       {pending.length > 0 && (
         <table style={tableStyle}>
           <thead>
             <tr>
-              <th style={thStyle}>Email</th>
-              <th style={thStyle}>Role</th>
-              <th style={thStyle}>Expires</th>
-              <th style={thStyle}>Actions</th>
+              <th style={thStyle}>{t('Email')}</th>
+              <th style={thStyle}>{t('Role')}</th>
+              <th style={thStyle}>{t('Expires')}</th>
+              <th style={thStyle}>{t('Actions')}</th>
             </tr>
           </thead>
           <tbody>
@@ -278,9 +279,9 @@ function InvitesPanel({ projectId }: { projectId: string }) {
                     type="button"
                     onClick={() => void handleCancel(inv)}
                     disabled={cancelMutation.isPending}
-                    style={{ fontSize: 12, padding: '3px 10px', borderRadius: 6, cursor: 'pointer', color: '#dc2626', borderColor: '#dc2626' }}
+                    style={{ fontSize: 12, padding: '3px 10px', borderRadius: 6, cursor: 'pointer', color: 'var(--danger)', borderColor: 'var(--danger)' }}
                   >
-                    Cancel
+                    {t('Cancel')}
                   </button>
                 </td>
               </tr>
@@ -304,22 +305,18 @@ export function ProjectSettingsRoute() {
 
   return (
     <div
+      className="app-page"
       style={{
         minHeight: '100svh',
-        padding: '32px',
         maxWidth: 900,
-        width: '100%',
-        minWidth: 0,
-        margin: '0 auto',
         display: 'grid',
         gridTemplateColumns: 'minmax(0, 1fr)',
         gap: 24,
-        boxSizing: 'border-box',
       }}
     >
       <header style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-        <Link to="/" style={{ fontSize: 13, color: 'var(--accent)', textDecoration: 'none' }}>← Home</Link>
-        <h1 style={{ margin: 0 }}>Project Settings</h1>
+        <Link to="/" style={{ fontSize: 13, color: 'var(--accent)', textDecoration: 'none' }}>{t('← Home')}</Link>
+        <h1 style={{ margin: 0 }}>{t('Project Settings')}</h1>
         <span style={{ fontSize: 12, opacity: 0.5 }}>{projectId}</span>
       </header>
 

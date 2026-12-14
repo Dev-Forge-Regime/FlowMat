@@ -87,7 +87,7 @@ export function RunCorrectionsPanel({ projectId, run, runItems, items, inventori
       </p>
 
       {correctionsQuery.isError && (
-        <p style={{ color: '#dc2626', fontSize: 12 }}>{errorMessage(correctionsQuery.error, 'Failed to load corrections.')}</p>
+        <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(correctionsQuery.error, 'Failed to load corrections.')}</p>
       )}
       {corrections.length > 0 && (
         <ol style={{ listStyle: 'none', padding: 0, margin: '0 0 12px', display: 'grid', gap: 10 }}>
@@ -154,7 +154,7 @@ export function RunCorrectionsPanel({ projectId, run, runItems, items, inventori
         </ol>
       )}
       {decideMutation.isError && (
-        <p role="alert" style={{ color: '#dc2626', fontSize: 12 }}>
+        <p role="alert" style={{ color: 'var(--danger)', fontSize: 12 }}>
           {errorMessage(decideMutation.error, 'The correction could not be decided.')}
         </p>
       )}
@@ -315,7 +315,7 @@ export function RunCorrectionsPanel({ projectId, run, runItems, items, inventori
             </button>
           </div>
           {(formError || requestMutation.isError) && (
-            <p role="alert" style={{ color: '#dc2626', fontSize: 12, margin: 0 }}>
+            <p role="alert" style={{ color: 'var(--danger)', fontSize: 12, margin: 0 }}>
               {formError ?? errorMessage(requestMutation.error, 'The correction could not be requested.')}
             </p>
           )}

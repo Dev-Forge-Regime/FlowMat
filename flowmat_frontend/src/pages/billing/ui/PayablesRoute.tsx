@@ -33,7 +33,7 @@ export function PayablesRoute() {
   const payments = useSupplierPaymentsQuery(projectId)
   const mutations = usePurchaseMutations(projectId)
   const { pay, apply, cancelPayment } = mutations
-  return <div className="billing-route">
+  return <div className="billing-route app-page">
     <Link to={`/projects/${encodeURIComponent(projectId)}/billing`} style={{ fontSize: 13, color: 'var(--accent)' }}>{t('Back to invoices')}</Link>
     <h1>{t('Payables')}</h1>
     <p className="inspector-hint">{t('Record each supplier invoice from what was received, at the order prices, then what was paid. The balance shows how long each is past due.')}</p>

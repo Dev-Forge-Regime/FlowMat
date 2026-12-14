@@ -26,7 +26,7 @@ export function WorkOrderEquipmentPicker({ order, projectId }: { order: WorkOrde
         </select>
       </label>
       <span className="inspector-hint">Readiness checks its shifts and downtime against the planned start and end.</span>
-      {assign.isError && <span role="alert" style={{ color: '#dc2626' }}>{errorMessage(assign.error)}</span>}
+      {assign.isError && <span role="alert" style={{ color: 'var(--danger)' }}>{errorMessage(assign.error)}</span>}
     </div>
   )
 }

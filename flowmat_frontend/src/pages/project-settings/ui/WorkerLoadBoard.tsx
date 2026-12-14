@@ -6,7 +6,7 @@ import { overlapText, workerLoadLabel, workerLoadTone, workerOrderLine, type Wor
 
 const cell = { padding: '4px 6px', verticalAlign: 'top' } as const
 
-const TONE: Record<WorkerLoadTone, string> = { over: '#b91c1c', high: '#b45309', ok: '#047857', idle: 'var(--border)' }
+const TONE: Record<WorkerLoadTone, string> = { over: 'var(--danger)', high: 'var(--warning)', ok: 'var(--success)', idle: 'var(--border)' }
 
 function hours(value: number): string {
   return `${Number(value.toFixed(2))} h`

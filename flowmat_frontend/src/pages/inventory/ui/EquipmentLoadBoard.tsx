@@ -22,7 +22,7 @@ import { LoadTimeline } from './LoadTimeline'
 
 const cell = { padding: '4px 6px', verticalAlign: 'top' } as const
 
-const TONE: Record<LoadTone, string> = { over: '#b91c1c', high: '#b45309', ok: '#047857', idle: 'var(--border)' }
+const TONE: Record<LoadTone, string> = { over: 'var(--danger)', high: 'var(--warning)', ok: 'var(--success)', idle: 'var(--border)' }
 
 /**
  * A week of equipment load (docs/domain/equipment-load.md): each equipment's available hours against what its approved and
@@ -85,7 +85,7 @@ export function EquipmentLoadBoard({ projectId }: { projectId: string }) {
                 </div>}
               </div>)}
               {row.changeovers && (
-                <div className="inspector-hint" style={{ color: row.changeovers.suggestedOrder ? '#b45309' : undefined }}>
+                <div className="inspector-hint" style={{ color: row.changeovers.suggestedOrder ? 'var(--warning)' : undefined }}>
                   {changeoverPlanText(row.changeovers)}
                 </div>
               )}

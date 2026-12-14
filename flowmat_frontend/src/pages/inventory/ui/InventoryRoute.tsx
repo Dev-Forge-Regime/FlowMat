@@ -33,7 +33,8 @@ import { StockTransfersPanel } from './StockTransfersPanel'
 import { StockValueTrend } from './StockValueTrend'
 import { StockWastePanel } from './StockWastePanel'
 import { WorkInstructionsPanel } from './WorkInstructionsPanel'
-import { t } from '../../../shared/i18n/t'
+import { nameOf, t } from '../../../shared/i18n/t'
+import { ITEM_STATUSES, ITEM_TYPE_SUGGESTIONS, RESOURCE_CATEGORIES } from '../model/itemOptions'
 
 const TABS = ['items', 'stock', 'tasks', 'purchasing', 'count', 'count-plans', 'movements', 'analysis', 'lots', 'quality', 'boms', 'instructions', 'units', 'equipment',
   'locations'] as const
@@ -56,10 +57,6 @@ const TAB_LABELS: Record<Tab, string> = {
   locations: 'Locations',
 }
 
-const ITEM_TYPE_SUGGESTIONS = ['generic', 'raw_material', 'component', 'semi_finished', 'finished_good', 'consumable']
-
-const RESOURCE_CATEGORIES = ['material', 'labor', 'energy', 'equipment', 'other']
-const ITEM_STATUSES = ['active', 'inactive', 'discontinued']
 
 export function InventoryRoute() {
   const { projectId = '' } = useParams<{ projectId: string }>()
@@ -194,7 +191,7 @@ export function InventoryRoute() {
   }
 
   function handleDelete(itemId: string) {
-    if (!window.confirm('Delete this item?')) return
+    if (!window.confirm(t('Delete this item?'))) return
     deleteMutation.mutate(itemId, {
       onSuccess: () => {
         if (editingItem?.itemId === itemId) resetForm()
@@ -205,7 +202,7 @@ export function InventoryRoute() {
   const isPending = createMutation.isPending || updateMutation.isPending
 
   return (
-    <div className="inventory-route" style={{ padding: 'clamp(12px, 4vw, 32px)', maxWidth: 1120, margin: '0 auto' }}>
+    <div className="inventory-route app-page">
       {fromWorkflow && (
         <>
           <Link to={`/projects/${encodeURIComponent(projectId)}/workflows/${encodeURIComponent(fromWorkflow)}`}
@@ -276,33 +273,32 @@ export function InventoryRoute() {
         <section>
           <ItemCsvPanel projectId={projectId} items={items} units={units} />
           {itemsQuery.isLoading && <p>{t('Loading items...')}</p>}
-          {itemsQuery.isError && <p style={{ color: '#dc2626' }}>{t('Failed to load items.')}</p>}
+          {itemsQuery.isError && <p style={{ color: 'var(--danger)' }}>{t('Failed to load items.')}</p>}
           {deleteMutation.isError && (
-            <p role="alert" style={{ color: '#dc2626', fontSize: 13 }}>
-              {errorMessage(deleteMutation.error, 'The item could not be deleted.')}
+            <p role="alert" style={{ color: 'var(--danger)', fontSize: 13 }}>
+              {errorMessage(deleteMutation.error, t('The item could not be deleted.'))}
             </p>
           )}
           {!itemsQuery.isLoading && items.length === 0 && (
             <p className="inspector-hint">{t('No items found. Add one from the form on the right.')}</p>
           )}
           {duplicateCodes(items).length > 0 && (
-            <p role="note" style={{ color: '#b45309', fontSize: 12, margin: '0 0 8px' }}>
-              Some codes are used by more than one item:{' '}
-              {duplicateCodes(items).map((duplicate) => `${duplicate.code} (${duplicate.count})`).join(', ')}. Edit one of them to give
-              it a code of its own; imports cannot tell them apart.
+            <p role="note" style={{ color: 'var(--warning)', fontSize: 12, margin: '0 0 8px' }}>
+              {t('Some codes are used by more than one item: {codes}. Edit one of them to give it a code of its own; imports cannot tell them apart.',
+                { codes: duplicateCodes(items).map((duplicate) => `${duplicate.code} (${duplicate.count})`).join(', ') })}
             </p>
           )}
           {items.length > 0 && (
-            <div role="search" aria-label="Filter items" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 8, fontSize: 12 }}>
+            <div role="search" aria-label={t('Filter items')} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 8, fontSize: 12 }}>
               <input
                 value={itemFilter.text}
                 onChange={(e) => setItemFilter((f) => ({ ...f, text: e.target.value }))}
                 placeholder={t('code, name, type, group, barcode or SKU')}
-                aria-label="Search items"
+                aria-label={t('Search items')}
               />
-              <select value={itemFilter.status} onChange={(e) => setItemFilter((f) => ({ ...f, status: e.target.value }))} aria-label="Item status">
-                <option value="">any status</option>
-                {ITEM_STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}
+              <select value={itemFilter.status} onChange={(e) => setItemFilter((f) => ({ ...f, status: e.target.value }))} aria-label={t('Item status')}>
+                <option value="">{t('any status')}</option>
+                {ITEM_STATUSES.map((status) => <option key={status} value={status}>{nameOf('itemStatus', status)}</option>)}
               </select>
               <label style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
                 <input
@@ -310,11 +306,11 @@ export function InventoryRoute() {
                   checked={itemFilter.lotTrackedOnly}
                   onChange={(e) => setItemFilter((f) => ({ ...f, lotTrackedOnly: e.target.checked }))}
                 />
-                LOT-tracked only
+                {t('LOT-tracked only')}
               </label>
               {shownItems.length !== items.length && (
                 <span className="inspector-hint">
-                  {shownItems.length} of {items.length}{' '}
+                  {t('{shown} of {total}', { shown: shownItems.length, total: items.length })}{' '}
                   <button type="button" style={{ fontSize: 11 }} onClick={() => setItemFilter(EMPTY_ITEM_FILTER)}>{t('Clear')}</button>
                 </span>
               )}
@@ -356,12 +352,12 @@ export function InventoryRoute() {
                     {item.itemName}
                     {item.details?.itemGroup && <span className="inspector-hint"> · {item.details.itemGroup}</span>}
                   </td>
-                  <td style={{ padding: '8px 6px', opacity: 0.7 }}>{item.resourceCategory ?? '-'}</td>
+                  <td style={{ padding: '8px 6px', opacity: 0.7 }}>{item.resourceCategory ? nameOf('category', item.resourceCategory) : '-'}</td>
                   <td style={{ padding: '8px 6px', opacity: 0.7 }}>
                     {item.unitId ? unitLabel.get(item.unitId) ?? item.unitId : '-'}
                   </td>
                   <td style={{ padding: '8px 6px', opacity: 0.7 }}>{item.lotManageYn === 'Y' ? t('tracked') : '-'}</td>
-                  <td style={{ padding: '8px 6px', opacity: 0.7 }}>{item.itemStatus}</td>
+                  <td style={{ padding: '8px 6px', opacity: 0.7 }}>{nameOf('itemStatus', item.itemStatus)}</td>
                   <td style={{ padding: '8px 6px', whiteSpace: 'nowrap' }}>
                     <button type="button" onClick={() => setDetailItemId(item.itemId)} style={{ marginRight: 4, fontSize: 12 }}>
                       {t('Details')}
@@ -372,7 +368,7 @@ export function InventoryRoute() {
                     <button
                       type="button"
                       onClick={() => handleDelete(item.itemId)}
-                      style={{ fontSize: 12, color: '#dc2626', border: '1px solid #fca5a5', background: '#fef2f2' }}
+                      style={{ fontSize: 12, color: 'var(--danger)', border: '1px solid var(--danger-border)', background: 'var(--danger-bg)' }}
                     >
                       {t('Delete')}
                     </button>
@@ -407,13 +403,13 @@ export function InventoryRoute() {
                 onChange={(e) => setForm((f) => ({ ...f, itemType: e.target.value }))}
               />
               <datalist id="item-type-suggestions">
-                {ITEM_TYPE_SUGGESTIONS.map((type) => <option key={type} value={type} />)}
+                {ITEM_TYPE_SUGGESTIONS.map((type) => <option key={type} value={type} label={nameOf('itemType', type)} />)}
               </datalist>
             </label>
             <label style={{ display: 'grid', gap: 4 }}>
               <span>{t('Category')}</span>
               <select value={form.resourceCategory} onChange={(e) => setForm((f) => ({ ...f, resourceCategory: e.target.value }))}>
-                {RESOURCE_CATEGORIES.map((category) => <option key={category} value={category}>{category}</option>)}
+                {RESOURCE_CATEGORIES.map((category) => <option key={category} value={category}>{nameOf('category', category)}</option>)}
               </select>
             </label>
             <label style={{ display: 'grid', gap: 4 }}>
@@ -424,7 +420,7 @@ export function InventoryRoute() {
                   .filter((unit) => unit.activeYn === 'Y' || unit.unitId === form.unitId)
                   .map((unit) => (
                     <option key={unit.unitId} value={unit.unitId}>
-                      {unit.unitCode} · {unit.unitName} ({unit.unitType})
+                      {unit.unitCode} · {nameOf('unit', unit.unitName)} ({nameOf('unitType', unit.unitType)})
                     </option>
                   ))}
               </select>
@@ -432,7 +428,7 @@ export function InventoryRoute() {
             <label style={{ display: 'grid', gap: 4 }}>
               <span>{t('Status')}</span>
               <select value={form.itemStatus} onChange={(e) => setForm((f) => ({ ...f, itemStatus: e.target.value }))}>
-                {ITEM_STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}
+                {ITEM_STATUSES.map((status) => <option key={status} value={status}>{nameOf('itemStatus', status)}</option>)}
               </select>
             </label>
             <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -521,7 +517,7 @@ export function InventoryRoute() {
               )}
             </div>
             {(createMutation.isError || updateMutation.isError) && (
-              <p style={{ color: '#dc2626', fontSize: 12, margin: 0 }}>
+              <p style={{ color: 'var(--danger)', fontSize: 12, margin: 0 }}>
                 {errorMessage(createMutation.error ?? updateMutation.error, 'Failed to save item.')}
               </p>
             )}

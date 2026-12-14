@@ -139,7 +139,7 @@ export function InspectionStandardsPanel({ projectId, items }: { projectId: stri
           <label style={{ display: 'grid', gap: 4 }}>Note
             <input value={form.note} maxLength={500} onChange={(event) => setForm({ ...form, note: event.target.value })} />
           </label>
-          {saveError && <p role="alert" style={{ color: '#dc2626', margin: 0 }}>{saveError}</p>}
+          {saveError && <p role="alert" style={{ color: 'var(--danger)', margin: 0 }}>{saveError}</p>}
           <div style={{ display: 'flex', gap: 8 }}>
             <button type="submit" disabled={save.isPending}>{save.isPending ? 'Saving...' : 'Save standard'}</button>
             {editing && <button type="button" onClick={reset}>Cancel</button>}

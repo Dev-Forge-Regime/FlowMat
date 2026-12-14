@@ -58,6 +58,9 @@ describe('the condition checker in the editor', () => {
     expect(declaredAttributes('{"type":"object","properties":{"grade":{"type":"string"},"weight":{"type":"number"}}}'))
       .toEqual(['grade', 'weight'])
     expect(declaredAttributes('{"type":"object"}')).toEqual([])
+    // A list is not a condition attribute (ADR-085).
+    expect(declaredAttributes('{"type":"object","properties":{"samples":{"type":"array","items":{"type":"number"}},"rate":{"type":"number"}}}'))
+      .toEqual(['rate'])
     expect(declaredAttributes('')).toBeNull()
     expect(declaredAttributes('{"type":')).toBeNull()
     expect(declaredAttributes(null)).toBeNull()

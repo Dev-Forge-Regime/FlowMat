@@ -185,7 +185,7 @@ function InstructionDetail({ instruction, revisions, projectId }: {
             {one.recordsValue && <span className="inspector-hint">
               {' '}· records {one.valueLabel ?? 'a value'}{limitText(one) && ` (${limitText(one)})`}
               {one.standardId && ` · follows ${one.standardName ?? 'a standard'}`}</span>}
-            {standardNote(one, draft) && <div role="note" style={{ color: '#b45309', fontSize: 12 }}>{standardNote(one, draft)}</div>}
+            {standardNote(one, draft) && <div role="note" style={{ color: 'var(--warning)', fontSize: 12 }}>{standardNote(one, draft)}</div>}
             {draft && (
               <button type="button" style={{ marginLeft: 6, fontSize: 11 }} disabled={mutations.removeStep.isPending}
                 onClick={() => mutations.removeStep.mutate({ instructionId: instruction.instructionId, stepId: one.stepId })}>Remove</button>

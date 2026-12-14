@@ -86,7 +86,10 @@ export function useConditionCheck(source: string, declared?: readonly string[] |
   return checker.check(source, declared)
 }
 
-/** The property names a port's draft schema declares, or null when it has none or is not a valid schema yet. */
+/**
+ * The property names a port's draft schema declares that a condition may use, or null when it has none or is not a valid
+ * schema yet. A list property is left out: conditions compare scalars (ADR-085).
+ */
 export function declaredAttributes(schema: string | Record<string, unknown> | null | undefined): string[] | null {
   let parsed: unknown = schema
   if (typeof schema === 'string') {
@@ -100,5 +103,8 @@ export function declaredAttributes(schema: string | Record<string, unknown> | nu
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return null
   const properties = (parsed as { properties?: unknown }).properties
   if (properties === undefined) return []
-  return typeof properties === 'object' && properties !== null && !Array.isArray(properties) ? Object.keys(properties) : null
+  if (typeof properties !== 'object' || properties === null || Array.isArray(properties)) return null
+  return Object.entries(properties as Record<string, unknown>)
+    .filter(([, definition]) => (definition as { type?: unknown } | null)?.type !== 'array')
+    .map(([name]) => name)
 }

@@ -72,7 +72,7 @@ export function FefoIssuePanel({ projectId, items }: { projectId: string; items:
         {reserving && ' Reserved stock stays on hand; reverse a line in the ledger to let it go.'}
       </p>
       {result && (
-        <p role="status" style={{ color: '#047857', fontSize: 12, margin: '6px 0 0' }}>
+        <p role="status" style={{ color: 'var(--success)', fontSize: 12, margin: '6px 0 0' }}>
           {result.action === 'reserve' ? 'Reserved' : 'Issued'} {formatQty(result.quantity)} {result.unit ?? ''}:{' '}
           {result.lines
             .map((line) =>
@@ -84,7 +84,7 @@ export function FefoIssuePanel({ projectId, items }: { projectId: string; items:
         </p>
       )}
       {issue.isError && (
-        <p role="alert" style={{ color: '#dc2626', fontSize: 12, margin: '6px 0 0' }}>
+        <p role="alert" style={{ color: 'var(--danger)', fontSize: 12, margin: '6px 0 0' }}>
           {errorMessage(issue.error, reserving ? 'The reservation was refused.' : 'The issue was refused.')}
         </p>
       )}
