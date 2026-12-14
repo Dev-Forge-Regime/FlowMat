@@ -78,8 +78,30 @@ docker compose up -d
 | `docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atc "select count(*) from users"'` | 0 |
 | `https://<도메인>/api/actuator/health` | 404. actuator는 바깥에 없다 |
 | `docker compose ps`의 postgres·redis | 호스트 포트 없음 |
-| 첫 계정 가입 | 인증 코드 메일이 온다. 메일 설정이 맞는지 이것으로 본다 |
+| `docker compose logs app \| grep "Mail check"` | `Mail check: SMTP connection and login OK.` 앱이 뜰 때 메일 서버에 접속·로그인해 본 결과다. `Mail check FAILED: … (AuthenticationFailedException)`처럼 나오면 가입 코드가 가지 않는다. 괄호 안은 실패의 종류뿐이고 호스트·계정·비밀번호는 남지 않는다. `.env`의 `MAIL_*`·`APP_MAIL_FROM`을 고치고 `docker compose up -d app`으로 다시 띄운다 |
+| 첫 계정 가입 | 인증 코드 메일이 온다. 메일 설정이 맞는지 이것으로 본다. 가입 화면은 메일이 실패해도 "전송했습니다"라고 한다(계정이 있는지 드러나지 않게). 코드가 오지 않으면 위의 `Mail check` 줄을 본다 |
+| 배포 뒤 시험 메일 | 메일 설정을 바꾼 뒤나 코드가 오지 않는다는 말을 들었을 때. 관리자 계정으로 아래 명령을 돌린다 → `"status":"SENT"`이고 그 계정 주소로 "[FlowMat] Test mail"이 온다. `FAILED`면 `failure`가 실패의 종류, `NOT_CONFIGURED`면 보내는 주소가 비었다. 받는 사람은 언제나 부른 사람 자신의 주소이고, 시스템 관리자(`user:manage`)가 아니면 403이다 |
 | [로그인 보안](login-security.md) §4 | 그 배포에서 확인한다 |
+
+시험 메일(`jq` 필요. 비밀번호는 화면과 기록에 남지 않게 `read -s`로 받는다):
+
+```bash
+read -r -p 'ID: ' U; read -r -s -p 'Password: ' P; echo
+T=$(jq -n --arg u "$U" --arg p "$P" '{userIdOrEmail: $u, password: $p}' \
+  | curl -s https://<도메인>/api/auth/login -H 'Content-Type: application/json' -d @- | jq -r .data.accessToken)
+curl -s -X POST https://<도메인>/api/admin/mail/test -H "Authorization: Bearer $T"; echo; unset P T
+```
+
+운영자 계정에 시스템 관리자 역할 주기(가입한 뒤 한 번. `<아이디>`는 자기 로그인 아이디):
+
+```bash
+docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -v uid="$1"' _ '<아이디>' <<'SQL'
+insert into user_roles(user_id, role_id, scope_type)
+select u.id, r.role_id, 'global' from users u, roles r
+ where u.user_id = :'uid' and r.role_name = 'admin'
+   and not exists (select 1 from user_roles x where x.user_id = u.id and x.role_id = r.role_id);
+SQL
+```
 
 ## 5. 매일 백업
 
