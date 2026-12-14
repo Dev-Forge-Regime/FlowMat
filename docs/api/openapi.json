@@ -1218,6 +1218,20 @@
         },
         "type" : "object"
       },
+      "ApiResponseJsonNode" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseLaborPremiumRuleResponse" : {
         "properties" : {
           "data" : {
@@ -1458,6 +1472,23 @@
           "data" : {
             "items" : {
               "$ref" : "#/components/schemas/DefectResponse"
+            },
+            "type" : "array"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseListDomainPackResponse" : {
+        "properties" : {
+          "data" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DomainPackResponse"
             },
             "type" : "array"
           },
@@ -3203,6 +3234,20 @@
         },
         "type" : "object"
       },
+      "ApiResponseMailTestResult" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/MailTestResult"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseMapStringInteger" : {
         "properties" : {
           "data" : {
@@ -3309,6 +3354,20 @@
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/OrganizationResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponsePackNodeResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/PackNodeResponse"
           },
           "message" : {
             "type" : "string"
@@ -6919,6 +6978,39 @@
         },
         "type" : "object"
       },
+      "DomainPackResponse" : {
+        "properties" : {
+          "description" : {
+            "type" : "string"
+          },
+          "formatVersion" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "nodeTypes" : {
+            "items" : {
+              "$ref" : "#/components/schemas/NodeType"
+            },
+            "type" : "array"
+          },
+          "packId" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "string"
+          },
+          "versions" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
       "DormantReactivationRequest" : {
         "properties" : {
           "userIdOrEmail" : {
@@ -10464,6 +10556,17 @@
         },
         "type" : "object"
       },
+      "MailTestResult" : {
+        "properties" : {
+          "failure" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "Material" : {
         "properties" : {
           "availableQuantity" : {
@@ -10588,7 +10691,53 @@
           "title" : {
             "type" : "string"
           },
+          "unavailableReason" : {
+            "type" : "string"
+          },
           "version" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "NodeType" : {
+        "properties" : {
+          "config" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "executorId" : {
+            "type" : "string"
+          },
+          "executorVersion" : {
+            "type" : "string"
+          },
+          "inputs" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Port"
+            },
+            "type" : "array"
+          },
+          "nodeTypeId" : {
+            "type" : "string"
+          },
+          "outputs" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Port"
+            },
+            "type" : "array"
+          },
+          "retryLimit" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "timeoutSeconds" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "title" : {
             "type" : "string"
           }
         },
@@ -11249,6 +11398,57 @@
           },
           "quantity" : {
             "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "PackNodeCreateRequest" : {
+        "properties" : {
+          "nodeTypeId" : {
+            "type" : "string"
+          },
+          "packId" : {
+            "type" : "string"
+          },
+          "packVersion" : {
+            "type" : "string"
+          },
+          "posX" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "posY" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "processName" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PackNodeResponse" : {
+        "properties" : {
+          "executor" : {
+            "$ref" : "#/components/schemas/ProcessExecutorResponse"
+          },
+          "nodeTypeId" : {
+            "type" : "string"
+          },
+          "packId" : {
+            "type" : "string"
+          },
+          "packVersion" : {
+            "type" : "string"
+          },
+          "ports" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ProcessIoResponse"
+            },
+            "type" : "array"
+          },
+          "process" : {
+            "$ref" : "#/components/schemas/ProcessResponse"
           }
         },
         "type" : "object"
@@ -19818,6 +20018,23 @@
         "tags" : [ "accounting-controller" ]
       }
     },
+    "/admin/mail/test" : {
+      "post" : {
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseMailTestResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "admin-mail-controller" ]
+      }
+    },
     "/admin/projects" : {
       "get" : {
         "responses" : {
@@ -22087,6 +22304,23 @@
         "tags" : [ "defect-controller" ]
       }
     },
+    "/domain-packs" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListDomainPackResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "domain-pack-controller" ]
+      }
+    },
     "/equipment-load" : {
       "get" : {
         "parameters" : [ {
@@ -23620,6 +23854,36 @@
           }
         },
         "tags" : [ "flow-run-controller" ]
+      }
+    },
+    "/flow-runs/{flowRunId}/result" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "flowRunId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseJsonNode"
+                }
+              },
+              "application/yaml" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "flow-run-result-controller" ]
       }
     },
     "/flow-runs/{flowRunId}/steps" : {
@@ -36584,6 +36848,41 @@
         "tags" : [ "guided-view-controller" ]
       }
     },
+    "/workflows/{workflowId}/pack-nodes" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "workflowId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PackNodeCreateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponsePackNodeResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "domain-pack-controller" ]
+      }
+    },
     "/workflows/{workflowId}/plan-confirmations" : {
       "get" : {
         "parameters" : [ {
@@ -36826,6 +37125,43 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ApiResponseWorkflowRevisionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "workflow-revision-controller" ]
+      }
+    },
+    "/workflows/{workflowId}/revisions/{revisionId}/definition" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "workflowId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "revisionId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseJsonNode"
+                }
+              },
+              "application/yaml" : {
+                "schema" : {
+                  "type" : "string"
                 }
               }
             },

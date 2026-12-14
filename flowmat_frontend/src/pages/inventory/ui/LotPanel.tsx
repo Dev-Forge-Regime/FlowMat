@@ -24,8 +24,8 @@ import { lotOrigins, originText } from '../model/purchaseOrderModel'
 const STATUS_COLORS: Record<LotStatus, string> = {
   available: '#15803d',
   reserved: '#1d4ed8',
-  quarantined: '#b91c1c',
-  inspection_pending: '#b45309',
+  quarantined: 'var(--danger)',
+  inspection_pending: 'var(--warning)',
   consumed: '#9ca3af',
   closed: '#6b7280',
 }
@@ -61,7 +61,7 @@ export function LotPanel({ projectId, items }: { projectId: string; items: ItemD
     <div style={{ display: 'grid', gridTemplateColumns: '1fr 380px', gap: 24, alignItems: 'start' }}>
       <section>
         {lotsQuery.isLoading && <p>Loading LOTs...</p>}
-        {lotsQuery.isError && <p style={{ color: '#dc2626' }}>{errorMessage(lotsQuery.error, 'Failed to load LOTs.')}</p>}
+        {lotsQuery.isError && <p style={{ color: 'var(--danger)' }}>{errorMessage(lotsQuery.error, 'Failed to load LOTs.')}</p>}
         {!lotsQuery.isLoading && lots.length === 0 && (
           <p className="inspector-hint">
             No LOTs yet. Turn on “Track stock per LOT” for an item, then register LOTs here.
@@ -157,7 +157,7 @@ export function LotPanel({ projectId, items }: { projectId: string; items: ItemD
                   <td style={cell}>{itemLabel.get(lot.itemId) ?? lot.itemId}</td>
                   <td style={{ ...cell, textAlign: 'right' }}>{formatQty(lot.quantityOnHand)}</td>
                   <td style={{ ...cell, textAlign: 'right' }}>{formatQty(lot.quantityReserved)}</td>
-                  <td style={{ ...cell, color: lot.expired ? '#b91c1c' : undefined }}>
+                  <td style={{ ...cell, color: lot.expired ? 'var(--danger)' : undefined }}>
                     {lot.expiryDate ?? '-'}
                     {lot.expired && <strong style={{ marginLeft: 6, fontSize: 11 }}>expired</strong>}
                   </td>
@@ -227,7 +227,7 @@ function CreateLotForm({ projectId, items, onCreated }: { projectId: string; ite
           </span>
           <button type="submit" disabled={createMutation.isPending}>{createMutation.isPending ? 'Saving...' : 'Register'}</button>
           {createMutation.isError && (
-            <p style={{ color: '#dc2626', fontSize: 12, margin: 0 }}>{errorMessage(createMutation.error, 'Failed to register LOT.')}</p>
+            <p style={{ color: 'var(--danger)', fontSize: 12, margin: 0 }}>{errorMessage(createMutation.error, 'Failed to register LOT.')}</p>
           )}
         </form>
       )}
@@ -294,7 +294,7 @@ function LotDetail({
         </button>
       )}
       {closeMutation.isError && (
-        <p style={{ color: '#dc2626', fontSize: 12 }}>{errorMessage(closeMutation.error, 'Failed to close LOT.')}</p>
+        <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(closeMutation.error, 'Failed to close LOT.')}</p>
       )}
       {lot.lotStatus === 'inspection_pending' && (
         <button type="button" disabled={releaseMutation.isPending} style={{ marginBottom: 12, marginLeft: 6 }}
@@ -314,7 +314,7 @@ function LotDetail({
         </button>
       )}
       {releaseMutation.isError && (
-        <p role="alert" style={{ color: '#dc2626', fontSize: 12 }}>{errorMessage(releaseMutation.error, 'Failed to release LOT.')}</p>
+        <p role="alert" style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(releaseMutation.error, 'Failed to release LOT.')}</p>
       )}
       {releaseMutation.data?.checkedStandards === 0 && (
         <p role="status" style={{ fontSize: 12 }}>
@@ -324,7 +324,7 @@ function LotDetail({
       )}
       <LotReleaseHistory lotId={lot.lotId} />
       {reopenMutation.isError && (
-        <p role="alert" style={{ color: '#dc2626', fontSize: 12 }}>{errorMessage(reopenMutation.error, 'Failed to reopen LOT.')}</p>
+        <p role="alert" style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(reopenMutation.error, 'Failed to reopen LOT.')}</p>
       )}
 
       <div role="tablist" style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
@@ -342,7 +342,7 @@ function LotDetail({
         ))}
       </div>
       {traceQuery.isLoading && <p style={{ fontSize: 12 }}>Tracing...</p>}
-      {traceQuery.isError && <p style={{ color: '#dc2626', fontSize: 12 }}>{errorMessage(traceQuery.error, 'Trace failed.')}</p>}
+      {traceQuery.isError && <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(traceQuery.error, 'Trace failed.')}</p>}
       {traceQuery.data && traceQuery.data.nodes.length === 0 && (
         <p className="inspector-hint" style={{ fontSize: 12 }}>
           {direction === 'backward' ? 'No material LOTs recorded for this LOT.' : 'This LOT has not gone into any other LOT.'}

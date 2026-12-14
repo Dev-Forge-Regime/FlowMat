@@ -156,7 +156,7 @@ export function WarehouseTasksPanel({ projectId, items }: { projectId: string; i
         <button type="button" style={{ marginBottom: 8, fontSize: 12 }} onClick={() => showScanner(true)}>Scanner view</button>
         <TaskScan tasks={openTasks} items={items} me={me} complete={(input) => complete.mutateAsync(input)} />
         {tasksQuery.isError && <p role="alert">{errorMessage(tasksQuery.error)}</p>}
-        {rowError && <p role="alert" style={{ color: '#dc2626' }}>{rowError}</p>}
+        {rowError && <p role="alert" style={{ color: 'var(--danger)' }}>{rowError}</p>}
         {tasks.length === 0 && !tasksQuery.isPending && <p className="inspector-hint">No tasks{status ? ` ${status}` : ''}.</p>}
         {tasks.length > 0 && (
           <table aria-label="Task list" style={{ width: '100%', textAlign: 'left', fontSize: 13 }}>
@@ -212,7 +212,7 @@ export function WarehouseTasksPanel({ projectId, items }: { projectId: string; i
                         }} />
                       <button type="submit" disabled={complete.isPending}>Move</button>
                       <button type="button" onClick={() => setParting(null)}>Back</button>
-                      {partError && <span role="alert" style={{ color: '#dc2626' }}>{partError}</span>}
+                      {partError && <span role="alert" style={{ color: 'var(--danger)' }}>{partError}</span>}
                     </form>
                   )}
                   {cancelling === task.taskId && (
@@ -256,7 +256,7 @@ export function WarehouseTasksPanel({ projectId, items }: { projectId: string; i
             <input maxLength={500} value={putaway.note} onChange={(event) => setPutaway({ ...putaway, note: event.target.value })} />
           </label>
           {(putawayError ?? (create.isError ? errorMessage(create.error) : null)) && (
-            <p role="alert" style={{ color: '#dc2626', margin: 0 }}>{putawayError ?? errorMessage(create.error)}</p>
+            <p role="alert" style={{ color: 'var(--danger)', margin: 0 }}>{putawayError ?? errorMessage(create.error)}</p>
           )}
           <button type="submit" disabled={create.isPending}>{create.isPending ? 'Saving...' : 'Plan putaway'}</button>
         </form>
@@ -307,14 +307,14 @@ export function WarehouseTasksPanel({ projectId, items }: { projectId: string; i
               onChange={(event) => setPick({ ...pick, stagingLocation: event.target.value })} />
           </label>
           {(pickError ?? (pickList.isError ? errorMessage(pickList.error) : null)) && (
-            <p role="alert" style={{ color: '#dc2626', margin: 0 }}>{pickError ?? errorMessage(pickList.error)}</p>
+            <p role="alert" style={{ color: 'var(--danger)', margin: 0 }}>{pickError ?? errorMessage(pickList.error)}</p>
           )}
           <button type="submit" disabled={pickList.isPending}>{pickList.isPending ? 'Planning...' : 'Plan picks'}</button>
           {pickList.data && (
             <div role="status">
               <p style={{ margin: '4px 0' }}>
                 {pickList.data.tasks.length} {pickList.data.tasks.length === 1 ? 'pick' : 'picks'} planned.
-                {shortageText(pickList.data.lines) && <span style={{ color: '#b45309' }}> {shortageText(pickList.data.lines)}</span>}
+                {shortageText(pickList.data.lines) && <span style={{ color: 'var(--warning)' }}> {shortageText(pickList.data.lines)}</span>}
               </p>
               <table aria-label="Pick plan" style={{ width: '100%', textAlign: 'left', fontSize: 12 }}>
                 <thead><tr><th>Item</th><th>Needed</th><th>At place</th><th>Planned before</th><th>Planned now</th><th>Short</th></tr></thead>
@@ -322,7 +322,7 @@ export function WarehouseTasksPanel({ projectId, items }: { projectId: string; i
                   <tr key={line.itemId}>
                     <td>{line.itemCode}</td><td>{formatQty(line.required)}</td><td>{formatQty(line.atStaging)}</td>
                     <td>{formatQty(line.alreadyPlanned)}</td><td>{formatQty(line.plannedNow)}</td>
-                    <td style={{ color: line.shortage > 0 ? '#b45309' : undefined }}>{formatQty(line.shortage)}</td>
+                    <td style={{ color: line.shortage > 0 ? 'var(--warning)' : undefined }}>{formatQty(line.shortage)}</td>
                   </tr>
                 ))}</tbody>
               </table>

@@ -130,6 +130,14 @@
 - **첫 이벤트와 받는 쪽.** 수주 확정이 `erp.sales.order.confirmed` v1을 같은 트랜잭션에 적는다. 계획 제안(`OrderConfirmedPlanNotice`)이 받아, 더 계획할 줄이 있으면 확정한 사람에게 알림을 한 번 보낸다. MES를 끈 프로젝트에는 보내지 않는다.
 - **확인.** `OutboxIntegrationTest`(실제 Postgres) 3건: 확정 → 이벤트 → 알림 한 번(다시 전달해도 하나), 거절된 확정은 이벤트 없음, MES 꺼짐은 알림 없음 / 실패 다섯 번 → `failed` → 재처리 / 같은 집합체 순서. 모듈 경계·카탈로그 테스트 통과.
 - **남은 것.** 브로커 선택과 프로세스 밖 전달, 오래된 기록 정리, 실패 이벤트 화면, 정합성 대조(ADR-080 "결정하지 않은 것").
+- **끝(2026-12-06).** PR #245, `main` `0503009`. 모든 CI 통과.
+
+## C2. 데이터 소유 확정 (계획)
+
+- 이전 계획은 [ADR-081](../architecture/adr/ADR-081-data-ownership-migration-plan.md)이다. **Proposed**이고 승인은 사람이 한다. 코드·마이그레이션은 아직 없다.
+- 2026-12-06 `main`(V164)을 버리는 Postgres에 적용해 모듈 사이 외래 키를 셌다: 21개(`project`·`platform` 제외). ADR-081 배경의 표가 그 목록이다.
+- 제안한 순서: C2a 모듈 나누기(코드만) → C2b 설비(바꿀 것 없음) → C2c Routing과 두 외래 키 → C2d 품목 사본 → C2e 재고·LOT(원장, 별도 계획 ADR) → C2f 같은 제품 안은 그대로.
+
 
 ## B1. 노드 실행기 SPI와 첫 내장 실행기
 
@@ -141,3 +149,56 @@
 - **첫 실행기.** `data.transform` 1.0.0: 입력 스키마, 매핑, 검사. 분기는 그래프의 게이트웨이가 출력을 보고 한다.
 - **확인.** `NodeExecutorIntegrationTest`(실제 Postgres) 2건. 제조 표에 행이 생기지 않음을 함께 본다.
 - **남은 것.** 화면(실행기 설정, 실행 버튼, 결과·실패), 실행 결과 JSON 출력(B3), 도메인 팩과 판 호환 규칙(B2), HTTP 연동 실행을 SPI로 옮기기.
+
+## B2. 도메인 팩 형식과 소프트웨어·데이터 팩(일부)
+
+결정은 [ADR-083](../architecture/adr/ADR-083-domain-pack-format.md)이다.
+
+- **형식.** `packs/<id>/manifest.yaml`(형식 v1): 노드 종류마다 포트·스키마·검증식, 실행기 `{id, version}`, 설정 견본, 정책. 서버 시작 때 검사하고, 모르는 칸이나 싣지 않은 실행기 판이면 서버가 뜨지 않는다. 권한 칸은 없다.
+- **표.** V166: `process_pack_node`(노드가 어느 팩의 어느 종류에서 왔는지).
+- **팩 노드.** `POST /workflows/{id}/pack-nodes`가 기존 서비스로 노드·포트·정책·실행기를 한 트랜잭션에 만든다. 발행이 팩 판을 스냅숏 `domainPacks`에 고정한다.
+- **첫 팩.** `software-data` 0.1.0: `read-batch`·`check-batch`·`store-dataset`(모두 `data.transform` 1.0.0)과 사람이 보는 `review`.
+- **확인.** `DomainPackIntegrationTest`(ERP·MES를 끈 프로젝트에서 만들기 → 발행 → 실행 끝까지, 제조 표 행 없음), `DomainPackRegistryTest`.
+- **남은 것.** 제조 팩(`ResourceTypes` 옮기기), 팩 팔레트 화면, 팩의 고정 입력 테스트와 견본 갱신.
+
+## B3. 실행 결과 JSON 출력(일부)
+
+- **출력.** `GET /flow-runs/{id}/result`가 `flowmat.run-result` v1을 낸다([형식](../domain/run-result-export.md)): 재현 정보(Revision, 팩·실행기 판, 실행 id, 만든 시각), 단계별 입력·출력·시도 수·실행기 호출, 실패 원인(`run_failed`의 코드·사유와 그 단계). 읽기만 하고 마이그레이션은 없다.
+- **확인.** `RunResultExportIntegrationTest`(끝난 실행과 빈 묶음으로 실패한 실행, 없는 실행 404).
+- **남은 것.** 내려받기·실패 표시 화면(4주차), YAML·웹훅 출력(ADR-079 결정 8의 다음 차례).
+
+## B 4주차. 화면과 실 API 브라우저 E2E
+
+- **화면.** 작업 화면 왼쪽의 "도메인 팩"(팩 노드 넣기). 실행 화면: 실행기가 붙은 단계의 "N번 단계 실행"(요청 id를 탭에 두어 답을 잃어도 같은 id로 다시 묻는다), 마지막 호출의 상태·사유, "실행이 실패한 이유", "결과 내려받기(JSON)". 실제 실행에서는 그 단계의 손 보고 칸이 없다. 새 문구와 서버 사유는 한국어 표(`ko.ts`, `serverMessages.ko.json`)에 넣었다.
+- **E2E.** 실 API `executor-flow-real-api.spec.ts`(`browser-e2e.yml` 1조각), 모의 `flow-run-executor-result.spec.ts`.
+- **증명의 범위.** 소프트웨어·데이터 한 분야의 한 흐름이다. ADR-079 결정 2대로 이것만으로 "범용이다"를 사실로 쓰지 않는다. 다음 검증은 하드웨어 신호 처리나 펌웨어 상태 기계(결정 6의 차례).
+- **다음**(2026-12-12): 두 번째 분야 팩 `signal-processing` 0.1.0(12-14 ~ 12-18), YAML 출력과 웹훅 ADR(12-21 ~ 12-25), 웹훅 실행기(12-28 ~ 01-08). 계획은 [로드맵 §8](ROADMAP-2026-11-23.md)의 "남은 주".
+
+## B 두 번째 분야. 신호 처리 팩
+
+- **팩.** `signal-processing` 0.1.0: `read-signal`·`smooth-signal`(이동 평균 5)·`decimate-signal`(2개마다 하나)·`detect-crossings`(0.5를 위로 넘김). 모두 내장 `signal.transform` 1.0.0([설명](../domain/signal-processing-pack.md)).
+- **바뀌지 않은 것.** 흐름 엔진, 실행(`flowrun`), 팩 형식(`formatVersion` 1), DB(마이그레이션 없음), 제조 쓰기 경로.
+- **확인.** `SignalPackIntegrationTest`(사각파 16개 → 고른 신호 12개·솎아낸 신호 6개·넘김 2개가 손계산과 같음, 표본 3개는 창 5를 못 채워 `INPUT_INVALID`, 제조 표 행 없음). 회귀 `DomainPackIntegrationTest`(첫 팩을 목록 0번 대신 id로 찾게 고침)·`NodeExecutorIntegrationTest`·`DomainPackRegistryTest`·`RunResultExportIntegrationTest`.
+- **남은 문제.** 포트 스키마에 목록 형이 없다(실행기가 검사). 펌웨어 상태 기계는 사건을 기다리며 도는 실행이 필요해 지금 엔진(정해진 횟수의 닫힌 고리)에 맞는지 정하지 않았다.
+- **다음.** YAML 출력과 웹훅 ADR(12-21 ~ 12-25).
+
+## B 출력. YAML과 웹훅 ADR
+
+- **YAML.** `GET /flow-runs/{id}/result?format=yaml`이 JSON과 같은 문서를 YAML 파일로 낸다(문자열은 늘 따옴표, 다시 읽으면 JSON의 나무와 같음). 발행판 정의 `GET /workflows/{id}/revisions/{rid}/definition`(JSON, `?format=yaml`)은 `flowmat.workflow-definition` v1: 재현 정보와 발행 스냅숏. [형식](../domain/run-result-export.md). 화면에 "결과 내려받기(YAML)".
+- **웹훅 ADR.** [ADR-084](../architecture/adr/ADR-084-webhook-executor.md). 새 HTTP 길을 만들지 않고 외부 HTTP 연동(`connector`)의 게이트웨이로 보낸다. 노드 설정은 URL이 아니라 프로젝트 HTTP 프로필의 작업이다.
+- **바뀌지 않은 것.** DB(마이그레이션 없음), 제조 쓰기 경로, 기존 JSON 출력.
+- **확인.** `RunResultExportIntegrationTest`(YAML·정의, 없는 실행의 YAML 404), `OpenApiContractTest`(계약 갱신), `ProjectIsolationSweepIntegrationTest`, 모듈 경계 테스트, 모의 E2E `flow-run-executor-result.spec.ts`.
+- **다음.** 웹훅 실행기 구현(12-28 ~ 01-08).
+
+## B 출력. 웹훅 실행기
+
+- **실행기.** `webhook.post` 1.0.0(HTTP, 외부 부작용). 설정 `{profileVersionId, operationId, idempotent}`, URL은 받지 않는다. 보내는 길은 `connector`의 게이트웨이 하나(배포 허용 출처, 사설·루프백·메타데이터 차단, DNS 고정, 재지정 안 따름, 128 KiB, 전체 15초). 게이트웨이에 `Idempotency-Key` 머리말 길과 켜짐 조회를 더했다([ADR-084](../architecture/adr/ADR-084-webhook-executor.md)).
+- **결과 분류.** 성공 → 출력 `{status, response}`. 꺼짐·정책·자격 증명 → 재시도 없는 실패. 4xx·3xx → 실패. 5xx·408·429 → 멱등이면 재시도 가능 실패, 아니면 결과 불명확. 보냈는지 모름 → 결과 불명확, 다시 물으면 멱등일 때만 같은 키로 다시 보낸다.
+- **바뀌지 않은 것.** DB(마이그레이션 없음), 기존 HTTP 실행 바인딩, 제조 쓰기 경로, 화면.
+- **확인.** `WebhookExecutorIntegrationTest`, connector·`FlowRunHttp*` 테스트 전부, `NodeExecutorIntegrationTest`, 팩 테스트 둘, `OpenApiContractTest`, `ModuleBoundaryTest`.
+- **남은 문제.** 본문 서명(HMAC)과 비밀값 회전, 같은 출처의 동시 실행 한도, 실행기 설정 화면(ADR-084 "결정하지 않은 것").
+- **다음.** 1개월 계획(01-08까지)의 개발 일이 모두 들어갔다. 01-08까지는 사람 검증을 돕는다: 파일럿 묶음 리허설과 비전문가 시험 예행, 웹훅을 화면에서(로드맵 §8 "다음 일").
+
+## 2026-12-06 외부 검토: B 트랙 착수와 다음 1개월
+
+받아들인 것: B 트랙을 지금 시작하고, 비제조 흐름 하나를 제품 화면에서 끝까지 돌려 증명하며, 그동안 제조 쪽(재고 원장, 제조 쓰기 경로, 기존 마이그레이션)은 바꾸지 않는다. rc는 HEAD에 바로 달지 않고 점검표가 통과한 SHA에 달며, B 때문에 rc를 미루지 않고, 사람 검증(비전문가 시험, 파일럿)을 나란히 한다. 고친 것: B의 단계 번호는 검토안의 번호 대신 ADR-079 트랙 표의 B1–B3에 맞췄다. 점검표는 2026-11-24 `96814e8`에서 이미 통과했으나 그 뒤 ERP E1–E12·에디션·아웃박스가 들어왔으므로 다시 돌린다. 외부 ERP 어댑터(D4)와 회계 공통 규격은 따로 설계하지 않고 B3의 출력 연결과 파일럿의 요구에서 시작한다. 가격은 정가를 보류하고 파일럿 조건만 정한다. 계획은 [로드맵 §8](ROADMAP-2026-11-23.md)에 있다.

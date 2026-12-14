@@ -14,5 +14,5 @@ export function conditionProblem(report: ConditionReport | null): string | null 
 export function ConditionCheckNote({ id, report }: { id: string; report: ConditionReport | null }) {
   const problem = conditionProblem(report)
   if (!problem) return null
-  return <small id={id} role="alert" className="condition-check-note" style={{ color: '#dc2626' }}>{problem}</small>
+  return <small id={id} role="alert" className="condition-check-note" style={{ color: 'var(--danger)' }}>{problem}</small>
 }
