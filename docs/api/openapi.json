@@ -6983,6 +6983,10 @@
           "description" : {
             "type" : "string"
           },
+          "formatVersion" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
           "nodeTypes" : {
             "items" : {
               "$ref" : "#/components/schemas/NodeType"
@@ -6997,6 +7001,12 @@
           },
           "version" : {
             "type" : "string"
+          },
+          "versions" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
           }
         },
         "type" : "object"
@@ -11398,6 +11408,9 @@
             "type" : "string"
           },
           "packId" : {
+            "type" : "string"
+          },
+          "packVersion" : {
             "type" : "string"
           },
           "posX" : {

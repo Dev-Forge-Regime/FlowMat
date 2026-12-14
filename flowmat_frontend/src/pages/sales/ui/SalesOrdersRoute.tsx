@@ -109,7 +109,7 @@ export function SalesOrdersRoute() {
     } })
   }
 
-  return <div className="sales-route">
+  return <div className="sales-route app-page">
     <Link to="/" style={{ fontSize: 13, color: 'var(--accent)' }}>{t('Back to home')}</Link>
     <h1>{t('Sales orders')}</h1>
     {linkedTo && <p role="status">{t('The quote is linked to {number}.', { number: linkedTo })}{' '}

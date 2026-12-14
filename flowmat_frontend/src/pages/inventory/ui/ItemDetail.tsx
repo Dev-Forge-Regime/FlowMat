@@ -86,7 +86,7 @@ export function ItemDetail({
         {isActiveItem(item) ? (
           item.itemStatus
         ) : (
-          <span style={{ color: '#b45309' }} title="Its stock can still be used up (docs/domain/item-status.md)">
+          <span style={{ color: 'var(--warning)' }} title="Its stock can still be used up (docs/domain/item-status.md)">
             {item.itemStatus}: no new stock, BOM use or work orders
           </span>
         )}
@@ -133,7 +133,7 @@ export function ItemDetail({
             {formatQty(stock.onHand)} {unit} on hand in {stock.records} record{stock.records === 1 ? '' : 's'} at {stock.locations} place
             {stock.locations === 1 ? '' : 's'}
             {stock.reserved ? `, ${formatQty(stock.reserved)} reserved` : ''}
-            {stock.quarantined ? <span style={{ color: '#b45309' }}>, {formatQty(stock.quarantined)} quarantined</span> : ''}
+            {stock.quarantined ? <span style={{ color: 'var(--warning)' }}>, {formatQty(stock.quarantined)} quarantined</span> : ''}
           </span>
         )}
         {records.length > 0 && (
@@ -156,7 +156,7 @@ export function ItemDetail({
         <div aria-label="Item LOTs" style={block}>
           <strong>LOTs</strong> {lots.length === 0 && <span className="inspector-hint">none registered</span>}
           {lots.slice(0, 8).map((lot) => (
-            <span key={lot.lotId} style={{ marginLeft: 8, color: lot.expired ? '#b91c1c' : undefined }}>
+            <span key={lot.lotId} style={{ marginLeft: 8, color: lot.expired ? 'var(--danger)' : undefined }}>
               <code>{lot.lotNo}</code> {formatQty(lot.quantityOnHand)} · {lot.lotStatus}
               {lot.expiryDate ? ` · exp ${lot.expiryDate}` : ''}
             </span>
@@ -172,7 +172,7 @@ export function ItemDetail({
           <span>made by {makes.map((bom) => `${bom.bomName} v${bom.bomVersion} (${bom.bomStatus.replace('_', ' ')})`).join(', ')}</span>
         )}
         {canMake && canMake.buildable != null && (
-          <span aria-label="Item can make" style={{ color: Number(canMake.buildable) > 0 ? undefined : '#b91c1c' }}>
+          <span aria-label="Item can make" style={{ color: Number(canMake.buildable) > 0 ? undefined : 'var(--danger)' }}>
             {' '}· stock can make {formatQty(canMake.buildable)} {canMake.targetUnit} now
             {canMake.limitingItemId ? ` (${itemCodes.get(canMake.limitingItemId) ?? canMake.limitingItemId} runs out first)` : ''}
           </span>
@@ -199,7 +199,7 @@ export function ItemDetail({
           <span className="inspector-hint">no stock and no use</span>
         )}
         {waste && (
-          <span aria-label="Item waste" style={{ color: '#b45309' }}>
+          <span aria-label="Item waste" style={{ color: 'var(--warning)' }}>
             {' '}· lost {formatQty(waste.total)} {unit}
             {' '}({[
               waste.expired ? `${formatQty(waste.expired)} expired` : null,
@@ -218,11 +218,11 @@ export function ItemDetail({
         ) : (
           <span>
             {inspections.length} inspection{inspections.length === 1 ? '' : 's'}
-            {failed > 0 && <span style={{ color: '#b91c1c' }}> ({failed} failed)</span>}
+            {failed > 0 && <span style={{ color: 'var(--danger)' }}> ({failed} failed)</span>}
             {inspections[0] && `, latest ${inspections[0].inspectionType} ${inspections[0].resultStatus} on ${new Date(inspections[0].inspectedAt).toLocaleDateString()}`}
             {' · '}
             {defects.length} defect{defects.length === 1 ? '' : 's'}
-            {openDefects > 0 && <span style={{ color: '#b45309' }}> ({openDefects} open)</span>}
+            {openDefects > 0 && <span style={{ color: 'var(--warning)' }}> ({openDefects} open)</span>}
           </span>
         )}
       </div>
@@ -238,7 +238,7 @@ export function ItemDetail({
                     {movement.createdAt ? new Date(movement.createdAt).toLocaleString() : ''}
                   </td>
                   <td style={cell}>{movement.transactionType}</td>
-                  <td style={{ ...num, color: movement.quantityDelta < 0 ? '#b91c1c' : movement.quantityDelta > 0 ? '#047857' : undefined }}>
+                  <td style={{ ...num, color: movement.quantityDelta < 0 ? 'var(--danger)' : movement.quantityDelta > 0 ? 'var(--success)' : undefined }}>
                     {movement.quantityDelta > 0 ? '+' : ''}
                     {formatQty(movement.quantityDelta)}
                   </td>

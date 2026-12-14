@@ -138,3 +138,27 @@ test('a Korean browser signs in in Korean, and at 1440 px the account mark clear
     expect(apart, 'the header control does not sit under the theme and language pill').toBe(true)
   }
 })
+
+/** The production screen speaks Korean too: its tabs, the start form, the flow execution and work order tabs. */
+test('a Korean browser sees the production screen in Korean', async ({ page }) => {
+  const workflow = { workflowId: 'wf-ko', projectId: 'prj-e2e', workflowName: '메론우유', workflowDesc: null,
+    workflowType: 'standard', workflowStatus: 'draft' }
+  await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
+    const { pathname } = new URL(route.request().url())
+    if (await answerAuth(route, pathname)) return
+    if (pathname === '/api/workflows') return ok(route, [workflow])
+    return ok(route, [])
+  })
+  await mockedLogin(page)
+  await page.goto('/projects/prj-e2e/runs')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('생산', { timeout: 15_000 })
+  await expect(page.getByRole('tab', { name: '실행', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '실행 시작' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '지금 공정도 발행' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '시작', exact: true })).toBeVisible()
+  await expect(page.getByText('이 공정도의 실행이 아직 없습니다.', { exact: false })).toBeVisible()
+  await page.getByRole('tab', { name: '흐름 실행' }).click()
+  await expect(page.getByRole('button', { name: '흐름 실행 시작' })).toBeVisible()
+  await page.getByRole('tab', { name: '작업지시 (0)' }).click()
+  await expect(page.getByRole('heading', { name: '새 작업지시' })).toBeVisible()
+})

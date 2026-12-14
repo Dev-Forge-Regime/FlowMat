@@ -44,7 +44,7 @@ export function StockValueTrend({ projectId }: { projectId: string }) {
                 <tr key={moment.at} style={{ borderBottom: '1px solid var(--border)' }}>
                   <td style={cell}>{moment.label}</td>
                   <td style={num}>{query?.isError ? 'failed' : value === null ? '…' : formatQty(value)}</td>
-                  <td style={{ ...num, color: change === null || change === 0 ? undefined : change < 0 ? '#b91c1c' : '#047857' }}>
+                  <td style={{ ...num, color: change === null || change === 0 ? undefined : change < 0 ? 'var(--danger)' : 'var(--success)' }}>
                     {change === null ? '' : `${change > 0 ? '+' : ''}${formatQty(change)}`}
                   </td>
                   <td style={num}>{query?.data ? query.data.rows.length : ''}</td>

@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Optional;
 
 /** A domain pack as declared in its manifest (docs/architecture/adr/ADR-083-domain-pack-format.md). */
-public record DomainPack(String id, String version, String title, String description, List<NodeType> nodeTypes) {
+public record DomainPack(String id, String version, int formatVersion, String title, String description, List<NodeType> nodeTypes) {
 
     public Optional<NodeType> nodeType(String nodeTypeId) {
         return nodeTypes.stream().filter(type -> type.id().equals(nodeTypeId)).findFirst();

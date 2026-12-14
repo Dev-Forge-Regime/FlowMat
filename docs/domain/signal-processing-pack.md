@@ -1,4 +1,6 @@
-# 신호 처리 팩 `signal-processing` 0.1.0
+# 신호 처리 팩 `signal-processing` 0.1.0 · 0.2.0
+
+> **0.2.0(2026-12-13, [ADR-085](../architecture/adr/ADR-085-port-list-type.md)):** 팩 형식 v2로 포트가 `samples`(숫자 목록)와 넘김의 `indices`·`atSeconds`를 선언한다. 노드 종류·실행기·설정·답은 0.1.0과 같고, 실행이 단계마다 출력의 목록을 포트 스키마로 검사한다. 0.1.0은 그대로 실려 있어 그 판으로 만든 초안과 발행판이 바뀌지 않는다. 화면의 팩 칸은 최신 판(0.2.0)으로 노드를 넣는다. 아래 "찾은 것"의 목록 형 한계는 이것으로 풀렸다.
 
 [ADR-079](../architecture/adr/ADR-079-product-family.md) 결정 6의 "다음 검증: 하드웨어 신호 처리"다. 두 번째 분야를 첫 팩(`software-data`)과 같은 엔진, 같은 팩 형식([ADR-083](../architecture/adr/ADR-083-domain-pack-format.md) v1), 같은 실행기 SPI([ADR-082](../architecture/adr/ADR-082-node-executor-spi.md))로 실어 본다. 엔진·실행·팩 형식·DB는 고치지 않았다. 더한 것은 내장 실행기 하나(`signal.transform` 1.0.0)와 매니페스트 하나다.
 
@@ -43,3 +45,4 @@
 
 - `SignalPackIntegrationTest`: ERP·MES를 끈 프로젝트에서 팩 노드 넷을 잇고 발행(스냅숏 `domainPacks`에 `signal-processing` 0.1.0), 16개 표본의 사각파를 100 Hz로 넣어 손으로 계산한 답과 비교한다: 고른 신호 12개(0.4, 0.6, 0.8, 1, 0.8, 0.6, 0.4, 0.2, 0.2, 0.4, 0.6, 0.8), 솎아낸 신호 6개(0.4, 0.8, 0.8, 0.4, 0.2, 0.6)와 50 Hz, 넘김 2개(순번 1·5, 0.02초·0.1초). 거절: 표본 3개는 창 5를 못 채워 그 단계가 `INPUT_INVALID`로 실패하고 실행이 실패한다. 제조 표에 행이 없다.
 - 회귀: `DomainPackIntegrationTest`, `NodeExecutorIntegrationTest`, `DomainPackRegistryTest`, `RunResultExportIntegrationTest`.
+- 0.2.0: `SignalPackListIntegrationTest`(같은 답, 발행 판 0.2.0, 0.1.0이 남음, 잘못된 목록 스키마 거절).

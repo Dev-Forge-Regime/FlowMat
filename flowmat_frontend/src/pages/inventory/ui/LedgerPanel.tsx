@@ -118,7 +118,7 @@ export function LedgerPanel({ projectId, items }: { projectId: string; items: It
       {exportNote && <p role="status" style={{ margin: 0, fontSize: 12 }}>{exportNote}</p>}
 
       {ledgerQuery.isLoading && <p>Loading movements...</p>}
-      {ledgerQuery.isError && <p style={{ color: '#dc2626' }}>{errorMessage(ledgerQuery.error, 'Failed to load movements.')}</p>}
+      {ledgerQuery.isError && <p style={{ color: 'var(--danger)' }}>{errorMessage(ledgerQuery.error, 'Failed to load movements.')}</p>}
       {!ledgerQuery.isLoading && rows.length === 0 && <p className="inspector-hint">No movements match.</p>}
       {rows.length > 0 && (
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
@@ -142,7 +142,7 @@ export function LedgerPanel({ projectId, items }: { projectId: string; items: It
                 <td style={cell}>{row.transactionType}</td>
                 <td style={cell}>{itemLabel(row.itemId)}</td>
                 <td style={cell}>{place(row.inventoryId) || '-'}</td>
-                <td style={{ ...num, color: row.quantityDelta < 0 ? '#b91c1c' : row.quantityDelta > 0 ? '#047857' : undefined }}>
+                <td style={{ ...num, color: row.quantityDelta < 0 ? 'var(--danger)' : row.quantityDelta > 0 ? 'var(--success)' : undefined }}>
                   {row.quantityDelta > 0 ? '+' : ''}
                   {formatQty(row.quantityDelta)}
                   {row.reservedDelta !== 0 ? ` (res. ${row.reservedDelta > 0 ? '+' : ''}${formatQty(row.reservedDelta)})` : ''}

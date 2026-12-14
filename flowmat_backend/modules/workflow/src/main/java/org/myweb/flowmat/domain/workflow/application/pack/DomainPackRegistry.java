@@ -25,13 +25,16 @@ import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.SafeConstructor;
 
 /**
- * The domain packs this server carries: every {@code packs/<id>/manifest.yaml} on the class path, checked when the server
- * starts (docs/architecture/adr/ADR-083-domain-pack-format.md). A pack that does not pass stops the server, so a
- * published revision never names a node type that was not checked.
+ * The domain packs this server carries: every {@code packs/<id>/manifest.yaml} and {@code packs/<id>/<version>/manifest.yaml}
+ * on the class path, checked when the server starts (docs/architecture/adr/ADR-083-domain-pack-format.md). A pack that
+ * does not pass stops the server, so a published revision never names a node type that was not checked.
+ *
+ * <p>Several versions of one pack can be carried side by side: a draft node keeps the version it was made from, and a
+ * new node takes the version asked for, or the pack's first version when none is named (ADR-085). Format 1 has no list type in port schemas; format 2 has it.
  */
 @Component
 public class DomainPackRegistry {
-    static final int FORMAT_VERSION = 1;
+    static final Set<Integer> FORMAT_VERSIONS = Set.of(1, 2);
     private static final Pattern ID = Pattern.compile("[a-z][a-z0-9]*(-[a-z0-9]+)*");
     private static final Pattern VERSION = Pattern.compile("\\d{1,4}\\.\\d{1,4}\\.\\d{1,4}");
     private static final Set<String> PACK_FIELDS = Set.of("formatVersion", "id", "version", "title", "description", "nodeTypes");
@@ -39,11 +42,12 @@ public class DomainPackRegistry {
     private static final Set<String> PORT_FIELDS = Set.of("name", "resourceType", "schema", "validationRule");
     private static final Set<String> POLICY_FIELDS = Set.of("timeoutSeconds", "retryLimit");
 
-    private final Map<String, DomainPack> packs;
+    /** By id, then by version from oldest to newest. */
+    private final Map<String, TreeMap<String, DomainPack>> packs;
 
     public DomainPackRegistry(NodeExecutors executors, ObjectMapper mapper) throws IOException {
-        Map<String, DomainPack> loaded = new TreeMap<>();
-        Resource[] manifests = new PathMatchingResourcePatternResolver().getResources("classpath*:packs/*/manifest.yaml");
+        Map<String, TreeMap<String, DomainPack>> loaded = new TreeMap<>();
+        Resource[] manifests = new PathMatchingResourcePatternResolver().getResources("classpath*:packs/**/manifest.yaml");
         for (Resource manifest : manifests) {
             DomainPack pack;
             try (InputStream input = manifest.getInputStream()) {
@@ -53,26 +57,63 @@ public class DomainPackRegistry {
                 throw new IllegalStateException("Domain pack " + manifest.getDescription() + " is invalid: "
                     + invalid.getMessage(), invalid);
             }
-            if (loaded.putIfAbsent(pack.id(), pack) != null) {
-                throw new IllegalStateException("Two domain packs have the id " + pack.id() + ".");
+            if (loaded.computeIfAbsent(pack.id(), id -> new TreeMap<>(DomainPackRegistry::compareVersions))
+                .putIfAbsent(pack.version(), pack) != null) {
+                throw new IllegalStateException("Two domain packs have the id " + pack.id() + " and version "
+                    + pack.version() + ".");
             }
         }
         this.packs = Collections.unmodifiableMap(loaded);
     }
 
+    /** Every pack and version, by id and then from oldest to newest version. */
     public List<DomainPack> list() {
-        return List.copyOf(packs.values());
+        return packs.values().stream().flatMap(versions -> versions.values().stream()).toList();
     }
 
+    /** The newest version of each pack, by id. */
+    public List<DomainPack> latest() {
+        return packs.values().stream().map(versions -> versions.lastEntry().getValue()).toList();
+    }
+
+    /** The versions of a pack carried here, oldest first. */
+    public List<String> versions(String packId) {
+        TreeMap<String, DomainPack> versions = packId == null ? null : packs.get(packId);
+        return versions == null ? List.of() : List.copyOf(versions.keySet());
+    }
+
+    /**
+     * The pack's first version carried here: what a caller that names no version gets, as before there were several
+     * (ADR-085). The editor names the version it shows.
+     */
     public Optional<DomainPack> find(String packId) {
-        return Optional.ofNullable(packId == null ? null : packs.get(packId));
+        TreeMap<String, DomainPack> versions = packId == null ? null : packs.get(packId);
+        return Optional.ofNullable(versions == null ? null : versions.firstEntry().getValue());
+    }
+
+    /** That exact version of the pack. */
+    public Optional<DomainPack> find(String packId, String version) {
+        TreeMap<String, DomainPack> versions = packId == null ? null : packs.get(packId);
+        return Optional.ofNullable(versions == null || version == null ? null : versions.get(version));
+    }
+
+    /** major.minor.patch by number, so 0.10.0 is newer than 0.9.0. */
+    static int compareVersions(String left, String right) {
+        String[] a = left.split("\\.");
+        String[] b = right.split("\\.");
+        for (int index = 0; index < 3; index++) {
+            int order = Integer.compare(Integer.parseInt(a[index]), Integer.parseInt(b[index]));
+            if (order != 0) return order;
+        }
+        return 0;
     }
 
     static DomainPack read(JsonNode json, NodeExecutors executors) {
         object(json, "manifest", PACK_FIELDS);
-        if (json.path("formatVersion").asInt(-1) != FORMAT_VERSION || !json.path("formatVersion").isInt()) {
-            throw invalid("formatVersion must be " + FORMAT_VERSION + ".");
+        if (!json.path("formatVersion").isInt() || !FORMAT_VERSIONS.contains(json.path("formatVersion").intValue())) {
+            throw invalid("formatVersion must be 1 or 2.");
         }
+        int format = json.path("formatVersion").intValue();
         String id = id(json, "id");
         String version = text(json, "version", 30);
         if (!VERSION.matcher(version).matches()) throw invalid("version must be major.minor.patch.");
@@ -84,13 +125,13 @@ public class DomainPackRegistry {
         }
         Map<String, DomainPack.NodeType> types = new LinkedHashMap<>();
         for (JsonNode node : nodeTypes) {
-            DomainPack.NodeType type = nodeType(node, executors);
+            DomainPack.NodeType type = nodeType(node, executors, format);
             if (types.putIfAbsent(type.id(), type) != null) throw invalid("Two node types have the id " + type.id() + ".");
         }
-        return new DomainPack(id, version, title, description, List.copyOf(types.values()));
+        return new DomainPack(id, version, format, title, description, List.copyOf(types.values()));
     }
 
-    private static DomainPack.NodeType nodeType(JsonNode node, NodeExecutors executors) {
+    private static DomainPack.NodeType nodeType(JsonNode node, NodeExecutors executors, int format) {
         object(node, "nodeType", NODE_FIELDS);
         String id = id(node, "id");
         String where = "nodeType " + id;
@@ -119,8 +160,8 @@ public class DomainPackRegistry {
         }
         JsonNode ports = node.path("ports");
         if (!ports.isMissingNode()) object(ports, where + ".ports", Set.of("inputs", "outputs"));
-        List<DomainPack.Port> inputs = ports(ports.get("inputs"), where + ".ports.inputs");
-        List<DomainPack.Port> outputs = ports(ports.get("outputs"), where + ".ports.outputs");
+        List<DomainPack.Port> inputs = ports(ports.get("inputs"), where + ".ports.inputs", format);
+        List<DomainPack.Port> outputs = ports(ports.get("outputs"), where + ".ports.outputs", format);
         Integer timeout = null;
         Integer retryLimit = null;
         if (node.has("policy")) {
@@ -133,7 +174,7 @@ public class DomainPackRegistry {
             timeout, retryLimit);
     }
 
-    private static List<DomainPack.Port> ports(JsonNode ports, String where) {
+    private static List<DomainPack.Port> ports(JsonNode ports, String where, int format) {
         if (ports == null) return List.of();
         if (!ports.isArray() || ports.size() > 20) throw invalid(where + " must list at most 20 ports.");
         List<DomainPack.Port> result = new ArrayList<>();
@@ -142,10 +183,14 @@ public class DomainPackRegistry {
             String name = text(port, "name", 100);
             String resourceType = text(port, "resourceType", 50);
             JsonNode schema = port.get("schema");
+            PortSchema parsed;
             try {
-                PortSchema.parse(schema);
+                parsed = PortSchema.parse(schema);
             } catch (BusinessException rejected) {
                 throw invalid(where + " " + name + ": " + rejected.getMessage());
+            }
+            if (format == 1 && parsed != null && parsed.properties().values().stream().anyMatch(PortSchema::isList)) {
+                throw invalid(where + " " + name + ": formatVersion 1 has no list type; use formatVersion 2.");
             }
             String rule = port.has("validationRule") ? text(port, "validationRule", 2000) : null;
             result.add(new DomainPack.Port(name, resourceType, schema, rule));
