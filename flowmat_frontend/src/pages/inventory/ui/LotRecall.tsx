@@ -39,11 +39,11 @@ export function LotRecall({ projectId, lot }: { projectId: string; lot: LotDto }
       ) : (
         <>
           <h4 style={{ margin: '0 0 4px' }}>Recall from {lot.lotNo}</h4>
-          {recallQuery.isError && <p style={{ color: '#dc2626', fontSize: 12 }}>{errorMessage(recallQuery.error, 'Failed to trace the LOT.')}</p>}
+          {recallQuery.isError && <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(recallQuery.error, 'Failed to trace the LOT.')}</p>}
           {recallQuery.data && (
             <p aria-label="Recall summary" style={{ margin: '0 0 6px', fontSize: 12 }}>
               {totals.lots} LOT{totals.lots === 1 ? '' : 's'} · {totals.holding} still holding stock ·{' '}
-              <span style={{ color: totals.shipped ? '#b91c1c' : undefined }}>{totals.shipped} already sent some out</span> ·{' '}
+              <span style={{ color: totals.shipped ? 'var(--danger)' : undefined }}>{totals.shipped} already sent some out</span> ·{' '}
               {totals.quarantined} quarantined
             </p>
           )}
@@ -55,11 +55,11 @@ export function LotRecall({ projectId, lot }: { projectId: string; lot: LotDto }
                     <td style={{ ...cell, paddingLeft: 6 + line.depth * 12 }}>
                       <code>{line.lotNo}</code> {line.itemCode}
                     </td>
-                    <td style={{ ...cell, color: line.lotStatus === 'quarantined' ? '#b45309' : undefined }}>{line.lotStatus}</td>
+                    <td style={{ ...cell, color: line.lotStatus === 'quarantined' ? 'var(--warning)' : undefined }}>{line.lotStatus}</td>
                     <td style={num} title={line.places.join(', ')}>
                       {formatQty(line.onHand)} {line.unit ?? ''}
                     </td>
-                    <td style={{ ...num, color: line.issued ? '#b91c1c' : undefined }} title="Issued, not reversed">
+                    <td style={{ ...num, color: line.issued ? 'var(--danger)' : undefined }} title="Issued, not reversed">
                       {line.issued ? `out ${formatQty(line.issued)}` : ''}
                     </td>
                   </tr>
@@ -87,12 +87,12 @@ export function LotRecall({ projectId, lot }: { projectId: string; lot: LotDto }
                 </button>
               </div>
               {quarantineMutation.isError && (
-                <p role="alert" style={{ color: '#dc2626', fontSize: 12, margin: 0 }}>
+                <p role="alert" style={{ color: 'var(--danger)', fontSize: 12, margin: 0 }}>
                   {errorMessage(quarantineMutation.error, 'The LOTs could not be quarantined.')}
                 </p>
               )}
               {quarantineMutation.data && (
-                <p role="status" style={{ color: '#047857', fontSize: 12, margin: 0 }}>
+                <p role="status" style={{ color: 'var(--success)', fontSize: 12, margin: 0 }}>
                   Quarantined {quarantineMutation.data.quarantined.length}
                   {quarantineMutation.data.skipped.length > 0 &&
                     `; left ${quarantineMutation.data.skipped.map((skip) => `${skip.lotNo} (${skip.reason})`).join(', ')}`}

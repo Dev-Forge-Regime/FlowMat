@@ -29,7 +29,7 @@ function newRequestId(): string {
  */
 export function BillingRoute() {
   const { projectId = '' } = useParams<{ projectId: string }>()
-  return <div className="billing-route">
+  return <div className="billing-route app-page">
     <Link to="/" style={{ fontSize: 13, color: 'var(--accent)' }}>{t('Back to home')}</Link>
     <h1>{t('Invoices')}</h1>
     <div style={{ display: 'flex', gap: 12 }}>

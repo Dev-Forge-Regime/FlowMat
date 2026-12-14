@@ -7,9 +7,9 @@ import { orderedChecks, readinessHeadline, subAssemblyToMake } from '../model/re
 type Material = WorkOrderReadinessDto['materials'][number]
 
 const MARK: Record<ReadinessCheckStatus, { symbol: string; color: string; label: string }> = {
-  fail: { symbol: '✕', color: '#b91c1c', label: 'problem' },
-  warn: { symbol: '!', color: '#b45309', label: 'warning' },
-  ok: { symbol: '✓', color: '#047857', label: 'ok' },
+  fail: { symbol: '✕', color: 'var(--danger)', label: 'problem' },
+  warn: { symbol: '!', color: 'var(--warning)', label: 'warning' },
+  ok: { symbol: '✓', color: 'var(--success)', label: 'ok' },
 }
 
 const cell = { padding: '4px 6px' } as const
@@ -51,14 +51,14 @@ export function WorkOrderReadiness({ workOrderId, makeable, planned, onMake }: {
 
   if (query.isLoading) return <p className="inspector-hint">Checking...</p>
   if (query.isError) {
-    return <p style={{ color: '#dc2626', fontSize: 12 }}>{errorMessage(query.error, 'Readiness could not be checked.')}</p>
+    return <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(query.error, 'Readiness could not be checked.')}</p>
   }
   if (!readiness) return null
 
   return (
     <div aria-label="Readiness" style={{ display: 'grid', gap: 8, fontSize: 12 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <strong style={{ color: readiness.ready ? '#047857' : '#b91c1c' }}>{readinessHeadline(readiness)}</strong>
+        <strong style={{ color: readiness.ready ? 'var(--success)' : 'var(--danger)' }}>{readinessHeadline(readiness)}</strong>
         <button type="button" onClick={() => void query.refetch()} disabled={query.isFetching} style={{ fontSize: 11 }}>
           {query.isFetching ? 'Checking...' : 'Check again'}
         </button>
@@ -94,7 +94,7 @@ export function WorkOrderReadiness({ workOrderId, makeable, planned, onMake }: {
                 </td>
                 <td style={{ ...cell, textAlign: 'right' }}>{formatQty(material.requiredQuantity)} {material.unit}</td>
                 <td style={{ ...cell, textAlign: 'right' }}>{formatQty(material.availableQuantity)}</td>
-                <td style={{ ...cell, textAlign: 'right', color: material.shortageQuantity > 0 ? '#b91c1c' : undefined }}>
+                <td style={{ ...cell, textAlign: 'right', color: material.shortageQuantity > 0 ? 'var(--danger)' : undefined }}>
                   {material.shortageQuantity > 0 ? formatQty(material.shortageQuantity) : '-'}
                 </td>
                 <td style={cell}>{material.lotTracked ? `${material.usableLots} usable` : '-'}</td>

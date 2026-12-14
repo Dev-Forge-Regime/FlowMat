@@ -71,7 +71,7 @@ export function PartnersRoute() {
     } else create.mutate(payload.input, { onSuccess: () => start(null) })
   }
 
-  return <div className="partners-route">
+  return <div className="partners-route app-page">
     <Link to="/" style={{ fontSize: 13, color: 'var(--accent)' }}>{t('Back to home')}</Link>
     <h1>{t('Partners')}</h1>
     <p className="inspector-hint">{t('The customers you sell to and the suppliers you buy from, in one list. A partner can be both.')}</p>

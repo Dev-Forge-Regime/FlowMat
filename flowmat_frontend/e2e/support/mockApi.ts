@@ -62,6 +62,7 @@ export async function mockedLogin(page: Page) {
   await page.goto('/')
   await page.locator('input').nth(0).fill('demo-owner')
   await page.locator('input[type="password"]').fill('demo1234')
-  await page.getByRole('button', { name: 'Log in' }).click()
+  // The submit button, in English or Korean (a test with a Korean locale logs in the same way).
+  await page.getByRole('button', { name: /^(Log in|로그인하기)$/ }).click()
   await expect(page.locator('input[type="password"]')).toHaveCount(0, { timeout: 15_000 })
 }

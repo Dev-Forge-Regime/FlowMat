@@ -1,9 +1,9 @@
 /**
- * How tall a step's box must be to hold its ports, from the canvas node's CSS (index.css, .canvas-node): a 40 px header,
+ * How tall a step's box must be to hold its ports, from the canvas node's CSS (index.css, .canvas-node): a 46 px header (the name, then the step's type on its own line),
  * each port section 6 px of padding and 24 px a row, and the border. A stored height below that left the ports and their
  * handles hanging under the box, over the next step after a layout. The stored height still applies when it is taller.
  */
-const HEADER = 40
+const HEADER = 46
 const SECTION_PADDING = 6
 const ROW = 24
 const BORDER = 3

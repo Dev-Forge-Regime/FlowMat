@@ -30,7 +30,7 @@ export function StockTransfersPanel({ projectId }: { projectId: string }) {
           <select aria-label="Moves period" value={days} onChange={(e) => setDays(Number(e.target.value))} style={{ fontSize: 12 }}>
             {PERIODS.map((period) => <option key={period} value={period}>last {period} days</option>)}
           </select>
-          {query.isError && <p style={{ color: '#dc2626', fontSize: 12 }}>{errorMessage(query.error, 'Failed to add up the moves.')}</p>}
+          {query.isError && <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(query.error, 'Failed to add up the moves.')}</p>}
           {transfers && transfers.routes.length === 0 && (
             <p className="inspector-hint" style={{ margin: '6px 0 0' }}>No stock moved between places in this period.</p>
           )}

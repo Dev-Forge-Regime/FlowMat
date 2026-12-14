@@ -198,18 +198,18 @@ export function CountPanel({ projectId, items }: { projectId: string; items: Ite
         </p>
       )}
       {(formError || countMutation.isError) && (
-        <p role="alert" style={{ color: '#dc2626', fontSize: 12, margin: 0 }}>
+        <p role="alert" style={{ color: 'var(--danger)', fontSize: 12, margin: 0 }}>
           {formError ?? errorMessage(countMutation.error, 'The count could not be confirmed.')}
         </p>
       )}
       {result && (
-        <p role="status" style={{ color: '#047857', fontSize: 12, margin: 0 }}>
+        <p role="status" style={{ color: 'var(--success)', fontSize: 12, margin: 0 }}>
           Count applied: {result.adjusted} record{result.adjusted === 1 ? '' : 's'} adjusted, {result.unchanged} already right.
         </p>
       )}
 
       {inventoriesQuery.isLoading && <p>Loading stock...</p>}
-      {inventoriesQuery.isError && <p style={{ color: '#dc2626' }}>{errorMessage(inventoriesQuery.error, 'Failed to load stock.')}</p>}
+      {inventoriesQuery.isError && <p style={{ color: 'var(--danger)' }}>{errorMessage(inventoriesQuery.error, 'Failed to load stock.')}</p>}
       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
         <thead>
           <tr style={{ borderBottom: '2px solid var(--border)', textAlign: 'left' }}>
@@ -245,18 +245,18 @@ export function CountPanel({ projectId, items }: { projectId: string; items: Ite
                     style={{ width: 80, textAlign: 'right' }}
                   />
                   {expectedQuantities[row.inventoryId] !== undefined && expectedQuantities[row.inventoryId] !== row.quantity && (
-                    <small style={{ display: 'block', color: '#b91c1c' }}>{unconfirmed ? 'Count result unconfirmed. Retry the same count.' : 'Stock changed. Clear this count and recount.'}</small>
+                    <small style={{ display: 'block', color: 'var(--danger)' }}>{unconfirmed ? 'Count result unconfirmed. Retry the same count.' : 'Stock changed. Clear this count and recount.'}</small>
                   )}
                 </td>
                 <td
                   style={{
                     ...num,
-                    color: difference === null || difference === 0 ? undefined : difference < 0 ? '#b91c1c' : '#047857',
+                    color: difference === null || difference === 0 ? undefined : difference < 0 ? 'var(--danger)' : 'var(--success)',
                   }}
                 >
                   {difference === null ? '' : difference === 0 ? '0' : difference > 0 ? `+${formatQty(difference)}` : formatQty(difference)}
                   {expectedQuantities[row.inventoryId] !== undefined && expectedQuantities[row.inventoryId] !== row.quantity && (
-                    <small style={{ display: 'block', color: '#b91c1c' }}>{unconfirmed ? 'Count result unconfirmed. Retry the same count.' : 'Stock changed. Clear this count and recount.'}</small>
+                    <small style={{ display: 'block', color: 'var(--danger)' }}>{unconfirmed ? 'Count result unconfirmed. Retry the same count.' : 'Stock changed. Clear this count and recount.'}</small>
                   )}
                 </td>
                 <td
