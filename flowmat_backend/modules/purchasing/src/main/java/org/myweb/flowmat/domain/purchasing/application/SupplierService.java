@@ -124,20 +124,39 @@ public class SupplierService {
     }
 
     /**
-     * The supplier name a purchase order is to carry (PO20): as typed while the project lists no supplier; else the listed
-     * name as the list spells it. A name missing from the list is refused, and so is an inactive supplier.
+     * The supplier a purchase order is to carry, by name (PO20, PO20a): as typed and with no id while the project lists no
+     * supplier; else the listed supplier's id and its name as the list spells it. A name missing from the list is refused, and
+     * so is an inactive supplier.
      */
-    public String resolve(String projectId, String name) {
+    public Chosen choose(String projectId, String name) {
         if (!directory.any(projectId)) {
-            return name;
+            return new Chosen(null, name);
         }
         SupplierDirectory.Entry found = directory.byName(projectId, name).orElseThrow(() -> bad("Supplier " + name
             + " is not in this project's supplier list. Add it under Inventory > Purchasing > Suppliers, or make the partner a"
             + " supplier under Partners, first."));
+        return active(found);
+    }
+
+    /**
+     * The supplier a purchase order is to carry, by its id (PO20a): a supplier of this project, active. An id of another
+     * project's supplier, or of none, is refused like a name missing from the list.
+     */
+    public Chosen chooseById(String projectId, String supplierId) {
+        SupplierDirectory.Entry found = directory.byId(projectId, supplierId)
+            .orElseThrow(() -> bad("Choose a supplier of this project."));
+        return active(found);
+    }
+
+    private static Chosen active(SupplierDirectory.Entry found) {
         if (!found.active()) {
             throw new BusinessException(ErrorCode.CONFLICT, "Supplier " + found.name() + " is inactive.");
         }
-        return found.name();
+        return new Chosen(found.id(), found.name());
+    }
+
+    /** A purchase order's supplier: the partner's id, null while the project lists no supplier, and the name it carries. */
+    public record Chosen(String supplierId, String name) {
     }
 
     /** Contact details are the partner's (ADR-052 decision 3); a request that still sends them is told where they went. */

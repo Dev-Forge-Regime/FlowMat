@@ -25,6 +25,11 @@ public class PurchaseOrder {
     private String orderNumber;
     @Column(length = 100)
     private String supplierName;
+    /**
+     * The supplier's partner id (ERP-1, PO20a); null while the project lists no supplier, and on an older order whose name no
+     * single partner had. The name above stays as the order was placed.
+     */
+    private String supplierId;
     /** draft, ordered, received, closed or cancelled. */
     private String status;
     private LocalDate expectedDate;
