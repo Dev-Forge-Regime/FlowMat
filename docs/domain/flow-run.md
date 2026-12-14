@@ -64,6 +64,7 @@ FlowRun을 장기적으로 도메인 독립적인 실행 Core로 쓴다. 지금 
 | `GET /flow-runs/{flowRunId}/events` | 이벤트 원장(시각 순, F19) |
 | `POST …/steps/{stepId}/executor-calls {requestId}`, `GET …/executor-calls`, `POST …/executor-calls/{callId}/cancel` | 노드 실행기로 단계 실행·호출 기록·받아 둔 일 취소([ADR-082](../architecture/adr/ADR-082-node-executor-spi.md)) |
 | `GET /node-executors`, `GET`·`PUT /processes/{processId}/executor` | 서버가 실은 실행기, 노드의 실행기와 설정(발행 때 판 고정) |
+| `GET /flow-runs/{flowRunId}/result` | 실행 결과 JSON(재현 정보·단계별 입출력·실패 원인, [형식](run-result-export.md)) |
 
 ## 이벤트
 

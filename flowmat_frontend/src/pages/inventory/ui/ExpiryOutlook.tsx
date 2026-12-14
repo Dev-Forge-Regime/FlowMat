@@ -46,14 +46,14 @@ export function ExpiryOutlook({
     <details aria-label="Expiry outlook" style={{ marginBottom: 10, fontSize: 12 }} open={outlook.expired.length > 0 || hasOperation}>
       <summary style={{ cursor: 'pointer' }}>
         Expiry outlook:{' '}
-        <span style={{ color: outlook.expired.length ? '#b91c1c' : undefined }}>{outlook.expired.length} expired with stock</span>, {soon} within{' '}
+        <span style={{ color: outlook.expired.length ? 'var(--danger)' : undefined }}>{outlook.expired.length} expired with stock</span>, {soon} within{' '}
         {WEEKS} weeks, {outlook.later} later
       </summary>
       <table style={{ borderCollapse: 'collapse', marginTop: 6 }}>
         <tbody>
           {outlook.expired.length > 0 && (
             <tr style={{ borderBottom: '1px solid var(--border)' }}>
-              <td style={{ ...cell, color: '#b91c1c', whiteSpace: 'nowrap' }}>expired</td>
+              <td style={{ ...cell, color: 'var(--danger)', whiteSpace: 'nowrap' }}>expired</td>
               <td style={cell}>{outlook.expired.map(lotButton)}</td>
             </tr>
           )}
@@ -120,17 +120,17 @@ function ExpiredWriteOff({ operation, expiredCount }: { operation: ReturnType<ty
         </div>
       )}
       {done && (
-        <p role="status" style={{ margin: 0, color: '#047857' }}>
+        <p role="status" style={{ margin: 0, color: 'var(--success)' }}>
           Wrote off {done.lines.map((line) => `LOT ${line.lotNo} ${formatQty(line.writtenOff)} ${line.unit ?? ''}${line.closed ? ' (closed)' : ''}`).join(', ')}
           {' '}· value {formatQty(done.value)}{done.valueComplete ? '' : ' (some items have no unit cost)'}
           {done.lines.some((line) => line.note) && (
-            <span style={{ color: '#b45309' }}>
+            <span style={{ color: 'var(--warning)' }}>
               {' '}· kept: {done.lines.filter((line) => line.note).map((line) => `LOT ${line.lotNo}: ${line.note}`).join('; ')}
             </span>
           )}
         </p>
       )}
-      {writeOff.isError && <p role="alert" style={{ margin: 0, color: '#dc2626' }}>{errorMessage(writeOff.error, 'The write-off could not be confirmed.')}</p>}
+      {writeOff.isError && <p role="alert" style={{ margin: 0, color: 'var(--danger)' }}>{errorMessage(writeOff.error, 'The write-off could not be confirmed.')}</p>}
       {unconfirmed && <p role="status" className="inspector-hint" style={{ margin: 0 }}>The write-off result is unconfirmed. Retry write-off confirms the original LOTs; newly expired LOTs are left alone.</p>}
       {(done || writeOff.isError) && !writeOff.isPending && !unconfirmed && (
         <button type="button" style={{ justifySelf: 'start', fontSize: 11 }} onClick={clear}>Clear write-off result</button>

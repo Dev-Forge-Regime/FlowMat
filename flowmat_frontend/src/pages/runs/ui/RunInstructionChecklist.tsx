@@ -32,7 +32,7 @@ export function RunInstructionChecklist({ projectId, runId }: { projectId: strin
   return (
     <section aria-label="Work instruction" style={{ marginTop: 16, border: '1px solid var(--border)', borderRadius: 12, padding: 14 }}>
       <h4 style={{ margin: '0 0 4px' }}>Work instruction · {instruction.title} <code>v{instruction.revisionNo}</code></h4>
-      <p role="status" style={{ margin: '0 0 6px', fontSize: 13, color: checklist.complete ? '#047857' : '#b45309' }}>
+      <p role="status" style={{ margin: '0 0 6px', fontSize: 13, color: checklist.complete ? 'var(--success)' : 'var(--warning)' }}>
         {progressText(checklist)}
       </p>
       {instruction.documentUrl && <a href={instruction.documentUrl} target="_blank" rel="noreferrer" style={{ fontSize: 13 }}>Open document</a>}
@@ -47,18 +47,18 @@ export function RunInstructionChecklist({ projectId, runId }: { projectId: strin
               {!step.required && <span className="inspector-hint"> (optional)</span>}
               {step.processName && <span className="inspector-hint"> · at {step.processName}</span>}
               {confirmed ? (
-                <span style={{ marginLeft: 6, color: '#047857' }}>
+                <span style={{ marginLeft: 6, color: 'var(--success)' }}>
                   ✓ {confirmed.value && `${step.valueLabel ?? 'value'} ${confirmed.value} `}
-                  {confirmed.outOfLimits && <span style={{ color: '#b91c1c', fontWeight: 600 }}>(outside {limitText(step)}) </span>}
+                  {confirmed.outOfLimits && <span style={{ color: 'var(--danger)', fontWeight: 600 }}>(outside {limitText(step)}) </span>}
                   {inspectionText(confirmed) && (
-                    <span style={{ color: confirmed.inspectionResult === 'fail' ? '#b91c1c' : undefined }}>{inspectionText(confirmed)} </span>
+                    <span style={{ color: confirmed.inspectionResult === 'fail' ? 'var(--danger)' : undefined }}>{inspectionText(confirmed)} </span>
                   )}
                   {(() => {
                     const title = suggestedNcrTitle(step, confirmed)
                     if (!title) return null
                     const raised = ncrForValue(ncrsQuery.data ?? [], runId, title)
                     return raised ? (
-                      <span style={{ color: '#b91c1c' }}>{raised.ncrNo} </span>
+                      <span style={{ color: 'var(--danger)' }}>{raised.ncrNo} </span>
                     ) : (
                       <button type="button" style={{ marginRight: 6, fontSize: 11 }} disabled={raiseNcr.isPending || !ncrsQuery.isSuccess}
                         onClick={() => raiseNcr.mutate({
@@ -107,7 +107,7 @@ export function RunInstructionChecklist({ projectId, runId }: { projectId: strin
           </ul>
         </details>
       )}
-      {failure && <p role="alert" style={{ color: '#dc2626', fontSize: 12 }}>{errorMessage(failure)}</p>}
+      {failure && <p role="alert" style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(failure)}</p>}
     </section>
   )
 }
@@ -117,5 +117,5 @@ export function ChecklistFinishNote({ runId }: { runId: string }) {
   const checklist = useRunInstructionQuery(runId).data
   const note = checklist ? finishNote(checklist) : null
   if (!note) return null
-  return <p role="note" style={{ color: checklist?.instruction?.blocksFinish ? '#b91c1c' : '#b45309', fontSize: 12, margin: 0 }}>{note}</p>
+  return <p role="note" style={{ color: checklist?.instruction?.blocksFinish ? 'var(--danger)' : 'var(--warning)', fontSize: 12, margin: 0 }}>{note}</p>
 }

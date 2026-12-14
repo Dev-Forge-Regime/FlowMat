@@ -3,9 +3,9 @@ import { checklistSummary, limitsText } from '../../../entities/quality/model/st
 import { errorMessage } from '../../../shared/lib/errorMessage'
 
 const STATUS = {
-  missing: { label: 'Not checked', color: '#b45309' },
+  missing: { label: 'Not checked', color: 'var(--warning)' },
   pass: { label: '✓ Pass', color: '#166534' },
-  fail: { label: '✕ Fail', color: '#b91c1c' },
+  fail: { label: '✕ Fail', color: 'var(--danger)' },
 } as const
 
 /**
@@ -16,14 +16,14 @@ export function RunQualityChecklist({ projectId, productionRunId }: { projectId:
   const checklistQuery = useRunQualityChecklistQuery(projectId, productionRunId)
   const checklist = checklistQuery.data
   if (checklistQuery.isError) {
-    return <p role="alert" style={{ color: '#dc2626', fontSize: 12 }}>{errorMessage(checklistQuery.error, 'Failed to load the checklist.')}</p>
+    return <p role="alert" style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(checklistQuery.error, 'Failed to load the checklist.')}</p>
   }
   if (!checklist || checklist.lines.length === 0) return null
   const attention = checklist.requiredMissing > 0 || checklist.failed > 0
   return (
     <section aria-label="Quality checklist" style={{ marginBottom: 12 }}>
       <h4 style={{ margin: '0 0 4px' }}>Checklist</h4>
-      <p role="status" style={{ margin: '0 0 6px', fontSize: 13, color: attention ? '#b45309' : '#166534' }}>
+      <p role="status" style={{ margin: '0 0 6px', fontSize: 13, color: attention ? 'var(--warning)' : '#166534' }}>
         {checklistSummary(checklist)}
       </p>
       <table aria-label="Checks for this run" style={{ width: '100%', fontSize: 12, borderCollapse: 'collapse' }}>

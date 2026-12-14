@@ -2,6 +2,7 @@ import { useRetireWorkflowRevisionMutation } from '../../../entities/workflow/ap
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import type { WorkflowRevisionDto } from '../../../shared/types/api'
 import { revisionCounts, revisionLine } from '../model/revisionModel'
+import { t } from '../../../shared/i18n/t'
 
 /**
  * Every revision of the workflow, newest first, with retiring (docs/domain/workflow-revision.md V4·V5): a retired
@@ -12,7 +13,7 @@ export function RevisionList({ workflowId, revisions }: { workflowId: string; re
   if (revisions.length === 0) return null
   return (
     <details style={{ fontSize: 12 }}>
-      <summary>Revisions ({revisionCounts(revisions)})</summary>
+      <summary>{t('Revisions ({counts})', { counts: revisionCounts(revisions) })}</summary>
       <ul aria-label="Workflow revisions" style={{ listStyle: 'none', padding: 0, margin: '6px 0 0', display: 'grid', gap: 4 }}>
         {revisions.map((revision) => (
           <li key={revision.workflowRevisionId} aria-label={`v${revision.revisionNo} ${revision.status}`}
@@ -24,13 +25,13 @@ export function RevisionList({ workflowId, revisions }: { workflowId: string; re
                 if (window.confirm(`Retire v${revision.revisionNo}? New runs can no longer start on it; runs already on it keep it.`)) {
                   retire.mutate(revision.workflowRevisionId)
                 }
-              }}>Retire</button>
+              }}>{t('Retire')}</button>
             )}
           </li>
         ))}
       </ul>
       {retire.isError && (
-        <p role="alert" style={{ color: '#dc2626', margin: '4px 0 0' }}>{errorMessage(retire.error, 'The revision could not be retired.')}</p>
+        <p role="alert" style={{ color: 'var(--danger)', margin: '4px 0 0' }}>{errorMessage(retire.error, t('The revision could not be retired.'))}</p>
       )}
     </details>
   )

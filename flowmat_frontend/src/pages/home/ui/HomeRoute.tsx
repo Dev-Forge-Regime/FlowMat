@@ -38,6 +38,7 @@ import { preloadWorkspaceExperience } from '../../workspace/ui/workspacePreload'
 import { StartFromSample } from '../../../features/sample-start/ui/StartFromSample'
 import { StartFromDescription } from '../../../features/sample-start/ui/StartFromDescription'
 import { showsDemoLogin } from '../model/demoLogin'
+import { t } from '../../../shared/i18n/t'
 
 type DashboardProps = {
   onLogout: () => void
@@ -88,71 +89,71 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
       selectedProjectId
         ? [
             {
-              label: 'Overview',
+              label: t('Overview'),
               to: `/projects/${selectedProjectId}/overview`,
               preload: preloadOverviewRoute,
             },
             {
-              label: 'Inventory',
+              label: t('Inventory'),
               to: `/projects/${selectedProjectId}/inventory`,
               preload: preloadInventoryRoute,
             },
             {
-              label: 'Partners',
+              label: t('Partners'),
               module: 'erp' as const,
               to: `/projects/${selectedProjectId}/partners`,
               preload: preloadPartnersRoute,
             },
             {
-              label: 'Deals',
+              label: t('Deals'),
               module: 'erp' as const,
               to: `/projects/${selectedProjectId}/crm`,
               preload: preloadCrmRoute,
             },
             {
-              label: 'Sales',
+              label: t('Sales'),
               module: 'erp' as const,
               to: `/projects/${selectedProjectId}/sales`,
               preload: preloadSalesRoute,
             },
             {
-              label: 'Invoices',
+              label: t('Invoices'),
               module: 'erp' as const,
               to: `/projects/${selectedProjectId}/billing`,
               preload: preloadBillingRoute,
             },
             {
-              label: 'Receivables',
+              label: t('Receivables'),
               module: 'erp' as const,
               to: `/projects/${selectedProjectId}/billing/receivables`,
               preload: preloadReceivablesRoute,
             },
             {
-              label: 'Payables',
+              label: t('Payables'),
               module: 'erp' as const,
               to: `/projects/${selectedProjectId}/billing/payables`,
               preload: preloadPayablesRoute,
             },
             {
-              label: 'Runs',
+              label: t('Runs'),
               module: 'flow' as const,
               to: `/projects/${selectedProjectId}/runs`,
               preload: preloadRunsRoute,
             },
             {
-              label: 'Templates',
+              label: t('Templates'),
               module: 'flow' as const,
               to: `/projects/${selectedProjectId}/templates`,
               preload: preloadTemplatesRoute,
             },
             {
-              label: 'Rules',
+              label: t('Rules'),
               module: 'flow' as const,
               to: `/projects/${selectedProjectId}/rules`,
               preload: preloadRulesRoute,
             },
             {
-              label: 'Settings',
+              label: t('Settings'),
               to: `/projects/${selectedProjectId}/settings`,
               preload: async () => {},
             },
@@ -244,7 +245,7 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
   const initials = (currentUser?.userName ?? '?').trim().slice(0, 2).toUpperCase()
 
   return (
-    <div className="home-page min-h-[100svh] bg-[#12131a] px-4 py-8 pb-40 text-[#f2f1f6] sm:px-8">
+    <div className="home-page min-h-[100svh] bg-[#12131a] px-4 pt-8 pb-40 text-[#f2f1f6] sm:px-8 min-[901px]:pt-16">
       <div className="mx-auto max-w-[1080px]">
         <header className="mb-10 flex items-center justify-between">
           <div className="text-[17px] font-extrabold tracking-tight">
@@ -257,14 +258,14 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
               onClick={onRequestDormant}
               className="rounded-[10px] px-3.5 py-2 text-[13px] font-medium text-[#9694a3] transition hover:bg-[#1a1b24] hover:text-[#f09595]"
             >
-              Dormant
+              {t('Dormant')}
             </button>
 
             <Link
               to="/organizations"
               className="rounded-[10px] px-3.5 py-2 text-[13px] font-medium text-[#9694a3] transition hover:bg-[#1a1b24] hover:text-[#f2f1f6]"
             >
-              Organizations
+              {t('Organizations')}
             </Link>
 
             {permissionsQuery.data?.canManageUsers && (
@@ -272,7 +273,7 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
                 to="/admin"
                 className="rounded-[10px] px-3.5 py-2 text-[13px] font-medium text-[#9694a3] transition hover:bg-[#1a1b24] hover:text-[#f2f1f6]"
               >
-                Admin
+                {t('Admin')}
               </Link>
             )}
 
@@ -282,7 +283,7 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
               disabled={isLoggingOut}
               className="rounded-[10px] px-3.5 py-2 text-[13px] font-medium text-[#9694a3] transition hover:bg-[#1a1b24] hover:text-[#f2f1f6]"
             >
-              Logout
+              {t('Logout')}
             </button>
 
             <div className="ml-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-[rgba(124,92,255,0.16)] text-xs font-bold text-[#9b82ff]">
@@ -813,7 +814,7 @@ export function HomeRoute() {
 
   if (!isLoggedIn) {
     return (
-      <div className="relative flex min-h-[100svh] items-center justify-center overflow-hidden bg-[#0d0e13] py-10 text-[#e8e7ee]">
+      <div className="home-page relative flex min-h-[100svh] items-center justify-center overflow-hidden bg-[#0d0e13] py-10 text-[#e8e7ee]">
         <FlowCanvasBackground />
 
         <div
@@ -828,7 +829,7 @@ export function HomeRoute() {
         <div className="relative z-10 w-full max-w-[420px] px-5">
           <div className="mb-5 flex items-center gap-2 font-mono text-[11px] tracking-wide text-[#8b899a]">
             <span className="h-1.5 w-1.5 rounded-full bg-[#3fd4c8] shadow-[0_0_8px_#3fd4c8] [animation:flowmat-pulse-dot_1.8s_ease-in-out_infinite]" />
-            SYSTEM ONLINE
+            {t('SYSTEM ONLINE')}
           </div>
 
           <h1 className="mb-1.5 text-[26px] font-bold tracking-tight">
@@ -861,7 +862,7 @@ export function HomeRoute() {
                     : 'text-[#8b899a]'
                 }`}
               >
-                Login
+                {t('Login')}
               </button>
 
               <button
@@ -873,7 +874,7 @@ export function HomeRoute() {
                     : 'text-[#8b899a]'
                 }`}
               >
-                Sign Up
+                {t('Sign Up')}
               </button>
             </div>
 
@@ -882,7 +883,7 @@ export function HomeRoute() {
                 <div className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
                     <label className="mb-1.5 block text-[11px] font-medium text-[#8b899a]">
-                      Name
+                      {t('Name')}
                     </label>
                     <input
                       value={authUserName}
@@ -897,7 +898,7 @@ export function HomeRoute() {
 
                   <div>
                     <label className="mb-1.5 block text-[11px] font-medium text-[#8b899a]">
-                      Nickname
+                      {t('Nickname')}
                     </label>
                     <input
                       value={authNickname}
@@ -913,7 +914,7 @@ export function HomeRoute() {
 
                 <div className="mb-3">
                   <label className="mb-1.5 block text-[11px] font-medium text-[#8b899a]">
-                    Email
+                    {t('Email')}
                   </label>
 
                   <div className="flex gap-2">
@@ -937,17 +938,17 @@ export function HomeRoute() {
                       className="flex-shrink-0 rounded-[9px] border border-[#3fd4c8]/40 px-3 text-xs font-medium text-[#3fd4c8] transition hover:bg-[#3fd4c8]/10 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {sendEmailCodeMutation.isPending
-                        ? 'Sending...'
+                        ? t('Sending...')
                         : isEmailVerified
-                          ? 'Verified'
-                          : 'Send Code'}
+                          ? t('Verified')
+                          : t('Send Code')}
                     </button>
                   </div>
                 </div>
 
                 <div className="mb-3">
                   <label className="mb-1.5 block text-[11px] font-medium text-[#8b899a]">
-                    Verification Code
+                    {t('Verification Code')}
                   </label>
 
                   <div className="flex gap-2">
@@ -974,10 +975,10 @@ export function HomeRoute() {
                       className="flex-shrink-0 rounded-[9px] border border-[#a06bff]/50 px-3 text-xs font-medium text-[#b481ff] transition hover:bg-[#a06bff]/10 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {verifyEmailCodeMutation.isPending
-                        ? 'Verifying...'
+                        ? t('Verifying...')
                         : isEmailVerified
-                          ? 'Verified'
-                          : 'Verify'}
+                          ? t('Verified')
+                          : t('Verify')}
                     </button>
                   </div>
                 </div>
@@ -985,7 +986,7 @@ export function HomeRoute() {
                 <div className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
                     <label className="mb-1.5 block text-[11px] font-medium text-[#8b899a]">
-                      Phone
+                      {t('Phone')}
                     </label>
                     <input
                       type="tel"
@@ -999,7 +1000,7 @@ export function HomeRoute() {
 
                   <div>
                     <label className="mb-1.5 block text-[11px] font-medium text-[#8b899a]">
-                      Birth (optional)
+                      {t('Birth (optional)')}
                     </label>
                     <input
                       type="date"
@@ -1014,7 +1015,7 @@ export function HomeRoute() {
 
             <div className="mb-3">
               <label className="mb-1.5 block text-[11px] font-medium text-[#8b899a]">
-                {authMode === 'login' ? 'User ID or email' : 'User ID'}
+                {authMode === 'login' ? t('User ID or email') : t('User ID')}
               </label>
 
               <input
@@ -1023,7 +1024,7 @@ export function HomeRoute() {
                 placeholder={
                   authMode === 'login'
                     ? 'demo-owner'
-                    : 'Choose a user ID'
+                    : t('Choose a user ID')
                 }
                 required
                 className="w-full rounded-[9px] border border-[#2a2b35] bg-white/[0.02] px-3 py-2.5 text-sm text-[#e8e7ee] outline-none transition placeholder:text-[#5a5866] focus:border-[#a06bff] focus:bg-[#a06bff]/[0.03] focus:shadow-[0_0_0_3px_rgba(160,107,255,0.16)]"
@@ -1032,7 +1033,7 @@ export function HomeRoute() {
 
             <div className="mb-1">
               <label className="mb-1.5 block text-[11px] font-medium text-[#8b899a]">
-                Password
+                {t('Password')}
               </label>
 
               <input
@@ -1075,8 +1076,8 @@ export function HomeRoute() {
                 className="mt-3 w-full rounded-[9px] border border-[#3fd4c8]/40 py-2.5 text-xs font-semibold text-[#3fd4c8] transition hover:bg-[#3fd4c8]/10 disabled:opacity-50"
               >
                 {requestDormantReactivationMutation.isPending
-                  ? 'Sending Reactivation Email...'
-                  : 'Send Reactivation Email'}
+                  ? t('Sending Reactivation Email...')
+                  : t('Send Reactivation Email')}
               </button>
             )}
 
@@ -1090,10 +1091,10 @@ export function HomeRoute() {
               className="relative mt-3 w-full overflow-hidden rounded-[9px] bg-[#a06bff] py-2.5 text-sm font-semibold text-[#0d0e13] transition hover:bg-[#b481ff] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loginMutation.isPending || signupMutation.isPending
-                ? 'Working...'
+                ? t('Working...')
                 : authMode === 'login'
-                  ? 'Log in'
-                  : 'Create account'}
+                  ? t('Log in')
+                  : t('Create account')}
             </button>
 
             <div className="mt-4 text-center text-xs text-[#8b899a]">
@@ -1110,7 +1111,7 @@ export function HomeRoute() {
                 }
                 className="text-xs text-[#3fd4c8]"
               >
-                {authMode === 'login' ? 'Sign Up' : 'Login'}
+                {authMode === 'login' ? t('Sign Up') : t('Login')}
               </button>
             </div>
           </form>

@@ -68,6 +68,8 @@ configure([rootProject] + contextModules) {
 		implementation 'org.springframework.boot:spring-boot-starter-webmvc'
 		// Boot 4 moved to Jackson 3; the code and its JSON contract stay on Jackson 2 for now (ADR-044).
 		implementation 'org.springframework.boot:spring-boot-jackson2'
+		// YAML output of run results and workflow definitions (docs/domain/run-result-export.md); already on the runtime class path through springdoc.
+		implementation 'com.fasterxml.jackson.dataformat:jackson-dataformat-yaml'
 		implementation 'org.springframework.boot:spring-boot-starter-websocket'
 		implementation 'io.micrometer:micrometer-registry-prometheus'
 

@@ -45,7 +45,7 @@ export function StockWastePanel({ projectId }: { projectId: string }) {
           Download CSV
         </button>
       </div>
-      {wasteQuery.isError && <p style={{ color: '#dc2626', fontSize: 12 }}>{errorMessage(wasteQuery.error, 'Failed to add up the waste.')}</p>}
+      {wasteQuery.isError && <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(wasteQuery.error, 'Failed to add up the waste.')}</p>}
       {waste && waste.lines.length === 0 && <p className="inspector-hint" style={{ margin: '6px 0 0' }}>Nothing written off or lost in this period.</p>}
       {waste && waste.lines.length > 0 && (
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12, marginTop: 6 }}>

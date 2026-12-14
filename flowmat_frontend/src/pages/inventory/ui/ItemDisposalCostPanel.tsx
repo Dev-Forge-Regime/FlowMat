@@ -47,7 +47,7 @@ export function ItemDisposalCostPanel({ itemId, unit }: { itemId: string; unit: 
       }}>Reload current disposal cost</button>
     </form>
     <p className="inspector-hint" style={{ margin: 0 }}>Blank clears the cost. Zero is free disposal. Reload discards unsaved edits.</p>
-    {error && <p role="alert" style={{ margin: 0, color: '#b91c1c' }}>{error}</p>}
+    {error && <p role="alert" style={{ margin: 0, color: 'var(--danger)' }}>{error}</p>}
     {unconfirmed && <p role="status" style={{ margin: 0 }}>Disposal cost save is unconfirmed. Retry with these values to recover the saved cost.</p>}
     {(history.data?.length ?? 0) > 0 && <ul aria-label="Disposal cost changes" style={{ margin: 0, paddingLeft: 18, fontSize: 12 }}>
       {history.data!.slice(0, 5).map((change, index) => <li key={`${change.changedAt}-${index}`}>

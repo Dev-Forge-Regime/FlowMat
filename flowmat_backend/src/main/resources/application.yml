@@ -49,6 +49,10 @@ spring:
           starttls:
             enable: true
             required: true
+          # A mail server that does not answer must not hold a sending thread or the start-up check forever.
+          connectiontimeout: ${MAIL_CONNECT_TIMEOUT_MS:10000}
+          timeout: ${MAIL_READ_TIMEOUT_MS:10000}
+          writetimeout: ${MAIL_WRITE_TIMEOUT_MS:10000}
 
 jwt:
   secret: ${JWT_SECRET}
