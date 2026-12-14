@@ -96,7 +96,7 @@ public class PurchaseInvoiceService {
         String project = required(projectId, "projectId");
         access.requireProjectReadAccess(project);
         PartnerView supplier = supplier(project, required(partnerId, "partnerId"));
-        List<ReceiptView> received = receipts.receivedFrom(project, supplier.partnerName());
+        List<ReceiptView> received = receipts.receivedFrom(project, supplier.partnerId(), supplier.partnerName());
         Set<String> taken = invoiced.findAllByReceiptIdIn(received.stream().map(ReceiptView::receiptId).toList()).stream()
             .map(InvoicedReceipt::getReceiptId).collect(Collectors.toSet());
         return received.stream().filter(one -> !taken.contains(one.receiptId()))
@@ -149,11 +149,10 @@ public class PurchaseInvoiceService {
         Map<String, ReceiptView> found = receipts.find(projectId, wanted).stream()
             .collect(Collectors.toMap(ReceiptView::receiptId, Function.identity()));
         Set<String> taken = invoiced.findAllByReceiptIdIn(wanted).stream().map(InvoicedReceipt::getReceiptId).collect(Collectors.toSet());
-        String name = supplier.partnerName().trim().toLowerCase(Locale.ROOT);
         List<ReceiptView> chosen = new ArrayList<>();
         for (String receiptId : wanted) {
             ReceiptView receipt = found.get(receiptId);
-            if (receipt == null || receipt.supplierName() == null || !receipt.supplierName().trim().toLowerCase(Locale.ROOT).equals(name)) {
+            if (receipt == null || !receipt.isFrom(supplier.partnerId(), supplier.partnerName())) {
                 throw bad("Choose receipts from " + supplier.partnerName() + " in this project.");
             }
             if (receipt.unitPrice() == null) {

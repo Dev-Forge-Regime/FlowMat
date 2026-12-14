@@ -4,13 +4,13 @@ import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogItemView;
 import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogQuery;
+import org.myweb.flowmat.domain.purchasing.application.publicapi.OrderSupplier;
 import org.myweb.flowmat.domain.purchasing.application.publicapi.PurchaseReceiptQuery;
 import org.myweb.flowmat.domain.purchasing.application.publicapi.ReceiptView;
 import org.myweb.flowmat.domain.purchasing.domain.entity.PurchaseOrder;
@@ -36,13 +36,12 @@ public class PurchaseReceiptQueryImpl implements PurchaseReceiptQuery {
     private final CatalogQuery catalog;
 
     @Override
-    public List<ReceiptView> receivedFrom(String projectId, String supplierName) {
-        if (supplierName == null || supplierName.isBlank()) {
+    public List<ReceiptView> receivedFrom(String projectId, String supplierId, String supplierName) {
+        if (supplierId == null || supplierId.isBlank()) {
             return List.of();
         }
-        String name = supplierName.trim().toLowerCase(Locale.ROOT);
         List<PurchaseOrder> theirs = orders.findAllByProjectIdOrderByCreatedAtDescPurchaseOrderIdDesc(projectId).stream()
-            .filter(one -> one.getSupplierName() != null && one.getSupplierName().trim().toLowerCase(Locale.ROOT).equals(name))
+            .filter(one -> OrderSupplier.isFrom(one.getSupplierId(), one.getSupplierName(), supplierId, supplierName))
             .toList();
         return views(theirs, receipts.findAllByPurchaseOrderIdInOrderByReceivedAtAscReceiptIdAsc(
             theirs.stream().map(PurchaseOrder::getPurchaseOrderId).toList()));
@@ -82,7 +81,7 @@ public class PurchaseReceiptQueryImpl implements PurchaseReceiptQuery {
                     line.getLineId(), line.getLineNo() == null ? 0 : line.getLineNo(), line.getItemId(),
                     item == null ? line.getItemId() : item.itemCode(), item == null ? line.getItemId() : item.itemName(),
                     item == null ? null : item.unitCode(), one.getQuantity(), line.getUnitPrice(), one.getLotNo(), one.getReceivedAt(),
-                    returned.getOrDefault(line.getLineId(), BigDecimal.ZERO));
+                    returned.getOrDefault(line.getLineId(), BigDecimal.ZERO), order.getSupplierId());
             })
             .toList();
     }
