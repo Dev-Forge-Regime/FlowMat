@@ -37,9 +37,9 @@ const PRIORITIES = ['low', 'normal', 'high', 'urgent']
 const STATUS_COLORS: Record<string, { fg: string; bg: string }> = {
   draft: { fg: '#475569', bg: '#e2e8f0' },
   approved: { fg: '#1d4ed8', bg: '#dbeafe' },
-  in_progress: { fg: '#92400e', bg: '#fef3c7' },
-  completed: { fg: '#047857', bg: '#d1fae5' },
-  cancelled: { fg: '#b91c1c', bg: '#fee2e2' },
+  in_progress: { fg: 'var(--warning)', bg: '#fef3c7' },
+  completed: { fg: 'var(--success)', bg: '#d1fae5' },
+  cancelled: { fg: 'var(--danger)', bg: '#fee2e2' },
 }
 
 const ACTION_LABELS: Record<WorkOrderTransition, string> = {
@@ -284,7 +284,7 @@ export function WorkOrdersPanel({
       <section>
         {ordersQuery.isLoading && <p>Loading work orders...</p>}
         {ordersQuery.isError && (
-          <p style={{ color: '#dc2626' }}>{errorMessage(ordersQuery.error, 'Failed to load work orders.')}</p>
+          <p style={{ color: 'var(--danger)' }}>{errorMessage(ordersQuery.error, 'Failed to load work orders.')}</p>
         )}
         {!ordersQuery.isLoading && orders.length === 0 && (
           <p className="inspector-hint">
@@ -367,7 +367,7 @@ export function WorkOrdersPanel({
                               width: `${progress}%`,
                               height: '100%',
                               borderRadius: 3,
-                              background: progress >= 100 ? '#047857' : 'var(--accent)',
+                              background: progress >= 100 ? 'var(--success)' : 'var(--accent)',
                             }}
                           />
                         </div>
@@ -397,7 +397,7 @@ export function WorkOrdersPanel({
                             marginRight: 4,
                             fontSize: 12,
                             ...(action === 'cancel'
-                              ? { color: '#dc2626', border: '1px solid #fca5a5', background: '#fef2f2' }
+                              ? { color: 'var(--danger)', border: '1px solid var(--danger-border)', background: 'var(--danger-bg)' }
                               : {}),
                           }}
                         >
@@ -447,7 +447,7 @@ export function WorkOrdersPanel({
           </table>
         )}
         {transitionMutation.isError && (
-          <p style={{ color: '#dc2626', fontSize: 12 }}>
+          <p style={{ color: 'var(--danger)', fontSize: 12 }}>
             {errorMessage(transitionMutation.error, 'Failed to update work order.')}
           </p>
         )}
@@ -517,7 +517,7 @@ export function WorkOrdersPanel({
                 ))}
               </select>
               {chosenBom && chosenBom.bomStatus !== 'approved' && (
-                <span style={{ fontSize: 11, color: '#b45309' }}>
+                <span style={{ fontSize: 11, color: 'var(--warning)' }}>
                   This BOM is {chosenBom.bomStatus.replace('_', ' ')}; approve it before approving the work order.
                 </span>
               )}
@@ -533,7 +533,7 @@ export function WorkOrdersPanel({
                 </span>
               )}
               {!form.bomId && hasApproved && plannedDay && effectiveBom.isError && (
-                <span style={{ fontSize: 11, color: '#b45309' }}>
+                <span style={{ fontSize: 11, color: 'var(--warning)' }}>
                   {errorMessage(effectiveBom.error, 'No approved revision covers this day.')}
                 </span>
               )}
@@ -545,7 +545,7 @@ export function WorkOrdersPanel({
                   data-testid="work-order-can-make"
                   style={{
                     fontSize: 11,
-                    color: Number(form.targetQuantity) > Number(canMake.buildable) ? '#b45309' : undefined,
+                    color: Number(form.targetQuantity) > Number(canMake.buildable) ? 'var(--warning)' : undefined,
                     opacity: Number(form.targetQuantity) > Number(canMake.buildable) ? 1 : 0.7,
                   }}
                 >
@@ -629,7 +629,7 @@ export function WorkOrdersPanel({
             )}
           </div>
           {saveMutation.isError && (
-            <p style={{ color: '#dc2626', fontSize: 12, margin: 0 }}>
+            <p style={{ color: 'var(--danger)', fontSize: 12, margin: 0 }}>
               {errorMessage(saveMutation.error, 'Failed to save work order.')}
             </p>
           )}

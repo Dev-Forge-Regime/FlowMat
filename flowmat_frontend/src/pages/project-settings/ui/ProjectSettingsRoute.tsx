@@ -110,7 +110,7 @@ function MembersPanel({ projectId, owner }: { projectId: string; owner: boolean 
   return (
     <div style={sectionStyle}>
       <h2 style={{ margin: 0 }}>Members</h2>
-      {actionError && <p style={{ color: '#dc2626', fontSize: 13, margin: 0 }}>{actionError}</p>}
+      {actionError && <p style={{ color: 'var(--danger)', fontSize: 13, margin: 0 }}>{actionError}</p>}
       {isLoading && <p style={{ opacity: 0.5 }}>Loading members…</p>}
       {query.isError && <p role="alert">{errorMessage(query.error, 'Failed to load members.')}</p>}
       {!isLoading && !query.isError && members.length === 0 && <p style={{ opacity: 0.5 }}>No members found.</p>}
@@ -163,7 +163,7 @@ function MembersPanel({ projectId, owner }: { projectId: string; owner: boolean 
                         type="button"
                         onClick={() => void handleRemove(m)}
                         disabled={removeMutation.isPending}
-                        style={{ fontSize: 12, padding: '3px 10px', borderRadius: 6, cursor: 'pointer', color: '#dc2626', borderColor: '#dc2626' }}
+                        style={{ fontSize: 12, padding: '3px 10px', borderRadius: 6, cursor: 'pointer', color: 'var(--danger)', borderColor: 'var(--danger)' }}
                       >
                         Remove
                       </button>
@@ -249,8 +249,8 @@ function InvitesPanel({ projectId }: { projectId: string }) {
         </button>
       </form>}
 
-      {formError && <p style={{ color: '#dc2626', fontSize: 13, margin: 0 }}>{formError}</p>}
-      {actionError && <p style={{ color: '#dc2626', fontSize: 13, margin: 0 }}>{actionError}</p>}
+      {formError && <p style={{ color: 'var(--danger)', fontSize: 13, margin: 0 }}>{formError}</p>}
+      {actionError && <p style={{ color: 'var(--danger)', fontSize: 13, margin: 0 }}>{actionError}</p>}
 
       {isLoading && <p style={{ opacity: 0.5 }}>Loading invitations…</p>}
       {query.isError && <p role="alert">{errorMessage(query.error, 'Failed to load invitations.')}</p>}
@@ -278,7 +278,7 @@ function InvitesPanel({ projectId }: { projectId: string }) {
                     type="button"
                     onClick={() => void handleCancel(inv)}
                     disabled={cancelMutation.isPending}
-                    style={{ fontSize: 12, padding: '3px 10px', borderRadius: 6, cursor: 'pointer', color: '#dc2626', borderColor: '#dc2626' }}
+                    style={{ fontSize: 12, padding: '3px 10px', borderRadius: 6, cursor: 'pointer', color: 'var(--danger)', borderColor: 'var(--danger)' }}
                   >
                     Cancel
                   </button>
@@ -304,17 +304,13 @@ export function ProjectSettingsRoute() {
 
   return (
     <div
+      className="app-page"
       style={{
         minHeight: '100svh',
-        padding: '32px',
         maxWidth: 900,
-        width: '100%',
-        minWidth: 0,
-        margin: '0 auto',
         display: 'grid',
         gridTemplateColumns: 'minmax(0, 1fr)',
         gap: 24,
-        boxSizing: 'border-box',
       }}
     >
       <header style={{ display: 'flex', alignItems: 'center', gap: 16 }}>

@@ -131,7 +131,7 @@ export function LocationsPanel({ projectId }: { projectId: string }) {
           {adopt.isPending ? 'Adding...' : 'Add them as locations'}
         </button>
       </p>}
-      {mismatchCount > 0 && <p role="status" aria-label="Storage condition mismatches" style={{ fontSize: 13, color: '#b45309' }}>
+      {mismatchCount > 0 && <p role="status" aria-label="Storage condition mismatches" style={{ fontSize: 13, color: 'var(--warning)' }}>
         {mismatchCount} stock {mismatchCount === 1 ? 'record is' : 'records are'} kept where the storage condition differs from the item's.
       </p>}
       {all.length > 0 && <StorageConditionPolicy projectId={projectId} />}
@@ -163,7 +163,7 @@ export function LocationsPanel({ projectId }: { projectId: string }) {
             {/* A place with places inside also counts what they hold. */}
             {hasInside.has(location.locationId) && (held.get(location.locationId)?.records ?? 0) > location.stockRecords
               && ` · with places inside: ${stockText(held.get(location.locationId)!)}`}
-            {mismatches.has(location.locationId) && <div role="note" style={{ fontSize: 12, color: '#b45309' }}>
+            {mismatches.has(location.locationId) && <div role="note" style={{ fontSize: 12, color: 'var(--warning)' }}>
               {mismatchText(mismatches.get(location.locationId)!)}
             </div>}</td>
           <td>{location.active ? 'active' : 'inactive'}</td>
