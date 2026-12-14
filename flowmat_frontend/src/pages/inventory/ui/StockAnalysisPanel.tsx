@@ -88,7 +88,7 @@ export function StockAnalysisPanel({ projectId }: { projectId: string }) {
       </div>
 
       {analysisQuery.isError && (
-        <p style={{ color: '#dc2626', fontSize: 12 }}>{errorMessage(analysisQuery.error, 'Failed to analyse stock.')}</p>
+        <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(analysisQuery.error, 'Failed to analyse stock.')}</p>
       )}
       {analysisQuery.data && (
         <p aria-label="Stock analysis summary" style={{ margin: 0, fontSize: 13 }}>
@@ -100,7 +100,7 @@ export function StockAnalysisPanel({ projectId }: { projectId: string }) {
             </>
           )}
           {' · '}
-          <strong style={{ color: totals.shortCover > 0 ? '#b45309' : undefined }}>{totals.shortCover}</strong> run
+          <strong style={{ color: totals.shortCover > 0 ? 'var(--warning)' : undefined }}>{totals.shortCover}</strong> run
           {totals.shortCover === 1 ? 's' : ''} out before a new order would arrive
           {' · '}
           <strong>{totals.classA}</strong> class A item{totals.classA === 1 ? '' : 's'} (most of the value used)
@@ -140,7 +140,7 @@ export function StockAnalysisPanel({ projectId }: { projectId: string }) {
                   <td style={num}>{formatQty(line.consumedQuantity)}{unit}</td>
                   <td style={num}>{line.consumedQuantity > 0 ? `${formatQty(line.averageDailyConsumption)}${unit}` : '-'}</td>
                   <td
-                    style={{ ...num, color: line.coverBelowLeadTime ? '#b45309' : undefined, fontWeight: line.coverBelowLeadTime ? 600 : 400 }}
+                    style={{ ...num, color: line.coverBelowLeadTime ? 'var(--warning)' : undefined, fontWeight: line.coverBelowLeadTime ? 600 : 400 }}
                     title={
                       line.coverBelowLeadTime
                         ? `Runs out before a new order would arrive (lead time ${line.leadTimeDays} days).`

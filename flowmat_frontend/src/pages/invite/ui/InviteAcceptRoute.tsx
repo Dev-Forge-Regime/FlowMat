@@ -103,7 +103,7 @@ export function InviteAcceptRoute() {
       <div style={containerStyle}>
         <div style={cardStyle}>
           <h2>Could not accept</h2>
-          <p style={{ color: '#dc2626', fontSize: 14 }}>{errorMessage}</p>
+          <p style={{ color: 'var(--danger)', fontSize: 14 }}>{errorMessage}</p>
           <Link to="/" style={{ color: 'var(--accent)' }}>Go to home</Link>
         </div>
       </div>
@@ -119,7 +119,7 @@ export function InviteAcceptRoute() {
         <h2>Project Invitation</h2>
         {previewQuery.isLoading && <p style={{ opacity: 0.7 }}>Loading invitation…</p>}
         {previewQuery.isError && (
-          <p style={{ color: '#dc2626', fontSize: 14 }}>
+          <p style={{ color: 'var(--danger)', fontSize: 14 }}>
             {toErrorMessage(previewQuery.error, 'This invitation could not be found.')}
           </p>
         )}
@@ -139,7 +139,7 @@ export function InviteAcceptRoute() {
             )}
           </dl>
         )}
-        {blockedReason && <p style={{ color: '#b45309', fontSize: 13, margin: 0 }}>{blockedReason}</p>}
+        {blockedReason && <p style={{ color: 'var(--warning)', fontSize: 13, margin: 0 }}>{blockedReason}</p>}
         <button
           type="button"
           onClick={() => void handleAccept()}

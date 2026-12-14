@@ -103,7 +103,7 @@ export function ExecutionPolicySection({ processId }: { processId: string }) {
           </div>
         </form>
       )}
-      {failure && <p role="alert" style={{ color: '#991b1b', margin: '8px 0 0' }}>{failure}</p>}
+      {failure && <p role="alert" style={{ color: 'var(--danger)', margin: '8px 0 0' }}>{failure}</p>}
     </section>
   )
 }

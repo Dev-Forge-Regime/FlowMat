@@ -275,7 +275,7 @@ public class ProcessIoServiceImpl implements ProcessIoService {
         PortSchema schema = PortSchema.parseStored(port.getSchemaJson());
         if (hasText(port.getValidationRule())) {
             ConditionExpression rule = ConditionExpression.compile(port.getValidationRule());
-            rule.requireDeclaredAttributes(schema == null ? null : schema.properties().keySet());
+            rule.requireDeclaredAttributes(schema == null ? null : schema.conditionNames());
         }
     }
 

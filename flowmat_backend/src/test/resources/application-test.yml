@@ -3,6 +3,9 @@ spring:
     init-sqls:
       - SET flowmat.demo_seed_enabled = 'true'
 app:
+  mail:
+    # MailStartupCheckTest covers the check; integration tests do not dial an SMTP server.
+    startup-check: false
   outbox:
     # Tests deliver the outbox themselves (OutboxDispatcher.dispatchDue).
     dispatch-interval: PT1H

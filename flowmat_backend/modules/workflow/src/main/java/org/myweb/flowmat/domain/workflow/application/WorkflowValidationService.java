@@ -111,7 +111,7 @@ public class WorkflowValidationService {
             if (text(port.getValidationRule())) {
                 try {
                     ConditionExpression expression = ConditionExpression.compile(port.getValidationRule());
-                    expression.requireDeclaredAttributes(schema == null ? null : schema.properties().keySet());
+                    expression.requireDeclaredAttributes(schema == null ? null : schema.conditionNames());
                 } catch (BusinessException exception) {
                     issues.add(issue("error", "EXPRESSION_INVALID", port.getProcessId(), port.getProcessIoId(), null,
                         exception.getMessage())
@@ -153,7 +153,7 @@ public class WorkflowValidationService {
                 try {
                     ConditionExpression expression = ConditionExpression.compile(connection.getConditionExpr());
                     schema = source == null ? null : PortSchema.parseStored(source.getSchemaJson());
-                    expression.requireDeclaredAttributes(schema == null ? null : schema.properties().keySet());
+                    expression.requireDeclaredAttributes(schema == null ? null : schema.conditionNames());
                 } catch (BusinessException exception) {
                     links.broken(connection, add(issues, issue("error", "EXPRESSION_INVALID", null, null, id,
                         exception.getMessage())
@@ -578,7 +578,7 @@ public class WorkflowValidationService {
     }
 
     private static TreeSet<String> attributes(PortSchema schema) {
-        return schema == null ? null : new TreeSet<>(schema.properties().keySet());
+        return schema == null ? null : new TreeSet<>(schema.conditionNames());
     }
 
     private static String plain(BigDecimal value) {

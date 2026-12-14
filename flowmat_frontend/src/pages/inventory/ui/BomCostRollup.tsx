@@ -22,7 +22,7 @@ export function BomCostRollup({ projectId, onOpen }: { projectId: string; onOpen
   const queryClient = useQueryClient()
   const lines = rollupQuery.data?.items ?? []
   if (rollupQuery.isError) {
-    return <p style={{ color: '#dc2626', fontSize: 12 }}>{errorMessage(rollupQuery.error, 'Failed to roll up costs.')}</p>
+    return <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(rollupQuery.error, 'Failed to roll up costs.')}</p>
   }
   // Hidden without approved BOMs today; kept once a day is chosen, so the day can be changed back.
   if (lines.length === 0 && !on) return null
@@ -74,7 +74,7 @@ export function BomCostRollup({ projectId, onOpen }: { projectId: string; onOpen
                     {line.itemName ? ` · ${line.itemName}` : ''} <code>v{line.bomVersion}</code>
                   </button>
                   {!line.complete && (
-                    <span style={{ display: 'block', fontSize: 11, color: '#b45309' }}>
+                    <span style={{ display: 'block', fontSize: 11, color: 'var(--warning)' }}>
                       {line.missingCosts.length > 0 ? `no unit cost: ${line.missingCosts.join(', ')}` : ''}
                       {line.problems.length > 0 ? ` ${line.problems.join('; ')}` : ''}
                     </span>
@@ -88,7 +88,7 @@ export function BomCostRollup({ projectId, onOpen }: { projectId: string; onOpen
                 <td style={num}>
                   {line.currentUnitCost == null ? '-' : formatQty(line.currentUnitCost)}
                   {gap != null && gap !== 0 && (
-                    <span style={{ display: 'block', fontSize: 11, color: Math.abs(gap) >= 10 ? '#b45309' : undefined }}>
+                    <span style={{ display: 'block', fontSize: 11, color: Math.abs(gap) >= 10 ? 'var(--warning)' : undefined }}>
                       {gap > 0 ? '+' : ''}
                       {gap}%
                     </span>
@@ -113,7 +113,7 @@ export function BomCostRollup({ projectId, onOpen }: { projectId: string; onOpen
         </tbody>
       </table>
       {updateItem.isError && (
-        <p style={{ color: '#dc2626', fontSize: 12, margin: '6px 0 0' }}>{errorMessage(updateItem.error, 'The unit cost was not saved.')}</p>
+        <p style={{ color: 'var(--danger)', fontSize: 12, margin: '6px 0 0' }}>{errorMessage(updateItem.error, 'The unit cost was not saved.')}</p>
       )}
     </details>
   )

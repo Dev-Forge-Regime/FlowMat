@@ -3,6 +3,7 @@ import { errorMessage } from '../../../shared/lib/errorMessage'
 import { rawFlowRunEventsJson, validatedFlowRunEventPayloadJson, type FlowRunEvent } from '../model/flowRunEventsJson'
 import { FlowRunEventTimeline } from './FlowRunEventTimeline'
 import { FlowRunJsonValue } from './FlowRunJsonValue'
+import { t } from '../../../shared/i18n/t'
 
 type EventStep = { stepId: string; nodeId: string; sequenceNo: number }
 type EventNode = { processId: string; processName: string }
@@ -21,7 +22,7 @@ function FlowRunEventPayload({ event }: { event: FlowRunEvent }) {
   try {
     json = validatedFlowRunEventPayloadJson(event.payloadJson)
   } catch {
-    return <p>Event payload JSON is invalid. The payload cannot be displayed.</p>
+    return <p>{t('Event payload JSON is invalid. The payload cannot be displayed.')}</p>
   }
   return <FlowRunJsonValue label="Event payload" json={json} value={event.payload} showAbsent />
 }
@@ -58,7 +59,7 @@ export function FlowRunEventLog({
         flowRunId: runId, workflowRevisionId, events: visibleEvents,
       }), error: '' }
     } catch (error) {
-      return { download: undefined, error: errorMessage(error, 'Could not prepare the event JSON download.') }
+      return { download: undefined, error: errorMessage(error, t('Could not prepare the event JSON download.')) }
     }
   }, [runId, workflowRevisionId, visibleEvents])
 
@@ -75,19 +76,19 @@ export function FlowRunEventLog({
   }
 
   return <>
-    <h3 style={{ marginBottom: 0 }}>Events</h3>
-    {isLoading && <p>Loading events...</p>}
-    {isError && <p role="alert">{errorMessage(error, 'Could not load events.')}</p>}
+    <h3 style={{ marginBottom: 0 }}>{t('Events')}</h3>
+    {isLoading && <p>{t('Loading events...')}</p>}
+    {isError && <p role="alert">{errorMessage(error, t('Could not load events.'))}</p>}
     {events.length > 0 && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
       <label>Event type
         <select value={selectedEventTypeFilter} onChange={(event) => onEventTypeFilterChange(event.target.value)}>
-          <option value="">All types</option>
+          <option value="">{t('All types')}</option>
           {eventTypes.map((type) => <option key={type} value={type}>{type}</option>)}
         </select>
       </label>
       <label>Event step
         <select value={selectedEventStepFilter} onChange={(event) => onEventStepFilterChange(event.target.value)}>
-          <option value="">All steps</option>
+          <option value="">{t('All steps')}</option>
           {steps.map((step) => <option key={step.stepId} value={step.stepId}>
             Step {step.sequenceNo} · {nodes.find((node) => node.processId === step.nodeId)?.processName ?? step.nodeId}
           </option>)}
@@ -95,12 +96,12 @@ export function FlowRunEventLog({
       </label>
       <span role="status">{visibleEvents.length} of {events.length} events</span>
       <button type="button" disabled={visibleEvents.length === 0 || !eventDownload}
-        onClick={downloadVisibleEvents}>Download visible events (JSON)</button>
+        onClick={downloadVisibleEvents}>{t('Download visible events (JSON)')}</button>
     </div>}
     <FlowRunEventTimeline events={visibleEvents} steps={steps} nodes={nodes} />
     {eventDownloadError && <p role="alert">{eventDownloadError}</p>}
     {eventDownload?.legacy && visibleEvents.length > 0 && <p className="inspector-hint">
-      Legacy event JSON response: numeric precision may already be lost in the download.
+      {t('Legacy event JSON response: numeric precision may already be lost in the download.')}
     </p>}
     <ol style={{ marginTop: 0 }}>
       {visibleEvents.map((event) => (

@@ -156,7 +156,7 @@ jobs:
           cache: gradle
 
       - name: Set up Node.js 22.22.3
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22.22.3'
           cache: npm
@@ -250,6 +250,14 @@ jobs:
         env:
           REAL_API_E2E: '1'
         run: npm run test:e2e -- e2e/data-flow-browser.spec.ts --pass-with-no-tests --workers=1
+
+      # ADR-079 B3: a software and data pack flow, in a project with ERP and MES off, from drawing to a downloaded result.
+      - name: Run real executor flow browser acceptance
+        if: matrix.shard == 1
+        working-directory: flowmat_frontend
+        env:
+          REAL_API_E2E: '1'
+        run: npm run test:e2e -- e2e/executor-flow-real-api.spec.ts --pass-with-no-tests --workers=1 --retries=0 --trace=off
 
       - name: Run real worked time browser acceptance
         if: matrix.shard == 1
