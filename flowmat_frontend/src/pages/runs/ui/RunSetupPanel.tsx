@@ -8,6 +8,7 @@ import type { EquipmentDto, RunCorrectionLineRequest } from '../../../shared/typ
 import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
 import { newRequestId } from '../../../shared/lib/requestId'
 import { formatQty } from './runDisplay'
+import { t } from '../../../shared/i18n/t'
 
 /**
  * Actual setups of a run at the equipment rate when each was recorded (docs/domain/equipment-setup-cost.md AS1-AS6).
@@ -55,18 +56,18 @@ export function RunSetupPanel({ projectId, runId, open }: { projectId: string; r
 
   if (!open && !query.isError && !data) return null
   return (
-    <section aria-label="Setup cost" style={{ marginTop: 16 }}>
-      <h4>Setup (actual)</h4>
-      <p className="inspector-hint">At the equipment rate when each setup was recorded; not part of material cost.</p>
+    <section aria-label={t('Setup cost')} style={{ marginTop: 16 }}>
+      <h4>{t('Setup (actual)')}</h4>
+      <p className="inspector-hint">{t('At the equipment rate when each setup was recorded; not part of material cost.')}</p>
       {query.isError && (
         <div>
-          <p role="alert">{errorMessage(query.error, 'Could not load the setups.')}</p>
-          <button type="button" disabled={query.isFetching} onClick={() => void query.refetch()}>Retry setup lookup</button>
+          <p role="alert">{errorMessage(query.error, t('Could not load the setups.'))}</p>
+          <button type="button" disabled={query.isFetching} onClick={() => void query.refetch()}>{t('Retry setup lookup')}</button>
         </div>
       )}
       {data && data.lines.length > 0 && (
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
-          <thead><tr><th style={{ textAlign: 'left' }}>Equipment</th><th>Minutes</th><th>Rate</th><th>Cost</th><th /></tr></thead>
+          <thead><tr><th style={{ textAlign: 'left' }}>{t('Equipment')}</th><th>{t('Minutes')}</th><th>{t('Rate')}</th><th>{t('Cost')}</th><th /></tr></thead>
           <tbody>
             {data.lines.map((line) => (
               <tr key={line.runSetupId} style={{ opacity: line.cancelled ? 0.5 : 1 }}>
@@ -85,11 +86,11 @@ export function RunSetupPanel({ projectId, runId, open }: { projectId: string; r
                       type="button"
                       disabled={cancel.isPending}
                       onClick={() => {
-                        const reason = window.prompt('Why does this setup not count?')
+                        const reason = window.prompt(t('Why does this setup not count?'))
                         if (reason?.trim()) cancel.mutate({ runSetupId: line.runSetupId, reason: reason.trim() })
                       }}
                     >
-                      Cancel setup
+                      {t('Cancel setup')}
                     </button>
                   )}
                 </td>
@@ -100,36 +101,36 @@ export function RunSetupPanel({ projectId, runId, open }: { projectId: string; r
       )}
       {data && (
         <p>
-          {data.setupMinutes} min · {data.costComplete ? 'Setup cost' : 'Known setup cost'}: {formatQty(data.setupCost)}
+          {t('{minutes} min', { minutes: data.setupMinutes })} · {data.costComplete ? t('Setup cost') : t('Known setup cost')}: {formatQty(data.setupCost)}
           {!data.costComplete && <span className="inspector-hint"> (some equipment had no rate)</span>}
         </p>
       )}
-      {cancel.isError && <p role="alert">{errorMessage(cancel.error, 'Failed to cancel the setup.')}</p>}
+      {cancel.isError && <p role="alert">{errorMessage(cancel.error, t('Failed to cancel the setup.'))}</p>}
       {open && !query.isError && (
         <form onSubmit={submit} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end' }}>
           <label style={{ display: 'grid', gap: 4 }}>
-            <span>Setup equipment</span>
-            <select aria-label="Setup equipment" value={chosen} onChange={(e) => { edited(); setEquipmentId(e.target.value) }}>
-              <option value="">Choose equipment</option>
+            <span>{t('Setup equipment')}</span>
+            <select aria-label={t('Setup equipment')} value={chosen} onChange={(e) => { edited(); setEquipmentId(e.target.value) }}>
+              <option value="">{t('Choose equipment')}</option>
               {(equipmentQuery.data ?? []).map((one) => (
                 <option key={one.equipmentId} value={one.equipmentId}>{one.equipmentCode ?? one.equipmentName}</option>
               ))}
             </select>
           </label>
           <label style={{ display: 'grid', gap: 4 }}>
-            <span>Setup minutes</span>
+            <span>{t('Setup minutes')}</span>
             <input type="number" min={1} max={1440} step={1} required value={minutes} onChange={(e) => { edited(); setMinutes(e.target.value) }} />
           </label>
           <label style={{ display: 'grid', gap: 4 }}>
-            <span>Setup note</span>
+            <span>{t('Setup note')}</span>
             <input maxLength={500} value={note} onChange={(e) => { edited(); setNote(e.target.value) }} />
           </label>
           <button type="submit" disabled={record.isPending || !chosen}>
-            {record.isPending ? 'Recording...' : attempt ? 'Retry setup' : 'Record setup'}
+            {record.isPending ? t('Recording...') : attempt ? t('Retry setup') : t('Record setup')}
           </button>
         </form>
       )}
-      {record.isError && <p role="alert">{errorMessage(record.error, 'Failed to record the setup.')}</p>}
+      {record.isError && <p role="alert">{errorMessage(record.error, t('Failed to record the setup.'))}</p>}
       {!open && data && <SetupCorrectionRequest runId={runId} data={data} equipment={equipmentQuery.data ?? []} />}
     </section>
   )
@@ -150,8 +151,8 @@ function SetupCorrectionRequest({ runId, data, equipment }: { runId: string; dat
   ]
   return (
     <details style={{ marginTop: 8 }}>
-      <summary>Request a setup correction</summary>
-      <p className="inspector-hint">The run is finished: setups change through a correction the project owner approves.</p>
+      <summary>{t('Request a setup correction')}</summary>
+      <p className="inspector-hint">{t('The run is finished: setups change through a correction the project owner approves.')}</p>
       {data.lines.filter((line) => !line.cancelled).map((line) => (
         <label key={line.runSetupId} style={{ display: 'block', fontSize: 12 }}>
           <input
@@ -159,25 +160,25 @@ function SetupCorrectionRequest({ runId, data, equipment }: { runId: string; dat
             checked={cancelIds.includes(line.runSetupId)}
             onChange={(e) => { edited(); setCancelIds((ids) => (e.target.checked ? [...ids, line.runSetupId] : ids.filter((id) => id !== line.runSetupId))) }}
           />{' '}
-          Cancel {line.equipmentLabel} {line.setupMinutes} min
+          {t('Cancel {label} {minutes} min', { label: line.equipmentLabel, minutes: line.setupMinutes })}
         </label>
       ))}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end', marginTop: 6 }}>
         <label style={{ display: 'grid', gap: 4 }}>
-          <span>Add a setup on</span>
-          <select aria-label="Correction setup equipment" value={equipmentId} onChange={(e) => { edited(); setEquipmentId(e.target.value) }}>
-            <option value="">No setup to add</option>
+          <span>{t('Add a setup on')}</span>
+          <select aria-label={t('Correction setup equipment')} value={equipmentId} onChange={(e) => { edited(); setEquipmentId(e.target.value) }}>
+            <option value="">{t('No setup to add')}</option>
             {equipment.map((one) => <option key={one.equipmentId} value={one.equipmentId}>{one.equipmentCode ?? one.equipmentName}</option>)}
           </select>
         </label>
         <label style={{ display: 'grid', gap: 4 }}>
-          <span>Minutes</span>
-          <input aria-label="Correction setup minutes" type="number" min={1} max={1440} step={1} value={minutes}
+          <span>{t('Minutes')}</span>
+          <input aria-label={t('Correction setup minutes')} type="number" min={1} max={1440} step={1} value={minutes}
             onChange={(e) => { edited(); setMinutes(e.target.value) }} />
         </label>
         <label style={{ display: 'grid', gap: 4, flex: 1 }}>
-          <span>Reason</span>
-          <input aria-label="Setup correction reason" maxLength={500} value={reason} onChange={(e) => { edited(); setReason(e.target.value) }} />
+          <span>{t('Reason')}</span>
+          <input aria-label={t('Setup correction reason')} maxLength={500} value={reason} onChange={(e) => { edited(); setReason(e.target.value) }} />
         </label>
         <button
           type="button"
@@ -195,12 +196,12 @@ function SetupCorrectionRequest({ runId, data, equipment }: { runId: string; dat
             })
           }}
         >
-          Request correction
+          {t('Request correction')}
         </button>
       </div>
-      {request.isError && <p role="alert">{errorMessage(request.error, 'Failed to request the correction.')}</p>}
+      {request.isError && <p role="alert">{errorMessage(request.error, t('Failed to request the correction.'))}</p>}
       {request.isSuccess && (
-        <p role="status">Requested correction #{request.data.correctionNo}; the project owner approves it under Corrections.</p>
+        <p role="status">{t('Requested correction #{correctionNo}; the project owner approves it under Corrections.', { correctionNo: request.data.correctionNo })}</p>
       )}
     </details>
   )

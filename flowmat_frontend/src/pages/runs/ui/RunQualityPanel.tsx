@@ -5,6 +5,7 @@ import { inspectionTargets, type InspectionTarget } from '../../../entities/qual
 import { QualitySection } from '../../../entities/quality/ui/QualitySection'
 import { RunQualityChecklist } from './RunQualityChecklist'
 import type { ProductionRunDto, ProductionRunItemDto } from '../../../shared/types/api'
+import { t } from '../../../shared/i18n/t'
 
 interface Props {
   projectId: string
@@ -26,8 +27,8 @@ export function RunQualityPanel({ projectId, run, runItems, itemLabel }: Props) 
   }
 
   return (
-    <section aria-label="Quality" style={{ border: '1px solid var(--border)', borderRadius: 12, padding: 18 }}>
-      <h3 style={{ marginTop: 0 }}>Quality</h3>
+    <section aria-label={t('Quality')} style={{ border: '1px solid var(--border)', borderRadius: 12, padding: 18 }}>
+      <h3 style={{ marginTop: 0 }}>{t('Quality')}</h3>
       <RunQualityChecklist projectId={projectId} productionRunId={run.productionRunId} />
       <QualitySection
         projectId={projectId}
@@ -40,7 +41,7 @@ export function RunQualityPanel({ projectId, run, runItems, itemLabel }: Props) 
         stock={inventoriesQuery.data ?? []}
         intro={
           <p className="inspector-hint" style={{ marginTop: 0 }}>
-            Inspections are kept as recorded; a new one follows a wrong one. Releasing a quarantined LOT is done from Stock.
+            {t('Inspections are kept as recorded; a new one follows a wrong one. Releasing a quarantined LOT is done from Stock.')}
           </p>
         }
       />

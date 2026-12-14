@@ -5,6 +5,7 @@ import { useRunLaborQuery } from '../../../entities/production/api/useRunLabor'
 import { useRunStepsQuery } from '../../../entities/production/api/useRunSteps'
 import { runTiming } from '../model/runTiming'
 import { usableZone, zoneCaption, zoneTimeText } from '../model/zoneTime'
+import { t } from '../../../shared/i18n/t'
 
 /**
  * The run's steps and worked time as bars on one time axis (archify's waterfall), shown on request under the step list.
@@ -16,9 +17,9 @@ export function RunStepTiming({ runId }: { runId: string }) {
   const hasSteps = (useRunStepsQuery(runId).data?.length ?? 0) > 0
   if (!hasSteps) return null
   return (
-    <section aria-label="Step timing" className="run-timing">
+    <section aria-label={t('Step timing')} className="run-timing">
       <button type="button" aria-expanded={shown} onClick={() => setShown(!shown)}>
-        {shown ? 'Hide step timing' : 'Show step timing'}
+        {shown ? t('Hide step timing') : t('Show step timing')}
       </button>
       {shown && <RunTimingChart runId={runId} />}
     </section>
@@ -42,7 +43,7 @@ function RunTimingChart({ runId }: { runId: string }) {
     return () => window.clearInterval(timer)
   }, [open])
 
-  if (!timing) return <p className="inspector-hint">No step has started yet.</p>
+  if (!timing) return <p className="inspector-hint">{t('No step has started yet.')}</p>
   const longSpan = timing.end - timing.start >= 24 * 60 * 60_000
   const tickText = (time: number) => zoneTimeText(time, zone,
     longSpan ? { dateStyle: 'short', timeStyle: 'short' } : { timeStyle: 'short' })
@@ -50,14 +51,14 @@ function RunTimingChart({ runId }: { runId: string }) {
   return (
     <>
       <p className="inspector-hint">
-        Measured from the recorded step and worked times on one time axis. A dashed bar is still running; its length is at least what it shows.
+        {t('Measured from the recorded step and worked times on one time axis. A dashed bar is still running; its length is at least what it shows.')}
         {' '}{zoneCaption(zone)}
       </p>
       <table className="run-timing__table">
         <thead>
           <tr>
-            <th scope="col">Step</th>
-            <th scope="col">Time</th>
+            <th scope="col">{t('Step')}</th>
+            <th scope="col">{t('Time')}</th>
             <th scope="col" className="run-timing__lane">
               <span className="run-timing__axis">
                 {timing.ticks.map((tick, index) => (
@@ -86,7 +87,7 @@ function RunTimingChart({ runId }: { runId: string }) {
       </table>
       {timing.untimed > 0 && (
         <p className="inspector-hint">
-          {timing.untimed} worked-time {timing.untimed === 1 ? 'record has' : 'records have'} minutes only and {timing.untimed === 1 ? 'is' : 'are'} not drawn.
+          {timing.untimed === 1 ? t('1 worked-time record has minutes only and is not drawn.') : t('{count} worked-time records have minutes only and are not drawn.', { count: timing.untimed })}
         </p>
       )}
     </>

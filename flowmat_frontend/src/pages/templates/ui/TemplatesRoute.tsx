@@ -10,6 +10,7 @@ import { useWorkflowsQuery } from '../../../entities/workflow/api/useWorkflowsQu
 import { useMyPermissionsQuery } from '../../../entities/auth/api/useMyPermissionsQuery'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import type { ProcessTemplateDto } from '../../../shared/types/api'
+import { t } from '../../../shared/i18n/t'
 
 // Mirrors the backend NodeType enum.
 const NODE_TYPES = ['process', 'equipment', 'storage', 'input', 'output']
@@ -59,7 +60,7 @@ export function TemplatesRoute() {
     setApplyNotice(null)
     try {
       await applyMutation.mutateAsync({ templateId: template.templateId, workflowId: selectedWorkflowId })
-      setApplyNotice(`Added "${template.templateName}" to the workflow. Open the canvas to review it.`)
+      setApplyNotice(t('Added "{templateName}" to the workflow. Open the canvas to review it.', { templateName: template.templateName }))
     } catch {
       // Surfaced through applyMutation.error below.
     } finally {
@@ -106,7 +107,7 @@ export function TemplatesRoute() {
   }
 
   function handleDelete(template: ProcessTemplateDto) {
-    if (!window.confirm(`Delete template "${template.templateName}"? Existing nodes keep their data.`)) return
+    if (!window.confirm(t('Delete template "{templateName}"? Existing nodes keep their data.', { templateName: template.templateName }))) return
     deleteMutation.mutate(template.templateId, {
       onSuccess: () => {
         if (editing?.templateId === template.templateId) resetForm()
@@ -116,13 +117,13 @@ export function TemplatesRoute() {
 
   return (
     <div className="app-page" style={{ maxWidth: canManage ? 1200 : 900 }}>
-      <Link to="/" style={{ fontSize: 13, color: 'var(--accent)' }}>Back to home</Link>
-      <h1>Process Templates</h1>
+      <Link to="/" style={{ fontSize: 13, color: 'var(--accent)' }}>{t('Back to home')}</Link>
+      <h1>{t('Process Templates')}</h1>
 
       <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
-        <span style={{ fontWeight: 500 }}>Target workflow</span>
+        <span style={{ fontWeight: 500 }}>{t('Target workflow')}</span>
         <select value={selectedWorkflowId} onChange={(e) => setSelectedWorkflowId(e.target.value)} style={{ minWidth: 200 }}>
-          <option value="">Select...</option>
+          <option value="">{t('Select...')}</option>
           {workflows.map((workflow) => (
             <option key={workflow.workflowId} value={workflow.workflowId}>{workflow.workflowName}</option>
           ))}
@@ -130,16 +131,16 @@ export function TemplatesRoute() {
       </label>
       {applyNotice && <p style={{ color: 'var(--success)', fontSize: 13 }}>{applyNotice}</p>}
       {applyMutation.isError && (
-        <p style={{ color: 'var(--danger)', fontSize: 13 }}>{errorMessage(applyMutation.error, 'Failed to apply template.')}</p>
+        <p style={{ color: 'var(--danger)', fontSize: 13 }}>{errorMessage(applyMutation.error, t('Failed to apply template.'))}</p>
       )}
 
       <div style={{ display: 'grid', gridTemplateColumns: canManage ? '1fr 340px' : '1fr', gap: 24, alignItems: 'start' }}>
         <section>
-          {templatesQuery.isLoading && <p>Loading templates...</p>}
+          {templatesQuery.isLoading && <p>{t('Loading templates...')}</p>}
           {templatesQuery.isError && (
-            <p style={{ color: 'var(--danger)' }}>{errorMessage(templatesQuery.error, 'Failed to load templates.')}</p>
+            <p style={{ color: 'var(--danger)' }}>{errorMessage(templatesQuery.error, t('Failed to load templates.'))}</p>
           )}
-          {!templatesQuery.isLoading && templates.length === 0 && <p className="inspector-hint">No templates available.</p>}
+          {!templatesQuery.isLoading && templates.length === 0 && <p className="inspector-hint">{t('No templates available.')}</p>}
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 16 }}>
             {templates.map((template) => (
@@ -172,13 +173,13 @@ export function TemplatesRoute() {
                     disabled={!selectedWorkflowId || applyingId === template.templateId}
                     style={{ width: '100%', marginTop: 4 }}
                   >
-                    {applyingId === template.templateId ? 'Applying...' : 'Apply to Canvas'}
+                    {applyingId === template.templateId ? t('Applying...') : t('Apply to Canvas')}
                   </button>
                 </form>
                 {canManage && (
                   <div style={{ display: 'flex', gap: 6 }}>
                     <button type="button" onClick={() => startEdit(template)} style={{ flex: 1, fontSize: 12 }}>
-                      Edit
+                      {t('Edit')}
                     </button>
                     <button
                       type="button"
@@ -186,7 +187,7 @@ export function TemplatesRoute() {
                       disabled={deleteMutation.isPending}
                       style={{ flex: 1, fontSize: 12, color: 'var(--danger)', border: '1px solid var(--danger-border)', background: 'var(--danger-bg)' }}
                     >
-                      Delete
+                      {t('Delete')}
                     </button>
                   </div>
                 )}
@@ -194,13 +195,13 @@ export function TemplatesRoute() {
             ))}
           </div>
           {deleteMutation.isError && (
-            <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(deleteMutation.error, 'Failed to delete template.')}</p>
+            <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(deleteMutation.error, t('Failed to delete template.'))}</p>
           )}
         </section>
 
         {canManage && (
           <section style={{ border: '1px solid var(--border)', borderRadius: 12, padding: 18 }}>
-            <h3 style={{ marginTop: 0 }}>{editing ? 'Edit Template' : 'New Template'}</h3>
+            <h3 style={{ marginTop: 0 }}>{editing ? t('Edit Template') : t('New Template')}</h3>
             <form onSubmit={(e) => void handleSave(e)} style={{ display: 'grid', gap: 10 }}>
               <label style={{ display: 'grid', gap: 4 }}>
                 <span>Name *</span>
@@ -220,13 +221,13 @@ export function TemplatesRoute() {
                 />
               </label>
               <label style={{ display: 'grid', gap: 4 }}>
-                <span>Node type</span>
+                <span>{t('Node type')}</span>
                 <select value={form.templateType} onChange={(e) => setForm((f) => ({ ...f, templateType: e.target.value }))}>
                   {NODE_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
                 </select>
               </label>
               <label style={{ display: 'grid', gap: 4 }}>
-                <span>Default color</span>
+                <span>{t('Default color')}</span>
                 <input
                   value={form.defaultColorScheme}
                   onChange={(e) => setForm((f) => ({ ...f, defaultColorScheme: e.target.value }))}
@@ -234,7 +235,7 @@ export function TemplatesRoute() {
                 />
               </label>
               <label style={{ display: 'grid', gap: 4 }}>
-                <span>Description</span>
+                <span>{t('Description')}</span>
                 <textarea
                   rows={3}
                   value={form.defaultDesc}
@@ -248,10 +249,10 @@ export function TemplatesRoute() {
                     checked={form.isPublic}
                     onChange={(e) => setForm((f) => ({ ...f, isPublic: e.target.checked }))}
                   />
-                  <span>Visible to all users</span>
+                  <span>{t('Visible to all users')}</span>
                 </label>
                 <label style={{ display: 'grid', gap: 4 }}>
-                  <span>Order</span>
+                  <span>{t('Order')}</span>
                   <input
                     type="number"
                     value={form.sortOrder}
@@ -261,17 +262,17 @@ export function TemplatesRoute() {
               </div>
               <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
                 <button type="submit" disabled={saveMutation.isPending}>
-                  {saveMutation.isPending ? 'Saving...' : editing ? 'Save' : 'Create'}
+                  {saveMutation.isPending ? t('Saving...') : editing ? t('Save') : t('Create')}
                 </button>
                 {editing && (
                   <button type="button" onClick={resetForm} style={{ background: 'transparent' }}>
-                    Cancel
+                    {t('Cancel')}
                   </button>
                 )}
               </div>
               {saveMutation.isError && (
                 <p style={{ color: 'var(--danger)', fontSize: 12, margin: 0 }}>
-                  {errorMessage(saveMutation.error, 'Failed to save template.')}
+                  {errorMessage(saveMutation.error, t('Failed to save template.'))}
                 </p>
               )}
             </form>
