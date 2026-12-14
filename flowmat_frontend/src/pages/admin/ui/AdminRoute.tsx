@@ -6,6 +6,7 @@ import { useUserRolesQuery } from '../../../entities/admin/api/useUserRolesQuery
 import { useGrantRoleMutation } from '../../../entities/admin/api/useGrantRoleMutation'
 import { useRevokeRoleMutation } from '../../../entities/admin/api/useRevokeRoleMutation'
 import type { RoleDto, UserDto, UserRoleDto } from '../../../shared/types/api'
+import { t } from '../../../shared/i18n/t'
 
 const card: React.CSSProperties = {
   border: '1px solid var(--border)', borderRadius: 16, padding: 24,
@@ -35,9 +36,9 @@ const roleColor = (name: string) => name === 'admin' ? '#8b5cf6' : '#64748b'
 function RolesPanel({ roles }: { roles: RoleDto[] }) {
   return (
     <div style={card}>
-      <h2 style={{ margin: 0 }}>System Roles</h2>
+      <h2 style={{ margin: 0 }}>{t('System Roles')}</h2>
       <table style={tbl}>
-        <thead><tr><th style={th}>Name</th><th style={th}>Description</th></tr></thead>
+        <thead><tr><th style={th}>{t('Name')}</th><th style={th}>{t('Description')}</th></tr></thead>
         <tbody>
           {roles.map((r) => (
             <tr key={r.roleId}>
@@ -63,25 +64,25 @@ function UserRoleDrawer({ user, roles }: { user: UserDto; roles: RoleDto[] }) {
   async function handleGrant(roleName: string) {
     setActionError(null)
     try { await grantMutation.mutateAsync(roleName) }
-    catch (err) { setActionError(err instanceof Error ? err.message : 'Failed to grant role.') }
+    catch (err) { setActionError(err instanceof Error ? err.message : t('Failed to grant role.')) }
   }
 
   async function handleRevoke(ur: UserRoleDto) {
-    if (!confirm(`Revoke "${ur.roleName}" from ${user.userId}?`)) return
+    if (!confirm(t('Revoke "{roleName}" from {userId}?', { roleName: ur.roleName, userId: user.userId }))) return
     setActionError(null)
     try { await revokeMutation.mutateAsync(ur.userRolesId) }
-    catch (err) { setActionError(err instanceof Error ? err.message : 'Failed to revoke role.') }
+    catch (err) { setActionError(err instanceof Error ? err.message : t('Failed to revoke role.')) }
   }
 
   return (
     <div style={{ padding: '12px 0', display: 'grid', gap: 10 }}>
       {actionError && <p style={{ color: 'var(--danger)', fontSize: 13, margin: 0 }}>{actionError}</p>}
       {isLoading && <span style={{ opacity: 0.5, fontSize: 13 }}>Loading…</span>}
-      {isError && <span style={{ color: 'var(--danger)', fontSize: 13 }}>{error instanceof Error ? error.message : 'Error'}</span>}
+      {isError && <span style={{ color: 'var(--danger)', fontSize: 13 }}>{error instanceof Error ? error.message : t('Error')}</span>}
 
       {!isLoading && !isError && (
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-          {userRoles.length === 0 && <span style={{ fontSize: 13, opacity: 0.5 }}>No roles</span>}
+          {userRoles.length === 0 && <span style={{ fontSize: 13, opacity: 0.5 }}>{t('No roles')}</span>}
           {userRoles.map((ur) => (
             <span key={ur.userRolesId} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
               <Badge name={ur.roleName} color={roleColor(ur.roleName)} />
@@ -127,33 +128,33 @@ function UsersPanel({ roles }: { roles: RoleDto[] }) {
 
   return (
     <div style={card}>
-      <h2 style={{ margin: 0 }}>User Role Management</h2>
+      <h2 style={{ margin: 0 }}>{t('User Role Management')}</h2>
       <form onSubmit={handleSearch} style={{ display: 'flex', gap: 8 }}>
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search by user ID, name, or email"
+          placeholder={t('Search by user ID, name, or email')}
           style={{ flex: 1 }}
         />
         <button type="submit" style={{ padding: '6px 16px', borderRadius: 8, cursor: 'pointer' }}>
-          Search
+          {t('Search')}
         </button>
       </form>
 
       {isLoading && <p style={{ opacity: 0.5 }}>Searching…</p>}
-      {isError && <p style={{ color: 'var(--danger)', fontSize: 13 }}>{error instanceof Error ? error.message : 'Search failed.'}</p>}
+      {isError && <p style={{ color: 'var(--danger)', fontSize: 13 }}>{error instanceof Error ? error.message : t('Search failed.')}</p>}
       {!isLoading && !isError && submitted && users.length === 0 && (
-        <p style={{ opacity: 0.5 }}>No users found.</p>
+        <p style={{ opacity: 0.5 }}>{t('No users found.')}</p>
       )}
 
       {users.length > 0 && (
         <table style={tbl}>
           <thead>
             <tr>
-              <th style={th}>User ID</th>
-              <th style={th}>Name</th>
-              <th style={th}>Email</th>
-              <th style={th}>Status</th>
+              <th style={th}>{t('User ID')}</th>
+              <th style={th}>{t('Name')}</th>
+              <th style={th}>{t('Email')}</th>
+              <th style={th}>{t('Status')}</th>
             </tr>
           </thead>
           <tbody>
@@ -198,7 +199,7 @@ export function AdminRoute() {
       {rolesLoading && <p style={{ opacity: 0.5 }}>Loading…</p>}
       {rolesError && (
         <p style={{ color: 'var(--danger)' }}>
-          {rolesErr instanceof Error ? rolesErr.message : 'Failed to load. Check permissions.'}
+          {rolesErr instanceof Error ? rolesErr.message : t('Failed to load. Check permissions.')}
         </p>
       )}
 

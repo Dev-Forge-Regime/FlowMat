@@ -22,6 +22,7 @@ import {
   removeBlock,
   roleChangeBlock,
 } from '../model/organizationModel'
+import { t } from '../../../shared/i18n/t'
 
 /*
  * Organizations I belong to and their members (docs/domain/organization.md OR2-OR4). Membership here opens no project:
@@ -62,16 +63,16 @@ function CreateOrganizationForm({ onCreated }: { onCreated: (organization: Organ
       onCreated(created)
     } catch (failure) {
       // Creating is not repeat-safe: a lost reply may still have made it, and the list has been reloaded.
-      setError(`${errorMessage(failure)} Check the list before trying again.`)
+      setError(`${errorMessage(failure)} ${t('Check the list before trying again.')}`)
     }
   }
 
   return (
-    <form aria-label="New team organization" onSubmit={submit} style={{ display: 'grid', gap: 8 }}>
-      <strong style={{ fontSize: 13 }}>New team organization</strong>
-      <input aria-label="Organization name" value={name} maxLength={MAX_ORGANIZATION_NAME}
-        onChange={(event) => setName(event.target.value)} placeholder="Plant team" />
-      <button type="submit" disabled={create.isPending}>{create.isPending ? 'Creating...' : 'Create organization'}</button>
+    <form aria-label={t('New team organization')} onSubmit={submit} style={{ display: 'grid', gap: 8 }}>
+      <strong style={{ fontSize: 13 }}>{t('New team organization')}</strong>
+      <input aria-label={t('Organization name')} value={name} maxLength={MAX_ORGANIZATION_NAME}
+        onChange={(event) => setName(event.target.value)} placeholder={t('Plant team')} />
+      <button type="submit" disabled={create.isPending}>{create.isPending ? t('Creating...') : t('Create organization')}</button>
       {error && <p role="alert" style={alertStyle}>{error}</p>}
     </form>
   )
@@ -90,26 +91,26 @@ function AddMemberForm({ organizationId, myRole }: { organizationId: string; myR
     setError(null)
     setAdded(null)
     if (!userId.trim()) {
-      setError('Give the user ID to add.')
+      setError(t('Give the user ID to add.'))
       return
     }
     try {
       const member = await add.mutateAsync({ userId: userId.trim(), orgRole: role })
       setUserId('')
-      setAdded(`Added ${member.userId} as ${member.orgRole}.`)
+      setAdded(t('Added {userId} as {orgRole}.', { userId: member.userId, orgRole: member.orgRole }))
     } catch (failure) {
       setError(errorMessage(failure))
     }
   }
 
   return (
-    <form aria-label="Add organization member" onSubmit={submit} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-      <input aria-label="User ID" value={userId} onChange={(event) => setUserId(event.target.value)} placeholder="Sign-in ID" />
-      <select aria-label="New member role" value={role} onChange={(event) => setRole(event.target.value)}>
+    <form aria-label={t('Add organization member')} onSubmit={submit} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+      <input aria-label={t('User ID')} value={userId} onChange={(event) => setUserId(event.target.value)} placeholder={t('Sign-in ID')} />
+      <select aria-label={t('New member role')} value={role} onChange={(event) => setRole(event.target.value)}>
         {roles.map((option) => <option key={option} value={option}>{option}</option>)}
       </select>
-      <button type="submit" disabled={add.isPending}>Add member</button>
-      <span className="inspector-hint" style={{ flexBasis: '100%', fontSize: 12 }}>Adding someone opens none of the organization&apos;s projects.</span>
+      <button type="submit" disabled={add.isPending}>{t('Add member')}</button>
+      <span className="inspector-hint" style={{ flexBasis: '100%', fontSize: 12 }}>{t('Adding someone opens none of the organization\'s projects.')}</span>
       {error && <p role="alert" style={alertStyle}>{error}</p>}
       {added && <p role="status" style={{ margin: 0, fontSize: 13 }}>{added}</p>}
     </form>
@@ -150,24 +151,24 @@ function MembersTable({ organization, me }: { organization: OrganizationDto; me:
   }
 
   function leaveOrganization(member: OrganizationMemberDto) {
-    if (!window.confirm(`Leave ${organization.organizationName}? Your memberships of its projects end too.`)) return
-    void act(() => leave.mutateAsync(member.organizationMemberId), `You left ${organization.organizationName}.`,
+    if (!window.confirm(t('Leave {organizationName}? Your memberships of its projects end too.', { organizationName: organization.organizationName }))) return
+    void act(() => leave.mutateAsync(member.organizationMemberId), t('You left {organizationName}.', { organizationName: organization.organizationName }),
       () => navigate('/organizations'))
   }
 
   function removeMember(member: OrganizationMemberDto) {
-    if (!window.confirm(`Remove ${member.userId}? Their memberships of this organization's projects end too.`)) return
-    void act(() => remove.mutateAsync(member.organizationMemberId), `Removed ${member.userId}.`)
+    if (!window.confirm(t('Remove {userId}? Their memberships of this organization\'s projects end too.', { userId: member.userId }))) return
+    void act(() => remove.mutateAsync(member.organizationMemberId), t('Removed {userId}.', { userId: member.userId }))
   }
 
-  if (membersQuery.isLoading) return <p>Loading members...</p>
-  if (membersQuery.isError) return <p role="alert">{errorMessage(membersQuery.error, 'Members could not be loaded.')}</p>
+  if (membersQuery.isLoading) return <p>{t('Loading members...')}</p>
+  if (membersQuery.isError) return <p role="alert">{errorMessage(membersQuery.error, t('Members could not be loaded.'))}</p>
 
   return (
     <div style={{ display: 'grid', gap: 8 }}>
-      <table style={tableStyle} aria-label="Organization members">
+      <table style={tableStyle} aria-label={t('Organization members')}>
         <thead>
-          <tr><th style={thStyle}>User</th><th style={thStyle}>Role</th><th style={thStyle}>Joined</th><th style={thStyle} /></tr>
+          <tr><th style={thStyle}>{t('User')}</th><th style={thStyle}>{t('Role')}</th><th style={thStyle}>{t('Joined')}</th><th style={thStyle} /></tr>
         </thead>
         <tbody>
           {members.map((member) => {
@@ -182,13 +183,13 @@ function MembersTable({ organization, me }: { organization: OrganizationDto; me:
                 <td style={tdStyle}>
                   {owner ? (
                     <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
-                      <select aria-label={`Role of ${member.userId}`} value={draft}
+                      <select aria-label={t('Role of {userId}', { userId: member.userId })} value={draft}
                         onChange={(event) => setRoleDraft((current) => ({ ...current, [member.organizationMemberId]: event.target.value }))}>
                         {ORG_ROLES.map((option) => <option key={option} value={option}>{option}</option>)}
                       </select>
                       {draft !== member.orgRole && (
                         <button type="button" disabled={busy || roleProblem !== null} title={roleProblem ?? undefined}
-                          onClick={() => saveRole(member)}>Save role</button>
+                          onClick={() => saveRole(member)}>{t('Save role')}</button>
                       )}
                     </span>
                   ) : <Badge text={member.orgRole} />}
@@ -198,9 +199,9 @@ function MembersTable({ organization, me }: { organization: OrganizationDto; me:
                 <td style={tdStyle}>
                   {self ? (
                     <button type="button" disabled={busy || leaveProblem !== null} title={leaveProblem ?? undefined}
-                      onClick={() => leaveOrganization(member)}>Leave</button>
+                      onClick={() => leaveOrganization(member)}>{t('Leave')}</button>
                   ) : isManager(organization.myRole) && removeProblem === null ? (
-                    <button type="button" disabled={busy} onClick={() => removeMember(member)}>Remove</button>
+                    <button type="button" disabled={busy} onClick={() => removeMember(member)}>{t('Remove')}</button>
                   ) : null}
                   {self && leaveProblem && <div className="inspector-hint" style={{ fontSize: 12 }}>{leaveProblem}</div>}
                 </td>
@@ -219,16 +220,16 @@ function OrganizationProjects({ organization }: { organization: OrganizationDto 
   const projectsQuery = useOrganizationProjectsQuery(organization.organizationId, true)
   const projects = projectsQuery.data ?? []
   return (
-    <section aria-label="Organization projects" style={{ display: 'grid', gap: 8 }}>
-      <h3 style={{ margin: 0 }}>Projects</h3>
+    <section aria-label={t('Organization projects')} style={{ display: 'grid', gap: 8 }}>
+      <h3 style={{ margin: 0 }}>{t('Projects')}</h3>
       <p className="inspector-hint" style={{ margin: 0, fontSize: 12 }}>
-        Names, status and owners only. Seeing a project here does not open it; ask its owner to add you.
+        {t('Names, status and owners only. Seeing a project here does not open it; ask its owner to add you.')}
       </p>
-      {projectsQuery.isError && <p role="alert">{errorMessage(projectsQuery.error, 'Projects could not be loaded.')}</p>}
-      {projectsQuery.isSuccess && projects.length === 0 && <p style={{ margin: 0 }}>No projects yet.</p>}
+      {projectsQuery.isError && <p role="alert">{errorMessage(projectsQuery.error, t('Projects could not be loaded.'))}</p>}
+      {projectsQuery.isSuccess && projects.length === 0 && <p style={{ margin: 0 }}>{t('No projects yet.')}</p>}
       {projects.length > 0 && (
         <table style={tableStyle}>
-          <thead><tr><th style={thStyle}>Project</th><th style={thStyle}>Status</th><th style={thStyle}>Owner</th></tr></thead>
+          <thead><tr><th style={thStyle}>{t('Project')}</th><th style={thStyle}>{t('Status')}</th><th style={thStyle}>{t('Owner')}</th></tr></thead>
           <tbody>
             {projects.map((project) => (
               <tr key={project.projectId}>
@@ -247,24 +248,24 @@ function OrganizationProjects({ organization }: { organization: OrganizationDto 
 function OrganizationDetail({ organization, me }: { organization: OrganizationDto; me: string | undefined }) {
   const manager = isManager(organization.myRole)
   return (
-    <section aria-label={`Organization ${organization.organizationName}`} style={sectionStyle}>
+    <section aria-label={t('Organization {organizationName}', { organizationName: organization.organizationName })} style={sectionStyle}>
       <header style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
         <h2 style={{ margin: 0 }}>{organization.organizationName}</h2>
         <Badge text={organization.organizationType} />
-        <span style={{ fontSize: 13, opacity: 0.7 }}>Your role: {organization.myRole}</span>
+        <span style={{ fontSize: 13, opacity: 0.7 }}>{t('Your role: {role}', { role: organization.myRole })}</span>
       </header>
       {organization.organizationType === 'personal' && (
         <p className="inspector-hint" style={{ margin: 0, fontSize: 13 }}>
-          Your personal workspace. New projects go here unless another organization is chosen.
+          {t('Your personal workspace. New projects go here unless another organization is chosen.')}
         </p>
       )}
-      <section aria-label="Members" style={{ display: 'grid', gap: 8 }}>
-        <h3 style={{ margin: 0 }}>Members</h3>
+      <section aria-label={t('Members')} style={{ display: 'grid', gap: 8 }}>
+        <h3 style={{ margin: 0 }}>{t('Members')}</h3>
         <MembersTable organization={organization} me={me} />
         {manager && <AddMemberForm organizationId={organization.organizationId} myRole={organization.myRole} />}
       </section>
       {manager ? <OrganizationProjects organization={organization} /> : (
-        <p className="inspector-hint" style={{ margin: 0, fontSize: 13 }}>Only owners and admins see the organization&apos;s project list.</p>
+        <p className="inspector-hint" style={{ margin: 0, fontSize: 13 }}>{t('Only owners and admins see the organization\'s project list.')}</p>
       )}
     </section>
   )
@@ -285,16 +286,16 @@ export function OrganizationsRoute() {
       alignContent: 'start', boxSizing: 'border-box' }}>
       <header style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
         <Link to="/" style={{ fontSize: 13, color: 'var(--accent)', textDecoration: 'none' }}>← Home</Link>
-        <h1 style={{ margin: 0 }}>Organizations</h1>
+        <h1 style={{ margin: 0 }}>{t('Organizations')}</h1>
       </header>
       <p className="inspector-hint" style={{ margin: 0, fontSize: 13 }}>
-        An organization groups projects and people. Being a member opens none of its projects; each project keeps its own members.
+        {t('An organization groups projects and people. Being a member opens none of its projects; each project keeps its own members.')}
       </p>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'start' }}>
         <div style={{ ...sectionStyle, flex: '1 1 240px', maxWidth: 320 }}>
-          <nav aria-label="Your organizations">
-            {organizationsQuery.isLoading && <p>Loading...</p>}
-            {organizationsQuery.isError && <p role="alert">{errorMessage(organizationsQuery.error, 'Organizations could not be loaded.')}</p>}
+          <nav aria-label={t('Your organizations')}>
+            {organizationsQuery.isLoading && <p>{t('Loading...')}</p>}
+            {organizationsQuery.isError && <p role="alert">{errorMessage(organizationsQuery.error, t('Organizations could not be loaded.'))}</p>}
             <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 6 }}>
               {organizations.map((organization) => {
                 const current = organization.organizationId === selected?.organizationId
@@ -316,8 +317,8 @@ export function OrganizationsRoute() {
         <div style={{ flex: '3 1 480px', minWidth: 0 }}>
           {selected ? <OrganizationDetail key={selected.organizationId} organization={selected} me={me} />
             : organizationsQuery.isSuccess && organizationId ? (
-              <p role="status">This organization is not in your list; you may have left it or never joined.</p>
-            ) : organizationsQuery.isSuccess ? <p>You are not in any organization yet.</p> : null}
+              <p role="status">{t('This organization is not in your list; you may have left it or never joined.')}</p>
+            ) : organizationsQuery.isSuccess ? <p>{t('You are not in any organization yet.')}</p> : null}
         </div>
       </div>
     </div>

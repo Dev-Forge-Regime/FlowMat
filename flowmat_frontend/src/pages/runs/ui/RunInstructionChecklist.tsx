@@ -6,6 +6,7 @@ import { errorMessage } from '../../../shared/lib/errorMessage'
 import {
   finishNote, inspectionText, limitText, ncrForValue, personDecides, outOfLimitsNcrDescription, progressText, suggestedNcrTitle, undoneLine,
 } from '../../inventory/model/workInstructionModel'
+import { t } from '../../../shared/i18n/t'
 
 /**
  * The run's work instruction checklist (docs/domain/work-instruction.md): the released steps of the run's product, each
@@ -30,15 +31,15 @@ export function RunInstructionChecklist({ projectId, runId }: { projectId: strin
   const failure = check.isError ? check.error : uncheck.isError ? uncheck.error : raiseNcr.isError ? raiseNcr.error : null
 
   return (
-    <section aria-label="Work instruction" style={{ marginTop: 16, border: '1px solid var(--border)', borderRadius: 12, padding: 14 }}>
-      <h4 style={{ margin: '0 0 4px' }}>Work instruction · {instruction.title} <code>v{instruction.revisionNo}</code></h4>
+    <section aria-label={t('Work instruction')} style={{ marginTop: 16, border: '1px solid var(--border)', borderRadius: 12, padding: 14 }}>
+      <h4 style={{ margin: '0 0 4px' }}>{t('Work instruction')} · {instruction.title} <code>v{instruction.revisionNo}</code></h4>
       <p role="status" style={{ margin: '0 0 6px', fontSize: 13, color: checklist.complete ? 'var(--success)' : 'var(--warning)' }}>
         {progressText(checklist)}
       </p>
-      {instruction.documentUrl && <a href={instruction.documentUrl} target="_blank" rel="noreferrer" style={{ fontSize: 13 }}>Open document</a>}
+      {instruction.documentUrl && <a href={instruction.documentUrl} target="_blank" rel="noreferrer" style={{ fontSize: 13 }}>{t('Open document')}</a>}
       {instruction.body && <p style={{ whiteSpace: 'pre-wrap', fontSize: 13 }}>{instruction.body}</p>}
       <InstructionAttachmentsPanel key={instruction.instructionId} projectId={projectId} instructionId={instruction.instructionId} />
-      <ol aria-label="Instruction steps" style={{ margin: 0, paddingLeft: 20, display: 'grid', gap: 6, fontSize: 13 }}>
+      <ol aria-label={t('Instruction steps')} style={{ margin: 0, paddingLeft: 20, display: 'grid', gap: 6, fontSize: 13 }}>
         {instruction.steps.map((step) => {
           const confirmed = done.get(step.stepId)
           return (
@@ -49,7 +50,7 @@ export function RunInstructionChecklist({ projectId, runId }: { projectId: strin
               {confirmed ? (
                 <span style={{ marginLeft: 6, color: 'var(--success)' }}>
                   ✓ {confirmed.value && `${step.valueLabel ?? 'value'} ${confirmed.value} `}
-                  {confirmed.outOfLimits && <span style={{ color: 'var(--danger)', fontWeight: 600 }}>(outside {limitText(step)}) </span>}
+                  {confirmed.outOfLimits && <span style={{ color: 'var(--danger)', fontWeight: 600 }}>({t('outside {limit}', { limit: limitText(step) })}) </span>}
                   {inspectionText(confirmed) && (
                     <span style={{ color: confirmed.inspectionResult === 'fail' ? 'var(--danger)' : undefined }}>{inspectionText(confirmed)} </span>
                   )}
@@ -64,35 +65,35 @@ export function RunInstructionChecklist({ projectId, runId }: { projectId: strin
                         onClick={() => raiseNcr.mutate({
                           title, description: outOfLimitsNcrDescription(instruction, step, confirmed), severity: null, defectLogIds: [],
                           itemId: instruction.itemId, productionRunId: runId,
-                        })}>Raise NCR</button>
+                        })}>{t('Raise NCR')}</button>
                     )
                   })()}
                   {confirmed.value && '· '}{confirmed.checkedBy} ·{' '}
                   {new Date(confirmed.checkedAt).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' })}
                   {checklist.open && (
                     <button type="button" style={{ marginLeft: 6, fontSize: 11 }} disabled={uncheck.isPending}
-                      onClick={() => uncheck.mutate(step.stepId)}>Undo</button>
+                      onClick={() => uncheck.mutate(step.stepId)}>{t('Undo')}</button>
                   )}
                 </span>
               ) : checklist.open && (
                 <span style={{ marginLeft: 6 }}>
                   {step.recordsValue && (
-                    <input aria-label={step.valueLabel ?? `Value for step ${step.stepNo}`} value={values[step.stepId] ?? ''} maxLength={200}
+                    <input aria-label={step.valueLabel ?? t('Value for step {stepNo}', { stepNo: step.stepNo })} value={values[step.stepId] ?? ''} maxLength={200}
                       style={{ width: 90, marginRight: 4 }} onChange={(event) => setValues({ ...values, [step.stepId]: event.target.value })} />
                   )}
                   {limitText(step) && <span className="inspector-hint" style={{ marginRight: 4 }}>{limitText(step)}</span>}
                   {personDecides(step) && (
-                    <select aria-label={`Result for step ${step.stepNo}`} value={results[step.stepId] ?? ''} style={{ marginRight: 4 }}
+                    <select aria-label={t('Result for step {stepNo}', { stepNo: step.stepNo })} value={results[step.stepId] ?? ''} style={{ marginRight: 4 }}
                       onChange={(event) => setResults({ ...results, [step.stepId]: event.target.value as 'pass' | 'fail' | '' })}>
-                      <option value="">{step.standardName ?? 'Result'}…</option>
-                      <option value="pass">Pass</option>
-                      <option value="fail">Fail</option>
+                      <option value="">{step.standardName ?? t('Result')}…</option>
+                      <option value="pass">{t('Pass')}</option>
+                      <option value="fail">{t('Fail')}</option>
                     </select>
                   )}
                   <button type="button" style={{ fontSize: 11 }} disabled={check.isPending || (personDecides(step) && !results[step.stepId])}
                     onClick={() => check.mutate({
                       stepId: step.stepId, value: values[step.stepId]?.trim() || null, note: null, result: results[step.stepId] || null,
-                    })}>Done</button>
+                    })}>{t('Done')}</button>
                 </span>
               )}
             </li>
@@ -101,8 +102,8 @@ export function RunInstructionChecklist({ projectId, runId }: { projectId: strin
       </ol>
       {checklist.undone.length > 0 && (
         <details style={{ marginTop: 6, fontSize: 12 }}>
-          <summary>Undone confirmations ({checklist.undone.length})</summary>
-          <ul aria-label="Undone confirmations" style={{ margin: '4px 0 0', paddingLeft: 18 }}>
+          <summary>{t('Undone confirmations')} ({checklist.undone.length})</summary>
+          <ul aria-label={t('Undone confirmations')} style={{ margin: '4px 0 0', paddingLeft: 18 }}>
             {checklist.undone.map((entry) => <li key={`${entry.stepId}-${entry.undoneAt}`}>{undoneLine(entry)}</li>)}
           </ul>
         </details>
