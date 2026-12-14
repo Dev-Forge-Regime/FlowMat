@@ -28,7 +28,7 @@ export function CrmRoute() {
   const opportunities = useOpportunitiesQuery(projectId)
   const [openId, setOpenId] = useState<string | null>(null)
   const open = (opportunities.data ?? []).find((one) => one.opportunityId === openId) ?? null
-  return <div className="crm-route">
+  return <div className="crm-route app-page">
     <Link to="/" style={{ fontSize: 13, color: 'var(--accent)' }}>{t('Back to home')}</Link>
     <h1>{t('Customers and deals')}</h1>
     <p className="inspector-hint">{t('Keep each deal from first contact to a quote, what was said, and what to do next.')}</p>

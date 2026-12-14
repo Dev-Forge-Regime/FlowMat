@@ -66,7 +66,7 @@ export function BomCopyForm({
           Cancel
         </button>
       </div>
-      {copyMutation.isError && <p style={{ color: '#dc2626', margin: 0 }}>{errorMessage(copyMutation.error, 'The BOM could not be copied.')}</p>}
+      {copyMutation.isError && <p style={{ color: 'var(--danger)', margin: 0 }}>{errorMessage(copyMutation.error, 'The BOM could not be copied.')}</p>}
     </form>
   )
 }

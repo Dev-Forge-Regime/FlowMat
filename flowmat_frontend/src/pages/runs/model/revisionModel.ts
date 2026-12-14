@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t'
 import type { WorkflowRevisionDto } from '../../../shared/types/api'
 
 function pad(value: number): string {
@@ -28,5 +29,5 @@ export function latestPublished(revisions: WorkflowRevisionDto[]): WorkflowRevis
 /** "2 published, 1 retired". */
 export function revisionCounts(revisions: WorkflowRevisionDto[]): string {
   const published = revisions.filter((revision) => revision.status === 'published').length
-  return `${published} published, ${revisions.length - published} retired`
+  return t('{published} published, {retired} retired', { published, retired: revisions.length - published })
 }

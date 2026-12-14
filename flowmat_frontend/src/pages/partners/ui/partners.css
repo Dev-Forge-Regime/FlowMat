@@ -1,6 +1,6 @@
 .partners-route {
   padding: clamp(12px, 4vw, 32px);
-  max-width: 1120px;
+  max-width: var(--page-width);
   margin: 0 auto;
   box-sizing: border-box;
   width: 100%;

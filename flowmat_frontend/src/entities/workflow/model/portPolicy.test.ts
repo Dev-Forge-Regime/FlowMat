@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   applyItemDefaults, createDefaultPortFormState, hasValidPortSelection, portNeedsMeasure, toCreateProcessIoInput, toPortFormState,
-  toUpdateProcessIoInput, needsMorePortFields,
+  toUpdateProcessIoInput, needsMorePortFields, isValidSchemaJson,
 } from './portPolicy'
 import type { ItemDto } from '../../../shared/types/api'
 import { toPortViewModel } from './toWorkflowCanvasViewModel'
@@ -142,5 +142,15 @@ describe('port contract form', () => {
     expect(needsMorePortFields({ ...plain, validationRule: 'attrs.rows > 0' })).toBe(true)
     expect(needsMorePortFields({ ...plain, allowShortageYn: 'Y' })).toBe(true)
     expect(needsMorePortFields({ ...plain, colorScheme: 'rose' })).toBe(true)
+  })
+})
+
+describe('port schema', () => {
+  it('takes a list of one scalar as the server does, and refuses other lists (ADR-085)', () => {
+    expect(isValidSchemaJson('{"type":"object","properties":{"samples":{"type":"array","items":{"type":"number"}}},"required":["samples"]}'))
+      .toBe(true)
+    expect(isValidSchemaJson('{"type":"object","properties":{"rows":{"type":"array"}}}')).toBe(false)
+    expect(isValidSchemaJson('{"type":"object","properties":{"rows":{"type":"array","items":{"type":"array"}}}}')).toBe(false)
+    expect(isValidSchemaJson('{"type":"object","properties":{"rows":{"type":"object"}}}')).toBe(false)
   })
 })

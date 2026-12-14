@@ -315,7 +315,7 @@ export function CanvasNode({ data: node, selected }: CanvasNodeComponentProps) {
             }}
           />
         ) : (
-          <span className="canvas-node__name">{node.name}</span>
+          <span className="canvas-node__name" title={node.name}>{node.name}</span>
         )}
         <span className="canvas-node__type">{t(nodeDefinition.label)}</span>
         {node.editingByUserId && (

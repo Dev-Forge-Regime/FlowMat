@@ -152,7 +152,7 @@ export function StockImportPanel({ projectId }: { projectId: string }) {
         </div>
         {checking && <p role="status" style={{ margin: 0 }}>Reading and checking stock file...</p>}
         {message && (
-          <p role={message.error ? 'alert' : 'status'} style={{ margin: 0, color: message.error ? '#dc2626' : '#047857' }}>
+          <p role={message.error ? 'alert' : 'status'} style={{ margin: 0, color: message.error ? 'var(--danger)' : 'var(--success)' }}>
             {message.text}
           </p>
         )}
@@ -166,7 +166,7 @@ export function StockImportPanel({ projectId }: { projectId: string }) {
             <p style={{ margin: '0 0 4px' }}>
               {check.created} new record{check.created === 1 ? '' : 's'}, {check.received} into existing ones
               {check.newLots > 0 && `, ${check.newLots} new LOT${check.newLots === 1 ? '' : 's'}`}
-              {check.errors > 0 && <strong style={{ color: '#dc2626' }}>, {check.errors} with problems</strong>}
+              {check.errors > 0 && <strong style={{ color: 'var(--danger)' }}>, {check.errors} with problems</strong>}
               {check.skipped > 0 && <span>, {check.skipped} left out</span>}
             </p>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
@@ -189,7 +189,7 @@ export function StockImportPanel({ projectId }: { projectId: string }) {
                     <td style={cell}>
                       <code>{row.itemCode ?? '-'}</code>
                     </td>
-                    <td style={{ ...cell, color: row.action === 'error' ? '#dc2626' : undefined, fontWeight: row.action === 'error' ? 600 : 400 }}>
+                    <td style={{ ...cell, color: row.action === 'error' ? 'var(--danger)' : undefined, fontWeight: row.action === 'error' ? 600 : 400 }}>
                       {row.action === 'skipped' ? 'left out' : row.action}
                     </td>
                     <td style={cell}>{row.message ?? ''}</td>
