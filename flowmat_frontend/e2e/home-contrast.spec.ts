@@ -27,6 +27,26 @@ for (const colorScheme of ['light', 'dark'] as const) {
   })
 }
 
+/** The login page is drawn dark too: its FlowMat title keeps the page's light text in the light theme (was near-black). */
+test('the login title is readable in the light theme', async ({ browser }) => {
+  const context = await browser.newContext({ colorScheme: 'light' })
+  const page = await context.newPage()
+  await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
+    const { pathname } = new URL(route.request().url())
+    if (await answerAuth(route, pathname)) return
+    return route.fulfill({ status: 401, contentType: 'application/json', body: '{"success":false,"data":null,"message":null}' })
+  })
+  await page.goto('/')
+  const title = page.getByRole('heading', { level: 1 })
+  await expect(title).toContainText('FlowMat')
+  const colors = await title.evaluate((heading) => {
+    const page = heading.closest('.home-page') as HTMLElement
+    return { heading: getComputedStyle(heading).color, page: getComputedStyle(page).color }
+  })
+  expect(colors.heading).toBe(colors.page)
+  await context.close()
+})
+
 /** A project card shows its name and status, not the internal id a first-time user has no use for (it stays in the tooltip). */
 test('home project cards do not show the internal id', async ({ page }) => {
   const projects = [{ projectId: 'c12340d9-030c-4a7b-972f-432bb1829155', projectName: '우유 시험', projectStatus: 'active' }]

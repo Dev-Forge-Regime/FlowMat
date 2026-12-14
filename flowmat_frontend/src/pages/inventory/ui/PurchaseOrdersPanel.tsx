@@ -337,7 +337,7 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
           <td>{one.supplierName}</td>
           <td>{one.status}</td>
           <td>{one.lines.length}</td>
-          <td>{one.expectedDate ?? '—'}{isLate(one, today) && <span style={{ color: '#b45309' }}> · late</span>}</td>
+          <td>{one.expectedDate ?? '—'}{isLate(one, today) && <span style={{ color: 'var(--warning)' }}> · late</span>}</td>
         </tr>)}</tbody>
       </table>}
 
@@ -345,10 +345,10 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
         <h3>{selected.orderNumber} · {selected.supplierName} · {selected.status}</h3>
         {contact && <p className="inspector-hint">Contact: {contact}</p>}
         {selected.deliverTo && <p className="inspector-hint">Deliver to {selected.deliverTo}</p>}
-        {approval === 'needed' && <p role="note" style={{ color: '#b45309', fontSize: 12 }}>{approvalNote(selected)}</p>}
+        {approval === 'needed' && <p role="note" style={{ color: 'var(--warning)', fontSize: 12 }}>{approvalNote(selected)}</p>}
         {approval === 'approved' && <p className="inspector-hint">{approvedText(selected)}</p>}
         {selected.endReason && <p className="inspector-hint">{selected.status} by {selected.endedBy}: {selected.endReason}</p>}
-        {isLate(selected, today) && <p role="note" style={{ color: '#b45309', fontSize: 12 }}>
+        {isLate(selected, today) && <p role="note" style={{ color: 'var(--warning)', fontSize: 12 }}>
           Expected {selected.expectedDate}; not everything has arrived.
         </p>}
         <ul aria-label="Order lines" style={{ margin: '4px 0', paddingLeft: 18 }}>
@@ -518,7 +518,7 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
       <label>Supplier<input value={form.supplierName} maxLength={100} list="purchase-supplier-options"
         onChange={(event) => setForm({ ...form, supplierName: event.target.value })} /></label>
       <datalist id="purchase-supplier-options">{suppliers.map((one) => <option key={one} value={one} />)}</datalist>
-      {supplierNote && <p role="note" style={{ margin: 0, fontSize: 12, color: '#b45309' }}>{supplierNote}</p>}
+      {supplierNote && <p role="note" style={{ margin: 0, fontSize: 12, color: 'var(--warning)' }}>{supplierNote}</p>}
       {arrival && chosen && arrival !== form.expectedDate && <button type="button" onClick={() => setForm({ ...form, expectedDate: arrival })}>
         Expect by {arrival} (lead time {leadTimeText(chosen.leadTimeDays)})
       </button>}

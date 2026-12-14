@@ -68,7 +68,7 @@ final class ConnectionContract {
         }
         PortSchema sourceSchema = source == null ? null : PortSchema.parseStored(source.getSchemaJson());
         if (condition != null) {
-            condition.requireDeclaredAttributes(sourceSchema == null ? null : sourceSchema.properties().keySet());
+            condition.requireDeclaredAttributes(sourceSchema == null ? null : sourceSchema.conditionNames());
         }
         String sourceItem = source == null ? null : source.getItemId();
         String targetItem = target == null ? null : target.getItemId();

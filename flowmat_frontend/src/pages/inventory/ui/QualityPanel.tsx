@@ -103,7 +103,7 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
         <button type="button" onClick={() => void exportCsv('defects')}>Defects CSV</button>
         <span className="inspector-hint">Inspections and defects are recorded on a run or a LOT.</span>
       </div>
-      {exportError && <p role="alert" style={{ color: '#dc2626', fontSize: 12, margin: 0 }}>{exportError}</p>}
+      {exportError && <p role="alert" style={{ color: 'var(--danger)', fontSize: 12, margin: 0 }}>{exportError}</p>}
 
       <div style={{ display: 'grid', gap: 8 }}>
         {form === null && (
@@ -146,23 +146,23 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
           />
         )}
         {saveError && (
-          <p role="alert" style={{ color: '#dc2626', fontSize: 12, margin: 0 }}>
+          <p role="alert" style={{ color: 'var(--danger)', fontSize: 12, margin: 0 }}>
             {saveError}
           </p>
         )}
       </div>
 
       {summaryQuery.isError && (
-        <p style={{ color: '#dc2626', fontSize: 12 }}>{errorMessage(summaryQuery.error, 'Failed to load the quality summary.')}</p>
+        <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(summaryQuery.error, 'Failed to load the quality summary.')}</p>
       )}
       {summary && (
         <>
           <dl aria-label="Quality summary" style={{ display: 'flex', gap: 24, flexWrap: 'wrap', margin: 0, fontSize: 13 }}>
             <Figure label="Inspections" value={String(summary.inspections)} />
             <Figure label="Pass rate" value={formatRate(summary.passRate)} />
-            <Figure label="Failed" value={String(summary.failed)} tone={summary.failed > 0 ? '#b91c1c' : undefined} />
+            <Figure label="Failed" value={String(summary.failed)} tone={summary.failed > 0 ? 'var(--danger)' : undefined} />
             <Figure label="Defects logged" value={String(summary.openDefects + summary.resolvedDefects)} />
-            <Figure label="Still open" value={String(summary.openDefects)} tone={summary.openDefects > 0 ? '#b45309' : undefined} />
+            <Figure label="Still open" value={String(summary.openDefects)} tone={summary.openDefects > 0 ? 'var(--warning)' : undefined} />
           </dl>
 
           <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap', alignItems: 'start' }}>
@@ -238,7 +238,7 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
                         {line.failed} <span style={{ opacity: 0.6 }}>of {line.inspections}</span>
                       </td>
                       <td style={num}>{line.defects}</td>
-                      <td style={{ ...num, color: line.openDefects > 0 ? '#b45309' : undefined }}>{line.openDefects}</td>
+                      <td style={{ ...num, color: line.openDefects > 0 ? 'var(--warning)' : undefined }}>{line.openDefects}</td>
                       <td style={num}>
                         {line.defects > 0 ? `${formatQty(line.defectQuantity)} ${line.unit ?? ''}` : '-'}
                       </td>
@@ -253,7 +253,7 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
 
       <section aria-label="Open defects">
         <h4 style={{ margin: '0 0 4px' }}>Open defects{open.length > 0 ? ` (${open.length})` : ''}</h4>
-        {openQuery.isError && <p style={{ color: '#dc2626', fontSize: 12 }}>{errorMessage(openQuery.error, 'Failed to load defects.')}</p>}
+        {openQuery.isError && <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(openQuery.error, 'Failed to load defects.')}</p>}
         {open.length === 0 && !openQuery.isLoading && <p className="inspector-hint">No open defects.</p>}
         <DefectList
           defects={open}
@@ -266,7 +266,7 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
           onResolve={(defect, resolution) => resolveMutation.mutateAsync({ defectLogId: defect.defectLogId, ...resolution })}
         />
         {resolveMutation.isError && (
-          <p role="alert" style={{ color: '#dc2626', fontSize: 12 }}>
+          <p role="alert" style={{ color: 'var(--danger)', fontSize: 12 }}>
             {errorMessage(resolveMutation.error, 'The defect could not be resolved.')}
           </p>
         )}

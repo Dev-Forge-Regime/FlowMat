@@ -53,7 +53,7 @@ export function OverviewRoute() {
   const toShip = openOrders(orders)
   const margins = orderMargins(orders, items)
 
-  return <div className="overview-route">
+  return <div className="overview-route app-page">
     <Link to="/" style={{ fontSize: 13, color: 'var(--accent)' }}>{t('Back to home')}</Link>
     <h1>{t('Overview')}</h1>
     {!known && <p>{t('Loading...')}</p>}

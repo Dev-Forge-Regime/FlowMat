@@ -8,8 +8,8 @@ import {
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
 import type { UnitDto } from '../../../shared/types/api'
+import { UNIT_TYPES } from '../model/itemOptions'
 
-const UNIT_TYPE_SUGGESTIONS = ['count', 'mass', 'volume', 'length', 'area', 'time', 'energy']
 
 const cell = { padding: '8px 6px' } as const
 
@@ -95,7 +95,7 @@ export function UnitsPanel({ canManage }: { canManage: boolean }) {
           Show inactive units
         </label>
         {unitsQuery.isLoading && <p>Loading units...</p>}
-        {unitsQuery.isError && <p style={{ color: '#dc2626' }}>{errorMessage(unitsQuery.error, 'Failed to load units.')}</p>}
+        {unitsQuery.isError && <p style={{ color: 'var(--danger)' }}>{errorMessage(unitsQuery.error, 'Failed to load units.')}</p>}
         {units.length > 0 && (
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
             <thead>
@@ -139,7 +139,7 @@ export function UnitsPanel({ canManage }: { canManage: boolean }) {
           </table>
         )}
         {actionError && (
-          <p style={{ color: '#dc2626', fontSize: 12 }}>{errorMessage(actionError, 'Failed to update unit.')}</p>
+          <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(actionError, 'Failed to update unit.')}</p>
         )}
       </section>
 
@@ -167,7 +167,7 @@ export function UnitsPanel({ canManage }: { canManage: boolean }) {
                     required
                   />
                   <datalist id="unit-type-suggestions">
-                    {UNIT_TYPE_SUGGESTIONS.map((type) => <option key={type} value={type} />)}
+                    {UNIT_TYPES.map((type) => <option key={type} value={type} />)}
                   </datalist>
                 </label>
               </div>
@@ -221,7 +221,7 @@ export function UnitsPanel({ canManage }: { canManage: boolean }) {
               )}
             </div>
             {saveError && (
-              <p style={{ color: '#dc2626', fontSize: 12, margin: 0 }}>{errorMessage(saveError, 'Failed to save unit.')}</p>
+              <p style={{ color: 'var(--danger)', fontSize: 12, margin: 0 }}>{errorMessage(saveError, 'Failed to save unit.')}</p>
             )}
           </form>
         </section>

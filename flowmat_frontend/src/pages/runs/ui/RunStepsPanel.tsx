@@ -31,7 +31,7 @@ export function RunStepsPanel({ runId, open }: { runId: string; open: boolean })
               {startsFrom && <span className="inspector-hint">
                 {' '}· from {new Date(startsFrom).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' })}
                 {waitsFor && ` (${waitsFor})`}</span>}
-              {deadline && <span className="inspector-hint" style={deadline.late ? { color: '#b45309' } : undefined}>
+              {deadline && <span className="inspector-hint" style={deadline.late ? { color: 'var(--warning)' } : undefined}>
                 {' '}· {deadline.late ? 'late since' : 'due by'} {new Date(deadline.at).toLocaleTimeString()}</span>}
               {step.instructionRequired > 0 && <span className="inspector-hint">
                 {' '}· {step.instructionDone} of {step.instructionRequired} instruction steps confirmed</span>}

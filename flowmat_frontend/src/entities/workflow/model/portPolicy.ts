@@ -173,8 +173,7 @@ export function isValidSchemaJson(value: string): boolean {
     if (properties !== undefined && !isObject(properties)) return false
     const declared = properties ?? {}
     for (const [name, definition] of Object.entries(declared)) {
-      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name) || !isObject(definition)
-        || !['string', 'number', 'boolean'].includes(String(definition.type))) return false
+      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name) || !isSchemaProperty(definition)) return false
     }
     const required = parsed.required
     if (required !== undefined && (!Array.isArray(required) || required.some(
@@ -184,6 +183,15 @@ export function isValidSchemaJson(value: string): boolean {
   } catch {
     return false
   }
+}
+
+const SCALARS = ['string', 'number', 'boolean']
+
+/** A scalar, or a list of one scalar ({"type":"array","items":{"type":"number"}}), as the server's PortSchema (ADR-085). */
+function isSchemaProperty(definition: unknown): boolean {
+  if (!isObject(definition)) return false
+  if (SCALARS.includes(String(definition.type))) return true
+  return definition.type === 'array' && isObject(definition.items) && SCALARS.includes(String(definition.items.type))
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {

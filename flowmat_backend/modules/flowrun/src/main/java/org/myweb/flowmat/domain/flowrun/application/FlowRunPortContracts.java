@@ -79,13 +79,7 @@ final class FlowRunPortContracts {
         for (Map.Entry<String, String> property : schema.properties().entrySet()) {
             JsonNode value = attrs.get(property.getKey());
             if (value == null) continue;
-            boolean valid = switch (property.getValue()) {
-                case "string" -> value.isTextual();
-                case "number" -> value.isNumber();
-                case "boolean" -> value.isBoolean();
-                default -> false;
-            };
-            if (!valid) {
+            if (!PortSchema.matches(property.getValue(), value)) {
                 throw conflict("Port " + portId + " outputSnapshot.attrs." + property.getKey()
                     + " must be " + property.getValue() + ".");
             }

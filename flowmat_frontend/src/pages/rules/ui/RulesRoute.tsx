@@ -165,7 +165,7 @@ export function RulesRoute() {
   const options = targetOptions[form.targetType]
 
   return (
-    <div style={{ padding: 32, maxWidth: 1120, margin: '0 auto' }}>
+    <div className="app-page">
       <Link to="/" style={{ fontSize: 13, color: 'var(--accent)' }}>Back to home</Link>
       <h1>Flow Rules</h1>
       <p style={{ color: 'var(--text)', opacity: 0.6, marginTop: 0 }}>
@@ -189,7 +189,7 @@ export function RulesRoute() {
 
           {rulesQuery.isLoading && <p>Loading rules...</p>}
           {rulesQuery.isError && (
-            <p style={{ color: '#dc2626' }}>{errorMessage(rulesQuery.error, 'Failed to load rules.')}</p>
+            <p style={{ color: 'var(--danger)' }}>{errorMessage(rulesQuery.error, 'Failed to load rules.')}</p>
           )}
           {!rulesQuery.isLoading && visibleRules.length === 0 && (
             <p className="inspector-hint">No rules yet. Add one from the form on the right.</p>
@@ -247,7 +247,7 @@ export function RulesRoute() {
                         type="button"
                         onClick={() => handleDelete(rule.ruleId)}
                         disabled={deleteMutation.isPending}
-                        style={{ fontSize: 12, color: '#dc2626', border: '1px solid #fca5a5', background: '#fef2f2' }}
+                        style={{ fontSize: 12, color: 'var(--danger)', border: '1px solid var(--danger-border)', background: 'var(--danger-bg)' }}
                       >
                         Delete
                       </button>
@@ -258,7 +258,7 @@ export function RulesRoute() {
             </table>
           )}
           {deleteMutation.isError && (
-            <p style={{ color: '#dc2626', fontSize: 12 }}>
+            <p style={{ color: 'var(--danger)', fontSize: 12 }}>
               {errorMessage(deleteMutation.error, 'Failed to delete rule. Only project owners can delete rules.')}
             </p>
           )}
@@ -376,7 +376,7 @@ export function RulesRoute() {
               )}
             </div>
             {saveError && (
-              <p style={{ color: '#dc2626', fontSize: 12, margin: 0 }}>{errorMessage(saveError, 'Failed to save rule.')}</p>
+              <p style={{ color: 'var(--danger)', fontSize: 12, margin: 0 }}>{errorMessage(saveError, 'Failed to save rule.')}</p>
             )}
           </form>
         </section>

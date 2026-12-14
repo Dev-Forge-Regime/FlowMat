@@ -58,8 +58,8 @@ export function WorkOrderPlanSuggestion({ order, projectId }: { order: WorkOrder
       {plan && (order.workOrderStatus === 'draft'
         ? <button type="button" onClick={apply} disabled={save.isPending}>{save.isPending ? 'Saving...' : 'Use these dates'}</button>
         : <span className="inspector-hint">Only a draft's planned dates can change.</span>)}
-      {suggestion.isError && <span role="alert" style={{ color: '#dc2626' }}>{errorMessage(suggestion.error)}</span>}
-      {save.isError && <span role="alert" style={{ color: '#dc2626' }}>{errorMessage(save.error)}</span>}
+      {suggestion.isError && <span role="alert" style={{ color: 'var(--danger)' }}>{errorMessage(suggestion.error)}</span>}
+      {save.isError && <span role="alert" style={{ color: 'var(--danger)' }}>{errorMessage(save.error)}</span>}
     </div>
   )
 }

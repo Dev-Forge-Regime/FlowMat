@@ -54,8 +54,8 @@ const EMPTY_FORM: StockForm = {
 }
 
 const LEVEL_BADGE: Record<string, { label: string; fg: string; bg: string } | undefined> = {
-  low: { label: 'Low', fg: '#b91c1c', bg: '#fee2e2' },
-  over: { label: 'Over', fg: '#92400e', bg: '#fef3c7' },
+  low: { label: 'Low', fg: 'var(--danger)', bg: '#fee2e2' },
+  over: { label: 'Over', fg: 'var(--warning)', bg: '#fef3c7' },
 }
 
 function signed(value: number): string {
@@ -185,14 +185,14 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
         <FefoIssuePanel projectId={projectId} items={items} />
         {inventoriesQuery.isLoading && <p>{t('Loading stock...')}</p>}
         {inventoriesQuery.isError && (
-          <p style={{ color: '#dc2626' }}>{errorMessage(inventoriesQuery.error, t('Failed to load stock.'))}</p>
+          <p style={{ color: 'var(--danger)' }}>{errorMessage(inventoriesQuery.error, t('Failed to load stock.'))}</p>
         )}
         {!inventoriesQuery.isLoading && inventories.length === 0 && (
           <p className="inspector-hint">{t('No stock records yet. Add one to track quantities and let runs consume it.')}</p>
         )}
         {inventories.length > 0 && <StockValue value={stockValue(inventories, items)} />}
         {inventories.some((inv) => inv.stockLevel === 'low') && (
-          <p style={{ color: '#b91c1c', fontSize: 13, marginTop: 0 }}>
+          <p style={{ color: 'var(--danger)', fontSize: 13, marginTop: 0 }}>
             {inventories.filter((inv) => inv.stockLevel === 'low').length} stock record(s) are below their minimum.
           </p>
         )}
@@ -227,11 +227,11 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
                   <td style={{ ...cell, opacity: 0.7 }}>{inv.location ?? '-'}</td>
                   <td style={num}>{formatQty(inv.quantity)}</td>
                   <td style={{ ...num, opacity: 0.7 }}>{formatQty(inv.reservedQuantity)}</td>
-                  <td style={{ ...num, fontWeight: 600, color: Number(inv.availableQuantity) < 0 ? '#dc2626' : undefined }}>
+                  <td style={{ ...num, fontWeight: 600, color: Number(inv.availableQuantity) < 0 ? 'var(--danger)' : undefined }}>
                     {formatQty(inv.availableQuantity)}
                   </td>
                   <td style={cell}>
-                    <span style={inv.inventoryStatus === 'quarantined' ? { color: '#b91c1c', fontWeight: 600 } : { opacity: 0.7 }}>
+                    <span style={inv.inventoryStatus === 'quarantined' ? { color: 'var(--danger)', fontWeight: 600 } : { opacity: 0.7 }}>
                       {inv.inventoryStatus}
                     </span>
                     {LEVEL_BADGE[inv.stockLevel] && (
@@ -284,7 +284,7 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
                       type="button"
                       onClick={() => handleDelete(inv.inventoryId)}
                       disabled={deleteMutation.isPending}
-                      style={{ fontSize: 12, color: '#dc2626', border: '1px solid #fca5a5', background: '#fef2f2' }}
+                      style={{ fontSize: 12, color: 'var(--danger)', border: '1px solid var(--danger-border)', background: 'var(--danger-bg)' }}
                     >
                       {t('Delete')}
                     </button>
@@ -295,12 +295,12 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
           </table>
         )}
         {quarantineMutation.isError && (
-          <p style={{ color: '#dc2626', fontSize: 12 }}>
+          <p style={{ color: 'var(--danger)', fontSize: 12 }}>
             {errorMessage(quarantineMutation.error, 'Failed to change quarantine.')}
           </p>
         )}
         {deleteMutation.isError && (
-          <p style={{ color: '#dc2626', fontSize: 12 }}>
+          <p style={{ color: 'var(--danger)', fontSize: 12 }}>
             {errorMessage(deleteMutation.error, 'Failed to delete stock record.')}
           </p>
         )}
@@ -329,10 +329,10 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
             })()}
             {transactionsQuery.isLoading && <p>{t('Loading history...')}</p>}
             {transactionsQuery.isError && (
-              <p style={{ color: '#dc2626' }}>{errorMessage(transactionsQuery.error, 'Failed to load history.')}</p>
+              <p style={{ color: 'var(--danger)' }}>{errorMessage(transactionsQuery.error, 'Failed to load history.')}</p>
             )}
             {reverseMutation.isError && (
-              <p style={{ color: '#dc2626', fontSize: 12 }}>{errorMessage(reverseMutation.error, 'The reversal was refused.')}</p>
+              <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(reverseMutation.error, 'The reversal was refused.')}</p>
             )}
             {transactionsQuery.data && transactionsQuery.data.length === 0 && (
               <p className="inspector-hint">{t('No movements recorded.')}</p>
@@ -357,7 +357,7 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
                         {tx.createdAt ? new Date(tx.createdAt).toLocaleString() : '-'}
                       </td>
                       <td style={cell}><code>{tx.transactionType}</code></td>
-                      <td style={{ ...num, color: Number(tx.quantityDelta) < 0 ? '#b91c1c' : '#047857' }}>
+                      <td style={{ ...num, color: Number(tx.quantityDelta) < 0 ? 'var(--danger)' : 'var(--success)' }}>
                         {signed(tx.quantityDelta)}
                       </td>
                       <td style={num}>{formatQty(tx.quantityAfter)}</td>
@@ -497,7 +497,7 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
             />
           </label>
           {addConditionNote && (
-            <p role="note" aria-label="Storage condition" style={{ margin: 0, fontSize: 12, color: '#b45309' }}>{addConditionNote}</p>
+            <p role="note" aria-label="Storage condition" style={{ margin: 0, fontSize: 12, color: 'var(--warning)' }}>{addConditionNote}</p>
           )}
           <label style={{ display: 'grid', gap: 4 }}>
             <span>{t('Status')}</span>
@@ -524,7 +524,7 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
             </span>
           )}
           {saveError && (
-            <p style={{ color: '#dc2626', fontSize: 12, margin: 0 }}>{errorMessage(saveError, t('Failed to save stock.'))}</p>
+            <p style={{ color: 'var(--danger)', fontSize: 12, margin: 0 }}>{errorMessage(saveError, t('Failed to save stock.'))}</p>
           )}
           {conflict && latestEditing && (
             <button type="button" onClick={() => { updateMutation.reset(); startEdit(latestEditing) }}>
