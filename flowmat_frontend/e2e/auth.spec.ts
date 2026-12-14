@@ -123,6 +123,12 @@ async function mockWorkspaceApi(page: Page) {
       body: JSON.stringify({ success: true, data: { available: false }, message: null }) })
   })
 
+  // The workspace's node palette lists the server's domain packs (ADR-083); none here.
+  await page.route('**/api/domain-packs', async (route) => {
+    await route.fulfill({ status: 200, contentType: 'application/json',
+      body: JSON.stringify({ success: true, data: [], message: null }) })
+  })
+
   await page.route('**/api/processes/process-e2e/execution-policy', async (route) => {
     await route.fulfill({ status: 200, contentType: 'application/json',
       body: JSON.stringify({ success: true, data: {
@@ -157,6 +163,18 @@ async function mockWorkspaceApi(page: Page) {
   })
 
   await page.route('**/api/projects/prj-e2e/http-profiles', async (route) => {
+    await route.fulfill({ status: 200, contentType: 'application/json',
+      body: JSON.stringify({ success: true, data: [], message: null }) })
+  })
+
+  await page.route('**/api/processes/process-e2e/executor', async (route) => {
+    await route.fulfill({ status: 200, contentType: 'application/json',
+      body: JSON.stringify({ success: true, data: {
+        processId: 'process-e2e', executorId: null, executorVersion: null, config: null, version: 0,
+      }, message: null }) })
+  })
+
+  await page.route('**/api/node-executors', async (route) => {
     await route.fulfill({ status: 200, contentType: 'application/json',
       body: JSON.stringify({ success: true, data: [], message: null }) })
   })
@@ -592,6 +610,8 @@ test('authenticated user can open workspace, select a node, and switch canvas to
       '/api/processes/process-e2e/requirements',
       '/api/equipments',
       '/api/projects/prj-e2e/http-profiles',
+      '/api/processes/process-e2e/executor',
+      '/api/node-executors',
     ].map(async (path) => {
       const response = await page.waitForResponse((response) =>
         new URL(response.url()).pathname === path && response.request().method() === 'GET')

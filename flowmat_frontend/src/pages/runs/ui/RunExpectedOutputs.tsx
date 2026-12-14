@@ -54,7 +54,7 @@ export function RunExpectedOutputs({
                     : `expected ${formatQty(output.itemQuantity)} ${output.itemUnit}`}
                 </td>
                 <td style={{ ...cell, textAlign: 'right', opacity: 0.8 }}>recorded {formatQty(recorded)}</td>
-                <td style={{ ...cell, color: finished && finished.difference < 0 ? '#b45309' : undefined }}>
+                <td style={{ ...cell, color: finished && finished.difference < 0 ? 'var(--warning)' : undefined }}>
                   {finished && differenceText(finished.difference, output.itemUnit)}
                   {open && (
                     <button type="button" style={{ fontSize: 11 }} onClick={() => onRecord(output, remaining)}>Record</button>

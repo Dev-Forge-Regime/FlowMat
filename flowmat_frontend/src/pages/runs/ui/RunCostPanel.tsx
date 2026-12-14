@@ -9,7 +9,7 @@ import { costBasisLabel } from '../model/costBasisModel'
 
 const cell = { padding: '4px 6px' } as const
 const num = { ...cell, textAlign: 'right' } as const
-const TONE_COLORS: Record<VarianceTone, string | undefined> = { over: '#b45309', under: '#0369a1', even: undefined, unknown: undefined }
+const TONE_COLORS: Record<VarianceTone, string | undefined> = { over: 'var(--warning)', under: '#0369a1', even: undefined, unknown: undefined }
 
 /**
  * What the run's inputs cost at current or original finish-time unit costs, and per unit made (docs/domain/material-cost.md). Items without a
@@ -26,7 +26,7 @@ export function RunCostPanel({ runId }: { runId: string }) {
     <section aria-label="Material cost" style={{ border: '1px solid var(--border)', borderRadius: 12, padding: 18 }}>
       <h3 style={{ marginTop: 0 }}>Material cost</h3>
       {cost && <p aria-label="Price basis" className="inspector-hint">{costBasisLabel(cost)}</p>}
-      {costQuery.isError && <p style={{ color: '#dc2626', fontSize: 12 }}>{errorMessage(costQuery.error, 'Could not work out the cost.')}</p>}
+      {costQuery.isError && <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(costQuery.error, 'Could not work out the cost.')}</p>}
       {cost && cost.lines.length === 0 && <p className="inspector-hint">No inputs recorded yet.</p>}
       {cost && cost.lines.length > 0 && (
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>

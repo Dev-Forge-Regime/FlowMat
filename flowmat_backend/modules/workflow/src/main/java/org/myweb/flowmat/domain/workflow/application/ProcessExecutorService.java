@@ -57,7 +57,8 @@ public class ProcessExecutorService {
         projects.requireCurrentUserId();
         return registry.list().stream().map(descriptor -> new NodeExecutorDescriptorResponse(descriptor.id(),
             descriptor.version(), descriptor.kind().name().toLowerCase(Locale.ROOT),
-            descriptor.sideEffects().name().toLowerCase(Locale.ROOT), descriptor.timeoutSeconds(), descriptor.title()))
+            descriptor.sideEffects().name().toLowerCase(Locale.ROOT), descriptor.timeoutSeconds(), descriptor.title(),
+            registry.find(descriptor.id()).map(NodeExecutor::unavailableReason).orElse(null)))
             .toList();
     }
 

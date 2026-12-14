@@ -17,9 +17,9 @@ function sideText(side: BomLineSide | null, itemLabel: Map<string, string>): str
   return `${formatQty(side.quantity)} ${side.unit}${scrap ? ` · ${scrap}` : ''}${substitute}${side.optional ? ' · optional' : ''}`
 }
 const CHANGE_STYLE: Record<BomLineChange, { label: string; color?: string }> = {
-  added: { label: 'added', color: '#047857' },
-  removed: { label: 'removed', color: '#b91c1c' },
-  changed: { label: 'changed', color: '#b45309' },
+  added: { label: 'added', color: 'var(--success)' },
+  removed: { label: 'removed', color: 'var(--danger)' },
+  changed: { label: 'changed', color: 'var(--warning)' },
   same: { label: '' },
 }
 

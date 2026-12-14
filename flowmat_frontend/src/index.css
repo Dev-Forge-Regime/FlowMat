@@ -1,3 +1,6 @@
+/* The same layer order as tailwind.css, which is imported after this file: element defaults below go in base. */
+@layer theme, base, components, utilities;
+
 :root {
   --text: #6b6375;
   --text-h: #08060d;
@@ -43,6 +46,220 @@
   --shadow:
     rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
   color-scheme: dark;
+}
+
+/* ============================================================
+   Shared tokens: spacing, radius, the control and status colors every screen uses. A screen's own CSS and inline styles
+   read these instead of repeating hex values, so a color changes in one place and follows the theme.
+   ============================================================ */
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --font-body: 14px;
+  --font-small: 13px;
+  --font-caption: 12px;
+
+  --border-strong: #c9c6d0;
+  --control-bg: #fff;
+  --control-hover: #f5f3fa;
+  --muted-bg: #f7f7f9;
+  --focus-ring: #7c3aed;
+  --on-accent: #fff;
+  --accent-strong: #7c3aed;
+  --danger: #b91c1c;
+  --danger-bg: #fef2f2;
+  --danger-border: #fca5a5;
+  --warning: #92400e;
+  --warning-bg: #fffbeb;
+  --warning-border: #fcd34d;
+  --success: #166534;
+  --success-bg: #f0fdf4;
+  --success-border: #86efac;
+}
+
+:root[data-theme='dark'] {
+  --border-strong: #454856;
+  --control-bg: #1f2028;
+  --control-hover: #2a2b35;
+  --muted-bg: #1c1d24;
+  --focus-ring: #c084fc;
+  --on-accent: #fff;
+  --accent-strong: #9333ea;
+  --danger: #fca5a5;
+  --danger-bg: rgba(239, 68, 68, 0.12);
+  --danger-border: rgba(248, 113, 113, 0.5);
+  --warning: #fcd34d;
+  --warning-bg: rgba(245, 158, 11, 0.12);
+  --warning-border: rgba(251, 191, 36, 0.45);
+  --success: #86efac;
+  --success-bg: rgba(34, 197, 94, 0.12);
+  --success-border: rgba(74, 222, 128, 0.45);
+}
+
+/*
+ * A data screen's page (inventory, production, sales, settings...): one width, one gutter, and body text at 14px instead
+ * of the root's 18px, so labels, fields and tables read at the same size. A narrower form page sets its own max-width.
+ */
+:root {
+  --page-width: 1200px;
+}
+
+.app-page {
+  width: 100%;
+  min-width: 0;
+  max-width: var(--page-width);
+  margin: 0 auto;
+  padding: clamp(12px, 4vw, 32px);
+  box-sizing: border-box;
+  font-size: var(--font-body);
+  line-height: 1.5;
+  letter-spacing: normal;
+}
+
+/* A visible focus ring for keyboard users on every control; a mouse click does not draw it. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/*
+ * Controls with no class of their own. tailwind.css strips the browser's button chrome, so before this a plain <button>
+ * on a data screen (Start, Save, Add limit) showed as bare text. These rules are in the base layer and match only
+ * elements without a class: a component's own class, a Tailwind utility or an inline style still wins.
+ */
+@layer base {
+  button:not([class]) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
+    min-height: 30px;
+    padding: 4px 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    background: var(--control-bg);
+    color: var(--text-h);
+    font: 500 var(--font-small) / 1.3 var(--sans);
+    letter-spacing: normal;
+    max-width: 100%;
+    transition: background 0.12s ease, border-color 0.12s ease;
+  }
+
+  button:not([class]):hover:not(:disabled) {
+    border-color: var(--accent-border);
+    background: var(--control-hover);
+  }
+
+  /* The button that sends a form is the one to press: filled with the accent. */
+  button[type='submit']:not([class]) {
+    border-color: var(--accent-strong);
+    background: var(--accent-strong);
+    color: var(--on-accent);
+  }
+
+  button[type='submit']:not([class]):hover:not(:disabled) {
+    border-color: var(--accent-strong);
+    background: color-mix(in srgb, var(--accent-strong) 86%, #000);
+  }
+
+  button:not([class]):disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file']), select, textarea):not([class]) {
+    min-height: 30px;
+    padding: 4px 8px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    background: var(--control-bg);
+    color: var(--text-h);
+    font: var(--font-small) / 1.35 var(--sans);
+    letter-spacing: normal;
+  }
+
+  :is(input, textarea):not([class]) {
+    max-width: 100%;
+  }
+
+  /* A select is as wide as its longest option (a run's full label, a long workflow name). Inside a label that is sized
+     by its content a percentage cannot hold it, so it is also capped by the screen: on a phone it never widens the page. */
+  select:not([class]) {
+    max-width: calc(100vw - 48px);
+  }
+
+  textarea:not([class]) {
+    min-height: 56px;
+  }
+
+  :is(input, select, textarea):not([class]):hover:not(:disabled) {
+    border-color: var(--accent-border);
+  }
+
+  :is(input, select, textarea):not([class]):disabled,
+  :is(input, textarea):not([class])[readonly] {
+    background: var(--muted-bg);
+  }
+
+  :is(input, textarea):not([class])::placeholder {
+    color: var(--text);
+    opacity: 0.75;
+  }
+
+  input[type='checkbox']:not([class]),
+  input[type='radio']:not([class]) {
+    accent-color: var(--accent-strong);
+  }
+
+  input[type='file']:not([class]) {
+    font: var(--font-small) / 1.3 var(--sans);
+    color: var(--text);
+  }
+
+  input[type='file']:not([class])::file-selector-button {
+    margin-right: var(--space-2);
+    padding: 4px 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    background: var(--control-bg);
+    color: var(--text-h);
+    font: 500 var(--font-small) / 1.3 var(--sans);
+    cursor: pointer;
+  }
+
+  /* Tables: a header row in the muted color, a hairline between rows, numbers that line up. */
+  table:not([class]) {
+    border-collapse: collapse;
+    font-size: var(--font-small);
+    font-variant-numeric: tabular-nums;
+  }
+
+  table:not([class]) > thead th {
+    font-size: var(--font-caption);
+    font-weight: 600;
+    color: var(--text);
+    text-align: left;
+    border-bottom: 1px solid var(--border-strong);
+  }
+
+  table:not([class]) > tbody > tr > :is(td, th) {
+    border-bottom: 1px solid var(--border);
+  }
+
+  table:not([class]) > tbody > tr:hover > td {
+    background: var(--muted-bg);
+  }
+
+  summary {
+    cursor: pointer;
+  }
 }
 
 :root[data-theme='dark'] #social .button-icon {
@@ -115,11 +332,37 @@ body {
   box-sizing: border-box;
 }
 
-h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
+/* Element defaults sit in the base layer, under Tailwind's utilities, so a heading drawn with utility classes (the home
+   page's greeting, the login title) gets the size it asks for. A data screen's title is a working heading, not a hero. */
+@layer base {
+  h1,
+  h2 {
+    font-family: var(--heading);
+    font-weight: 600;
+    color: var(--text-h);
+  }
+
+  h1 {
+    font-size: 32px;
+    line-height: 1.2;
+    letter-spacing: -0.4px;
+    margin: 12px 0 20px;
+  }
+
+  h2 {
+    font-size: 20px;
+    line-height: 1.25;
+    letter-spacing: -0.2px;
+    margin: 0 0 8px;
+  }
+
+  h3 {
+    font-size: 16px;
+    line-height: 1.3;
+    font-weight: 600;
+    color: var(--text-h);
+    margin: 0 0 8px;
+  }
 }
 
 /* The home page is drawn dark whatever the theme, so its headings keep the page's own color instead of the theme's. */
@@ -128,26 +371,10 @@ h2 {
   color: inherit;
 }
 
-h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
+@layer base {
+  p {
+    margin: 0;
   }
-}
-h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
-  }
-}
-p {
-  margin: 0;
 }
 
 code,
@@ -1576,17 +1803,18 @@ code {
 
 /* The check as drawn (LiveValidation.tsx): one line that turns red while the drawing has errors. */
 .live-check {
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--border-strong);
   border-radius: 999px;
-  background: #f8fafc;
+  background: var(--muted-bg);
+  color: var(--text-h);
   padding: 2px 10px;
   font-size: 13px;
 }
 
 .live-check--errors {
-  border-color: #fca5a5;
-  background: #fef2f2;
-  color: #991b1b;
+  border-color: var(--danger-border);
+  background: var(--danger-bg);
+  color: var(--danger);
 }
 
 /* The workflow check's issues (ValidationIssueList.tsx): fixes, the warnings an issue explains and folded evidence under
