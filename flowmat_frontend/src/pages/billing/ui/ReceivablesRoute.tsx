@@ -28,7 +28,7 @@ export function ReceivablesRoute() {
   const invoices = useInvoicesQuery(projectId).data ?? []
   const payments = useCustomerPaymentsQuery(projectId)
   const { record, apply, cancel } = usePaymentMutations(projectId)
-  return <div className="billing-route">
+  return <div className="billing-route app-page">
     <Link to={`/projects/${encodeURIComponent(projectId)}/billing`} style={{ fontSize: 13, color: 'var(--accent)' }}>{t('Back to invoices')}</Link>
     <h1>{t('Receivables')}</h1>
     <p className="inspector-hint">{t('What each customer owes, by how long it is past due. Record money as it comes in; it pays the invoices that fall due first unless you say otherwise.')}</p>

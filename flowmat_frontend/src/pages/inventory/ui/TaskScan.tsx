@@ -100,7 +100,7 @@ export function TaskScan({
         </div>
       )}
       {chosenTaskId && !chosen && (
-        <p role="alert" style={{ margin: '6px 0 0', color: '#b91c1c' }}>
+        <p role="alert" style={{ margin: '6px 0 0', color: 'var(--danger)' }}>
           The selected task is no longer open. Scan the item again.
         </p>
       )}
@@ -116,7 +116,7 @@ export function TaskScan({
         </form>
       )}
       {message && (
-        <p role={message.error ? 'alert' : 'status'} style={{ margin: '6px 0 0', color: message.error ? '#b91c1c' : '#047857' }}>
+        <p role={message.error ? 'alert' : 'status'} style={{ margin: '6px 0 0', color: message.error ? 'var(--danger)' : 'var(--success)' }}>
           {message.text}
         </p>
       )}

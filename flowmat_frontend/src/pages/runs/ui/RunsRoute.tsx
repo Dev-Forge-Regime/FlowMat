@@ -123,7 +123,7 @@ export function RunsRoute() {
   }
 
   return (
-    <div style={{ padding: 32, width: '100%', minWidth: 0, maxWidth: 1120, boxSizing: 'border-box', margin: '0 auto' }}>
+    <div className="app-page">
       <Link to="/" style={{ fontSize: 13, color: 'var(--accent)' }}>Back to home</Link>
       <h1>Production</h1>
 
@@ -175,7 +175,7 @@ export function RunsRoute() {
 
       {view === 'runs' && workflowsQuery.isLoading && <p>Loading workflows...</p>}
       {workflowsQuery.isError && (
-        <p style={{ color: '#dc2626' }}>{errorMessage(workflowsQuery.error, 'Failed to load workflows.')}</p>
+        <p style={{ color: 'var(--danger)' }}>{errorMessage(workflowsQuery.error, 'Failed to load workflows.')}</p>
       )}
       {view === 'runs' && !workflowsQuery.isLoading && workflows.length === 0 && (
         <p className="inspector-hint">This project has no workflows yet. Create one from the home screen to start runs.</p>
@@ -197,7 +197,7 @@ export function RunsRoute() {
             <section>
               {runsQuery.isLoading && <p>Loading runs...</p>}
               {runsQuery.isError && (
-                <p style={{ color: '#dc2626' }}>{errorMessage(runsQuery.error, 'Failed to load runs.')}</p>
+                <p style={{ color: 'var(--danger)' }}>{errorMessage(runsQuery.error, 'Failed to load runs.')}</p>
               )}
               {!runsQuery.isLoading && runs.length === 0 && (
                 <p className="inspector-hint">No runs for this workflow yet. Start one from the form on the right.</p>
@@ -273,12 +273,12 @@ export function RunsRoute() {
                 </button>
                 <RevisionList workflowId={workflowId} revisions={revisions} />
                 {revisionsQuery.isError && (
-                  <p style={{ color: '#dc2626', fontSize: 12, margin: 0 }}>
+                  <p style={{ color: 'var(--danger)', fontSize: 12, margin: 0 }}>
                     {errorMessage(revisionsQuery.error, 'Failed to load workflow revisions.')}
                   </p>
                 )}
                 {publishRevision.isError && (
-                  <p style={{ color: '#dc2626', fontSize: 12, margin: 0 }}>
+                  <p style={{ color: 'var(--danger)', fontSize: 12, margin: 0 }}>
                     {errorMessage(publishRevision.error, 'Failed to publish workflow.')}
                   </p>
                 )}
@@ -353,7 +353,7 @@ export function RunsRoute() {
                   {startMutation.isPending ? 'Starting...' : 'Start'}
                 </button>
                 {startMutation.isError && (
-                  <p style={{ color: '#dc2626', fontSize: 12, margin: 0 }}>
+                  <p style={{ color: 'var(--danger)', fontSize: 12, margin: 0 }}>
                     {errorMessage(startMutation.error, 'Failed to start run.')}
                   </p>
                 )}

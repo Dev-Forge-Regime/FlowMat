@@ -307,13 +307,13 @@ export function ConnectionInspector({
         )}
 
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-          {saveError && <p role="alert" style={{ color: '#991b1b' }}>{saveError}</p>}
+          {saveError && <p role="alert" style={{ color: 'var(--danger)' }}>{saveError}</p>}
           <button type="submit" disabled={isSaving}>Save Connection</button>
           <button
             type="button"
             disabled={isSaving}
             onClick={() => void onDelete(currentEdge.id)}
-            style={{ border: '1px solid #fca5a5', color: '#991b1b', background: '#fef2f2' }}
+            style={{ border: '1px solid var(--danger-border)', color: 'var(--danger)', background: 'var(--danger-bg)' }}
           >
             Delete Connection
           </button>

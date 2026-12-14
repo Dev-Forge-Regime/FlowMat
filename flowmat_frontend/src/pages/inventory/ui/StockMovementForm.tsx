@@ -180,7 +180,7 @@ export function StockMovementForm({
         </label>
       ) : null}
       {earlier && (action === 'issue' || action === 'reserve') && (
-        <p role="note" aria-label="Expires sooner" style={{ gridColumn: '1 / -1', fontSize: 12, margin: 0, color: '#b45309' }}>
+        <p role="note" aria-label="Expires sooner" style={{ gridColumn: '1 / -1', fontSize: 12, margin: 0, color: 'var(--warning)' }}>
           LOT {earlier.lot.lotNo} expires {earlier.lot.expiryDate}
           {inventory.lotNo ? ` (before this LOT ${inventory.lotNo})` : ''} and has {formatQty(earlier.inventory.availableQuantity)} available at{' '}
           {earlier.inventory.location ?? 'no location'}.{' '}
@@ -192,12 +192,12 @@ export function StockMovementForm({
         </p>
       )}
       {conditionNote && (
-        <p role="note" aria-label="Storage condition" style={{ gridColumn: '1 / -1', fontSize: 12, margin: 0, color: '#b45309' }}>
+        <p role="note" aria-label="Storage condition" style={{ gridColumn: '1 / -1', fontSize: 12, margin: 0, color: 'var(--warning)' }}>
           {conditionNote}
         </p>
       )}
       {failure.isError && (
-        <p role="alert" style={{ gridColumn: '1 / -1', color: '#dc2626', fontSize: 12, margin: 0 }}>
+        <p role="alert" style={{ gridColumn: '1 / -1', color: 'var(--danger)', fontSize: 12, margin: 0 }}>
           {errorMessage(failure.error, moving ? 'The move was refused.' : 'The movement was refused.')}
         </p>
       )}

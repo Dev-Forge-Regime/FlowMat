@@ -40,7 +40,7 @@ export function WorkOrderAllocations({ order, projectId }: { order: WorkOrderDto
         )}
       </div>
       {allocate.isSuccess && <span role="status">{planSummary(plan)}</span>}
-      {failure && <p role="alert" style={{ color: '#dc2626', margin: 0 }}>{errorMessage(failure)}</p>}
+      {failure && <p role="alert" style={{ color: 'var(--danger)', margin: 0 }}>{errorMessage(failure)}</p>}
       {allocations.length === 0
         ? <span className="inspector-hint">Nothing allocated yet; its stock can still go to other orders.</span>
         : (

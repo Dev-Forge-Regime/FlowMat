@@ -97,7 +97,7 @@ export function PlanPanel({ canvas, nameOf }: Props) {
         <button type="submit" disabled={preview.isPending}>{preview.isPending ? t('Planning...') : t('Plan')}</button>
       </form>
       <p className="inspector-hint" style={{ margin: '6px 0 0' }}>{t('Plans use the published revision. Nothing is reserved.')}</p>
-      {failure && <p role="alert" style={{ color: '#991b1b' }}>{failure}</p>}
+      {failure && <p role="alert" style={{ color: 'var(--danger)' }}>{failure}</p>}
       {plan && (
         <div style={{ marginTop: '8px' }}>
           {plan.buildable != null && <p style={{ margin: '4px 0' }}>{t('Can make {count} now', { count: amount(plan.buildable) })}</p>}

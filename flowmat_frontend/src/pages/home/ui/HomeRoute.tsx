@@ -814,7 +814,7 @@ export function HomeRoute() {
 
   if (!isLoggedIn) {
     return (
-      <div className="relative flex min-h-[100svh] items-center justify-center overflow-hidden bg-[#0d0e13] py-10 text-[#e8e7ee]">
+      <div className="home-page relative flex min-h-[100svh] items-center justify-center overflow-hidden bg-[#0d0e13] py-10 text-[#e8e7ee]">
         <FlowCanvasBackground />
 
         <div

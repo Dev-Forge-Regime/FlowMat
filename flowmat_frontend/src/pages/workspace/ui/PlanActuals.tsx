@@ -40,7 +40,7 @@ export function PlanActuals({ workflowId, nameOf }: Props) {
           </li>
         ))}
       </ul>
-      {actual.isError && <p role="alert" style={{ color: '#991b1b' }}>{errorMessage(actual.error)}</p>}
+      {actual.isError && <p role="alert" style={{ color: 'var(--danger)' }}>{errorMessage(actual.error)}</p>}
       {actual.data && <Comparison data={actual.data} nameOf={nameOf} />}
     </div>
   )
@@ -57,7 +57,7 @@ function Comparison({ data, nameOf }: { data: PlanActual; nameOf(processId: stri
         <thead><tr><th align="left">Material</th><th align="right">Planned</th><th align="right">Used</th><th align="right">Difference</th></tr></thead>
         <tbody>
           {data.materials.map((row) => (
-            <tr key={row.itemId} aria-label={row.itemName} style={{ color: row.within === false ? '#991b1b' : undefined }}>
+            <tr key={row.itemId} aria-label={row.itemName} style={{ color: row.within === false ? 'var(--danger)' : undefined }}>
               <td>{row.itemName}</td>
               <td align="right">{amount(row.planned)} {row.unit ?? ''}</td>
               <td align="right">{amount(row.used)} {row.unit ?? ''}</td>
@@ -72,7 +72,7 @@ function Comparison({ data, nameOf }: { data: PlanActual; nameOf(processId: stri
           <tbody>
             {data.steps.map((row) => (
               <tr key={row.processId} aria-label={row.processName ?? nameOf(row.processId)}
-                style={{ color: row.within === false ? '#991b1b' : undefined }}>
+                style={{ color: row.within === false ? 'var(--danger)' : undefined }}>
                 <td>{row.processName ?? nameOf(row.processId)}</td>
                 <td align="right">{amount(row.planned)}</td>
                 <td align="right">{amount(row.actual)}</td>
