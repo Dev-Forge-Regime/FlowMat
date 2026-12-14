@@ -148,7 +148,7 @@
     color: var(--text-h);
     font: 500 var(--font-small) / 1.3 var(--sans);
     letter-spacing: normal;
-    white-space: nowrap;
+    max-width: 100%;
     transition: background 0.12s ease, border-color 0.12s ease;
   }
 
@@ -183,6 +183,16 @@
     color: var(--text-h);
     font: var(--font-small) / 1.35 var(--sans);
     letter-spacing: normal;
+  }
+
+  :is(input, textarea):not([class]) {
+    max-width: 100%;
+  }
+
+  /* A select is as wide as its longest option (a run's full label, a long workflow name). Inside a label that is sized
+     by its content a percentage cannot hold it, so it is also capped by the screen: on a phone it never widens the page. */
+  select:not([class]) {
+    max-width: calc(100vw - 48px);
   }
 
   textarea:not([class]) {
