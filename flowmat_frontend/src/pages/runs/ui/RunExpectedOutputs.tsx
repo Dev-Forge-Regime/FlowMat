@@ -2,6 +2,7 @@ import { useBomRequirementsQuery } from '../../../entities/bom/api/useBoms'
 import { formatQty } from '../../../shared/lib/formatQty'
 import type { BomOutputDto, ItemDto, ProductionRunItemDto } from '../../../shared/types/api'
 import { differenceText, finishedByProduct, lineTypeTag, recordedOutput } from '../../inventory/model/bomLineTypeModel'
+import { t } from '../../../shared/i18n/t'
 
 const cell = { padding: '6px 6px' } as const
 
@@ -34,8 +35,8 @@ export function RunExpectedOutputs({
   const label = new Map(items.map((item) => [item.itemId, `${item.itemCode} · ${item.itemName}`]))
 
   return (
-    <section aria-label="Expected by-products" style={{ marginTop: 16 }}>
-      <h4 style={{ margin: '0 0 6px' }}>Also comes out</h4>
+    <section aria-label={t('Expected by-products')} style={{ marginTop: 16 }}>
+      <h4 style={{ margin: '0 0 6px' }}>{t('Also comes out')}</h4>
       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
         <tbody>
           {outputs.map((output) => {
@@ -50,14 +51,14 @@ export function RunExpectedOutputs({
                 </td>
                 <td style={{ ...cell, textAlign: 'right' }}>
                   {finished && madeQty !== null
-                    ? `expected ${formatQty(finished.expected)} ${output.itemUnit} for ${formatQty(madeQty)} made`
-                    : `expected ${formatQty(output.itemQuantity)} ${output.itemUnit}`}
+                    ? t('expected {expected} {itemUnit} for {madeQty} made', { expected: formatQty(finished.expected), itemUnit: output.itemUnit, madeQty: formatQty(madeQty) })
+                    : t('expected {itemQuantity} {itemUnit}', { itemQuantity: formatQty(output.itemQuantity), itemUnit: output.itemUnit })}
                 </td>
-                <td style={{ ...cell, textAlign: 'right', opacity: 0.8 }}>recorded {formatQty(recorded)}</td>
+                <td style={{ ...cell, textAlign: 'right', opacity: 0.8 }}>{t('recorded {quantity}', { quantity: formatQty(recorded) })}</td>
                 <td style={{ ...cell, color: finished && finished.difference < 0 ? 'var(--warning)' : undefined }}>
                   {finished && differenceText(finished.difference, output.itemUnit)}
                   {open && (
-                    <button type="button" style={{ fontSize: 11 }} onClick={() => onRecord(output, remaining)}>Record</button>
+                    <button type="button" style={{ fontSize: 11 }} onClick={() => onRecord(output, remaining)}>{t('Record')}</button>
                   )}
                 </td>
               </tr>
