@@ -32,6 +32,29 @@ public class MailService {
     @Value("${app.frontend-url:http://localhost:5173}")
     private String frontendUrl;
 
+    /** Whether a sender is set; without one every mail is skipped. */
+    public boolean isConfigured() {
+        return fromAddress != null && !fromAddress.isBlank();
+    }
+
+    /**
+     * Sends one test mail now, on the caller's thread, so an operator sees whether delivery works
+     * (docs/operations/pilot-deployment.md §4). The result names the failure by exception type only: messages from the
+     * mail server can echo the host, login or address.
+     */
+    public MailTestResult sendTestMail(String toEmail) {
+        if (!isConfigured()) {
+            return MailTestResult.notConfigured();
+        }
+        try {
+            send(toEmail, "[FlowMat] Test mail", buildTestHtml());
+            return MailTestResult.sent();
+        } catch (Exception e) {
+            log.warn("Test mail failed: {}", MailFailures.describe(e));
+            return MailTestResult.failed(MailFailures.describe(e));
+        }
+    }
+
     @Async
     public void sendProjectInvite(String toEmail, String projectName, String inviterName,
                                   String inviteToken, String role) {
@@ -99,6 +122,15 @@ public class MailService {
         helper.setSubject(subject);
         helper.setText(htmlBody, true);
         mailSender.send(message);
+    }
+
+    private String buildTestHtml() {
+        return """
+            <div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px">
+              <h2 style="margin-bottom:8px">FlowMat test mail</h2>
+              <p>An administrator sent this to check that FlowMat can deliver mail. Nothing else is needed.</p>
+            </div>
+            """;
     }
 
     private String buildInviteHtml(String projectName, String inviterName, String acceptUrl, String role) {
