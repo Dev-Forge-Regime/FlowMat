@@ -130,7 +130,7 @@ export function NonconformityPanel({ projectId }: { projectId: string }) {
               </label>
             ))}
           </fieldset>
-          {raiseError && <p role="alert" style={{ color: '#dc2626', margin: 0 }}>{raiseError}</p>}
+          {raiseError && <p role="alert" style={{ color: 'var(--danger)', margin: 0 }}>{raiseError}</p>}
           <div style={{ display: 'flex', gap: 8 }}>
             <button type="submit" disabled={create.isPending}>{create.isPending ? 'Saving...' : 'Raise'}</button>
             <button type="button" onClick={() => { setRaising(false); setFormError(null) }}>Cancel</button>
@@ -150,15 +150,15 @@ export function NonconformityPanel({ projectId }: { projectId: string }) {
               <td>{subjectText(ncr) || '-'}</td>
               <td>
                 {actionProgress(ncr)}
-                {ncr.overdueActions > 0 && <span style={{ color: '#b91c1c' }}> · {ncr.overdueActions} overdue</span>}
+                {ncr.overdueActions > 0 && <span style={{ color: 'var(--danger)' }}> · {ncr.overdueActions} overdue</span>}
               </td>
               <td>
                 {ncr.status}
                 {ncr.status === 'closed' && !ncr.verificationResult && (checkDueText(ncr)
                   ? <span className={ncr.verificationOverdue ? undefined : 'inspector-hint'}
-                    style={{ color: ncr.verificationOverdue ? '#b91c1c' : undefined }}> · {checkDueText(ncr)}</span>
+                    style={{ color: ncr.verificationOverdue ? 'var(--danger)' : undefined }}> · {checkDueText(ncr)}</span>
                   : <span className="inspector-hint"> · not checked</span>)}
-                {ncr.verificationResult === 'not_effective' && <span style={{ color: '#b91c1c' }}> · not effective</span>}
+                {ncr.verificationResult === 'not_effective' && <span style={{ color: 'var(--danger)' }}> · not effective</span>}
               </td>
               <td><button type="button" onClick={() => setSelectedId(ncr.nonconformityId === selectedId ? null : ncr.nonconformityId)}>
                 {ncr.nonconformityId === selectedId ? 'Hide' : 'Open'}
@@ -260,7 +260,7 @@ function NonconformityDetail({ projectId, ncr, onFollowUp }: {
       {ncr.closureNote && <p style={{ margin: '0 0 8px' }}>Note: {ncr.closureNote}</p>}
       {ncr.status === 'closed' && (ncr.verificationResult ? (
         <section aria-label="Effectiveness" style={{ margin: '0 0 8px' }}>
-          <strong style={{ color: ncr.verificationResult === 'effective' ? '#047857' : '#b91c1c' }}>
+          <strong style={{ color: ncr.verificationResult === 'effective' ? 'var(--success)' : 'var(--danger)' }}>
             {ncr.verificationResult === 'effective' ? 'The actions worked' : 'The actions did not work'}
           </strong>
           <span className="inspector-hint">
@@ -274,7 +274,7 @@ function NonconformityDetail({ projectId, ncr, onFollowUp }: {
       ) : (<>
         <form aria-label="Check date" onSubmit={saveCheckDate}
           style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', margin: '0 0 8px' }}>
-          <span style={{ color: ncr.verificationOverdue ? '#b91c1c' : undefined }}>
+          <span style={{ color: ncr.verificationOverdue ? 'var(--danger)' : undefined }}>
             {!ncr.verificationDueDate ? 'No check date'
               : ncr.verificationOverdue ? `The check was due ${ncr.verificationDueDate}` : `Check by ${ncr.verificationDueDate}`}
           </span>
@@ -282,7 +282,7 @@ function NonconformityDetail({ projectId, ncr, onFollowUp }: {
           <button type="submit" disabled={setVerificationDue.isPending || dueDraft === (ncr.verificationDueDate ?? '')}>
             {dueDraft ? 'Save check date' : 'Clear check date'}
           </button>
-          {checkDateError && <p role="alert" style={{ color: '#dc2626', margin: 0, flexBasis: '100%' }}>{checkDateError}</p>}
+          {checkDateError && <p role="alert" style={{ color: 'var(--danger)', margin: 0, flexBasis: '100%' }}>{checkDateError}</p>}
         </form>
         <form aria-label="Check the actions" onSubmit={saveVerification}
           style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', margin: '0 0 8px' }}>
@@ -294,7 +294,7 @@ function NonconformityDetail({ projectId, ncr, onFollowUp }: {
           <input aria-label="What was checked" value={verificationNote} maxLength={1000} style={{ minWidth: 260 }}
             placeholder="What was checked, or what still goes wrong" onChange={(event) => setVerificationNote(event.target.value)} />
           <button type="submit" disabled={verify.isPending}>{verify.isPending ? 'Saving...' : 'Record check'}</button>
-          {verificationError && <p role="alert" style={{ color: '#dc2626', margin: 0, flexBasis: '100%' }}>{verificationError}</p>}
+          {verificationError && <p role="alert" style={{ color: 'var(--danger)', margin: 0, flexBasis: '100%' }}>{verificationError}</p>}
         </form>
       </>))}
 
@@ -357,7 +357,7 @@ function NonconformityDetail({ projectId, ncr, onFollowUp }: {
               <td>{action.actionType}</td>
               <td>{action.description}{action.resultNote && <div className="inspector-hint">{action.resultNote}</div>}</td>
               <td>{action.ownerId ?? '-'}</td>
-              <td style={{ color: action.overdue ? '#b91c1c' : undefined }}>{action.dueDate ?? '-'}{action.overdue && ' (overdue)'}</td>
+              <td style={{ color: action.overdue ? 'var(--danger)' : undefined }}>{action.dueDate ?? '-'}{action.overdue && ' (overdue)'}</td>
               <td>{action.status}</td>
               <td style={{ whiteSpace: 'nowrap' }}>
                 {open && action.status === 'open' && (
@@ -399,7 +399,7 @@ function NonconformityDetail({ projectId, ncr, onFollowUp }: {
           <button type="submit" disabled={addAction.isPending}>Add action</button>
         </form>
       )}
-      {actionError && <p role="alert" style={{ color: '#dc2626', margin: '0 0 8px' }}>{actionError}</p>}
+      {actionError && <p role="alert" style={{ color: 'var(--danger)', margin: '0 0 8px' }}>{actionError}</p>}
 
       {open && (
         <div style={{ display: 'grid', gap: 6, maxWidth: 520 }}>
@@ -414,7 +414,7 @@ function NonconformityDetail({ projectId, ncr, onFollowUp }: {
             <input type="date" value={closeCheckBy} onChange={(event) => setCheckBy(event.target.value)} />
             <span className="inspector-hint">Empty: no check date.</span>
           </label>
-          {checkDateError && <p role="alert" style={{ color: '#dc2626', margin: 0 }}>{checkDateError}</p>}
+          {checkDateError && <p role="alert" style={{ color: 'var(--danger)', margin: 0 }}>{checkDateError}</p>}
           <div style={{ display: 'flex', gap: 8 }}>
             <button type="button" disabled={blockers.length > 0 || close.isPending}
               onClick={closeWithCheckDate}>Close nonconformity</button>
@@ -423,7 +423,7 @@ function NonconformityDetail({ projectId, ncr, onFollowUp }: {
           </div>
         </div>
       )}
-      {failure && <p role="alert" style={{ color: '#dc2626', marginBottom: 0 }}>{errorMessage(failure.error)}</p>}
+      {failure && <p role="alert" style={{ color: 'var(--danger)', marginBottom: 0 }}>{errorMessage(failure.error)}</p>}
     </article>
   )
 }

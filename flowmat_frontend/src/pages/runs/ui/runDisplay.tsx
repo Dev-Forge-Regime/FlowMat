@@ -1,8 +1,8 @@
 const STATUS_COLORS: Record<string, { fg: string; bg: string }> = {
   running: { fg: '#1d4ed8', bg: '#dbeafe' },
-  pending: { fg: '#92400e', bg: '#fef3c7' },
-  finished: { fg: '#047857', bg: '#d1fae5' },
-  failed: { fg: '#b91c1c', bg: '#fee2e2' },
+  pending: { fg: 'var(--warning)', bg: '#fef3c7' },
+  finished: { fg: 'var(--success)', bg: '#d1fae5' },
+  failed: { fg: 'var(--danger)', bg: '#fee2e2' },
 }
 
 export function RunStatusBadge({ status }: { status: string }) {

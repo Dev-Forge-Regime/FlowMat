@@ -44,7 +44,7 @@ jobs:
     outputs:
       run: ${{ steps.plan.outputs.run }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Restore passed specs (shard 1)
         if: github.event_name == 'pull_request'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -118,7 +118,7 @@ jobs:
           --health-retries 10
 
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Restore passed specs (shard 1)
         if: github.event_name == 'pull_request'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -156,7 +156,7 @@ jobs:
           cache: gradle
 
       - name: Set up Node.js 22.22.3
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22.22.3'
           cache: npm
@@ -250,6 +250,14 @@ jobs:
         env:
           REAL_API_E2E: '1'
         run: npm run test:e2e -- e2e/data-flow-browser.spec.ts --pass-with-no-tests --workers=1
+
+      # ADR-079 B3: a software and data pack flow, in a project with ERP and MES off, from drawing to a downloaded result.
+      - name: Run real executor flow browser acceptance
+        if: matrix.shard == 1
+        working-directory: flowmat_frontend
+        env:
+          REAL_API_E2E: '1'
+        run: npm run test:e2e -- e2e/executor-flow-real-api.spec.ts --pass-with-no-tests --workers=1 --retries=0 --trace=off
 
       - name: Run real worked time browser acceptance
         if: matrix.shard == 1
@@ -562,7 +570,7 @@ jobs:
             --out playwright-results/already-passed/passed-${{ matrix.shard }}.json
       - name: Save passed specs
         if: ${{ !cancelled() }}
-        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: flowmat_frontend/playwright-results/already-passed/passed-${{ matrix.shard }}.json
           key: e2e-passed-real-${{ matrix.shard }}-${{ github.run_id }}-${{ github.run_attempt }}

@@ -4,7 +4,7 @@ import { formatQty } from '../../../shared/lib/formatQty'
 import { lossGap, percentLabel } from '../model/bomModel'
 
 const cell = { padding: '4px 6px' } as const
-const TONE_COLOR = { over: '#b45309', under: '#047857', even: undefined } as const
+const TONE_COLOR = { over: 'var(--warning)', under: 'var(--success)', even: undefined } as const
 
 /**
  * Planned scrap against what the revision's finished runs lost, material by material (ADR-034): a guide to the scrap rate
@@ -17,7 +17,7 @@ export function BomScrapPerformance({ projectId, bomId, itemLabel }: {
 }) {
   const query = useBomScrapPerformanceQuery(projectId, bomId)
   if (query.isError) {
-    return <p style={{ color: '#dc2626', fontSize: 12 }}>{errorMessage(query.error, 'Could not work out the actual scrap.')}</p>
+    return <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(query.error, 'Could not work out the actual scrap.')}</p>
   }
   const data = query.data
   if (!data?.runs || !data.lines?.length) return null

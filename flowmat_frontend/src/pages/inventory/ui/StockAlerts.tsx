@@ -8,8 +8,8 @@ import { codesWithin } from '../model/locationModel'
 import { alertsWithin, describeAlert, orderAlerts } from '../model/stockAlertModel'
 
 const SEVERITY_STYLE: Record<StockAlertDto['severity'], { fg: string; bg: string }> = {
-  critical: { fg: '#991b1b', bg: '#fee2e2' },
-  warning: { fg: '#92400e', bg: '#fef3c7' },
+  critical: { fg: 'var(--danger)', bg: '#fee2e2' },
+  warning: { fg: 'var(--warning)', bg: '#fef3c7' },
   info: { fg: '#1e40af', bg: '#dbeafe' },
 }
 
@@ -29,7 +29,7 @@ export function StockAlerts({ projectId, onShowRow }: { projectId: string; onSho
   const at = placeCode ? ` at ${placeCode}` : ''
 
   if (alertsQuery.isError) {
-    return <p style={{ color: '#dc2626', fontSize: 12 }}>{errorMessage(alertsQuery.error, 'Failed to load stock alerts.')}</p>
+    return <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(alertsQuery.error, 'Failed to load stock alerts.')}</p>
   }
   const title = history
     ? `Stock alert history${at}`

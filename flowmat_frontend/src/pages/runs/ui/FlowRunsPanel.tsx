@@ -10,9 +10,12 @@ import type { FlowRunEvent } from '../model/flowRunEventsJson'
 import { pinnedHttpBinding } from '../../../entities/connector/model/httpExecutionState'
 import { rawRunInputBody } from '../../../entities/connector/model/connectorForms'
 import { FlowRunHttpExecutionPanel } from './FlowRunHttpExecutionPanel'
+import { FlowRunExecutorPanel, pinnedExecutor } from './FlowRunExecutorPanel'
+import { FlowRunResultPanel } from './FlowRunResultPanel'
 import { FlowRunEventLog } from './FlowRunEventLog'
 import { FlowRunJsonValue } from './FlowRunJsonValue'
 import type { ApiEnvelope, WorkflowDto, WorkflowRevisionDetailDto, WorkflowRevisionDto } from '../../../shared/types/api'
+import { nameOf, t } from '../../../shared/i18n/t'
 
 type FlowRun = {
   flowRunId: string
@@ -399,7 +402,7 @@ export function FlowRunsPanel({
       }
     } catch (error) {
       if (isCurrentRun(runId, selection) && draftVersion === stepDraftVersion.current) {
-        setFormError(errorMessage(error, 'Could not create the step.'))
+        setFormError(errorMessage(error, t('Could not create the step.')))
       }
     }
   }
@@ -412,7 +415,7 @@ export function FlowRunsPanel({
       scheduleMutation.mutate({ runId: selectedRunId, stepId, scheduledAt,
         editVersion: scheduleEditVersion.current, selectionVersion: selectionVersion.current })
     } catch (error) {
-      setFormError(errorMessage(error, 'Could not save the schedule.'))
+      setFormError(errorMessage(error, t('Could not save the schedule.')))
     }
   }
 
@@ -427,7 +430,7 @@ export function FlowRunsPanel({
     try {
       await actionMutation.mutateAsync(action)
     } catch (error) {
-      if (isCurrentRun(action.runId, version)) setFormError(errorMessage(error, 'Could not update the run.'))
+      if (isCurrentRun(action.runId, version)) setFormError(errorMessage(error, t('Could not update the run.')))
     }
   }
 
@@ -436,7 +439,7 @@ export function FlowRunsPanel({
       await performAction({ runId: selectedRunId, path: `${basePath}/steps/${encodeURIComponent(stepId)}/complete`,
         json: rawFlowRunJsonBody('outputSnapshot', outputForStep(stepId)) })
     } catch (error) {
-      setFormError(errorMessage(error, 'Enter valid JSON before completing the step.'))
+      setFormError(errorMessage(error, t('Enter valid JSON before completing the step.')))
     }
   }
 
@@ -444,7 +447,7 @@ export function FlowRunsPanel({
     try {
       await performAction({ runId: selectedRunId, path: `${basePath}/finish`, json: rawFlowRunJsonBody('outputPayload', outputForRun) })
     } catch (error) {
-      setFormError(errorMessage(error, 'Enter valid JSON before finishing the run.'))
+      setFormError(errorMessage(error, t('Enter valid JSON before finishing the run.')))
     }
   }
 
@@ -466,19 +469,19 @@ export function FlowRunsPanel({
       }
     } catch (error) {
       if (isCurrentRun(runId, selection) && version === previewVersion.current) {
-        setFormError(errorMessage(error, 'Could not preview the route.'))
+        setFormError(errorMessage(error, t('Could not preview the route.')))
       }
     } finally {
       if (mounted.current && version === previewVersion.current) setPreviewPending(false)
     }
   }
 
-  if (workflows.length === 0) return <p className="inspector-hint">Create a workflow before starting a Flow Run.</p>
+  if (workflows.length === 0) return <p className="inspector-hint">{t('Create a workflow before starting a Flow Run.')}</p>
 
   return (
     <section style={{ display: 'grid', gap: 18 }}>
       <label style={{ display: 'grid', gap: 4, maxWidth: 360 }}>
-        Workflow
+        {t('Workflow')}
         <select value={workflowId} onChange={(event) => onSelectWorkflow(event.target.value)}>
           {workflows.map((workflow) => (
             <option key={workflow.workflowId} value={workflow.workflowId}>{workflow.workflowName}</option>
@@ -488,38 +491,38 @@ export function FlowRunsPanel({
 
       <form onSubmit={(event) => { event.preventDefault(); void startMutation.mutateAsync().catch(() => undefined) }}
         style={{ display: 'flex', gap: 10, alignItems: 'end', flexWrap: 'wrap' }}>
-        <label style={{ display: 'grid', gap: 4 }}>Published revision
+        <label style={{ display: 'grid', gap: 4 }}>{t('Published revision')}
           <select value={selectedRevisionId} onChange={(event) => setRevisionId(event.target.value)}>
-            {published.length === 0 && <option value="">None</option>}
+            {published.length === 0 && <option value="">{t('None')}</option>}
             {published.map((revision) => (
               <option key={revision.workflowRevisionId} value={revision.workflowRevisionId}>v{revision.revisionNo}</option>
             ))}
           </select>
         </label>
-        <label style={{ display: 'grid', gap: 4 }}>Run type
+        <label style={{ display: 'grid', gap: 4 }}>{t('Run type')}
           <select value={runType} onChange={(event) => setRunType(event.target.value)}>
-            {['test', 'simulation', 'dry_run', 'actual'].map((type) => <option key={type} value={type}>{type}</option>)}
+            {['test', 'simulation', 'dry_run', 'actual'].map((type) => <option key={type} value={type}>{nameOf('runType', type)}</option>)}
           </select>
         </label>
-        <label style={{ display: 'grid', gap: 4 }}>Execution mode
+        <label style={{ display: 'grid', gap: 4 }}>{t('Execution mode')}
           <select value={executionMode} onChange={(event) => setExecutionMode(event.target.value as 'manual' | 'graph')}>
-            <option value="graph">Graph (route from published revision)</option>
-            <option value="manual">Manual (record steps yourself)</option>
+            <option value="graph">{t('Graph (route from published revision)')}</option>
+            <option value="manual">{t('Manual (record steps yourself)')}</option>
           </select>
         </label>
         <label style={{ display: 'grid', gap: 4, minWidth: 240 }}>
-          Run input {executionMode === 'graph' ? '(JSON object)' : '(JSON)'}
+          {executionMode === 'graph' ? t('Run input (JSON object)') : t('Run input (JSON)')}
           <textarea value={runInputJson} onChange={(event) => setRunInputJson(event.target.value)} rows={2} />
         </label>
-        <button type="submit" disabled={!selectedRevisionId || startMutation.isPending}>Start Flow Run</button>
+        <button type="submit" disabled={!selectedRevisionId || startMutation.isPending}>{t('Start Flow Run')}</button>
       </form>
-      {startMutation.isError && <p role="alert">{errorMessage(startMutation.error, 'Could not start the run.')}</p>}
+      {startMutation.isError && <p role="alert">{errorMessage(startMutation.error, t('Could not start the run.'))}</p>}
 
-      {runsQuery.isLoading && <p>Loading Flow Runs...</p>}
-      {runsQuery.isError && <p role="alert">{errorMessage(runsQuery.error, 'Could not load Flow Runs.')}</p>}
+      {runsQuery.isLoading && <p>{t('Loading Flow Runs...')}</p>}
+      {runsQuery.isError && <p role="alert">{errorMessage(runsQuery.error, t('Could not load Flow Runs.'))}</p>}
       {requestedRunId && !selectedRunId && !runsQuery.isPending && !runsQuery.isFetching && !runsQuery.isError
-        && <p role="alert">Requested Flow Run is unavailable.</p>}
-      {runs.length === 0 && !runsQuery.isLoading && <p className="inspector-hint">No Flow Runs for this workflow.</p>}
+        && <p role="alert">{t('Requested Flow Run is unavailable.')}</p>}
+      {runs.length === 0 && !runsQuery.isLoading && <p className="inspector-hint">{t('No Flow Runs for this workflow.')}</p>}
       {runs.length > 0 && (
         <label style={{ display: 'grid', gap: 4, maxWidth: 480 }}>Flow Run
           <select value={selectedRunId} onChange={(event) => {
@@ -527,7 +530,7 @@ export function FlowRunsPanel({
             setEventTypeFilter(''); setEventStepFilter('')
             setScheduleEditStepId('')
           }}>
-            {!selectedRunId && <option value="">Requested Flow Run is unavailable</option>}
+            {!selectedRunId && <option value="">{t('Requested Flow Run is unavailable')}</option>}
             {runs.map((run) => (
               <option key={run.flowRunId} value={run.flowRunId}>
                 {run.flowRunId.slice(0, 8)} · {run.executionMode ?? 'manual'} · {run.runType} · {run.status} · {new Date(run.startedAt).toLocaleString()}
@@ -542,11 +545,13 @@ export function FlowRunsPanel({
           <div>Revision v{revisions.find((revision) => revision.workflowRevisionId === selectedRun.workflowRevisionId)?.revisionNo ?? '?'}
             {' · '}Mode: {selectedRun.executionMode ?? 'manual'} · Status: {selectedRun.status}
             {selectedRun.productionRunId && (
-              <> · <Link to={`/projects/${projectId}/runs/${selectedRun.productionRunId}`}>Open production run</Link></>
+              <> · <Link to={`/projects/${projectId}/runs/${selectedRun.productionRunId}`}>{t('Open production run')}</Link></>
             )}
           </div>
           <FlowRunJsonValue label="Run input" json={selectedRun.inputPayloadJson} value={selectedRun.inputPayload} />
           <FlowRunJsonValue label="Final run output" json={selectedRun.outputPayloadJson} value={selectedRun.outputPayload} />
+          {!selectedRun.productionRunId && <FlowRunResultPanel runId={selectedRunId} runStatus={selectedRun.status}
+            stepsVersion={steps.map((step) => `${step.stepId}:${step.status}`).join(',')} />}
           {selectedRun.status === 'running' && !selectedRun.productionRunId && selectedRun.executionMode !== 'graph' && (
             <>
               <form onSubmit={(event) => void createStep(event)} style={{ display: 'grid', gap: 8, maxWidth: 560 }}>
@@ -571,26 +576,29 @@ export function FlowRunsPanel({
                       setStepScheduledAt(event.target.value)
                     }} />
                 </label>
-                <button type="submit" disabled={!selectedNodeId || actionMutation.isPending}>Add planned step</button>
+                <button type="submit" disabled={!selectedNodeId || actionMutation.isPending}>{t('Add planned step')}</button>
               </form>
-              {revisionQuery.isError && <p role="alert">{errorMessage(revisionQuery.error, 'Could not load revision nodes.')}</p>}
-              {nodes.length === 0 && !revisionQuery.isLoading && <p className="inspector-hint">This revision has no process nodes.</p>}
+              {revisionQuery.isError && <p role="alert">{errorMessage(revisionQuery.error, t('Could not load revision nodes.'))}</p>}
+              {nodes.length === 0 && !revisionQuery.isLoading && <p className="inspector-hint">{t('This revision has no process nodes.')}</p>}
             </>
           )}
 
-          <h3 style={{ marginBottom: 0 }}>Steps</h3>
-          {stepsQuery.isLoading && <p>Loading steps...</p>}
-          {stepsQuery.isError && <p role="alert">{errorMessage(stepsQuery.error, 'Could not load steps.')}</p>}
+          <h3 style={{ marginBottom: 0 }}>{t('Steps')}</h3>
+          {stepsQuery.isLoading && <p>{t('Loading steps...')}</p>}
+          {stepsQuery.isError && <p role="alert">{errorMessage(stepsQuery.error, t('Could not load steps.'))}</p>}
           {requestedStepId && !expandedStepId && !stepsQuery.isPending && !stepsQuery.isFetching && !stepsQuery.isError
-            && <p role="alert">Requested step is unavailable.</p>}
-          {steps.length === 0 && !stepsQuery.isLoading && <p className="inspector-hint">No steps recorded.</p>}
+            && <p role="alert">{t('Requested step is unavailable.')}</p>}
+          {steps.length === 0 && !stepsQuery.isLoading && <p className="inspector-hint">{t('No steps recorded.')}</p>}
           {steps.map((step) => {
             const requiresBindingCheck = selectedRun.executionMode === 'graph' && selectedRun.runType === 'actual'
               && !selectedRun.productionRunId
             const bindingVerified = !requiresBindingCheck || (revisionQuery.isSuccess && !revisionQuery.isFetching
               && nodes.some((node) => node.processId === step.nodeId))
             const httpBinding = requiresBindingCheck && bindingVerified ? pinnedHttpBinding(revisionQuery.data?.snapshot, step.nodeId) : null
-            const mayReportManually = bindingVerified && !httpBinding
+            // A node with an executor runs through it (ADR-082); an actual run takes no hand report for it.
+            const executor = selectedRun.executionMode === 'graph' && !selectedRun.productionRunId && revisionQuery.isSuccess
+              ? pinnedExecutor(revisionQuery.data?.snapshot, step.nodeId) : null
+            const mayReportManually = bindingVerified && !httpBinding && !(executor && requiresBindingCheck)
             const transfer = transferSummaries.get(step.stepId)
             return (
             <div key={step.stepId} role="group" aria-label={`Flow step ${step.sequenceNo}`} ref={(node) => {
@@ -601,7 +609,7 @@ export function FlowRunsPanel({
                 <strong>#{step.sequenceNo} {nodes.find((node) => node.processId === step.nodeId)?.processName ?? step.nodeId}</strong>
                 <span>{step.status}</span>
                 {/* A planned step that keeps its last failure waits to retry (docs/domain/flow-run-execution-policy.md EP10). */}
-                {step.status === 'planned' && step.errorCode && <span>waiting to retry</span>}
+                {step.status === 'planned' && step.errorCode && <span>{t('waiting to retry')}</span>}
                 {step.scheduledAt && <span>Scheduled: {new Date(step.scheduledAt).toLocaleString()}{delayLine(step, events)}</span>}
                 {step.joinWaiting != null && <span>{joinLine(step, steps)}</span>}
                 {step.sourceStepId && step.joinWaiting == null && <span title={step.sourceStepId}>
@@ -616,45 +624,45 @@ export function FlowRunsPanel({
                 </span>}
                 {transfer && <>
                   <span style={{ minWidth: 0, maxWidth: '100%', overflowWrap: 'anywhere' }}>{transfer.text}</span>
-                  {transfer.legacy && <small className="inspector-hint">Legacy transfer JSON: numeric precision may be inaccurate.</small>}
+                  {transfer.legacy && <small className="inspector-hint">{t('Legacy transfer JSON: numeric precision may be inaccurate.')}</small>}
                   {!transfer.legacy && transfer.unavailable && <small className="inspector-hint">
-                    Exact transfer quantities are unavailable here. Check the input snapshot and loss event JSON details.
+                    {t('Exact transfer quantities are unavailable here. Check the input snapshot and loss event JSON details.')}
                   </small>}
                 </>}
                 {step.errorCode && <span role="alert">{step.errorCode}</span>}
                 <button type="button" onClick={() => setExpandedStepId(expandedStepId === step.stepId ? '' : step.stepId)}>
-                  {expandedStepId === step.stepId ? 'Hide attempts' : 'Show attempts'}
+                  {expandedStepId === step.stepId ? t('Hide attempts') : t('Show attempts')}
                 </button>
                 {selectedRun.status === 'running' && !selectedRun.productionRunId && (
                   <>
                     {step.status === 'planned' && step.joinWaiting == null && <button type="button" disabled={actionMutation.isPending}
-                      onClick={() => void act(`${basePath}/steps/${encodeURIComponent(step.stepId)}/start`)}>Start</button>}
+                      onClick={() => void act(`${basePath}/steps/${encodeURIComponent(step.stepId)}/start`)}>{t('Start')}</button>}
                     {step.status === 'planned' && step.joinWaiting == null && <button type="button" disabled={scheduleMutation.isPending}
                       onClick={() => {
                         scheduleMutation.reset()
                         scheduleEditVersion.current += 1
                         setScheduleEditStepId(step.stepId)
                         setScheduleEditValue(localSchedule(step.scheduledAt))
-                      }}>Edit schedule</button>}
+                      }}>{t('Edit schedule')}</button>}
                     {step.status === 'failed' && selectedRun.executionMode !== 'graph' && <button type="button" disabled={actionMutation.isPending}
-                      onClick={() => void act(`${basePath}/steps/${encodeURIComponent(step.stepId)}/retry`)}>Retry</button>}
+                      onClick={() => void act(`${basePath}/steps/${encodeURIComponent(step.stepId)}/retry`)}>{t('Retry')}</button>}
                     {step.status === 'running' && <>
                       {selectedRun.executionMode === 'graph' && <button type="button"
                         disabled={actionMutation.isPending || previewPending}
-                        onClick={() => void previewStep(step.stepId)}>Preview routes</button>}
-                      {mayReportManually && <button type="button" disabled={actionMutation.isPending} onClick={() => void completeStep(step.stepId)}>Complete</button>}
+                        onClick={() => void previewStep(step.stepId)}>{t('Preview routes')}</button>}
+                      {mayReportManually && <button type="button" disabled={actionMutation.isPending} onClick={() => void completeStep(step.stepId)}>{t('Complete')}</button>}
                       {mayReportManually && <button type="button" disabled={actionMutation.isPending || !errorCodeForStep(step.stepId).trim()}
                         onClick={() => void act(`${basePath}/steps/${encodeURIComponent(step.stepId)}/fail`,
                           { errorCode: errorCodeForStep(step.stepId),
-                            errorMessage: errorMessageForStep(step.stepId) || null })}>Fail</button>}
+                            errorMessage: errorMessageForStep(step.stepId) || null })}>{t('Fail')}</button>}
                     </>}
                   </>
                 )}
               </div>
               {requiresBindingCheck && !bindingVerified && <p role={revisionQuery.isFetching || revisionQuery.isPending ? 'status' : 'alert'}>
                 {revisionQuery.isFetching || revisionQuery.isPending
-                  ? 'Checking the pinned revision before HTTP or manual reporting.'
-                  : 'The pinned revision is unavailable. HTTP and manual reporting are blocked until this step can be verified.'}
+                  ? t('Checking the pinned revision before HTTP or manual reporting.')
+                  : t('The pinned revision is unavailable. HTTP and manual reporting are blocked until this step can be verified.')}
               </p>}
               {step.status === 'planned' && scheduleEditStepId === step.stepId
                 && <div style={{ display: 'grid', gap: 6, maxWidth: 560, marginTop: 8 }}>
@@ -667,15 +675,15 @@ export function FlowRunsPanel({
                 </label>
                 <div style={{ display: 'flex', gap: 8 }}>
                   <button type="button" disabled={scheduleMutation.isPending}
-                    onClick={() => saveSchedule(step.stepId)}>Save schedule</button>
+                    onClick={() => saveSchedule(step.stepId)}>{t('Save schedule')}</button>
                   <button type="button" onClick={() => {
                     scheduleEditVersion.current += 1
                     setScheduleEditStepId('')
-                  }}>Cancel edit</button>
+                  }}>{t('Cancel edit')}</button>
                 </div>
                 {scheduleMutation.isError && scheduleMutation.variables?.editVersion === scheduleEditVersion.current
                   && isCurrentRun(scheduleMutation.variables.runId, scheduleMutation.variables.selectionVersion) && <p role="alert">
-                  {errorMessage(scheduleMutation.error, 'Could not save the schedule.')}
+                  {errorMessage(scheduleMutation.error, t('Could not save the schedule.'))}
                 </p>}
               </div>}
               {selectedRun.status === 'running' && !selectedRun.productionRunId && step.status === 'running' && mayReportManually && <div
@@ -706,10 +714,10 @@ export function FlowRunsPanel({
               {selectedRun.status === 'running' && step.status === 'running'
                 && routePreview?.runId === selectedRunId && routePreview.stepId === step.stepId
                 && routePreview.outputJson === outputForStep(step.stepId) && <div role="status" style={{ marginTop: 8 }}>
-                  <strong>Route preview</strong>
-                  {routePreview.decisions.length === 0 && <div>No outgoing connections.</div>}
+                  <strong>{t('Route preview')}</strong>
+                  {routePreview.decisions.length === 0 && <div>{t('No outgoing connections.')}</div>}
                   {routePreview.decisions.map((decision) => <div key={decision.connectionId}>
-                    {decision.willRoute ? 'Will route' : 'Condition false'}: {' '}
+                    {decision.willRoute ? t('Will route') : t('Condition false')}: {' '}
                     {connections.find((connection) => connection.connectionId === decision.connectionId)?.label
                       ?? decision.connectionId.slice(0, 8)} → {' '}
                     {nodes.find((node) => node.processId === decision.targetNodeId)?.processName
@@ -719,6 +727,9 @@ export function FlowRunsPanel({
               {httpBinding && <FlowRunHttpExecutionPanel key={`${selectedRunId}:${step.stepId}`}
                 projectId={projectId} runId={selectedRunId} stepId={step.stepId} sequenceNo={step.sequenceNo}
                 runStatus={selectedRun.status} stepStatus={step.status} binding={httpBinding} />}
+              {executor && <FlowRunExecutorPanel key={`exec:${selectedRunId}:${step.stepId}`} runId={selectedRunId}
+                stepId={step.stepId} sequenceNo={step.sequenceNo} runStatus={selectedRun.status} stepStatus={step.status}
+                executor={executor} onChanged={() => refreshRun(selectedRunId)} />}
               {expandedStepId === step.stepId && (
                 <div style={{ marginTop: 8, fontSize: 13 }}>
                   <FlowRunJsonValue label="Input snapshot" json={step.inputSnapshotJson}
@@ -726,26 +737,26 @@ export function FlowRunsPanel({
                   <FlowRunJsonValue label="Output snapshot" json={step.outputSnapshotJson} value={step.outputSnapshot} />
                   {step.errorMessage && <p role="alert">{step.errorMessage}</p>}
                   {selectedRun.executionMode === 'graph' && <div>
-                    <strong>Execution path</strong>
-                    {lineageQuery.isLoading && <span> Loading path...</span>}
+                    <strong>{t('Execution path')}</strong>
+                    {lineageQuery.isLoading && <span> {t('Loading path...')}</span>}
                     {lineageQuery.isError && <p role="alert">
-                      {errorMessage(lineageQuery.error, 'Could not load the execution path.')}
+                      {errorMessage(lineageQuery.error, t('Could not load the execution path.'))}
                     </p>}
                     {!lineageQuery.isError && lineageQuery.data && <>
-                      <div>Upstream: {lineageQuery.data.ancestors.length === 0 ? 'none' :
+                      <div>Upstream: {lineageQuery.data.ancestors.length === 0 ? t('none') :
                         lineageQuery.data.ancestors.map((ancestor) => `#${ancestor.sequenceNo}`).join(' → ')}</div>
-                      <div>Downstream: {lineageQuery.data.descendants.length === 0 ? 'none' :
+                      <div>Downstream: {lineageQuery.data.descendants.length === 0 ? t('none') :
                         lineageQuery.data.descendants.map((descendant) => `#${descendant.sequenceNo}`).join(', ')}</div>
                     </>}
                   </div>}
-                  {attemptsQuery.isLoading && <span>Loading attempts...</span>}
+                  {attemptsQuery.isLoading && <span>{t('Loading attempts...')}</span>}
                   {(!attemptsQuery.isError ? attemptsQuery.data ?? [] : []).map((attempt) => (
                     <div key={attempt.attemptId} style={{ marginTop: 6 }}>
                       <strong>Attempt {attempt.attemptNo}: {attempt.status}{attempt.errorCode ? ` (${attempt.errorCode})` : ''}</strong>
                       {attempt.startedAt && <div>Started: {new Date(attempt.startedAt).toLocaleString()}</div>}
                       {attempt.endedAt && <div>Ended: {new Date(attempt.endedAt).toLocaleString()}</div>}
                       {attempt.status === 'running' && attempt.timeoutAt
-                        && <div>{selectedRun.productionRunId ? (attempt.overdueAt ? 'Late since' : 'Due by') : 'Times out'}:{' '}
+                        && <div>{selectedRun.productionRunId ? (attempt.overdueAt ? t('Late since') : t('Due by')) : t('Times out')}:{' '}
                           {new Date(attempt.timeoutAt).toLocaleString()}</div>}
                       {attempt.retryAt && <div>Retry scheduled: {new Date(attempt.retryAt).toLocaleString()}</div>}
                       {attempt.errorMessage && <div>Reason: {attempt.errorMessage}</div>}
@@ -767,17 +778,17 @@ export function FlowRunsPanel({
               </label>
               <button type="button" disabled={actionMutation.isPending || stepsQuery.isLoading || stepsQuery.isError
                 || steps.some((step) => step.status !== 'completed' && step.status !== 'skipped')}
-                onClick={() => void finishRun()}>Finish Flow Run</button>
+                onClick={() => void finishRun()}>{t('Finish Flow Run')}</button>
               <label>Reason for ending this run
                 <textarea value={runStopReason} onChange={(event) => setRunStopReason(event.target.value)}
                   maxLength={4000} rows={2} />
               </label>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 <button type="button" disabled={actionMutation.isPending || !runStopReason.trim()}
-                  onClick={() => void act(`${basePath}/cancel`, { reason: runStopReason })}>Cancel Flow Run</button>
+                  onClick={() => void act(`${basePath}/cancel`, { reason: runStopReason })}>{t('Cancel Flow Run')}</button>
                 <button type="button" disabled={actionMutation.isPending || !runStopReason.trim() || !runErrorCode.trim()}
                   onClick={() => void act(`${basePath}/fail`, { errorCode: runErrorCode, errorMessage: runStopReason })}>
-                  Mark Flow Run failed
+                  {t('Mark Flow Run failed')}
                 </button>
               </div>
             </div>

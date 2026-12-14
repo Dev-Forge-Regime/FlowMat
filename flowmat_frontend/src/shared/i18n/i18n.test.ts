@@ -3,10 +3,13 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { detectLanguage, setLanguageForTest } from './language'
 import { ko } from './ko'
-import { issueTitle, severityWord, t } from './t'
+import { issueTitle, nameOf, severityWord, t } from './t'
 import { ribbonConfig } from '../../widgets/canvas-toolbar/config/ribbonConfig'
 import { getWorkflowPaletteDefinitions } from '../../entities/workflow/model/nodeCatalog'
 import { ANNOTATION_TOOL_DEFINITIONS, EDITOR_TOOL_DEFINITIONS } from '../../pages/workspace/model/workspaceTools'
+import {
+  ITEM_STATUSES, ITEM_TYPE_SUGGESTIONS, RESOURCE_CATEGORIES, SEEDED_UNIT_NAMES, UNIT_TYPES,
+} from '../../pages/inventory/model/itemOptions'
 
 afterEach(() => setLanguageForTest('en'))
 
@@ -41,6 +44,14 @@ describe('t', () => {
     expect(issueTitle('NO_SUCH_CODE')).toBeNull()
     expect(severityWord('warning')).toBe('경고')
   })
+
+  it('names a seeded unit or a stored code in Korean, and leaves a name someone typed as it is', () => {
+    expect(nameOf('unit', 'Kilogram')).toBe('Kilogram')
+    setLanguageForTest('ko')
+    expect(nameOf('unit', 'Kilogram')).toBe('킬로그램')
+    expect(nameOf('category', 'material')).toBe('자재')
+    expect(nameOf('unit', 'Bottle crate')).toBe('Bottle crate')
+  })
 })
 
 function sourceFiles(dir: string): string[] {
@@ -72,5 +83,16 @@ describe('Korean entries for names that come from configuration', () => {
       ...[...ANNOTATION_TOOL_DEFINITIONS, ...EDITOR_TOOL_DEFINITIONS].flatMap((definition) => [definition.label, definition.description]),
     ]
     expect(names.filter((name) => !(name in ko))).toEqual([])
+  })
+
+  it('cover the seeded units and the codes the item form stores, which are shown through nameOf()', () => {
+    const keys = [
+      ...SEEDED_UNIT_NAMES.map((name) => `unit:${name}`),
+      ...UNIT_TYPES.map((type) => `unitType:${type}`),
+      ...ITEM_TYPE_SUGGESTIONS.map((type) => `itemType:${type}`),
+      ...RESOURCE_CATEGORIES.map((category) => `category:${category}`),
+      ...ITEM_STATUSES.map((status) => `itemStatus:${status}`),
+    ]
+    expect(keys.filter((key) => !(key in ko))).toEqual([])
   })
 })
