@@ -131,7 +131,7 @@ class PurchasingMagnitudeInputRegressionTest {
         when(access.requireCurrentUserId()).thenReturn(OWNER);
         when(projectMembers.ownerOf(PROJECT)).thenReturn(OWNER);
         when(projectMembers.canWrite(PROJECT, APPROVER)).thenReturn(true);
-        when(supplierList.resolve(PROJECT, SUPPLIER_NAME)).thenReturn(SUPPLIER_NAME);
+        when(supplierList.choose(PROJECT, SUPPLIER_NAME)).thenReturn(new SupplierService.Chosen(null, SUPPLIER_NAME));
         AtomicInteger sequence = new AtomicInteger();
         when(ids.generate()).thenAnswer(invocation -> "magnitude-" + sequence.incrementAndGet());
         when(settings.saveAndFlush(any(PurchaseSetting.class))).thenAnswer(invocation -> invocation.getArgument(0));

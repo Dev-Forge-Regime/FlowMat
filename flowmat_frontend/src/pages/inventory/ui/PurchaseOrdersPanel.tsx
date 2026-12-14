@@ -166,7 +166,8 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    const payload = orderPayload(projectId, form, (itemId) => codes.get(itemId) ?? itemId)
+    // A name from the supplier list goes with that supplier's id, so the order keeps pointing at it after a rename (PO20a).
+    const payload = orderPayload(projectId, form, (itemId) => codes.get(itemId) ?? itemId, chosen?.supplierId)
     setFormError(payload.error)
     if (!payload.input) return
     const onSuccess = (saved: PurchaseOrderDto) => {
