@@ -365,7 +365,38 @@ body {
   }
 }
 
-/* The home page is drawn dark whatever the theme, so its headings keep the page's own color instead of the theme's. */
+/* The home page follows the theme: its colors are these tokens (light here, dark below), and its headings keep the page's own
+   color instead of the theme's. */
+.home-page {
+  --hp-bg: #f6f5fa;
+  --hp-bg-deep: #ffffff;
+  --hp-card: #ffffff;
+  --hp-card-2: #efedf6;
+  --hp-text: #16151d;
+  --hp-muted: #5d5b6a;
+  --hp-faint: #75738a;
+  --hp-line: #dcdae6;
+  --hp-tint: rgba(22, 21, 29, 0.03);
+  --hp-accent-text: #5b3fd0;
+  --hp-danger: #b42318;
+  --hp-teal: #0f766e;
+}
+
+:root[data-theme='dark'] .home-page {
+  --hp-bg: #12131a;
+  --hp-bg-deep: #0d0e13;
+  --hp-card: #1a1b24;
+  --hp-card-2: #202130;
+  --hp-text: #f2f1f6;
+  --hp-muted: #9694a3;
+  --hp-faint: #5f5d6b;
+  --hp-line: #2a2b35;
+  --hp-tint: rgba(255, 255, 255, 0.02);
+  --hp-accent-text: #9b82ff;
+  --hp-danger: #f09595;
+  --hp-teal: #3fd4c8;
+}
+
 .home-page h1,
 .home-page h2 {
   color: inherit;
@@ -443,7 +474,30 @@ code {
   gap: 10px;
 }
 
+/* The theme switcher floats over the top right corner; the tool hint keeps clear of it, and gives up its room to the workflow's
+   name before it overlaps (on a narrow screen it is left out, and the switcher sits at the bottom). */
+.workspace-topbar {
+  padding-right: 360px; /* the switcher is about 280px wide with the system font, wider with a fallback font */
+}
+
+.workspace-topbar > div {
+  min-width: 0;
+}
+
+.workspace-topbar > div:last-child {
+  flex: 1 1 0;
+  overflow: hidden;
+}
+
+.workspace-topbar > div:last-child > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .workspace-topbar__project {
+  white-space: nowrap;
   font-size: 13px;
   font-weight: 600;
   color: var(--text-h);
@@ -1780,13 +1834,26 @@ code {
 
 /* The row of checks above the canvas (WorkspaceChecks.tsx): Check workflow, Publish revision, Try it and Plan look like
    buttons (the base layer strips button chrome), and an open panel's button shows it is open. */
+.workspace-checks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+/* The result panel under the row takes its own line. */
+.workspace-checks > [role='status'] {
+  flex-basis: 100%;
+  margin-top: 2px;
+}
+
 .workspace-checks > button:not(.live-check),
 .workspace-checks > span > button {
   border: 1px solid #cbd5e1;
   border-radius: 8px;
   background: #fff;
   padding: 4px 12px;
-  margin: 0 8px 4px 0;
+  margin: 0;
   font-size: 14px;
   line-height: 1.4;
 }
@@ -1802,7 +1869,7 @@ code {
 }
 
 .workspace-checks > .live-check {
-  margin: 0 8px 4px 0;
+  margin: 0;
 }
 
 .workspace-checks button:disabled {
@@ -2576,6 +2643,14 @@ code {
     top: auto;
     right: 10px;
     bottom: 10px;
+  }
+
+  .workspace-topbar {
+    padding-right: 14px;
+  }
+
+  .workspace-topbar > div:last-child {
+    display: none !important; /* its own inline style sets display */
   }
 }
 
