@@ -477,7 +477,7 @@ code {
 /* The theme switcher floats over the top right corner; the tool hint keeps clear of it, and gives up its room to the workflow's
    name before it overlaps (on a narrow screen it is left out, and the switcher sits at the bottom). */
 .workspace-topbar {
-  padding-right: 300px;
+  padding-right: 360px; /* the switcher is about 280px wide with the system font, wider with a fallback font */
 }
 
 .workspace-topbar > div {
