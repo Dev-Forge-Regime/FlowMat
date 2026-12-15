@@ -23,7 +23,7 @@ function useWidth(): [RefObject<HTMLElement | null>, number] {
   return [ref, width]
 }
 
-/** A round number at or above the largest value, so the top grid line has a plain label. */
+/** A round number at or above the largest value, so the top grid line has a plain label. With no value at all, 1 is only a scale: the chart draws no grid line for it, whose labels would pile up on the 0. */
 function niceMax(value: number): number {
   if (value <= 0) return 1
   const step = 10 ** Math.floor(Math.log10(value))
@@ -59,7 +59,7 @@ export function MonthlyChart({ months }: { months: MonthTotal[] }) {
       <li><span style={{ background: 'var(--ov-series-2)' }} />{t('Purchases')}</li>
     </ul>
     <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} width={WIDTH} height={HEIGHT} role="img" aria-label={t('Sales and purchases by month')}>
-      {[0.5, 1].map((share) => <g key={share}>
+      {(max > 1 ? [0.5, 1] : []).map((share) => <g key={share}>
         <line x1={LEFT} x2={WIDTH} y1={base - plot * share} y2={base - plot * share} stroke="var(--ov-grid)" strokeWidth={1} />
         <text x={LEFT - 8} y={base - plot * share + 4} textAnchor="end" fontSize={11} fill="var(--ov-muted)">{won(max * share)}</text>
       </g>)}

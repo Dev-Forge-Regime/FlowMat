@@ -24,20 +24,20 @@ export function NotificationsPanel({ userId }: { userId: string }) {
     : markRead.isError ? markRead.error : markAllRead.isError ? markAllRead.error : null
 
   return (
-    <section aria-label={t('Notifications')} className="mb-8 rounded-2xl bg-[#1a1b24] p-5">
+    <section aria-label={t('Notifications')} className="mb-8 rounded-2xl bg-[var(--hp-card)] p-5">
       <div className="mb-3 flex flex-wrap items-baseline gap-3">
         <h2 className="text-[13px] font-semibold">{t('Notifications')}</h2>
-        <span className="text-[12px] text-[#9694a3]">{summary}</span>
+        <span className="text-[12px] text-[var(--hp-muted)]">{summary}</span>
         {unread && (
           <button type="button" disabled={markAllRead.isPending} onClick={() => markAllRead.mutate()}
-            className="ml-auto rounded-[10px] px-3 py-1 text-[12px] text-[#9b82ff] transition hover:bg-[#202130]">
+            className="ml-auto rounded-[10px] px-3 py-1 text-[12px] text-[var(--hp-accent-text)] transition hover:bg-[var(--hp-card-2)]">
             {t('Mark all read')}
           </button>
         )}
       </div>
       {failure && <p role="alert" className="mb-2 text-[12.5px] text-[#f87171]">{errorMessage(failure)}</p>}
       {listQuery.isSuccess && notifications.length === 0 && (
-        <p className="text-[13px] text-[#9694a3]">
+        <p className="text-[13px] text-[var(--hp-muted)]">
           {(unreadCount ?? 0) > 0 ? t('Unread notifications are outside this list.') : t('Nothing new for you.')}
         </p>
       )}
@@ -47,22 +47,22 @@ export function NotificationsPanel({ userId }: { userId: string }) {
             const link = notificationLink(notification)
             return (
               <li key={notification.notificationId} aria-label={notification.title}
-                className={`rounded-[11px] border px-3.5 py-2.5 ${notification.read ? 'border-[#26272f]' : 'border-[#7c5cff]'}`}>
+                className={`rounded-[11px] border px-3.5 py-2.5 ${notification.read ? 'border-[var(--hp-line)]' : 'border-[#7c5cff]'}`}>
                 <div className="flex flex-wrap items-baseline gap-2">
-                  {!notification.read && <span className="text-[11px] font-semibold text-[#9b82ff]">{t('New')}</span>}
+                  {!notification.read && <span className="text-[11px] font-semibold text-[var(--hp-accent-text)]">{t('New')}</span>}
                   <strong className="text-[13px]">{notification.title}</strong>
-                  <span className="ml-auto text-[11px] text-[#5f5d6b]">{new Date(notification.createdAt).toLocaleString()}</span>
+                  <span className="ml-auto text-[11px] text-[var(--hp-faint)]">{new Date(notification.createdAt).toLocaleString()}</span>
                 </div>
-                {notification.body && <p className="mt-0.5 text-[12.5px] text-[#9694a3]">{notification.body}</p>}
+                {notification.body && <p className="mt-0.5 text-[12.5px] text-[var(--hp-muted)]">{notification.body}</p>}
                 <div className="mt-1 flex gap-3 text-[12px]">
                   {link && (
-                    <Link to={link} className="text-[#9b82ff] hover:underline"
+                    <Link to={link} className="text-[var(--hp-accent-text)] hover:underline"
                       onClick={() => { if (!notification.read) markRead.mutate(notification.notificationId) }}>
                       {t('Open')}
                     </Link>
                   )}
                   {!notification.read && (
-                    <button type="button" disabled={markRead.isPending} className="text-[#9694a3] hover:text-[#f2f1f6]"
+                    <button type="button" disabled={markRead.isPending} className="text-[var(--hp-muted)] hover:text-[var(--hp-text)]"
                       onClick={() => markRead.mutate(notification.notificationId)}>
                       {t('Mark read')}
                     </button>
