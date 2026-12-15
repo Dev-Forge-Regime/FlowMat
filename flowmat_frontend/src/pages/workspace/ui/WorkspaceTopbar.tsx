@@ -35,7 +35,7 @@ export function WorkspaceTopbar({ workflow, activeTool, paletteDefinitions, edit
   return (
     <header className="workspace-topbar">
       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-        <Link to="/" className="topbar-home-link" title={t('Back to home')}>{t('Home')}</Link>
+        <Link to="/" className="topbar-home-link" title={t('Back to home')}><span aria-hidden="true">← </span>{t('Home')}</Link>
         <div style={{ display: 'grid', gap: '4px' }}>
           {editing ? (
             <input
