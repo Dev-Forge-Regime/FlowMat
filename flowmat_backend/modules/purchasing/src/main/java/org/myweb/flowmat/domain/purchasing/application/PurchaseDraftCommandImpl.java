@@ -16,6 +16,6 @@ public class PurchaseDraftCommandImpl implements PurchaseDraftCommand {
     public String draft(String projectId, String supplierName, String note, List<Line> lines) {
         return orders.create(new PurchaseOrderRequest(projectId, supplierName, null, note,
             lines.stream().map(line -> new PurchaseOrderRequest.Line(line.itemId(), line.quantity(), null, null, null)).toList(),
-            null)).purchaseOrderId();
+            null, null)).purchaseOrderId();
     }
 }

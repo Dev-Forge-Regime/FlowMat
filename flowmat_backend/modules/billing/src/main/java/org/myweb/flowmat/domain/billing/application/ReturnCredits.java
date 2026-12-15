@@ -52,7 +52,7 @@ public class ReturnCredits implements PurchaseCreditGuard {
         access.requireProjectReadAccess(projectId.trim());
         PartnerView supplier = partners.find(projectId.trim(), partnerId.trim()).filter(PartnerView::supplier)
             .orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST, "Choose a supplier of this project."));
-        List<CreditView> theirs = credits.creditsFrom(projectId.trim(), supplier.partnerName());
+        List<CreditView> theirs = credits.creditsFrom(projectId.trim(), supplier.partnerId(), supplier.partnerName());
         Map<String, BigDecimal> used = used(theirs.stream().map(CreditView::returnId).toList());
         return theirs.stream().map(one -> {
             BigDecimal standing = whole(one.amount());
@@ -93,8 +93,7 @@ public class ReturnCredits implements PurchaseCreditGuard {
         OffsetDateTime at = OffsetDateTime.now().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
         for (CreditUseRequest one : typed) {
             CreditView credit = found.get(one.returnId().trim());
-            if (credit == null || credit.supplierName() == null
-                || !credit.supplierName().trim().equalsIgnoreCase(payment.getPartnerName().trim())) {
+            if (credit == null || !credit.isFrom(payment.getPartnerId(), payment.getPartnerName())) {
                 throw bad("Choose a return credit of " + payment.getPartnerName() + ".");
             }
             BigDecimal left = whole(credit.amount()).subtract(used.getOrDefault(credit.returnId(), BigDecimal.ZERO));

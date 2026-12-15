@@ -108,7 +108,10 @@ export interface PurchaseOrderDto {
   purchaseOrderId: string
   projectId: string
   orderNumber: string
+  /** As the order was placed; a later rename of the supplier does not change it. */
   supplierName: string
+  /** The supplier's partner id; null on an older order kept by its name only (PO20a). */
+  supplierId?: string | null
   status: PurchaseOrderStatus
   expectedDate: string | null
   note: string | null
@@ -142,6 +145,8 @@ export interface PurchaseOrderDto {
 export interface PurchaseOrderInput {
   projectId: string
   supplierName: string
+  /** The listed supplier's id, when the name is one from the supplier list (PO20a); the server then goes by the id. */
+  supplierId?: string
   expectedDate: string | null
   note: string | null
   lines: { itemId: string; quantity: number; expectedDate: string | null; note: string | null; unitPrice?: number | null }[]
