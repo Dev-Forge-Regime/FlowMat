@@ -14257,6 +14257,9 @@
           "projectId" : {
             "type" : "string"
           },
+          "supplierId" : {
+            "type" : "string"
+          },
           "supplierName" : {
             "type" : "string"
           }
@@ -14352,6 +14355,9 @@
             "type" : "array"
           },
           "status" : {
+            "type" : "string"
+          },
+          "supplierId" : {
             "type" : "string"
           },
           "supplierName" : {

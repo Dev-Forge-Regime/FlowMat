@@ -88,6 +88,7 @@ public class PurchaseOrderService {
     public static final String RETURN_REFERENCE = "purchase_return";
     private static final int MAX_LINES = 100;
     private static final int MAX_SUPPLIER = 100;
+    private static final int MAX_SUPPLIER_ID = 50;
     private static final int MAX_NOTE = 500;
     private static final int MAX_PLACE = 100;
     private static final int MAX_INTEGER_DIGITS = 10;
@@ -210,8 +211,14 @@ public class PurchaseOrderService {
                 throw new BusinessException(ErrorCode.CONFLICT, ItemStatusRule.refusal(item.itemCode(), item.itemStatus(), "order it"));
             }
         }
-        // A supplier switched off or renamed since the draft was saved is not ordered from (PO20).
-        order.setSupplierName(supplierList.resolve(order.getProjectId(), order.getSupplierName()));
+        // A supplier switched off or renamed since the draft was saved is not ordered from (PO20); a draft that names a supplier
+        // by id is ordered from that one only (PO20a).
+        SupplierService.Chosen chosen = supplierList.choose(order.getProjectId(), order.getSupplierName());
+        if (order.getSupplierId() != null && chosen.supplierId() != null && !order.getSupplierId().equals(chosen.supplierId())) {
+            throw bad("Supplier " + chosen.name() + " is another supplier than the draft's; choose the supplier again.");
+        }
+        order.setSupplierName(chosen.name());
+        order.setSupplierId(chosen.supplierId());
         if (order.getApprovedAt() == null) {
             // Every approval it needs now (PO34, PO50).
             Set<String> given = approvals.findAllByPurchaseOrderId(order.getPurchaseOrderId()).stream()
@@ -733,12 +740,21 @@ public class PurchaseOrderService {
 
     /** Header fields and lines from the request, checked; nothing is saved here. */
     private List<PurchaseOrderLine> fill(PurchaseOrder order, PurchaseOrderRequest request) {
-        String supplier = text(request.supplierName(), "supplierName", MAX_SUPPLIER);
-        if (supplier == null) {
-            throw bad("Name the supplier.");
+        String supplierId = text(request.supplierId(), "supplierId", MAX_SUPPLIER_ID);
+        SupplierService.Chosen chosen;
+        if (supplierId != null) {
+            // A listed supplier of this project, by its id (PO20a).
+            chosen = supplierList.chooseById(order.getProjectId(), supplierId);
+        } else {
+            String supplier = text(request.supplierName(), "supplierName", MAX_SUPPLIER);
+            if (supplier == null) {
+                throw bad("Name the supplier.");
+            }
+            // Once the project lists suppliers, the order names an active one as the list spells it (PO20).
+            chosen = supplierList.choose(order.getProjectId(), supplier);
         }
-        // Once the project lists suppliers, the order names an active one as the list spells it (PO20).
-        order.setSupplierName(supplierList.resolve(order.getProjectId(), supplier));
+        order.setSupplierName(chosen.name());
+        order.setSupplierId(chosen.supplierId());
         order.setExpectedDate(date(request.expectedDate(), "expectedDate"));
         // A listed place when the project lists any, as receipts are (PO39).
         order.setDeliverTo(places.placeFor(order.getProjectId(), text(request.deliverTo(), "deliverTo", MAX_PLACE)));
@@ -907,7 +923,7 @@ public class PurchaseOrderService {
                     })
                     .toList(),
                 order.getApprovedBy(), order.getApprovedAt(), !needed.isEmpty(), order.getDeliverTo(),
-                approvalSteps(needed, approvalsByOrder.getOrDefault(order.getPurchaseOrderId(), List.of())));
+                approvalSteps(needed, approvalsByOrder.getOrDefault(order.getPurchaseOrderId(), List.of())), order.getSupplierId());
         }).toList();
     }
 
