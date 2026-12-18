@@ -3578,3 +3578,127 @@ input[data-width='note'] {
 input[data-width='note-wide'] {
   min-width: 280px;
 }
+
+/* Warehouse tasks, purchase orders, equipment schedule and quality screens (S-3). Role names; the classes above are reused
+   where the values match. */
+.ui-sections {
+  display: grid;
+  gap: 20px;
+}
+
+/* The task list for a handheld scanner: large text and touch-sized buttons. */
+.ui-scanner {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 520px;
+}
+
+.ui-scanner > h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.ui-scanner__task {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  font-size: 16px;
+}
+
+/* Forms side by side that wrap to one column on a narrow screen. */
+.ui-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: var(--space-5);
+  align-items: start;
+}
+
+/* A choice that may hold long names, so it shrinks instead of pushing the quantity out. */
+.ui-pair--fit {
+  grid-template-columns: minmax(0, 1fr) 90px;
+  gap: 6px;
+}
+
+/* One purchase order line: item, quantity, price, remove. */
+.ui-order-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 70px 70px auto;
+  gap: var(--space-1);
+}
+
+/* A line or list with a small gap above and below. */
+.ui-tight {
+  margin: var(--space-1) 0;
+}
+
+.ui-loose {
+  margin: var(--space-2) 0;
+}
+
+/* The selected record's details under a list. */
+.ui-detail {
+  margin-top: var(--space-4);
+}
+
+.ui-detail--boxed {
+  border: 1px solid var(--border);
+  padding: var(--space-3);
+}
+
+/* A small form that opens under a record: return, credit, dates. */
+.ui-subform {
+  display: grid;
+  gap: 6px;
+  margin-top: var(--space-2);
+  max-width: 360px;
+}
+
+.ui-subform--wide {
+  max-width: 420px;
+}
+
+/* In a wrapping row, an item that takes a line of its own. */
+.ui-full-row {
+  flex-basis: 100%;
+}
+
+/* The week's days to tick, boxed in one row. */
+.ui-day-picks {
+  display: flex;
+  gap: 6px;
+  border: 1px solid var(--border);
+  padding: 2px 6px;
+}
+
+.ui-flex-half {
+  flex: 1 1 280px;
+}
+
+/* A summary figure: a small label over a large number. */
+.ui-figure > dt {
+  opacity: 0.65;
+  font-size: var(--font-caption);
+}
+
+.ui-figure > dd {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+button[data-act='touch-end'] {
+  margin-left: auto;
+  min-height: 44px;
+}
+
+:is(select, button)[data-gap='below-tight'] {
+  margin-bottom: var(--space-2);
+}
+
+input[data-width='tiny'] {
+  width: 70px;
+}
+
+input[data-width='compact'] {
+  width: 80px;
+}
