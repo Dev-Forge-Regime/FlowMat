@@ -11144,6 +11144,50 @@
         },
         "type" : "object"
       },
+      "OpportunityLineRequest" : {
+        "properties" : {
+          "itemId" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "unitPrice" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "OpportunityLineResponse" : {
+        "properties" : {
+          "itemCode" : {
+            "type" : "string"
+          },
+          "itemId" : {
+            "type" : "string"
+          },
+          "itemName" : {
+            "type" : "string"
+          },
+          "lineNo" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "lineValue" : {
+            "type" : "number"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "unitCode" : {
+            "type" : "string"
+          },
+          "unitPrice" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
       "OpportunityRequest" : {
         "properties" : {
           "expectedAmount" : {
@@ -11157,6 +11201,12 @@
             "format" : "int64",
             "type" : "integer"
           },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OpportunityLineRequest"
+            },
+            "type" : "array"
+          },
           "lostReason" : {
             "type" : "string"
           },
@@ -11165,6 +11215,10 @@
           },
           "partnerId" : {
             "type" : "string"
+          },
+          "probability" : {
+            "format" : "int32",
+            "type" : "integer"
           },
           "projectId" : {
             "type" : "string"
@@ -11194,6 +11248,12 @@
             "format" : "date",
             "type" : "string"
           },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OpportunityLineResponse"
+            },
+            "type" : "array"
+          },
           "lostReason" : {
             "type" : "string"
           },
@@ -11221,6 +11281,10 @@
           "partnerName" : {
             "type" : "string"
           },
+          "probability" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
           "projectId" : {
             "type" : "string"
           },
@@ -11243,6 +11307,9 @@
           "version" : {
             "format" : "int64",
             "type" : "integer"
+          },
+          "weightedAmount" : {
+            "type" : "number"
           }
         },
         "type" : "object"
