@@ -97,6 +97,7 @@ public class WorkOrderServiceImpl implements WorkOrderService {
             request.targetQuantity(), request.priority(), request.plannedStartAt(), request.plannedEndAt(),
             request.instruction(), request.assignedTo(), request.bomId());
         order.setInstructionUrl(instructionUrl(request.instructionUrl()));
+        order.setDueDate(request.dueDate());
         order.setCreatedBy(projectAccessService.requireCurrentUserId());
         order.setDeletedYn(NOT_DELETED);
         List<String> picks = WorkOrderOptionalItemCheck.normalize(request.optionalItemIds());
@@ -119,6 +120,10 @@ public class WorkOrderServiceImpl implements WorkOrderService {
             throw new BusinessException(ErrorCode.BAD_REQUEST,
                 "Only draft work orders can be edited; " + order.getWorkOrderNumber() + " is " + order.getWorkOrderStatus() + ".");
         }
+        if (request.expectedVersion() != null && request.expectedVersion() != order.getVersion()) {
+            throw new BusinessException(ErrorCode.CONFLICT,
+                order.getWorkOrderNumber() + " changed since it was opened; reload it and try again.");
+        }
         String assigneeBefore = order.getAssignedTo();
         String title = request.workOrderTitle() != null && !request.workOrderTitle().isBlank()
             ? request.workOrderTitle()
@@ -127,6 +132,8 @@ public class WorkOrderServiceImpl implements WorkOrderService {
             request.priority(), request.plannedStartAt(), request.plannedEndAt(), request.instruction(), request.assignedTo(),
             request.bomId());
         order.setInstructionUrl(instructionUrl(request.instructionUrl()));
+        order.setDueDate(request.dueDate());
+        order.setVersion(order.getVersion() + 1);
         order.setUpdatedBy(projectAccessService.requireCurrentUserId());
         // The picks are checked against the BOM as it now stands, whether they changed or not (ADR-033 decision 5).
         List<String> requested = WorkOrderOptionalItemCheck.normalize(request.optionalItemIds());
@@ -167,6 +174,7 @@ public class WorkOrderServiceImpl implements WorkOrderService {
         order.setApprovedAt(now);
         order.setIssuedBy(userId);
         order.setIssuedAt(now);
+        order.setVersion(order.getVersion() + 1);
         return toResponse(workOrderRepository.save(order));
     }
 
@@ -178,6 +186,7 @@ public class WorkOrderServiceImpl implements WorkOrderService {
         transition(order, WorkOrderStatus.CANCELLED);
         // Stock allocated to the order goes back (docs/domain/stock-allocation.md).
         stockAllocationService.releaseOpenOf(order);
+        order.setVersion(order.getVersion() + 1);
         order.setUpdatedBy(projectAccessService.requireCurrentUserId());
         return toResponse(workOrderRepository.save(order));
     }
@@ -195,6 +204,7 @@ public class WorkOrderServiceImpl implements WorkOrderService {
         transition(order, WorkOrderStatus.COMPLETED);
         stockAllocationService.releaseOpenOf(order);
         order.setActualEndAt(OffsetDateTime.now());
+        order.setVersion(order.getVersion() + 1);
         order.setUpdatedBy(projectAccessService.requireCurrentUserId());
         return toResponse(workOrderRepository.save(order), runs, optionalItems.of(order.getWorkOrderId()));
     }
@@ -393,7 +403,9 @@ public class WorkOrderServiceImpl implements WorkOrderService {
             order.getInstructionUrl(),
             order.getEquipmentId(),
             List.copyOf(optionalItemIds),
-            order.getWorkflowRevisionId()
+            order.getWorkflowRevisionId(),
+            order.getDueDate(),
+            order.getVersion()
         );
     }
 
