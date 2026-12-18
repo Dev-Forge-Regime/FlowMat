@@ -150,6 +150,29 @@ export const ko: Record<string, string> = {
   // Inventory: header and tabs
   'Back to the flow': '공정도로 돌아가기',
   'Back to home': '홈으로',
+
+  // Import guide: items → BOM → stock (O-2)
+  'Bring in your data': '내 자료 가져오기',
+  'Back to the import guide': '가져오기 안내로 돌아가기',
+  'Opens the guide for bringing in your items, BOMs and stock.': '품목·BOM·재고를 가져오는 안내를 엽니다.',
+  'Three steps, in order. Each one opens the import that is already there; come back here to see what is done.':
+    '세 단계를 차례로 합니다. 단계마다 가져오기 화면이 열리고, 여기로 돌아오면 끝난 단계가 보입니다.',
+  'What the project has could not be read. Reload to try again.': '프로젝트의 자료를 읽지 못했습니다. 새로 고쳐 다시 해 보세요.',
+  'Import progress': '가져오기 진행',
+  'Import steps': '가져오기 단계',
+  'All three are done.': '세 단계가 모두 끝났습니다.',
+  '{done} of {total} done': '{total}단계 중 {done}단계 끝남',
+  Now: '지금',
+  Later: '다음에',
+  'Import the items you buy and make from a CSV (item_code, item_name, unit, …) in the items spreadsheet.':
+    '사 오는 품목과 만드는 품목을 CSV(item_code, item_name, unit, …)로 품목 표에 가져옵니다.',
+  'Open the items spreadsheet': '품목 표 열기',
+  'Make a draft BOM for a product, add its materials from a CSV (item_code, quantity, unit), then submit and approve it.':
+    '제품의 BOM 초안을 만들고, 자재를 CSV(item_code, quantity, unit)로 넣은 뒤 승인 요청과 승인을 합니다.',
+  'Open BOMs': 'BOM 열기',
+  'Receive the stock you have from a CSV (item_code, location, quantity) with “Receive stock from a spreadsheet”.':
+    '지금 있는 재고를 CSV(item_code, location, quantity)로 재고 탭의 "Receive stock from a spreadsheet"에서 입고합니다.',
+  'Open stock': '재고 열기',
   Inventory: '재고',
   'Items ({count})': '품목 ({count})',
   Tasks: '작업',

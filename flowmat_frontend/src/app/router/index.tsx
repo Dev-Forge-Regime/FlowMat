@@ -90,6 +90,9 @@ const RunDetailRoute = lazy(() =>
 const TemplatesRoute = lazy(() =>
   preloadTemplatesRoute().then((m) => ({ default: m.TemplatesRoute }))
 )
+const ImportGuideRoute = lazy(() =>
+  import('../../pages/import-guide/ui/ImportGuideRoute').then((m) => ({ default: m.ImportGuideRoute }))
+)
 const RulesRoute = lazy(() =>
   preloadRulesRoute().then((m) => ({ default: m.RulesRoute }))
 )
@@ -125,6 +128,7 @@ export const router = createBrowserRouter([
       { path: '/projects/:projectId/settings', element: withSuspense(<ProjectSettingsRoute />) },
       { path: '/projects/:projectId/workflows/:workflowId', element: withSuspense(<WorkspaceRoute />) },
       { path: '/projects/:projectId/inventory', element: withSuspense(<InventoryRoute />) },
+      { path: '/projects/:projectId/start', element: withSuspense(<ImportGuideRoute />) },
       { path: '/projects/:projectId/partners', element: withSuspense(<PartnersRoute />) },
       { path: '/projects/:projectId/sales', element: withSuspense(<SalesOrdersRoute />) },
       { path: '/projects/:projectId/billing', element: withSuspense(<BillingRoute />) },
