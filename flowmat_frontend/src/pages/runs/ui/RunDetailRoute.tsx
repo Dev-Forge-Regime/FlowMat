@@ -36,7 +36,6 @@ import { ItemScanInput } from '../../inventory/ui/ItemScanInput'
 import { stagingPlacesFor } from '../../inventory/model/warehouseTaskModel'
 import { t } from '../../../shared/i18n/t'
 
-const cell = { padding: '8px 6px' } as const
 
 const EMPTY_ITEM_FORM = {
   itemId: '',
@@ -198,27 +197,19 @@ export function RunDetailRoute() {
 
   return (
     <div className="app-page">
-      <Link to={backLink} style={{ fontSize: 13, color: 'var(--accent)' }}>{t('Back to runs')}</Link>
+      <Link to={backLink} className="ui-back-link">{t('Back to runs')}</Link>
 
       {runQuery.isLoading && <p>{t('Loading run...')}</p>}
-      {runQuery.isError && <p style={{ color: 'var(--danger)' }}>{errorMessage(runQuery.error, t('Failed to load run.'))}</p>}
+      {runQuery.isError && <p className="ui-danger">{errorMessage(runQuery.error, t('Failed to load run.'))}</p>}
 
       {run && (
         <>
-          <h1 style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <h1 className="ui-flex-12--center">
             <code>{run.runNumber}</code>
             <RunStatusBadge status={run.runStatus} />
           </h1>
 
-          <dl
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
-              gap: 12,
-              margin: '0 0 24px',
-              fontSize: 13,
-            }}
-          >
+          <dl className="ui-defs">
             {[
               ['Type', run.runType ?? '-'],
               ['Workflow revision', run.workflowRevisionId
@@ -231,39 +222,39 @@ export function RunDetailRoute() {
               ['Recorded outputs', formatQty(totals.output)],
               ...(run.bomId ? [['BOM', t('v{revision} (fixed at start)', { revision: run.bomVersion ?? '?' })]] : []),
             ].map(([label, value]) => (
-              <div key={label} style={{ border: '1px solid var(--border)', borderRadius: 10, padding: '10px 12px' }}>
-                <dt style={{ fontSize: 11, opacity: 0.6 }}>{t(label)}</dt>
-                <dd style={{ margin: 0, fontWeight: 600 }}>{value}</dd>
+              <div key={label} className="ui-box">
+                <dt className="ui-meta--tiny">{t(label)}</dt>
+                <dd className="ui-flush ui-strong">{value}</dd>
               </div>
             ))}
           </dl>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 320px', gap: 24, alignItems: 'start' }}>
+          <div className="ui-split ui-split--side-320">
             <section>
-              <h3 style={{ marginTop: 0 }}>{t('Recorded items')}</h3>
+              <h3 className="ui-mt0">{t('Recorded items')}</h3>
               {cancelMutation.isError && (
-                <p style={{ color: 'var(--danger)', fontSize: 12 }}>
+                <p className="ui-danger ui-caption">
                   {errorMessage(cancelMutation.error, t('The item could not be cancelled.'))}
                 </p>
               )}
-              {cancelNote && <p role="status" style={{ fontSize: 12 }}>{cancelNote}</p>}
+              {cancelNote && <p role="status" className="ui-caption">{cancelNote}</p>}
               {runItemsQuery.isLoading && <p>{t('Loading items...')}</p>}
               {runItemsQuery.isError && (
-                <p style={{ color: 'var(--danger)' }}>{errorMessage(runItemsQuery.error, t('Failed to load run items.'))}</p>
+                <p className="ui-danger">{errorMessage(runItemsQuery.error, t('Failed to load run items.'))}</p>
               )}
               {!runItemsQuery.isLoading && runItems.length === 0 && (
                 <p className="inspector-hint">{t('No material movements recorded yet.')}</p>
               )}
               {runItems.length > 0 && (
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+                <table data-width="full" data-density="cozy">
                   <thead>
-                    <tr style={{ borderBottom: '2px solid var(--border)', textAlign: 'left' }}>
-                      <th style={cell}>{t('Direction')}</th>
-                      <th style={cell}>{t('Item')}</th>
-                      <th style={{ ...cell, textAlign: 'right' }}>{t('Planned')}</th>
-                      <th style={{ ...cell, textAlign: 'right' }}>{t('Actual')}</th>
-                      <th style={cell}>{t('Unit')}</th>
-                      <th style={cell}>{t('Inventory')}</th>
+                    <tr className="ui-thead-row">
+                      <th>{t('Direction')}</th>
+                      <th>{t('Item')}</th>
+                      <th className="ui-right">{t('Planned')}</th>
+                      <th className="ui-right">{t('Actual')}</th>
+                      <th>{t('Unit')}</th>
+                      <th>{t('Inventory')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -276,15 +267,15 @@ export function RunDetailRoute() {
                           ...(item.cancelled ? { opacity: 0.45, textDecoration: 'line-through' } : {}),
                         }}
                       >
-                        <td style={{ ...cell, color: item.direction === 'input' ? '#0369a1' : 'var(--success)' }}>
+                        <td style={{ color: item.direction === 'input' ? '#0369a1' : 'var(--success)' }}>
                           {item.direction === 'input' ? '↓ input' : '↑ output'}
                         </td>
-                        <td style={cell}>
+                        <td>
                           {itemLabel.get(item.itemId) ?? item.itemId}
                           {item.quantitySource === 'bom' && (
                             <span
                               title="Planned from the BOM when the run started"
-                              style={{ marginLeft: 6, fontSize: 10, padding: '1px 6px', borderRadius: 999, background: 'var(--accent-bg)' }}
+                              className="ui-chip"
                             >
                               {t('BOM')}
                             </span>
@@ -292,7 +283,7 @@ export function RunDetailRoute() {
                           {item.viaItemId && (
                             <span
                               title="Expanded through this phantom sub-assembly"
-                              style={{ marginLeft: 6, fontSize: 10, padding: '1px 6px', borderRadius: 999, background: 'var(--accent-bg)' }}
+                              className="ui-chip"
                             >
                               via {itemLabel.get(item.viaItemId) ?? item.viaItemId}
                             </span>
@@ -300,31 +291,31 @@ export function RunDetailRoute() {
                           {item.quantitySource === 'correction' && (
                             <span
                               title="Added by a correction of this finished run"
-                              style={{ marginLeft: 6, fontSize: 10, padding: '1px 6px', borderRadius: 999, background: 'var(--accent-bg)' }}
+                              className="ui-chip"
                             >
                               correction
                             </span>
                           )}
                         </td>
-                        <td style={{ ...cell, textAlign: 'right' }}>{formatQty(item.plannedQty)}</td>
+                        <td className="ui-right">{formatQty(item.plannedQty)}</td>
                         <td
-                          style={{ ...cell, textAlign: 'right' }}
+                          className="ui-right"
                           title={item.quantitySource === 'bom' ? t('Recorded so far against this plan line (same item and unit)') : undefined}
                         >
                           {item.quantitySource === 'bom'
-                            ? <span style={{ opacity: 0.7 }}>{formatQty(recordedAgainstPlan(item, runItems))}</span>
+                            ? <span className="ui-dim">{formatQty(recordedAgainstPlan(item, runItems))}</span>
                             : formatQty(item.actualQty)}
                         </td>
-                        <td style={{ ...cell, opacity: 0.7 }}>{item.unit}</td>
-                        <td style={{ ...cell, opacity: 0.7 }}>
+                        <td className="ui-dim">{item.unit}</td>
+                        <td className="ui-dim">
                           {item.inventoryId ? inventoryLabel.get(item.inventoryId) ?? item.inventoryId : '-'}
                           {item.quantitySource === 'bom' && isRunOpen(run.runStatus) && (
-                            <button type="button" onClick={() => fillFromPlan(item)} style={{ marginLeft: 6, fontSize: 11 }}>
+                            <button type="button" onClick={() => fillFromPlan(item)} data-act="inline">
                               {t('Record')}
                             </button>
                           )}
                           {item.cancelled && (
-                            <span style={{ marginLeft: 6, fontSize: 10, textDecoration: 'none', display: 'inline-block' }}>{t('cancelled')}</span>
+                            <span className="ui-chip--link">{t('cancelled')}</span>
                           )}
                           {item.quantitySource !== 'bom' && !item.cancelled && isRunOpen(run.runStatus) && (
                             <button
@@ -341,7 +332,7 @@ export function RunDetailRoute() {
                                     { onSuccess: () => setCancelNote(reallocate ? t('Cancelled. The returned stock is allocated to the work order again.') : null) })
                                 }
                               }}
-                              style={{ marginLeft: 6, fontSize: 11 }}
+                              data-act="inline"
                             >
                               {t('Cancel')}
                             </button>
@@ -366,15 +357,15 @@ export function RunDetailRoute() {
               <RunInstructionChecklist projectId={projectId} runId={runId} />
             </section>
 
-            <div style={{ display: 'grid', gap: 16 }}>
+            <div className="ui-stack--wide">
               {isRunOpen(run.runStatus) ? (
                 <>
-                  <section style={{ border: '1px solid var(--border)', borderRadius: 12, padding: 18 }}>
-                    <h3 style={{ marginTop: 0 }}>{t('Record Item')}</h3>
-                    <form id="record-run-item" onSubmit={(e) => void handleRecord(e)} style={{ display: 'grid', gap: 10 }}>
-                      <div style={{ display: 'flex', gap: 12 }}>
+                  <section className="ui-panel">
+                    <h3 className="ui-mt0">{t('Record Item')}</h3>
+                    <form id="record-run-item" onSubmit={(e) => void handleRecord(e)} className="ui-stack">
+                      <div className="ui-flex-12">
                         {(['input', 'output'] as const).map((direction) => (
-                          <label key={direction} style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+                          <label key={direction} className="ui-chip-group">
                             <input
                               type="radio"
                               name="direction"
@@ -386,7 +377,7 @@ export function RunDetailRoute() {
                         ))}
                       </div>
                       <ItemScanInput items={itemsQuery.data ?? []} onPick={(item) => selectItem(item.itemId)} />
-                      <label style={{ display: 'grid', gap: 4 }}>
+                      <label className="ui-field">
                         <span>{t('Item *')}</span>
                         <select
                           value={itemForm.itemId}
@@ -399,8 +390,8 @@ export function RunDetailRoute() {
                           ))}
                         </select>
                       </label>
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 70px', gap: 8 }}>
-                        <label style={{ display: 'grid', gap: 4 }}>
+                      <div className="ui-cols-2-70">
+                        <label className="ui-field">
                           <span>{t('Planned *')}</span>
                           <input
                             type="number"
@@ -411,7 +402,7 @@ export function RunDetailRoute() {
                             required
                           />
                         </label>
-                        <label style={{ display: 'grid', gap: 4 }}>
+                        <label className="ui-field">
                           <span>{t('Actual')}</span>
                           <input
                             type="number"
@@ -421,7 +412,7 @@ export function RunDetailRoute() {
                             onChange={(e) => setItemForm((f) => ({ ...f, actualQty: e.target.value }))}
                           />
                         </label>
-                        <label style={{ display: 'grid', gap: 4 }}>
+                        <label className="ui-field">
                           <span>Unit *</span>
                           {compatibleUnits.length > 0 ? (
                             // The server converts to the item's unit and rejects other unit types.
@@ -443,7 +434,7 @@ export function RunDetailRoute() {
                           )}
                         </label>
                       </div>
-                      <label style={{ display: 'grid', gap: 4 }}>
+                      <label className="ui-field">
                         <span>{lotTracked ? t('LOT *') : 'Inventory'}</span>
                         <select
                           value={itemForm.inventoryId}
@@ -464,12 +455,12 @@ export function RunDetailRoute() {
                           ))}
                         </select>
                         {lotTracked && inventoriesForItem.length === 0 && (
-                          <span style={{ fontSize: 11, color: 'var(--warning)' }}>
+                          <span className="ui-tiny ui-warning">
                             {t('This item tracks LOTs. Register a LOT and its stock record on the Inventory page first.')}
                           </span>
                         )}
                         {itemForm.inventoryId && (
-                          <span style={{ fontSize: 11, opacity: 0.6 }}>
+                          <span className="ui-meta--tiny">
                             Stock will be {itemForm.direction === 'input' ? 'decreased' : 'increased'} by the actual
                             (or planned) quantity.
                           </span>
@@ -510,22 +501,22 @@ export function RunDetailRoute() {
                         </button>
                       )}
                       {allocation && (
-                        <p role="status" style={{ color: 'var(--success)', fontSize: 12, margin: 0 }}>
+                        <p role="status" className="ui-success ui-caption ui-flush">
                           {allocation}
                         </p>
                       )}
                       {allocateMutation.isError && (
-                        <p role="alert" style={{ color: 'var(--danger)', fontSize: 12, margin: 0 }}>
+                        <p role="alert" className="ui-danger ui-caption ui-flush">
                           {errorMessage(allocateMutation.error, t('The LOTs could not be split.'))}
                         </p>
                       )}
                       {recordMutation.isError && (
-                        <p role="alert" style={{ color: 'var(--danger)', fontSize: 12, margin: 0 }}>
+                        <p role="alert" className="ui-danger ui-caption ui-flush">
                           {errorMessage(recordMutation.error, t('Failed to record item.'))}
                         </p>
                       )}
                       {[recordMutation, allocateMutation].some((mutation) => mutation.isError && unconfirmed(mutation.error)) && (
-                        <p className="inspector-hint" style={{ margin: 0 }}>
+                        <p className="inspector-hint ui-flush">
                           The result is unconfirmed. Press the same button again with the same values before changing them:
                           a recording already made is not made twice.
                         </p>
@@ -533,10 +524,10 @@ export function RunDetailRoute() {
                     </form>
                   </section>
 
-                  <section style={{ border: '1px solid var(--border)', borderRadius: 12, padding: 18 }}>
-                    <h3 style={{ marginTop: 0 }}>{t('Finish Run')}</h3>
-                    <form onSubmit={handleFinish} style={{ display: 'grid', gap: 10 }}>
-                      <label style={{ display: 'grid', gap: 4 }}>
+                  <section className="ui-panel">
+                    <h3 className="ui-mt0">{t('Finish Run')}</h3>
+                    <form onSubmit={handleFinish} className="ui-stack">
+                      <label className="ui-field">
                         <span>{t('Actual output qty')}</span>
                         <input
                           type="number"
@@ -549,12 +540,12 @@ export function RunDetailRoute() {
                       </label>
                       <ChecklistFinishNote runId={runId} />
                       {qualityWarning && (
-                        <p role="note" aria-label="Quality before finishing" style={{ color: 'var(--warning)', fontSize: 12, margin: 0 }}>
+                        <p role="note" aria-label="Quality before finishing" className="ui-warning ui-caption ui-flush">
                           {qualityWarning}
                         </p>
                       )}
                       {byProductNote && (
-                        <p role="note" aria-label="By-products before finishing" style={{ color: 'var(--warning)', fontSize: 12, margin: 0 }}>
+                        <p role="note" aria-label="By-products before finishing" className="ui-warning ui-caption ui-flush">
                           {byProductNote}
                         </p>
                       )}
@@ -562,7 +553,7 @@ export function RunDetailRoute() {
                         {finishMutation.isPending ? t('Finishing...') : t('Finish')}
                       </button>
                       {finishMutation.isError && (
-                        <p style={{ color: 'var(--danger)', fontSize: 12, margin: 0 }}>
+                        <p className="ui-danger ui-caption ui-flush">
                           {errorMessage(finishMutation.error, t('Failed to finish run.'))}
                         </p>
                       )}
