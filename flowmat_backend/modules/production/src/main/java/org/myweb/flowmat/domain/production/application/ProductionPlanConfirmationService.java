@@ -99,6 +99,8 @@ public class ProductionPlanConfirmationService {
             if (demand != null) {
                 order.setDemandType(request.demand().type().trim());
                 order.setDemandId(demand.demandId());
+                // The order is promised for the demand's due date, not for the end its plan works out (MES-1).
+                order.setDueDate(demand.dueDate());
             }
         });
         String purchaseOrderId = shortages.isEmpty() ? null

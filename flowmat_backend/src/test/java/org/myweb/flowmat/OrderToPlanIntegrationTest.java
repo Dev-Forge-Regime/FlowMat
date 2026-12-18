@@ -80,6 +80,37 @@ class OrderToPlanIntegrationTest extends IntegrationTestSupport {
         assertTrue(jdbc.queryForObject("select work_order_title from work_order where work_order_id = ?", String.class, workOrder)
             .endsWith("for " + order.path("orderNumber").asText() + " line 1"));
 
+        // The work order is promised for the order's due date, not for its plan's end (MES-1).
+        JsonNode made = call(DEMO_OWNER, get("/work-orders/" + workOrder), null, 200);
+        assertEquals("2041-09-20", made.path("dueDate").asText());
+        assertEquals(0, made.path("version").asLong());
+
+        // An edit on the version it was opened on moves the due date; a second edit on that older version is refused, 409.
+        Map<String, Object> edit = new HashMap<>();
+        edit.put("workOrderTitle", made.path("workOrderTitle").asText());
+        edit.put("workflowId", breadFlow.workflow);
+        edit.put("targetItemId", bread);
+        edit.put("targetQuantity", 8);
+        edit.put("dueDate", "2041-09-18");
+        edit.put("expectedVersion", 0);
+        JsonNode edited = call(DEMO_OWNER, put("/work-orders/" + workOrder), edit, 200);
+        assertEquals("2041-09-18", edited.path("dueDate").asText());
+        assertEquals(1, edited.path("version").asLong());
+        edit.put("dueDate", "2041-09-25");
+        call(DEMO_OWNER, put("/work-orders/" + workOrder), edit, 409);
+        assertEquals("2041-09-18", call(DEMO_OWNER, get("/work-orders/" + workOrder), null, 200).path("dueDate").asText());
+
+        // V168's fill of existing orders: an order made for a line takes its order's due date; one made by hand keeps none.
+        String byHand = call(DEMO_OWNER, post("/work-orders"), Map.of("projectId", project, "workOrderTitle", "By hand " + tag), 200)
+            .path("workOrderId").asText();
+        jdbc.update("update work_order set due_date = null where work_order_id in (?, ?)", workOrder, byHand);
+        String migration = new String(getClass().getResourceAsStream("/db/migration/V168__work_order_due_date.sql").readAllBytes(),
+            java.nio.charset.StandardCharsets.UTF_8);
+        jdbc.update(migration.substring(migration.indexOf("UPDATE work_order")));
+        assertEquals(java.sql.Date.valueOf("2041-09-20"),
+            jdbc.queryForObject("select due_date from work_order where work_order_id = ?", java.sql.Date.class, workOrder));
+        assertEquals(null, jdbc.queryForObject("select due_date from work_order where work_order_id = ?", java.sql.Date.class, byHand));
+
         // The order shows the work order made for its line.
         JsonNode shown = call(DEMO_OWNER, get("/sales-orders/" + orderId), null, 200).path("lines").get(0).path("workOrders");
         assertEquals(1, shown.size());

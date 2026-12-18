@@ -100,6 +100,10 @@ export interface WorkOrderDto {
   equipmentId?: string | null
   /** Optional BOM materials the order takes, by item; its BOM calculations plan them (ADR-033). */
   optionalItemIds?: string[]
+  /** The date the order is promised for (YYYY-MM-DD), apart from its planned end; null when none is agreed (MES-1). */
+  dueDate?: string | null
+  /** One up with every change; sent back as expectedVersion on an edit, which is refused with 409 when stale. */
+  version?: number
 }
 
 export interface ProductionRunItemDto {

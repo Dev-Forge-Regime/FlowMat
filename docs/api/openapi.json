@@ -18352,6 +18352,10 @@
           "bomId" : {
             "type" : "string"
           },
+          "dueDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
           "instruction" : {
             "type" : "string"
           },
@@ -18731,6 +18735,10 @@
           "bomId" : {
             "type" : "string"
           },
+          "dueDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
           "equipmentId" : {
             "type" : "string"
           },
@@ -18772,6 +18780,10 @@
           },
           "targetQuantity" : {
             "type" : "number"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
           },
           "workOrderId" : {
             "type" : "string"
@@ -18907,6 +18919,14 @@
           },
           "bomId" : {
             "type" : "string"
+          },
+          "dueDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "expectedVersion" : {
+            "format" : "int64",
+            "type" : "integer"
           },
           "instruction" : {
             "type" : "string"
