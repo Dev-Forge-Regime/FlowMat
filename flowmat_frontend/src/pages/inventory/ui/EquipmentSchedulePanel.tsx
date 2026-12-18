@@ -184,32 +184,32 @@ export function EquipmentSchedulePanel({ equipment, others = [], onClose }: {
 
   return (
     <section aria-label={`Schedule of ${name}`}
-      style={{ marginTop: 16, border: '1px solid var(--border)', padding: 12, display: 'grid', gap: 12, fontSize: 12 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <h3 style={{ margin: 0 }}>Schedule · {name}</h3>
+      className="ui-detail ui-detail--boxed ui-stack--12 ui-caption">
+      <div className="ui-baseline-split">
+        <h3 className="ui-flush">Schedule · {name}</h3>
         <button type="button" onClick={onClose}>Close</button>
       </div>
       {scheduleQuery.isPending && <p>Loading schedule...</p>}
       {scheduleQuery.isError && <p role="alert">{errorMessage(scheduleQuery.error)}</p>}
       {schedule && <>
-        <div role="status" style={{ display: 'grid', gap: 2 }}>
+        <div role="status" className="ui-field">
           <strong>{shiftSummary(schedule.calendar)}</strong>
           {availabilityQuery.data && <span>{availabilitySummary(availabilityQuery.data)}</span>}
         </div>
 
-        <form aria-label="Calendar" onSubmit={saveCalendar} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end' }}>
+        <form aria-label="Calendar" onSubmit={saveCalendar} className="ui-toolbar-end">
           {form.shifts.map((shift, index) => {
             // The first shift keeps the plain labels; later ones are numbered.
             const name = index === 0 ? 'Shift' : `Shift ${index + 1}`
             return <div key={index} role="group" aria-label={name}
-              style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end', flexBasis: '100%' }}>
+              className="ui-toolbar-end ui-full-row">
               <label>{name} start<input type="time" value={shift.shiftStart} required
                 onChange={(event) => setEditedCalendar(withShift(form, index, { shiftStart: event.target.value }))} /></label>
               <label>{name} end<input type="time" value={shift.shiftEnd} required
                 onChange={(event) => setEditedCalendar(withShift(form, index, { shiftEnd: event.target.value }))} /></label>
-              <fieldset style={{ display: 'flex', gap: 6, border: '1px solid var(--border)', padding: '2px 6px' }}>
+              <fieldset className="ui-day-picks">
                 <legend>{index === 0 ? 'Work days' : `${name} days`}</legend>
-                {DAYS.map(([day, label]) => <label key={day} style={{ whiteSpace: 'nowrap' }}>
+                {DAYS.map(([day, label]) => <label key={day} className="ui-nowrap-text">
                   <input type="checkbox" checked={shift.workDays.includes(day)}
                     onChange={() => setEditedCalendar(withShift(form, index, { workDays: toggleDay(shift.workDays, day) }))} />{label}
                 </label>)}
@@ -227,13 +227,13 @@ export function EquipmentSchedulePanel({ equipment, others = [], onClose }: {
           <button type="submit" disabled={setCalendar.isPending}>{setCalendar.isPending ? 'Saving...' : 'Save calendar'}</button>
           {hasShifts && <button type="button" disabled={clearCalendar.isPending}
             onClick={removeCalendar}>{startsOn ? `Remove calendar from ${startsOn}` : 'Remove calendar'}</button>}
-          <span className="inspector-hint" style={{ flexBasis: '100%' }}>
+          <span className="inspector-hint ui-full-row">
             Times are in {schedule.timeZone}. A shift that ends at or before its start runs past midnight; the same time is all day.
             Shifts may touch (06:00–14:00 and 14:00–22:00) but not overlap; up to {MAX_SHIFTS} shifts.
             Leave Applies from empty for today; earlier dates keep the shifts they had.
           </span>
-          {calendarProblem && <p role="alert" style={{ flexBasis: '100%', margin: 0 }}>{calendarProblem}</p>}
-          {savedNote && <p role="status" aria-label="Calendar change" style={{ flexBasis: '100%', margin: 0 }}>{savedNote}</p>}
+          {calendarProblem && <p role="alert" className="ui-full-row ui-flush">{calendarProblem}</p>}
+          {savedNote && <p role="status" aria-label="Calendar change" className="ui-full-row ui-flush">{savedNote}</p>}
         </form>
         <CalendarVersions versions={versions} today={today} pending={removeCalendarVersion.isPending}
           onEdit={editVersion} onDelete={(line) => removeCalendarVersion.mutate(line.scheduleId)} />
@@ -241,26 +241,26 @@ export function EquipmentSchedulePanel({ equipment, others = [], onClose }: {
         <DayHistory equipmentId={equipment.equipmentId} others={others} />
 
         {hasShifts && <>
-          <form aria-label="Change a day" onSubmit={saveDay} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end' }}>
+          <form aria-label="Change a day" onSubmit={saveDay} className="ui-toolbar-end">
             <label>Day<input type="date" value={dayForm.date} required
               onChange={(event) => setDayForm({ ...dayForm, date: event.target.value })} /></label>
             <label>Through<input type="date" value={dayForm.through} min={dayForm.date || undefined}
               onChange={(event) => setDayForm({ ...dayForm, through: event.target.value })} /></label>
             {dayForm.through && dayForm.through !== dayForm.date && (
-              <span role="group" aria-label="Days of the week" style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+              <span role="group" aria-label="Days of the week" className="ui-chip-group">
                 {DAYS.map(([number, label]) => (
-                  <label key={number} style={{ whiteSpace: 'nowrap' }}><input type="checkbox"
+                  <label key={number} className="ui-nowrap-text"><input type="checkbox"
                     checked={(dayForm.weekDays ?? ALL_WEEK_DAYS).includes(number)}
                     onChange={() => setDayForm({ ...dayForm, weekDays: toggleDay([...(dayForm.weekDays ?? ALL_WEEK_DAYS)], number) })} />
                     {label}</label>
                 ))}
               </span>
             )}
-            <label style={{ whiteSpace: 'nowrap' }}><input type="checkbox" checked={dayForm.closed}
+            <label className="ui-nowrap-text"><input type="checkbox" checked={dayForm.closed}
               onChange={(event) => setDayForm({ ...dayForm, closed: event.target.checked })} />Closed all day</label>
             {!dayForm.closed && dayForm.shifts.map((shift, index) => {
               const number = index === 0 ? '' : ` ${index + 1}`
-              return <span key={index} role="group" aria-label={`Day shift${number}`} style={{ display: 'flex', gap: 6, alignItems: 'end' }}>
+              return <span key={index} role="group" aria-label={`Day shift${number}`} className="ui-toolbar-end">
                 <label>From{number}<input type="time" value={shift.shiftStart} required
                   onChange={(event) => setDayForm(withDayShift(dayForm, index, { shiftStart: event.target.value }))} /></label>
                 <label>Until{number}<input type="time" value={shift.shiftEnd} required
@@ -276,14 +276,14 @@ export function EquipmentSchedulePanel({ equipment, others = [], onClose }: {
               onChange={(event) => setDayForm({ ...dayForm, note: event.target.value })} /></label>
             <button type="submit" disabled={setDay.isPending}>
               {setDay.isPending ? 'Saving...' : days > 1 ? `Save ${days} days` : 'Save day'}</button>
-            <span className="inspector-hint" style={{ flexBasis: '100%' }}>
+            <span className="inspector-hint ui-full-row">
               A day's own shifts replace the calendar's for that date, on a project holiday too: close it, shorten it or work a day off.
               Give a last day (Through) to change every date up to it the same way, up to {MAX_RANGE_DAYS} days; untick days of
               the week to leave them out.
             </span>
-            {dayProblem && <p role="alert" style={{ flexBasis: '100%', margin: 0 }}>{dayProblem}</p>}
+            {dayProblem && <p role="alert" className="ui-full-row ui-flush">{dayProblem}</p>}
           </form>
-          {schedule.days.length > 0 && <table aria-label="Day changes" style={{ borderCollapse: 'collapse', width: '100%', textAlign: 'left' }}>
+          {schedule.days.length > 0 && <table aria-label="Day changes" data-width="full">
             <thead><tr><th style={cell}>Day</th><th style={cell}>Shifts</th><th style={cell}>Note</th><th style={cell}>Actions</th></tr></thead>
             <tbody>{schedule.days.map((day) => <tr key={day.date}
               style={{ borderTop: '1px solid var(--border)', opacity: day.date < today ? 0.6 : 1 }}>
@@ -295,17 +295,17 @@ export function EquipmentSchedulePanel({ equipment, others = [], onClose }: {
             event.preventDefault()
             if (!clearFrom || !clearThrough || clearThrough < clearFrom) return
             clearDays.mutate({ from: clearFrom, through: clearThrough }, { onSuccess: () => { setClearFrom(''); setClearThrough('') } })
-          }} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end' }}>
+          }} className="ui-toolbar-end">
             <label>Back to the calendar from<input type="date" value={clearFrom} required
               onChange={(event) => setClearFrom(event.target.value)} /></label>
             <label>through<input type="date" value={clearThrough} required min={clearFrom || undefined}
               onChange={(event) => setClearThrough(event.target.value)} /></label>
             <button type="submit" disabled={clearDays.isPending || !clearFrom || !clearThrough || clearThrough < clearFrom}>
               Clear these days</button>
-            {clearDays.isError && <p role="alert" style={{ flexBasis: '100%', margin: 0 }}>{errorMessage(clearDays.error)}</p>}
+            {clearDays.isError && <p role="alert" className="ui-full-row ui-flush">{errorMessage(clearDays.error)}</p>}
           </form>}
           {schedule.days.length > 0 && others.length > 0 && <form aria-label="Copy day changes" onSubmit={copy}
-            style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end' }}>
+            className="ui-toolbar-end">
             <label>Copy to<select aria-label="Copy to" value={copyTo} onChange={(event) => setCopyTo(event.target.value)}>
               <option value="">Choose equipment</option>
               {others.map((one) => <option key={one.equipmentId} value={one.equipmentId}>{equipmentLabel(one)}</option>)}
@@ -313,12 +313,12 @@ export function EquipmentSchedulePanel({ equipment, others = [], onClose }: {
             <button type="submit" disabled={!copyTo || upcoming === 0 || copyDays.isPending}>
               {copyDays.isPending ? 'Copying...' : `Copy ${upcoming} day change${upcoming === 1 ? '' : 's'}`}</button>
             <span className="inspector-hint">From today on; the same dates on the other equipment are replaced, its other dates stay.</span>
-            {copied && <p role="status" style={{ flexBasis: '100%', margin: 0 }}>{copied}</p>}
-            {copyDays.isError && <p role="alert" style={{ flexBasis: '100%', margin: 0 }}>{errorMessage(copyDays.error)}</p>}
+            {copied && <p role="status" className="ui-full-row ui-flush">{copied}</p>}
+            {copyDays.isError && <p role="alert" className="ui-full-row ui-flush">{errorMessage(copyDays.error)}</p>}
           </form>}
         </>}
 
-        <form aria-label="Add downtime" onSubmit={saveDowntime} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end' }}>
+        <form aria-label="Add downtime" onSubmit={saveDowntime} className="ui-toolbar-end">
           <label>Type<select value={downtime.downtimeType}
             onChange={(event) => setDowntime({ ...downtime, downtimeType: event.target.value as DowntimeType })}>
             {DOWNTIME_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
@@ -330,19 +330,19 @@ export function EquipmentSchedulePanel({ equipment, others = [], onClose }: {
           <label>Reason<input value={downtime.reason} maxLength={500}
             onChange={(event) => setDowntime({ ...downtime, reason: event.target.value })} /></label>
           <button type="submit" disabled={addDowntime.isPending}>{addDowntime.isPending ? 'Adding...' : 'Add downtime'}</button>
-          {downtimeProblem && <p role="alert" style={{ flexBasis: '100%', margin: 0 }}>{downtimeProblem}</p>}
+          {downtimeProblem && <p role="alert" className="ui-full-row ui-flush">{downtimeProblem}</p>}
         </form>
 
         {removeDowntime.isError && <p role="alert">{errorMessage(removeDowntime.error)}</p>}
         {current.length + past.length === 0
           ? <p className="inspector-hint">No downtime recorded.</p>
-          : <table aria-label="Downtime list" style={{ borderCollapse: 'collapse', width: '100%', textAlign: 'left' }}>
+          : <table aria-label="Downtime list" data-width="full">
             <thead><tr><th style={cell}>Type</th><th style={cell}>Starts</th><th style={cell}>Ends</th>
-              <th style={{ ...cell, textAlign: 'right' }}>Hours</th><th style={cell}>Reason</th><th style={cell}>Actions</th></tr></thead>
+              <th style={cell} className="ui-right">Hours</th><th style={cell}>Reason</th><th style={cell}>Actions</th></tr></thead>
             <tbody>{[...current, ...past].map((one) => <tr key={one.downtimeId}
               style={{ borderTop: '1px solid var(--border)', opacity: past.includes(one) ? 0.6 : 1 }}>
               <td style={cell}>{one.downtimeType}</td><td style={cell}>{when(one.startsAt)}</td><td style={cell}>{when(one.endsAt)}</td>
-              <td style={{ ...cell, textAlign: 'right' }}>{formatHours(one.hours)}</td><td style={cell}>{one.reason ?? '—'}</td>
+              <td style={cell} className="ui-right">{formatHours(one.hours)}</td><td style={cell}>{one.reason ?? '—'}</td>
               <td style={cell}><button type="button" disabled={removeDowntime.isPending} onClick={() => {
                 if (window.confirm(`Remove this ${one.downtimeType} downtime?`)) removeDowntime.mutate(one.downtimeId)
               }}>Remove</button></td>
@@ -375,7 +375,7 @@ function CalendarHistory({ equipmentId }: { equipmentId: string }) {
       {open && history.isSuccess && entries.length === 0 && <p className="inspector-hint">No saves recorded yet.</p>}
       {entries.length > 1 && <HistoryComparison kind="equipment" entries={entries} />}
       {entries.length > 0 && (
-        <ul aria-label="Calendar history" style={{ margin: '4px 0', paddingLeft: 18 }}>
+        <ul aria-label="Calendar history" className="ui-list ui-tight">
           {entries.map((entry) => <li key={entry.historyId}>{calendarHistoryText(entry)}</li>)}
         </ul>
       )}
@@ -404,7 +404,7 @@ function DayHistory({ equipmentId, others }: { equipmentId: string; others: Equi
       {history.isError && <p role="alert">{errorMessage(history.error, 'Could not load the date history.')}</p>}
       {open && history.isSuccess && entries.length === 0 && <p className="inspector-hint">No changes recorded yet.</p>}
       {entries.length > 0 && (
-        <ul aria-label="Date and downtime history" style={{ margin: '4px 0', paddingLeft: 18 }}>
+        <ul aria-label="Date and downtime history" className="ui-list ui-tight">
           {entries.map((entry) => <li key={entry.historyId}>{equipmentDayHistoryText(entry, label)}</li>)}
         </ul>
       )}
@@ -425,7 +425,7 @@ function CalendarVersions({ versions, today, pending, onEdit, onDelete }: {
   return (
     <div role="group" aria-label="Calendar versions">
       <strong>Calendar versions</strong>
-      <ul style={{ margin: '4px 0', paddingLeft: 18 }}>
+      <ul className="ui-list ui-tight">
         {versions.map((line) => (
           <li key={line.scheduleId}>
             {versionText(line, today)}{line.reason ? ` · ${line.reason}` : ''}

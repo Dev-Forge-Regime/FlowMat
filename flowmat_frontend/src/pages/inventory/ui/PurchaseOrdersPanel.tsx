@@ -316,13 +316,13 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
     } })
   }
 
-  return <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 320px', gap: 24 }}>
-    <section style={{ minWidth: 0, overflowX: 'auto' }}>
+  return <div className="ui-split ui-split--side-320">
+    <section className="ui-scroll-x">
       <LocationOptions projectId={projectId} />
       <h2>Purchase orders</h2>
       <p className="inspector-hint">What is bought from suppliers. Ordering fixes the lines; what arrives is received into stock line by line.</p>
       <PurchaseApprovalLimit projectId={projectId} />
-      <label style={{ fontSize: 12 }}>Status{' '}
+      <label className="ui-caption">Status{' '}
         <select aria-label="Purchase order status" value={status} onChange={(event) => setStatus(event.target.value as '' | PurchaseOrderStatus)}>
           <option value="">all</option>
           {PURCHASE_STATUSES.map((one) => <option key={one} value={one}>{one}</option>)}
@@ -331,28 +331,28 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
       {query.isPending && <p>Loading purchase orders...</p>}
       {query.isError && <p role="alert">{errorMessage(query.error, 'Could not load the purchase orders.')}</p>}
       {query.isSuccess && shown.length === 0 && <p className="inspector-hint">No purchase orders{status ? ` ${status}` : ''}.</p>}
-      {shown.length > 0 && <table aria-label="Purchase orders" style={{ width: '100%', textAlign: 'left' }}>
+      {shown.length > 0 && <table aria-label="Purchase orders" data-width="full">
         <thead><tr><th>Number</th><th>Supplier</th><th>Status</th><th>Lines</th><th>Expected</th></tr></thead>
         <tbody>{shown.map((one) => <tr key={one.purchaseOrderId} style={{ fontWeight: one.purchaseOrderId === selectedId ? 600 : 400 }}>
           <td><button type="button" onClick={() => select(one)}>{one.orderNumber}</button></td>
           <td>{one.supplierName}</td>
           <td>{one.status}</td>
           <td>{one.lines.length}</td>
-          <td>{one.expectedDate ?? '—'}{isLate(one, today) && <span style={{ color: 'var(--warning)' }}> · late</span>}</td>
+          <td>{one.expectedDate ?? '—'}{isLate(one, today) && <span className="ui-warning"> · late</span>}</td>
         </tr>)}</tbody>
       </table>}
 
-      {selected && actions && <section aria-label={`Purchase order ${selected.orderNumber}`} style={{ marginTop: 16 }}>
+      {selected && actions && <section aria-label={`Purchase order ${selected.orderNumber}`} className="ui-detail">
         <h3>{selected.orderNumber} · {selected.supplierName} · {selected.status}</h3>
         {contact && <p className="inspector-hint">Contact: {contact}</p>}
         {selected.deliverTo && <p className="inspector-hint">Deliver to {selected.deliverTo}</p>}
-        {approval === 'needed' && <p role="note" style={{ color: 'var(--warning)', fontSize: 12 }}>{approvalNote(selected)}</p>}
+        {approval === 'needed' && <p role="note" className="ui-warning ui-caption">{approvalNote(selected)}</p>}
         {approval === 'approved' && <p className="inspector-hint">{approvedText(selected)}</p>}
         {selected.endReason && <p className="inspector-hint">{selected.status} by {selected.endedBy}: {selected.endReason}</p>}
-        {isLate(selected, today) && <p role="note" style={{ color: 'var(--warning)', fontSize: 12 }}>
+        {isLate(selected, today) && <p role="note" className="ui-warning ui-caption">
           Expected {selected.expectedDate}; not everything has arrived.
         </p>}
-        <ul aria-label="Order lines" style={{ margin: '4px 0', paddingLeft: 18 }}>
+        <ul aria-label="Order lines" className="ui-list ui-tight">
           {selected.lines.map((line) => {
             const cost = costSuggestion(line, itemById.get(line.itemId))
             return <li key={line.lineId}>{lineText(line)}{linePriceText(line)}
@@ -363,9 +363,9 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
             </li>
           })}
         </ul>
-        {costNote && <p role={costNote.error ? 'alert' : 'status'} style={{ margin: '0 0 6px', fontSize: 12 }}>{costNote.text}</p>}
-        {orderValueText(selected) && <p aria-label="Order value" style={{ margin: '0 0 6px', fontSize: 12 }}>{orderValueText(selected)}</p>}
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        {costNote && <p role={costNote.error ? 'alert' : 'status'} className="ui-mb6 ui-caption">{costNote.text}</p>}
+        {orderValueText(selected) && <p aria-label="Order value" className="ui-mb6 ui-caption">{orderValueText(selected)}</p>}
+        <div className="ui-wrap-row">
           {actions.edit && <button type="button" onClick={() => { setEditing(selected); setForm(orderForm(selected)); setFormError(null) }}>Edit</button>}
           {approval === 'needed' && canApprove(selected, me, owner) && <button type="button" disabled={approve.isPending}
             onClick={() => approve.mutate(selected.purchaseOrderId)}>Approve</button>}
@@ -380,15 +380,15 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
         </div>
         {printError && <p role="alert">{printError}</p>}
         {actionError && <p role="alert">{errorMessage(actionError)}</p>}
-        {receiving && <form aria-label="Receive" onSubmit={submitReceive} style={{ marginTop: 8 }}>
-          <table style={{ width: '100%', textAlign: 'left' }}>
+        {receiving && <form aria-label="Receive" onSubmit={submitReceive}>
+          <table data-width="full" data-gap="above">
             <thead><tr><th>Item</th><th>Receive</th><th>Location</th><th>LOT</th><th>Expiry</th></tr></thead>
             <tbody>{receiving.map((row, index) => {
               const line = selected.lines.find((one) => one.lineId === row.lineId)
               if (!line) return null
               return <tr key={row.lineId}>
                 <td>{line.itemCode} ({formatQty(line.remainingQuantity)} left)</td>
-                <td><input aria-label={`Receive ${line.itemCode}`} type="number" min="0" step="any" value={row.quantity} style={{ width: 80 }}
+                <td><input aria-label={`Receive ${line.itemCode}`} type="number" min="0" step="any" value={row.quantity} data-width="compact"
                   onChange={(event) => setReceiveRow(index, { quantity: event.target.value })} /></td>
                 <td><input aria-label={`Location for ${line.itemCode}`} list={LOCATION_OPTIONS_ID} maxLength={100} value={row.location}
                   onChange={(event) => setReceiveRow(index, { location: event.target.value })} /></td>
@@ -399,14 +399,14 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
               </tr>
             })}</tbody>
           </table>
-          <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>
+          <div className="ui-actions">
             <button type="submit" disabled={receive.isPending}>{receive.isPending ? 'Saving...' : 'Save receipt'}</button>
             <button type="button" onClick={() => setReceiving(null)}>Close form</button>
           </div>
           {receiveError && <p role="alert">{receiveError}</p>}
           {receive.isError && <p role="alert">{errorMessage(receive.error, 'The receipt was refused.')}</p>}
         </form>}
-        {returning && <form aria-label="Return to supplier" onSubmit={submitReturn} style={{ display: 'grid', gap: 6, marginTop: 8, maxWidth: 420 }}>
+        {returning && <form aria-label="Return to supplier" onSubmit={submitReturn} className="ui-subform ui-subform--wide">
           <label>Line<select value={returning.lineId} onChange={(event) => {
             const choice = returnable.find((one) => one.lineId === event.target.value)
             setReturning({ ...returning, lineId: event.target.value, inventoryId: choice?.records[0]?.inventoryId ?? '' })
@@ -426,26 +426,26 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
             <option value="">None</option>
             {ncrChoices.map((one) => <option key={one.nonconformityId} value={one.nonconformityId}>{ncrChoiceText(one)}</option>)}
           </select></label>}
-          {linkedNcr && !ncrChoices.includes(linkedNcr) && <p role="note" aria-label="NCR" className="inspector-hint" style={{ margin: 0 }}>
+          {linkedNcr && !ncrChoices.includes(linkedNcr) && <p role="note" aria-label="NCR" className="inspector-hint ui-flush">
             {`${linkedNcr.ncrNo} is not an open NCR with Return to supplier saved, so this return will not name it.`}
           </p>}
           <label><input type="checkbox" checked={returning.replacement} disabled={selected.status === 'closed'}
             onChange={(event) => setReturning({ ...returning, replacement: event.target.checked })} /> Replace on this order</label>
           {selected.status === 'closed'
-            ? <p role="note" aria-label="Replacement" className="inspector-hint" style={{ margin: 0 }}>
+            ? <p role="note" aria-label="Replacement" className="inspector-hint ui-flush">
               {`${selected.orderNumber} is closed, so a replacement is ordered anew.`}
             </p>
-            : returning.replacement && <p className="inspector-hint" style={{ margin: 0 }}>
+            : returning.replacement && <p className="inspector-hint ui-flush">
               It is to come again on {selected.orderNumber} and counts as on order until it has.
             </p>}
-          <div style={{ display: 'flex', gap: 8 }}>
+          <div className="ui-flex-row">
             <button type="submit" disabled={giveBack.isPending}>{giveBack.isPending ? 'Saving...' : 'Save return'}</button>
             <button type="button" onClick={() => setReturning(null)}>Close return</button>
           </div>
           {returnError && <p role="alert">{returnError}</p>}
           {giveBack.isError && <p role="alert">{errorMessage(giveBack.error, 'The return was refused.')}</p>}
         </form>}
-        {(selected.returns ?? []).length > 0 && <ul aria-label="Returns" style={{ margin: '8px 0', paddingLeft: 18, fontSize: 12 }}>
+        {(selected.returns ?? []).length > 0 && <ul aria-label="Returns" className="ui-list ui-loose ui-caption">
           {(selected.returns ?? []).map((one) => <li key={one.returnId}>{returnText(one)}{creditText(selected, one)}
             {owedQuantity(selected, one) > 0 && <>{' '}
               <button type="button" onClick={() => startCredit(one)}>Record credit</button>
@@ -453,22 +453,22 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
             {one.creditedAt && <>{' '}
               <button type="button" onClick={() => startCredit(one)}>Change credit</button>
             </>}
-            {(one.creditChanges ?? []).length > 0 && <ul aria-label="Credit changes" style={{ margin: '2px 0', paddingLeft: 16 }}>
+            {(one.creditChanges ?? []).length > 0 && <ul aria-label="Credit changes" className="ui-list ui-tight">
               {(one.creditChanges ?? []).map((change) => <li key={change.changedAt}>{creditChangeText(change)}</li>)}
             </ul>}
           </li>)}
         </ul>}
-        {orderCreditText(selected) && <p aria-label="Credit due" style={{ margin: '0 0 6px', fontSize: 12 }}>{orderCreditText(selected)}</p>}
+        {orderCreditText(selected) && <p aria-label="Credit due" className="ui-mb6 ui-caption">{orderCreditText(selected)}</p>}
         {crediting && <form aria-label={crediting.change ? 'Change credit' : 'Record credit'} onSubmit={submitCredit}
-          style={{ display: 'grid', gap: 6, marginTop: 8, maxWidth: 360 }}>
+          className="ui-subform">
           <label>Amount credited<input type="text" inputMode="decimal" value={crediting.amount}
             onChange={(event) => setCrediting({ ...crediting, amount: event.target.value, amountWarning: undefined })} /></label>
-          {crediting.amountWarning && <p role="alert" style={{ margin: 0 }}>{crediting.amountWarning}</p>}
+          {crediting.amountWarning && <p role="alert" className="ui-flush">{crediting.amountWarning}</p>}
           <label>Credit note<input value={crediting.creditNote} maxLength={100}
             onChange={(event) => setCrediting({ ...crediting, creditNote: event.target.value })} /></label>
           {crediting.change && <label>Change reason<input value={crediting.reason} maxLength={500}
             onChange={(event) => setCrediting({ ...crediting, reason: event.target.value })} /></label>}
-          <div style={{ display: 'flex', gap: 8 }}>
+          <div className="ui-flex-row">
             <button type="submit" disabled={credit.isPending || changeCredit.isPending}>
               {credit.isPending || changeCredit.isPending ? 'Saving...' : 'Save credit'}
             </button>
@@ -480,24 +480,24 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
           {credit.isError && <p role="alert">{errorMessage(credit.error, 'The credit was refused.')}</p>}
           {changeCredit.isError && <p role="alert">{errorMessage(changeCredit.error, 'The change was refused.')}</p>}
         </form>}
-        {dates && <form aria-label="Change dates" onSubmit={submitDates} style={{ display: 'grid', gap: 6, marginTop: 8, maxWidth: 360 }}>
+        {dates && <form aria-label="Change dates" onSubmit={submitDates} className="ui-subform">
           <label>Order expected<input type="date" value={dates.expectedDate}
             onChange={(event) => setDates({ ...dates, expectedDate: event.target.value })} /></label>
           {dates.lines.map((row, index) => <label key={row.lineId}>{row.itemCode} expected<input type="date" value={row.expectedDate}
             onChange={(event) => setDates({ ...dates, lines: dates.lines.map((one, at) => (at === index ? { ...one, expectedDate: event.target.value } : one)) })} />
           </label>)}
           <label>Reason<input value={dates.reason} maxLength={500} onChange={(event) => setDates({ ...dates, reason: event.target.value })} /></label>
-          <div style={{ display: 'flex', gap: 8 }}>
+          <div className="ui-flex-row">
             <button type="submit" disabled={changeDates.isPending}>{changeDates.isPending ? 'Saving...' : 'Save dates'}</button>
             <button type="button" onClick={() => setDates(null)}>Close dates</button>
           </div>
           {datesError && <p role="alert">{datesError}</p>}
           {changeDates.isError && <p role="alert">{errorMessage(changeDates.error, 'The dates were not changed.')}</p>}
         </form>}
-        {(selected.dateChanges ?? []).length > 0 && <ul aria-label="Date changes" style={{ margin: '8px 0', paddingLeft: 18, fontSize: 12 }}>
+        {(selected.dateChanges ?? []).length > 0 && <ul aria-label="Date changes" className="ui-list ui-loose ui-caption">
           {(selected.dateChanges ?? []).map((one) => <li key={one.changeId}>{dateChangeText(one)}</li>)}
         </ul>}
-        {selected.receipts.length > 0 && <ul aria-label="Receipts" style={{ margin: '8px 0', paddingLeft: 18 }}>
+        {selected.receipts.length > 0 && <ul aria-label="Receipts" className="ui-list ui-loose">
           {selected.receipts.map((one) => {
             // A LOT with receipt checks to do opens them here, as Add Stock does (docs/domain/inspection-standard.md).
             const lot = receiptLot(one, selected.lines.find((line) => line.lineId === one.lineId), stock)
@@ -514,22 +514,22 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
     </section>
 
     <form onSubmit={submit} aria-label={editing ? `Edit ${editing.orderNumber}` : 'New purchase order'}
-      style={{ display: 'grid', gap: 10, alignContent: 'start' }}>
+      className="ui-stack">
       <h2>{editing ? `Edit ${editing.orderNumber}` : 'New purchase order'}</h2>
       <label>Supplier<input value={form.supplierName} maxLength={100} list="purchase-supplier-options"
         onChange={(event) => setForm({ ...form, supplierName: event.target.value })} /></label>
       <datalist id="purchase-supplier-options">{suppliers.map((one) => <option key={one} value={one} />)}</datalist>
-      {supplierNote && <p role="note" style={{ margin: 0, fontSize: 12, color: 'var(--warning)' }}>{supplierNote}</p>}
+      {supplierNote && <p role="note" className="ui-flush ui-caption ui-warning">{supplierNote}</p>}
       {arrival && chosen && arrival !== form.expectedDate && <button type="button" onClick={() => setForm({ ...form, expectedDate: arrival })}>
         Expect by {arrival} (lead time {leadTimeText(chosen.leadTimeDays)})
       </button>}
       <label>Expected<input type="date" value={form.expectedDate} onChange={(event) => setForm({ ...form, expectedDate: event.target.value })} /></label>
       <label>Deliver to<input value={form.deliverTo ?? ''} maxLength={100} list={LOCATION_OPTIONS_ID} placeholder="where it is to arrive"
         onChange={(event) => setForm({ ...form, deliverTo: event.target.value })} /></label>
-      <fieldset style={{ display: 'grid', gap: 6 }}>
+      <fieldset className="ui-grid">
         <legend>Lines (quantity and price per each item's stock unit)</legend>
         {form.lines.map((line, index) => <div key={index}
-          style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 70px 70px auto', gap: 4 }}>
+          className="ui-order-line">
           <select aria-label={`Line ${index + 1} item`} value={line.itemId} onChange={(event) => setLine(index, { itemId: event.target.value })}>
             <option value="">Choose an item</option>
             {choices.map((item) => <option key={item.itemId} value={item.itemId}>{item.itemCode} · {item.itemName}</option>)}
