@@ -5,6 +5,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import lombok.Getter;
 import lombok.Setter;
@@ -36,6 +37,8 @@ public class WorkOrder extends CreatedUpdatedAuditEntity {
 
     private OffsetDateTime plannedStartAt;
     private OffsetDateTime plannedEndAt;
+    /** The date the order is promised for, apart from its planned end; null when none is agreed (V168, MES-1). */
+    private LocalDate dueDate;
     private OffsetDateTime actualStartAt;
     private OffsetDateTime actualEndAt;
 
@@ -60,4 +63,6 @@ public class WorkOrder extends CreatedUpdatedAuditEntity {
     private OffsetDateTime issuedAt;
     private String approvedBy;
     private OffsetDateTime approvedAt;
+    /** One up with every change made through the work order service; an edit on an older version is refused (V168). */
+    private long version;
 }

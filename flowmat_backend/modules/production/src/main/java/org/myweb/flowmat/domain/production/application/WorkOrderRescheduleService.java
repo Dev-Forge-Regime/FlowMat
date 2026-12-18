@@ -89,6 +89,7 @@ public class WorkOrderRescheduleService {
         change.setPlannedStartAt(start); change.setPlannedEndAt(end); change.setReason(reason);
         change.setChangedBy(actor); change.setChangedAt(OffsetDateTime.now().truncatedTo(ChronoUnit.MICROS));
         order.setPlannedStartAt(start); order.setPlannedEndAt(end); order.setUpdatedBy(actor);
+        order.setVersion(order.getVersion() + 1);
         orders.save(order); history.save(change);
         return result(order, change);
     }
