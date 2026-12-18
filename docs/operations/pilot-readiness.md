@@ -1,6 +1,6 @@
 # 파일럿 배포 준비 점검표
 
-> **현행 문서** · 확인 2026-12-18(`main` `e91a2a7`). 코드나 배포 구성을 바꾸면 같은 변경에서 고친다. 이 문서는 코드를 읽고 테스트 이름을 확인한 것이다. 쓰기 훑기(§1의 외부인·viewer 쓰기 칸, §1.1)만 2026-12-18에 테스트를 돌린 결과다.
+> **현행 문서** · 확인 2026-12-18(`main` `e91a2a7`, 접근 검사 위치 칸은 `7444922`). 코드나 배포 구성을 바꾸면 같은 변경에서 고친다. 이 문서는 코드를 읽고 테스트 이름을 확인한 것이다. 쓰기 훑기(§1의 외부인·viewer 쓰기 칸, §1.1)와 접근 검사 위치 칸만 2026-12-18에 테스트를 돌린 결과다.
 
 [배포안](pilot-deployment-options.md)의 **A안(국내 리전 VM 1대)** 기준으로, 공장(조직·프로젝트)별 데이터 격리, 매일 백업, 로그인 보안이 지금 어디까지 있는지 적는다. 칸은 "있는 것 / 없는 것 / 근거(코드·테스트·문서)"다. 없는 것마다 다음 일 하나를 §4에 적었다. 사람이 배포 장소에서 확인할 것은 [배포 절차](pilot-deployment.md) §4·§5와 [로그인 보안](login-security.md) §4가 정한다. 여기서 되풀이하지 않고 가리킨다.
 
@@ -15,7 +15,7 @@
 | 보기 권한(viewer)의 쓰기 거절 | 같은 훑기가 같은 135개 쓰기를 데모 프로젝트의 viewer로도 부른다. 403·404가 아닌 것은 여섯이고 원인을 읽었다: 읽기만 하는 POST와 자기 알림 설정 넷(계획 미리보기, 작업지시 계획 제안·순서 제안, 알림 구독)은 읽기 권한으로 되는 것이 설계이고, 근무 날짜·근무표 복사 둘은 본문 검사 뒤에 쓰기 검사가 막는다. 실제로 viewer가 쓸 수 있는 구멍은 찾지 못했다. 손으로 고른 열 곳(`viewerCannotWrite`)도 그대로 있다 | 위와 같은 189개는 viewer로도 불리지 않는다. 위 여섯은 테스트 안의 목록(`VIEWER_MAY` 넷, `CHECKED_EXCEPTIONS` 둘)에 이유와 함께 있고 개수가 고정돼 늘면 실패한다 | `ProjectWriteIsolationSweepIntegrationTest`, `ProjectAccessIntegrationTest.viewerCannotWrite` |
 | 조직 경계 | 다른 조직의 멤버 ID는 소유자도 쓸 수 없고, 조직을 다시 들어와도 취소된 프로젝트 멤버십이 되살아나지 않으며, 소유자 변경·프로젝트 생성의 동시 실행이 소유자를 둘로 만들지 않는다 | — | `OrganizationSecurityRegressionIntegrationTest`, `OrganizationIntegrationTest` |
 | 프로젝트 목록 | 호출자가 속한 프로젝트만 보인다 | — | `ProjectAccessIntegrationTest.projectListsOnlyShowProjectsTheCallerBelongsTo` |
-| 접근 검사 위치 | 서비스 안에서 호출한다. 컨트롤러에 빠져도 서비스가 막는다 | **검사를 부르는 것을 잊은 서비스를 잡는 자동 검사가 없다.** 읽기 훑기와 쓰기 훑기가 불러 보는 것으로 간접으로 덮을 뿐이고, 훑기가 채우지 못한 요청은 덮지 못한다. 모듈 경계 검사(`ModuleBoundaryTest`)는 다른 모듈의 저장소 직접 사용을 막지만 프로젝트 검사 호출 여부는 보지 않는다 | `ProjectAccessService`, `ModuleBoundaryTest` |
+| 접근 검사 위치 | 서비스 안에서 호출한다. 컨트롤러에 빠져도 서비스가 막는다. 구조 검사가 컴파일된 코드를 읽어, `domain` 아래 `@Service`·`@Component`의 공개 메서드 중 `projectId` 파라미터나 `projectId`가 있는 HTTP 요청 본문(`api.dto.request`)을 받는 것(2026-12-18에 299개)이 `ProjectAccess`·`ProjectAccessService`의 프로젝트 검사나 `ProjectMemberQuery.canRead`·`canWrite`를 직접·간접으로 부르는지 본다. 호출은 클래스·모듈을 넘어 끝까지 따라가고, 인터페이스 호출은 구현이 모두 검사할 때 친다. 검사하지 않는 89개는 이유와 함께 예외 목록에 있고, 이유를 테스트가 다시 확인한다: 그 메서드를 부르는 곳을 위로 따라가 검사하는 호출자에서만 끝나면(83개) 상위가 검사한 것, 일정 작업(`FlowRunTimeoutWatcher.sweep`)에서도 끝나면 사용자 없는 작업(3개), 부르는 곳이 없으면 미사용(3개)이다. 검사하지 않는 컨트롤러에 닿으면 구멍으로 실패한다. **알려진 구멍은 없다.** 예외 89개와 구멍 0개는 개수가 고정돼 새 메서드가 검사를 빼면 실패한다 | 같은 프로젝트 ID를 검사했는지(데이터 흐름), 모든 분기에서 검사하는지, 데이터를 읽기 전에 검사하는지는 보지 않는다. 리플렉션, 이벤트 발행에서 수신자로 가는 길, Spring이 자기 인터페이스로 부르는 메서드는 따라가지 않는다. `projectId` 없이 다른 ID(작업지시 등)로 프로젝트를 찾는 메서드는 대상이 아니다. 이것들은 읽기·쓰기 훑기가 부를 수 있는 요청만큼 덮는다 | `ProjectAccessStructureTest`, `ProjectAccessService`, `ModuleBoundaryTest` |
 | 하위 자원의 격리 | 첨부, 알림, 일정 이력, 장비 일정, 실행 단계, 작업 노동 등 자원별 회귀 테스트가 있다 | 자원마다 따로 쓴 테스트라 목록이 다 찼는지 보장하지 않는다 | `InstructionAttachmentAccessRegressionIntegrationTest`, `NotificationSecurityRegressionIntegrationTest`, `ScheduleVersionHistoryAccessRegressionIntegrationTest`, `EquipmentCalendarVersionAccessRegressionIntegrationTest`, `ProductionRunStepAccessRegressionIntegrationTest`, `RunLaborAccessRegressionIntegrationTest` 외 |
 | 파일(첨부) 저장소 | 첨부는 `ATTACHMENTS_DIR`에 두고 접근은 위 첨부 테스트가 덮는다 | 디스크 위의 파일 이름이 프로젝트별로 나뉘는지, 다른 공장이 경로를 짐작해 얻을 수 있는지는 이번에 보지 않았다 | `InstructionAttachmentAccessRegressionIntegrationTest`(경로 구조는 읽지 않음) |
 | 데모 자료가 운영 DB에 없다 | 비데모 환경에서는 V18이 V2 시드를 지우고, 운영 마이그레이션 격리 테스트가 있다. 배포 첫 확인에 `users`가 0, `demo-owner` 로그인 401 | — | `ProdMigrationIsolationTest`, [배포 절차](pilot-deployment.md) §4 |
@@ -70,7 +70,7 @@
 | P-3 | **비밀번호 바꾸기 화면.** `POST /auth/password`를 부르는 화면과 모의 E2E 하나. 다른 기기가 끊긴다는 안내 | **됐다(2026-12-18).** `/account/password`에서 바꾼 뒤 이 기기는 새 토큰으로 로그인이 이어지고(`e2e/password-change.spec.ts`, `useChangePasswordMutation.test.ts`), 다른 기기는 서버가 끊는다(`AuthAbuseProtectionIntegrationTest`) | 중간(인증 흐름) |
 | P-4 | **쓰기 격리 훑기.** 모든 POST·PUT·PATCH·DELETE를 외부인과 viewer로 불러 403·404가 아닌 것을 잡는 테스트. 본문을 채우지 못하는 것은 목록으로 남기고 개수를 고정한다 | **됐다(2026-12-18).** `ProjectWriteIsolationSweepIntegrationTest`가 135개 쓰기를 두 사람으로 불러 모두 403·404이거나 이유를 적은 예외 여섯이다. 알려진 구멍은 없다. 빠진 189개는 테스트 출력과 §1.1에 모이고 개수가 고정됐다. 빠진 것을 줄이는 일은 P-5처럼 시험 자료를 더하는 일로 남는다 | 중간(테스트 추가). 고친 것이 나오면 높음 |
 | P-5 | **훑기가 비운 읽기의 목록.** 지금 채우지 못해 빠지는 조회를 모아 하나씩 시험 자료를 더해 덮는다 | 빠진 조회 수가 줄고 남은 것은 이유를 적는다 | 낮음(테스트) |
-| P-6 | **접근 검사 누락 정적 검사.** 프로젝트 ID를 받는 서비스 공개 메서드가 `ProjectAccessService`를 부르는지 보는 구조 검사(ArchUnit). 예외는 목록으로 | 새 서비스가 검사를 빼면 `ModuleBoundaryTest`류가 막는다 | 중간 |
+| P-6 | **접근 검사 누락 정적 검사.** 프로젝트 ID를 받는 서비스 공개 메서드가 `ProjectAccessService`를 부르는지 보는 구조 검사(ArchUnit). 예외는 목록으로 | **됐다(2026-12-18).** `ProjectAccessStructureTest`가 299개 메서드를 보고, 검사하지 않는 89개를 이유(상위가 검사 83, 일정 작업도 부름 3, 미사용 3)와 함께 고정된 목록에 둔다. 이유는 호출자를 따라가 테스트가 다시 확인한다. 알려진 구멍은 없다. 새 서비스가 검사를 빼면 이 테스트가 막는다(검사 하나를 지워 보면 컨트롤러 이름과 함께 실패한다). 데이터 흐름(같은 프로젝트인지)은 보지 않는다(§1) | 중간(테스트 추가). 고친 것이 나오면 높음 |
 | P-7 | **첨부 파일 경로 격리 확인.** 저장 경로 구조와 다른 공장이 경로를 짐작해 얻을 수 있는지 읽고 테스트 | 프로젝트가 다른 사람의 첨부를 경로 변경으로 못 받는다 | 높음(데이터 접근) |
 | P-8 | **백업 실패 알림과 cron 확인.** 종료 값이 0이 아니면 메일 등으로 알리고, 백업이 어제 것인지 보는 확인 한 줄 | 일부러 실패시키면 알림이 온다 | 중간 |
 | P-9 | **2단계 인증 필요 여부 결정.** 파일럿 3곳에 필요한지 ADR로 정한다(필요하면 방식도) | 결정이 ADR로 있다. 필요하다면 구현 일이 따로 선다 | 높음(인증, 결정만이면 낮음) |
