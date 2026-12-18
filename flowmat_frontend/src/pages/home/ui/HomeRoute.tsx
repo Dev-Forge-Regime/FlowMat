@@ -1,6 +1,6 @@
 import { NotificationsPanel } from './NotificationsPanel'
 import { useEffect, useMemo, useState, type FormEvent, type MouseEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { FlowCanvasBackground } from './FlowCanvasBackground'
 import { useCreateProjectMutation } from '../../../entities/project/api/useCreateProjectMutation'
@@ -35,7 +35,8 @@ import {
   preloadTemplatesRoute,
 } from '../../../app/router/routePreload'
 import { preloadWorkspaceExperience } from '../../workspace/ui/workspacePreload'
-import { OWN_DATA_START_ID } from '../../../features/sample-start/model/ownData'
+import { OWN_DATA_START_ID, OWN_DATA_START_PARAM, OWN_DATA_START_VALUE } from '../../../features/sample-start/model/ownData'
+import { importGuidePath } from '../../../features/import-guide/model/importGuide'
 import { StartFromSample } from '../../../features/sample-start/ui/StartFromSample'
 import { StartFromDescription } from '../../../features/sample-start/ui/StartFromDescription'
 import { showsDemoLogin } from '../model/demoLogin'
@@ -50,6 +51,9 @@ type DashboardProps = {
 function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  // Reached through "내 자료로 시작하기": the project made here opens the import guide (items → BOM → stock).
+  const [searchParams] = useSearchParams()
+  const ownDataStart = searchParams.get(OWN_DATA_START_PARAM) === OWN_DATA_START_VALUE
   const currentUserQuery = useCurrentUserQuery()
   const currentUser = currentUserQuery.data
   const permissionsQuery = useMyPermissionsQuery(!!currentUser)
@@ -98,6 +102,11 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
               label: t('Inventory'),
               to: `/projects/${selectedProjectId}/inventory`,
               preload: preloadInventoryRoute,
+            },
+            {
+              label: t('Bring in your data'),
+              to: importGuidePath(selectedProjectId),
+              preload: async () => {},
             },
             {
               label: t('Partners'),
@@ -202,6 +211,16 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
       queryClient.setQueryData(projectEditionKey(created.projectId), saved)
     }
     setSelectedProjectId(created.projectId)
+    if (ownDataStart) {
+      // Items, BOMs and stock are in every edition, so the guide does not depend on the purpose; the first workflow is
+      // still made for an edition with flows, so the editor is there once the data is in.
+      if (purpose !== 'erp') {
+        await createWorkflowMutation.mutateAsync({ projectId: created.projectId, workflowName: name, workflowType: 'main' })
+      }
+      setPurpose('all')
+      navigate(importGuidePath(created.projectId))
+      return
+    }
     if (purpose === 'erp') {
       setPurpose('all')
       navigate(`/projects/${created.projectId}/partners`)
@@ -328,7 +347,9 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
               새 프로젝트
             </label>
             <p className="mb-3 text-xs text-[var(--hp-muted)]">
-              {purpose === 'erp' ? '공정도 없이 거래처 화면을 엽니다.' : '첫 공정도도 함께 만들고 편집기를 엽니다.'}
+              {ownDataStart
+                ? t('Opens the guide for bringing in your items, BOMs and stock.')
+                : purpose === 'erp' ? '공정도 없이 거래처 화면을 엽니다.' : '첫 공정도도 함께 만들고 편집기를 엽니다.'}
             </p>
 
             <input
