@@ -1,3 +1,4 @@
+import { IMPORT_GUIDE_PARAM, IMPORT_GUIDE_VALUE, importGuidePath } from '../../../features/import-guide/model/importGuide'
 import { useRef, useState, type FormEvent, type SetStateAction } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import './inventory.css'
@@ -65,6 +66,8 @@ export function InventoryRoute() {
   const requestedTab = searchParams.get('tab')
   // Came from a flow's Start here guide: offer the way back, and keep it while the tabs change.
   const fromWorkflow = searchParams.get('from')
+  // Came from the import guide (items → BOM → stock): the same, back to the guide.
+  const fromGuide = searchParams.get(IMPORT_GUIDE_PARAM) === IMPORT_GUIDE_VALUE
   const tab: Tab = (TABS as readonly string[]).includes(requestedTab ?? '') ? (requestedTab as Tab) : 'items'
   const itemsQuery = useItemsQuery(projectId)
   const items = itemsQuery.data ?? []
@@ -210,6 +213,12 @@ export function InventoryRoute() {
           <span style={{ fontSize: 13, margin: '0 8px', color: 'var(--text)' }}>·</span>
         </>
       )}
+      {fromGuide && (
+        <>
+          <Link to={importGuidePath(projectId)} style={{ fontSize: 13, color: 'var(--accent)' }}>{t('Back to the import guide')}</Link>
+          <span style={{ fontSize: 13, margin: '0 8px', color: 'var(--text)' }}>·</span>
+        </>
+      )}
       <Link to="/" style={{ fontSize: 13, color: 'var(--accent)' }}>{t('Back to home')}</Link>
       <h1>{t('Inventory')}</h1>
 
@@ -221,7 +230,8 @@ export function InventoryRoute() {
             type="button"
             role="tab"
             aria-selected={tab === name}
-            onClick={() => setSearchParams({ ...(name === 'items' ? {} : { tab: name }), ...(fromWorkflow ? { from: fromWorkflow } : {}) },
+            onClick={() => setSearchParams({ ...(name === 'items' ? {} : { tab: name }), ...(fromWorkflow ? { from: fromWorkflow } : {}),
+              ...(fromGuide ? { [IMPORT_GUIDE_PARAM]: IMPORT_GUIDE_VALUE } : {}) },
               { replace: true })}
             style={{
               background: 'transparent',

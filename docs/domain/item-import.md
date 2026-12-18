@@ -75,6 +75,8 @@
 - 문제가 없을 때만 **Save N changes**가 켜집니다. 저장하면 "Saved: …"를 보여 주고 목록을 새로 고칩니다.
 - 문제가 있으면 파일을 고쳐 다시 고르거나, **Leave out the N lines with problems**로 그 줄들을 빼고 나머지를 저장합니다(I13). 줄마다 체크 상자가 있어 멀쩡한 줄도 뺄 수 있고 뺀 줄을 다시 넣을 수 있습니다. 고를 때마다 파일을 다시 검사하고, 뺀 줄은 `left out`으로 보입니다. 마지막 남은 줄은 뺄 수 없습니다. 저장하면 "Saved: … , N left out."을 보여 줍니다.
 
+- **가져오기 안내**(`/projects/{projectId}/start`, 2026-12-18 O-2): 견본의 "내 자료로 시작하기"(`/?then=import#new-project`)로 만든 새 프로젝트가 여기서 열립니다. 홈의 프로젝트 메뉴 "Bring in your data"로도 갑니다. 품목 → BOM → 재고 세 단계를 차례로 보이고, 단계마다 이 화면의 Items 탭, BOM 탭(초안을 만들고 자재 CSV를 넣은 뒤 승인 요청·승인), 재고 탭의 일괄 입고로 보냅니다(`?guide=import`, 재고 화면에 "Back to the import guide"). 끝났는지는 이미 있는 조회로만 봅니다: 품목이 하나라도 있다(`GET /items`), 승인한 BOM이 있다(`GET /boms`, 초안·승인 대기는 아직), 재고 원장에 줄이 있다(`GET /inventory-transactions/search?limit=1`). 안내 화면은 아무것도 쓰지 않고 새 API도 없습니다. 재고는 기존 일괄 입고 명령으로만 들어옵니다. 모의 E2E `import-guide.spec.ts`. 홈의 새 프로젝트 양식을 그냥 쓰면 전처럼 편집기가 열립니다.
+
 ## BOM 자재 (초안 BOM)
 
 `POST /boms/{bomId}/lines/import` — 쓰기 권한. **초안(draft)** BOM만(그 밖은 409).

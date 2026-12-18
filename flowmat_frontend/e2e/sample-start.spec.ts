@@ -73,7 +73,7 @@ test.describe('in a Korean browser', () => {
     const writes = await answer(page)
     await mockedLogin(page)
     const card = page.getByRole('region', { name: '견본으로 시작' })
-    await expect(card.getByRole('link', { name: '내 자료로 시작하기' })).toHaveAttribute('href', '/#new-project')
+    await expect(card.getByRole('link', { name: '내 자료로 시작하기' })).toHaveAttribute('href', '/?then=import#new-project')
     await card.getByRole('button', { name: /메론우유 견본 만들기/ }).click()
     await expect(page).toHaveURL(/\/projects\/prj-sample\/workflows\/wf-sample$/, { timeout: 15_000 })
     expect(writes[0]).toMatchObject({ path: '/api/projects', body: { projectName: '메론우유 견본' } })
