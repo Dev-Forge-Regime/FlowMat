@@ -50,6 +50,7 @@ public class WorkOrderEquipmentService {
             }
         }
         order.setEquipmentId(id);
+        order.setVersion(order.getVersion() + 1);
         order.setUpdatedBy(projectAccessService.requireCurrentUserId());
         WorkOrder saved = workOrderRepository.save(order);
         return WorkOrderServiceImpl.toResponse(saved,

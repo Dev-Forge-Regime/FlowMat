@@ -1,6 +1,7 @@
 package org.myweb.flowmat.domain.production.api.dto.response;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
 
@@ -31,6 +32,10 @@ public record WorkOrderResponse(
     /** Optional BOM materials the order takes, by item (ADR-033); empty for none. */
     List<String> optionalItemIds,
     /** The published revision its runs start on; null for the latest (ADR-043 decision 7). */
-    String workflowRevisionId
+    String workflowRevisionId,
+    /** The date the order is promised for; null when none is agreed (MES-1). */
+    LocalDate dueDate,
+    /** Goes one up with every change; send it back as {@code expectedVersion} on an edit. */
+    long version
 ) {
 }
