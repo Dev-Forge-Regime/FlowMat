@@ -31,6 +31,7 @@ const STATUS_COLORS: Record<LotStatus, string> = {
 }
 
 const cell = { padding: '6px 6px' } as const
+const num = { ...cell, textAlign: 'right' } as const
 
 export function LotPanel({ projectId, items }: { projectId: string; items: ItemDto[] }) {
   const lotsQuery = useLotsQuery(projectId)
@@ -58,10 +59,10 @@ export function LotPanel({ projectId, items }: { projectId: string; items: ItemD
   })
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '1fr 380px', gap: 24, alignItems: 'start' }}>
+    <div className="ui-split ui-split--side-380">
       <section>
         {lotsQuery.isLoading && <p>Loading LOTs...</p>}
-        {lotsQuery.isError && <p style={{ color: 'var(--danger)' }}>{errorMessage(lotsQuery.error, 'Failed to load LOTs.')}</p>}
+        {lotsQuery.isError && <p className="ui-danger">{errorMessage(lotsQuery.error, 'Failed to load LOTs.')}</p>}
         {!lotsQuery.isLoading && lots.length === 0 && (
           <p className="inspector-hint">
             No LOTs yet. Turn on “Track stock per LOT” for an item, then register LOTs here.
@@ -69,7 +70,7 @@ export function LotPanel({ projectId, items }: { projectId: string; items: ItemD
         )}
         <ExpiryOutlook projectId={projectId} lots={lots} itemLabel={(itemId) => itemLabel.get(itemId) ?? itemId} onOpen={setSelectedId} />
         {lots.length > 0 && (
-          <div role="search" aria-label="Filter LOTs" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 8, fontSize: 12 }}>
+          <div role="search" aria-label="Filter LOTs" className="ui-wrap-row ui-caption ui-mb2">
             <input
               value={filter.text}
               onChange={(e) => setFilter((f) => ({ ...f, text: e.target.value }))}
@@ -98,7 +99,7 @@ export function LotPanel({ projectId, items }: { projectId: string; items: ItemD
             {shown.length !== lots.length && (
               <span className="inspector-hint">
                 {shown.length} of {lots.length}{' '}
-                <button type="button" style={{ fontSize: 11 }} onClick={() => {
+                <button type="button" data-act="tiny" onClick={() => {
                   setFilter(EMPTY_LOT_FILTER)
                   setReceipt('any')
                 }}>Clear</button>
@@ -107,7 +108,7 @@ export function LotPanel({ projectId, items }: { projectId: string; items: ItemD
             <button
               type="button"
               disabled={shown.length === 0}
-              style={{ fontSize: 11 }}
+              data-act="tiny"
               onClick={() => {
                 const url = URL.createObjectURL(
                   new Blob([lotsCsv(shown, (itemId) => itemLabel.get(itemId) ?? itemId)], { type: 'text/csv;charset=utf-8' }),
@@ -124,13 +125,13 @@ export function LotPanel({ projectId, items }: { projectId: string; items: ItemD
           </div>
         )}
         {lots.length > 0 && (
-          <table aria-label="LOTs" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+          <table aria-label="LOTs" data-width="full">
             <thead>
-              <tr style={{ borderBottom: '2px solid var(--border)', textAlign: 'left' }}>
+              <tr className="ui-thead-row">
                 <th style={cell}>LOT</th>
                 <th style={cell}>Item</th>
-                <th style={{ ...cell, textAlign: 'right' }}>On hand</th>
-                <th style={{ ...cell, textAlign: 'right' }}>Reserved</th>
+                <th style={num}>On hand</th>
+                <th style={num}>Reserved</th>
                 <th style={cell}>Expiry</th>
                 <th style={cell}>Status</th>
               </tr>
@@ -149,17 +150,17 @@ export function LotPanel({ projectId, items }: { projectId: string; items: ItemD
                   <td style={cell}>
                     <code>{lot.lotNo}</code>
                     {receiptCounts?.has(lot.lotId) && (
-                      <div style={{ fontSize: 11, color: '#c2410c' }}>
+                      <div className="ui-tiny ui-caution">
                         {receiptCheckText(receiptCounts.get(lot.lotId) ?? { missing: 0, failed: 0 })}
                       </div>
                     )}
                   </td>
                   <td style={cell}>{itemLabel.get(lot.itemId) ?? lot.itemId}</td>
-                  <td style={{ ...cell, textAlign: 'right' }}>{formatQty(lot.quantityOnHand)}</td>
-                  <td style={{ ...cell, textAlign: 'right' }}>{formatQty(lot.quantityReserved)}</td>
+                  <td style={num}>{formatQty(lot.quantityOnHand)}</td>
+                  <td style={num}>{formatQty(lot.quantityReserved)}</td>
                   <td style={{ ...cell, color: lot.expired ? 'var(--danger)' : undefined }}>
                     {lot.expiryDate ?? '-'}
-                    {lot.expired && <strong style={{ marginLeft: 6, fontSize: 11 }}>expired</strong>}
+                    {lot.expired && <strong className="ui-chip--text">expired</strong>}
                   </td>
                   <td style={{ ...cell, color: STATUS_COLORS[lot.lotStatus], fontWeight: 600 }}>{lot.lotStatus}</td>
                 </tr>
@@ -169,7 +170,7 @@ export function LotPanel({ projectId, items }: { projectId: string; items: ItemD
         )}
       </section>
 
-      <section style={{ border: '1px solid var(--border)', borderRadius: 12, padding: 18 }}>
+      <section className="ui-section">
         {selected ? (
           <LotDetail key={selected.lotId} projectId={projectId} lot={selected} itemLabel={itemLabel} onClose={() => setSelectedId(null)} />
         ) : (
@@ -201,33 +202,33 @@ function CreateLotForm({ projectId, items, onCreated }: { projectId: string; ite
 
   return (
     <>
-      <h3 style={{ marginTop: 0 }}>Register LOT</h3>
+      <h3 className="ui-mt0">Register LOT</h3>
       {items.length === 0 ? (
         <p className="inspector-hint">No item tracks LOTs yet. Edit an item and tick “Track stock per LOT”.</p>
       ) : (
-        <form onSubmit={(e) => void handleSubmit(e)} style={{ display: 'grid', gap: 10 }}>
+        <form onSubmit={(e) => void handleSubmit(e)} className="ui-stack">
           <ItemScanInput items={items} onPick={(item) => setForm((f) => ({ ...f, itemId: item.itemId }))} />
-          <label style={{ display: 'grid', gap: 4 }}>
+          <label className="ui-field">
             <span>Item *</span>
             <select value={form.itemId} onChange={(e) => setForm((f) => ({ ...f, itemId: e.target.value }))} required>
               <option value="" disabled>Select item</option>
               {items.map((item) => <option key={item.itemId} value={item.itemId}>{item.itemCode} · {item.itemName}</option>)}
             </select>
           </label>
-          <label style={{ display: 'grid', gap: 4 }}>
+          <label className="ui-field">
             <span>LOT number *</span>
             <input value={form.lotNo} onChange={(e) => setForm((f) => ({ ...f, lotNo: e.target.value }))} placeholder="e.g. 2026-09-A01" required />
           </label>
-          <label style={{ display: 'grid', gap: 4 }}>
+          <label className="ui-field">
             <span>Expiry date</span>
             <input type="date" value={form.expiryDate} onChange={(e) => setForm((f) => ({ ...f, expiryDate: e.target.value }))} />
           </label>
-          <span style={{ fontSize: 11, opacity: 0.6 }}>
+          <span className="ui-meta--tiny">
             LOT numbers are unique within the project. Receive stock into the LOT from the Stock tab.
           </span>
           <button type="submit" disabled={createMutation.isPending}>{createMutation.isPending ? 'Saving...' : 'Register'}</button>
           {createMutation.isError && (
-            <p style={{ color: 'var(--danger)', fontSize: 12, margin: 0 }}>{errorMessage(createMutation.error, 'Failed to register LOT.')}</p>
+            <p className="ui-danger ui-caption ui-flush">{errorMessage(createMutation.error, 'Failed to register LOT.')}</p>
           )}
         </form>
       )}
@@ -257,15 +258,15 @@ function LotDetail({
 
   return (
     <>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-        <h3 style={{ marginTop: 0 }}><code>{lot.lotNo}</code></h3>
-        <button type="button" onClick={onClose} style={{ background: 'transparent', fontSize: 12 }}>Register LOT</button>
+      <div className="ui-baseline-split">
+        <h3 className="ui-mt0"><code>{lot.lotNo}</code></h3>
+        <button type="button" onClick={onClose} data-tone="ghost" data-act="end">Register LOT</button>
       </div>
-      <p style={{ margin: '0 0 6px', fontSize: 13 }}>
+      <p className="ui-small ui-mb6">
         {itemLabel.get(lot.itemId) ?? lot.itemId} ·{' '}
         <strong style={{ color: STATUS_COLORS[lot.lotStatus] }}>{lot.lotStatus.replace('_', ' ')}</strong>
       </p>
-      <p style={{ margin: '0 0 12px', fontSize: 12, opacity: 0.75 }}>
+      <p className="ui-caption ui-note">
         {formatQty(lot.quantityOnHand)} on hand, {formatQty(lot.quantityReserved)} reserved
         {lot.productionRunId ? ' · produced by a run' : ''}
         {lot.lotStatus === 'quarantined' ? ' · release it from the Stock tab' : ''}
@@ -275,7 +276,7 @@ function LotDetail({
         {lot.expired ? ` · expired ${lot.expiryDate}: it cannot go into production or be reserved; issue it to scrap it` : ''}
       </p>
       {origins.length > 0 && (
-        <ul aria-label="LOT origin" style={{ margin: '0 0 12px', paddingLeft: 18, fontSize: 12 }}>
+        <ul aria-label="LOT origin" className="ui-caption ui-bullets">
           {origins.map((origin, index) => <li key={index}>{originText(origin)}</li>)}
         </ul>
       )}
@@ -288,16 +289,16 @@ function LotDetail({
           onClick={() => {
             if (window.confirm(`Close LOT ${lot.lotNo}? It can no longer take any stock movement.`)) closeMutation.mutate(lot.lotId)
           }}
-          style={{ marginBottom: 12 }}
+          data-gap="below"
         >
           Close LOT
         </button>
       )}
       {closeMutation.isError && (
-        <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(closeMutation.error, 'Failed to close LOT.')}</p>
+        <p className="ui-danger ui-caption">{errorMessage(closeMutation.error, 'Failed to close LOT.')}</p>
       )}
       {lot.lotStatus === 'inspection_pending' && (
-        <button type="button" disabled={releaseMutation.isPending} style={{ marginBottom: 12, marginLeft: 6 }}
+        <button type="button" disabled={releaseMutation.isPending} data-gap="below-inline"
           onClick={() => {
             releaseMutation.reset()
             releaseMutation.mutate(lot.lotId)
@@ -306,7 +307,7 @@ function LotDetail({
         </button>
       )}
       {lot.lotStatus === 'closed' && (
-        <button type="button" disabled={reopenMutation.isPending} style={{ marginBottom: 12 }}
+        <button type="button" disabled={reopenMutation.isPending} data-gap="below"
           onClick={() => {
             if (window.confirm(`Reopen LOT ${lot.lotNo}? It can take stock again.`)) reopenMutation.mutate(lot.lotId)
           }}>
@@ -314,20 +315,20 @@ function LotDetail({
         </button>
       )}
       {releaseMutation.isError && (
-        <p role="alert" style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(releaseMutation.error, 'Failed to release LOT.')}</p>
+        <p role="alert" className="ui-danger ui-caption">{errorMessage(releaseMutation.error, 'Failed to release LOT.')}</p>
       )}
       {releaseMutation.data?.checkedStandards === 0 && (
-        <p role="status" style={{ fontSize: 12 }}>
+        <p role="status" className="ui-caption">
           Released without checks: this item has no required receipt standard. Add one under Quality → Inspection standards
           to check its next LOTs.
         </p>
       )}
       <LotReleaseHistory lotId={lot.lotId} />
       {reopenMutation.isError && (
-        <p role="alert" style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(reopenMutation.error, 'Failed to reopen LOT.')}</p>
+        <p role="alert" className="ui-danger ui-caption">{errorMessage(reopenMutation.error, 'Failed to reopen LOT.')}</p>
       )}
 
-      <div role="tablist" style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
+      <div role="tablist" className="ui-toolbar-6">
         {(['backward', 'forward'] as const).map((value) => (
           <button
             key={value}
@@ -341,21 +342,21 @@ function LotDetail({
           </button>
         ))}
       </div>
-      {traceQuery.isLoading && <p style={{ fontSize: 12 }}>Tracing...</p>}
-      {traceQuery.isError && <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(traceQuery.error, 'Trace failed.')}</p>}
+      {traceQuery.isLoading && <p className="ui-caption">Tracing...</p>}
+      {traceQuery.isError && <p className="ui-danger ui-caption">{errorMessage(traceQuery.error, 'Trace failed.')}</p>}
       {traceQuery.data && traceQuery.data.nodes.length === 0 && (
-        <p className="inspector-hint" style={{ fontSize: 12 }}>
+        <p className="inspector-hint ui-caption" >
           {direction === 'backward' ? 'No material LOTs recorded for this LOT.' : 'This LOT has not gone into any other LOT.'}
         </p>
       )}
-      <ul style={{ listStyle: 'none', padding: 0, margin: 0, fontSize: 13 }}>
+      <ul className="ui-plain-list">
         {traceQuery.data?.nodes.map((node) => (
           <li key={`${node.lot.lotId}-${node.viaLotId}`} style={{ padding: '4px 0', paddingLeft: (node.depth - 1) * 16 }}>
-            <span style={{ opacity: 0.5 }}>{direction === 'backward' ? '↳ ' : '→ '}</span>
+            <span className="ui-faint">{direction === 'backward' ? '↳ ' : '→ '}</span>
             <code>{node.lot.lotNo}</code> {itemLabel.get(node.lot.itemId) ?? node.lot.itemId}
             <span style={{ color: STATUS_COLORS[node.lot.lotStatus], marginLeft: 6, fontSize: 12 }}>{node.lot.lotStatus}</span>
             {node.consumedQty !== null && (
-              <span style={{ opacity: 0.6, fontSize: 12 }}> · used {formatQty(node.consumedQty)} {node.unit ?? ''}</span>
+              <span className="ui-meta--faint ui-caption"> · used {formatQty(node.consumedQty)} {node.unit ?? ''}</span>
             )}
           </li>
         ))}
@@ -363,8 +364,8 @@ function LotDetail({
 
       <LotRecall key={lot.lotId} projectId={projectId} lot={lot} />
 
-      <section aria-label="LOT quality" style={{ marginTop: 16, borderTop: '1px solid var(--border)', paddingTop: 12 }}>
-        <h4 style={{ margin: '0 0 4px' }}>Quality</h4>
+      <section aria-label="LOT quality" className="ui-section--divided">
+        <h4 className="ui-mb4">Quality</h4>
         <ReceiptChecklist projectId={projectId} lotId={lot.lotId} itemId={lot.itemId} />
         <QualitySection
           projectId={projectId}
