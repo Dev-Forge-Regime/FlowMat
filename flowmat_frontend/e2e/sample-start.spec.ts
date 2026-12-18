@@ -65,3 +65,21 @@ test('a refusal stops the sample and says at which step', async ({ page }) => {
   await expect(page).toHaveURL(/\/$/)
   expect(writes.some((one) => one.path === '/api/workflows')).toBe(false)
 })
+
+test.describe('in a Korean browser', () => {
+  test.use({ locale: 'ko-KR' })
+
+  test('the melon milk sample is named in Korean and "내 자료로 시작하기" leads to the new-project form', async ({ page }) => {
+    const writes = await answer(page)
+    await mockedLogin(page)
+    const card = page.getByRole('region', { name: '견본으로 시작' })
+    await expect(card.getByRole('link', { name: '내 자료로 시작하기' })).toHaveAttribute('href', '/#new-project')
+    await card.getByRole('button', { name: /메론우유 견본 만들기/ }).click()
+    await expect(page).toHaveURL(/\/projects\/prj-sample\/workflows\/wf-sample$/, { timeout: 15_000 })
+    expect(writes[0]).toMatchObject({ path: '/api/projects', body: { projectName: '메론우유 견본' } })
+    expect(writes.filter((one) => one.path === '/api/items').map((one) => one.body.itemCode))
+      .toEqual(['MM-MILK', 'MM-SYRUP', 'MM-SUGAR', 'MM-BOTTLE', 'MM-BOX', 'MM-MIX', 'MM-FILLED', 'MM-PRODUCT'])
+    expect(writes.find((one) => one.path === '/api/items')?.body.itemName).toBe('원유')
+    expect(writes.filter((one) => one.path === '/api/processes').map((one) => one.body.processName)).toEqual(['원유 입고', '혼합', '충전', '포장'])
+  })
+})

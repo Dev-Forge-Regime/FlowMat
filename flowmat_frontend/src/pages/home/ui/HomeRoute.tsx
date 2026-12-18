@@ -35,6 +35,7 @@ import {
   preloadTemplatesRoute,
 } from '../../../app/router/routePreload'
 import { preloadWorkspaceExperience } from '../../workspace/ui/workspacePreload'
+import { OWN_DATA_START_ID } from '../../../features/sample-start/model/ownData'
 import { StartFromSample } from '../../../features/sample-start/ui/StartFromSample'
 import { StartFromDescription } from '../../../features/sample-start/ui/StartFromDescription'
 import { showsDemoLogin } from '../model/demoLogin'
@@ -319,6 +320,7 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
 
         <div className="mb-10 grid grid-cols-1 gap-3 sm:grid-cols-2">
           <form
+            id={OWN_DATA_START_ID}
             onSubmit={(event) => void handleCreateProject(event)}
             className="flex h-full min-w-0 flex-col rounded-2xl bg-[var(--hp-card)] p-5 ring-1 ring-transparent transition focus-within:bg-[var(--hp-card-2)] focus-within:ring-[#7c5cff]"
           >
