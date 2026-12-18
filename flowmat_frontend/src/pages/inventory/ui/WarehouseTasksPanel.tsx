@@ -110,20 +110,20 @@ export function WarehouseTasksPanel({ projectId, items }: { projectId: string; i
   if (scanner) {
     const mine = scannerTasks(openTasks, me)
     return (
-      <section aria-label="Scanner view" style={{ display: 'grid', gap: 12, maxWidth: 520 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <h2 style={{ margin: 0 }}>Tasks</h2>
-          <button type="button" style={{ marginLeft: 'auto', minHeight: 44 }} onClick={() => showScanner(false)}>Full view</button>
+      <section aria-label="Scanner view" className="ui-scanner">
+        <div className="ui-inline">
+          <h2 className="ui-flush">Tasks</h2>
+          <button type="button" data-act="touch-end" onClick={() => showScanner(false)}>Full view</button>
         </div>
         <TaskScan large tasks={openTasks} items={items} me={me} complete={(input) => complete.mutateAsync(input)} />
         {openQuery.isError && <p role="alert">{errorMessage(openQuery.error)}</p>}
-        <h3 style={{ margin: 0, fontSize: 16 }}>My open tasks ({mine.length})</h3>
+        <h3>My open tasks ({mine.length})</h3>
         {mine.length === 0 ? (
-          <p className="inspector-hint" style={{ margin: 0 }}>No open task is given to you or to nobody.</p>
+          <p className="inspector-hint ui-flush">No open task is given to you or to nobody.</p>
         ) : (
-          <ul aria-label="My open tasks" style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 8 }}>
+          <ul aria-label="My open tasks" className="ui-nav-list">
             {mine.map((task) => (
-              <li key={task.taskId} style={{ border: '1px solid var(--border)', borderRadius: 8, padding: 10, fontSize: 16 }}>
+              <li key={task.taskId} className="ui-scanner__task">
                 <strong>{task.taskNo}</strong> · {task.taskType}{task.assignedTo ? '' : ' · not assigned'}
                 <div>{formatQty(task.quantity)} {task.itemCode ?? task.itemId}{task.lotNo ? ` · LOT ${task.lotNo}` : ''}{task.allocationId && <div className="inspector-hint">Reserved for work order</div>}</div>
                 <div>{task.fromLocation ?? '-'} → <strong>{task.toLocation}</strong></div>
@@ -136,30 +136,30 @@ export function WarehouseTasksPanel({ projectId, items }: { projectId: string; i
   }
 
   return (
-    <div style={{ display: 'grid', gap: 20 }}>
+    <div className="ui-sections">
       <LocationOptions projectId={projectId} />
       <section aria-label="Warehouse tasks">
-        <h2 style={{ marginBottom: 4 }}>Tasks</h2>
-        <p className="inspector-hint" style={{ marginTop: 0 }}>
+        <h2 className="ui-heading--tight">Tasks</h2>
+        <p className="inspector-hint ui-mt0">
           Plan putaways and picks, then do them one by one; doing a task moves the stock like Move to another place.
         </p>
         <select aria-label="Task status" value={status} onChange={(event) => setStatus(event.target.value as WarehouseTaskStatus | '')}
-          style={{ marginBottom: 8, fontSize: 12 }}>
+          data-size="caption" data-gap="below-tight">
           {STATUS_FILTERS.map((filter) => <option key={filter.label} value={filter.value}>{filter.label}</option>)}
         </select>{' '}
         <select aria-label="Assigned to" value={assignee} onChange={(event) => setAssignee(event.target.value as AssigneeFilter)}
-          style={{ marginBottom: 8, fontSize: 12 }}>
+          data-size="caption" data-gap="below-tight">
           <option value="anyone">Anyone&apos;s</option>
           <option value="me">Mine</option>
           <option value="nobody">Not assigned</option>
         </select>{' '}
-        <button type="button" style={{ marginBottom: 8, fontSize: 12 }} onClick={() => showScanner(true)}>Scanner view</button>
+        <button type="button" data-act="end" data-gap="below-tight" onClick={() => showScanner(true)}>Scanner view</button>
         <TaskScan tasks={openTasks} items={items} me={me} complete={(input) => complete.mutateAsync(input)} />
         {tasksQuery.isError && <p role="alert">{errorMessage(tasksQuery.error)}</p>}
-        {rowError && <p role="alert" style={{ color: 'var(--danger)' }}>{rowError}</p>}
+        {rowError && <p role="alert" className="ui-danger">{rowError}</p>}
         {tasks.length === 0 && !tasksQuery.isPending && <p className="inspector-hint">No tasks{status ? ` ${status}` : ''}.</p>}
         {tasks.length > 0 && (
-          <table aria-label="Task list" style={{ width: '100%', textAlign: 'left', fontSize: 13 }}>
+          <table aria-label="Task list" data-width="full">
             <thead><tr><th>No.</th><th>Kind</th><th>Item</th><th>Qty</th><th>From</th><th>To</th><th>Work order</th><th>Assigned</th><th>Status</th><th /></tr></thead>
             <tbody>{tasks.map((task) => (
               <tr key={task.taskId}>
@@ -184,7 +184,7 @@ export function WarehouseTasksPanel({ projectId, items }: { projectId: string; i
                   {task.cancelReason && <div className="inspector-hint">{task.cancelReason}</div>}
                   {task.note && <div className="inspector-hint">{task.note}</div>}
                 </td>
-                <td style={{ whiteSpace: 'nowrap' }}>
+                <td className="ui-nowrap-text">
                   {task.status === 'open' && cancelling !== task.taskId && parting?.taskId !== task.taskId && (
                     <>
                       <button type="button" disabled={complete.isPending} onClick={() => complete.mutate(taskCompletionInput(task))}>Done</button>{' '}
@@ -193,7 +193,7 @@ export function WarehouseTasksPanel({ projectId, items }: { projectId: string; i
                     </>
                   )}
                   {parting?.taskId === task.taskId && (
-                    <form aria-label={`Move part of ${task.taskNo}`} style={{ display: 'flex', gap: 4, alignItems: 'center' }} onSubmit={(event) => {
+                    <form aria-label={`Move part of ${task.taskNo}`} className="ui-chip-group" onSubmit={(event) => {
                       event.preventDefault()
                       const part = partQuantity(task, partText)
                       setPartError(part.error)
@@ -204,7 +204,7 @@ export function WarehouseTasksPanel({ projectId, items }: { projectId: string; i
                         })
                       }
                     }}>
-                      <input aria-label="Quantity moved" type="number" min="0" step="any" value={partText} style={{ width: 70 }}
+                      <input aria-label="Quantity moved" type="number" min="0" step="any" value={partText} data-width="tiny"
                         onChange={(event) => {
                           setPartText(event.target.value)
                           // A newer draft keeps the same confirmation, but must survive an older response.
@@ -212,11 +212,11 @@ export function WarehouseTasksPanel({ projectId, items }: { projectId: string; i
                         }} />
                       <button type="submit" disabled={complete.isPending}>Move</button>
                       <button type="button" onClick={() => setParting(null)}>Back</button>
-                      {partError && <span role="alert" style={{ color: 'var(--danger)' }}>{partError}</span>}
+                      {partError && <span role="alert" className="ui-danger">{partError}</span>}
                     </form>
                   )}
                   {cancelling === task.taskId && (
-                    <form aria-label={`Cancel ${task.taskNo}`} style={{ display: 'flex', gap: 4 }} onSubmit={(event) => {
+                    <form aria-label={`Cancel ${task.taskNo}`} className="ui-chip-group" onSubmit={(event) => {
                       event.preventDefault()
                       cancel.mutate({ taskId: task.taskId, reason }, { onSuccess: () => setCancelling(null) })
                     }}>
@@ -232,10 +232,10 @@ export function WarehouseTasksPanel({ projectId, items }: { projectId: string; i
         )}
       </section>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 24, alignItems: 'start' }}>
-        <form aria-label="New putaway" onSubmit={submitPutaway} style={{ display: 'grid', gap: 8, fontSize: 13 }}>
-          <h3 style={{ margin: 0 }}>Putaway</h3>
-          <label style={{ display: 'grid', gap: 4 }}>Stock record
+      <div className="ui-form-grid">
+        <form aria-label="New putaway" onSubmit={submitPutaway} className="ui-grid ui-small">
+          <h3 className="ui-flush">Putaway</h3>
+          <label className="ui-field">Stock record
             <select value={putaway.inventoryId} onChange={(event) => setPutaway({ ...putaway, inventoryId: event.target.value })}>
               <option value="">Choose...</option>
               {records.map((record) => (
@@ -245,31 +245,31 @@ export function WarehouseTasksPanel({ projectId, items }: { projectId: string; i
               ))}
             </select>
           </label>
-          <label style={{ display: 'grid', gap: 4 }}>Quantity
+          <label className="ui-field">Quantity
             <input inputMode="decimal" value={putaway.quantity} onChange={(event) => setPutaway({ ...putaway, quantity: event.target.value })} />
           </label>
-          <label style={{ display: 'grid', gap: 4 }}>To
+          <label className="ui-field">To
             <input list={LOCATION_OPTIONS_ID} maxLength={100} value={putaway.toLocation}
               onChange={(event) => setPutaway({ ...putaway, toLocation: event.target.value })} />
           </label>
-          <label style={{ display: 'grid', gap: 4 }}>Note
+          <label className="ui-field">Note
             <input maxLength={500} value={putaway.note} onChange={(event) => setPutaway({ ...putaway, note: event.target.value })} />
           </label>
           {(putawayError ?? (create.isError ? errorMessage(create.error) : null)) && (
-            <p role="alert" style={{ color: 'var(--danger)', margin: 0 }}>{putawayError ?? errorMessage(create.error)}</p>
+            <p role="alert" className="ui-danger ui-flush">{putawayError ?? errorMessage(create.error)}</p>
           )}
           <button type="submit" disabled={create.isPending}>{create.isPending ? 'Saving...' : 'Plan putaway'}</button>
         </form>
 
-        <form aria-label="Pick list" onSubmit={submitPick} style={{ display: 'grid', gap: 8, fontSize: 13 }}>
-          <h3 style={{ margin: 0 }}>Pick list</h3>
-          <div role="radiogroup" aria-label="Pick for" style={{ display: 'flex', gap: 12 }}>
+        <form aria-label="Pick list" onSubmit={submitPick} className="ui-grid ui-small">
+          <h3 className="ui-flush">Pick list</h3>
+          <div role="radiogroup" aria-label="Pick for" className="ui-flex-12">
             <label><input type="radio" checked={pick.mode === 'order'} onChange={() => setPick({ ...pick, mode: 'order' })} /> A work order</label>
             <label><input type="radio" checked={pick.mode === 'items'} onChange={() => setPick({ ...pick, mode: 'items' })} /> Items</label>
           </div>
           {pick.mode === 'order' ? (
             <>
-              <label style={{ display: 'grid', gap: 4 }}>Work order
+              <label className="ui-field">Work order
                 <select value={pick.workOrderId} onChange={(event) => setPick({ ...pick, workOrderId: event.target.value })}>
                   <option value="">Choose...</option>
                   {orders.map((order) => (
@@ -279,15 +279,15 @@ export function WarehouseTasksPanel({ projectId, items }: { projectId: string; i
                   ))}
                 </select>
               </label>
-              <label style={{ display: 'grid', gap: 4 }}>Quantity to pick for (empty: the whole order)
+              <label className="ui-field">Quantity to pick for (empty: the whole order)
                 <input inputMode="decimal" value={pick.quantity} onChange={(event) => setPick({ ...pick, quantity: event.target.value })} />
               </label>
             </>
           ) : (
-            <fieldset style={{ border: '1px solid var(--border)', padding: 8, display: 'grid', gap: 6 }}>
-              <legend style={{ fontSize: 12 }}>Items, in each item's stock unit</legend>
+            <fieldset className="ui-fieldset ui-grid">
+              <legend className="ui-caption">Items, in each item's stock unit</legend>
               {pick.lines.map((line, index) => (
-                <div key={index} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 90px', gap: 6 }}>
+                <div key={index} className="ui-pair ui-pair--fit">
                   <select aria-label={`Item ${index + 1}`} value={line.itemId} onChange={(event) => setPick({
                     ...pick, lines: pick.lines.map((one, at) => (at === index ? { ...one, itemId: event.target.value } : one)),
                   })}>
@@ -302,21 +302,21 @@ export function WarehouseTasksPanel({ projectId, items }: { projectId: string; i
               <button type="button" onClick={() => setPick({ ...pick, lines: [...pick.lines, { itemId: '', quantity: '' }] })}>Add item</button>
             </fieldset>
           )}
-          <label style={{ display: 'grid', gap: 4 }}>Pick to
+          <label className="ui-field">Pick to
             <input list={LOCATION_OPTIONS_ID} maxLength={100} value={pick.stagingLocation}
               onChange={(event) => setPick({ ...pick, stagingLocation: event.target.value })} />
           </label>
           {(pickError ?? (pickList.isError ? errorMessage(pickList.error) : null)) && (
-            <p role="alert" style={{ color: 'var(--danger)', margin: 0 }}>{pickError ?? errorMessage(pickList.error)}</p>
+            <p role="alert" className="ui-danger ui-flush">{pickError ?? errorMessage(pickList.error)}</p>
           )}
           <button type="submit" disabled={pickList.isPending}>{pickList.isPending ? 'Planning...' : 'Plan picks'}</button>
           {pickList.data && (
             <div role="status">
-              <p style={{ margin: '4px 0' }}>
+              <p className="ui-tight">
                 {pickList.data.tasks.length} {pickList.data.tasks.length === 1 ? 'pick' : 'picks'} planned.
-                {shortageText(pickList.data.lines) && <span style={{ color: 'var(--warning)' }}> {shortageText(pickList.data.lines)}</span>}
+                {shortageText(pickList.data.lines) && <span className="ui-warning"> {shortageText(pickList.data.lines)}</span>}
               </p>
-              <table aria-label="Pick plan" style={{ width: '100%', textAlign: 'left', fontSize: 12 }}>
+              <table aria-label="Pick plan" data-width="full" data-size="caption">
                 <thead><tr><th>Item</th><th>Needed</th><th>At place</th><th>Planned before</th><th>Planned now</th><th>Short</th></tr></thead>
                 <tbody>{pickList.data.lines.map((line) => (
                   <tr key={line.itemId}>

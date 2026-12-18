@@ -23,7 +23,7 @@ import { QUALITY_PERIODS, formatRate, qualityTargets, windowStart } from '../mod
 
 const cell = { padding: '6px 6px' } as const
 const num = { ...cell, textAlign: 'right' } as const
-const head = { ...cell, textAlign: 'left', borderBottom: '1px solid var(--border)', fontWeight: 600 } as const
+const head = { ...cell, borderBottom: '1px solid var(--border)', fontWeight: 600 } as const
 
 /**
  * The project's quality at a glance (docs/domain/quality-inspection.md, summary): how many inspections passed, which
@@ -87,9 +87,9 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
   }
 
   return (
-    <div style={{ display: 'grid', gap: 16 }}>
-      <div style={{ display: 'flex', gap: 8, alignItems: 'end', flexWrap: 'wrap' }}>
-        <label style={{ display: 'grid', gap: 4, fontSize: 12 }}>
+    <div className="ui-stack--wide">
+      <div className="ui-toolbar-end">
+        <label className="ui-field ui-caption">
           <span>Period</span>
           <select value={days ?? ''} onChange={(e) => setDays(e.target.value === '' ? null : Number(e.target.value))}>
             {QUALITY_PERIODS.map((period) => (
@@ -103,11 +103,11 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
         <button type="button" onClick={() => void exportCsv('defects')}>Defects CSV</button>
         <span className="inspector-hint">Inspections and defects are recorded on a run or a LOT.</span>
       </div>
-      {exportError && <p role="alert" style={{ color: 'var(--danger)', fontSize: 12, margin: 0 }}>{exportError}</p>}
+      {exportError && <p role="alert" className="ui-danger ui-caption ui-flush">{exportError}</p>}
 
-      <div style={{ display: 'grid', gap: 8 }}>
+      <div className="ui-grid">
         {form === null && (
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: 12 }}>
+          <div className="ui-wrap-row ui-caption">
             <button type="button" disabled={targets.length === 0} onClick={() => openForm('inspection')}>
               Record inspection
             </button>
@@ -146,18 +146,18 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
           />
         )}
         {saveError && (
-          <p role="alert" style={{ color: 'var(--danger)', fontSize: 12, margin: 0 }}>
+          <p role="alert" className="ui-danger ui-caption ui-flush">
             {saveError}
           </p>
         )}
       </div>
 
       {summaryQuery.isError && (
-        <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(summaryQuery.error, 'Failed to load the quality summary.')}</p>
+        <p className="ui-danger ui-caption">{errorMessage(summaryQuery.error, 'Failed to load the quality summary.')}</p>
       )}
       {summary && (
         <>
-          <dl aria-label="Quality summary" style={{ display: 'flex', gap: 24, flexWrap: 'wrap', margin: 0, fontSize: 13 }}>
+          <dl aria-label="Quality summary" className="ui-flex-split ui-flush ui-small">
             <Figure label="Inspections" value={String(summary.inspections)} />
             <Figure label="Pass rate" value={formatRate(summary.passRate)} />
             <Figure label="Failed" value={String(summary.failed)} tone={summary.failed > 0 ? 'var(--danger)' : undefined} />
@@ -165,18 +165,18 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
             <Figure label="Still open" value={String(summary.openDefects)} tone={summary.openDefects > 0 ? 'var(--warning)' : undefined} />
           </dl>
 
-          <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap', alignItems: 'start' }}>
-            <section aria-label="Failures by check" style={{ flex: '1 1 280px' }}>
-              <h4 style={{ margin: '0 0 4px' }}>Failures by check</h4>
+          <div className="ui-flex-split">
+            <section aria-label="Failures by check" className="ui-flex-half">
+              <h4 className="ui-mb4">Failures by check</h4>
               {summary.failuresByCheck.length === 0 ? (
                 <p className="inspector-hint">No failed inspections in this period.</p>
               ) : (
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+                <table data-width="full">
                   <thead>
                     <tr>
                       <th style={head}>Check</th>
-                      <th style={{ ...head, textAlign: 'right' }}>Failed</th>
-                      <th style={{ ...head, textAlign: 'right' }}>Of</th>
+                      <th style={head} className="ui-right">Failed</th>
+                      <th style={head} className="ui-right">Of</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -191,17 +191,17 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
                 </table>
               )}
             </section>
-            <section aria-label="Defects by type" style={{ flex: '1 1 280px' }}>
-              <h4 style={{ margin: '0 0 4px' }}>Defects by type</h4>
+            <section aria-label="Defects by type" className="ui-flex-half">
+              <h4 className="ui-mb4">Defects by type</h4>
               {summary.defectsByType.length === 0 ? (
                 <p className="inspector-hint">No defects logged in this period.</p>
               ) : (
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+                <table data-width="full">
                   <thead>
                     <tr>
                       <th style={head}>Type</th>
-                      <th style={{ ...head, textAlign: 'right' }}>Logged</th>
-                      <th style={{ ...head, textAlign: 'right' }}>Open</th>
+                      <th style={head} className="ui-right">Logged</th>
+                      <th style={head} className="ui-right">Open</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -219,15 +219,15 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
           </div>
           {(summary.byItem ?? []).length > 0 && (
             <section aria-label="Quality by item">
-              <h4 style={{ margin: '0 0 4px' }}>By item</h4>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+              <h4 className="ui-mb4">By item</h4>
+              <table data-width="full">
                 <thead>
                   <tr>
                     <th style={head}>Item</th>
-                    <th style={{ ...head, textAlign: 'right' }}>Failed checks</th>
-                    <th style={{ ...head, textAlign: 'right' }}>Defects</th>
-                    <th style={{ ...head, textAlign: 'right' }}>Open</th>
-                    <th style={{ ...head, textAlign: 'right' }}>Defective qty</th>
+                    <th style={head} className="ui-right">Failed checks</th>
+                    <th style={head} className="ui-right">Defects</th>
+                    <th style={head} className="ui-right">Open</th>
+                    <th style={head} className="ui-right">Defective qty</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -235,7 +235,7 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
                     <tr key={line.itemId}>
                       <td style={cell}>{line.itemCode ? `${line.itemCode} · ${line.itemName ?? ''}` : line.itemId}</td>
                       <td style={num}>
-                        {line.failed} <span style={{ opacity: 0.6 }}>of {line.inspections}</span>
+                        {line.failed} <span className="ui-meta--faint">of {line.inspections}</span>
                       </td>
                       <td style={num}>{line.defects}</td>
                       <td style={{ ...num, color: line.openDefects > 0 ? 'var(--warning)' : undefined }}>{line.openDefects}</td>
@@ -252,8 +252,8 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
       )}
 
       <section aria-label="Open defects">
-        <h4 style={{ margin: '0 0 4px' }}>Open defects{open.length > 0 ? ` (${open.length})` : ''}</h4>
-        {openQuery.isError && <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(openQuery.error, 'Failed to load defects.')}</p>}
+        <h4 className="ui-mb4">Open defects{open.length > 0 ? ` (${open.length})` : ''}</h4>
+        {openQuery.isError && <p className="ui-danger ui-caption">{errorMessage(openQuery.error, 'Failed to load defects.')}</p>}
         {open.length === 0 && !openQuery.isLoading && <p className="inspector-hint">No open defects.</p>}
         <DefectList
           defects={open}
@@ -266,7 +266,7 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
           onResolve={(defect, resolution) => resolveMutation.mutateAsync({ defectLogId: defect.defectLogId, ...resolution })}
         />
         {resolveMutation.isError && (
-          <p role="alert" style={{ color: 'var(--danger)', fontSize: 12 }}>
+          <p role="alert" className="ui-danger ui-caption">
             {errorMessage(resolveMutation.error, 'The defect could not be resolved.')}
           </p>
         )}
@@ -280,9 +280,9 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
 
 function Figure({ label, value, tone }: { label: string; value: string; tone?: string }) {
   return (
-    <div>
-      <dt style={{ opacity: 0.65, fontSize: 12 }}>{label}</dt>
-      <dd style={{ margin: 0, fontSize: 20, fontWeight: 600, color: tone }}>{value}</dd>
+    <div className="ui-figure">
+      <dt>{label}</dt>
+      <dd style={{ color: tone }}>{value}</dd>
     </div>
   )
 }
