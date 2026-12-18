@@ -32,6 +32,7 @@ import { WorkOrderAllocations } from './WorkOrderAllocations'
 import { WorkOrderReschedule } from './WorkOrderReschedule'
 import { useEquipmentQuery } from '../../../entities/catalog/api/useEquipment'
 import { t } from '../../../shared/i18n/t'
+import { dueState } from '../model/workOrderDue'
 
 const PRIORITIES = ['low', 'normal', 'high', 'urgent']
 
@@ -66,6 +67,7 @@ interface OrderForm {
   priority: string
   plannedStartAt: string
   plannedEndAt: string
+  dueDate: string
   instruction: string
   instructionUrl: string
   /** Optional BOM materials the order takes, by item (ADR-033). */
@@ -81,6 +83,7 @@ const EMPTY_FORM: OrderForm = {
   priority: 'normal',
   plannedStartAt: '',
   plannedEndAt: '',
+  dueDate: '',
   instruction: '',
   instructionUrl: '',
   optionalItemIds: [],
@@ -234,6 +237,7 @@ export function WorkOrdersPanel({
       priority: order.priority,
       plannedStartAt: toLocalInput(order.plannedStartAt),
       plannedEndAt: toLocalInput(order.plannedEndAt),
+      dueDate: order.dueDate ?? '',
       instruction: order.instruction ?? '',
       instructionUrl: order.instructionUrl ?? '',
       optionalItemIds: order.optionalItemIds ?? [],
@@ -254,6 +258,8 @@ export function WorkOrdersPanel({
         priority: form.priority,
         plannedStartAt: toIso(form.plannedStartAt),
         plannedEndAt: toIso(form.plannedEndAt),
+        dueDate: form.dueDate || undefined,
+        expectedVersion: editing?.version,
         instruction: form.instruction.trim() || undefined,
         instructionUrl: form.instructionUrl.trim() || undefined,
         // Only picks the planning revision offers; without a known revision the picks are left as they are.
@@ -377,6 +383,7 @@ export function WorkOrdersPanel({
                     <td style={{ ...cell, fontSize: 11, opacity: 0.7, whiteSpace: 'nowrap' }}>
                       <div>{formatDate(order.plannedStartAt)}</div>
                       <div>→ {formatDate(order.plannedEndAt)}</div>
+                      <DueMark order={order} timeZone={timeZone} />
                       {order.equipmentId && <div>on {equipmentCode.get(order.equipmentId) ?? order.equipmentId}</div>}
                     </td>
                     <td style={{ ...cell, whiteSpace: 'nowrap' }}>
@@ -602,6 +609,14 @@ export function WorkOrdersPanel({
             </label>
           </div>
           <label style={{ display: 'grid', gap: 4 }}>
+            <span>{t('Due date')}</span>
+            <input
+              type="date"
+              value={form.dueDate}
+              onChange={(e) => setForm((f) => ({ ...f, dueDate: e.target.value }))}
+            />
+          </label>
+          <label style={{ display: 'grid', gap: 4 }}>
             <span>{t('Instruction')}</span>
             <textarea
               rows={3}
@@ -641,5 +656,17 @@ export function WorkOrdersPanel({
         </form>
       </section>
     </div>
+  )
+}
+
+/** The due date and whether the order is late by it, not by its planned end (MES-1); nothing without a due date. */
+function DueMark({ order, timeZone }: { order: WorkOrderDto; timeZone: string | null | undefined }) {
+  const state = dueState(order, timeZone)
+  if (!state || !order.dueDate) return null
+  const text = state === 'late' ? t('Late: due {date}', { date: order.dueDate })
+    : state === 'endsLate' ? t('Ends after due {date}', { date: order.dueDate })
+    : t('Due {date}', { date: order.dueDate })
+  return (
+    <div style={state === 'onTime' ? undefined : { color: 'var(--danger)', fontWeight: 600, opacity: 1 }}>{text}</div>
   )
 }
