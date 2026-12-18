@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { OpportunityDto } from '../../../entities/crm/api/useCrm'
-import { overdue, pipeline, suggestWon } from './crmModel'
+import { dealLinesPayload, forecast, overdue, parseProbability, pipeline, suggestWon } from './crmModel'
 
 const opp = (stage: OpportunityDto['stage'], expectedAmount: number | null) => ({ stage, expectedAmount }) as OpportunityDto
 
@@ -20,5 +20,17 @@ describe('crmModel', () => {
     // A closed order (ADR-067) was still ordered.
     expect(suggestWon({ stage: 'proposal', orderStatus: 'closed' })).toBe(true)
     expect(suggestWon({ stage: 'proposal', orderStatus: 'quote' })).toBe(false)
+  })
+
+  it('adds up the forecast of open deals and reads the lines and probability as typed (ADR-060 decision 8)', () => {
+    expect(forecast([{ stage: 'lead', weightedAmount: 1000 }, { stage: 'proposal', weightedAmount: null },
+      { stage: 'won', weightedAmount: 5000 }])).toEqual({ amount: 1000, unjudged: 1 })
+    expect(dealLinesPayload([{ itemId: 'a', quantity: '1,000.5', unitPrice: '0' }, { itemId: '', quantity: '', unitPrice: '' }]))
+      .toEqual({ lines: [{ itemId: 'a', quantity: 1000.5, unitPrice: 0 }], error: null })
+    expect(dealLinesPayload([{ itemId: 'a', quantity: '0', unitPrice: '1' }]).lines).toBeNull()
+    expect(dealLinesPayload([{ itemId: 'a', quantity: '1.23456', unitPrice: '1' }]).lines).toBeNull()
+    expect(parseProbability('')).toBeNull()
+    expect(parseProbability('40%')).toBe(40)
+    expect(parseProbability('101')).toBeUndefined()
   })
 })
