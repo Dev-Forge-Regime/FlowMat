@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { linkQuote } from '../../../entities/crm/api/useCrm'
 import { useItemsQuery } from '../../../entities/catalog/api/useItemsQuery'
@@ -47,13 +47,18 @@ export function SalesOrdersRoute() {
   const items = (useItemsQuery(projectId).data ?? []).filter((item) => !item.itemStatus || item.itemStatus === 'active')
   const { create, update, confirm, cancel, close, reopen } = useSalesOrderMutations(projectId)
   const [open, setOpen] = useState<SalesOrderDto | null>(null)
-  // Opened from a deal (ADR-060 decision 5): its customer is chosen, and the quote saved is linked back to it once.
+  // Opened from a deal (ADR-060 decisions 5 and 8): its customer is chosen, its lines are copied, and the quote saved is linked
+  // back to it once.
   const [search, setSearch] = useSearchParams()
   const fromDeal = search.get('opportunity')
+  const handed = useLocation().state as { quoteLines?: SalesLineForm[] } | null
+  const dealLines = fromDeal ? handed?.quoteLines : undefined
   const client = useQueryClient()
   const [linkedTo, setLinkedTo] = useState<string | null>(null)
-  const [form, setForm] = useState<SalesOrderForm>(() => ({ ...emptySalesOrderForm(localToday(new Date())),
-    partnerId: search.get('partner') ?? '' }))
+  const [form, setForm] = useState<SalesOrderForm>(() => {
+    const empty = emptySalesOrderForm(localToday(new Date()))
+    return { ...empty, partnerId: search.get('partner') ?? '', lines: dealLines?.length ? dealLines.map((line) => ({ ...line })) : empty.lines }
+  })
   const [dirty, setDirty] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const [reason, setReason] = useState('')

@@ -110,6 +110,79 @@ class CrmIntegrationTest extends IntegrationTestSupport {
         call("unrelated-user", get("/opportunities").param("projectId", project), null, 403);
     }
 
+    /**
+     * The items a deal is for and how likely it is (ADR-060 decision 8): the lines' total is its expected amount, the weighted amount
+     * is that × the probability, an item of another project is refused, a request without lines keeps them, and an empty list takes
+     * them off so the amount is typed again.
+     */
+    @Test
+    void anOpportunityKeepsItemLinesAndAProbability() throws Exception {
+        String tag = UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        String project = call(DEMO_OWNER, post("/projects"), Map.of("projectName", "CRM lines " + tag, "ownerId", DEMO_OWNER), 200)
+            .path("projectId").asText();
+        String other = call(DEMO_OWNER, post("/projects"), Map.of("projectName", "CRM other " + tag, "ownerId", DEMO_OWNER), 200)
+            .path("projectId").asText();
+        String bakery = call(DEMO_OWNER, post("/partners"), Map.of("projectId", project, "partnerName", "Bakery " + tag, "customer", true),
+            200).path("partnerId").asText();
+        String bread = item(project, "CRM-L-BREAD-" + tag);
+        String cake = item(project, "CRM-L-CAKE-" + tag);
+        String elsewhere = item(other, "CRM-L-OTHER-" + tag);
+
+        Map<String, Object> foreign = opportunity(project, bakery, "Weekly bread", null, null, null);
+        foreign.put("lines", List.of(line(bread, "200", "2400"), line(elsewhere, "1", "100")));
+        call(DEMO_OWNER, post("/opportunities"), foreign, 400);
+        Map<String, Object> wrongTotal = opportunity(project, bakery, "Weekly bread", null, "1000", null);
+        wrongTotal.put("lines", List.of(line(bread, "200", "2400")));
+        call(DEMO_OWNER, post("/opportunities"), wrongTotal, 400);
+        Map<String, Object> unlikely = opportunity(project, bakery, "Weekly bread", null, null, null);
+        unlikely.put("probability", 101);
+        call(DEMO_OWNER, post("/opportunities"), unlikely, 400);
+        assertEquals(0, jdbc.queryForObject("select count(*) from opportunity where project_id = ?", Integer.class, project));
+
+        Map<String, Object> body = opportunity(project, bakery, "Weekly bread", null, null, null);
+        body.put("probability", 40);
+        body.put("lines", List.of(line(bread, "200", "2400"), line(cake, "2.5", "10000.25")));
+        JsonNode opp = call(DEMO_OWNER, post("/opportunities"), body, 200);
+        assertEquals(0, new BigDecimal("505001").compareTo(opp.path("expectedAmount").decimalValue()));
+        assertEquals(40, opp.path("probability").asInt());
+        assertEquals(0, new BigDecimal("202000").compareTo(opp.path("weightedAmount").decimalValue()));
+        assertEquals(2, opp.path("lines").size());
+        assertEquals("CRM-L-CAKE-" + tag, opp.path("lines").get(1).path("itemCode").asText());
+        assertEquals(0, new BigDecimal("25000.625").compareTo(opp.path("lines").get(1).path("lineValue").decimalValue()));
+        String oppPath = "/opportunities/" + opp.path("opportunityId").asText();
+
+        // A stage change that leaves the lines out keeps them, and its amount is still their total.
+        Map<String, Object> qualified = opportunity(project, bakery, "Weekly bread", "qualified", "505001", 0L);
+        qualified.put("probability", 60);
+        JsonNode kept = call(DEMO_OWNER, put(oppPath), qualified, 200);
+        assertEquals(2, kept.path("lines").size());
+        assertEquals(0, new BigDecimal("303000").compareTo(kept.path("weightedAmount").decimalValue()));
+        Map<String, Object> moved = opportunity(project, bakery, "Weekly bread", "qualified", null, 1L);
+        moved.put("lines", List.of(line(elsewhere, "1", "100")));
+        call(DEMO_OWNER, put(oppPath), moved, 400);
+        assertEquals(2, call(DEMO_OWNER, get(oppPath), null, 200).path("lines").size());
+
+        // The list carries the lines and the weighted amount; no probability means no weighted amount.
+        JsonNode listed = call(DEMO_OWNER, get("/opportunities").param("projectId", project), null, 200);
+        assertEquals(1, listed.size());
+        assertEquals(bread, listed.get(0).path("lines").get(0).path("itemId").asText());
+        Map<String, Object> cleared = opportunity(project, bakery, "Weekly bread", "qualified", "480000", 1L);
+        cleared.put("lines", List.of());
+        JsonNode none = call(DEMO_OWNER, put(oppPath), cleared, 200);
+        assertEquals(0, none.path("lines").size());
+        assertEquals(0, new BigDecimal("480000").compareTo(none.path("expectedAmount").decimalValue()));
+        assertTrue(none.path("weightedAmount").isNull());
+    }
+
+    private String item(String project, String code) throws Exception {
+        return call(DEMO_OWNER, post("/items"), Map.of("projectId", project, "itemCode", code, "itemName", code.toLowerCase(),
+            "itemType", "finished_good", "unitId", "unit_ea"), 200).path("itemId").asText();
+    }
+
+    private static Map<String, Object> line(String item, String quantity, String unitPrice) {
+        return Map.of("itemId", item, "quantity", new BigDecimal(quantity), "unitPrice", new BigDecimal(unitPrice));
+    }
+
     private String quote(String project, String partner, String item) throws Exception {
         return call(DEMO_OWNER, post("/sales-orders"), Map.of("projectId", project, "partnerId", partner, "orderDate", LocalDate.now().toString(),
             "lines", List.of(Map.of("itemId", item, "quantity", 200, "unitPrice", new BigDecimal("2400")))), 200).path("salesOrderId").asText();

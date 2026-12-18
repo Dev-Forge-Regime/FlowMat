@@ -41,6 +41,18 @@ export interface CrmActivityDto {
 
 export type OpportunityStage = 'lead' | 'qualified' | 'proposal' | 'won' | 'lost'
 
+/** One item a deal is for (ADR-060 decision 8); the code, name and unit are the item's as it is now. */
+export interface OpportunityLineDto {
+  lineNo: number
+  itemId: string
+  itemCode: string | null
+  itemName: string | null
+  unitCode: string | null
+  quantity: number
+  unitPrice: number
+  lineValue: number
+}
+
 export interface OpportunityDto {
   opportunityId: string
   projectId: string
@@ -49,7 +61,12 @@ export interface OpportunityDto {
   partnerName: string | null
   title: string
   stage: OpportunityStage
+  /** With lines, their total in whole won. */
   expectedAmount: number | null
+  /** How likely it is to be won, a whole percent; null when not judged. */
+  probability: number | null
+  /** expectedAmount × probability, rounded down to whole won; null when either is not known. */
+  weightedAmount: number | null
   expectedCloseOn: string | null
   ownerId: string | null
   lostReason: string | null
@@ -57,7 +74,14 @@ export interface OpportunityDto {
   salesOrderId: string | null
   orderNumber: string | null
   orderStatus: 'quote' | 'confirmed' | 'closed' | 'cancelled' | null
+  lines: OpportunityLineDto[]
   version: number
+}
+
+export interface OpportunityLineInput {
+  itemId: string
+  quantity: number
+  unitPrice: number
 }
 
 export interface ContactInput {
@@ -86,9 +110,12 @@ export interface OpportunityInput {
   title: string
   stage: OpportunityStage | null
   expectedAmount: number | null
+  probability: number | null
   expectedCloseOn: string | null
   lostReason: string | null
   note: string | null
+  /** Left out, the lines stay as they are; empty takes them all off. */
+  lines?: OpportunityLineInput[]
 }
 
 const keys = {
