@@ -52,7 +52,32 @@ jobs:
 
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+    # Everything this job checks comes from these paths. When a run of this pull request already passed with the same
+    # contents (a later push changed only the backend or docs, say), the checks below do not run again
+    # (docs/operations/ci-selection.md §5). The night and a manual run always run them.
+    - name: Fingerprint what this job checks
+      id: inputs
+      run: |
+        key=$(cd .. && git ls-tree -r HEAD -- flowmat_frontend modules.yml compute/condition-expression/fixtures \
+          compute/flow-kernel/fixtures .github/workflows/frontend.yml | git hash-object --stdin)
+        echo "key=frontend-passed-${{ matrix.node-version }}-$key" >> "$GITHUB_OUTPUT"
+    - name: Look for a pass with the same contents
+      id: passed
+      if: github.event_name == 'pull_request'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: flowmat_frontend/.frontend-passed
+        key: ${{ steps.inputs.outputs.key }}
+        lookup-only: true
+    - name: Say that the checks already passed
+      if: steps.passed.outputs.cache-hit == 'true'
+      run: |
+        echo "Frontend checks already passed with the same contents (${{ steps.inputs.outputs.key }}); not run again." \
+          | tee -a "$GITHUB_STEP_SUMMARY"
+
     - name: Use Node.js ${{ matrix.node-version }}
+      if: steps.passed.outputs.cache-hit != 'true'
       uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version: ${{ matrix.node-version }}
@@ -60,33 +85,43 @@ jobs:
         cache-dependency-path: flowmat_frontend/package-lock.json
 
     - name: Install dependencies
+      if: steps.passed.outputs.cache-hit != 'true'
       run: npm ci
 
     - name: Run linter
+      if: steps.passed.outputs.cache-hit != 'true'
       run: npm run lint
 
     - name: Type check
+      if: steps.passed.outputs.cache-hit != 'true'
       run: npx tsc --noEmit -p tsconfig.json
 
     - name: Type check browser tests
+      if: steps.passed.outputs.cache-hit != 'true'
       run: npx tsc --noEmit -p tsconfig.e2e.json
 
     - name: Run tests
+      if: steps.passed.outputs.cache-hit != 'true'
       run: npm test
 
     # The rules that let pull requests leave out E2E specs that already passed (docs/operations/ci-selection.md).
     - name: Check the E2E selection
+      if: steps.passed.outputs.cache-hit != 'true'
       run: node --test e2e/support/already-passed/select-check.mjs
 
     - name: Build
+      if: steps.passed.outputs.cache-hit != 'true'
       run: npm run build
 
-    - name: Install Playwright browser
-      if: matrix.node-version == '22.x'
-      run: npx playwright install --with-deps chromium
+    # The login specs (auth, session-cache-isolation) run in mock-e2e.yml with the other mocked specs, on the same built
+    # app, and are left out there once they passed with the same code; they are not run a second time here.
 
-    - name: Run mocked authentication E2E
-      if: matrix.node-version == '22.x'
-      env:
-        E2E_WEB_SERVER: preview
-      run: npm run test:e2e -- e2e/auth.spec.ts e2e/session-cache-isolation.spec.ts
+    - name: Remember the pass
+      if: success() && steps.passed.outputs.cache-hit != 'true'
+      run: echo "${{ github.sha }}" > .frontend-passed
+    - name: Save the pass
+      if: success() && steps.passed.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: flowmat_frontend/.frontend-passed
+        key: ${{ steps.inputs.outputs.key }}

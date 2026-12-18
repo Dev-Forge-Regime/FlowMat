@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { errorMessage } from '../../../shared/lib/errorMessage'
-import { buildSample, SAMPLE_STEPS, SAMPLES, type SampleSpec, type SampleStep } from '../model/samples'
+import { currentLanguage } from '../../../shared/i18n/language'
+import { OWN_DATA_START_PATH } from '../model/ownData'
+import { buildSample, localizeSample, SAMPLE_STEPS, SAMPLES, type SampleSpec, type SampleStep } from '../model/samples'
 
 const STEP_LABEL: Record<SampleStep, string> = {
   Project: '프로젝트', Items: '품목', Stock: '재고', Equipment: '설비', Process: '공정', Publish: '게시',
@@ -17,7 +19,7 @@ export function StartFromSample({ ownerId }: { ownerId: string | undefined }) {
   const queryClient = useQueryClient()
   const [step, setStep] = useState<SampleStep | null>(null)
   const build = useMutation({
-    mutationFn: ({ spec, owner }: { spec: SampleSpec; owner: string }) => buildSample(spec, owner, setStep),
+    mutationFn: ({ spec, owner }: { spec: SampleSpec; owner: string }) => buildSample(localizeSample(spec, currentLanguage()), owner, setStep),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['projects'] }),
     onSuccess: ({ projectId, workflowId }) => navigate(`/projects/${projectId}/workflows/${workflowId}`),
   })
@@ -41,6 +43,10 @@ export function StartFromSample({ ownerId }: { ownerId: string | undefined }) {
           </button>
         ))}
       </div>
+      <a href={OWN_DATA_START_PATH}
+        className="mt-3 inline-block self-start text-[12.5px] font-semibold text-[var(--hp-accent-text)] hover:underline">
+        내 자료로 시작하기
+      </a>
       {building && step && (
         <p role="status" className="mt-2 text-[12.5px] text-[var(--hp-muted)]">
           {building.title} 견본을 만드는 중: {STEP_LABEL[step]} ({SAMPLE_STEPS.indexOf(step) + 1}/{SAMPLE_STEPS.length})
