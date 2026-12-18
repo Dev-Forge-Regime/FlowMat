@@ -208,21 +208,21 @@ export function InventoryRoute() {
     <div className="inventory-route app-page">
       {fromWorkflow && (
         <>
-          <Link to={`/projects/${encodeURIComponent(projectId)}/workflows/${encodeURIComponent(fromWorkflow)}`} className="ui-fs13px-caccent">{t('Back to the flow')}</Link>
-          <span className="ui-fs13px-m08px-ctext">·</span>
+          <Link to={`/projects/${encodeURIComponent(projectId)}/workflows/${encodeURIComponent(fromWorkflow)}`} className="ui-back-link">{t('Back to the flow')}</Link>
+          <span className="ui-crumb-sep">·</span>
         </>
       )}
       {fromGuide && (
         <>
-          <Link to={importGuidePath(projectId)} className="ui-fs13px-caccent">{t('Back to the import guide')}</Link>
-          <span className="ui-fs13px-m08px-ctext">·</span>
+          <Link to={importGuidePath(projectId)} className="ui-back-link">{t('Back to the import guide')}</Link>
+          <span className="ui-crumb-sep">·</span>
         </>
       )}
-      <Link to="/" className="ui-fs13px-caccent">{t('Back to home')}</Link>
+      <Link to="/" className="ui-back-link">{t('Back to home')}</Link>
       <h1>{t('Inventory')}</h1>
 
       {/* The tabs wrap rather than widen the page past the screen (a phone, or a narrow window). */}
-      <div role="tablist" className="ui-dflex-fw2wrap-columngap4px-bb1pxsolidborder-mb20px">
+      <div role="tablist" className="ui-tabs">
         {TABS.map((name) => (
           <button
             key={name}
@@ -278,13 +278,13 @@ export function InventoryRoute() {
       {tab === 'locations' && <LocationsPanel projectId={projectId} />}
 
       {tab === 'items' && (
-      <div className="ui-dgrid-cols1fr340px-g24px-aistart">
+      <div className="ui-split ui-split--side-340">
         <section>
           <ItemCsvPanel projectId={projectId} items={items} units={units} />
           {itemsQuery.isLoading && <p>{t('Loading items...')}</p>}
           {itemsQuery.isError && <p className="ui-danger">{t('Failed to load items.')}</p>}
           {deleteMutation.isError && (
-            <p role="alert" className="ui-cdanger-fs13px">
+            <p role="alert" className="ui-danger ui-small">
               {errorMessage(deleteMutation.error, t('The item could not be deleted.'))}
             </p>
           )}
@@ -292,13 +292,13 @@ export function InventoryRoute() {
             <p className="inspector-hint">{t('No items found. Add one from the form on the right.')}</p>
           )}
           {duplicateCodes(items).length > 0 && (
-            <p role="note" className="ui-fs12px-cwarning-m008px">
+            <p role="note" className="ui-warning ui-caption ui-para">
               {t('Some codes are used by more than one item: {codes}. Edit one of them to give it a code of its own; imports cannot tell them apart.',
                 { codes: duplicateCodes(items).map((duplicate) => `${duplicate.code} (${duplicate.count})`).join(', ') })}
             </p>
           )}
           {items.length > 0 && (
-            <div role="search" aria-label={t('Filter items')} className="ui-dflex-g8px-aicenter-fw2wrap-mb8px-fs12px">
+            <div role="search" aria-label={t('Filter items')} className="ui-wrap-row ui-mb2 ui-caption">
               <input
                 value={itemFilter.text}
                 onChange={(e) => setItemFilter((f) => ({ ...f, text: e.target.value }))}
@@ -309,7 +309,7 @@ export function InventoryRoute() {
                 <option value="">{t('any status')}</option>
                 {ITEM_STATUSES.map((status) => <option key={status} value={status}>{nameOf('itemStatus', status)}</option>)}
               </select>
-              <label className="ui-dinlineflex-g4px-aicenter">
+              <label className="ui-inline-flex">
                 <input
                   type="checkbox"
                   checked={itemFilter.lotTrackedOnly}
@@ -320,7 +320,7 @@ export function InventoryRoute() {
               {shownItems.length !== items.length && (
                 <span className="inspector-hint">
                   {t('{shown} of {total}', { shown: shownItems.length, total: items.length })}{' '}
-                  <button type="button" className="ui-tiny" onClick={() => setItemFilter(EMPTY_ITEM_FILTER)}>{t('Clear')}</button>
+                  <button type="button" data-act="tiny" onClick={() => setItemFilter(EMPTY_ITEM_FILTER)}>{t('Clear')}</button>
                 </span>
               )}
             </div>
@@ -335,16 +335,16 @@ export function InventoryRoute() {
               onClose={() => setDetailItemId(null)}
             />
           )}
-          <table className="ui-w100-bccollapse-fs13px">
+          <table data-width="full" data-density="cozy">
             <thead>
               <tr className="ui-thead-row">
-                <th className="ui-p8px6px">{t('Code')}</th>
-                <th className="ui-p8px6px">{t('Name')}</th>
-                <th className="ui-p8px6px">{t('Category')}</th>
-                <th className="ui-p8px6px">{t('Unit')}</th>
-                <th className="ui-p8px6px">{t('LOT')}</th>
-                <th className="ui-p8px6px">{t('Status')}</th>
-                <th className="ui-p8px6px"></th>
+                <th>{t('Code')}</th>
+                <th>{t('Name')}</th>
+                <th>{t('Category')}</th>
+                <th>{t('Unit')}</th>
+                <th>{t('LOT')}</th>
+                <th>{t('Status')}</th>
+                <th></th>
               </tr>
             </thead>
             <tbody>
@@ -356,27 +356,27 @@ export function InventoryRoute() {
                     background: editingItem?.itemId === item.itemId ? 'var(--accent-bg)' : undefined,
                   }}
                 >
-                  <td className="ui-p8px6px"><code>{item.itemCode}</code></td>
-                  <td className="ui-p8px6px">
+                  <td><code>{item.itemCode}</code></td>
+                  <td>
                     {item.itemName}
                     {item.details?.itemGroup && <span className="inspector-hint"> · {item.details.itemGroup}</span>}
                   </td>
-                  <td className="ui-p8px6px-o07">{item.resourceCategory ? nameOf('category', item.resourceCategory) : '-'}</td>
-                  <td className="ui-p8px6px-o07">
+                  <td className="ui-dim">{item.resourceCategory ? nameOf('category', item.resourceCategory) : '-'}</td>
+                  <td className="ui-dim">
                     {item.unitId ? unitLabel.get(item.unitId) ?? item.unitId : '-'}
                   </td>
-                  <td className="ui-p8px6px-o07">{item.lotManageYn === 'Y' ? t('tracked') : '-'}</td>
-                  <td className="ui-p8px6px-o07">{nameOf('itemStatus', item.itemStatus)}</td>
-                  <td className="ui-p8px6px-wsnowrap">
-                    <button type="button" onClick={() => setDetailItemId(item.itemId)} className="ui-marginright4px-fs12px">
+                  <td className="ui-dim">{item.lotManageYn === 'Y' ? t('tracked') : '-'}</td>
+                  <td className="ui-dim">{nameOf('itemStatus', item.itemStatus)}</td>
+                  <td className="ui-nowrap-text">
+                    <button type="button" onClick={() => setDetailItemId(item.itemId)} data-act="gap">
                       {t('Details')}
                     </button>
-                    <button type="button" onClick={() => startEdit(item)} className="ui-marginright4px-fs12px">
+                    <button type="button" onClick={() => startEdit(item)} data-act="gap">
                       {t('Edit')}
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleDelete(item.itemId)} className="ui-fs12px-cdanger-border1pxsolidvardangerborder-bgvardangerbg"
+                      onClick={() => handleDelete(item.itemId)} data-tone="danger" data-act="end"
                     >
                       {t('Delete')}
                     </button>
@@ -390,7 +390,7 @@ export function InventoryRoute() {
         <section className="ui-panel">
           <h3 className="ui-mt0">{editingItem ? t('Edit Item') : t('Add Item')}</h3>
           <form onSubmit={(e) => void handleSubmit(e)} className="ui-stack">
-            <label className="ui-dgrid-g4px">
+            <label className="ui-field">
               <span>{t('Code *')}</span>
               <input
                 value={form.itemCode}
@@ -399,11 +399,11 @@ export function InventoryRoute() {
                 required
               />
             </label>
-            <label className="ui-dgrid-g4px">
+            <label className="ui-field">
               <span>{t('Name *')}</span>
               <input value={form.itemName} onChange={(e) => setForm((f) => ({ ...f, itemName: e.target.value }))} required />
             </label>
-            <label className="ui-dgrid-g4px">
+            <label className="ui-field">
               <span>{t('Type')}</span>
               <input
                 list="item-type-suggestions"
@@ -414,13 +414,13 @@ export function InventoryRoute() {
                 {ITEM_TYPE_SUGGESTIONS.map((type) => <option key={type} value={type} label={nameOf('itemType', type)} />)}
               </datalist>
             </label>
-            <label className="ui-dgrid-g4px">
+            <label className="ui-field">
               <span>{t('Category')}</span>
               <select value={form.resourceCategory} onChange={(e) => setForm((f) => ({ ...f, resourceCategory: e.target.value }))}>
                 {RESOURCE_CATEGORIES.map((category) => <option key={category} value={category}>{nameOf('category', category)}</option>)}
               </select>
             </label>
-            <label className="ui-dgrid-g4px">
+            <label className="ui-field">
               <span>{t('Unit')}</span>
               <select value={form.unitId} onChange={(e) => setForm((f) => ({ ...f, unitId: e.target.value }))}>
                 <option value="">{t('None')}</option>
@@ -433,13 +433,13 @@ export function InventoryRoute() {
                   ))}
               </select>
             </label>
-            <label className="ui-dgrid-g4px">
+            <label className="ui-field">
               <span>{t('Status')}</span>
               <select value={form.itemStatus} onChange={(e) => setForm((f) => ({ ...f, itemStatus: e.target.value }))}>
                 {ITEM_STATUSES.map((status) => <option key={status} value={status}>{nameOf('itemStatus', status)}</option>)}
               </select>
             </label>
-            <label className="ui-dflex-g8px-aicenter">
+            <label className="ui-inline">
               <input
                 type="checkbox"
                 checked={form.lotManageYn}
@@ -448,7 +448,7 @@ export function InventoryRoute() {
               <span>{t('Track stock per LOT')}</span>
             </label>
             {form.lotManageYn && (
-              <label className="ui-dflex-g8px-aicenter">
+              <label className="ui-inline">
                 <input
                   type="checkbox"
                   checked={form.lotReleaseRequiredYn}
@@ -458,26 +458,26 @@ export function InventoryRoute() {
               </label>
             )}
             {/* minWidth 0: side by side, the inputs' own width would otherwise push the whole form past its column. */}
-            <div className="ui-dgrid-colsminmax01frminmax01fr-g8px">
-              <label className="ui-dgrid-g4px-minwidth0">
+            <div className="ui-cols-2 ui-cols-2--fit">
+              <label className="ui-field ui-field--shrink">
                 <span>{t('Safety stock')}</span>
                 <input
                   inputMode="decimal"
                   value={form.safetyStockQty}
-                  placeholder={t('not watched')} className="ui-minwidth0"
+                  placeholder={t('not watched')} data-width="fill"
                   onChange={(e) => setForm((f) => ({ ...f, safetyStockQty: e.target.value }))}
                 />
               </label>
-              <label className="ui-dgrid-g4px-minwidth0">
+              <label className="ui-field ui-field--shrink">
                 <span>{t('Lead time (days)')}</span>
                 <input
-                  inputMode="numeric" className="ui-minwidth0"
+                  inputMode="numeric" data-width="fill"
                   value={form.leadTimeDays}
                   onChange={(e) => setForm((f) => ({ ...f, leadTimeDays: e.target.value }))}
                 />
               </label>
             </div>
-            <label className="ui-dgrid-g4px">
+            <label className="ui-field">
               <span>{t('Unit cost')}</span>
               <input
                 inputMode="decimal"
@@ -486,17 +486,17 @@ export function InventoryRoute() {
                 onChange={(e) => setForm((f) => ({ ...f, unitCost: e.target.value }))}
               />
             </label>
-            <div className="ui-dgrid-colsminmax01frminmax01fr-g8px">
-              <label className="ui-dgrid-g4px-minwidth0">
+            <div className="ui-cols-2 ui-cols-2--fit">
+              <label className="ui-field ui-field--shrink">
                 <span>{t('Bought in')}</span>
                 <input
                   value={form.purchaseUnit}
                   maxLength={20}
-                  placeholder={t('stock unit')} className="ui-minwidth0"
+                  placeholder={t('stock unit')} data-width="fill"
                   onChange={(e) => setForm((f) => ({ ...f, purchaseUnit: e.target.value }))}
                 />
               </label>
-              <label className="ui-dgrid-g4px-minwidth0">
+              <label className="ui-field ui-field--shrink">
                 <span>Units per {form.purchaseUnit.trim() || 'pack'}</span>
                 <input
                   type="number"
@@ -504,24 +504,24 @@ export function InventoryRoute() {
                   step="any"
                   value={form.purchaseUnitQty}
                   disabled={!form.purchaseUnit.trim()}
-                  placeholder="1" className="ui-minwidth0"
+                  placeholder="1" data-width="fill"
                   onChange={(e) => setForm((f) => ({ ...f, purchaseUnitQty: e.target.value }))}
                 />
               </label>
             </div>
             <ItemInfoFields value={form.details} onChange={(details) => setForm((f) => ({ ...f, details }))} />
-            <div className="ui-dflex-g8px-mt4px">
+            <div className="ui-actions">
               <button type="submit" disabled={isPending}>
                 {isPending ? t('Saving...') : editingItem ? t('Save') : t('Add')}
               </button>
               {editingItem && (
-                <button type="button" onClick={resetForm} className="ui-bgtransparent">
+                <button type="button" onClick={resetForm} data-tone="ghost">
                   {t('Cancel')}
                 </button>
               )}
             </div>
             {(createMutation.isError || updateMutation.isError) && (
-              <p className="ui-cdanger-fs12px-m0">
+              <p className="ui-danger ui-caption ui-flush">
                 {errorMessage(createMutation.error ?? updateMutation.error, 'Failed to save item.')}
               </p>
             )}

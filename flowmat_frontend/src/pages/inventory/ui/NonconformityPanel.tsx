@@ -77,29 +77,29 @@ export function NonconformityPanel({ projectId }: { projectId: string }) {
   }
 
   return (
-    <section aria-label="Nonconformities" className="ui-mt24px">
-      <h3 className="ui-mb4px">Nonconformities</h3>
+    <section aria-label="Nonconformities" className="ui-mt24">
+      <h3 className="ui-heading--tight">Nonconformities</h3>
       <p className="inspector-hint ui-mt0">
         Gather defects into a report, find the root cause, decide what happens to the product and track the actions until it
         can be closed.
       </p>
-      <div className="ui-dflex-g8px-aicenter-fw2wrap-mb8px-fs12px">
+      <div className="ui-wrap-row ui-mb2 ui-caption">
         <select aria-label="Nonconformity status" value={status} onChange={(event) => setStatus(event.target.value as NcrStatus | '')}>
           {STATUS_FILTERS.map((filter) => <option key={filter.label} value={filter.value}>{filter.label}</option>)}
         </select>
         {!raising && <button type="button" onClick={() => { setRaising(true); create.reset() }}>Raise nonconformity</button>}
       </div>
       {raising && (
-        <form aria-label="Raise nonconformity" onSubmit={raise} className="ui-dgrid-g8px-fs13px-maxwidth520px-mb12px">
+        <form aria-label="Raise nonconformity" onSubmit={raise} className="ui-form ui-form--spaced ui-small">
           {form.followUp && (
             <p className="inspector-hint ui-flush">
               Follow-up to {form.followUp.ncrNo}{form.followUp.about ? `, about ${form.followUp.about}` : ''}.
             </p>
           )}
-          <label className="ui-dgrid-g4px">Title *
+          <label className="ui-field">Title *
             <input value={form.title} maxLength={200} onChange={(event) => setForm({ ...form, title: event.target.value })} />
           </label>
-          <label className="ui-dgrid-g4px">Severity
+          <label className="ui-field">Severity
             <select value={form.severity} onChange={(event) => setForm({ ...form, severity: event.target.value as DefectSeverity | '' })}>
               <option value="">From the defects</option>
               <option value="minor">Minor</option>
@@ -107,15 +107,15 @@ export function NonconformityPanel({ projectId }: { projectId: string }) {
               <option value="critical">Critical</option>
             </select>
           </label>
-          <label className="ui-dgrid-g4px">Description
+          <label className="ui-field">Description
             <textarea rows={2} value={form.description} maxLength={2000}
               onChange={(event) => setForm({ ...form, description: event.target.value })} />
           </label>
-          <fieldset className="ui-border1pxsolidborder-p8px">
-            <legend className="ui-fs12px">Open defects to gather</legend>
+          <fieldset className="ui-fieldset">
+            <legend className="ui-caption">Open defects to gather</legend>
             {(openDefectsQuery.data ?? []).length === 0 && <span className="inspector-hint">No open defects.</span>}
             {(openDefectsQuery.data ?? []).map((defect) => (
-              <label key={defect.defectLogId} className="ui-dflex-g6px-aicenter">
+              <label key={defect.defectLogId} className="ui-inline">
                 <input
                   type="checkbox"
                   checked={form.defectLogIds.includes(defect.defectLogId)}
@@ -130,8 +130,8 @@ export function NonconformityPanel({ projectId }: { projectId: string }) {
               </label>
             ))}
           </fieldset>
-          {raiseError && <p role="alert" className="ui-cdanger-m0">{raiseError}</p>}
-          <div className="ui-dflex-g8px">
+          {raiseError && <p role="alert" className="ui-danger ui-flush">{raiseError}</p>}
+          <div className="ui-flex-row">
             <button type="submit" disabled={create.isPending}>{create.isPending ? 'Saving...' : 'Raise'}</button>
             <button type="button" onClick={() => { setRaising(false); setFormError(null) }}>Cancel</button>
           </div>
@@ -140,7 +140,7 @@ export function NonconformityPanel({ projectId }: { projectId: string }) {
       {listQuery.isError && <p role="alert">{errorMessage(listQuery.error)}</p>}
       {ncrs.length === 0 && !listQuery.isPending && <p className="inspector-hint">No nonconformities{status ? ` ${status}` : ''}.</p>}
       {ncrs.length > 0 && (
-        <table aria-label="Nonconformity list" className="ui-w100-taleft-fs13px-mb12px">
+        <table aria-label="Nonconformity list" data-width="full" data-gap="below">
           <thead><tr><th>No.</th><th>Title</th><th>Severity</th><th>About</th><th>Actions</th><th>Status</th><th /></tr></thead>
           <tbody>{ncrs.map((ncr) => (
             <tr key={ncr.nonconformityId} style={{ fontWeight: ncr.nonconformityId === selectedId ? 600 : undefined }}>
@@ -250,16 +250,16 @@ function NonconformityDetail({ projectId, ncr, onFollowUp }: {
   }
 
   return (
-    <article aria-label={`Nonconformity ${ncr.ncrNo}`} className="ui-border1pxsolidborder-borderradius8px-p12px-fs13px">
+    <article aria-label={`Nonconformity ${ncr.ncrNo}`} className="ui-record">
       <h4 className="ui-mb4">{ncr.ncrNo} · {ncr.title} <span className="inspector-hint">({ncr.status})</span></h4>
-      <p className="inspector-hint ui-m008px">
+      <p className="inspector-hint ui-para">
         {ncr.severity}{subjectText(ncr) ? ` · ${subjectText(ncr)}` : ''} · raised by {ncr.raisedBy} {new Date(ncr.raisedAt).toLocaleString()}
         {ncr.closedAt && ` · ${ncr.status} by ${ncr.closedBy} ${new Date(ncr.closedAt).toLocaleString()}`}
       </p>
-      {ncr.description && <p className="ui-m008px">{ncr.description}</p>}
-      {ncr.closureNote && <p className="ui-m008px">Note: {ncr.closureNote}</p>}
+      {ncr.description && <p className="ui-para">{ncr.description}</p>}
+      {ncr.closureNote && <p className="ui-para">Note: {ncr.closureNote}</p>}
       {ncr.status === 'closed' && (ncr.verificationResult ? (
-        <section aria-label="Effectiveness" className="ui-m008px">
+        <section aria-label="Effectiveness" className="ui-para">
           <strong style={{ color: ncr.verificationResult === 'effective' ? 'var(--success)' : 'var(--danger)' }}>
             {ncr.verificationResult === 'effective' ? 'The actions worked' : 'The actions did not work'}
           </strong>
@@ -268,11 +268,11 @@ function NonconformityDetail({ projectId, ncr, onFollowUp }: {
           </span>
           {ncr.verificationNote && <div>{ncr.verificationNote}</div>}
           {ncr.verificationResult === 'not_effective' && (
-            <button type="button" className="ui-mt4px" onClick={() => onFollowUp(ncr)}>Raise a follow-up</button>
+            <button type="button" data-act="top" onClick={() => onFollowUp(ncr)}>Raise a follow-up</button>
           )}
         </section>
       ) : (<>
-        <form aria-label="Check date" onSubmit={saveCheckDate} className="ui-dflex-g8px-fw2wrap-aicenter-m008px">
+        <form aria-label="Check date" onSubmit={saveCheckDate} className="ui-wrap-row ui-para">
           <span style={{ color: ncr.verificationOverdue ? 'var(--danger)' : undefined }}>
             {!ncr.verificationDueDate ? 'No check date'
               : ncr.verificationOverdue ? `The check was due ${ncr.verificationDueDate}` : `Check by ${ncr.verificationDueDate}`}
@@ -281,23 +281,23 @@ function NonconformityDetail({ projectId, ncr, onFollowUp }: {
           <button type="submit" disabled={setVerificationDue.isPending || dueDraft === (ncr.verificationDueDate ?? '')}>
             {dueDraft ? 'Save check date' : 'Clear check date'}
           </button>
-          {checkDateError && <p role="alert" className="ui-cdanger-m0-flexbasis100">{checkDateError}</p>}
+          {checkDateError && <p role="alert" className="ui-danger ui-flush ui-hint--full">{checkDateError}</p>}
         </form>
-        <form aria-label="Check the actions" onSubmit={saveVerification} className="ui-dflex-g8px-fw2wrap-aicenter-m008px">
+        <form aria-label="Check the actions" onSubmit={saveVerification} className="ui-wrap-row ui-para">
           <span>Did the actions work?</span>
           <label><input type="radio" name={`verify-${ncr.nonconformityId}`} checked={verification === 'effective'}
             onChange={() => setVerification('effective')} /> Yes</label>
           <label><input type="radio" name={`verify-${ncr.nonconformityId}`} checked={verification === 'not_effective'}
             onChange={() => setVerification('not_effective')} /> No</label>
-          <input aria-label="What was checked" value={verificationNote} maxLength={1000} className="ui-minwidth260px"
+          <input aria-label="What was checked" value={verificationNote} maxLength={1000} data-width="note"
             placeholder="What was checked, or what still goes wrong" onChange={(event) => setVerificationNote(event.target.value)} />
           <button type="submit" disabled={verify.isPending}>{verify.isPending ? 'Saving...' : 'Record check'}</button>
-          {verificationError && <p role="alert" className="ui-cdanger-m0-flexbasis100">{verificationError}</p>}
+          {verificationError && <p role="alert" className="ui-danger ui-flush ui-hint--full">{verificationError}</p>}
         </form>
       </>))}
 
       {ncr.defects.length > 0 && (
-        <ul aria-label="Gathered defects" className="ui-m008px-paddingleft18px">
+        <ul aria-label="Gathered defects" className="ui-list ui-para">
           {ncr.defects.map((defect) => (
             <li key={defect.defectLogId}>
               {defect.defectType} · {defect.severity} · {formatQty(defect.quantity)} {defect.itemCode ?? ''}
@@ -307,11 +307,11 @@ function NonconformityDetail({ projectId, ncr, onFollowUp }: {
         </ul>
       )}
 
-      <div className="ui-dgrid-g8px-maxwidth520px-mb8px">
-        <label className="ui-dgrid-g4px">Root cause
+      <div className="ui-form ui-mb2">
+        <label className="ui-field">Root cause
           <textarea rows={2} value={rootCause} maxLength={2000} disabled={!open} onChange={(event) => setRootCause(event.target.value)} />
         </label>
-        <label className="ui-dgrid-g4px">Disposition
+        <label className="ui-field">Disposition
           <select value={disposition} disabled={!open} onChange={(event) => setDisposition(event.target.value as NcrDisposition)}>
             {DISPOSITIONS.map((value) => <option key={value} value={value}>{DISPOSITION_LABELS[value]}</option>)}
           </select>
@@ -332,7 +332,7 @@ function NonconformityDetail({ projectId, ncr, onFollowUp }: {
             </span>)}
           </p>
         )}
-        {sentBack.length > 0 && <ul aria-label="Sent back" className="ui-m0-paddingleft18px-fs12px">
+        {sentBack.length > 0 && <ul aria-label="Sent back" className="ui-list ui-caption">
           {sentBack.map(({ order, back }) => <li key={back.returnId}>{ncrReturnText(order, back)}</li>)}
         </ul>}
         {open && (
@@ -345,7 +345,7 @@ function NonconformityDetail({ projectId, ncr, onFollowUp }: {
         )}
       </div>
 
-      <table aria-label="Corrective actions" className="ui-w100-taleft-mb8px">
+      <table aria-label="Corrective actions" data-width="full" data-gap="below-tight">
         <thead><tr><th>#</th><th>Kind</th><th>Action</th><th>Owner</th><th>Due</th><th>Status</th><th /></tr></thead>
         <tbody>
           {ncr.actions.length === 0 && <tr><td colSpan={7} className="inspector-hint">No actions yet.</td></tr>}
@@ -370,8 +370,8 @@ function NonconformityDetail({ projectId, ncr, onFollowUp }: {
         </tbody>
       </table>
       {finishing && (
-        <form aria-label="Finish action" onSubmit={saveFinish} className="ui-dflex-g8px-mb8px-fw2wrap">
-          <input aria-label={finishing.done ? 'What was done' : 'Why cancel'} value={finishNote} maxLength={1000} className="ui-minwidth280px"
+        <form aria-label="Finish action" onSubmit={saveFinish} className="ui-wrap-row ui-mb2">
+          <input aria-label={finishing.done ? 'What was done' : 'Why cancel'} value={finishNote} maxLength={1000} data-width="note-wide"
             placeholder={finishing.done ? 'What was done' : 'Why it is cancelled'} onChange={(event) => setFinishNote(event.target.value)} />
           <button type="submit" disabled={finishAction.isPending}>{finishing.done ? 'Mark done' : 'Cancel action'}</button>
           <button type="button" onClick={() => setFinishing(null)}>Back</button>
@@ -379,41 +379,41 @@ function NonconformityDetail({ projectId, ncr, onFollowUp }: {
       )}
 
       {open && (
-        <form aria-label="Add action" onSubmit={saveAction} className="ui-dgrid-cols180pxminmax01fr120px140pxauto-g6px-aiend-mb8px">
-          <label className="ui-dgrid-g4px">Kind
+        <form aria-label="Add action" onSubmit={saveAction} className="ui-action-form">
+          <label className="ui-field">Kind
             <select value={actionForm.actionType} onChange={(event) => setActionForm({ ...actionForm, actionType: event.target.value as NcrActionType })}>
               {ACTION_TYPES.map((type) => <option key={type} value={type}>{ACTION_TYPE_LABELS[type]}</option>)}
             </select>
           </label>
-          <label className="ui-dgrid-g4px">Action
+          <label className="ui-field">Action
             <input value={actionForm.description} maxLength={1000} onChange={(event) => setActionForm({ ...actionForm, description: event.target.value })} />
           </label>
-          <label className="ui-dgrid-g4px">Owner
+          <label className="ui-field">Owner
             <input value={actionForm.ownerId} maxLength={50} placeholder="user id" onChange={(event) => setActionForm({ ...actionForm, ownerId: event.target.value })} />
           </label>
-          <label className="ui-dgrid-g4px">Due
+          <label className="ui-field">Due
             <input type="date" value={actionForm.dueDate} onChange={(event) => setActionForm({ ...actionForm, dueDate: event.target.value })} />
           </label>
           <button type="submit" disabled={addAction.isPending}>Add action</button>
         </form>
       )}
-      {actionError && <p role="alert" className="ui-cdanger-m008px">{actionError}</p>}
+      {actionError && <p role="alert" className="ui-danger ui-para">{actionError}</p>}
 
       {open && (
-        <div className="ui-dgrid-g6px-maxwidth520px">
+        <div className="ui-form">
           {blockers.length > 0 && (
-            <ul aria-label="Before closing" className="inspector-hint ui-m0-paddingleft18px">
+            <ul aria-label="Before closing" className="inspector-hint ui-list">
               {blockers.map((blocker) => <li key={blocker}>{blocker}</li>)}
             </ul>
           )}
           <input aria-label="Closing note" value={closeNote} maxLength={1000} placeholder="How it was verified, or why it is cancelled"
             onChange={(event) => setCloseNote(event.target.value)} />
-          <label className="ui-dflex-g6px-aicenter-fw2wrap">Check the actions by
+          <label className="ui-wrap-row">Check the actions by
             <input type="date" value={closeCheckBy} onChange={(event) => setCheckBy(event.target.value)} />
             <span className="inspector-hint">Empty: no check date.</span>
           </label>
-          {checkDateError && <p role="alert" className="ui-cdanger-m0">{checkDateError}</p>}
-          <div className="ui-dflex-g8px">
+          {checkDateError && <p role="alert" className="ui-danger ui-flush">{checkDateError}</p>}
+          <div className="ui-flex-row">
             <button type="button" disabled={blockers.length > 0 || close.isPending}
               onClick={closeWithCheckDate}>Close nonconformity</button>
             <button type="button" disabled={!closeNote.trim() || cancel.isPending}
@@ -421,7 +421,7 @@ function NonconformityDetail({ projectId, ncr, onFollowUp }: {
           </div>
         </div>
       )}
-      {failure && <p role="alert" className="ui-cdanger-mb0">{errorMessage(failure.error)}</p>}
+      {failure && <p role="alert" className="ui-danger ui-mb0">{errorMessage(failure.error)}</p>}
     </article>
   )
 }
