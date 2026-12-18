@@ -34,6 +34,8 @@ public class Opportunity {
     @Column(length = 20)
     private String stage;
     private BigDecimal expectedAmount;
+    /** How likely it is to be won, a whole percent from 0 to 100; null when not judged (V169). */
+    private Integer probability;
     private LocalDate expectedCloseOn;
     private String ownerId;
     @Column(length = 500)

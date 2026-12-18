@@ -41,7 +41,8 @@ test('crm: a deal, an activity with a next step, and the quote it leads to', asy
     if (method === 'POST' && pathname === '/api/opportunities') {
       sent.push({ path: pathname, body: body() })
       deal = { ...body(), opportunityId: 'opp-1', projectId, opportunityNumber: 'OPP-0001', partnerName: 'Bakery', stage: 'lead',
-        ownerId: 'demo-owner', lostReason: null, note: null, salesOrderId: null, orderNumber: null, orderStatus: null, version: 0 }
+        ownerId: 'demo-owner', lostReason: null, note: null, salesOrderId: null, orderNumber: null, orderStatus: null, weightedAmount: null,
+        lines: [], version: 0 }
       return ok(route, deal)
     }
     if (method === 'POST' && pathname === '/api/crm-activities') {
@@ -77,7 +78,7 @@ test('crm: a deal, an activity with a next step, and the quote it leads to', asy
   await newDeal.getByLabel('Expected amount (won)').fill('500,000')
   await newDeal.getByRole('button', { name: 'Add deal' }).click()
   expect(sent[0]).toEqual({ path: '/api/opportunities', body: { projectId, partnerId: 'bakery', title: 'Weekly bread', stage: null,
-    expectedAmount: 500000, expectedCloseOn: null, lostReason: null, note: null } })
+    expectedAmount: 500000, probability: null, expectedCloseOn: null, lostReason: null, note: null } })
   await expect(page.getByRole('region', { name: 'Lead' }).getByRole('button', { name: /OPP-0001 Weekly bread/ })).toBeVisible()
 
   const panel = page.getByRole('region', { name: 'Deal OPP-0001' })
