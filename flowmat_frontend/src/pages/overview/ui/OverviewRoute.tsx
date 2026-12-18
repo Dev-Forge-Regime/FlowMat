@@ -1,4 +1,4 @@
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useInvoicesQuery, useReceivablesQuery } from '../../../entities/billing/api/useBilling'
 import { usePayablesQuery, usePurchaseInvoicesQuery } from '../../../entities/billing/api/usePurchases'
 import { useItemsQuery } from '../../../entities/catalog/api/useItemsQuery'
@@ -11,7 +11,10 @@ import { useSalesOrdersQuery } from '../../../entities/sales/api/useSalesOrders'
 import { t } from '../../../shared/i18n/t'
 import { localToday } from '../../../shared/lib/localDate'
 import { won } from '../../billing/model/billingModel'
-import { lastMonths, monthlyTotals, openOrders, openPipeline, orderMargins, owedTotals, stockTotals, workOrderTotals } from '../model/overviewModel'
+import {
+  dayOr, forPartner, lastMonths, monthlyTotals, monthStart, openOrders, openPipeline, orderMargins, owedTotals, partnerChoices, periodTotals,
+  stockTotals, workOrderTotals,
+} from '../model/overviewModel'
 import { MonthlyChart } from './MonthlyChart'
 import './overview.css'
 
@@ -28,6 +31,8 @@ function Tile({ label, value, sub, late }: { label: string; value: string; sub?:
  * ways and how much is late, orders still to ship, open deals, stock at standard cost, work orders under way, and each order's
  * margin at standard cost.
  * Only the modules the project's edition turns on are shown and asked for.
+ * A period (from, to) and one customer or supplier, kept in the address, narrow sales, purchases, what is owed both ways and the
+ * chart (ROADMAP ERP-2); the partner is matched by its identifier. What is owed is as of the period's last day.
  */
 export function OverviewRoute() {
   const { projectId = '' } = useParams<{ projectId: string }>()
@@ -36,20 +41,35 @@ export function OverviewRoute() {
   const erp = known && editionAllows(editionQuery.data, 'erp')
   const mes = known && editionAllows(editionQuery.data, 'mes')
   const today = localToday(new Date())
-  const months = lastMonths(today, 6)
+  const [search, setSearch] = useSearchParams()
+  const from = dayOr(search.get('from'), monthStart(today))
+  const to = dayOr(search.get('to'), today)
+  const partnerId = search.get('partner') ?? ''
+  const thisMonth = from === monthStart(today) && to === today
+  const backwards = from > to
+  const setFilter = (name: 'from' | 'to' | 'partner', value: string) => {
+    const next = new URLSearchParams(search)
+    if (value) next.set(name, value)
+    else next.delete(name)
+    setSearch(next, { replace: true })
+  }
+  const months = lastMonths(to, 6)
   const erpProject = erp ? projectId : ''
   const sales = useInvoicesQuery(erpProject).data ?? []
   const purchases = usePurchaseInvoicesQuery(erpProject).data ?? []
-  const receivables = owedTotals(useReceivablesQuery(erpProject, today).data ?? [])
-  const payables = owedTotals(usePayablesQuery(erpProject, today).data ?? [])
+  const receivableRows = useReceivablesQuery(erpProject, to).data ?? []
+  const payableRows = usePayablesQuery(erpProject, to).data ?? []
+  const partners = partnerChoices([...sales, ...receivableRows], [...purchases, ...payableRows])
+  const receivables = owedTotals(forPartner(receivableRows, partnerId))
+  const payables = owedTotals(forPartner(payableRows, partnerId))
+  const period = backwards ? { sales: 0, purchases: 0 } : periodTotals(sales, purchases, from, to, partnerId)
   const orders = useSalesOrdersQuery(erpProject).data ?? []
   const deals = openPipeline(useOpportunitiesQuery(erpProject).data ?? [])
   const stockProject = erp || mes ? projectId : ''
   const items = useItemsQuery(stockProject).data ?? []
   const stock = stockTotals(useInventoriesQuery(stockProject).data ?? [], items, useReorderListQuery(stockProject).data ?? [])
   const work = workOrderTotals(useWorkOrdersQuery(mes ? projectId : '').data ?? [], new Date())
-  const totals = monthlyTotals(sales, purchases, months)
-  const thisMonth = totals[totals.length - 1]
+  const totals = monthlyTotals(sales, purchases, months, partnerId)
   const toShip = openOrders(orders)
   const margins = orderMargins(orders, items)
 
@@ -58,10 +78,27 @@ export function OverviewRoute() {
     <h1>{t('Overview')}</h1>
     {!known && <p>{t('Loading...')}</p>}
     {known && !erp && !mes && <p className="inspector-hint">{t('This project has neither ERP nor MES turned on; its process flows are on the home screen.')}</p>}
+    {erp && <form className="overview-filters" aria-label={t('Period and partner')} onSubmit={(event) => event.preventDefault()}>
+      <label>{t('Period from')}<input type="date" value={from} onChange={(event) => setFilter('from', event.target.value)} /></label>
+      <label>{t('Period to')}<input type="date" value={to} onChange={(event) => setFilter('to', event.target.value)} /></label>
+      <label>{t('Customer or supplier')}<select value={partnerId} onChange={(event) => setFilter('partner', event.target.value)}>
+        <option value="">{t('All partners')}</option>
+        {partnerId && !partners.some((one) => one.partnerId === partnerId) && <option value={partnerId}>{t('A partner with no figures')}</option>}
+        {partners.map((one) => <option key={one.partnerId} value={one.partnerId}>
+          {one.customer && one.supplier ? t('{name} (customer and supplier)', { name: one.partnerName })
+            : one.customer ? t('{name} (customer)', { name: one.partnerName }) : t('{name} (supplier)', { name: one.partnerName })}
+        </option>)}
+      </select></label>
+      {(!thisMonth || partnerId) && <button type="button" onClick={() => setSearch(new URLSearchParams(), { replace: true })}>
+        {t('This month, all partners')}</button>}
+      {backwards && <p role="alert" className="overview-late">{t('The start of the period is after its end.')}</p>}
+      <p className="inspector-hint">{t('The period and partner narrow sales, purchases, what is owed (as of the last day) and the chart; the other figures are for today.')}</p>
+    </form>}
     <section aria-label={t('Today at a glance')}><dl className="overview-tiles">
       {erp && <>
-        <Tile label={t('Sales this month')} value={won(thisMonth?.sales ?? 0)} sub={t('supply amount, won')} />
-        <Tile label={t('Purchases this month')} value={won(thisMonth?.purchases ?? 0)} sub={t('supply amount, won')} />
+        <Tile label={thisMonth ? t('Sales this month') : t('Sales in the period')} value={won(period.sales)} sub={t('supply amount, won')} />
+        <Tile label={thisMonth ? t('Purchases this month') : t('Purchases in the period')} value={won(period.purchases)}
+          sub={t('supply amount, won')} />
         <Tile label={t('Customers owe')} value={won(receivables.balance)} late={receivables.overdue > 0}
           sub={t('{amount} past due', { amount: won(receivables.overdue) })} />
         <Tile label={t('Owed to suppliers')} value={won(payables.balance)} late={payables.overdue > 0}
