@@ -34,7 +34,7 @@
 - **비밀번호를 바꿔도 다른 기기의 세션이 남았다(2026-11-23, 사용자 결정).** 재설정은 모든 세션을 끊었지만, 프로필에서 바꾸면 다른 기기의 갱신 토큰이 최대 30일 남았다.
   - 새 API `POST /auth/password`(현재 비밀번호, 새 비밀번호)는 그 사람의 갱신 토큰을 모두 지운 뒤, 요청한 기기에만 새 토큰을 준다. 기기는 그 요청의 갱신 토큰 쿠키로 알아본다. 현재 비밀번호가 틀리면 아무것도 바뀌지 않는다. 계정마다 10분에 5번까지 받는다. Redis에서 지우다 실패하면 새 비밀번호도 되돌린다.
   - 프로필(`PATCH /users/me`)에서 바꿔도 모든 갱신 토큰을 지운다. 그 기기도 접근 토큰이 끝나면(최대 1시간) 다시 로그인해야 한다. 계속 로그인해 있으려면 `POST /auth/password`를 쓴다.
-  - 비밀번호를 바꾸는 화면은 아직 없다. 화면을 만들면 `POST /auth/password`를 부른다.
+  - 화면은 `/account/password`다(홈 머리의 "비밀번호 바꾸기", 2026-12-18). `POST /auth/password`를 부르고, 받은 접근 토큰을 로그인과 같은 방식으로 메모리에 두며, 다른 기기는 다시 로그인해야 한다고 알린다. 코드: `PasswordChangeRoute`, `useChangePasswordMutation`. 테스트: `e2e/password-change.spec.ts`, `passwordChange.test.ts`.
   - 테스트: `AuthAbuseProtectionIntegrationTest`(두 기기에서 로그인한 뒤 바꾸면 둘 다 끊기고 이 기기만 같은 기기 ID로 새 토큰, 틀린 현재 비밀번호는 거절), `UserServiceImplTest`(프로필 경로).
 - **DB의 실패 횟수와 잠금 시각이 남지 않았다(2026-11-23).** 로그인 실패는 예외로 끝나 트랜잭션이 롤백됐으므로 `failed_login_count`·`locked_at`이 저장되지 않았다(잠금 자체는 Redis라 동작했다). 이제 로그인은 거절 예외로 끝나도 쓴 것을 남긴다. 성공하면 둘을 비운다(`AuthAbuseProtectionIntegrationTest`).
 - **갱신 토큰을 다시 쓰는지 감지하지 않았다(2026-11-23).** 도둑맞은 갱신 토큰이 먼저 쓰이면 정당한 사용자만 끊기고, 훔친 쪽은 계속 갱신할 수 있었다.
