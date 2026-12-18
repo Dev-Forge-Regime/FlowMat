@@ -2670,3 +2670,246 @@ code {
 .react-flow__attribution a {
   color: var(--text) !important;
 }
+
+/*
+ * Shared screen pieces (S-3). They replace repeated inline styles on the data screens with the same values, so the look
+ * does not change. A class on a button, field or table would switch off the base rules above (they match controls with no
+ * class), so those take a data attribute instead: data-tone, data-width, data-density, data-font.
+ */
+.ui-back-link {
+  font-size: var(--font-small);
+  color: var(--accent);
+}
+
+.ui-lede {
+  margin-top: 0;
+  color: var(--text);
+  opacity: 0.6;
+}
+
+.ui-danger {
+  color: var(--danger);
+}
+
+.ui-success {
+  color: var(--success);
+}
+
+.ui-small {
+  font-size: var(--font-small);
+}
+
+.ui-caption {
+  font-size: var(--font-caption);
+}
+
+.ui-flush {
+  margin: 0;
+}
+
+.ui-page--narrow {
+  max-width: 900px;
+}
+
+.ui-split {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.ui-split--side-340 {
+  grid-template-columns: 1fr 340px;
+}
+
+.ui-split--side-360 {
+  grid-template-columns: 1fr 360px;
+}
+
+.ui-panel {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px;
+}
+
+.ui-panel > h3 {
+  margin-top: 0;
+}
+
+.ui-stack {
+  display: grid;
+  gap: 10px;
+}
+
+.ui-field {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.ui-inline {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.ui-inline--toolbar {
+  margin-bottom: var(--space-4);
+}
+
+.ui-inline--toolbar > span {
+  font-weight: 500;
+}
+
+.ui-inline--toolbar > select {
+  min-width: 200px;
+}
+
+.ui-filter {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin-bottom: var(--space-3);
+  font-size: var(--font-small);
+}
+
+.ui-pair {
+  display: grid;
+  grid-template-columns: 1fr 90px;
+  gap: var(--space-2);
+}
+
+.ui-pair--end {
+  align-items: end;
+}
+
+.ui-actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.ui-hint {
+  font-size: 11px;
+  opacity: 0.6;
+  line-height: 1.5;
+}
+
+.ui-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--space-4);
+}
+
+.ui-tile {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: var(--space-4);
+  display: grid;
+  gap: var(--space-2);
+}
+
+.ui-tile--active {
+  background: var(--accent-bg);
+}
+
+.ui-tile__head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.ui-tile__name {
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.ui-tile__apply > button {
+  width: 100%;
+  margin-top: var(--space-1);
+}
+
+.ui-pill {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--border);
+}
+
+.ui-meta {
+  font-size: var(--font-caption);
+  opacity: 0.7;
+}
+
+.ui-meta--faint {
+  opacity: 0.6;
+}
+
+.ui-meta--tiny {
+  font-size: 11px;
+  opacity: 0.6;
+}
+
+.ui-row-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.ui-row-actions > button {
+  flex: 1;
+  font-size: var(--font-caption);
+}
+
+button[data-tone='danger'] {
+  color: var(--danger);
+  border: 1px solid var(--danger-border);
+  background: var(--danger-bg);
+}
+
+button[data-tone='ghost'] {
+  background: transparent;
+}
+
+input[data-font='mono'] {
+  font-family: monospace;
+}
+
+table[data-width='full'] {
+  width: 100%;
+}
+
+table[data-density='cozy'] > :is(thead, tbody) > tr > :is(th, td) {
+  padding: 8px 6px;
+}
+
+.ui-thead-row {
+  border-bottom: 2px solid var(--border);
+  text-align: left;
+}
+
+.ui-row {
+  border-bottom: 1px solid var(--border);
+}
+
+.ui-row--active {
+  background: var(--accent-bg);
+}
+
+.ui-row--off {
+  opacity: 0.55;
+}
+
+.ui-dim {
+  opacity: 0.7;
+}
+
+.ui-nowrap {
+  white-space: nowrap;
+}
+
+.ui-nowrap > button {
+  font-size: var(--font-caption);
+}
+
+.ui-nowrap > button:first-child:not(:last-child) {
+  margin-right: var(--space-1);
+}
