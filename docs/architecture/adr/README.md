@@ -89,6 +89,7 @@
 | [ADR-085](ADR-085-port-list-type.md) | 포트 스키마의 목록 형과 도메인 팩 형식 v2 | **Accepted** 2026-12-13 | ADR-083의 한계. 포트 칸은 스칼라이거나 스칼라 하나의 목록(`number[]`), Java·흐름 커널·편집기가 같은 검사. 목록은 조건식 속성이 아님. 팩 `formatVersion: 2`만 목록 형을 쓴다. 한 팩의 여러 판을 함께 싣고, 노드가 만들어진 판을 발행이 고정. `signal-processing` 0.2.0(0.1.0 그대로) |
 | [ADR-086](ADR-086-executor-flow-loops.md) | 실행기 흐름의 고리 | **Proposed** 2026-12-14 | 로드맵 F-1. 실행기 노드가 있는 판도 ADR-045 규칙(나가는 길, Join 없음, 한 실행에 10단계)으로 고리를 돈다. 재시도는 바퀴가 아니고, 결과 불명확·받아 둔 단계가 있으면 다음 바퀴가 생기지 않음. 고리 위 노드의 `requestId`는 실행마다 유일(앞 바퀴의 것은 409), 외부 효과 노드는 `EXTERNAL_ON_LOOP` 경고. 한도는 스냅숏 `loopPasses`로 고정, 넘으면 `completed`에 `loopLimitReached`. 펌웨어 상태 기계는 노드 하나의 실행기(`Accepted`/`lookUp`) |
 | [ADR-087](ADR-087-first-ai-decision.md) | 첫 AI 의사결정: 설명으로 시작을 파일럿에서 켜는 조건 | **Proposed** 2026-12-18 | 로드맵 AI-1. ADR-047을 켤지 정하는 근거(평가 사례 12개 + 추가 유형, 비용 상한 승인 숫자, 실패 때 견본·직접 그리기로 대체, 끄는 법, 운영 역할). 순서 제안은 AI가 아니라 compute(ADR-079 결정 11, ADR-039)이고 AI는 순서를 정하지 않는다. 구현·외부 호출 없음 |
+| [ADR-088](ADR-088-usage-counting.md) | DB에 남지 않는 사용을 세는 방법 | **Proposed** 2026-12-18 | 로드맵 U-1. 계획 미리보기·화면 열기·안내 단계·가져오기 실패를 (프로젝트 ID, 사건 종류, 날짜)의 개수 하나로만 센다. 사용자·IP·기기·이름·수량·입력 내용·시각은 담지 않고, 사건과 값은 서버의 닫힌 목록만 받는다. 보관 180일과 지우는 작업, 배포 설정 기본 꺼짐과 프로젝트별 끄기, 외부 분석 서비스 없음. 개인정보 문서 §5에 행을 더한다(구현 때). 구현은 승인 뒤 DB 기록만으로 모자랄 때 |
 | [editor ADR-0001](../../editor/adr-0001-flowmat-editor-core-boundary.md) | 에디터 Core 경계 | Accepted 2026-08-12 | 순수 TypeScript editor core를 React Flow와 분리한다 |
 
 ## 규칙
