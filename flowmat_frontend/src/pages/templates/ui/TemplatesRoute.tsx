@@ -116,76 +116,65 @@ export function TemplatesRoute() {
   }
 
   return (
-    <div className="app-page" style={{ maxWidth: canManage ? 1200 : 900 }}>
-      <Link to="/" style={{ fontSize: 13, color: 'var(--accent)' }}>{t('Back to home')}</Link>
+    <div className={canManage ? 'app-page' : 'app-page ui-page--narrow'}>
+      <Link to="/" className="ui-back-link">{t('Back to home')}</Link>
       <h1>{t('Process Templates')}</h1>
 
-      <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
-        <span style={{ fontWeight: 500 }}>{t('Target workflow')}</span>
-        <select value={selectedWorkflowId} onChange={(e) => setSelectedWorkflowId(e.target.value)} style={{ minWidth: 200 }}>
+      <label className="ui-inline ui-inline--toolbar">
+        <span>{t('Target workflow')}</span>
+        <select value={selectedWorkflowId} onChange={(e) => setSelectedWorkflowId(e.target.value)}>
           <option value="">{t('Select...')}</option>
           {workflows.map((workflow) => (
             <option key={workflow.workflowId} value={workflow.workflowId}>{workflow.workflowName}</option>
           ))}
         </select>
       </label>
-      {applyNotice && <p style={{ color: 'var(--success)', fontSize: 13 }}>{applyNotice}</p>}
+      {applyNotice && <p className="ui-success ui-small">{applyNotice}</p>}
       {applyMutation.isError && (
-        <p style={{ color: 'var(--danger)', fontSize: 13 }}>{errorMessage(applyMutation.error, t('Failed to apply template.'))}</p>
+        <p className="ui-danger ui-small">{errorMessage(applyMutation.error, t('Failed to apply template.'))}</p>
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: canManage ? '1fr 340px' : '1fr', gap: 24, alignItems: 'start' }}>
+      <div className={canManage ? 'ui-split ui-split--side-340' : 'ui-split'}>
         <section>
           {templatesQuery.isLoading && <p>{t('Loading templates...')}</p>}
           {templatesQuery.isError && (
-            <p style={{ color: 'var(--danger)' }}>{errorMessage(templatesQuery.error, t('Failed to load templates.'))}</p>
+            <p className="ui-danger">{errorMessage(templatesQuery.error, t('Failed to load templates.'))}</p>
           )}
           {!templatesQuery.isLoading && templates.length === 0 && <p className="inspector-hint">{t('No templates available.')}</p>}
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 16 }}>
+          <div className="ui-card-grid">
             {templates.map((template) => (
               <div
                 key={template.templateId}
-                style={{
-                  border: '1px solid var(--border)',
-                  borderRadius: 12,
-                  padding: 16,
-                  display: 'grid',
-                  gap: 8,
-                  background: editing?.templateId === template.templateId ? 'var(--accent-bg)' : undefined,
-                }}
+                className={editing?.templateId === template.templateId ? 'ui-tile ui-tile--active' : 'ui-tile'}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                  <span style={{ fontWeight: 600, fontSize: 15 }}>{template.templateName}</span>
+                <div className="ui-tile__head">
+                  <span className="ui-tile__name">{template.templateName}</span>
                   {template.publicYn !== 'Y' && (
-                    <span style={{ fontSize: 10, padding: '2px 6px', borderRadius: 999, background: 'var(--border)' }}>
+                    <span className="ui-pill">
                       private
                     </span>
                   )}
                 </div>
-                <div style={{ fontSize: 12, opacity: 0.7 }}>
+                <div className="ui-meta">
                   {template.templateCategory} | {template.templateType}
                 </div>
-                {template.defaultDesc && <div style={{ fontSize: 12, opacity: 0.6 }}>{template.defaultDesc}</div>}
-                <form onSubmit={(e) => void handleApply(e, template)}>
-                  <button
-                    type="submit"
-                    disabled={!selectedWorkflowId || applyingId === template.templateId}
-                    style={{ width: '100%', marginTop: 4 }}
-                  >
+                {template.defaultDesc && <div className="ui-meta ui-meta--faint">{template.defaultDesc}</div>}
+                <form onSubmit={(e) => void handleApply(e, template)} className="ui-tile__apply">
+                  <button type="submit" disabled={!selectedWorkflowId || applyingId === template.templateId}>
                     {applyingId === template.templateId ? t('Applying...') : t('Apply to Canvas')}
                   </button>
                 </form>
                 {canManage && (
-                  <div style={{ display: 'flex', gap: 6 }}>
-                    <button type="button" onClick={() => startEdit(template)} style={{ flex: 1, fontSize: 12 }}>
+                  <div className="ui-row-actions">
+                    <button type="button" onClick={() => startEdit(template)}>
                       {t('Edit')}
                     </button>
                     <button
                       type="button"
                       onClick={() => handleDelete(template)}
                       disabled={deleteMutation.isPending}
-                      style={{ flex: 1, fontSize: 12, color: 'var(--danger)', border: '1px solid var(--danger-border)', background: 'var(--danger-bg)' }}
+                      data-tone="danger"
                     >
                       {t('Delete')}
                     </button>
@@ -195,15 +184,15 @@ export function TemplatesRoute() {
             ))}
           </div>
           {deleteMutation.isError && (
-            <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(deleteMutation.error, t('Failed to delete template.'))}</p>
+            <p className="ui-danger ui-caption">{errorMessage(deleteMutation.error, t('Failed to delete template.'))}</p>
           )}
         </section>
 
         {canManage && (
-          <section style={{ border: '1px solid var(--border)', borderRadius: 12, padding: 18 }}>
-            <h3 style={{ marginTop: 0 }}>{editing ? t('Edit Template') : t('New Template')}</h3>
-            <form onSubmit={(e) => void handleSave(e)} style={{ display: 'grid', gap: 10 }}>
-              <label style={{ display: 'grid', gap: 4 }}>
+          <section className="ui-panel">
+            <h3>{editing ? t('Edit Template') : t('New Template')}</h3>
+            <form onSubmit={(e) => void handleSave(e)} className="ui-stack">
+              <label className="ui-field">
                 <span>Name *</span>
                 <input
                   value={form.templateName}
@@ -211,7 +200,7 @@ export function TemplatesRoute() {
                   required
                 />
               </label>
-              <label style={{ display: 'grid', gap: 4 }}>
+              <label className="ui-field">
                 <span>Category *</span>
                 <input
                   value={form.templateCategory}
@@ -220,13 +209,13 @@ export function TemplatesRoute() {
                   required
                 />
               </label>
-              <label style={{ display: 'grid', gap: 4 }}>
+              <label className="ui-field">
                 <span>{t('Node type')}</span>
                 <select value={form.templateType} onChange={(e) => setForm((f) => ({ ...f, templateType: e.target.value }))}>
                   {NODE_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
                 </select>
               </label>
-              <label style={{ display: 'grid', gap: 4 }}>
+              <label className="ui-field">
                 <span>{t('Default color')}</span>
                 <input
                   value={form.defaultColorScheme}
@@ -234,7 +223,7 @@ export function TemplatesRoute() {
                   placeholder="e.g. sky, emerald"
                 />
               </label>
-              <label style={{ display: 'grid', gap: 4 }}>
+              <label className="ui-field">
                 <span>{t('Description')}</span>
                 <textarea
                   rows={3}
@@ -242,8 +231,8 @@ export function TemplatesRoute() {
                   onChange={(e) => setForm((f) => ({ ...f, defaultDesc: e.target.value }))}
                 />
               </label>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 90px', gap: 8, alignItems: 'end' }}>
-                <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <div className="ui-pair ui-pair--end">
+                <label className="ui-inline">
                   <input
                     type="checkbox"
                     checked={form.isPublic}
@@ -251,7 +240,7 @@ export function TemplatesRoute() {
                   />
                   <span>{t('Visible to all users')}</span>
                 </label>
-                <label style={{ display: 'grid', gap: 4 }}>
+                <label className="ui-field">
                   <span>{t('Order')}</span>
                   <input
                     type="number"
@@ -260,18 +249,18 @@ export function TemplatesRoute() {
                   />
                 </label>
               </div>
-              <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
+              <div className="ui-actions">
                 <button type="submit" disabled={saveMutation.isPending}>
                   {saveMutation.isPending ? t('Saving...') : editing ? t('Save') : t('Create')}
                 </button>
                 {editing && (
-                  <button type="button" onClick={resetForm} style={{ background: 'transparent' }}>
+                  <button type="button" onClick={resetForm} data-tone="ghost">
                     {t('Cancel')}
                   </button>
                 )}
               </div>
               {saveMutation.isError && (
-                <p style={{ color: 'var(--danger)', fontSize: 12, margin: 0 }}>
+                <p className="ui-danger ui-caption ui-flush">
                   {errorMessage(saveMutation.error, t('Failed to save template.'))}
                 </p>
               )}

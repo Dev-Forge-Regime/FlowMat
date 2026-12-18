@@ -59,7 +59,6 @@ const EMPTY_FORM: RuleForm = {
   enabled: true,
 }
 
-const cell = { padding: '8px 6px' } as const
 
 export function RulesRoute() {
   const { projectId = '' } = useParams<{ projectId: string }>()
@@ -167,15 +166,15 @@ export function RulesRoute() {
 
   return (
     <div className="app-page">
-      <Link to="/" style={{ fontSize: 13, color: 'var(--accent)' }}>{t('Back to home')}</Link>
+      <Link to="/" className="ui-back-link">{t('Back to home')}</Link>
       <h1>{t('Flow Rules')}</h1>
-      <p style={{ color: 'var(--text)', opacity: 0.6, marginTop: 0 }}>
+      <p className="ui-lede">
         {t('Rules are checked when runs start, record items, and finish. A rule whose condition matches blocks the request with its description as the error message.')}
       </p>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 360px', gap: 24, alignItems: 'start' }}>
+      <div className="ui-split ui-split--side-360">
         <section>
-          <label style={{ display: 'inline-flex', gap: 8, alignItems: 'center', marginBottom: 12, fontSize: 13 }}>
+          <label className="ui-filter">
             <span>{t('Target')}</span>
             <select value={filter} onChange={(e) => setFilter(e.target.value as 'all' | TargetType)}>
               <option value="all">{t('all')} ({rules.length})</option>
@@ -189,35 +188,35 @@ export function RulesRoute() {
 
           {rulesQuery.isLoading && <p>{t('Loading rules...')}</p>}
           {rulesQuery.isError && (
-            <p style={{ color: 'var(--danger)' }}>{errorMessage(rulesQuery.error, t('Failed to load rules.'))}</p>
+            <p className="ui-danger">{errorMessage(rulesQuery.error, t('Failed to load rules.'))}</p>
           )}
           {!rulesQuery.isLoading && visibleRules.length === 0 && (
             <p className="inspector-hint">{t('No rules yet. Add one from the form on the right.')}</p>
           )}
           {visibleRules.length > 0 && (
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+            <table data-width="full" data-density="cozy">
               <thead>
-                <tr style={{ borderBottom: '2px solid var(--border)', textAlign: 'left' }}>
-                  <th style={cell}>{t('On')}</th>
-                  <th style={cell}>{t('Name')}</th>
-                  <th style={cell}>{t('Target')}</th>
-                  <th style={cell}>{t('Condition')}</th>
-                  <th style={cell}>{t('Action')}</th>
-                  <th style={cell}>{t('Priority')}</th>
-                  <th style={cell}></th>
+                <tr className="ui-thead-row">
+                  <th>{t('On')}</th>
+                  <th>{t('Name')}</th>
+                  <th>{t('Target')}</th>
+                  <th>{t('Condition')}</th>
+                  <th>{t('Action')}</th>
+                  <th>{t('Priority')}</th>
+                  <th></th>
                 </tr>
               </thead>
               <tbody>
                 {visibleRules.map((rule) => (
                   <tr
                     key={rule.ruleId}
-                    style={{
-                      borderBottom: '1px solid var(--border)',
-                      background: editingRule?.ruleId === rule.ruleId ? 'var(--accent-bg)' : undefined,
-                      opacity: rule.enabledYn === 'Y' ? 1 : 0.55,
-                    }}
+                    className={[
+                      'ui-row',
+                      editingRule?.ruleId === rule.ruleId ? 'ui-row--active' : '',
+                      rule.enabledYn === 'Y' ? '' : 'ui-row--off',
+                    ].filter(Boolean).join(' ')}
                   >
-                    <td style={cell}>
+                    <td>
                       <input
                         type="checkbox"
                         aria-label={t('Enable {ruleName}', { ruleName: rule.ruleName })}
@@ -226,28 +225,28 @@ export function RulesRoute() {
                         onChange={() => toggleEnabled(rule)}
                       />
                     </td>
-                    <td style={cell}>
+                    <td>
                       <div>{rule.ruleName}</div>
-                      {rule.ruleDesc && <div style={{ fontSize: 12, opacity: 0.6 }}>{rule.ruleDesc}</div>}
+                      {rule.ruleDesc && <div className="ui-meta ui-meta--faint">{rule.ruleDesc}</div>}
                     </td>
-                    <td style={cell}>
-                      <div style={{ fontSize: 11, opacity: 0.6 }}>{rule.targetType}</div>
+                    <td>
+                      <div className="ui-meta--tiny">{rule.targetType}</div>
                       <div>{describeTarget(rule)}</div>
                     </td>
-                    <td style={cell}>
+                    <td>
                       {rule.conditionType === 'expression' ? <code>{rule.conditionExpression}</code> : rule.conditionType}
                     </td>
-                    <td style={{ ...cell, opacity: 0.7 }}>{rule.actionType}</td>
-                    <td style={{ ...cell, opacity: 0.7 }}>{rule.priority}</td>
-                    <td style={{ ...cell, whiteSpace: 'nowrap' }}>
-                      <button type="button" onClick={() => startEdit(rule)} style={{ marginRight: 4, fontSize: 12 }}>
+                    <td className="ui-dim">{rule.actionType}</td>
+                    <td className="ui-dim">{rule.priority}</td>
+                    <td className="ui-nowrap">
+                      <button type="button" onClick={() => startEdit(rule)}>
                         {t('Edit')}
                       </button>
                       <button
                         type="button"
                         onClick={() => handleDelete(rule.ruleId)}
                         disabled={deleteMutation.isPending}
-                        style={{ fontSize: 12, color: 'var(--danger)', border: '1px solid var(--danger-border)', background: 'var(--danger-bg)' }}
+                        data-tone="danger"
                       >
                         {t('Delete')}
                       </button>
@@ -258,16 +257,16 @@ export function RulesRoute() {
             </table>
           )}
           {deleteMutation.isError && (
-            <p style={{ color: 'var(--danger)', fontSize: 12 }}>
+            <p className="ui-danger ui-caption">
               {errorMessage(deleteMutation.error, t('Failed to delete rule. Only project owners can delete rules.'))}
             </p>
           )}
         </section>
 
-        <section style={{ border: '1px solid var(--border)', borderRadius: 12, padding: 18 }}>
-          <h3 style={{ marginTop: 0 }}>{editingRule ? t('Edit Rule') : t('Add Rule')}</h3>
-          <form onSubmit={(e) => void handleSubmit(e)} style={{ display: 'grid', gap: 10 }}>
-            <label style={{ display: 'grid', gap: 4 }}>
+        <section className="ui-panel">
+          <h3>{editingRule ? t('Edit Rule') : t('Add Rule')}</h3>
+          <form onSubmit={(e) => void handleSubmit(e)} className="ui-stack">
+            <label className="ui-field">
               <span>Name *</span>
               <input
                 value={form.ruleName}
@@ -276,7 +275,7 @@ export function RulesRoute() {
                 required
               />
             </label>
-            <label style={{ display: 'grid', gap: 4 }}>
+            <label className="ui-field">
               <span>{t('Error message')}</span>
               <input
                 value={form.ruleDesc}
@@ -284,7 +283,7 @@ export function RulesRoute() {
                 placeholder={t('Shown to the user when the rule blocks')}
               />
             </label>
-            <label style={{ display: 'grid', gap: 4 }}>
+            <label className="ui-field">
               <span>{t('Target type')}</span>
               <select
                 value={form.targetType}
@@ -294,7 +293,7 @@ export function RulesRoute() {
               </select>
             </label>
             {form.targetType !== 'project' && (
-              <label style={{ display: 'grid', gap: 4 }}>
+              <label className="ui-field">
                 <span>Target *</span>
                 {options ? (
                   <select
@@ -315,23 +314,23 @@ export function RulesRoute() {
                 )}
               </label>
             )}
-            <label style={{ display: 'grid', gap: 4 }}>
+            <label className="ui-field">
               <span>{t('Condition')}</span>
               <select value={form.conditionType} onChange={(e) => setForm((f) => ({ ...f, conditionType: e.target.value }))}>
                 {CONDITION_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
               </select>
             </label>
             {form.conditionType === 'expression' && (
-              <label style={{ display: 'grid', gap: 4 }}>
+              <label className="ui-field">
                 <span>Blocks when *</span>
                 <input
                   value={form.conditionExpression}
                   onChange={(e) => setForm((f) => ({ ...f, conditionExpression: e.target.value }))}
                   placeholder="plannedOutputQty > 1000"
-                  style={{ fontFamily: 'monospace' }}
+                  data-font="mono"
                   required
                 />
-                <span style={{ fontSize: 11, opacity: 0.6, lineHeight: 1.5 }}>
+                <span className="ui-hint">
                   Comparisons <code>fact op value</code> with ==, !=, &gt;, &gt;=, &lt;, &lt;=, combined with
                   {' '}<code>&amp;&amp;</code>/<code>and</code>, <code>||</code>/<code>or</code>, <code>!</code>/<code>not</code> and ( ).
                   Quote text that contains spaces: <code>status == 'on hold'</code>.
@@ -340,15 +339,15 @@ export function RulesRoute() {
                 </span>
               </label>
             )}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 90px', gap: 8 }}>
-              <label style={{ display: 'grid', gap: 4 }}>
+            <div className="ui-pair">
+              <label className="ui-field">
                 <span>{t('Action')}</span>
                 <select value={form.actionType} onChange={(e) => setForm((f) => ({ ...f, actionType: e.target.value }))}>
                   {ACTION_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
                   {!ACTION_TYPES.includes(form.actionType) && <option value={form.actionType}>{form.actionType}</option>}
                 </select>
               </label>
-              <label style={{ display: 'grid', gap: 4 }}>
+              <label className="ui-field">
                 <span>{t('Priority')}</span>
                 <input
                   type="number"
@@ -357,7 +356,7 @@ export function RulesRoute() {
                 />
               </label>
             </div>
-            <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <label className="ui-inline">
               <input
                 type="checkbox"
                 checked={form.enabled}
@@ -365,18 +364,18 @@ export function RulesRoute() {
               />
               <span>{t('Enabled')}</span>
             </label>
-            <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
+            <div className="ui-actions">
               <button type="submit" disabled={isPending}>
                 {isPending ? t('Saving...') : editingRule ? t('Save') : t('Add')}
               </button>
               {editingRule && (
-                <button type="button" onClick={resetForm} style={{ background: 'transparent' }}>
+                <button type="button" onClick={resetForm} data-tone="ghost">
                   {t('Cancel')}
                 </button>
               )}
             </div>
             {saveError && (
-              <p style={{ color: 'var(--danger)', fontSize: 12, margin: 0 }}>{errorMessage(saveError, t('Failed to save rule.'))}</p>
+              <p className="ui-danger ui-caption ui-flush">{errorMessage(saveError, t('Failed to save rule.'))}</p>
             )}
           </form>
         </section>
