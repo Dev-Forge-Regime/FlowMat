@@ -1,0 +1,78 @@
+# 파일럿 배포 준비 점검표
+
+> **현행 문서** · 확인 2026-12-18(`main` `e91a2a7`). 코드나 배포 구성을 바꾸면 같은 변경에서 고친다. 이 문서는 코드를 읽고 테스트 이름을 확인한 것이다. 이번에 테스트를 새로 돌리지는 않았다.
+
+[배포안](pilot-deployment-options.md)의 **A안(국내 리전 VM 1대)** 기준으로, 공장(조직·프로젝트)별 데이터 격리, 매일 백업, 로그인 보안이 지금 어디까지 있는지 적는다. 칸은 "있는 것 / 없는 것 / 근거(코드·테스트·문서)"다. 없는 것마다 다음 일 하나를 §4에 적었다. 사람이 배포 장소에서 확인할 것은 [배포 절차](pilot-deployment.md) §4·§5와 [로그인 보안](login-security.md) §4가 정한다. 여기서 되풀이하지 않고 가리킨다.
+
+## 1. 공장별 데이터 격리
+
+공장은 조직과 프로젝트다. 프로젝트 자료의 읽기·쓰기는 서비스가 `ProjectAccessService`(`flowmat_backend/modules/project/.../application/ProjectAccessService.java`)의 `requireProjectReadAccess`·`requireProjectWriteAccess`·`requireProjectOwnerAccess`를 불러 막는다. 모듈 안의 서비스 316곳이 이 클래스를 쓴다.
+
+| 항목 | 있는 것 | 없는 것 | 근거 |
+|---|---|---|---|
+| 프로젝트 멤버가 아니면 읽기 거절 | 모든 GET 조회를 핸들러 매핑에서 찾아 다른 프로젝트의 ID로 불러 보고, 데이터가 오면 실패하는 훑기 테스트. 새 조회가 생겨도 목록에 더할 필요가 없다 | 테스트가 채우지 못하는 ID(데모에 행이 없는 것)나 날짜 같은 필수 값이 있는 조회는 빠진다. 빠진 목록은 테스트 출력에만 있고 문서·CI에 모이지 않는다 | `ProjectIsolationSweepIntegrationTest`(통과 기준 100개 이상, 2026-11-22에 123개) |
+| 외부인의 쓰기·민감 읽기 거절 | 사람이 고른 69개 요청이 403 | 훑기가 아니라 손으로 쓴 목록이라, 새 쓰기 API가 이 목록에 빠져도 테스트는 초록이다. 쓰기 매핑은 코드에 약 329개(POST 212, PUT 68, DELETE 43, PATCH 6)인데 외부인 쓰기 목록은 일부다 | `ProjectAccessIntegrationTest.outsiderIsForbidden` |
+| 보기 권한(viewer)의 쓰기 거절 | 열 곳(워크플로 이름, 공정, 품목, 재고, 생산 실행, 작업지시, 규칙, 초대, 프로젝트 삭제 등)이 403 | 나머지 쓰기 API의 viewer 거절은 개별 확인 없음. 모든 쓰기를 viewer로 부르는 훑기가 없다 | `ProjectAccessIntegrationTest.viewerCannotWrite`(`writeRequests`) |
+| 조직 경계 | 다른 조직의 멤버 ID는 소유자도 쓸 수 없고, 조직을 다시 들어와도 취소된 프로젝트 멤버십이 되살아나지 않으며, 소유자 변경·프로젝트 생성의 동시 실행이 소유자를 둘로 만들지 않는다 | — | `OrganizationSecurityRegressionIntegrationTest`, `OrganizationIntegrationTest` |
+| 프로젝트 목록 | 호출자가 속한 프로젝트만 보인다 | — | `ProjectAccessIntegrationTest.projectListsOnlyShowProjectsTheCallerBelongsTo` |
+| 접근 검사 위치 | 서비스 안에서 호출한다. 컨트롤러에 빠져도 서비스가 막는다 | **검사를 부르는 것을 잊은 서비스를 잡는 자동 검사가 없다.** 훑기(읽기)와 손으로 쓴 목록(쓰기)이 간접으로 덮을 뿐이다. 모듈 경계 검사(`ModuleBoundaryTest`)는 다른 모듈의 저장소 직접 사용을 막지만 프로젝트 검사 호출 여부는 보지 않는다 | `ProjectAccessService`, `ModuleBoundaryTest` |
+| 하위 자원의 격리 | 첨부, 알림, 일정 이력, 장비 일정, 실행 단계, 작업 노동 등 자원별 회귀 테스트가 있다 | 자원마다 따로 쓴 테스트라 목록이 다 찼는지 보장하지 않는다 | `InstructionAttachmentAccessRegressionIntegrationTest`, `NotificationSecurityRegressionIntegrationTest`, `ScheduleVersionHistoryAccessRegressionIntegrationTest`, `EquipmentCalendarVersionAccessRegressionIntegrationTest`, `ProductionRunStepAccessRegressionIntegrationTest`, `RunLaborAccessRegressionIntegrationTest` 외 |
+| 파일(첨부) 저장소 | 첨부는 `ATTACHMENTS_DIR`에 두고 접근은 위 첨부 테스트가 덮는다 | 디스크 위의 파일 이름이 프로젝트별로 나뉘는지, 다른 공장이 경로를 짐작해 얻을 수 있는지는 이번에 보지 않았다 | `InstructionAttachmentAccessRegressionIntegrationTest`(경로 구조는 읽지 않음) |
+| 데모 자료가 운영 DB에 없다 | 비데모 환경에서는 V18이 V2 시드를 지우고, 운영 마이그레이션 격리 테스트가 있다. 배포 첫 확인에 `users`가 0, `demo-owner` 로그인 401 | — | `ProdMigrationIsolationTest`, [배포 절차](pilot-deployment.md) §4 |
+| 데이터베이스 수준 격리 | — | 행 단위 보안(RLS)이나 공장별 스키마는 없다. 격리는 앱 코드가 지킨다. 앱 계정이 모든 행을 읽을 수 있다 | `flowmat_backend`의 마이그레이션에서 `row level security` 정책을 찾지 못했다(코드 읽기) |
+
+## 2. 매일 백업
+
+| 항목 | 있는 것 | 없는 것 | 근거 |
+|---|---|---|---|
+| 매일 덤프 | `pg_dump -Fc`를 뜨고, 빈 `postgres:16`에 복원해 마이그레이션 수·버전을 원본과 맞춰 본 뒤 지문을 남긴다. 14벌만 남기고, 실패하면 이전 백업을 지우지 않고 0이 아닌 값으로 끝난다. 첨부는 같은 시각 이름의 `tar.gz`로 묶는다 | 실패를 알리는 곳이 없다. 스크립트는 종료 값만 내고, "스케줄러가 알리게 한다"고만 적혀 있다 | `scripts/ops/daily-backup.sh`, [백업](backup-restore.md) §7 |
+| 스케줄 | 배포 절차에 root cron 한 줄(매일 03:17 UTC)이 있다 | cron 줄은 사람이 서버에 넣는다. 들어갔는지 확인하는 자동 검사는 없다 | [배포 절차](pilot-deployment.md) §5 |
+| 복원 확인 | 복원 리허설과 업그레이드 리허설 스크립트가 있고 2026-12-12에 한 번 돌렸다 | 한 달에 한 번이라는 주기는 사람이 지킨다. 서버의 실제 덤프로 복원한 기록은 없다(리허설은 버리는 컨테이너) | `scripts/ops/restore-rehearsal.sh`, `scripts/ops/upgrade-rehearsal.sh`, [리허설](pilot-rehearsal-2026-12-12.md) |
+| 기계 밖 복사 | — | **없다.** 디스크가 같이 죽으면 백업도 없다. 저장소 선택이 승인 대기다. 올리기 전 암호화 단계도 없다. 스크립트에 암호화가 없다 | [배포 절차](pilot-deployment.md) §5 "기계 밖 복사(아직 없음)", [배포안](pilot-deployment-options.md) §3·§4 |
+| 보존 기간과 개인정보 | 백업 14벌, 14일 뒤 덮어쓴다 | 지운 개인정보가 14일 백업에 남는다는 고지가 처리방침에 아직 없다(법률 검토 대기) | [개인정보](personal-data.md) §5 |
+| 파일 권한 | 덤프에 고객 자료가 있으므로 `BACKUP_DIR`은 앱 계정만 읽게 둔다고 적혀 있다 | 스크립트가 권한을 확인하거나 설정하지는 않는다. 사람이 한다 | [백업](backup-restore.md) §7 |
+| Redis | 앱과 같이 재시작하고 데이터를 볼륨에 둔다 | 백업 대상이 아니다. 잃으면 갱신 토큰이 모두 끊겨 다시 로그인하게 된다(자료 손실은 아님) | `deploy/pilot/compose.yaml` |
+
+## 3. 로그인 보안
+
+| 항목 | 있는 것 | 없는 것 | 근거 |
+|---|---|---|---|
+| 비밀번호 | BCrypt(10). 새 비밀번호는 8자 이상 72바이트 이하이고 ID·이메일과 달라야 한다 | 비밀번호 복잡도나 유출 목록 검사는 없다. 로그인 때는 검사하지 않으므로 옛 약한 비밀번호가 남는다 | `PasswordPolicy`, `PasswordPolicyTest`, [로그인 보안](login-security.md) §2 |
+| 비밀번호 바꾸기 | 서버 API `POST /auth/password`(다른 기기 세션을 끊고 이 기기만 새 토큰)와 재설정 | **화면이 없다.** 프런트에서 `/auth/password`를 부르는 곳이 없다. 사용자는 프로필 수정이나 재설정으로만 바꿀 수 있고, 프로필 경로는 접근 토큰이 끝나면 다시 로그인하게 된다 | `AuthAbuseProtectionIntegrationTest`, `UserServiceImplTest`, [로그인 보안](login-security.md) §2 |
+| 속도 제한 | IP 10분 12회, 계정 10분 8회(429). 다른 인증 요청도 IP·대상별로 제한 | 한도 값은 파일럿 기록으로 정하지 않았다 | `AuthController.login`, `LoginRateLimitDefaultsIntegrationTest`, `LoginRateLimitPropertiesTest` |
+| 잠금 | 5분 안에 5번 틀리면 5분 잠금. 없는 계정도 같은 횟수·문구라 계정 존재를 알 수 없다 | 잠금을 풀거나 잠긴 것을 보는 관리 화면은 이번에 찾지 못했다. 자동으로 풀리기를 기다린다 | `AuthServiceImpl.login`, `AuthAbuseProtectionIntegrationTest` |
+| 세션 | 접근 토큰 1시간, 갱신 토큰 30일. 한 번 쓰면 폐기, 기기 불일치 거절, 재사용 감지(30초 뒤 재사용은 그 사람 전체 세션 폐기), 쿠키 HttpOnly·SameSite=Lax·Secure | 서버의 활성 세션 목록을 사용자가 보거나 하나씩 끄는 화면이 없다(로그아웃·전체 로그아웃만) | `AuthServiceImpl.refresh`, `RefreshTokenCookieService`, `AuthSecurityIntegrationTest` |
+| 추가 인증 | 얼굴 로그인은 있지만 기본 꺼짐 | **2단계 인증(OTP 등)이 없다.** 계정 하나가 뚫리면 그 사람의 모든 프로젝트가 열린다. 소셜 로그인은 있다 | `APP_AUTH_FACE_LOGIN_ENABLED`, 코드에서 OTP 구현을 찾지 못했다 |
+| 로그인 기록 | `user_login_history`(IP, 브라우저, 시각, 결과). 보관 1년은 법률 검토 전이며 정리 작업은 기본 꺼짐 | 사용자가 자기 로그인 기록을 보는 화면이나 이상 로그인 알림은 이번에 찾지 못했다 | [개인정보](personal-data.md) §5 |
+| 이상 징후 알림 | — | 429·403 급증을 알리는 곳이 없다. 기준은 첫 주 기록을 보고 정한다고 적혀 있을 뿐이다 | [로그인 보안](login-security.md) §4 |
+| 운영 설정 | `prod` 프로필은 약한 비밀값과 localhost 주소로는 뜨지 않는다. `JWT_SECRET` 32바이트 미만이면 앱이 뜨지 않는다 | 값이 실제로 무작위인지, 환경마다 다른지는 사람이 본다 | `ProductionConfigValidatorTest`, `ProductionConfigurationTest`, [로그인 보안](login-security.md) §4 |
+| 데모 계정 | `demo-owner`는 `dev`·`test`에서만 생긴다. 운영 DB에서는 로그인 401 | — | `DemoDataInitializer`, [배포 절차](pilot-deployment.md) §4 |
+
+## 4. 다음 일
+
+빈칸마다 일 하나다. 위험은 [AGENTS.md](../../AGENTS.md)의 등급이다. 번호는 이 문서 안의 이름이다. 로드맵에 올리는 것은 사람이 정한다.
+
+| 일 | 무엇 | 끝난 기준 | 위험 |
+|---|---|---|---|
+| P-2 | **기계 밖 백업 복사.** 객체 저장소를 정하고(승인 필요), 올리기 전에 암호화하고, 복사 실패를 알리고, 한 번은 그 사본으로 복원한다 | 새 VM에서 사본만으로 복원해 지문이 같다. 복사 실패가 사람에게 알려진다 | 높음(운영 설정·비용) |
+| P-3 | **비밀번호 바꾸기 화면.** `POST /auth/password`를 부르는 화면과 모의 E2E 하나. 다른 기기가 끊긴다는 안내 | 화면에서 바꾼 뒤 이 기기는 계속 로그인하고 다른 기기는 끊긴다 | 중간(인증 흐름) |
+| P-4 | **쓰기 격리 훑기.** 모든 POST·PUT·PATCH·DELETE를 외부인과 viewer로 불러 403·404가 아닌 것을 잡는 테스트. 본문을 채우지 못하는 것은 목록으로 남기고 개수를 고정한다 | 새 쓰기 API가 접근 검사 없이 생기면 CI가 실패한다. 빠진 목록이 문서나 출력에 모인다 | 중간(테스트 추가). 고친 것이 나오면 높음 |
+| P-5 | **훑기가 비운 읽기의 목록.** 지금 채우지 못해 빠지는 조회를 모아 하나씩 시험 자료를 더해 덮는다 | 빠진 조회 수가 줄고 남은 것은 이유를 적는다 | 낮음(테스트) |
+| P-6 | **접근 검사 누락 정적 검사.** 프로젝트 ID를 받는 서비스 공개 메서드가 `ProjectAccessService`를 부르는지 보는 구조 검사(ArchUnit). 예외는 목록으로 | 새 서비스가 검사를 빼면 `ModuleBoundaryTest`류가 막는다 | 중간 |
+| P-7 | **첨부 파일 경로 격리 확인.** 저장 경로 구조와 다른 공장이 경로를 짐작해 얻을 수 있는지 읽고 테스트 | 프로젝트가 다른 사람의 첨부를 경로 변경으로 못 받는다 | 높음(데이터 접근) |
+| P-8 | **백업 실패 알림과 cron 확인.** 종료 값이 0이 아니면 메일 등으로 알리고, 백업이 어제 것인지 보는 확인 한 줄 | 일부러 실패시키면 알림이 온다 | 중간 |
+| P-9 | **2단계 인증 필요 여부 결정.** 파일럿 3곳에 필요한지 ADR로 정한다(필요하면 방식도) | 결정이 ADR로 있다. 필요하다면 구현 일이 따로 선다 | 높음(인증, 결정만이면 낮음) |
+| P-10 | **로그인 이상 징후 알림.** 429·403·잠금 횟수를 보고 알릴 기준과 곳을 정한다 | 파일럿 첫 주 기록으로 기준이 있고 알림이 한 번 시험됐다 | 중간 |
+| P-11 | **서버의 실제 백업으로 복원한 기록.** 한 달 주기를 지키고 [백업](backup-restore.md) §6에 남긴다 | 서버 덤프 하나가 클라우드 세션에서 복원돼 지문이 같다 | 중간 |
+
+## 5. 사람이 확인할 것
+
+- 배포 장소에서 확인할 항목은 [배포 절차](pilot-deployment.md) §4(처음 띄우기 표)와 §5(매일 백업), [로그인 보안](login-security.md) §4다.
+- 법률 검토가 정할 것(보관 기간, 처리방침, 백업 안의 지운 자료)은 [개인정보](personal-data.md) §5다.
+- 계정 개설, 결제, 도메인, 메일 발송 서비스는 승인 전이다([배포안](pilot-deployment-options.md) §4).
+
+## 6. 이 점검표가 보지 않은 것
+
+- 테스트를 새로 돌리지 않았다. 통과 여부는 CI와 [릴리스 점검표](../status/RELEASE-CHECKLIST.md)가 말한다.
+- 프런트의 권한 표시(버튼 숨김)는 보지 않았다. 서버가 막는 것이 기준이다.
+- 부하, 가용성, 장애 대응은 A안의 한계(VM 1대)로 이 표 밖이다.
