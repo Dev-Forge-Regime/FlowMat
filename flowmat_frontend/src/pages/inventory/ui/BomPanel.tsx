@@ -43,7 +43,7 @@ const cell = { padding: '6px 6px' } as const
 function BuildableCell({ entry, itemLabel }: { entry: BuildableQuantityDto | undefined; itemLabel: Map<string, string> }) {
   if (!entry) return null
   if (entry.problem) {
-    return <span style={{ color: 'var(--warning)' }} title={entry.problem}>can't tell</span>
+    return <span className="ui-warning" title={entry.problem}>can't tell</span>
   }
   if (entry.buildable == null) return null
   const limiting = entry.limitingItemId ? itemLabel.get(entry.limitingItemId) ?? entry.limitingItemId : null
@@ -75,17 +75,17 @@ export function BomPanel({ projectId, items, units }: { projectId: string; items
   )
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '1fr 380px', gap: 24, alignItems: 'start' }}>
+    <div className="ui-split ui-split--side-380">
       <section>
         {bomsQuery.isLoading && <p>Loading BOMs...</p>}
-        {bomsQuery.isError && <p style={{ color: 'var(--danger)' }}>{errorMessage(bomsQuery.error, 'Failed to load BOMs.')}</p>}
+        {bomsQuery.isError && <p className="ui-danger">{errorMessage(bomsQuery.error, 'Failed to load BOMs.')}</p>}
         {!bomsQuery.isLoading && boms.length === 0 && (
           <p className="inspector-hint">No BOMs yet. Create one for a product from the form on the right.</p>
         )}
         {[...groups.entries()].map(([targetItemId, revisions]) => (
-          <div key={targetItemId} style={{ marginBottom: 16 }}>
-            <h4 style={{ margin: '0 0 6px' }}>{itemLabel.get(targetItemId) ?? targetItemId}</h4>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+          <div key={targetItemId} className="ui-group">
+            <h4 className="ui-mb6">{itemLabel.get(targetItemId) ?? targetItemId}</h4>
+            <table data-width="full">
               <tbody>
                 {revisions.map((bom) => (
                   <tr
@@ -100,7 +100,7 @@ export function BomPanel({ projectId, items, units }: { projectId: string; items
                     <td style={cell}>
                       <code>v{bom.bomVersion}</code>
                       {(bom.effectiveFrom || bom.effectiveTo) && (
-                        <span style={{ fontSize: 11, opacity: 0.7 }}> {periodLabel(bom)}</span>
+                        <span className="ui-tiny-dim"> {periodLabel(bom)}</span>
                       )}
                     </td>
                     <td style={cell}>{bom.bomName}</td>
@@ -108,7 +108,7 @@ export function BomPanel({ projectId, items, units }: { projectId: string; items
                       {formatQty(bom.baseQuantity)} {bom.baseUnit}
                     </td>
                     <td style={cell}>{lineSummary(bom.lines)}</td>
-                    <td style={{ ...cell, fontSize: 12 }}>
+                    <td className="ui-cell ui-caption">
                       <BuildableCell entry={buildableById.get(bom.bomId)} itemLabel={itemLabel} />
                     </td>
                     <td style={{ ...cell, color: STATUS_COLORS[bom.bomStatus], fontWeight: 600 }}>
@@ -124,7 +124,7 @@ export function BomPanel({ projectId, items, units }: { projectId: string; items
         <BomCostRollup projectId={projectId} onOpen={setSelectedId} />
       </section>
 
-      <section style={{ border: '1px solid var(--border)', borderRadius: 12, padding: 18 }}>
+      <section className="ui-panel">
         {selected ? (
           <BomDetail
             key={selected.bomId}
@@ -193,9 +193,9 @@ function CreateBomForm({
 
   return (
     <>
-      <h3 style={{ marginTop: 0 }}>New BOM</h3>
-      <form onSubmit={(e) => void handleSubmit(e)} style={{ display: 'grid', gap: 10 }}>
-        <label style={{ display: 'grid', gap: 4 }}>
+      <h3 className="ui-mt0">New BOM</h3>
+      <form onSubmit={(e) => void handleSubmit(e)} className="ui-stack">
+        <label className="ui-field">
           <span>Product *</span>
           <select
             value={form.targetItemId}
@@ -212,12 +212,12 @@ function CreateBomForm({
             ))}
           </select>
         </label>
-        <label style={{ display: 'grid', gap: 4 }}>
+        <label className="ui-field">
           <span>Name *</span>
           <input value={form.bomName} onChange={(e) => setForm((f) => ({ ...f, bomName: e.target.value }))} required />
         </label>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 100px', gap: 8 }}>
-          <label style={{ display: 'grid', gap: 4 }}>
+        <div className="ui-cols-100">
+          <label className="ui-field">
             <span>Makes *</span>
             <input
               type="number"
@@ -228,21 +228,21 @@ function CreateBomForm({
               required
             />
           </label>
-          <label style={{ display: 'grid', gap: 4 }}>
+          <label className="ui-field">
             <span>Unit</span>
             <select value={form.baseUnit} onChange={(e) => setForm((f) => ({ ...f, baseUnit: e.target.value }))}>
               {unitCodes.map((code) => <option key={code} value={code}>{code}</option>)}
             </select>
           </label>
         </div>
-        <span style={{ fontSize: 11, opacity: 0.6 }}>
+        <span className="ui-meta--tiny">
           Material quantities are per this amount of product. Only drafts can be edited; approval freezes a revision.
         </span>
         <button type="submit" disabled={createMutation.isPending || !form.targetItemId}>
           {createMutation.isPending ? 'Creating...' : 'Create draft'}
         </button>
         {createMutation.isError && (
-          <p style={{ color: 'var(--danger)', fontSize: 12, margin: 0 }}>{errorMessage(createMutation.error, 'Failed to create BOM.')}</p>
+          <p className="ui-danger ui-caption ui-flush">{errorMessage(createMutation.error, 'Failed to create BOM.')}</p>
         )}
       </form>
     </>
@@ -346,30 +346,30 @@ function BomDetail({
 
   return (
     <>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-        <h3 style={{ marginTop: 0 }}>
+      <div className="ui-baseline-split">
+        <h3 className="ui-mt0">
           {bom.bomName} <code>v{bom.bomVersion}</code>
         </h3>
-        <button type="button" onClick={onClose} style={{ background: 'transparent', fontSize: 12 }}>New BOM</button>
+        <button type="button" onClick={onClose} data-tone="ghost" data-act="end">New BOM</button>
       </div>
-      <p style={{ margin: '0 0 8px', fontSize: 13 }}>
+      <p className="ui-para ui-small">
         Makes {formatQty(bom.baseQuantity)} {bom.baseUnit} of {itemLabel.get(bom.targetItemId) ?? bom.targetItemId} ·{' '}
         <strong style={{ color: STATUS_COLORS[bom.bomStatus] }}>{bom.bomStatus.replace('_', ' ')}</strong>
       </p>
       {bom.approvedBy && (
-        <p style={{ margin: '0 0 8px', fontSize: 12, opacity: 0.7 }}>
+        <p className="ui-para ui-meta">
           Approved by {bom.approvedBy}{bom.approvedAt ? ` on ${new Date(bom.approvedAt).toLocaleString()}` : ''}
         </p>
       )}
-      {bom.note && <p style={{ margin: '0 0 8px', fontSize: 12, whiteSpace: 'pre-line', opacity: 0.8 }}>{bom.note}</p>}
+      {bom.note && <p className="ui-para ui-caption ui-dim8 ui-multiline">{bom.note}</p>}
 
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, marginBottom: 10 }}>
+      <table data-width="full" data-gap="below">
         <tbody>
           {bom.lines.length === 0 && (
-            <tr><td style={{ ...cell, opacity: 0.6 }}>No materials yet.</td></tr>
+            <tr><td className="ui-cell ui-meta--faint">No materials yet.</td></tr>
           )}
           {bom.lines.map((l) => (
-            <tr key={l.bomLineId} style={{ borderBottom: '1px solid var(--border)' }}>
+            <tr key={l.bomLineId} className="ui-row">
               <td style={cell}>
                 {itemLabel.get(l.childItemId) ?? l.childItemId}
                 {subAssemblies.has(l.childItemId) && !l.phantom && <span className="inspector-hint"> · has its own BOM</span>}
@@ -379,13 +379,12 @@ function BomDetail({
                 {l.substituteFor && <span className="inspector-hint"> · {substituteLabel(l, bom.lines, label)}</span>}
                 {l.optionalYn === 'Y' && <span className="inspector-hint"> · optional, per work order</span>}
               </td>
-              <td style={{ ...cell, textAlign: 'right' }}>{formatQty(l.quantity)} {l.unit}</td>
+              <td className="ui-cell ui-right">{formatQty(l.quantity)} {l.unit}</td>
               {editable && (
-                <td style={{ ...cell, width: 1 }}>
+                <td className="ui-cell ui-cell--shrink">
                   <button
                     type="button"
-                    onClick={() => remove.mutate({ bomId: bom.bomId, bomLineId: l.bomLineId })}
-                    style={{ fontSize: 11 }}
+                    onClick={() => remove.mutate({ bomId: bom.bomId, bomLineId: l.bomLineId })} data-act="tiny"
                     aria-label="Remove material"
                   >
                     ✕
@@ -398,7 +397,7 @@ function BomDetail({
       </table>
 
       {editable && (
-        <form onSubmit={(e) => void handleAddLine(e)} style={{ display: 'grid', gridTemplateColumns: '1fr 70px 64px 76px auto', gap: 6, marginBottom: 12 }}>
+        <form onSubmit={(e) => void handleAddLine(e)} className="ui-line-form">
           <ItemScanInput
             items={pickableItems(items).filter((item) => item.itemId !== bom.targetItemId)}
             style={{ gridColumn: '1 / -1', fontSize: 12 }}
@@ -410,8 +409,7 @@ function BomDetail({
           <select
             aria-label="Line type"
             value={line.lineType}
-            onChange={(e) => setLine((l) => ({ ...l, lineType: e.target.value as BomLineType }))}
-            style={{ gridColumn: '1 / -1', fontSize: 12 }}
+            onChange={(e) => setLine((l) => ({ ...l, lineType: e.target.value as BomLineType }))} data-span="row" data-size="caption"
           >
             {LINE_TYPE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
           </select>
@@ -432,13 +430,13 @@ function BomDetail({
               .map((item) => <option key={item.itemId} value={item.itemId}>{item.itemCode} · {item.itemName}</option>)}
           </select>
           {canBePhantom && (
-            <label style={{ gridColumn: '1 / -1', fontSize: 12, display: 'flex', gap: 6, alignItems: 'center' }}>
+            <label className="ui-inline--caption" data-span="row">
               <input type="checkbox" checked={line.phantom} onChange={(e) => setLine((l) => ({ ...l, phantom: e.target.checked }))} />
               Phantom: use its own BOM's materials instead of stocking it
             </label>
           )}
           {line.lineType === 'material' && !line.substituteFor && (
-            <label style={{ gridColumn: '1 / -1', fontSize: 12, display: 'flex', gap: 6, alignItems: 'center' }}>
+            <label className="ui-inline--caption" data-span="row">
               <input type="checkbox" checked={line.optional} onChange={(e) => setLine((l) => ({ ...l, optional: e.target.checked }))} />
               Optional: planned only for work orders that pick it
             </label>
@@ -448,8 +446,7 @@ function BomDetail({
               aria-label="Substitute for"
               title="Approved in place of a material already on the BOM; the plan keeps using that material"
               value={line.substituteFor}
-              onChange={(e) => setLine((l) => ({ ...l, substituteFor: e.target.value }))}
-              style={{ gridColumn: '1 / -1', fontSize: 12 }}
+              onChange={(e) => setLine((l) => ({ ...l, substituteFor: e.target.value }))} data-span="row" data-size="caption"
             >
               <option value="">Main material (not a substitute)</option>
               {targets.map((target) => (
@@ -487,52 +484,51 @@ function BomDetail({
           <button type="submit" disabled={add.isPending}>Add</button>
         </form>
       )}
-      {editable && scrapError && <p role="alert" style={{ color: 'var(--danger)', fontSize: 12, margin: '0 0 8px' }}>{scrapError}</p>}
+      {editable && scrapError && <p role="alert" className="ui-danger ui-caption ui-para">{scrapError}</p>}
       {editable && <BomLineImport projectId={projectId} bomId={bom.bomId} />}
 
       {overlaps.length > 0 && (
-        <p data-testid="bom-period-overlap" style={{ fontSize: 12, color: 'var(--warning)', margin: '0 0 8px' }}>
+        <p data-testid="bom-period-overlap" className="ui-warning ui-caption ui-para">
           Its effective period ({periodLabel(bom)}) overlaps approved{' '}
           {overlaps.map((other) => `v${other.bomVersion} (${periodLabel(other)})`).join(', ')}. Approving does not retire
           them: end their period or retire them, and give this revision its own, before approving.
         </p>
       )}
       {endDay && (
-        <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12, margin: '0 0 8px' }}>
+        <label className="ui-inline--caption ui-para">
           <input type="checkbox" checked={endEarlier} onChange={(event) => setEndEarlier(event.target.checked)} />
           End {overlaps.map((other) => `v${other.bomVersion}`).join(', ')} on {endDay} when approving
         </label>
       )}
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+      <div className="ui-wrap-row">
         {bomActions(bom.bomStatus).map((action) => (
           <button key={action} type="button" disabled={actionMutation.isPending} onClick={() => void handleAction(action)}>
             {BOM_ACTION_LABELS[action]}
           </button>
         ))}
       </div>
-      {error && <p style={{ color: 'var(--danger)', fontSize: 12, margin: '8px 0 0' }}>{errorMessage(error, 'The BOM change failed.')}</p>}
+      {error && <p className="ui-feedback ui-danger">{errorMessage(error, 'The BOM change failed.')}</p>}
       {revisionUnconfirmed && (
-        <p role="status" style={{ fontSize: 12, margin: '8px 0 0' }}>
+        <p role="status" className="ui-feedback">
           Revision creation is unconfirmed. Retry New revision on this source to recover the same revision.
         </p>
       )}
 
       {bom.bomStatus !== 'draft' && (
-        <div style={{ marginTop: 16, borderTop: '1px solid var(--border)', paddingTop: 12 }}>
+        <div className="ui-section--divided">
           {buildable && buildable.buildable != null && (
-            <p style={{ margin: '0 0 8px', fontSize: 13 }} data-testid="bom-buildable">
+            <p className="ui-para ui-small" data-testid="bom-buildable">
               Can make now:{' '}
               <strong style={{ color: Number(buildable.buildable) > 0 ? undefined : 'var(--danger)' }}>
                 {formatQty(buildable.buildable)} {buildable.targetUnit}
               </strong>
               {buildable.limitingItemId && (
-                <span style={{ opacity: 0.75 }}> · {itemLabel.get(buildable.limitingItemId) ?? buildable.limitingItemId} runs out first</span>
+                <span className="ui-dim"> · {itemLabel.get(buildable.limitingItemId) ?? buildable.limitingItemId} runs out first</span>
               )}
               {Number(buildable.buildable) > 0 && (
                 <button
                   type="button"
-                  onClick={() => setProductionQty(String(buildable.buildable))}
-                  style={{ fontSize: 11, marginLeft: 8 }}
+                  onClick={() => setProductionQty(String(buildable.buildable))} data-act="inline"
                   title="Work out the materials for this quantity"
                 >
                   Use
@@ -541,50 +537,49 @@ function BomDetail({
             </p>
           )}
           {buildableQuery.isError && (
-            <p style={{ color: 'var(--danger)', fontSize: 12, margin: '0 0 8px' }}>
+            <p className="ui-danger ui-caption ui-para">
               {errorMessage(buildableQuery.error, 'Could not work out what the stock can make.')}
             </p>
           )}
-          <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13 }}>
+          <label className="ui-inline ui-small">
             <span>Materials needed to make</span>
             <input
               type="number"
               min="0"
               step="any"
               value={productionQty}
-              onChange={(e) => setProductionQty(e.target.value)}
-              style={{ width: 90 }}
+              onChange={(e) => setProductionQty(e.target.value)} data-width="short"
             />
           </label>
           {requirementsQuery.isError && (
-            <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(requirementsQuery.error, 'Could not calculate.')}</p>
+            <p className="ui-danger ui-caption">{errorMessage(requirementsQuery.error, 'Could not calculate.')}</p>
           )}
           {requirementsQuery.data && (
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, marginTop: 6 }}>
+            <table data-width="full" data-gap="above">
               <tbody>
                 {requirementsQuery.data.lines.map((r) => {
                   const have = usable.get(r.childItemId)
                   const short = shortBy(r.requiredItemQuantity, have)
                   return (
-                    <tr key={r.bomLineId} style={{ borderBottom: '1px solid var(--border)' }}>
+                    <tr key={r.bomLineId} className="ui-row">
                       <td style={cell}>
                         {itemLabel.get(r.childItemId) ?? r.childItemId}
                         {r.viaItemId && <span className="inspector-hint"> · via {itemLabel.get(r.viaItemId) ?? r.viaItemId}</span>}
                         {scrapLabel(r.scrapRate) && <span className="inspector-hint"> · incl. {scrapLabel(r.scrapRate)}</span>}
                         {(r.substitutes ?? []).map((s) => (
-                          <span key={s.bomLineId} className="inspector-hint" style={{ display: 'block' }}>
+                          <span key={s.bomLineId} className="inspector-hint ui-block">
                             or {label(s.childItemId)} {formatQty(s.requiredItemQuantity)} {s.itemUnit}
                             {s.lineCost != null && ` (cost ${formatQty(s.lineCost)})`}
                           </span>
                         ))}
                       </td>
-                      <td style={{ ...cell, textAlign: 'right' }}>
+                      <td className="ui-cell ui-right">
                         <strong>{formatQty(r.requiredItemQuantity)} {r.itemUnit}</strong>
                         {r.lineUnit !== r.itemUnit && (
-                          <span style={{ opacity: 0.6 }}> ({formatQty(r.requiredQuantity)} {r.lineUnit})</span>
+                          <span className="ui-meta--faint"> ({formatQty(r.requiredQuantity)} {r.lineUnit})</span>
                         )}
                       </td>
-                      <td style={{ ...cell, textAlign: 'right', fontSize: 12 }}>
+                      <td className="ui-cell ui-right ui-caption">
                         {have !== undefined && (
                           <span style={{ color: short ? 'var(--danger)' : undefined, opacity: short ? 1 : 0.7 }}>
                             {formatQty(have)} in stock{short ? ` · ${formatQty(short)} short` : ''}
@@ -601,10 +596,10 @@ function BomDetail({
                   <td style={cell}><strong>Material cost</strong></td>
                   <td style={cell} />
                   <td style={cell} />
-                  <td style={{ ...cell, textAlign: 'right' }}>
+                  <td className="ui-cell ui-right">
                     <strong>{formatQty(requirementsQuery.data.materialCost ?? 0)}</strong>
                     {requirementsQuery.data.costComplete === false && (
-                      <span style={{ display: 'block', fontSize: 11, color: 'var(--warning)' }}>some materials have no unit cost</span>
+                      <span className="ui-block ui-tiny ui-warning">some materials have no unit cost</span>
                     )}
                   </td>
                 </tr>
@@ -612,15 +607,15 @@ function BomDetail({
             </table>
           )}
           {(requirementsQuery.data?.optionals ?? []).length > 0 && (
-            <table aria-label="Optional, per work order" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, marginTop: 6 }}>
+            <table aria-label="Optional, per work order" data-width="full" data-gap="above">
               <tbody>
                 {(requirementsQuery.data?.optionals ?? []).map((optional) => (
-                  <tr key={optional.bomLineId} style={{ borderBottom: '1px solid var(--border)' }}>
+                  <tr key={optional.bomLineId} className="ui-row">
                     <td style={cell}>
                       {label(optional.childItemId)}
                       <span className="inspector-hint"> · optional, only for work orders that pick it</span>
                     </td>
-                    <td style={{ ...cell, textAlign: 'right' }}>
+                    <td className="ui-cell ui-right">
                       + {formatQty(optional.requiredItemQuantity)} {optional.itemUnit}
                       {optional.lineCost != null && ` (cost ${formatQty(optional.lineCost)})`}
                     </td>
@@ -630,15 +625,15 @@ function BomDetail({
             </table>
           )}
           {(requirementsQuery.data?.outputs ?? []).length > 0 && (
-            <table aria-label="Comes out of the batch" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, marginTop: 6 }}>
+            <table aria-label="Comes out of the batch" data-width="full" data-gap="above">
               <tbody>
                 {(requirementsQuery.data?.outputs ?? []).map((output) => (
-                  <tr key={output.bomLineId} style={{ borderBottom: '1px solid var(--border)' }}>
+                  <tr key={output.bomLineId} className="ui-row">
                     <td style={cell}>
                       {itemLabel.get(output.itemId) ?? output.itemId}
                       <span className="inspector-hint"> · {lineTypeTag(output.lineType)}</span>
                     </td>
-                    <td style={{ ...cell, textAlign: 'right' }}>comes out {formatQty(output.itemQuantity)} {output.itemUnit}</td>
+                    <td className="ui-cell ui-right">comes out {formatQty(output.itemQuantity)} {output.itemUnit}</td>
                   </tr>
                 ))}
               </tbody>
@@ -652,7 +647,7 @@ function BomDetail({
           )}
         </div>
       )}
-      <div style={{ marginTop: 12 }}>
+      <div className="ui-subsection">
         <BomCopyForm projectId={projectId} bom={bom} items={items} productsWithBom={productsWithBom} onCopied={onRevisionCreated} />
       </div>
       <BomRevisionCompare
