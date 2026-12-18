@@ -3447,3 +3447,134 @@ button[data-gap='below-inline'] {
   margin-bottom: var(--space-3);
   margin-left: 6px;
 }
+
+/* BOM, item list and nonconformity screens (S-3). Role names; the classes above are reused where the values match. */
+.ui-group {
+  margin-bottom: var(--space-4);
+}
+
+.ui-subsection {
+  margin-top: var(--space-3);
+}
+
+.ui-heading--tight {
+  margin-bottom: var(--space-1);
+}
+
+.ui-list {
+  margin: 0;
+  padding-left: 18px;
+}
+
+/* A paragraph, list or form inside a panel: no top margin, a small gap below. */
+.ui-para {
+  margin: 0 0 var(--space-2);
+}
+
+/* The line under a panel's buttons that says what happened. */
+.ui-feedback {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-caption);
+}
+
+.ui-multiline {
+  white-space: pre-line;
+}
+
+.ui-crumb-sep {
+  margin: 0 var(--space-2);
+  font-size: var(--font-small);
+  color: var(--text);
+}
+
+.ui-field--shrink {
+  min-width: 0;
+}
+
+.ui-cols-2--fit {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.ui-form {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 520px;
+}
+
+.ui-form--spaced {
+  margin-bottom: var(--space-3);
+}
+
+.ui-fieldset {
+  border: 1px solid var(--border);
+  padding: var(--space-2);
+}
+
+.ui-record {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-3);
+  font-size: var(--font-small);
+}
+
+/* One row of inputs for a BOM line: material, quantity, unit, scrap, add. */
+.ui-line-form {
+  display: grid;
+  grid-template-columns: 1fr 70px 64px 76px auto;
+  gap: 6px;
+  margin-bottom: var(--space-3);
+}
+
+/* One row of inputs for a corrective action: kind, action, owner, due, add. */
+.ui-action-form {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr) 120px 140px auto;
+  gap: 6px;
+  align-items: end;
+  margin-bottom: var(--space-2);
+}
+
+.ui-cell {
+  padding: 6px;
+}
+
+/* A cell as narrow as its content, for a row's button. */
+.ui-cell--shrink {
+  width: 1px;
+}
+
+table[data-gap='above'] {
+  margin-top: var(--space-2);
+}
+
+table[data-gap='below'] {
+  margin-bottom: var(--space-3);
+}
+
+table[data-gap='below-tight'] {
+  margin-bottom: var(--space-2);
+}
+
+[data-span='row'] {
+  grid-column: 1 / -1;
+}
+
+:is(input, select)[data-size='caption'] {
+  font-size: var(--font-caption);
+}
+
+input[data-width='short'] {
+  width: 90px;
+}
+
+input[data-width='fill'] {
+  min-width: 0;
+}
+
+input[data-width='note'] {
+  min-width: 260px;
+}
+
+input[data-width='note-wide'] {
+  min-width: 280px;
+}
