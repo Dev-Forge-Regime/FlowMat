@@ -8,7 +8,7 @@
 
 | 때 | 도는 것 |
 |---|---|
-| PR(push할 때마다) | 경로 조건에 걸린 워크플로. E2E는 이미 통과한 명세 파일을, 백엔드는 이미 통과한 테스트 클래스를 빼고 돈다(§2, §3) |
+| PR(push할 때마다) | 경로 조건에 걸린 워크플로. E2E는 이미 통과한 명세 파일을, 백엔드는 이미 통과한 테스트 클래스를 빼고 돈다(§2, §3). 프런트 정적 검사·단위 테스트는 그 PR에서 같은 내용으로 이미 통과했으면 다시 돌지 않는다(§5) |
 | PR을 `main`에 merge | 작성자 표기(`commit-attribution.yml`)만. 나머지는 PR에서 merge할 코드로 이미 돌았다 |
 | 매일 밤 `main` | `backend`, `frontend`, `compute`, `sequence-optimizer`, `mock-e2e`, `browser-e2e` 전부. E2E도 빼는 것 없이 다 돈다 |
 | 매주, 또는 손으로 | `security.yml`의 의존성 감사(npm audit, OWASP) |
@@ -92,3 +92,13 @@
   - 그래도 NVD에 닿지 못하면 오류 제목이 `Vulnerability data unavailable`이고, 발견이 아니라고 적는다.
   - 발견은 다음 단계가 심각도별로 세어 요약에 적는다. 높음·치명이 있으면 경고를 단다.
 - 릴리스 후보는 [점검표](../status/RELEASE-CHECKLIST.md) 6번으로 판정한다. 외부 오류로 돌지 못했으면 그렇게 적고, 배포 결정 전에 다시 돌린다.
+
+## 5. 프런트 정적 검사와 단위 테스트
+
+`frontend.yml`(2026-12-18).
+
+- **같은 내용의 뜻.** 이 job이 읽는 경로 전체(`flowmat_frontend/`, `modules.yml`, `compute/condition-expression/fixtures`, `compute/flow-kernel/fixtures`, `frontend.yml` 자신)의 파일 목록과 각 파일의 해시(`git ls-tree -r`)를 하나의 해시로 만든다. Node 판도 키에 들어간다. PR에서는 merge할 코드(GitHub가 만든 merge 커밋)를 잰다.
+- **건너뛰는 때.** 같은 PR에서 그 해시로 job이 통과한 기록(Actions 캐시 `frontend-passed-…`)이 있으면, lint·tsc(앱·e2e)·`npm test`·E2E 고르기 검사·build를 돌리지 않고 통과로 끝낸다. 작업 요약에 "already passed with the same contents"와 키가 나온다. 백엔드나 문서만 바꾼 push, 프런트를 건드리지 않은 rebase가 그렇다. 파일 하나라도 다르면 전부 돈다.
+- **기록.** 모든 검사가 통과했을 때만 남긴다. 실패한 실행은 기록이 없으므로 다음 push에서 다시 돈다.
+- **밤·손 실행.** 기록을 읽지 않고 전부 돈다.
+- **로그인 E2E.** `auth.spec.ts`, `session-cache-isolation.spec.ts`는 예전에 이 job에서도 따로 돌았다. 지금은 `mock-e2e.yml`에서만 돈다. 그곳에서도 같은 빌드(`vite preview`)로 돌고, 이미 통과한 명세 건너뛰기(§2)를 따른다. 이 job은 브라우저를 설치하지 않는다.
