@@ -1,6 +1,6 @@
 # 파일럿 배포 준비 점검표
 
-> **현행 문서** · 확인 2026-12-18(`main` `e91a2a7`). 코드나 배포 구성을 바꾸면 같은 변경에서 고친다. 이 문서는 코드를 읽고 테스트 이름을 확인한 것이다. 이번에 테스트를 새로 돌리지는 않았다.
+> **현행 문서** · 확인 2026-12-18(`main` `e91a2a7`). 코드나 배포 구성을 바꾸면 같은 변경에서 고친다. 이 문서는 코드를 읽고 테스트 이름을 확인한 것이다. 쓰기 훑기(§1의 외부인·viewer 쓰기 칸, §1.1)만 2026-12-18에 테스트를 돌린 결과다.
 
 [배포안](pilot-deployment-options.md)의 **A안(국내 리전 VM 1대)** 기준으로, 공장(조직·프로젝트)별 데이터 격리, 매일 백업, 로그인 보안이 지금 어디까지 있는지 적는다. 칸은 "있는 것 / 없는 것 / 근거(코드·테스트·문서)"다. 없는 것마다 다음 일 하나를 §4에 적었다. 사람이 배포 장소에서 확인할 것은 [배포 절차](pilot-deployment.md) §4·§5와 [로그인 보안](login-security.md) §4가 정한다. 여기서 되풀이하지 않고 가리킨다.
 
@@ -11,15 +11,27 @@
 | 항목 | 있는 것 | 없는 것 | 근거 |
 |---|---|---|---|
 | 프로젝트 멤버가 아니면 읽기 거절 | 모든 GET 조회를 핸들러 매핑에서 찾아 다른 프로젝트의 ID로 불러 보고, 데이터가 오면 실패하는 훑기 테스트. 새 조회가 생겨도 목록에 더할 필요가 없다 | 테스트가 채우지 못하는 ID(데모에 행이 없는 것)나 날짜 같은 필수 값이 있는 조회는 빠진다. 빠진 목록은 테스트 출력에만 있고 문서·CI에 모이지 않는다 | `ProjectIsolationSweepIntegrationTest`(통과 기준 100개 이상, 2026-11-22에 123개) |
-| 외부인의 쓰기·민감 읽기 거절 | 사람이 고른 69개 요청이 403 | 훑기가 아니라 손으로 쓴 목록이라, 새 쓰기 API가 이 목록에 빠져도 테스트는 초록이다. 쓰기 매핑은 코드에 약 329개(POST 212, PUT 68, DELETE 43, PATCH 6)인데 외부인 쓰기 목록은 일부다 | `ProjectAccessIntegrationTest.outsiderIsForbidden` |
-| 보기 권한(viewer)의 쓰기 거절 | 열 곳(워크플로 이름, 공정, 품목, 재고, 생산 실행, 작업지시, 규칙, 초대, 프로젝트 삭제 등)이 403 | 나머지 쓰기 API의 viewer 거절은 개별 확인 없음. 모든 쓰기를 viewer로 부르는 훑기가 없다 | `ProjectAccessIntegrationTest.viewerCannotWrite`(`writeRequests`) |
+| 외부인의 쓰기·민감 읽기 거절 | 핸들러 매핑의 모든 POST·PUT·PATCH·DELETE를 데모 프로젝트의 ID로 채워 그 프로젝트 멤버가 아닌 사람으로 부르고, 403·404가 아니면 실패하는 훑기 테스트. 400·409·422처럼 본문 검사가 먼저 답해도 실패다. 새 쓰기 API도 목록에 더할 필요 없이 불린다. 혼자 돌 때 쓰기 324개 중 135개를 불러(2026-12-18) 외부인은 모두 403·404였다. 손으로 고른 69개 요청(`outsiderIsForbidden`)도 그대로 있다 | 채우지 못하는 189개는 빠진다(§1.1). 빠진 수는 189를 넘으면 실패하고, 부른 요청은 270개 아래로 줄면 실패한다 | `ProjectWriteIsolationSweepIntegrationTest`, `ProjectAccessIntegrationTest.outsiderIsForbidden` |
+| 보기 권한(viewer)의 쓰기 거절 | 같은 훑기가 같은 135개 쓰기를 데모 프로젝트의 viewer로도 부른다. 403·404가 아닌 것은 여섯이고 원인을 읽었다: 읽기만 하는 POST와 자기 알림 설정 넷(계획 미리보기, 작업지시 계획 제안·순서 제안, 알림 구독)은 읽기 권한으로 되는 것이 설계이고, 근무 날짜·근무표 복사 둘은 본문 검사 뒤에 쓰기 검사가 막는다. 실제로 viewer가 쓸 수 있는 구멍은 찾지 못했다. 손으로 고른 열 곳(`viewerCannotWrite`)도 그대로 있다 | 위와 같은 189개는 viewer로도 불리지 않는다. 위 여섯은 테스트 안의 목록(`VIEWER_MAY` 넷, `CHECKED_EXCEPTIONS` 둘)에 이유와 함께 있고 개수가 고정돼 늘면 실패한다 | `ProjectWriteIsolationSweepIntegrationTest`, `ProjectAccessIntegrationTest.viewerCannotWrite` |
 | 조직 경계 | 다른 조직의 멤버 ID는 소유자도 쓸 수 없고, 조직을 다시 들어와도 취소된 프로젝트 멤버십이 되살아나지 않으며, 소유자 변경·프로젝트 생성의 동시 실행이 소유자를 둘로 만들지 않는다 | — | `OrganizationSecurityRegressionIntegrationTest`, `OrganizationIntegrationTest` |
 | 프로젝트 목록 | 호출자가 속한 프로젝트만 보인다 | — | `ProjectAccessIntegrationTest.projectListsOnlyShowProjectsTheCallerBelongsTo` |
-| 접근 검사 위치 | 서비스 안에서 호출한다. 컨트롤러에 빠져도 서비스가 막는다 | **검사를 부르는 것을 잊은 서비스를 잡는 자동 검사가 없다.** 훑기(읽기)와 손으로 쓴 목록(쓰기)이 간접으로 덮을 뿐이다. 모듈 경계 검사(`ModuleBoundaryTest`)는 다른 모듈의 저장소 직접 사용을 막지만 프로젝트 검사 호출 여부는 보지 않는다 | `ProjectAccessService`, `ModuleBoundaryTest` |
+| 접근 검사 위치 | 서비스 안에서 호출한다. 컨트롤러에 빠져도 서비스가 막는다 | **검사를 부르는 것을 잊은 서비스를 잡는 자동 검사가 없다.** 읽기 훑기와 쓰기 훑기가 불러 보는 것으로 간접으로 덮을 뿐이고, 훑기가 채우지 못한 요청은 덮지 못한다. 모듈 경계 검사(`ModuleBoundaryTest`)는 다른 모듈의 저장소 직접 사용을 막지만 프로젝트 검사 호출 여부는 보지 않는다 | `ProjectAccessService`, `ModuleBoundaryTest` |
 | 하위 자원의 격리 | 첨부, 알림, 일정 이력, 장비 일정, 실행 단계, 작업 노동 등 자원별 회귀 테스트가 있다 | 자원마다 따로 쓴 테스트라 목록이 다 찼는지 보장하지 않는다 | `InstructionAttachmentAccessRegressionIntegrationTest`, `NotificationSecurityRegressionIntegrationTest`, `ScheduleVersionHistoryAccessRegressionIntegrationTest`, `EquipmentCalendarVersionAccessRegressionIntegrationTest`, `ProductionRunStepAccessRegressionIntegrationTest`, `RunLaborAccessRegressionIntegrationTest` 외 |
 | 파일(첨부) 저장소 | 첨부는 `ATTACHMENTS_DIR`에 두고 접근은 위 첨부 테스트가 덮는다 | 디스크 위의 파일 이름이 프로젝트별로 나뉘는지, 다른 공장이 경로를 짐작해 얻을 수 있는지는 이번에 보지 않았다 | `InstructionAttachmentAccessRegressionIntegrationTest`(경로 구조는 읽지 않음) |
 | 데모 자료가 운영 DB에 없다 | 비데모 환경에서는 V18이 V2 시드를 지우고, 운영 마이그레이션 격리 테스트가 있다. 배포 첫 확인에 `users`가 0, `demo-owner` 로그인 401 | — | `ProdMigrationIsolationTest`, [배포 절차](pilot-deployment.md) §4 |
 | 데이터베이스 수준 격리 | — | 행 단위 보안(RLS)이나 공장별 스키마는 없다. 격리는 앱 코드가 지킨다. 앱 계정이 모든 행을 읽을 수 있다 | `flowmat_backend`의 마이그레이션에서 `row level security` 정책을 찾지 못했다(코드 읽기) |
+
+### 1.1 쓰기 훑기가 빠뜨리는 것
+
+`ProjectWriteIsolationSweepIntegrationTest`는 부른 요청과 응답 코드 전체, 빠진 쓰기를 이유별로 묶은 목록을 테스트 출력(`Write isolation sweep called …`, `Left out … writes:`)에 낸다. CI에서는 `backend.yml` 테스트 결과 XML의 표준 출력에 있다. 혼자 돌 때(2026-12-18) 빠진 189개의 이유는 이렇다.
+
+| 이유 | 수 | 무엇 |
+|---|---|---|
+| 경로의 ID를 채우지 못함 | 148 | 데모 자료에 그 종류의 행이 없다(`productionRunId` 18, `flowRunId` 14, `purchaseOrderId` 10, `nonconformityId` 9, `instructionId` 8 등). 시험 자료를 더하면 줄어든다 |
+| 경로·인자·본문에 프로젝트 ID가 없음 | 17 | 본문의 다른 ID(재고·출하 등)로 프로젝트를 찾는 쓰기와 전역 쓰기(`/units`, `/organizations`, `/projects`, 템플릿 등). 앞의 것은 그 ID의 행이 생기면 불린다 |
+| 프로젝트 자료가 아님 | 24 | 로그인·가입(`/auth/`), 자기 계정(`/users/me`, `/me/`), 자기 알림(`/notifications`), 자기에게 온 초대(`/project-invites/me`) |
+
+본문은 비우지 않고 가장 작게 채운다: ID 필드는 데모 자료의 ID로, 검증 주석(`@NotNull`·`@NotBlank` 등)이 붙은 필드는 가장 작은 값으로, 주석 없이 서비스가 먼저 보는 값 몇 개는 테스트의 `BODY_HINTS`로 채운다.
 
 ## 2. 매일 백업
 
@@ -56,7 +68,7 @@
 |---|---|---|---|
 | P-2 | **기계 밖 백업 복사.** 객체 저장소를 정하고(승인 필요), 올리기 전에 암호화하고, 복사 실패를 알리고, 한 번은 그 사본으로 복원한다 | 새 VM에서 사본만으로 복원해 지문이 같다. 복사 실패가 사람에게 알려진다 | 높음(운영 설정·비용) |
 | P-3 | **비밀번호 바꾸기 화면.** `POST /auth/password`를 부르는 화면과 모의 E2E 하나. 다른 기기가 끊긴다는 안내 | 화면에서 바꾼 뒤 이 기기는 계속 로그인하고 다른 기기는 끊긴다 | 중간(인증 흐름) |
-| P-4 | **쓰기 격리 훑기.** 모든 POST·PUT·PATCH·DELETE를 외부인과 viewer로 불러 403·404가 아닌 것을 잡는 테스트. 본문을 채우지 못하는 것은 목록으로 남기고 개수를 고정한다 | 새 쓰기 API가 접근 검사 없이 생기면 CI가 실패한다. 빠진 목록이 문서나 출력에 모인다 | 중간(테스트 추가). 고친 것이 나오면 높음 |
+| P-4 | **쓰기 격리 훑기.** 모든 POST·PUT·PATCH·DELETE를 외부인과 viewer로 불러 403·404가 아닌 것을 잡는 테스트. 본문을 채우지 못하는 것은 목록으로 남기고 개수를 고정한다 | **됐다(2026-12-18).** `ProjectWriteIsolationSweepIntegrationTest`가 135개 쓰기를 두 사람으로 불러 모두 403·404이거나 이유를 적은 예외 여섯이다. 알려진 구멍은 없다. 빠진 189개는 테스트 출력과 §1.1에 모이고 개수가 고정됐다. 빠진 것을 줄이는 일은 P-5처럼 시험 자료를 더하는 일로 남는다 | 중간(테스트 추가). 고친 것이 나오면 높음 |
 | P-5 | **훑기가 비운 읽기의 목록.** 지금 채우지 못해 빠지는 조회를 모아 하나씩 시험 자료를 더해 덮는다 | 빠진 조회 수가 줄고 남은 것은 이유를 적는다 | 낮음(테스트) |
 | P-6 | **접근 검사 누락 정적 검사.** 프로젝트 ID를 받는 서비스 공개 메서드가 `ProjectAccessService`를 부르는지 보는 구조 검사(ArchUnit). 예외는 목록으로 | 새 서비스가 검사를 빼면 `ModuleBoundaryTest`류가 막는다 | 중간 |
 | P-7 | **첨부 파일 경로 격리 확인.** 저장 경로 구조와 다른 공장이 경로를 짐작해 얻을 수 있는지 읽고 테스트 | 프로젝트가 다른 사람의 첨부를 경로 변경으로 못 받는다 | 높음(데이터 접근) |
