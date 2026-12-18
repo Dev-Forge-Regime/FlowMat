@@ -2913,3 +2913,189 @@ table[data-density='cozy'] > :is(thead, tbody) > tr > :is(th, td) {
 .ui-nowrap > button:first-child:not(:last-child) {
   margin-right: var(--space-1);
 }
+
+/* Admin and organization screens (S-3). */
+.ui-back-link--plain {
+  text-decoration: none;
+}
+
+.ui-card {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: var(--space-5);
+  display: grid;
+  gap: var(--space-4);
+}
+
+.ui-page--screen {
+  min-height: 100svh;
+  display: grid;
+  gap: var(--space-5);
+}
+
+.ui-page--start {
+  align-content: start;
+}
+
+.ui-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.ui-head--page {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.ui-grid {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.ui-wrap-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.ui-flex-row {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.ui-flex-row > input {
+  flex: 1;
+}
+
+.ui-inline-flex {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.ui-chip-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.ui-drawer {
+  padding: var(--space-3) 0;
+  display: grid;
+  gap: 10px;
+}
+
+.ui-faint {
+  opacity: 0.5;
+}
+
+.ui-hint--full {
+  flex-basis: 100%;
+  font-size: var(--font-caption);
+}
+
+.ui-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: var(--font-caption);
+  font-weight: 600;
+}
+
+.ui-flex-split {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.ui-flex-side {
+  flex: 1 1 240px;
+  max-width: 320px;
+}
+
+.ui-flex-main {
+  flex: 3 1 480px;
+  min-width: 0;
+}
+
+.ui-nav-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.ui-nav-link {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  text-decoration: none;
+  color: inherit;
+  font-weight: 400;
+}
+
+.ui-nav-link--current {
+  font-weight: 700;
+}
+
+.ui-click {
+  cursor: pointer;
+}
+
+table[data-size='body'] {
+  font-size: var(--font-body);
+}
+
+table[data-density='roomy'] :is(th, td) {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+table[data-density='roomy'] td {
+  vertical-align: middle;
+}
+
+table[data-density='roomy'] th {
+  text-align: left;
+  padding: 6px 10px;
+  font-weight: 600;
+  font-size: var(--font-caption);
+  opacity: 0.7;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+table[data-density='roomy'] td.ui-td--drawer {
+  background: var(--surface);
+  padding-left: var(--space-5);
+}
+
+button[data-chip='revoke'] {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+  color: var(--danger);
+  border-color: var(--danger);
+  background: transparent;
+}
+
+button[data-chip='grant'] {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  opacity: 0.7;
+}
+
+button[data-chip='search'] {
+  padding: 6px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+}
