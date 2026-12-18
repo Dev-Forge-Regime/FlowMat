@@ -167,9 +167,9 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
   const available = form.quantity === '' ? null : Number(form.quantity) - reserved
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 340px', gap: 24, alignItems: 'start' }}>
+    <div className="ui-split ui-split--main-340">
       {/* Wide tables scroll inside this column instead of pushing the Add Stock form out of the page. */}
-      <section style={{ minWidth: 0, overflowX: 'auto' }}>
+      <section className="ui-scroll-x">
         <LocationOptions projectId={projectId} />
         <ReorderList projectId={projectId} />
         <OpenOrderNeeds projectId={projectId} />
@@ -185,27 +185,27 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
         <FefoIssuePanel projectId={projectId} items={items} />
         {inventoriesQuery.isLoading && <p>{t('Loading stock...')}</p>}
         {inventoriesQuery.isError && (
-          <p style={{ color: 'var(--danger)' }}>{errorMessage(inventoriesQuery.error, t('Failed to load stock.'))}</p>
+          <p className="ui-danger">{errorMessage(inventoriesQuery.error, t('Failed to load stock.'))}</p>
         )}
         {!inventoriesQuery.isLoading && inventories.length === 0 && (
           <p className="inspector-hint">{t('No stock records yet. Add one to track quantities and let runs consume it.')}</p>
         )}
         {inventories.length > 0 && <StockValue value={stockValue(inventories, items)} />}
         {inventories.some((inv) => inv.stockLevel === 'low') && (
-          <p style={{ color: 'var(--danger)', fontSize: 13, marginTop: 0 }}>
+          <p className="ui-danger ui-small ui-mt0">
             {inventories.filter((inv) => inv.stockLevel === 'low').length} stock record(s) are below their minimum.
           </p>
         )}
         {inventories.length > 0 && (
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+          <table data-width="full">
             <thead>
-              <tr style={{ borderBottom: '2px solid var(--border)', textAlign: 'left' }}>
+              <tr className="ui-thead-row">
                 <th style={cell}>{t('Item')}</th>
                 <th style={cell}>{t('LOT')}</th>
                 <th style={cell}>{t('Location')}</th>
-                <th style={{ ...num }}>{t('On hand')}</th>
-                <th style={{ ...num }}>{t('Reserved')}</th>
-                <th style={{ ...num }}>{t('Available')}</th>
+                <th style={num}>{t('On hand')}</th>
+                <th style={num}>{t('Reserved')}</th>
+                <th style={num}>{t('Available')}</th>
                 <th style={cell}>{t('Status')}</th>
                 <th style={cell}></th>
               </tr>
@@ -224,9 +224,9 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
                 >
                   <td style={cell}>{itemLabel.get(inv.itemId) ?? inv.itemId}</td>
                   <td style={cell}>{inv.lotNo ? <code>{inv.lotNo}</code> : '-'}</td>
-                  <td style={{ ...cell, opacity: 0.7 }}>{inv.location ?? '-'}</td>
+                  <td className="ui-dim" style={cell}>{inv.location ?? '-'}</td>
                   <td style={num}>{formatQty(inv.quantity)}</td>
-                  <td style={{ ...num, opacity: 0.7 }}>{formatQty(inv.reservedQuantity)}</td>
+                  <td className="ui-dim" style={num}>{formatQty(inv.reservedQuantity)}</td>
                   <td style={{ ...num, fontWeight: 600, color: Number(inv.availableQuantity) < 0 ? 'var(--danger)' : undefined }}>
                     {formatQty(inv.availableQuantity)}
                   </td>
@@ -255,14 +255,14 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
                       </span>
                     )}
                   </td>
-                  <td style={{ ...cell, whiteSpace: 'nowrap' }}>
-                    <button type="button" onClick={() => startEdit(inv)} style={{ marginRight: 4, fontSize: 12 }}>
+                  <td className="ui-nowrap-text" style={cell}>
+                    <button type="button" onClick={() => startEdit(inv)} data-act="gap">
                       {t('Adjust')}
                     </button>
                     <button
                       type="button"
                       onClick={() => setHistoryFor(historyFor === inv.inventoryId ? null : inv.inventoryId)}
-                      style={{ marginRight: 4, fontSize: 12 }}
+                      data-act="gap"
                     >
                       {t('History')}
                     </button>
@@ -276,7 +276,7 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
                           quarantineMutation.mutate({ inventoryId: inv.inventoryId, release })
                         }
                       }}
-                      style={{ marginRight: 4, fontSize: 12 }}
+                      data-act="gap"
                     >
                       {inv.inventoryStatus === 'quarantined' ? 'Release' : 'Quarantine'}
                     </button>
@@ -284,7 +284,7 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
                       type="button"
                       onClick={() => handleDelete(inv.inventoryId)}
                       disabled={deleteMutation.isPending}
-                      style={{ fontSize: 12, color: 'var(--danger)', border: '1px solid var(--danger-border)', background: 'var(--danger-bg)' }}
+                      data-tone="danger" data-act="end"
                     >
                       {t('Delete')}
                     </button>
@@ -295,19 +295,19 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
           </table>
         )}
         {quarantineMutation.isError && (
-          <p style={{ color: 'var(--danger)', fontSize: 12 }}>
+          <p className="ui-danger ui-caption">
             {errorMessage(quarantineMutation.error, 'Failed to change quarantine.')}
           </p>
         )}
         {deleteMutation.isError && (
-          <p style={{ color: 'var(--danger)', fontSize: 12 }}>
+          <p className="ui-danger ui-caption">
             {errorMessage(deleteMutation.error, 'Failed to delete stock record.')}
           </p>
         )}
 
         {historyFor && (
-          <div id="stock-history" style={{ marginTop: 24 }}>
-            <h3 style={{ marginBottom: 8 }}>
+          <div id="stock-history" className="ui-mt24">
+            <h3 className="ui-mb2">
               History — {historyInventory ? itemLabel.get(historyInventory.itemId) ?? historyInventory.itemId : historyFor}
             </h3>
             {historyInventory && (() => {
@@ -329,18 +329,18 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
             })()}
             {transactionsQuery.isLoading && <p>{t('Loading history...')}</p>}
             {transactionsQuery.isError && (
-              <p style={{ color: 'var(--danger)' }}>{errorMessage(transactionsQuery.error, 'Failed to load history.')}</p>
+              <p className="ui-danger">{errorMessage(transactionsQuery.error, 'Failed to load history.')}</p>
             )}
             {reverseMutation.isError && (
-              <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(reverseMutation.error, 'The reversal was refused.')}</p>
+              <p className="ui-danger ui-caption">{errorMessage(reverseMutation.error, 'The reversal was refused.')}</p>
             )}
             {transactionsQuery.data && transactionsQuery.data.length === 0 && (
               <p className="inspector-hint">{t('No movements recorded.')}</p>
             )}
             {transactionsQuery.data && transactionsQuery.data.length > 0 && (
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+              <table data-width="full" data-size="caption">
                 <thead>
-                  <tr style={{ borderBottom: '2px solid var(--border)', textAlign: 'left' }}>
+                  <tr className="ui-thead-row">
                     <th style={cell}>{t('When')}</th>
                     <th style={cell}>{t('Type')}</th>
                     <th style={num}>Δ On hand</th>
@@ -352,8 +352,8 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
                 </thead>
                 <tbody>
                   {transactionsQuery.data.map((tx) => (
-                    <tr key={tx.inventoryTransactionId} style={{ borderBottom: '1px solid var(--border)' }}>
-                      <td style={{ ...cell, whiteSpace: 'nowrap', opacity: 0.7 }}>
+                    <tr key={tx.inventoryTransactionId} className="ui-row">
+                      <td className="ui-nowrap-text ui-dim" style={cell}>
                         {tx.createdAt ? new Date(tx.createdAt).toLocaleString() : '-'}
                       </td>
                       <td style={cell}><code>{tx.transactionType}</code></td>
@@ -362,10 +362,10 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
                       </td>
                       <td style={num}>{formatQty(tx.quantityAfter)}</td>
                       <td style={num}>{formatQty(tx.availableAfter)}</td>
-                      <td style={{ ...cell, opacity: 0.7 }}>{tx.note ?? '-'}</td>
-                      <td style={{ ...cell, whiteSpace: 'nowrap' }}>
+                      <td className="ui-dim" style={cell}>{tx.note ?? '-'}</td>
+                      <td className="ui-nowrap-text" style={cell}>
                         {reversed.has(tx.inventoryTransactionId) ? (
-                          <span style={{ fontSize: 11, opacity: 0.6 }}>reversed</span>
+                          <span className="ui-meta--tiny">reversed</span>
                         ) : (
                           canReverse(tx, transactionsQuery.data ?? []) && (
                             <button
@@ -377,7 +377,7 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
                                   reverseMutation.mutate({ inventoryTransactionId: tx.inventoryTransactionId, reason: reason.trim() })
                                 }
                               }}
-                              style={{ fontSize: 11 }}
+                              data-act="tiny"
                             >
                               {t('Reverse')}
                             </button>
@@ -393,11 +393,11 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
         )}
       </section>
 
-      <section style={{ border: '1px solid var(--border)', borderRadius: 12, padding: 18 }}>
-        <h3 style={{ marginTop: 0 }}>{editing ? t('Adjust Stock') : t('Add Stock')}</h3>
-        <form onSubmit={(e) => void handleSubmit(e)} style={{ display: 'grid', gap: 10 }}>
+      <section className="ui-section">
+        <h3 className="ui-mt0">{editing ? t('Adjust Stock') : t('Add Stock')}</h3>
+        <form onSubmit={(e) => void handleSubmit(e)} className="ui-stack">
           {!editing && <ItemScanInput items={pickableItems(items)} onPick={(item) => setForm((f) => ({ ...f, itemId: item.itemId, lotId: '' }))} />}
-          <label style={{ display: 'grid', gap: 4 }}>
+          <label className="ui-field">
             <span>{t('Item *')}</span>
             <select
               value={form.itemId}
@@ -412,11 +412,11 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
               ))}
             </select>
             {items.length === 0 && (
-              <span style={{ fontSize: 11, opacity: 0.6 }}>{t('Create an item on the Items tab first.')}</span>
+              <span className="ui-meta--tiny">{t('Create an item on the Items tab first.')}</span>
             )}
           </label>
           {lotTracked && !editing && (
-            <label style={{ display: 'grid', gap: 4 }}>
+            <label className="ui-field">
               <span>{t('LOT *')}</span>
               <select value={form.lotId} onChange={(e) => setForm((f) => ({ ...f, lotId: e.target.value }))} required>
                 <option value="" disabled>{t('Select LOT')}</option>
@@ -430,13 +430,13 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
                 ))}
               </select>
               {selectableLots.length === 0 && (
-                <span style={{ fontSize: 11, opacity: 0.6 }}>{t('This item tracks LOTs. Register one on the LOTs tab first.')}</span>
+                <span className="ui-meta--tiny">{t('This item tracks LOTs. Register one on the LOTs tab first.')}</span>
               )}
             </label>
           )}
-          {editing?.lotNo && <span style={{ fontSize: 12, opacity: 0.7 }}>LOT <code>{editing.lotNo}</code></span>}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-            <label style={{ display: 'grid', gap: 4 }}>
+          {editing?.lotNo && <span className="ui-meta">LOT <code>{editing.lotNo}</code></span>}
+          <div className="ui-cols-2">
+            <label className="ui-field">
               <span>{t('On hand *')}</span>
               <input
                 type="number"
@@ -446,7 +446,7 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
                 required
               />
             </label>
-            <label style={{ display: 'grid', gap: 4 }}>
+            <label className="ui-field">
               <span>{t('Reserved')}</span>
               <input
                 type="number"
@@ -458,13 +458,13 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
             </label>
           </div>
           {available !== null && (
-            <span style={{ fontSize: 12, opacity: 0.7 }}>
+            <span className="ui-meta">
               Available will be <strong>{formatQty(available)}</strong>
               {editing && ` (was ${formatQty(editing.availableQuantity)})`}
             </span>
           )}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-            <label style={{ display: 'grid', gap: 4 }}>
+          <div className="ui-cols-2">
+            <label className="ui-field">
               <span>{t('Min (reorder)')}</span>
               <input
                 type="number"
@@ -475,7 +475,7 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
                 onChange={(e) => setForm((f) => ({ ...f, minThreshold: e.target.value }))}
               />
             </label>
-            <label style={{ display: 'grid', gap: 4 }}>
+            <label className="ui-field">
               <span>{t('Max')}</span>
               <input
                 type="number"
@@ -487,7 +487,7 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
               />
             </label>
           </div>
-          <label style={{ display: 'grid', gap: 4 }}>
+          <label className="ui-field">
             <span>{t('Location')}</span>
             <input
               value={form.location}
@@ -497,9 +497,9 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
             />
           </label>
           {addConditionNote && (
-            <p role="note" aria-label="Storage condition" style={{ margin: 0, fontSize: 12, color: 'var(--warning)' }}>{addConditionNote}</p>
+            <p role="note" aria-label="Storage condition" className="ui-flush ui-caption ui-warning">{addConditionNote}</p>
           )}
-          <label style={{ display: 'grid', gap: 4 }}>
+          <label className="ui-field">
             <span>{t('Status')}</span>
             <select value={form.inventoryStatus} onChange={(e) => setForm((f) => ({ ...f, inventoryStatus: e.target.value }))}>
               {INVENTORY_STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}
@@ -508,23 +508,23 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
               )}
             </select>
           </label>
-          <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
+          <div className="ui-actions">
             <button type="submit" disabled={isPending || items.length === 0}>
               {isPending ? t('Saving...') : editing ? t('Save adjustment') : t('Add')}
             </button>
             {editing && (
-              <button type="button" onClick={resetForm} style={{ background: 'transparent' }}>
+              <button type="button" onClick={resetForm} data-tone="ghost">
                 {t('Cancel')}
               </button>
             )}
           </div>
           {editing && (
-            <span style={{ fontSize: 11, opacity: 0.6 }}>
+            <span className="ui-meta--tiny">
               Saving records an &quot;adjust&quot; entry in this record&apos;s history.
             </span>
           )}
           {saveError && (
-            <p style={{ color: 'var(--danger)', fontSize: 12, margin: 0 }}>{errorMessage(saveError, t('Failed to save stock.'))}</p>
+            <p className="ui-danger ui-caption ui-flush">{errorMessage(saveError, t('Failed to save stock.'))}</p>
           )}
           {conflict && latestEditing && (
             <button type="button" onClick={() => { updateMutation.reset(); startEdit(latestEditing) }}>
@@ -544,10 +544,10 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
 /** The stock on hand priced at unit cost; records of items without a cost are called out rather than counted as 0. */
 function StockValue({ value }: { value: { total: number; uncosted: number } }) {
   return (
-    <p style={{ fontSize: 13, margin: '0 0 8px' }}>
+    <p className="ui-small ui-mb2 ui-mt0">
       Stock value <strong>{formatQty(value.total)}</strong>
       {value.uncosted > 0 && (
-        <span style={{ opacity: 0.7 }}>
+        <span className="ui-dim">
           {' '}· {value.uncosted} record{value.uncosted === 1 ? '' : 's'} not counted (item has no unit cost)
         </span>
       )}

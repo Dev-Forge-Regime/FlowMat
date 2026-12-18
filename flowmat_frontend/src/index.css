@@ -3296,3 +3296,154 @@ button[data-act='inline'] {
 button[data-act='top'] {
   margin-top: var(--space-1);
 }
+
+/* Inventory screens (S-3). */
+.ui-block {
+  display: block;
+}
+
+.ui-stack--12 {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.ui-section {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px;
+}
+
+.ui-section--divided {
+  margin-top: var(--space-4);
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-3);
+}
+
+.ui-split--main-340 {
+  grid-template-columns: minmax(0, 1fr) 340px;
+}
+
+.ui-split--side-380 {
+  grid-template-columns: 1fr 380px;
+}
+
+.ui-scroll-x {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.ui-mt24 {
+  margin-top: var(--space-5);
+}
+
+.ui-mb2 {
+  margin-bottom: var(--space-2);
+}
+
+.ui-mb4 {
+  margin: 0 0 4px;
+}
+
+.ui-mb6 {
+  margin: 0 0 6px;
+}
+
+.ui-caution {
+  color: #c2410c;
+}
+
+.ui-baseline-split {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.ui-note {
+  margin: 0 0 var(--space-3);
+  opacity: 0.75;
+}
+
+.ui-bullets {
+  margin: 0 0 var(--space-3);
+  padding-left: 18px;
+}
+
+.ui-plain-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: var(--font-small);
+}
+
+.ui-toolbar-6 {
+  display: flex;
+  gap: 6px;
+  margin-bottom: var(--space-2);
+}
+
+.ui-toolbar-end {
+  display: flex;
+  gap: var(--space-2);
+  align-items: end;
+  flex-wrap: wrap;
+}
+
+.ui-toolbar-end--roomy {
+  gap: var(--space-3);
+}
+
+.ui-check-row {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+  padding-bottom: var(--space-1);
+}
+
+.ui-check-tight {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+}
+
+.ui-group-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding-bottom: var(--space-1);
+}
+
+.ui-field--grow {
+  flex: 1;
+  min-width: 200px;
+}
+
+.ui-nowrap-text {
+  white-space: nowrap;
+}
+
+table[data-size='caption'] {
+  font-size: var(--font-caption);
+}
+
+input[data-width='qty'] {
+  width: 80px;
+  text-align: right;
+}
+
+input[data-size='file'] {
+  font-size: 11px;
+  width: 180px;
+}
+
+button[data-act='tiny'] {
+  font-size: 11px;
+}
+
+button[data-gap='below'] {
+  margin-bottom: var(--space-3);
+}
+
+button[data-gap='below-inline'] {
+  margin-bottom: var(--space-3);
+  margin-left: 6px;
+}
