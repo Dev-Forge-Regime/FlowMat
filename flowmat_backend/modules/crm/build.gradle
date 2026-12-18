@@ -2,6 +2,7 @@
 dependencies {
 	implementation project(':modules:platform')
 	implementation project(':modules:project')
+	implementation project(':modules:catalog')
 	implementation project(':modules:partner')
 	implementation project(':modules:sales')
 }
