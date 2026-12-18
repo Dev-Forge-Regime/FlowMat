@@ -33,6 +33,9 @@ const OAuthCallbackRoute = lazy(() =>
 const DormantReactivationRoute = lazy(() =>
   import('../../pages/dormant/ui/DormantReactivationRoute').then((m) => ({ default: m.DormantReactivationRoute }))
 )
+const PasswordChangeRoute = lazy(() =>
+  import('../../pages/account/ui/PasswordChangeRoute').then((m) => ({ default: m.PasswordChangeRoute }))
+)
 const AdminRoute = lazy(() =>
   import('../../pages/admin/ui/AdminRoute').then((m) => ({ default: m.AdminRoute }))
 )
@@ -123,6 +126,7 @@ export const router = createBrowserRouter([
           { path: '/admin', element: withSuspense(<AdminRoute />) },
         ],
       },
+      { path: '/account/password', element: withSuspense(<PasswordChangeRoute />) },
       { path: '/organizations', element: withSuspense(<OrganizationsRoute />) },
       { path: '/organizations/:organizationId', element: withSuspense(<OrganizationsRoute />) },
       { path: '/projects/:projectId/settings', element: withSuspense(<ProjectSettingsRoute />) },

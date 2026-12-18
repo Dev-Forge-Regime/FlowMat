@@ -50,7 +50,7 @@
 | 항목 | 있는 것 | 없는 것 | 근거 |
 |---|---|---|---|
 | 비밀번호 | BCrypt(10). 새 비밀번호는 8자 이상 72바이트 이하이고 ID·이메일과 달라야 한다 | 비밀번호 복잡도나 유출 목록 검사는 없다. 로그인 때는 검사하지 않으므로 옛 약한 비밀번호가 남는다 | `PasswordPolicy`, `PasswordPolicyTest`, [로그인 보안](login-security.md) §2 |
-| 비밀번호 바꾸기 | 서버 API `POST /auth/password`(다른 기기 세션을 끊고 이 기기만 새 토큰)와 재설정 | **화면이 없다.** 프런트에서 `/auth/password`를 부르는 곳이 없다. 사용자는 프로필 수정이나 재설정으로만 바꿀 수 있고, 프로필 경로는 접근 토큰이 끝나면 다시 로그인하게 된다 | `AuthAbuseProtectionIntegrationTest`, `UserServiceImplTest`, [로그인 보안](login-security.md) §2 |
+| 비밀번호 바꾸기 | 서버 API `POST /auth/password`(다른 기기 세션을 끊고 이 기기만 새 토큰)와 재설정. 화면 `/account/password`(홈 머리의 "비밀번호 바꾸기")가 이 API를 부르고, 받은 새 토큰으로 이 기기의 로그인을 잇고, 다른 기기는 다시 로그인해야 한다고 알린다. 지금 비밀번호 틀림과 429를 따로 알린다(2026-12-18) | 실제 서버로 두 기기를 띄워 화면에서 바꾸는 브라우저 테스트는 없다. 화면은 모의 E2E, 다른 기기가 끊기는 것은 서버 통합 테스트가 본다 | `PasswordChangeRoute`, `e2e/password-change.spec.ts`, `AuthAbuseProtectionIntegrationTest`, `UserServiceImplTest`, [로그인 보안](login-security.md) §2 |
 | 속도 제한 | IP 10분 12회, 계정 10분 8회(429). 다른 인증 요청도 IP·대상별로 제한 | 한도 값은 파일럿 기록으로 정하지 않았다 | `AuthController.login`, `LoginRateLimitDefaultsIntegrationTest`, `LoginRateLimitPropertiesTest` |
 | 잠금 | 5분 안에 5번 틀리면 5분 잠금. 없는 계정도 같은 횟수·문구라 계정 존재를 알 수 없다 | 잠금을 풀거나 잠긴 것을 보는 관리 화면은 이번에 찾지 못했다. 자동으로 풀리기를 기다린다 | `AuthServiceImpl.login`, `AuthAbuseProtectionIntegrationTest` |
 | 세션 | 접근 토큰 1시간, 갱신 토큰 30일. 한 번 쓰면 폐기, 기기 불일치 거절, 재사용 감지(30초 뒤 재사용은 그 사람 전체 세션 폐기), 쿠키 HttpOnly·SameSite=Lax·Secure | 서버의 활성 세션 목록을 사용자가 보거나 하나씩 끄는 화면이 없다(로그아웃·전체 로그아웃만) | `AuthServiceImpl.refresh`, `RefreshTokenCookieService`, `AuthSecurityIntegrationTest` |
@@ -67,7 +67,7 @@
 | 일 | 무엇 | 끝난 기준 | 위험 |
 |---|---|---|---|
 | P-2 | **기계 밖 백업 복사.** 객체 저장소를 정하고(승인 필요), 올리기 전에 암호화하고, 복사 실패를 알리고, 한 번은 그 사본으로 복원한다 | 새 VM에서 사본만으로 복원해 지문이 같다. 복사 실패가 사람에게 알려진다 | 높음(운영 설정·비용) |
-| P-3 | **비밀번호 바꾸기 화면.** `POST /auth/password`를 부르는 화면과 모의 E2E 하나. 다른 기기가 끊긴다는 안내 | 화면에서 바꾼 뒤 이 기기는 계속 로그인하고 다른 기기는 끊긴다 | 중간(인증 흐름) |
+| P-3 | **비밀번호 바꾸기 화면.** `POST /auth/password`를 부르는 화면과 모의 E2E 하나. 다른 기기가 끊긴다는 안내 | **됐다(2026-12-18).** `/account/password`에서 바꾼 뒤 이 기기는 새 토큰으로 로그인이 이어지고(`e2e/password-change.spec.ts`, `useChangePasswordMutation.test.ts`), 다른 기기는 서버가 끊는다(`AuthAbuseProtectionIntegrationTest`) | 중간(인증 흐름) |
 | P-4 | **쓰기 격리 훑기.** 모든 POST·PUT·PATCH·DELETE를 외부인과 viewer로 불러 403·404가 아닌 것을 잡는 테스트. 본문을 채우지 못하는 것은 목록으로 남기고 개수를 고정한다 | **됐다(2026-12-18).** `ProjectWriteIsolationSweepIntegrationTest`가 135개 쓰기를 두 사람으로 불러 모두 403·404이거나 이유를 적은 예외 여섯이다. 알려진 구멍은 없다. 빠진 189개는 테스트 출력과 §1.1에 모이고 개수가 고정됐다. 빠진 것을 줄이는 일은 P-5처럼 시험 자료를 더하는 일로 남는다 | 중간(테스트 추가). 고친 것이 나오면 높음 |
 | P-5 | **훑기가 비운 읽기의 목록.** 지금 채우지 못해 빠지는 조회를 모아 하나씩 시험 자료를 더해 덮는다 | 빠진 조회 수가 줄고 남은 것은 이유를 적는다 | 낮음(테스트) |
 | P-6 | **접근 검사 누락 정적 검사.** 프로젝트 ID를 받는 서비스 공개 메서드가 `ProjectAccessService`를 부르는지 보는 구조 검사(ArchUnit). 예외는 목록으로 | 새 서비스가 검사를 빼면 `ModuleBoundaryTest`류가 막는다 | 중간 |

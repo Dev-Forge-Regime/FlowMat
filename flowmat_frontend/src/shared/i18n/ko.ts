@@ -9,6 +9,28 @@ export const ko: Record<string, string> = {
   Energy: '에너지',
   Water: '물',
 
+  // Password change (/account/password)
+  'Change password': '비밀번호 바꾸기',
+  'Changing…': '바꾸는 중…',
+  'Current password': '지금 비밀번호',
+  'New password': '새 비밀번호',
+  'New password again': '새 비밀번호 확인',
+  'At least 8 characters, not your ID or email.': '8자 이상, ID나 이메일과 다르게',
+  'After the change, this device stays signed in. Other devices and browsers are signed out and need the new password.':
+    '바꾸면 이 기기는 로그인이 이어집니다. 다른 기기와 브라우저는 로그아웃되고 새 비밀번호로 다시 로그인해야 합니다.',
+  'Password changed. You are still signed in here; other devices need to sign in again with the new password.':
+    '비밀번호를 바꿨습니다. 이 기기는 로그인 상태 그대로이고, 다른 기기에서는 새 비밀번호로 다시 로그인해야 합니다.',
+  'Enter your current password.': '지금 비밀번호를 넣으세요.',
+  'The new password needs at least {min} characters.': '새 비밀번호는 {min}자 이상이어야 합니다.',
+  'The new password is too long. Keep it to {max} bytes (about 24 Korean characters).':
+    '새 비밀번호가 너무 깁니다. {max}바이트(한글 약 24자) 이하로 해 주세요.',
+  'The new password must not be your ID or email.': '새 비밀번호는 ID나 이메일과 같으면 안 됩니다.',
+  'The two new passwords are not the same.': '새 비밀번호 두 칸이 서로 다릅니다.',
+  'Too many attempts. Wait about 10 minutes and try again.': '시도가 너무 많습니다. 10분쯤 기다린 뒤 다시 해 주세요.',
+  'The current password is wrong. Nothing was changed.': '지금 비밀번호가 맞지 않습니다. 아무것도 바뀌지 않았습니다.',
+  'Your sign-in has ended. Sign in again, then change the password.': '로그인이 끝났습니다. 다시 로그인한 뒤 바꿔 주세요.',
+  'The password could not be changed. Try again in a moment.': '비밀번호를 바꾸지 못했습니다. 잠시 뒤 다시 해 주세요.',
+
   // First-run guide
   'Start here': '여기서 시작',
   'Start here · {done} of {total} done': '여기서 시작 · {total}단계 중 {done}단계 끝남',

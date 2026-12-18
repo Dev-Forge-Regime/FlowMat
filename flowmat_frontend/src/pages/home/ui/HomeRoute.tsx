@@ -282,6 +282,13 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
             </button>
 
             <Link
+              to="/account/password"
+              className="rounded-[10px] px-3.5 py-2 text-[13px] font-medium text-[var(--hp-muted)] transition hover:bg-[var(--hp-card)] hover:text-[var(--hp-text)]"
+            >
+              {t('Change password')}
+            </Link>
+
+            <Link
               to="/organizations"
               className="rounded-[10px] px-3.5 py-2 text-[13px] font-medium text-[var(--hp-muted)] transition hover:bg-[var(--hp-card)] hover:text-[var(--hp-text)]"
             >
