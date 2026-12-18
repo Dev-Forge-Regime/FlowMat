@@ -20,6 +20,10 @@ export interface WorkOrderInput {
   instructionUrl?: string
   /** Optional BOM materials the order takes, by item (ADR-033); left out on an update, they stay as they are. */
   optionalItemIds?: string[]
+  /** The date the order is promised for (YYYY-MM-DD); left out on an update, it is cleared. */
+  dueDate?: string
+  /** On an update: the version the edit was made on; the server answers 409 when the order changed since. */
+  expectedVersion?: number
 }
 
 export type WorkOrderTransition = 'approve' | 'cancel' | 'complete'
