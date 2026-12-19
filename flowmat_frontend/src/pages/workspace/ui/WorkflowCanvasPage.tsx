@@ -48,6 +48,7 @@ import type {
 import { preloadCanvasViewport, preloadNodePickerPopup } from './workspacePreload'
 import { isWorkflowEditorTool } from '../../../entities/workflow/model/nodeCatalog'
 import { Ribbon } from '../../../widgets/canvas-toolbar/ui/Ribbon'
+import { t } from '../../../shared/i18n/t'
 
 const CanvasViewport = lazy(() =>
   preloadCanvasViewport().then((module) => ({ default: module.CanvasViewport }))
@@ -74,7 +75,7 @@ const EMPTY_EDITOR_SELECTION: WorkspaceEditorSelectionSnapshot = Object.freeze({
 })
 
 function CanvasFallback() {
-  return <div className="workspace-loading">Loading canvas...</div>
+  return <div className="workspace-loading">{t('Loading canvas...')}</div>
 }
 
 export function WorkflowCanvasPage({ canvas, projectId: _projectId }: Props) {

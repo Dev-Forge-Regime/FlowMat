@@ -20,7 +20,7 @@ export function RunWasteDisposalPanel({ runId }: { runId: string }) {
         <thead><tr><th style={{ textAlign: 'left' }}>{t('Waste')}</th><th>{t('Recorded')}</th><th>{t('Per unit')}</th><th>{t('Cost')}</th></tr></thead>
         <tbody>{value.lines.map((line) => <tr key={line.itemId}>
           <td>{line.itemCode}{line.itemName ? ` · ${line.itemName}` : ''}
-            {line.costBasis === 'ESTIMATED' && <span> · estimated cost</span>}</td>
+            {line.costBasis === 'ESTIMATED' && <span> {t('· estimated cost')}</span>}</td>
           <td style={{ textAlign: 'right' }}>{line.quantity == null ? 'unknown quantity' : `${formatQty(line.quantity)} ${line.unit ?? ''}`}</td>
           <td style={{ textAlign: 'right' }}>{line.unitDisposalCost == null ? 'no disposal cost' : formatQty(line.unitDisposalCost)}</td>
           <td style={{ textAlign: 'right' }}>{line.cost == null ? 'unknown cost' : formatQty(line.cost)}</td>

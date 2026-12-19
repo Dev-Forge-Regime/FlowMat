@@ -74,8 +74,8 @@ export function RunSetupPanel({ projectId, runId, open }: { projectId: string; r
                 <td>
                   {line.equipmentLabel}{line.note ? ` · ${line.note}` : ''}
                   {line.cancelled && <span> · cancelled: {line.cancelReason}</span>}
-                  {line.rateBasis === 'historical' && <span className="inspector-hint"> · rate at the run's finish</span>}
-                  {line.rateBasis === 'estimated' && <span className="inspector-hint"> · estimated rate</span>}
+                  {line.rateBasis === 'historical' && <span className="inspector-hint"> {t('· rate at the run\'s finish')}</span>}
+                  {line.rateBasis === 'estimated' && <span className="inspector-hint"> {t('· estimated rate')}</span>}
                 </td>
                 <td style={{ textAlign: 'right' }}>{line.setupMinutes}</td>
                 <td style={{ textAlign: 'right' }}>{line.hourlyCost == null ? 'no rate' : `${formatQty(line.hourlyCost)}/h`}</td>
@@ -102,7 +102,7 @@ export function RunSetupPanel({ projectId, runId, open }: { projectId: string; r
       {data && (
         <p>
           {t('{minutes} min', { minutes: data.setupMinutes })} · {data.costComplete ? t('Setup cost') : t('Known setup cost')}: {formatQty(data.setupCost)}
-          {!data.costComplete && <span className="inspector-hint"> (some equipment had no rate)</span>}
+          {!data.costComplete && <span className="inspector-hint"> {t('(some equipment had no rate)')}</span>}
         </p>
       )}
       {cancel.isError && <p role="alert">{errorMessage(cancel.error, t('Failed to cancel the setup.'))}</p>}

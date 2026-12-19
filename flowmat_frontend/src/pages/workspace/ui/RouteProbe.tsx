@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { routeTitle } from '../model/canvasReadingModel'
 import type { CanvasReading } from '../model/useCanvasReading'
+import { t } from '../../../shared/i18n/t'
 
 /** archify's journey pace: one route position every 1,100 ms. */
 const JOURNEY_STEP_MS = 1100
@@ -90,7 +91,7 @@ function RouteProbePanel({ reading, still, onFind }: { reading: CanvasReading; s
       data-state={error ? 'error' : route ? 'result' : 'picking'}>
       <div className="route-probe-head">
         <span className="route-probe-copy">
-          <span className="route-probe-eyebrow">Path</span>
+          <span className="route-probe-eyebrow">{t('Path')}</span>
           <strong className="route-probe-title" id="route-probe-title">{title}</strong>
         </span>
         <span className="route-probe-actions">
@@ -101,18 +102,18 @@ function RouteProbePanel({ reading, still, onFind }: { reading: CanvasReading; s
             </button>
           )}
           {route && steps.length > 0 && (
-            <button type="button" className="route-probe-copy-link" aria-label="Copy link to traced route"
-              onClick={() => void copyLink()}>Copy link</button>
+            <button type="button" className="route-probe-copy-link" aria-label={t('Copy link to traced route')}
+              onClick={() => void copyLink()}>{t('Copy link')}</button>
           )}
-          <button type="button" aria-label="Clear route probe" onClick={() => {
+          <button type="button" aria-label={t('Clear route probe')} onClick={() => {
             if (picking) reading.cancelRoute()
             if (route) reading.clear()
-          }}>Clear</button>
+          }}>{t('Clear')}</button>
         </span>
       </div>
       {steps.length > 0 && (
         <>
-          <div className="route-probe-path" aria-label="Path">
+          <div className="route-probe-path" aria-label={t('Path')}>
             {steps.map((processId, index) => (
               <span key={processId} className="route-probe-step">
                 {index > 0 && <span className="route-probe-arrow" aria-hidden="true">→</span>}
@@ -130,8 +131,8 @@ function RouteProbePanel({ reading, still, onFind }: { reading: CanvasReading; s
               </span>
             ))}
           </div>
-          <div className="route-journey-controls" role="group" aria-label="Route journey controls" data-playing={playing}>
-            <button type="button" aria-label="Previous route position" title="Previous route position" disabled={at <= 0}
+          <div className="route-journey-controls" role="group" aria-label={t('Route journey controls')} data-playing={playing}>
+            <button type="button" aria-label={t('Previous route position')} title={t('Previous route position')} disabled={at <= 0}
               onClick={() => { setPlaying(false); setAt((current) => Math.max(0, current - 1)) }}>&#8592;</button>
             <button type="button" className="route-journey-play" aria-pressed={playing}
               aria-label={playing ? 'Pause route journey' : at >= steps.length - 1 ? 'Replay route journey' : 'Play route journey'}
@@ -139,10 +140,10 @@ function RouteProbePanel({ reading, still, onFind }: { reading: CanvasReading; s
               <span aria-hidden="true">{playing ? '❚❚' : '▶'}</span>{' '}
               {playing ? 'Pause' : at >= steps.length - 1 ? 'Replay' : 'Journey'}
             </button>
-            <button type="button" aria-label="Next route position" title="Next route position" disabled={at >= steps.length - 1}
+            <button type="button" aria-label={t('Next route position')} title={t('Next route position')} disabled={at >= steps.length - 1}
               onClick={() => { setPlaying(false); setAt((current) => Math.min(steps.length - 1, current + 1)) }}>&#8594;</button>
-            <button type="button" className="route-journey-overview" aria-label="Show complete route overview"
-              onClick={overview}>Overview</button>
+            <button type="button" className="route-journey-overview" aria-label={t('Show complete route overview')}
+              onClick={overview}>{t('Overview')}</button>
           </div>
         </>
       )}

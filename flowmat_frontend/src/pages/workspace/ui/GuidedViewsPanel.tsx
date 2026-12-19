@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useGuidedViewMutations, type GuidedViewInput } from '../../../entities/workflow/api/useGuidedViews'
 import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
 import { BEAT_MS, liveFocus, neighbourChapter, nextBeat, type GuidedChapter } from '../model/guidedViews'
+import { t } from '../../../shared/i18n/t'
 
 const MAX_CHAPTERS = 8
 const MAX_PROCESSES = 30
@@ -99,7 +100,7 @@ export function GuidedViewsPanel({
   const tooManySelected = selectedProcessIds.length > MAX_PROCESSES
 
   return (
-    <section className="process-index guided-views" role="region" aria-label="Guided views"
+    <section className="process-index guided-views" role="region" aria-label={t('Guided views')}
       onKeyDown={(event) => {
         if (event.key === 'Escape' && !form) {
           event.preventDefault()
@@ -109,9 +110,9 @@ export function GuidedViewsPanel({
         }
       }}>
       <header className="process-index-head">
-        <strong>Guided views</strong>
+        <strong>{t('Guided views')}</strong>
         <small>{count(chapters.length, 'chapter')}</small>
-        <button type="button" className="process-index-close" aria-label="Close guided views" title="Close (Esc)"
+        <button type="button" className="process-index-close" aria-label={t('Close guided views')} title={t('Close (Esc)')}
           onClick={() => {
             setPlaying(false)
             onClose()
@@ -123,7 +124,7 @@ export function GuidedViewsPanel({
             No chapters yet.{canEdit ? ' Select processes on the canvas and add one to walk a reader through the workflow.' : ''}
           </p>
         )}
-        <ol className="guided-views-chapters" aria-label="Chapters">
+        <ol className="guided-views-chapters" aria-label={t('Chapters')}>
           {chapters.map((chapter, index) => {
             const shown = liveFocus(chapter, known).length
             return (
@@ -143,7 +144,7 @@ export function GuidedViewsPanel({
           })}
         </ol>
         {active && (
-          <div className="guided-views-caption" aria-label="Chapter being read">
+          <div className="guided-views-caption" aria-label={t('Chapter being read')}>
             <strong>{activeIndex + 1} / {chapters.length} · {active.label}</strong>
             {active.note && <p>{active.note}</p>}
             {beat && <p className="guided-views-beat">At {nameOf(beat)}</p>}
@@ -153,19 +154,19 @@ export function GuidedViewsPanel({
           <button type="button" disabled={!active || activeIndex <= 0} onClick={() => {
             const previous = active && neighbourChapter(chapters, active.id, -1)
             if (previous) onShow(previous.id)
-          }}>Previous</button>
+          }}>{t('Previous')}</button>
           <button type="button" aria-pressed={playing} disabled={chapters.every((chapter) => liveFocus(chapter, known).length === 0)}
             onClick={() => setPlaying((on) => !on)}>{playing ? 'Pause' : 'Play'}</button>
           <button type="button" disabled={!active || activeIndex >= chapters.length - 1} onClick={() => {
             const following = active && neighbourChapter(chapters, active.id, 1)
             if (following) onShow(following.id)
-          }}>Next</button>
+          }}>{t('Next')}</button>
           {active && (
             <button type="button" onClick={() => {
               void navigator.clipboard?.writeText(window.location.href).then(
                 () => setMessage({ error: false, text: 'Copied a link to this moment' }),
                 () => setMessage({ error: true, text: 'The link could not be copied' }))
-            }}>Copy link</button>
+            }}>{t('Copy link')}</button>
           )}
         </div>
         {canEdit && !form && (
@@ -180,21 +181,21 @@ export function GuidedViewsPanel({
             {active && (
               <>
                 <button type="button" disabled={busy}
-                  onClick={() => setForm({ mode: 'edit', label: active.label, note: active.note ?? '' })}>Edit</button>
+                  onClick={() => setForm({ mode: 'edit', label: active.label, note: active.note ?? '' })}>{t('Edit')}</button>
                 <button type="button" disabled={busy || selectedProcessIds.length === 0 || tooManySelected}
-                  title="Show the processes selected on the canvas instead"
+                  title={t('Show the processes selected on the canvas instead')}
                   onClick={() => void run(() => update.mutateAsync({ guidedViewId: active.id, version: active.version,
                     label: active.label, note: active.note, focusProcessIds: [...selectedProcessIds] }),
                   `Chapter ${active.label} now shows ${count(selectedProcessIds.length, 'process', 'processes')}`)}>
                   Use selection
                 </button>
-                <button type="button" aria-label="Move chapter up" disabled={busy || activeIndex <= 0}
+                <button type="button" aria-label={t('Move chapter up')} disabled={busy || activeIndex <= 0}
                   onClick={() => {
                     const ids = chapters.map((chapter) => chapter.id)
                     ;[ids[activeIndex - 1], ids[activeIndex]] = [ids[activeIndex], ids[activeIndex - 1]]
                     void run(() => reorder.mutateAsync(ids), `Moved ${active.label} up`)
                   }}>&#8593;</button>
-                <button type="button" aria-label="Move chapter down" disabled={busy || activeIndex >= chapters.length - 1}
+                <button type="button" aria-label={t('Move chapter down')} disabled={busy || activeIndex >= chapters.length - 1}
                   onClick={() => {
                     const ids = chapters.map((chapter) => chapter.id)
                     ;[ids[activeIndex + 1], ids[activeIndex]] = [ids[activeIndex], ids[activeIndex + 1]]
@@ -208,10 +209,10 @@ export function GuidedViewsPanel({
                         if (done) onClear()
                       })
                     }}>Delete {active.label}</button>
-                    <button type="button" onClick={() => setConfirmDelete(false)}>Keep</button>
+                    <button type="button" onClick={() => setConfirmDelete(false)}>{t('Keep')}</button>
                   </>
                 ) : (
-                  <button type="button" disabled={busy} onClick={() => setConfirmDelete(true)}>Delete</button>
+                  <button type="button" disabled={busy} onClick={() => setConfirmDelete(true)}>{t('Delete')}</button>
                 )}
               </>
             )}
@@ -224,12 +225,12 @@ export function GuidedViewsPanel({
               void submit()
             }}>
             <label>
-              <span>Name</span>
+              <span>{t('Name')}</span>
               <input value={form.label} maxLength={48} required autoFocus
                 onChange={(event) => setForm({ ...form, label: event.target.value })} />
             </label>
             <label>
-              <span>Note</span>
+              <span>{t('Note')}</span>
               <textarea value={form.note} maxLength={140} rows={2}
                 onChange={(event) => setForm({ ...form, note: event.target.value })} />
             </label>
@@ -238,7 +239,7 @@ export function GuidedViewsPanel({
             )}
             <div className="guided-views-controls">
               <button type="submit" disabled={busy || !form.label.trim()}>{form.mode === 'new' ? 'Add chapter' : 'Save'}</button>
-              <button type="button" disabled={busy} onClick={() => setForm(null)}>Cancel</button>
+              <button type="button" disabled={busy} onClick={() => setForm(null)}>{t('Cancel')}</button>
             </div>
           </form>
         )}

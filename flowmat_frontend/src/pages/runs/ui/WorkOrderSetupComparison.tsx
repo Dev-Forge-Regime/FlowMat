@@ -1,6 +1,7 @@
 import { useWorkOrderSetupComparisonQuery } from '../../../entities/production/api/useWorkOrderSetupComparison'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { formatQty } from './runDisplay'
+import { t } from '../../../shared/i18n/t'
 
 /**
  * The work order's planned changeover beside the setups its runs recorded (docs/domain/equipment-setup-cost.md AS12).
@@ -15,8 +16,8 @@ export function WorkOrderSetupComparison({ workOrderId }: { workOrderId: string 
     : `${value.plannedMinutes} min${value.plannedCost == null ? ' · cost unknown' : ` · ${formatQty(value.plannedCost)} at today's rate`}`
   const actual = value.runs === 0 ? 'no run yet'
     : `${value.actualMinutes} min · ${formatQty(value.actualCost)}${value.actualCostComplete ? '' : ' known so far'} over ${value.runs} run${value.runs === 1 ? '' : 's'}`
-  return <section aria-label="Setup planned and actual" style={{ marginTop: 10, fontSize: 12 }}>
-    <strong>Setup</strong>
+  return <section aria-label={t('Setup planned and actual')} style={{ marginTop: 10, fontSize: 12 }}>
+    <strong>{t('Setup')}</strong>
     <div>Planned: {planned}</div>
     <div>Actual: {actual}</div>
     {value.plannedMinutes != null && value.runs > 0 && (

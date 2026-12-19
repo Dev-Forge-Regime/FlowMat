@@ -17,7 +17,7 @@ export function StartReadiness({ workOrderId }: { workOrderId: string }) {
   if (!readiness) return null
   const issues = orderedChecks(readiness).filter((check) => check.status !== 'ok')
   return (
-    <div aria-label="Start readiness" style={{ display: 'grid', gap: 2, fontSize: 12 }}>
+    <div aria-label={t('Start readiness')} style={{ display: 'grid', gap: 2, fontSize: 12 }}>
       <strong style={{ color: readiness.ready ? 'var(--success)' : 'var(--danger)' }}>{readinessHeadline(readiness)}</strong>
       {issues.length > 0 && (
         <ul style={{ margin: 0, paddingLeft: 16 }}>

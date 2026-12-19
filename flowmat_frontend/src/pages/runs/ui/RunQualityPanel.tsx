@@ -37,7 +37,7 @@ export function RunQualityPanel({ projectId, run, runItems, itemLabel }: Props) 
         targetLabel={targetLabel}
         productionRunId={run.productionRunId}
         itemLabel={itemLabel}
-        emptyHint="Record items first; they are what gets inspected."
+        emptyHint={t('Record items first; they are what gets inspected.')}
         stock={inventoriesQuery.data ?? []}
         intro={
           <p className="inspector-hint" style={{ marginTop: 0 }}>

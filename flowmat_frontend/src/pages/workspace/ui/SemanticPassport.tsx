@@ -4,6 +4,7 @@ import type { CanvasNodeViewModel } from '../../../entities/workflow/model/types
 import type { CanvasReading } from '../model/useCanvasReading'
 import { formatReadingHash, withViewParams } from '../model/readingHash'
 import { ProcessConnections } from './ProcessConnections'
+import { t } from '../../../shared/i18n/t'
 
 /** Where the reader moved the passport, in pixels from the canvas's top left corner. */
 export type PassportPosition = { left: number; top: number }
@@ -157,16 +158,16 @@ export function SemanticPassport({ reading, node, position, onMove, onClose, onF
       data-manual-placement={position ? 'true' : undefined} data-panel-dragging={dragging ? 'true' : undefined}
       style={position ? { left: position.left, top: position.top } : undefined}>
       <button type="button" className="relationship-lens-drag-handle"
-        aria-label="Move semantic passport. Drag, use arrow keys, or press Home to reset."
-        title="Move semantic passport. Drag, use arrow keys, or press Home to reset."
+        aria-label={t('Move semantic passport. Drag, use arrow keys, or press Home to reset.')}
+        title={t('Move semantic passport. Drag, use arrow keys, or press Home to reset.')}
         onPointerDown={beginDrag} onPointerMove={moveDrag} onPointerUp={(event) => finishDrag(event, false)}
         onPointerCancel={(event) => finishDrag(event, true)} onKeyDown={moveWithKeys} />
       <div className="relationship-lens-head">
         <div className="relationship-lens-copy">
-          <span className="relationship-lens-eyebrow">Semantic passport</span>
+          <span className="relationship-lens-eyebrow">{t('Semantic passport')}</span>
           <strong className="relationship-lens-title" id="semantic-passport-title">{node.name}</strong>
           {node.description && <span className="semantic-passport-detail">{node.description}</span>}
-          <div className="semantic-passport-meta" aria-label="Process metadata">
+          <div className="semantic-passport-meta" aria-label={t('Process metadata')}>
             <span data-passport="kind">{kind}</span>
             <code data-passport="id">{processId}</code>
           </div>
@@ -175,26 +176,26 @@ export function SemanticPassport({ reading, node, position, onMove, onClose, onF
             {relations.loop.length > 0 ? ` · ${relations.loop.length} loop` : ''}
           </span>
           <div className="semantic-passport-reach">
-            <span className="semantic-passport-reach-label">Authored reach</span>
-            <div className="semantic-passport-reach-actions" role="group" aria-label="Trace authored reachability">
+            <span className="semantic-passport-reach-label">{t('Authored reach')}</span>
+            <div className="semantic-passport-reach-actions" role="group" aria-label={t('Trace authored reachability')}>
               <button type="button" data-reach="upstream" aria-pressed={reach === 'upstream'} disabled={counts.upstream === 0}
                 aria-label={counts.upstream === 0 ? 'No upstream processes'
                   : `Trace ${counts.upstream} upstream ${counts.upstream === 1 ? 'process' : 'processes'}`}
                 onClick={() => toggleReach('upstream')}>
-                <span>Upstream</span><strong>{counts.upstream}</strong>
+                <span>{t('Upstream')}</span><strong>{counts.upstream}</strong>
               </button>
               <button type="button" data-reach="downstream" aria-pressed={reach === 'downstream'} disabled={counts.downstream === 0}
                 aria-label={counts.downstream === 0 ? 'No downstream processes'
                   : `Trace ${counts.downstream} downstream ${counts.downstream === 1 ? 'process' : 'processes'}`}
                 onClick={() => toggleReach('downstream')}>
-                <span>Downstream</span><strong>{counts.downstream}</strong>
+                <span>{t('Downstream')}</span><strong>{counts.downstream}</strong>
               </button>
             </div>
             {receipt && <small className="semantic-passport-reach-status" role="status">{receipt}</small>}
           </div>
         </div>
         <div className="relationship-lens-actions">
-          <button type="button" className="relationship-lens-close" aria-label="Close semantic passport" title="Close"
+          <button type="button" className="relationship-lens-close" aria-label={t('Close semantic passport')} title={t('Close')}
             onClick={onClose}>&#215;</button>
           <button type="button" className="relationship-lens-copy-link"
             aria-label={pinnedId ? 'Copy link to pinned connection' : 'Copy link to focused process'}

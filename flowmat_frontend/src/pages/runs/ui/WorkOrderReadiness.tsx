@@ -3,6 +3,7 @@ import { errorMessage } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
 import type { ReadinessCheckStatus, WorkOrderReadinessDto } from '../../../shared/types/api'
 import { orderedChecks, readinessHeadline, subAssemblyToMake } from '../model/readinessModel'
+import { t } from '../../../shared/i18n/t'
 
 type Material = WorkOrderReadinessDto['materials'][number]
 
@@ -49,14 +50,14 @@ export function WorkOrderReadiness({ workOrderId, makeable, planned, onMake }: {
     )
   }
 
-  if (query.isLoading) return <p className="inspector-hint">Checking...</p>
+  if (query.isLoading) return <p className="inspector-hint">{t('Checking...')}</p>
   if (query.isError) {
     return <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(query.error, 'Readiness could not be checked.')}</p>
   }
   if (!readiness) return null
 
   return (
-    <div aria-label="Readiness" style={{ display: 'grid', gap: 8, fontSize: 12 }}>
+    <div aria-label={t('Readiness')} style={{ display: 'grid', gap: 8, fontSize: 12 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <strong style={{ color: readiness.ready ? 'var(--success)' : 'var(--danger)' }}>{readinessHeadline(readiness)}</strong>
         <button type="button" onClick={() => void query.refetch()} disabled={query.isFetching} style={{ fontSize: 11 }}>
@@ -77,12 +78,12 @@ export function WorkOrderReadiness({ workOrderId, makeable, planned, onMake }: {
         <table style={{ borderCollapse: 'collapse', width: '100%' }}>
           <thead>
             <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border)' }}>
-              <th style={cell}>Material</th>
-              <th style={{ ...cell, textAlign: 'right' }}>Needed</th>
-              <th style={{ ...cell, textAlign: 'right' }}>Available</th>
-              <th style={{ ...cell, textAlign: 'right' }}>Short</th>
-              <th style={cell}>LOTs</th>
-              {making && <th style={cell}>Sub-assembly</th>}
+              <th style={cell}>{t('Material')}</th>
+              <th style={{ ...cell, textAlign: 'right' }}>{t('Needed')}</th>
+              <th style={{ ...cell, textAlign: 'right' }}>{t('Available')}</th>
+              <th style={{ ...cell, textAlign: 'right' }}>{t('Short')}</th>
+              <th style={cell}>{t('LOTs')}</th>
+              {making && <th style={cell}>{t('Sub-assembly')}</th>}
             </tr>
           </thead>
           <tbody>

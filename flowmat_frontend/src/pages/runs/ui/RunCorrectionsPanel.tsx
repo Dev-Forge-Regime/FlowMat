@@ -167,7 +167,7 @@ export function RunCorrectionsPanel({ projectId, run, runItems, items, inventori
       ) : (
         <form onSubmit={(e) => void handleSubmit(e)} style={{ display: 'grid', gap: 10, fontSize: 13 }}>
           <label style={{ display: 'grid', gap: 4 }}>
-            <span>Reason *</span>
+            <span>{t('Reason *')}</span>
             <input
               value={draft.reason}
               maxLength={500}

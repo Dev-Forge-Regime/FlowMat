@@ -1,6 +1,7 @@
 import { useWorkOrderRunningComparisonQuery } from '../../../entities/production/api/useWorkOrderRunningComparison'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { formatQty } from './runDisplay'
+import { t } from '../../../shared/i18n/t'
 
 /**
  * The work order's planned running time beside the running time its runs recorded (docs/domain/equipment-setup-cost.md
@@ -17,8 +18,8 @@ export function WorkOrderRunningComparison({ workOrderId }: { workOrderId: strin
       + (value.plannedCost == null ? ' · cost unknown' : ` · ${formatQty(value.plannedCost)} at today's rate`)
   const actual = value.runs === 0 ? 'no run yet'
     : `${value.actualMinutes} min · ${formatQty(value.actualCost)}${value.actualCostComplete ? '' : ' known so far'} over ${value.runs} run${value.runs === 1 ? '' : 's'}`
-  return <section aria-label="Running time planned and actual" style={{ marginTop: 10, fontSize: 12 }}>
-    <strong>Running time</strong>
+  return <section aria-label={t('Running time planned and actual')} style={{ marginTop: 10, fontSize: 12 }}>
+    <strong>{t('Running time')}</strong>
     <div>Planned: {planned}</div>
     <div>Actual: {actual}</div>
     {value.plannedMinutes != null && value.runs > 0 && (

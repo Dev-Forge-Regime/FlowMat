@@ -6,6 +6,7 @@ import {
 } from '../../../entities/production/api/useWorkOrderLaborComparison'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { comparisonLine, comparisonSteps, comparisonTotal, splitTotal, stepPlanPayload, stepPlanRows, stepPlanTotal } from '../model/laborModel'
+import { t } from '../../../shared/i18n/t'
 
 /**
  * The work order's planned crew time beside the time its runs recorded for each person (docs/domain/worker-calendar.md
@@ -39,16 +40,16 @@ export function WorkOrderLaborComparison({ workOrderId, workflowId, planOpen = f
 
   if (query.isError) return <p role="alert" style={{ fontSize: 12 }}>{errorMessage(query.error, 'Could not compare the labor time.')}</p>
   if (!value || (value.people.length === 0 && (value.steps ?? []).length === 0 && !canPlan)) return null
-  return <section aria-label="Labor planned and actual" style={{ marginTop: 10, fontSize: 12 }}>
-    <strong>Labor</strong>
+  return <section aria-label={t('Labor planned and actual')} style={{ marginTop: 10, fontSize: 12 }}>
+    <strong>{t('Labor')}</strong>
     {value.people.map((person) => <div key={person.userId}>{comparisonLine(person, value.runs)}</div>)}
     {value.people.length > 0 && <div className="inspector-hint">{comparisonTotal(value)}</div>}
     {comparisonSteps(value) && <div className="inspector-hint">{comparisonSteps(value)}</div>}
     {stepPlanTotal(value) && <div className="inspector-hint">{stepPlanTotal(value)}</div>}
     {canPlan && !editing && <button type="button" style={{ fontSize: 11 }}
-      onClick={() => { setEditing(true); setTyped({}); setTypedPeople({}); setProblem(null); save.reset() }}>Plan by step</button>}
-    {editing && <form aria-label="Step plan" noValidate onSubmit={submit} style={{ display: 'grid', gap: 4, marginTop: 4, maxWidth: 360 }}>
-      {processes.isLoading && <span className="inspector-hint">Reading the workflow...</span>}
+      onClick={() => { setEditing(true); setTyped({}); setTypedPeople({}); setProblem(null); save.reset() }}>{t('Plan by step')}</button>}
+    {editing && <form aria-label={t('Step plan')} noValidate onSubmit={submit} style={{ display: 'grid', gap: 4, marginTop: 4, maxWidth: 360 }}>
+      {processes.isLoading && <span className="inspector-hint">{t('Reading the workflow...')}</span>}
       {processes.isError && <p role="alert">{errorMessage(processes.error, 'Could not read the workflow.')}</p>}
       {rows.map((row) => <div key={row.nodeId} style={{ display: 'grid', gap: 2 }}>
         <label>{row.nodeName}
@@ -63,10 +64,10 @@ export function WorkOrderLaborComparison({ workOrderId, workflowId, planOpen = f
           </label>)}
         </div>}
       </div>)}
-      {processes.isSuccess && rows.length === 0 && <span className="inspector-hint">The workflow has no process to plan.</span>}
+      {processes.isSuccess && rows.length === 0 && <span className="inspector-hint">{t('The workflow has no process to plan.')}</span>}
       <div style={{ display: 'flex', gap: 6 }}>
-        <button type="submit" disabled={save.isPending || !processes.isSuccess}>Save step plan</button>
-        <button type="button" onClick={() => { setEditing(false); setProblem(null) }}>Cancel</button>
+        <button type="submit" disabled={save.isPending || !processes.isSuccess}>{t('Save step plan')}</button>
+        <button type="button" onClick={() => { setEditing(false); setProblem(null) }}>{t('Cancel')}</button>
       </div>
       <span className="inspector-hint">Worker minutes for everyone on the process together; leave a process empty not to plan it.
         {rows.some((row) => row.people.length > 0) && ' Or split it among people: its minutes are then theirs added up.'}</span>
