@@ -3691,7 +3691,7 @@ button[data-act='touch-end'] {
   min-height: 44px;
 }
 
-:is(select, button)[data-gap='below-tight'] {
+:is(input, select, button)[data-gap='below-tight'] {
   margin-bottom: var(--space-2);
 }
 
@@ -3779,4 +3779,106 @@ input[data-width='compact'] {
 
 table[data-gap='above-tight'] {
   margin-top: var(--space-1);
+}
+
+/* Stock analysis, reorder list, inspection standards, stock import, suppliers and expiry outlook screens (S-3). Role names;
+   the classes above are reused where the values match. */
+/* A toolbar, a one-line summary and a table under it. */
+.ui-report {
+  display: grid;
+  gap: 14px;
+}
+
+/* A boxed notice above a screen's main list. */
+.ui-callout {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+/* A title with its figures and controls on one wrapping line, the text sitting on one baseline. */
+.ui-wrap-row--baseline {
+  align-items: baseline;
+}
+
+/* A small form on one line: a picker, a field and its button. */
+.ui-entry-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* Labelled fields on one line, their inputs lined up at the bottom. */
+.ui-entry-row--fields {
+  align-items: end;
+}
+
+/* A block right after a table. */
+.ui-follow--snug {
+  margin-top: 6px;
+}
+
+/* A list beside a narrow edit form. */
+.ui-split--form-side {
+  grid-template-columns: minmax(0, 1fr) 280px;
+}
+
+/* The edit form beside a list: one column that never widens past its track. */
+.ui-side-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  align-content: start;
+  font-size: var(--font-small);
+}
+
+/* Minimum, maximum and unit side by side. */
+.ui-limit-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+/* What a file would do, framed before it is applied. */
+.ui-preview {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: var(--space-2);
+}
+
+/* A collapsible block above a list. */
+.ui-fold {
+  margin-bottom: 10px;
+}
+
+.ui-center {
+  text-align: center;
+}
+
+/* The first of the small buttons at the end of a title line. */
+button[data-act='trail'] {
+  margin-left: auto;
+  font-size: 11px;
+}
+
+/* One of several small buttons in a list cell, each a LOT to open. */
+button[data-act='pick'] {
+  margin-right: var(--space-1);
+  margin-bottom: 2px;
+  font-size: 11px;
+}
+
+/* A button in a grid that keeps its own width. */
+button[data-align='start'] {
+  justify-self: start;
+}
+
+input[data-width='search'] {
+  min-width: 220px;
+}
+
+table[data-gap='above-snug'] {
+  margin-top: 6px;
 }

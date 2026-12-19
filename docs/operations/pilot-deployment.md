@@ -105,12 +105,15 @@ SQL
 
 ## 5. 매일 백업
 
-처음 한 번 `sudo mkdir -p /opt/flowmat/backups`를 한다. 그다음 Docker를 부를 수 있는 root의 `sudo crontab -e`에 한 줄을 넣는다(매일 03:17 UTC).
+처음 한 번 `sudo mkdir -p /opt/flowmat/backups`를 한다. 그다음 Docker를 부를 수 있는 root의 `sudo crontab -e`에 알림 명령과 두 줄을 넣는다(백업 매일 03:17 UTC, 신선도 확인 매일 09:47 UTC). 알림 명령은 서버에서 실제로 나가는 것으로 바꾼다([백업](backup-restore.md) §8).
 
 ```bash
+BACKUP_ALERT_CMD=mail -s 'FlowMat backup failed' ops@example.com
 17 3 * * * cd /opt/flowmat/flowmat-pilot && SOURCE_CONTAINER=flowmat-pilot-postgres-1 ENV_FILE=deploy/pilot/.env BACKUP_DIR=/opt/flowmat/backups ATTACHMENTS_DIR=deploy/pilot/uploads scripts/ops/daily-backup.sh >> /opt/flowmat/backups/cron.log 2>&1
+47 9 * * * cd /opt/flowmat/flowmat-pilot && BACKUP_DIR=/opt/flowmat/backups scripts/ops/backup-freshness.sh >> /opt/flowmat/backups/cron.log 2>&1
 ```
 
+- **알림:** 백업이 실패하면(빈 덤프, 복원·지문 실패 포함) 백업 줄이, 가장 최근 백업이 26시간보다 오래됐거나 비면 신선도 줄이 `BACKUP_ALERT_CMD`를 부른다. 넣은 뒤 일부러 한 번 실패시켜 알림이 오는지 본다([백업](backup-restore.md) §8 "사람이 서버에서 할 것").
 - **하는 일:** 덤프를 빈 PostgreSQL에 복원해 확인하고, 첨부를 같이 묶고, 14벌을 남긴다([백업](backup-restore.md) §7).
 - **기계 밖 복사(아직 없음):** 백업은 기계 밖에도 있어야 한다. 저장소는 승인 뒤에 정하고([배포안](pilot-deployment-options.md) §4), 올리기 전에 암호화한다.
 - **복원 리허설:** 한 달에 한 번 그날의 덤프를 클라우드 세션으로 가져와 `restore-rehearsal.sh`로 한다.
