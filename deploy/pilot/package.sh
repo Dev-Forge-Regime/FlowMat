@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the pilot release bundle from this checkout (docs/operations/pilot-deployment.md §2): the application jar, the
-# built screens, compose.yaml, Caddyfile, env.example and the backup scripts, laid out as in the repository so the
+# built screens, compose.yaml, Caddyfile, env.example, the backup and login-check scripts, laid out as in the repository so the
 # scripts find each other. Run it where the code is built and checked (a cloud session or CI), not on the server.
 #
 #   deploy/pilot/package.sh            -> flowmat_backend/build/pilot/flowmat-pilot-<commit>.tar.gz
@@ -32,7 +32,7 @@ mkdir -p "$BUNDLE/deploy/pilot/release" "$BUNDLE/scripts/ops"
 cp "$ROOT"/deploy/pilot/{compose.yaml,Caddyfile,env.example} "$BUNDLE/deploy/pilot/"
 cp "$JAR" "$BUNDLE/deploy/pilot/release/app.jar"
 cp -R "$ROOT/flowmat_frontend/dist" "$BUNDLE/deploy/pilot/release/web"
-cp "$ROOT"/scripts/ops/{daily-backup.sh,restore-fingerprint.sql} "$BUNDLE/scripts/ops/"
+cp "$ROOT"/scripts/ops/{daily-backup.sh,backup-alert.sh,backup-freshness.sh,login-anomaly-check.sh,restore-fingerprint.sql} "$BUNDLE/scripts/ops/"
 printf '%s\n' "$(git -C "$ROOT" rev-parse HEAD)" > "$BUNDLE/deploy/pilot/release/COMMIT"
 
 mkdir -p "$OUT_DIR"
