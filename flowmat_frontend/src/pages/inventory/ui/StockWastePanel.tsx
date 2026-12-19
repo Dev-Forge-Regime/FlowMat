@@ -28,10 +28,10 @@ export function StockWastePanel({ projectId }: { projectId: string }) {
   }
 
   return (
-    <section aria-label="Waste" style={{ border: '1px solid var(--border)', borderRadius: 12, padding: 12, marginBottom: 16, fontSize: 13 }}>
-      <div style={{ display: 'flex', gap: 8, alignItems: 'baseline', flexWrap: 'wrap' }}>
+    <section aria-label="Waste" className="ui-callout ui-small">
+      <div className="ui-wrap-row ui-wrap-row--baseline">
         <strong>Waste</strong>
-        <select aria-label="Waste period" value={days} onChange={(e) => setDays(Number(e.target.value))} style={{ fontSize: 12 }}>
+        <select aria-label="Waste period" value={days} onChange={(e) => setDays(Number(e.target.value))} data-size="caption">
           {PERIODS.map((period) => <option key={period} value={period}>last {period} days</option>)}
         </select>
         {waste && (
@@ -41,16 +41,16 @@ export function StockWastePanel({ projectId }: { projectId: string }) {
             {waste.valueComplete ? '' : ' (items without a unit cost left out)'}
           </span>
         )}
-        <button type="button" style={{ fontSize: 11, marginLeft: 'auto' }} disabled={!waste || waste.lines.length === 0} onClick={download}>
+        <button type="button" data-act="trail" disabled={!waste || waste.lines.length === 0} onClick={download}>
           Download CSV
         </button>
       </div>
-      {wasteQuery.isError && <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(wasteQuery.error, 'Failed to add up the waste.')}</p>}
-      {waste && waste.lines.length === 0 && <p className="inspector-hint" style={{ margin: '6px 0 0' }}>Nothing written off or lost in this period.</p>}
+      {wasteQuery.isError && <p className="ui-danger ui-caption">{errorMessage(wasteQuery.error, 'Failed to add up the waste.')}</p>}
+      {waste && waste.lines.length === 0 && <p className="inspector-hint ui-follow--snug ui-mb0">Nothing written off or lost in this period.</p>}
       {waste && waste.lines.length > 0 && (
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12, marginTop: 6 }}>
+        <table data-width="full" data-size="caption" data-gap="above-snug">
           <thead>
-            <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border)' }}>
+            <tr className="ui-row">
               <th style={cell}>Item</th>
               <th style={num}>Expired</th>
               <th style={num}>Defects</th>
@@ -61,12 +61,12 @@ export function StockWastePanel({ projectId }: { projectId: string }) {
           </thead>
           <tbody>
             {waste.lines.map((line) => (
-              <tr key={line.itemId} style={{ borderBottom: '1px solid var(--border)' }}>
+              <tr key={line.itemId} className="ui-row">
                 <td style={cell}>{line.itemCode ?? line.itemId} · {line.itemName ?? ''}</td>
                 <td style={num}>{line.expired ? formatQty(line.expired) : '-'}</td>
                 <td style={num}>{line.defect ? formatQty(line.defect) : '-'}</td>
                 <td style={num}>{line.countLoss ? formatQty(line.countLoss) : '-'}</td>
-                <td style={{ ...num, fontWeight: 600 }}>{formatQty(line.total)} {line.unit ?? ''}</td>
+                <td style={num} className="ui-strong">{formatQty(line.total)} {line.unit ?? ''}</td>
                 <td style={num}>{formatQty(line.value)}</td>
               </tr>
             ))}

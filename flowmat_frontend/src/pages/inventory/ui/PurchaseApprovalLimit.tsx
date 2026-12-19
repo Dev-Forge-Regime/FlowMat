@@ -51,20 +51,20 @@ export function PurchaseApprovalLimit({ projectId }: { projectId: string }) {
     save.mutate({ approvalLimit: value, expectedVersion: limitVersion }, { onSuccess: () => setTyped(null) })
   }
 
-  return <div role="group" aria-label="Purchase approval" style={{ fontSize: 12, margin: '6px 0' }}>
+  return <div role="group" aria-label="Purchase approval" className="ui-setting">
     <span className="inspector-hint">{approvalRulesText(limit, steps)}</span>
-    {owner && typed === null && <button type="button" style={{ marginLeft: 6, fontSize: 11 }}
+    {owner && typed === null && <button type="button" data-act="inline"
       onClick={() => { setTyped(limit === null ? '' : String(limit)); setLimitVersion(query.data?.version ?? null); save.reset() }}>Change approval limit</button>}
-    {owner && rows === null && typed === null && <button type="button" style={{ marginLeft: 6, fontSize: 11 }}
+    {owner && rows === null && typed === null && <button type="button" data-act="inline"
       onClick={() => {
         setRows(steps.map((step) => ({ fromValue: String(step.fromValue), approverId: step.approverId })))
         setStepsVersion(query.data?.version ?? null)
         setStepsError(null)
         save.reset()
       }}>Change approval steps</button>}
-    {owner && rows !== null && <form aria-label="Approval steps" onSubmit={submitSteps} style={{ display: 'grid', gap: 4, marginTop: 6, maxWidth: 440 }}>
-      {rows.map((row, index) => <div key={index} style={{ display: 'flex', gap: 4 }}>
-        <input aria-label={`Step ${index + 1} from`} type="number" min="0" step="any" value={row.fromValue} style={{ width: 100 }}
+    {owner && rows !== null && <form aria-label="Approval steps" onSubmit={submitSteps} className="ui-steps">
+      {rows.map((row, index) => <div key={index}>
+        <input aria-label={`Step ${index + 1} from`} type="number" min="0" step="any" value={row.fromValue} data-width="amount"
           onChange={(event) => setRow(index, { fromValue: event.target.value })} />
         <select aria-label={`Step ${index + 1} approver`} value={row.approverId} onChange={(event) => setRow(index, { approverId: event.target.value })}>
           <option value="">Choose who approves</option>
@@ -75,16 +75,16 @@ export function PurchaseApprovalLimit({ projectId }: { projectId: string }) {
         <button type="button" aria-label={`Remove step ${index + 1}`}
           onClick={() => setRows(rows.filter((_, at) => at !== index))}>Remove</button>
       </div>)}
-      <div style={{ display: 'flex', gap: 4 }}>
+      <div>
         <button type="button" disabled={rows.length >= MAX_STEPS} onClick={() => setRows([...rows, { fromValue: '', approverId: '' }])}>Add step</button>
         <button type="submit" disabled={save.isPending}>Save steps</button>
         <button type="button" onClick={() => { setRows(null); setStepsError(null) }}>Cancel steps</button>
       </div>
-      <p className="inspector-hint" style={{ margin: 0 }}>Editors approve orders worth their value or more, lowest value first; the owner approves from the limit.</p>
+      <p className="inspector-hint ui-flush">Editors approve orders worth their value or more, lowest value first; the owner approves from the limit.</p>
     </form>}
     {stepsError && <p role="alert">{stepsError}</p>}
-    {owner && typed !== null && <form aria-label="Approval limit" onSubmit={submit} style={{ display: 'inline-flex', gap: 4, marginLeft: 6 }}>
-      <input aria-label="Limit" type="number" min="0" step="any" placeholder="no approval" value={typed} style={{ width: 100 }}
+    {owner && typed !== null && <form aria-label="Approval limit" onSubmit={submit} className="ui-inline-form">
+      <input aria-label="Limit" type="number" min="0" step="any" placeholder="no approval" value={typed} data-width="amount"
         onChange={(event) => setTyped(event.target.value)} />
       <button type="submit" disabled={save.isPending}>Save limit</button>
       <button type="button" onClick={() => { setTyped(null); setError(null) }}>Cancel</button>
