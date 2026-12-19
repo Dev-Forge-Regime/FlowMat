@@ -21,28 +21,28 @@ export function StockTransfersPanel({ projectId }: { projectId: string }) {
   return (
     <details
       aria-label="Moves between places"
-      style={{ marginBottom: 16, fontSize: 13 }}
+      className="ui-group ui-small"
       onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}
     >
-      <summary style={{ cursor: 'pointer' }}>Moves between places</summary>
+      <summary className="ui-click">Moves between places</summary>
       {open && (
-        <div style={{ marginTop: 6 }}>
-          <select aria-label="Moves period" value={days} onChange={(e) => setDays(Number(e.target.value))} style={{ fontSize: 12 }}>
+        <div className="ui-follow--snug">
+          <select aria-label="Moves period" value={days} onChange={(e) => setDays(Number(e.target.value))} data-size="caption">
             {PERIODS.map((period) => <option key={period} value={period}>last {period} days</option>)}
           </select>
-          {query.isError && <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(query.error, 'Failed to add up the moves.')}</p>}
+          {query.isError && <p className="ui-danger ui-caption">{errorMessage(query.error, 'Failed to add up the moves.')}</p>}
           {transfers && transfers.routes.length === 0 && (
-            <p className="inspector-hint" style={{ margin: '6px 0 0' }}>No stock moved between places in this period.</p>
+            <p className="inspector-hint ui-follow--snug ui-mb0">No stock moved between places in this period.</p>
           )}
           {busiest.length > 0 && (
-            <p aria-label="Busiest places" style={{ margin: '6px 0 0' }}>
+            <p aria-label="Busiest places" className="ui-follow--snug ui-mb0">
               Busiest: {busiest.map((place) => `${place.place ?? 'no place'} ${place.out} out · ${place.in} in`).join('; ')}
             </p>
           )}
           {transfers && transfers.routes.length > 0 && (
-            <table aria-label="Moves by route" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12, marginTop: 6 }}>
+            <table aria-label="Moves by route" data-width="full" data-size="caption" data-gap="above-snug">
               <thead>
-                <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border)' }}>
+                <tr className="ui-row">
                   <th style={cell}>Route</th>
                   <th style={num}>Moves</th>
                   <th style={cell}>Items</th>
@@ -50,10 +50,10 @@ export function StockTransfersPanel({ projectId }: { projectId: string }) {
               </thead>
               <tbody>
                 {transfers.routes.map((route) => (
-                  <tr key={routeText(route)} style={{ borderBottom: '1px solid var(--border)' }}>
+                  <tr key={routeText(route)} className="ui-row">
                     <td style={cell}>{routeText(route)}</td>
                     <td style={num}>{route.moves}</td>
-                    <td style={{ ...cell, opacity: 0.85 }}>{routeItemsText(route)}</td>
+                    <td style={cell} className="ui-secondary">{routeItemsText(route)}</td>
                   </tr>
                 ))}
               </tbody>

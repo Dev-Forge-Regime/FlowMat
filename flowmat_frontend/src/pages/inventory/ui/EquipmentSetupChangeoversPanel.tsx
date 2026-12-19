@@ -34,21 +34,21 @@ export function EquipmentSetupChangeoversPanel({ equipmentId, projectId }: { equ
       setDraft(fresh())
     } catch { /* A failed acknowledgement keeps identity, predicates and loaded version. */ }
   }
-  return <section aria-label="Setup attribute rules" style={{ marginTop: 16, display: 'grid', gap: 8 }}>
+  return <section aria-label="Setup attribute rules" className="ui-grid ui-detail">
     <strong>Setup attribute rules</strong>
-    <p className="inspector-hint" style={{ margin: 0 }}>Exact item pairs apply first, then attribute rules in ascending priority, then item wildcards and the default. Every named attribute must match. A blank side matches any item.</p>
-    {query.data?.map((value) => <div key={value.changeoverId} style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-      <span style={{ overflowWrap: 'anywhere' }}>Priority {value.priority}: {description(value.fromAttributes)} → {description(value.toAttributes)} · {value.minutes} min {value.note && `· ${value.note}`}</span>
+    <p className="inspector-hint ui-flush">Exact item pairs apply first, then attribute rules in ascending priority, then item wildcards and the default. Every named attribute must match. A blank side matches any item.</p>
+    {query.data?.map((value) => <div key={value.changeoverId} className="ui-entry-row">
+      <span className="ui-long-text">Priority {value.priority}: {description(value.fromAttributes)} → {description(value.toAttributes)} · {value.minutes} min {value.note && `· ${value.note}`}</span>
       <button type="button" disabled={locked} onClick={() => edit(value)} aria-label={`Edit setup rule ${value.priority}`}>Edit</button>
       <button type="button" disabled={locked} aria-label={`Delete setup rule ${value.priority}`} onClick={() => {
         if (window.confirm(`Delete setup rule ${value.priority}?`)) remove.mutate(value, { onSuccess: () => { if (draft.id === value.changeoverId) setDraft(fresh()) } })
       }}>Delete</button>
     </div>)}
-    {query.data?.length === 0 && <p className="inspector-hint" style={{ margin: 0 }}>No attribute rules set.</p>}
-    <form aria-label="Setup rule editor" onSubmit={(event) => void submit(event)} style={{ display: 'grid', gap: 8 }}>
+    {query.data?.length === 0 && <p className="inspector-hint ui-flush">No attribute rules set.</p>}
+    <form aria-label="Setup rule editor" onSubmit={(event) => void submit(event)} className="ui-grid">
       <SetupAttributeFields label="From attribute" rows={draft.from} disabled={locked} onChange={(from) => change({ from })} />
       <SetupAttributeFields label="To attribute" rows={draft.to} disabled={locked} onChange={(to) => change({ to })} />
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'end' }}>
+      <div className="ui-toolbar-end">
         <label>Rule priority<input type="number" min="1" max="100000" step="1" required disabled={locked} value={draft.priority} onChange={(event) => change({ priority: event.target.value })} /></label>
         <label>Rule minutes<input type="number" min="1" max="10080" step="1" required disabled={locked} value={draft.minutes} onChange={(event) => change({ minutes: event.target.value })} /></label>
         <label>Rule note<input maxLength={500} disabled={locked} value={draft.note} onChange={(event) => change({ note: event.target.value })} /></label>
@@ -61,6 +61,6 @@ export function EquipmentSetupChangeoversPanel({ equipmentId, projectId }: { equ
     </form>
     {(inputError || save.error || remove.error || query.isError) && <p role="alert">{inputError ?? errorMessage(save.error ?? remove.error ?? query.error)}</p>}
     {unconfirmed && <p role="status">Rule save is unconfirmed. Retry these values to recover the same rule.</p>}
-    <p className="inspector-hint" style={{ margin: 0 }}>Lower priority wins among attribute rules. Each active rule has a different priority. Reload discards unsaved edits.</p>
+    <p className="inspector-hint ui-flush">Lower priority wins among attribute rules. Each active rule has a different priority. Reload discards unsaved edits.</p>
   </section>
 }

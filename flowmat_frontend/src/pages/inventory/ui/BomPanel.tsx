@@ -91,11 +91,8 @@ export function BomPanel({ projectId, items, units }: { projectId: string; items
                   <tr
                     key={bom.bomId}
                     onClick={() => setSelectedId(bom.bomId)}
-                    style={{
-                      borderBottom: '1px solid var(--border)',
-                      cursor: 'pointer',
-                      background: bom.bomId === selectedId ? 'var(--accent-bg)' : undefined,
-                    }}
+                    className="ui-row ui-click"
+                    style={{ background: bom.bomId === selectedId ? 'var(--accent-bg)' : undefined }}
                   >
                     <td style={cell}>
                       <code>v{bom.bomVersion}</code>
@@ -111,7 +108,7 @@ export function BomPanel({ projectId, items, units }: { projectId: string; items
                     <td className="ui-cell ui-caption">
                       <BuildableCell entry={buildableById.get(bom.bomId)} itemLabel={itemLabel} />
                     </td>
-                    <td style={{ ...cell, color: STATUS_COLORS[bom.bomStatus], fontWeight: 600 }}>
+                    <td style={{ ...cell, color: STATUS_COLORS[bom.bomStatus] }} className="ui-strong">
                       {bom.bomStatus.replace('_', ' ')}
                     </td>
                   </tr>
