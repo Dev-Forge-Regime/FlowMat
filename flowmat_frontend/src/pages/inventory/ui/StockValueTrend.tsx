@@ -21,14 +21,14 @@ export function StockValueTrend({ projectId }: { projectId: string }) {
   return (
     <details
       aria-label="Stock value trend"
-      style={{ marginBottom: 16, fontSize: 13 }}
+      className="ui-group ui-small"
       onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}
     >
-      <summary style={{ cursor: 'pointer' }}>Stock value by month</summary>
+      <summary className="ui-click">Stock value by month</summary>
       {open && (
-        <table style={{ borderCollapse: 'collapse', fontSize: 12, marginTop: 6 }}>
+        <table data-size="caption" data-gap="above-snug">
           <thead>
-            <tr style={{ borderBottom: '1px solid var(--border)', textAlign: 'left' }}>
+            <tr className="ui-row">
               <th style={cell}>End of</th>
               <th style={num}>Value</th>
               <th style={num}>Change</th>
@@ -41,7 +41,7 @@ export function StockValueTrend({ projectId }: { projectId: string }) {
               const value = rows[index]?.value ?? null
               const change = rows[index]?.change ?? null
               return (
-                <tr key={moment.at} style={{ borderBottom: '1px solid var(--border)' }}>
+                <tr key={moment.at} className="ui-row">
                   <td style={cell}>{moment.label}</td>
                   <td style={num}>{query?.isError ? 'failed' : value === null ? '…' : formatQty(value)}</td>
                   <td style={{ ...num, color: change === null || change === 0 ? undefined : change < 0 ? 'var(--danger)' : 'var(--success)' }}>
@@ -55,7 +55,7 @@ export function StockValueTrend({ projectId }: { projectId: string }) {
         </table>
       )}
       {open && (
-        <p className="inspector-hint" style={{ margin: '4px 0 0' }}>
+        <p className="inspector-hint ui-under">
           At today&apos;s unit costs{incomplete ? '; items without a unit cost are left out' : ''}.
         </p>
       )}

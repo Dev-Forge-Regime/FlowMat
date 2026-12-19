@@ -39,8 +39,8 @@ export function EquipmentLoadBoard({ projectId }: { projectId: string }) {
   const byId = new Map((Array.isArray(orders) ? orders : []).map((order) => [order.workOrderId, order]))
 
   return (
-    <section aria-label="Equipment load" style={{ display: 'grid', gap: 8, fontSize: 12 }}>
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+    <section aria-label="Equipment load" className="ui-grid ui-caption">
+      <div className="ui-wrap-row">
         <button type="button" onClick={() => setStart(shiftWeeks(start, -1))}>Previous week</button>
         <label>Week of <input type="date" value={dateInputValue(start)} onChange={(event) => {
           const picked = parseDateInput(event.target.value)
@@ -53,12 +53,12 @@ export function EquipmentLoadBoard({ projectId }: { projectId: string }) {
       </div>
       {query.isError && <p role="alert">{errorMessage(query.error)}</p>}
       {query.data && rows.length === 0 && <p className="inspector-hint">No equipment has been added.</p>}
-      {rows.length > 0 && <table aria-label="Load by equipment" style={{ borderCollapse: 'collapse', width: '100%', textAlign: 'left' }}>
+      {rows.length > 0 && <table aria-label="Load by equipment" data-width="full">
         <thead><tr><th style={cell}>Equipment</th><th style={cell}>Available</th><th style={cell}>Planned</th>
           <th style={cell}>Drafts</th><th style={cell}>Load</th><th style={cell}>Orders</th></tr></thead>
         <tbody>{rows.map((row) => {
           const tone = loadTone(row)
-          return <tr key={row.equipmentId} style={{ borderTop: '1px solid var(--border)' }}>
+          return <tr key={row.equipmentId} className="ui-row--top">
             <td style={cell}>{row.equipmentCode ?? row.equipmentName}
               {row.equipmentStatus !== 'active' && <div className="inspector-hint">{row.equipmentStatus}</div>}
               {row.efficiencyPercent != null && row.efficiencyPercent !== 100
@@ -70,9 +70,9 @@ export function EquipmentLoadBoard({ projectId }: { projectId: string }) {
               {row.downtimeHours > 0 && <div className="inspector-hint">{formatHours(row.downtimeHours)} down</div>}</td>
             <td style={cell}>{formatHours(row.plannedHours)}</td>
             <td style={cell}>{row.draftHours > 0 ? formatHours(row.draftHours) : '—'}</td>
-            <td style={{ ...cell, minWidth: 110 }}>
-              <div style={{ height: 6, borderRadius: 3, background: 'var(--border)' }}>
-                <div style={{ width: `${Math.min(100, row.loadPercent ?? 0)}%`, height: '100%', borderRadius: 3, background: TONE[tone] }} />
+            <td style={cell} className="ui-td--min110">
+              <div className="ui-bar ui-bar--flush">
+                <div style={{ width: `${Math.min(100, row.loadPercent ?? 0)}%`, background: TONE[tone] }} />
               </div>
               <span style={{ color: tone === 'over' ? TONE.over : undefined }}>{loadLabel(row)}{row.overloaded && ' · Overloaded'}</span>
             </td>
@@ -97,7 +97,7 @@ export function EquipmentLoadBoard({ projectId }: { projectId: string }) {
         })}</tbody>
       </table>}
       {rows.some((row) => row.orders.some((order) => 'setupCostEstimate' in order)) &&
-        <p className="inspector-hint" style={{ margin: 0 }}>Whole-order setup at current equipment rates; shown separately from material and actual costs.</p>}
+        <p className="inspector-hint ui-flush">Whole-order setup at current equipment rates; shown separately from material and actual costs.</p>}
       {rows.length > 0 && <LoadTimeline rows={rows} start={start} from={range.from} to={range.to} />}
     </section>
   )
