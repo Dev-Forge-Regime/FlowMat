@@ -15,7 +15,7 @@ export function RunWasteDisposalPanel({ runId }: { runId: string }) {
     {query.isError && <div><p role="alert">{errorMessage(query.error, t('Could not calculate the waste disposal cost.'))}</p>
       <button type="button" disabled={query.isFetching} onClick={() => void query.refetch()}>{t('Retry disposal cost lookup')}</button></div>}
     {!query.isError && value?.lines.length ? <>
-      <p aria-label={t('Disposal cost basis')} className="inspector-hint">{costBasisLabel(value).replace('item prices', 'disposal costs')}</p>
+      <p aria-label={t('Disposal cost basis')} className="inspector-hint">{costBasisLabel(value, 'disposal')}</p>
       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
         <thead><tr><th style={{ textAlign: 'left' }}>{t('Waste')}</th><th>{t('Recorded')}</th><th>{t('Per unit')}</th><th>{t('Cost')}</th></tr></thead>
         <tbody>{value.lines.map((line) => <tr key={line.itemId}>
