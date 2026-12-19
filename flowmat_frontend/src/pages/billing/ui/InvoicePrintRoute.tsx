@@ -18,13 +18,13 @@ export function InvoicePrintRoute() {
   if (query.isPending) return <p className="billing-route">{t('Loading the invoice...')}</p>
   if (query.isError || !invoice) return <p role="alert" className="billing-route">{errorMessage(query.error, t('Could not load the invoice.'))}</p>
   return <div className="billing-route invoice-print">
-    <div className="no-print" style={{ display: 'flex', gap: 12, marginBottom: 12 }}>
-      <Link to={`/projects/${encodeURIComponent(projectId)}/billing`} style={{ fontSize: 13, color: 'var(--accent)' }}>{t('Back to invoices')}</Link>
+    <div className="no-print ui-print-bar">
+      <Link to={`/projects/${encodeURIComponent(projectId)}/billing`} className="ui-back-link">{t('Back to invoices')}</Link>
       <button type="button" onClick={() => window.print()}>{t('Print')}</button>
     </div>
     <h1>{t('Invoice')} {invoice.invoiceNumber}</h1>
     {invoice.status === 'cancelled' && <p role="note"><strong>{t('Cancelled: {reason}', { reason: invoice.cancelReason ?? '' })}</strong></p>}
-    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+    <div className="ui-cols-2 ui-cols-2--roomy">
       <dl aria-label={t('Seller')} className="note-facts">
         <dt>{t('Seller')}</dt><dd>{invoice.companyName}</dd>
         <dt>{t('Business number')}</dt><dd>{invoice.companyBusinessNumber}</dd>
@@ -43,7 +43,7 @@ export function InvoicePrintRoute() {
       <dt>{t('Due date')}</dt><dd>{invoice.dueDate}</dd>
       <dt>{t('Tax')}</dt><dd>{taxTypeText(invoice.taxType)}</dd>
     </dl>
-    <table aria-label={t('Invoice lines')} style={{ width: '100%', textAlign: 'left', borderCollapse: 'collapse' }}>
+    <table aria-label={t('Invoice lines')} data-width="full" data-align="left">
       <thead><tr><th>#</th><th>{t('Shipment')}</th><th>{t('Item')}</th><th>{t('Quantity')}</th><th>{t('Unit')}</th><th>{t('Unit price')}</th>
         <th>{t('Supply')}</th></tr></thead>
       <tbody>{invoice.lines.map((line) => <tr key={line.lineId}>

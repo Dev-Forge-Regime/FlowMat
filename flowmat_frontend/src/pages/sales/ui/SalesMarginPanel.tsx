@@ -31,12 +31,12 @@ export function SalesMarginPanel({ projectId }: { projectId: string }) {
   const rows = query.data ?? []
   const total = marginTotals(rows)
   if (!open) {
-    return <button type="button" onClick={() => setOpen(true)} style={{ justifySelf: 'start', marginBottom: 8 }}>{t('Show margins')}</button>
+    return <button type="button" onClick={() => setOpen(true)} data-align="start" data-gap="below-tight">{t('Show margins')}</button>
   }
-  return <section aria-label={t('Margins')} style={{ display: 'grid', gap: 6, marginBottom: 12, minWidth: 0, overflowX: 'auto' }}>
-    <h2 style={{ margin: 0, fontSize: 16 }}>{t('Margins')}</h2>
-    <p className="inspector-hint" style={{ margin: 0 }}>{t('What was shipped earned, before tax: made LOTs cost what their runs used, paid workers and ran equipment for, bought ones the item price. Returns come off.')}</p>
-    <div style={{ display: 'flex', gap: 8, alignItems: 'end', flexWrap: 'wrap' }}>
+  return <section aria-label={t('Margins')} className="ui-stack--snug ui-form--spaced ui-scroll-x">
+    <h2 className="ui-panel-title">{t('Margins')}</h2>
+    <p className="inspector-hint ui-flush">{t('What was shipped earned, before tax: made LOTs cost what their runs used, paid workers and ran equipment for, bought ones the item price. Returns come off.')}</p>
+    <div className="ui-toolbar-end">
       <label>{t('Shipped from')}<input type="date" value={from} onChange={(event) => setFrom(event.target.value)} /></label>
       <label>{t('to')}<input type="date" value={to} onChange={(event) => setTo(event.target.value)} /></label>
       <button type="button" onClick={() => setOpen(false)}>{t('Hide margins')}</button>
@@ -45,9 +45,9 @@ export function SalesMarginPanel({ projectId }: { projectId: string }) {
     {query.isError && <p role="alert">{errorStatus(query.error) === 403 ? t('Only the project owner sees margins.') : errorMessage(query.error)}</p>}
     {query.isSuccess && rows.length === 0 && <p className="inspector-hint">{t('Nothing was shipped in this period.')}</p>}
     {rows.length > 0 && <>
-      <p role="status" style={{ margin: 0 }}>{t('Revenue {revenue}, cost {cost}, margin {margin}', { revenue: won(total.revenue),
+      <p role="status" className="ui-flush">{t('Revenue {revenue}, cost {cost}, margin {margin}', { revenue: won(total.revenue),
         cost: won(total.cost), margin: won(total.margin) })}{total.margin === null ? ` · ${t('some cost is unknown')}` : ''}</p>
-      <table aria-label={t('Margins by order')} style={{ width: '100%', textAlign: 'left' }}>
+      <table aria-label={t('Margins by order')} data-width="full" data-align="left">
         <thead><tr><th>{t('Number')}</th><th>{t('Customer')}</th><th>{t('Item')}</th><th>{t('Quantity')}</th><th>{t('Revenue')}</th>
           <th>{t('Cost')}</th><th>{t('Margin')}</th><th>{t('Cost from')}</th></tr></thead>
         <tbody>{rows.flatMap((order) => order.lines.map((line, index) => <tr key={line.orderLineId}>
