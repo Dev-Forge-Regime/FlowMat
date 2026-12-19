@@ -141,11 +141,8 @@ export function LotPanel({ projectId, items }: { projectId: string; items: ItemD
                 <tr
                   key={lot.lotId}
                   onClick={() => setSelectedId(lot.lotId)}
-                  style={{
-                    borderBottom: '1px solid var(--border)',
-                    cursor: 'pointer',
-                    background: lot.lotId === selectedId ? 'var(--accent-bg)' : undefined,
-                  }}
+                  className="ui-row ui-click"
+                  style={{ background: lot.lotId === selectedId ? 'var(--accent-bg)' : undefined }}
                 >
                   <td style={cell}>
                     <code>{lot.lotNo}</code>
@@ -162,7 +159,7 @@ export function LotPanel({ projectId, items }: { projectId: string; items: ItemD
                     {lot.expiryDate ?? '-'}
                     {lot.expired && <strong className="ui-chip--text">expired</strong>}
                   </td>
-                  <td style={{ ...cell, color: STATUS_COLORS[lot.lotStatus], fontWeight: 600 }}>{lot.lotStatus}</td>
+                  <td style={{ ...cell, color: STATUS_COLORS[lot.lotStatus] }} className="ui-strong">{lot.lotStatus}</td>
                 </tr>
               ))}
             </tbody>
