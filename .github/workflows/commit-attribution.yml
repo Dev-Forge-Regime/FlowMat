@@ -2,6 +2,8 @@ name: Commit Attribution
 
 # Keep AI coding assistants out of the GitHub contributor list: reject commits whose
 # author, committer or Co-authored-by trailer is a Claude/Anthropic or Codex/OpenAI identity.
+# The light `shell-scripts` job here also checks the tracked *.sh files (bash -n, shellcheck) when a change touches one,
+# so a shell-only change starts no backend or browser job (docs/operations/ci-selection.md).
 on:
   pull_request:
   push:
@@ -36,3 +38,45 @@ jobs:
             exit 1
           fi
           echo "No AI assistant authors or co-author trailers in ${range[*]}."
+
+  shell-scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Find out whether a shell script or this workflow changed
+        id: changed
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          # No usable base (first push, force push): check everything.
+          if [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ && ! "$BASE_SHA" =~ ^0+$ ]] && git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+            if git diff --name-only "$BASE_SHA...$HEAD_SHA" | grep -qE '\.sh$|^\.github/workflows/commit-attribution\.yml$'; then
+              echo "run=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "run=false" >> "$GITHUB_OUTPUT"
+              echo "No shell script changed; nothing to check."
+            fi
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: bash -n on every tracked shell script
+        if: steps.changed.outputs.run == 'true'
+        run: |
+          status=0
+          while IFS= read -r -d '' f; do
+            echo "bash -n $f"
+            bash -n "$f" || status=1
+          done < <(git ls-files -z '*.sh' ':!:**/node_modules/**')
+          exit "$status"
+
+      - name: shellcheck on every tracked shell script
+        if: steps.changed.outputs.run == 'true'
+        run: |
+          shellcheck --version | sed -n 2p
+          mapfile -d '' files < <(git ls-files -z '*.sh' ':!:**/node_modules/**')
+          shellcheck "${files[@]}"
