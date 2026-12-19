@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { ShareCardVariant } from '../model/shareCard'
 import type { SvgTheme } from '../model/workflowSvg'
+import { t } from '../../../shared/i18n/t'
 
 /** What the menu can make: a PNG to save or to copy, an SVG in one of archify's three themes, or a card of a reading. */
 export type ExportChoice = { kind: 'png' } | { kind: 'png-clipboard' } | { kind: 'svg'; theme: SvgTheme }
@@ -78,7 +79,7 @@ export function ExportMenu({ shareCard, motion = 'ready', onChoose, onClose }: {
   }
 
   return (
-    <div ref={menuRef} className="preset-menu export-menu" role="menu" aria-label="Export diagram"
+    <div ref={menuRef} className="preset-menu export-menu" role="menu" aria-label={t('Export diagram')}
       onKeyDown={(event) => {
         // Outputs that cannot be made now are passed over.
         const items = [...(menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)') ?? [])]
@@ -96,7 +97,7 @@ export function ExportMenu({ shareCard, motion = 'ready', onChoose, onClose }: {
           items[event.key === 'Home' ? 0 : items.length - 1]?.focus()
         }
       }}>
-      <span className="preset-menu-title" aria-hidden="true">Export · portable, clean outputs <kbd>E</kbd></span>
+      <span className="preset-menu-title" aria-hidden="true">{t('Export · portable, clean outputs')} <kbd>E</kbd></span>
       {SECTIONS.map((section) => (
         <div key={section.title} className="export-menu-section" role="group" aria-label={section.title}>
           <span className="export-menu-section-title" aria-hidden="true">{section.title}</span>

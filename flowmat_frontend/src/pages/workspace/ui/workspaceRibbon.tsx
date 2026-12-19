@@ -12,6 +12,7 @@ import { createWorkspaceSelectionCommands } from '../model/workspaceSelectionCom
 import { ANNOTATION_TOOL_DEFINITIONS, EDITOR_TOOL_DEFINITIONS } from '../model/workspaceTools'
 import type { ExportChoice } from './ExportMenu'
 import type { WorkspaceEditorCommandApi, WorkspaceEditorSelectionSnapshot } from './WorkspaceEditorLayer'
+import { t } from '../../../shared/i18n/t'
 
 type SelectionCommandOptions = Parameters<typeof createWorkspaceSelectionCommands>[0]
 
@@ -205,7 +206,7 @@ export function workspaceRibbonTabs(k: WorkspaceRibbonState) {
         onChange={(e) => {
           k.navigate(`/projects/${k.canvas.workflow.projectId}/k.workflows/${e.target.value}`)
         }}
-        title="Switch workflow"
+        title={t('Switch workflow')}
       >
         {k.workflows.map((wf) => (
           <option key={wf.workflowId} value={wf.workflowId}>

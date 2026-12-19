@@ -37,9 +37,9 @@ export function RunQualityChecklist({ projectId, productionRunId }: { projectId:
               <td>{line.itemCode ?? line.itemId}</td>
               <td>{line.inspectionType}</td>
               <td>{limitsText(line.standardMin, line.standardMax, line.unit)}</td>
-              <td>{line.required ? 'yes' : 'no'}</td>
+              <td>{line.required ? t('yes') : t('no')}</td>
               <td style={{ color: STATUS[line.status].color }}>
-                {STATUS[line.status].label}
+                {t(STATUS[line.status].label)}
                 {line.measuredValue !== null && ` (${line.measuredValue}${line.unit ? ` ${line.unit}` : ''})`}
               </td>
             </tr>

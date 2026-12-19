@@ -24,7 +24,7 @@ function FlowRunEventPayload({ event }: { event: FlowRunEvent }) {
   } catch {
     return <p>{t('Event payload JSON is invalid. The payload cannot be displayed.')}</p>
   }
-  return <FlowRunJsonValue label="Event payload" json={json} value={event.payload} showAbsent />
+  return <FlowRunJsonValue label={t('Event payload')} json={json} value={event.payload} showAbsent />
 }
 
 export function FlowRunEventLog({
