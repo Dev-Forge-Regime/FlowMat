@@ -37,28 +37,28 @@ export function FefoIssuePanel({ projectId, items }: { projectId: string; items:
   const reserving = action === 'reserve'
   const failureStatus = errorStatus(issue.error)
   return (
-    <details aria-label="Issue by item" style={{ border: '1px solid var(--border)', borderRadius: 12, padding: '8px 12px', marginBottom: 16, fontSize: 13 }}>
-      <summary style={{ cursor: 'pointer' }}>Issue or reserve by item, first-expiring LOT first</summary>
-      <form onSubmit={submit} aria-busy={issue.isPending} style={{ display: 'flex', gap: 8, alignItems: 'end', flexWrap: 'wrap', marginTop: 8, fontSize: 12 }}>
-        <label style={{ display: 'grid', gap: 4 }}>
+    <details aria-label="Issue by item" className="ui-callout ui-callout--fold ui-small">
+      <summary className="ui-click">Issue or reserve by item, first-expiring LOT first</summary>
+      <form onSubmit={submit} aria-busy={issue.isPending} className="ui-toolbar-end ui-follow ui-caption">
+        <label className="ui-field">
           <span>Action</span>
           <select disabled={issue.isPending} value={action} onChange={(e) => setAction(e.target.value === 'reserve' ? 'reserve' : 'issue')}>
             <option value="issue">Issue</option>
             <option value="reserve">Reserve</option>
           </select>
         </label>
-        <label style={{ display: 'grid', gap: 4 }}>
+        <label className="ui-field">
           <span>Item</span>
           <select disabled={issue.isPending} value={itemId} onChange={(e) => setItemId(e.target.value)} required>
             <option value="" disabled>Select item</option>
             {tracked.map((item) => <option key={item.itemId} value={item.itemId}>{item.itemCode} · {item.itemName}</option>)}
           </select>
         </label>
-        <label style={{ display: 'grid', gap: 4 }}>
+        <label className="ui-field">
           <span>Quantity</span>
-          <input disabled={issue.isPending} type="number" min="0" step="any" value={quantity} onChange={(e) => setQuantity(e.target.value)} required style={{ width: 90 }} />
+          <input disabled={issue.isPending} type="number" min="0" step="any" value={quantity} onChange={(e) => setQuantity(e.target.value)} required data-width="short" />
         </label>
-        <label style={{ display: 'grid', gap: 4, flex: 1, minWidth: 160 }}>
+        <label className="ui-field ui-field--fill">
           <span>Note</span>
           <input disabled={issue.isPending} value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} placeholder="e.g. order 42" />
         </label>
@@ -66,13 +66,13 @@ export function FefoIssuePanel({ projectId, items }: { projectId: string; items:
           {issue.isPending ? (reserving ? 'Reserving...' : 'Issuing...') : reserving ? 'Reserve' : 'Issue'}
         </button>
       </form>
-      <p className="inspector-hint" style={{ margin: '6px 0 0' }}>
+      <p className="inspector-hint ui-flush ui-follow--snug">
         In the item&apos;s own unit, from stock that is not already reserved. Expired, closed and quarantined stock is left
         alone; if the rest is not enough, nothing moves.
         {reserving && ' Reserved stock stays on hand; reverse a line in the ledger to let it go.'}
       </p>
       {result && (
-        <p role="status" style={{ color: 'var(--success)', fontSize: 12, margin: '6px 0 0' }}>
+        <p role="status" className="ui-success ui-caption ui-flush ui-follow--snug">
           {result.action === 'reserve' ? 'Reserved' : 'Issued'} {formatQty(result.quantity)} {result.unit ?? ''}:{' '}
           {result.lines
             .map((line) =>
@@ -84,12 +84,12 @@ export function FefoIssuePanel({ projectId, items }: { projectId: string; items:
         </p>
       )}
       {issue.isError && (
-        <p role="alert" style={{ color: 'var(--danger)', fontSize: 12, margin: '6px 0 0' }}>
+        <p role="alert" className="ui-danger ui-caption ui-flush ui-follow--snug">
           {errorMessage(issue.error, reserving ? 'The reservation was refused.' : 'The issue was refused.')}
         </p>
       )}
       {issue.isError && (failureStatus === null || failureStatus >= 500) && (
-        <p className="inspector-hint" style={{ margin: '6px 0 0' }}>
+        <p className="inspector-hint ui-flush ui-follow--snug">
           The result is unconfirmed. Retry with the same values before changing or leaving this page.
         </p>
       )}

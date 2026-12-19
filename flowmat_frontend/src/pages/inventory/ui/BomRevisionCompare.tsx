@@ -65,8 +65,8 @@ export function BomRevisionCompare({
   }
 
   return (
-    <div aria-label="Compare revisions" style={{ marginTop: 16, borderTop: '1px solid var(--border)', paddingTop: 12 }}>
-      <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13 }}>
+    <div aria-label="Compare revisions" className="ui-section--divided">
+      <label className="ui-inline ui-small">
         <span>Compare with</span>
         <select value={otherId} onChange={(e) => setOtherId(e.target.value)}>
           <option value="">choose a revision</option>
@@ -79,37 +79,37 @@ export function BomRevisionCompare({
       </label>
       {comparison && older && newer && (
         <>
-          <p style={{ margin: '8px 0 4px', fontSize: 12 }}>
+          <p className="ui-mb4 ui-follow ui-caption">
             v{older.bomVersion} → v{newer.bomVersion}: {changed === 0 ? 'no material changes' : `${changed} material change${changed === 1 ? '' : 's'}`}
             {comparison.baseChanged &&
               ` · base ${formatQty(older.baseQuantity)} ${older.baseUnit} → ${formatQty(newer.baseQuantity)} ${newer.baseUnit}`}
           </p>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+          <table data-width="full" data-size="caption">
             <thead>
-              <tr style={{ opacity: 0.7 }}>
-                <th style={{ ...cell, textAlign: 'left', fontWeight: 500 }}>Material</th>
-                <th style={{ ...cell, textAlign: 'right', fontWeight: 500 }}>v{older.bomVersion}</th>
-                <th style={{ ...cell, textAlign: 'right', fontWeight: 500 }}>v{newer.bomVersion}</th>
+              <tr className="ui-dim">
+                <th style={cell} className="ui-col-head">Material</th>
+                <th style={cell} className="ui-col-head ui-right">v{older.bomVersion}</th>
+                <th style={cell} className="ui-col-head ui-right">v{newer.bomVersion}</th>
                 <th style={cell} />
               </tr>
             </thead>
             <tbody>
               {comparison.lines.map((line) => (
-                <tr key={`${line.childItemId}-${line.before?.unit ?? ''}-${line.after?.unit ?? ''}`} style={{ borderBottom: '1px solid var(--border)' }}>
+                <tr key={`${line.childItemId}-${line.before?.unit ?? ''}-${line.after?.unit ?? ''}`} className="ui-row">
                   <td style={cell}>{itemLabel.get(line.childItemId) ?? line.childItemId}</td>
-                  <td style={{ ...cell, textAlign: 'right', whiteSpace: 'nowrap' }}>
+                  <td style={cell} className="ui-right ui-nowrap-text">
                     {sideText(line.before, itemLabel)}
                   </td>
-                  <td style={{ ...cell, textAlign: 'right', whiteSpace: 'nowrap' }}>
+                  <td style={cell} className="ui-right ui-nowrap-text">
                     {sideText(line.after, itemLabel)}
                   </td>
-                  <td style={{ ...cell, color: CHANGE_STYLE[line.change].color, fontWeight: 600 }}>{CHANGE_STYLE[line.change].label}</td>
+                  <td style={{ ...cell, color: CHANGE_STYLE[line.change].color }} className="ui-strong">{CHANGE_STYLE[line.change].label}</td>
                 </tr>
               ))}
             </tbody>
           </table>
           {costLine && (
-            <p aria-label="Cost change" style={{ margin: '6px 0 0', fontSize: 12 }}>
+            <p aria-label="Cost change" className="ui-flush ui-follow--snug ui-caption">
               {costLine}
             </p>
           )}
