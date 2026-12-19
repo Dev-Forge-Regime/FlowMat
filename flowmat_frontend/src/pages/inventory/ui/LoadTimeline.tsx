@@ -11,11 +11,11 @@ const FILL: Record<string, string> = { approved: '#dbeafe', in_progress: '#fef3c
  */
 export function LoadTimeline({ rows, start, from, to }: { rows: EquipmentLoadRowDto[]; start: Date; from: string; to: string }) {
   return (
-    <section aria-label="Load timeline" style={{ display: 'grid', gap: 4 }}>
-      <h4 style={{ margin: '8px 0 0' }}>Timeline</h4>
-      <div style={{ display: 'grid', gridTemplateColumns: '140px 1fr', gap: 6, alignItems: 'start' }}>
+    <section aria-label="Load timeline" className="ui-field">
+      <h4 className="ui-follow ui-mb0">Timeline</h4>
+      <div className="ui-timeline">
         <span />
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)' }}>
+        <div className="ui-timeline__days">
           {dayLabels(start).map((day) => <span key={day} className="inspector-hint">{day}</span>)}
         </div>
         {rows.map((row) => {
@@ -30,7 +30,7 @@ export function LoadTimeline({ rows, start, from, to }: { rows: EquipmentLoadRow
                   <span key={day} aria-hidden style={{ position: 'absolute', top: 0, bottom: 0, left: `${(day / 7) * 100}%`,
                     borderLeft: '1px solid var(--border)' }} />
                 ))}
-                <ul aria-label={`Timeline of ${name}`} style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+                <ul aria-label={`Timeline of ${name}`}>
                   {bars.map((bar) => (
                     <li key={bar.workOrderId} title={bar.title}
                       aria-label={`${bar.workOrderNumber}${bar.draft ? ' · draft' : ''}${bar.clash ? ' · clashes' : ''}`}
