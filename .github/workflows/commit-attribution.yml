@@ -78,6 +78,5 @@ jobs:
         if: steps.changed.outputs.run == 'true'
         run: |
           shellcheck --version | sed -n 2p
-          # scripts/ops/daily-backup.sh waits for #315, which rewrites it; remove this exclusion once #315 is merged.
-          mapfile -d '' files < <(git ls-files -z '*.sh' ':!:**/node_modules/**' ':!:scripts/ops/daily-backup.sh')
+          mapfile -d '' files < <(git ls-files -z '*.sh' ':!:**/node_modules/**')
           shellcheck "${files[@]}"
