@@ -88,7 +88,9 @@ class ProjectWriteIsolationSweepIntegrationTest extends IntegrationTestSupport {
         Map.entry("POST /boms/{bomId}/effectivity", withNull(Map.of("effectiveFrom", LocalDate.now().toString()), "effectiveTo")),
         // Another product than the BOM's own, so the copy goes on to make the new BOM.
         Map.entry("POST /boms/{bomId}/copy", Map.of("targetItemId", "itm_sweep_other")),
-        Map.entry("POST /customer-payments/bank-import", Map.of("projectId", DEMO_PROJECT, "rows", List.of())));
+        Map.entry("POST /customer-payments/bank-import", Map.of("projectId", DEMO_PROJECT, "rows", List.of())),
+        // requestId is a String the service reads as a UUID before its access check.
+        Map.entry("POST /flow-runs/{flowRunId}/steps/{stepId}/executor-calls", Map.of("requestId", UUID.randomUUID().toString())));
 
     /**
      * Answers that are neither 403 nor 404 whose cause was read: a check of the body comes before the access check, and the
