@@ -149,13 +149,17 @@ class InstructionAttachmentPathIsolationIntegrationTest extends IntegrationTestS
     void controlCharactersAndOverlongNamesAreRefusedWithoutWritingAFile() throws Exception {
         String instruction = draft(project());
         long filesBefore = fileCount();
-        for (String name : List.of("nul\0../../escape.txt", "guide\0.txt", "a".repeat(252) + ".txt", "../" + "b".repeat(300) + ".txt")) {
+        for (String name : List.of("../../nul\0escape.txt", "guide\0.txt", "a".repeat(252) + ".txt", "../" + "b".repeat(300) + ".txt")) {
             upload(DEMO_OWNER, instruction, UUID.randomUUID().toString(), name, VICTIM).andExpect(status().isBadRequest());
         }
+        // A NUL only in the dropped directory part never reaches the stored metadata or the disk name.
+        String nulInPath = UUID.randomUUID().toString();
+        assertEquals("escape.txt", data(upload(DEMO_OWNER, instruction, nulInPath, "nul\0../../escape.txt", VICTIM)).path("fileName").asText());
+        assertEquals(ROOT.resolve("instructions").resolve(instruction), ROOT.resolve(storageKey(nulInPath)).normalize().getParent());
         // 255 characters is the documented upper bound and is still accepted.
         upload(DEMO_OWNER, instruction, UUID.randomUUID().toString(), "c".repeat(251) + ".txt", VICTIM).andExpect(status().isOk());
-        assertEquals(filesBefore + 1, fileCount());
-        assertEquals(1, jdbc.queryForObject(
+        assertEquals(filesBefore + 2, fileCount());
+        assertEquals(2, jdbc.queryForObject(
             "select count(*) from instruction_attachment where instruction_id=?", Integer.class, instruction));
         assertOnlyStorageRootBesideIt();
     }
