@@ -3882,3 +3882,45 @@ input[data-width='search'] {
 table[data-gap='above-snug'] {
   margin-top: 6px;
 }
+
+/* Materials and items from CSV, stock summary, past counts, stock movement, LOT recall and scrap performance screens (S-3).
+   Role names; the classes above are reused where the values match. */
+/* Lines of a panel stacked close together. */
+.ui-stack--snug {
+  display: grid;
+  gap: 6px;
+}
+
+/* A file check with a little more room around its table. */
+.ui-preview--roomy {
+  padding: 10px;
+}
+
+/* One past record in a list, ruled off from the next. */
+.ui-log-entry {
+  border-bottom: 1px solid var(--border);
+  padding: 6px 0;
+  font-size: var(--font-small);
+}
+
+/* One row of inputs for a stock movement: kind, quantity, place or note, record. */
+.ui-movement-form {
+  display: grid;
+  grid-template-columns: 180px 90px 1fr auto;
+  gap: 6px;
+  align-items: end;
+  margin: 0 0 var(--space-3);
+}
+
+/* The quiet line under a form's fields: what is there and what the choice does. */
+.ui-form-note {
+  font-size: 11px;
+  opacity: 0.65;
+}
+
+/* A field and its buttons on one line that wraps, each control at its own height. */
+.ui-action-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}

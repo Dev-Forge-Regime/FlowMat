@@ -90,9 +90,9 @@ export function StockMovementForm({
       onSubmit={(e) => void handleSubmit(e)}
       aria-label="Record stock movement"
       aria-busy={pending}
-      style={{ display: 'grid', gridTemplateColumns: '180px 90px 1fr auto', gap: 6, alignItems: 'end', margin: '0 0 12px' }}
+      className="ui-movement-form"
     >
-      <label style={{ display: 'grid', gap: 4, fontSize: 12 }}>
+      <label className="ui-field ui-caption">
         <span>Movement</span>
         <select
           value={action}
@@ -107,7 +107,7 @@ export function StockMovementForm({
           <option value="move">Move to another place</option>
         </select>
       </label>
-      <label style={{ display: 'grid', gap: 4, fontSize: 12 }}>
+      <label className="ui-field ui-caption">
         <span>Quantity</span>
         <input
           type="number"
@@ -123,7 +123,7 @@ export function StockMovementForm({
         />
       </label>
       {moving ? (
-        <label style={{ display: 'grid', gap: 4, fontSize: 12 }}>
+        <label className="ui-field ui-caption">
           <span>To location</span>
           <input
             value={toLocation}
@@ -136,29 +136,29 @@ export function StockMovementForm({
           />
         </label>
       ) : (
-        <label style={{ display: 'grid', gap: 4, fontSize: 12 }}>
+        <label className="ui-field ui-caption">
           <span>Note</span>
           <input disabled={pending} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. delivery 2026-09-24 / cycle count" />
         </label>
       )}
       <button type="submit" disabled={pending}>{pending ? 'Saving...' : moving ? 'Move' : 'Record'}</button>
       {action === 'adjustment' && (
-        <div role="radiogroup" aria-label="Adjustment direction" style={{ gridColumn: '1 / -1', display: 'flex', gap: 12, fontSize: 12 }}>
+        <div role="radiogroup" aria-label="Adjustment direction" data-span="row" className="ui-flex-12 ui-caption">
           {(['increase', 'decrease'] as const).map((value) => (
-            <label key={value} style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+            <label key={value} className="ui-chip-group">
               <input disabled={pending} type="radio" name="adjustment-direction" checked={direction === value} onChange={() => setDirection(value)} />
               {value}
             </label>
           ))}
         </div>
       )}
-      <span style={{ gridColumn: '1 / -1', fontSize: 11, opacity: 0.65 }}>
+      <span data-span="row" className="ui-form-note">
         {formatQty(inventory.availableQuantity)} available · {formatQty(inventory.reservedQuantity)} reserved
         {quarantined ? ' · quarantined: issue, reserve and move are refused until released' : ''}
         {moving ? ' · reserved stock stays here; the stock joins the record of the same item and LOT at the new place' : ''}
       </span>
       {action === 'receipt' && packUnit && packQty ? (
-        <label style={{ gridColumn: '1 / -1', display: 'flex', gap: 6, alignItems: 'center', fontSize: 12 }}>
+        <label data-span="row" className="ui-inline--caption">
           <span>or</span>
           <input
             aria-label={`Receipt in ${packUnit}`}
@@ -167,7 +167,7 @@ export function StockMovementForm({
             step="any"
             value={packs}
             disabled={pending}
-            style={{ width: 70 }}
+            data-width="tiny"
             onChange={(e) => {
               setPacks(e.target.value)
               const units = e.target.value.trim() === '' ? null : fromPacks(Number(e.target.value), packQty)
@@ -180,29 +180,29 @@ export function StockMovementForm({
         </label>
       ) : null}
       {earlier && (action === 'issue' || action === 'reserve') && (
-        <p role="note" aria-label="Expires sooner" style={{ gridColumn: '1 / -1', fontSize: 12, margin: 0, color: 'var(--warning)' }}>
+        <p role="note" aria-label="Expires sooner" data-span="row" className="ui-warning ui-caption ui-flush">
           LOT {earlier.lot.lotNo} expires {earlier.lot.expiryDate}
           {inventory.lotNo ? ` (before this LOT ${inventory.lotNo})` : ''} and has {formatQty(earlier.inventory.availableQuantity)} available at{' '}
           {earlier.inventory.location ?? 'no location'}.{' '}
           {onUseEarlier && (
-            <button type="button" disabled={pending} style={{ fontSize: 11 }} onClick={onUseEarlier}>
+            <button type="button" disabled={pending} data-act="tiny" onClick={onUseEarlier}>
               Use that LOT
             </button>
           )}
         </p>
       )}
       {conditionNote && (
-        <p role="note" aria-label="Storage condition" style={{ gridColumn: '1 / -1', fontSize: 12, margin: 0, color: 'var(--warning)' }}>
+        <p role="note" aria-label="Storage condition" data-span="row" className="ui-warning ui-caption ui-flush">
           {conditionNote}
         </p>
       )}
       {failure.isError && (
-        <p role="alert" style={{ gridColumn: '1 / -1', color: 'var(--danger)', fontSize: 12, margin: 0 }}>
+        <p role="alert" data-span="row" className="ui-danger ui-caption ui-flush">
           {errorMessage(failure.error, moving ? 'The move was refused.' : 'The movement was refused.')}
         </p>
       )}
       {failure.isError && (failureStatus === null || failureStatus >= 500) && (
-        <p style={{ gridColumn: '1 / -1', fontSize: 12, margin: 0 }}>
+        <p data-span="row" className="ui-caption ui-flush">
           The result is unconfirmed. Retry with the same values before changing or leaving this history.
         </p>
       )}
