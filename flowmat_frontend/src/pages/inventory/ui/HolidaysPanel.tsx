@@ -41,20 +41,20 @@ export function HolidaysPanel({ projectId }: { projectId: string }) {
 
   const error = add.error ?? remove.error
   return (
-    <details aria-label="Holidays" style={{ marginTop: 16 }}>
+    <details aria-label="Holidays" className="ui-detail">
       <summary>
         Holidays <span className="inspector-hint">{upcoming} upcoming</span>
       </summary>
-      <p className="inspector-hint" style={{ margin: '6px 0' }}>
+      <p className="inspector-hint ui-mb6 ui-follow--snug">
         No calendar shift starts on these dates. A night shift that starts the evening before still runs. Equipment without a
         calendar is not affected.
       </p>
-      <form onSubmit={submit} style={{ display: 'flex', gap: 8, alignItems: 'end', flexWrap: 'wrap', fontSize: 12 }}>
-        <label style={{ display: 'grid', gap: 4 }}>
+      <form onSubmit={submit} className="ui-toolbar-end ui-caption">
+        <label className="ui-field">
           <span>Date</span>
           <input type="date" value={date} onChange={(e) => { inputRevision.current += 1; setDate(e.target.value) }} required />
         </label>
-        <label style={{ display: 'grid', gap: 4, flex: 1, minWidth: 140 }}>
+        <label className="ui-field ui-field--fill-tight">
           <span>Name</span>
           <input value={name} maxLength={100} onChange={(e) => { inputRevision.current += 1; setName(e.target.value) }} placeholder="e.g. Founding day" />
         </label>
@@ -62,20 +62,20 @@ export function HolidaysPanel({ projectId }: { projectId: string }) {
           Add holiday
         </button>
       </form>
-      {error && <p style={{ color: 'var(--danger)', fontSize: 12, margin: '6px 0 0' }}>{errorMessage(error, 'The holiday change failed.')}</p>}
+      {error && <p className="ui-danger ui-caption ui-flush ui-follow--snug">{errorMessage(error, 'The holiday change failed.')}</p>}
       {holidays.length === 0 ? (
         <p className="inspector-hint">No holidays yet.</p>
       ) : (
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, marginTop: 8 }}>
+        <table data-width="full" data-gap="above">
           <tbody>
             {holidays.map((holiday) => (
-              <tr key={holiday.holidayId} style={{ borderBottom: '1px solid var(--border)', opacity: holiday.date < today ? 0.55 : 1 }}>
-                <td style={{ padding: '4px 6px', whiteSpace: 'nowrap' }}>
+              <tr key={holiday.holidayId} className="ui-row" style={{ opacity: holiday.date < today ? 0.55 : 1 }}>
+                <td className="ui-cell--snug ui-nowrap-text">
                   {holiday.date} <span className="inspector-hint">{weekday(holiday.date)}</span>
                 </td>
-                <td style={{ padding: '4px 6px', width: '100%' }}>{holiday.name ?? ''}</td>
-                <td style={{ padding: '4px 6px' }}>
-                  <button type="button" disabled={remove.isPending} onClick={() => remove.mutate(holiday.holidayId)} style={{ fontSize: 11 }}>
+                <td className="ui-cell--snug ui-cell--grow">{holiday.name ?? ''}</td>
+                <td className="ui-cell--snug">
+                  <button type="button" disabled={remove.isPending} onClick={() => remove.mutate(holiday.holidayId)} data-act="tiny">
                     Remove
                   </button>
                 </td>

@@ -3924,3 +3924,85 @@ table[data-gap='above-snug'] {
   gap: 6px;
   flex-wrap: wrap;
 }
+
+/* BOM cost roll-up, stock alerts, locations, stock ledger, equipment, BOM revision compare, holidays, issue by item and
+   BOM explosion screens (S-3). Role names; the classes above are reused where the values match. */
+/* A list screen with its add or edit form beside it. */
+.ui-columns {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.ui-columns--form {
+  grid-template-columns: minmax(0, 1fr) 300px;
+}
+
+/* A few small controls side by side in a heading row. */
+.ui-tools {
+  display: flex;
+  gap: 6px;
+}
+
+/* Open or past stock alerts, one line each. */
+.ui-alert-list {
+  list-style: none;
+  padding: 0;
+  margin: var(--space-2) 0 0;
+  display: grid;
+  gap: 6px;
+  font-size: var(--font-caption);
+}
+
+/* The field that takes the room left in a row of filters: search or note. */
+.ui-field--fill {
+  flex: 1;
+  min-width: 160px;
+}
+
+/* The same for a shorter entry, such as a holiday's name. */
+.ui-field--fill-tight {
+  flex: 1;
+  min-width: 140px;
+}
+
+/* A column heading no heavier than the rows under it. */
+.ui-col-head {
+  font-weight: 500;
+}
+
+/* A cell of a short list, close to its neighbours. */
+.ui-cell--snug {
+  padding: 4px 6px;
+}
+
+/* The cell that takes the row's spare width. */
+.ui-cell--grow {
+  width: 100%;
+}
+
+/* A boxed fold that opens into a form: less room above and below. */
+.ui-callout--fold {
+  padding: var(--space-2) var(--space-3);
+}
+
+/* A further fold under a section, such as all BOM levels. */
+.ui-fold-more {
+  margin-top: 10px;
+}
+
+/* A row's name that opens it: text, not a button face. */
+button[data-tone='link'] {
+  background: transparent;
+  padding: 0;
+  text-align: left;
+}
+
+/* A toolbar's last button, pushed to the end. */
+button[data-act='push-end'] {
+  margin-left: auto;
+  font-size: var(--font-caption);
+}
+
+select[data-size='tiny'] {
+  font-size: 11px;
+}
