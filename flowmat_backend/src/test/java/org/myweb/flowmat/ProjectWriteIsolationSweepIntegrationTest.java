@@ -29,7 +29,6 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.UUID;
 import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.myweb.flowmat.global.security.JwtProvider;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -89,7 +88,9 @@ class ProjectWriteIsolationSweepIntegrationTest extends IntegrationTestSupport {
         Map.entry("POST /boms/{bomId}/effectivity", withNull(Map.of("effectiveFrom", LocalDate.now().toString()), "effectiveTo")),
         // Another product than the BOM's own, so the copy goes on to make the new BOM.
         Map.entry("POST /boms/{bomId}/copy", Map.of("targetItemId", "itm_sweep_other")),
-        Map.entry("POST /customer-payments/bank-import", Map.of("projectId", DEMO_PROJECT, "rows", List.of())));
+        Map.entry("POST /customer-payments/bank-import", Map.of("projectId", DEMO_PROJECT, "rows", List.of())),
+        // requestId is a String the service reads as a UUID before its access check.
+        Map.entry("POST /flow-runs/{flowRunId}/steps/{stepId}/executor-calls", Map.of("requestId", UUID.randomUUID().toString())));
 
     /**
      * Answers that are neither 403 nor 404 whose cause was read: a check of the body comes before the access check, and the
@@ -134,10 +135,6 @@ class ProjectWriteIsolationSweepIntegrationTest extends IntegrationTestSupport {
     /** Requests swept, each write once as outsider and once as viewer: 135 writes when this class runs alone (2026-12-18). */
     private static final int MIN_SWEPT = 270;
 
-    /** Seeded by V2__seed_demo.sql. */
-    private static final String DEMO_ITEM = "itm_demo_mix_output";
-
-    private static final Pattern VARIABLE = Pattern.compile("\\{([A-Za-z0-9_]+)(?::[^}]*)?}");
     private static final List<RequestMethod> WRITES = List.of(RequestMethod.POST, RequestMethod.PUT, RequestMethod.PATCH,
         RequestMethod.DELETE);
 
@@ -152,17 +149,17 @@ class ProjectWriteIsolationSweepIntegrationTest extends IntegrationTestSupport {
     @Test
     void neitherAnOutsiderNorAViewerWritesToThisProject() throws Exception {
         String tag = UUID.randomUUID().toString().substring(0, 8);
-        String outsider = user("wiso-" + tag);
-        String viewer = user("wview-" + tag);
+        String outsider = ProjectSweepIds.user(jdbc, "wiso-" + tag);
+        String viewer = ProjectSweepIds.user(jdbc, "wview-" + tag);
         mockMvc.perform(post("/projects").header("Authorization", bearer(outsider)).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsBytes(Map.of("projectName", "Outsider factory", "ownerId", outsider))));
         jdbc.update("insert into project_member(project_member_id,project_id,user_id,project_role,member_status,invited_by,joined_at) "
             + "values (?,?,?,'viewer','active',?,now())", "pm-wview-" + tag, DEMO_PROJECT, viewer, DEMO_OWNER);
-        seedRows(tag);
+        ProjectSweepIds.seedRows(mockMvc, objectMapper, bearer(DEMO_OWNER), "wiso-" + tag);
 
         // Every write once per role. Deletes go last so that a delete that wrongly works cannot empty the rows the
         // other writes are filled from.
-        Map<String, String> ids = new LinkedHashMap<>();
+        ProjectSweepIds ids = new ProjectSweepIds(jdbc, "= ?", DEMO_PROJECT);
         List<Call> calls = new ArrayList<>();
         TreeMap<String, String> leftOut = new TreeMap<>();
         for (Map.Entry<RequestMappingInfo, HandlerMethod> entry : mappings.getHandlerMethods().entrySet()) {
@@ -232,41 +229,18 @@ class ProjectWriteIsolationSweepIntegrationTest extends IntegrationTestSupport {
         assertThat(swept).as("requests swept").hasSizeGreaterThanOrEqualTo(MIN_SWEPT);
     }
 
-    /** A user copied from the demo owner, so it can sign in, but a member of nothing. */
-    private String user(String id) {
-        jdbc.update("insert into users(user_id,user_name,user_email,user_pwd,user_birth,user_tel) "
-            + "select ?,user_name,?,user_pwd,user_birth,user_tel from users where user_id=?", id, id + "@test.local", DEMO_OWNER);
-        return id;
-    }
-
-    /** Rows of the kinds the seed lacks, as the read sweep makes them, so writes by their id are swept too. */
-    private void seedRows(String tag) throws Exception {
-        for (Map.Entry<String, Map<String, Object>> seed : Map.<String, Map<String, Object>>of(
-            "/equipments", Map.of("projectId", DEMO_PROJECT, "equipmentCode", "WISO-" + tag, "equipmentName", "wiso",
-                "equipmentType", "machine"),
-            "/work-orders", Map.of("projectId", DEMO_PROJECT, "workOrderTitle", "wiso " + tag),
-            "/lots", Map.of("projectId", DEMO_PROJECT, "itemId", DEMO_ITEM, "lotNo", "WISO-" + tag),
-            "/boms", Map.of("projectId", DEMO_PROJECT, "targetItemId", DEMO_ITEM, "bomName", "wiso " + tag, "baseQuantity", 1,
-                "baseUnit", "ea"),
-            "/flow-rules", Map.of("projectId", DEMO_PROJECT, "targetType", "workflow", "targetId", DEMO_WORKFLOW,
-                "ruleName", "wiso " + tag, "conditionExpression", "a > 1")).entrySet()) {
-            mockMvc.perform(post(seed.getKey()).header("Authorization", bearer(DEMO_OWNER)).contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsBytes(seed.getValue())));
-        }
-    }
-
     /**
      * The write with every id in the path, the parameters and the body filled from the demo project, and the body's other
      * fields given the smallest value that passes bean validation; empty, with the reason in {@code why}, when it cannot be.
      */
     private Optional<MockHttpServletRequestBuilder> write(RequestMethod method, String pattern, HandlerMethod handler,
-        Map<String, String> ids, StringBuilder why) throws Exception {
+        ProjectSweepIds ids, StringBuilder why) throws Exception {
         StringBuilder path = new StringBuilder();
-        Matcher matcher = VARIABLE.matcher(pattern);
+        Matcher matcher = ProjectSweepIds.VARIABLE.matcher(pattern);
         int at = 0;
         boolean hasProjectData = false;
         while (matcher.find()) {
-            Optional<String> id = id(matcher.group(1), pattern, ids);
+            Optional<String> id = ids.id(matcher.group(1), pattern);
             if (id.isEmpty()) {
                 why.append("path value it cannot fill: {").append(matcher.group(1)).append("}");
                 return Optional.empty();
@@ -291,7 +265,7 @@ class ProjectWriteIsolationSweepIntegrationTest extends IntegrationTestSupport {
             RequestParam param = parameter.getAnnotation(RequestParam.class);
             if (param == null || parameter.getAnnotation(PathVariable.class) != null) continue;
             String name = !param.name().isEmpty() ? param.name() : !param.value().isEmpty() ? param.value() : parameter.getName();
-            Optional<String> id = name.endsWith("Id") ? id(name, pattern, ids) : Optional.empty();
+            Optional<String> id = name.endsWith("Id") ? ids.id(name, pattern) : Optional.empty();
             if (id.isPresent()) {
                 request.param(name, id.get());
                 hasProjectData = true;
@@ -332,7 +306,7 @@ class ProjectWriteIsolationSweepIntegrationTest extends IntegrationTestSupport {
      * The smallest body of this type: ids from the demo project ({@code filled} says one was found), and a value for each
      * field validation would refuse empty, one element for a list that must not be empty. An id it cannot fill is "x".
      */
-    private Object body(Type type, String pattern, Map<String, String> ids, boolean[] filled, int depth) {
+    private Object body(Type type, String pattern, ProjectSweepIds ids, boolean[] filled, int depth) {
         Class<?> raw = raw(type);
         if (Map.class.isAssignableFrom(raw)) {
             filled[0] = true;
@@ -348,7 +322,7 @@ class ProjectWriteIsolationSweepIntegrationTest extends IntegrationTestSupport {
             String name = field.getKey();
             Field f = field.getValue();
             if (name.endsWith("Id") && f.getType() == String.class) {
-                Optional<String> id = id(name, pattern, ids);
+                Optional<String> id = ids.id(name, pattern);
                 if (id.isPresent()) {
                     body.put(name, id.get());
                     filled[0] = true;
@@ -423,60 +397,6 @@ class ProjectWriteIsolationSweepIntegrationTest extends IntegrationTestSupport {
         if (t == OffsetDateTime.class) return OffsetDateTime.now(ZoneOffset.UTC).withNano(0).toString();
         if (Collection.class.isAssignableFrom(t)) return List.of();
         return null;
-    }
-
-    /**
-     * A row of the demo project for an id named like {@code workOrderId}: the table whose primary key is
-     * {@code work_order_id} (the path decides between tables that share the name).
-     */
-    private Optional<String> id(String name, String pattern, Map<String, String> ids) {
-        String[] source = switch (name) {
-            case "projectId" -> new String[] {null, DEMO_PROJECT};
-            case "workflowId" -> new String[] {null, DEMO_WORKFLOW};
-            case "processId", "fromProcessId", "toProcessId" -> new String[] {null, "prc_demo_input"};
-            case "processIoId", "ioId" -> new String[] {null, "pio_demo_input_out"};
-            case "connectionId" -> new String[] {null, "pcn_demo_input_to_mix"};
-            case "itemId", "targetItemId" -> new String[] {null, DEMO_ITEM};
-            case "userId" -> new String[] {null, DEMO_OWNER};
-            case "bomId" -> new String[] {"bom_header", "bom_id"};
-            case "lotId" -> new String[] {"lot_master", "lot_id"};
-            case "ruleId" -> new String[] {"flow_rule", "rule_id"};
-            case "revisionId" -> new String[] {"workflow_revision", "workflow_revision_id"};
-            case "profileId" -> new String[] {"connector_profile", "profile_id"};
-            case "jobId" -> new String[] {"integration_job", "job_id"};
-            case "instructionId" -> new String[] {"work_instruction", "instruction_id"};
-            case "planId" -> pattern.startsWith("/inventory-count-plans") ? new String[] {"inventory_count_plan", "plan_id"} : null;
-            case "scheduleId" -> pattern.startsWith("/projects/") ? new String[] {"worker_schedule", "schedule_id"} : null;
-            default -> guess(name);
-        };
-        if (source == null) return Optional.empty();
-        if (source[0] == null) return Optional.of(source[1]);
-        String key = source[0] + "." + source[1];
-        if (!ids.containsKey(key)) ids.put(key, row(source[0], source[1]));
-        return Optional.ofNullable(ids.get(key));
-    }
-
-    private static String[] guess(String name) {
-        if (!name.endsWith("Id") || name.length() < 3) return null;
-        String column = name.replaceAll("([a-z0-9])([A-Z])", "$1_$2").toLowerCase();
-        return new String[] {column.substring(0, column.length() - 3), column};
-    }
-
-    /** One id from the table that belongs to the demo project (by its own project or its workflow's). */
-    private String row(String table, String column) {
-        List<String> columns = jdbc.queryForList("select column_name from information_schema.columns where table_schema='public' "
-            + "and table_name=? and column_name in (?, 'project_id', 'workflow_id')", String.class, table, column);
-        if (!columns.contains(column)) return null;
-        String sql;
-        if (columns.contains("project_id")) {
-            sql = "select t." + column + "::text from " + table + " t where t.project_id = ? order by 1 limit 1";
-        } else if (columns.contains("workflow_id")) {
-            sql = "select t." + column + "::text from " + table + " t join workflow w on w.workflow_id = t.workflow_id "
-                + "where w.project_id = ? order by 1 limit 1";
-        } else {
-            return null;
-        }
-        return jdbc.queryForList(sql, String.class, DEMO_PROJECT).stream().findFirst().orElse(null);
     }
 
     private String bearer(String userId) {
