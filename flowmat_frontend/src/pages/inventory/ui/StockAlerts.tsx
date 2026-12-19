@@ -29,7 +29,7 @@ export function StockAlerts({ projectId, onShowRow }: { projectId: string; onSho
   const at = placeCode ? ` at ${placeCode}` : ''
 
   if (alertsQuery.isError) {
-    return <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(alertsQuery.error, 'Failed to load stock alerts.')}</p>
+    return <p className="ui-danger ui-caption">{errorMessage(alertsQuery.error, 'Failed to load stock alerts.')}</p>
   }
   const title = history
     ? `Stock alert history${at}`
@@ -38,12 +38,12 @@ export function StockAlerts({ projectId, onShowRow }: { projectId: string; onSho
       : `${alerts.length} stock alert${alerts.length === 1 ? '' : 's'}${at}`
 
   return (
-    <section aria-label="Stock alerts" style={{ border: '1px solid var(--border)', borderRadius: 12, padding: 12, marginBottom: 16 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
-        <strong style={{ fontSize: 13, opacity: !history && alerts.length === 0 ? 0.6 : 1 }}>{title}</strong>
-        <span style={{ display: 'flex', gap: 6 }}>
+    <section aria-label="Stock alerts" className="ui-callout">
+      <div className="ui-title-row">
+        <strong className="ui-small" style={{ opacity: !history && alerts.length === 0 ? 0.6 : 1 }}>{title}</strong>
+        <span className="ui-tools">
           {locations.length > 0 && (
-            <select aria-label="Alerts at place" value={place} onChange={(e) => setPlace(e.target.value)} style={{ fontSize: 11 }}>
+            <select aria-label="Alerts at place" value={place} onChange={(e) => setPlace(e.target.value)} data-size="tiny">
               <option value="">all places</option>
               {locations.map((one) => (
                 <option key={one.locationId} value={one.locationId}>
@@ -52,27 +52,28 @@ export function StockAlerts({ projectId, onShowRow }: { projectId: string; onSho
               ))}
             </select>
           )}
-          <button type="button" style={{ fontSize: 11 }} aria-pressed={history} onClick={() => setHistory((h) => !h)}>
+          <button type="button" data-act="tiny" aria-pressed={history} onClick={() => setHistory((h) => !h)}>
             {history ? 'Open only' : 'History'}
           </button>
         </span>
       </div>
       {history && alerts.length === 0 && <p className="inspector-hint">No alerts yet.</p>}
-      <ul style={{ listStyle: 'none', padding: 0, margin: '8px 0 0', display: 'grid', gap: 6, fontSize: 12 }}>
+      <ul className="ui-alert-list">
         {alerts.map((alert) => {
           const style = SEVERITY_STYLE[alert.severity] ?? SEVERITY_STYLE.warning
           return (
             <li
               key={alert.stockAlertId}
               aria-label={`${alert.alertType} stock ${alert.itemCode ?? alert.itemId}`}
-              style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', opacity: alert.resolved ? 0.6 : 1 }}
+              className="ui-wrap-row"
+              style={{ opacity: alert.resolved ? 0.6 : 1 }}
             >
               <span style={{ background: style.bg, color: style.fg, borderRadius: 999, padding: '1px 8px', fontWeight: 600 }}>
                 {alert.resolved ? 'closed' : alert.severity}
               </span>
-              <span style={{ flex: 1, minWidth: 200 }}>{describeAlert(alert, formatQty)}</span>
-              <span style={{ opacity: 0.6 }}>{new Date(alert.triggeredAt).toLocaleString()}</span>
-              <button type="button" style={{ fontSize: 11 }} onClick={() => onShowRow(alert.inventoryId)}>
+              <span className="ui-field--grow">{describeAlert(alert, formatQty)}</span>
+              <span className="ui-meta--faint">{new Date(alert.triggeredAt).toLocaleString()}</span>
+              <button type="button" data-act="tiny" onClick={() => onShowRow(alert.inventoryId)}>
                 Movements
               </button>
             </li>

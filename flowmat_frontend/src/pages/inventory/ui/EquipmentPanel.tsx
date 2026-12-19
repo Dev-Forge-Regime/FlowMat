@@ -120,25 +120,25 @@ export function EquipmentPanel({ projectId }: { projectId: string }) {
     save.mutate()
   }
 
-  return <div className="equipment-panel-layout" style={{ display: 'grid', gap: 24 }}>
-    <section style={{ overflowX: 'auto' }}>
+  return <div className="equipment-panel-layout ui-columns">
+    <section className="ui-scroll-x">
       <h2>Equipment</h2>
       {equipmentQuery.isPending && <p>Loading equipment...</p>}
       {equipmentQuery.isError && <p role="alert">{errorMessage(equipmentQuery.error)}</p>}
       {remove.isError && <p role="alert">{errorMessage(remove.error)}</p>}
       {equipmentQuery.data?.length === 0 && <p>No equipment has been added.</p>}
       {all.length > 0 && <div role="search" aria-label="Filter equipment"
-        style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 8, fontSize: 12 }}>
+        className="ui-wrap-row ui-mb2 ui-caption">
         <input value={search} onChange={(event) => setSearch(event.target.value)} aria-label="Search equipment"
-          placeholder="code, name, maker, model, serial or location" style={{ minWidth: 260 }} />
+          placeholder="code, name, maker, model, serial or location" data-width="note" />
         <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} aria-label="Equipment status">
           <option value="">any status</option><option value="active">active</option>
           <option value="inactive">inactive</option><option value="maintenance">maintenance</option>
         </select>
         {shown.length !== all.length && <span className="inspector-hint">{shown.length} of {all.length}</span>}
-        <button type="button" disabled={shown.length === 0} style={{ fontSize: 11 }} onClick={download}>Download CSV</button>
+        <button type="button" disabled={shown.length === 0} data-act="tiny" onClick={download}>Download CSV</button>
       </div>}
-      <table style={{ width: '100%', textAlign: 'left' }}>
+      <table data-width="full">
         <thead><tr><th>Code</th><th>Name</th><th>Type</th><th>Status</th><th>Maker / model</th><th>Location</th>
           <th>Per hour</th><th>Actions</th></tr></thead>
         <tbody>{shown.map((equipment) => <tr key={equipment.equipmentId}>
@@ -150,7 +150,7 @@ export function EquipmentPanel({ projectId }: { projectId: string }) {
             {equipment.details?.serialNo && <div className="inspector-hint">S/N {equipment.details.serialNo}</div>}</td>
           <td>{equipment.details?.location ?? '—'}</td>
           <td>{perHour(equipment.details, formatQty) || '—'}</td>
-          <td style={{ whiteSpace: 'nowrap' }}><button type="button" onClick={() => edit(equipment)}>Edit</button>{' '}
+          <td className="ui-nowrap-text"><button type="button" onClick={() => edit(equipment)}>Edit</button>{' '}
             <button type="button" aria-pressed={scheduleId === equipment.equipmentId}
               onClick={() => setScheduleId((current) => (current === equipment.equipmentId ? null : equipment.equipmentId))}>
               Schedule</button>{' '}
@@ -161,13 +161,13 @@ export function EquipmentPanel({ projectId }: { projectId: string }) {
       </table>
       {scheduled && <EquipmentSchedulePanel key={scheduled.equipmentId} equipment={scheduled}
         others={all.filter((one) => one.equipmentId !== scheduled.equipmentId)} onClose={() => setScheduleId(null)} />}
-      <details style={{ marginTop: 16 }} onToggle={(event) => setLoadOpen(event.currentTarget.open)}>
+      <details className="ui-detail" onToggle={(event) => setLoadOpen(event.currentTarget.open)}>
         <summary>Load by week</summary>
         {loadOpen && <EquipmentLoadBoard projectId={projectId} />}
       </details>
       <HolidaysPanel projectId={projectId} />
     </section>
-    <form onSubmit={submit} style={{ display: 'grid', gap: 10, alignContent: 'start' }}>
+    <form onSubmit={submit} className="ui-stack ui-page--start">
       <h2>{editingId ? 'Edit equipment' : 'Add equipment'}</h2>
       <label>Code<input value={form.equipmentCode} disabled={Boolean(editingId)} maxLength={50}
         onChange={(event) => setForm({ ...form, equipmentCode: event.target.value })} /></label>
@@ -184,8 +184,8 @@ export function EquipmentPanel({ projectId }: { projectId: string }) {
         <label>Status note<input value={statusNote} maxLength={200} placeholder="why, such as bearing replaced"
           onChange={(event) => setStatusNote(event.target.value)} /></label>
       )}
-      <fieldset style={{ display: 'grid', gap: 8, border: '1px solid var(--border)', padding: 8 }}>
-        <legend style={{ fontSize: 12 }}>Details (optional)</legend>
+      <fieldset className="ui-grid ui-fieldset">
+        <legend className="ui-caption">Details (optional)</legend>
         {DETAIL_FIELDS.map((field) => <label key={field.key}>{field.label}<input
           value={details[field.key]}
           {...(field.number ? { type: 'number', min: 0, step: 'any', inputMode: 'decimal' as const } : { maxLength: 100 })}
@@ -200,9 +200,9 @@ export function EquipmentPanel({ projectId }: { projectId: string }) {
       <button type="submit" disabled={save.isPending}>{save.isPending ? 'Saving...' : 'Save'}</button>
       {editingId && <button type="button" onClick={cancel}>Cancel</button>}
       {editingId && (statusHistoryQuery.data ?? []).length > 0 && (
-        <div aria-label="Status history" style={{ fontSize: 12 }}>
+        <div aria-label="Status history" className="ui-caption">
           <strong>Status history</strong>
-          <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>
+          <ul className="ui-list ui-under">
             {(statusHistoryQuery.data ?? []).slice(0, 8).map((change, index) => (
               <li key={`${change.changedAt}-${index}`}>
                 {statusChangeText(change)}{' '}

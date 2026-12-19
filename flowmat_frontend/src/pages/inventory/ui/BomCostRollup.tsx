@@ -22,7 +22,7 @@ export function BomCostRollup({ projectId, onOpen }: { projectId: string; onOpen
   const queryClient = useQueryClient()
   const lines = rollupQuery.data?.items ?? []
   if (rollupQuery.isError) {
-    return <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(rollupQuery.error, 'Failed to roll up costs.')}</p>
+    return <p className="ui-danger ui-caption">{errorMessage(rollupQuery.error, 'Failed to roll up costs.')}</p>
   }
   // Hidden without approved BOMs today; kept once a day is chosen, so the day can be changed back.
   if (lines.length === 0 && !on) return null
@@ -38,23 +38,23 @@ export function BomCostRollup({ projectId, onOpen }: { projectId: string; onOpen
   }
 
   return (
-    <details aria-label="Cost roll-up" style={{ borderTop: '1px solid var(--border)', paddingTop: 12, marginTop: 8 }}>
-      <summary style={{ cursor: 'pointer' }}>
+    <details aria-label="Cost roll-up" className="ui-section--divided ui-follow">
+      <summary className="ui-click">
         <strong>Cost roll-up</strong>{' '}
         <span className="inspector-hint">
           material cost per unit of {lines.length} made item{lines.length === 1 ? '' : 's'}
           {differing > 0 ? ` · ${differing} differ from their unit cost` : ''}
         </span>
       </summary>
-      <p className="inspector-hint" style={{ margin: '6px 0' }}>
+      <p className="inspector-hint ui-mb6 ui-follow--snug">
         Bought materials&apos; unit costs, through every approved BOM level. A sub-assembly counts at its own roll-up, not its
         stored unit cost. By-products earn no credit.
       </p>
       <AsOfInput label="Cost roll-up as of" value={on} onChange={setOn} />
       {on && lines.length === 0 && rollupQuery.isSuccess && <p className="inspector-hint">No approved BOM is effective on {on}.</p>}
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+      <table data-width="full">
         <thead>
-          <tr style={{ borderBottom: '2px solid var(--border)', textAlign: 'left' }}>
+          <tr className="ui-thead-row">
             <th style={cell}>Item</th>
             <th style={num}>Levels</th>
             <th style={num}>Rolled-up cost</th>
@@ -67,14 +67,14 @@ export function BomCostRollup({ projectId, onOpen }: { projectId: string; onOpen
             const gap = line.complete ? costGapPercent(Number(line.rolledUpCost), line.currentUnitCost) : null
             const same = line.currentUnitCost === Number(line.rolledUpCost)
             return (
-              <tr key={line.itemId} style={{ borderBottom: '1px solid var(--border)' }}>
+              <tr key={line.itemId} className="ui-row">
                 <td style={cell}>
-                  <button type="button" onClick={() => onOpen(line.bomId)} style={{ background: 'transparent', padding: 0, textAlign: 'left' }}>
+                  <button type="button" onClick={() => onOpen(line.bomId)} data-tone="link">
                     {line.itemCode}
                     {line.itemName ? ` · ${line.itemName}` : ''} <code>v{line.bomVersion}</code>
                   </button>
                   {!line.complete && (
-                    <span style={{ display: 'block', fontSize: 11, color: 'var(--warning)' }}>
+                    <span className="ui-block ui-tiny ui-warning">
                       {line.missingCosts.length > 0 ? `no unit cost: ${line.missingCosts.join(', ')}` : ''}
                       {line.problems.length > 0 ? ` ${line.problems.join('; ')}` : ''}
                     </span>
@@ -88,20 +88,20 @@ export function BomCostRollup({ projectId, onOpen }: { projectId: string; onOpen
                 <td style={num}>
                   {line.currentUnitCost == null ? '-' : formatQty(line.currentUnitCost)}
                   {gap != null && gap !== 0 && (
-                    <span style={{ display: 'block', fontSize: 11, color: Math.abs(gap) >= 10 ? 'var(--warning)' : undefined }}>
+                    <span className="ui-block ui-tiny" style={{ color: Math.abs(gap) >= 10 ? 'var(--warning)' : undefined }}>
                       {gap > 0 ? '+' : ''}
                       {gap}%
                     </span>
                   )}
                 </td>
-                <td style={{ ...cell, width: 1 }}>
+                <td style={cell} className="ui-cell--shrink">
                   {line.complete && !same && (
                     <button
                       type="button"
                       disabled={updateItem.isPending || Boolean(on)}
                       onClick={() => void use(line.itemId, Number(line.rolledUpCost))}
                       title={on ? "Clear the day to set unit costs from today's roll-up" : "Set the item's unit cost to the rolled-up cost"}
-                      style={{ fontSize: 11 }}
+                      data-act="tiny"
                     >
                       Use
                     </button>
@@ -113,7 +113,7 @@ export function BomCostRollup({ projectId, onOpen }: { projectId: string; onOpen
         </tbody>
       </table>
       {updateItem.isError && (
-        <p style={{ color: 'var(--danger)', fontSize: 12, margin: '6px 0 0' }}>{errorMessage(updateItem.error, 'The unit cost was not saved.')}</p>
+        <p className="ui-danger ui-caption ui-flush ui-follow--snug">{errorMessage(updateItem.error, 'The unit cost was not saved.')}</p>
       )}
     </details>
   )
