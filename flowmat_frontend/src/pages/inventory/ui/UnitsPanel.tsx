@@ -90,16 +90,16 @@ export function UnitsPanel({ canManage }: { canManage: boolean }) {
   return (
     <div style={{ display: 'grid', gridTemplateColumns: canManage ? '1fr 320px' : '1fr', gap: 24, alignItems: 'start' }}>
       <section>
-        <label style={{ display: 'inline-flex', gap: 6, alignItems: 'center', marginBottom: 12, fontSize: 13 }}>
+        <label className="ui-inline-flex ui-small ui-form--spaced">
           <input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />
           Show inactive units
         </label>
         {unitsQuery.isLoading && <p>Loading units...</p>}
-        {unitsQuery.isError && <p style={{ color: 'var(--danger)' }}>{errorMessage(unitsQuery.error, 'Failed to load units.')}</p>}
+        {unitsQuery.isError && <p className="ui-danger">{errorMessage(unitsQuery.error, 'Failed to load units.')}</p>}
         {units.length > 0 && (
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+          <table data-width="full">
             <thead>
-              <tr style={{ borderBottom: '2px solid var(--border)', textAlign: 'left' }}>
+              <tr className="ui-thead-row">
                 <th style={cell}>Code</th>
                 <th style={cell}>Name</th>
                 <th style={cell}>Type</th>
@@ -119,16 +119,16 @@ export function UnitsPanel({ canManage }: { canManage: boolean }) {
                 >
                   <td style={cell}><code>{unit.unitCode}</code></td>
                   <td style={cell}>{unit.unitName}</td>
-                  <td style={{ ...cell, opacity: 0.7 }}>{unit.unitType}</td>
-                  <td style={{ ...cell, opacity: 0.7 }}>
+                  <td style={cell} className="ui-dim">{unit.unitType}</td>
+                  <td style={cell} className="ui-dim">
                     {unit.baseUnitCode ? `1 ${unit.unitCode} = ${formatQty(unit.conversionRate)} ${unit.baseUnitCode}` : 'base unit'}
                   </td>
                   {canManage && (
-                    <td style={{ ...cell, whiteSpace: 'nowrap' }}>
-                      <button type="button" onClick={() => startEdit(unit)} style={{ marginRight: 4, fontSize: 12 }}>
+                    <td style={cell} className="ui-nowrap">
+                      <button type="button" onClick={() => startEdit(unit)}>
                         Edit
                       </button>
-                      <button type="button" onClick={() => toggleActive(unit)} style={{ fontSize: 12 }}>
+                      <button type="button" onClick={() => toggleActive(unit)}>
                         {unit.activeYn === 'Y' ? 'Deactivate' : 'Reactivate'}
                       </button>
                     </td>
@@ -139,17 +139,17 @@ export function UnitsPanel({ canManage }: { canManage: boolean }) {
           </table>
         )}
         {actionError && (
-          <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(actionError, 'Failed to update unit.')}</p>
+          <p className="ui-danger ui-caption">{errorMessage(actionError, 'Failed to update unit.')}</p>
         )}
       </section>
 
       {canManage && (
-        <section style={{ border: '1px solid var(--border)', borderRadius: 12, padding: 18 }}>
-          <h3 style={{ marginTop: 0 }}>{editing ? `Edit ${editing.unitCode}` : 'Add Unit'}</h3>
-          <form onSubmit={(e) => void handleSubmit(e)} style={{ display: 'grid', gap: 10 }}>
+        <section className="ui-section">
+          <h3 className="ui-mt0">{editing ? `Edit ${editing.unitCode}` : 'Add Unit'}</h3>
+          <form onSubmit={(e) => void handleSubmit(e)} className="ui-stack">
             {!editing && (
-              <div style={{ display: 'grid', gridTemplateColumns: '90px 1fr', gap: 8 }}>
-                <label style={{ display: 'grid', gap: 4 }}>
+              <div className="ui-pair ui-pair--short-first">
+                <label className="ui-field">
                   <span>Code *</span>
                   <input
                     value={form.unitCode}
@@ -158,7 +158,7 @@ export function UnitsPanel({ canManage }: { canManage: boolean }) {
                     required
                   />
                 </label>
-                <label style={{ display: 'grid', gap: 4 }}>
+                <label className="ui-field">
                   <span>Type *</span>
                   <input
                     list="unit-type-suggestions"
@@ -172,7 +172,7 @@ export function UnitsPanel({ canManage }: { canManage: boolean }) {
                 </label>
               </div>
             )}
-            <label style={{ display: 'grid', gap: 4 }}>
+            <label className="ui-field">
               <span>Name *</span>
               <input
                 value={form.unitName}
@@ -182,7 +182,7 @@ export function UnitsPanel({ canManage }: { canManage: boolean }) {
               />
             </label>
             {!editing && (
-              <label style={{ display: 'grid', gap: 4 }}>
+              <label className="ui-field">
                 <span>Base unit</span>
                 <select
                   value={form.baseUnitCode}
@@ -196,7 +196,7 @@ export function UnitsPanel({ canManage }: { canManage: boolean }) {
               </label>
             )}
             {(editing ? editing.baseUnitCode : form.baseUnitCode) && (
-              <label style={{ display: 'grid', gap: 4 }}>
+              <label className="ui-field">
                 <span>
                   1 {form.unitCode || 'unit'} = ? {editing?.baseUnitCode ?? form.baseUnitCode} *
                 </span>
@@ -210,18 +210,18 @@ export function UnitsPanel({ canManage }: { canManage: boolean }) {
                 />
               </label>
             )}
-            <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
+            <div className="ui-actions">
               <button type="submit" disabled={isPending}>
                 {isPending ? 'Saving...' : editing ? 'Save' : 'Add'}
               </button>
               {editing && (
-                <button type="button" onClick={resetForm} style={{ background: 'transparent' }}>
+                <button type="button" onClick={resetForm} data-tone="ghost">
                   Cancel
                 </button>
               )}
             </div>
             {saveError && (
-              <p style={{ color: 'var(--danger)', fontSize: 12, margin: 0 }}>{errorMessage(saveError, 'Failed to save unit.')}</p>
+              <p className="ui-danger ui-caption ui-flush">{errorMessage(saveError, 'Failed to save unit.')}</p>
             )}
           </form>
         </section>

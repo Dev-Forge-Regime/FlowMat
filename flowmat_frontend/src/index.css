@@ -3702,3 +3702,81 @@ input[data-width='tiny'] {
 input[data-width='compact'] {
   width: 80px;
 }
+
+/* Work instructions, open order needs, units, item detail and where-used screens (S-3). Role names; the classes above are
+   reused where the values match. */
+/* A list beside a wider detail pane: the instruction text needs more room than the product list. */
+.ui-split--wide-detail {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+}
+
+/* A record's title on the left, its status or buttons on the right. */
+.ui-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+/* Text a person typed, with its line breaks and spaces kept. */
+.ui-preserve {
+  white-space: pre-wrap;
+}
+
+/* Checkboxes and small fields for one form line that wrap on a narrow screen. */
+.ui-option-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  font-size: var(--font-small);
+}
+
+/* Labelled facts: the label in a narrow column, the value beside it as typed. */
+.ui-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 2px 10px;
+  margin: 0;
+}
+
+.ui-facts > div {
+  display: contents;
+}
+
+.ui-facts dt {
+  opacity: 0.7;
+}
+
+.ui-facts dd {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+/* A short code before its name. */
+.ui-pair--short-first {
+  grid-template-columns: 90px 1fr;
+}
+
+.ui-field--narrow {
+  max-width: 360px;
+}
+
+/* A note under a bold figure, in the normal weight. */
+.ui-figure-note {
+  font-weight: 400;
+}
+
+/* A block that follows the controls above it. */
+.ui-follow {
+  margin-top: var(--space-2);
+}
+
+/* A line or list right under the one above it, with nothing below. */
+.ui-under {
+  margin: var(--space-1) 0 0;
+}
+
+table[data-gap='above-tight'] {
+  margin-top: var(--space-1);
+}

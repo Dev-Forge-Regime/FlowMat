@@ -66,27 +66,27 @@ export function ItemDetail({
   return (
     <section
       aria-label={`Item ${item.itemCode}`}
-      style={{ border: '1px solid var(--border)', borderRadius: 12, padding: 14, marginBottom: 12, display: 'grid', gap: 8, fontSize: 13 }}
+      className="ui-record ui-grid ui-form--spaced"
     >
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
+      <div className="ui-title-row">
         <strong>
           <code>{item.itemCode}</code> {item.itemName}
         </strong>
-        <span style={{ display: 'flex', gap: 6 }}>
-          <button type="button" onClick={onEdit} style={{ fontSize: 12 }}>
+        <span className="ui-inline-flex">
+          <button type="button" onClick={onEdit} data-act="end">
             Edit
           </button>
-          <button type="button" onClick={onClose} style={{ fontSize: 12, background: 'transparent' }}>
+          <button type="button" onClick={onClose} data-act="end" data-tone="ghost">
             Close
           </button>
         </span>
       </div>
-      <p style={{ margin: 0, opacity: 0.8 }}>
+      <p className="ui-flush ui-dim8">
         {item.itemType} · {item.resourceCategory} · {unit || 'no unit'} ·{' '}
         {isActiveItem(item) ? (
           item.itemStatus
         ) : (
-          <span style={{ color: 'var(--warning)' }} title="Its stock can still be used up (docs/domain/item-status.md)">
+          <span className="ui-warning" title="Its stock can still be used up (docs/domain/item-status.md)">
             {item.itemStatus}: no new stock, BOM use or work orders
           </span>
         )}
@@ -97,11 +97,11 @@ export function ItemDetail({
         {item.leadTimeDays != null ? ` · lead time ${item.leadTimeDays} d` : ''}
       </p>
       {itemInfoLines(item.details).length > 0 && (
-        <dl aria-label="Item details" style={{ margin: 0, display: 'grid', gridTemplateColumns: 'max-content 1fr', gap: '2px 10px' }}>
+        <dl aria-label="Item details" className="ui-facts">
           {itemInfoLines(item.details).map((line) => (
-            <div key={line.label} style={{ display: 'contents' }}>
-              <dt style={{ opacity: 0.7 }}>{line.label}</dt>
-              <dd style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{line.value}</dd>
+            <div key={line.label}>
+              <dt>{line.label}</dt>
+              <dd>{line.value}</dd>
             </div>
           ))}
         </dl>
@@ -113,7 +113,7 @@ export function ItemDetail({
       {costHistory.length > 0 && (
         <div aria-label="Unit cost history" style={block}>
           <strong>Unit cost history</strong>
-          <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>
+          <ul className="ui-list ui-under">
             {costHistory.slice(0, 5).map((change, index) => (
               <li key={`${change.changedAt}-${index}`}>
                 {costChangeText(change, formatQty)}{' '}
@@ -133,18 +133,18 @@ export function ItemDetail({
             {formatQty(stock.onHand)} {unit} on hand in {stock.records} record{stock.records === 1 ? '' : 's'} at {stock.locations} place
             {stock.locations === 1 ? '' : 's'}
             {stock.reserved ? `, ${formatQty(stock.reserved)} reserved` : ''}
-            {stock.quarantined ? <span style={{ color: 'var(--warning)' }}>, {formatQty(stock.quarantined)} quarantined</span> : ''}
+            {stock.quarantined ? <span className="ui-warning">, {formatQty(stock.quarantined)} quarantined</span> : ''}
           </span>
         )}
         {records.length > 0 && (
-          <table style={{ borderCollapse: 'collapse', marginTop: 4, fontSize: 12 }}>
+          <table data-size="caption" data-gap="above-tight">
             <tbody>
               {records.map((row) => (
                 <tr key={row.inventoryId}>
                   <td style={cell}>{row.location ?? 'no location'}</td>
                   <td style={cell}>{row.lotNo ? `LOT ${row.lotNo}` : ''}</td>
                   <td style={num}>{formatQty(row.quantity)}</td>
-                  <td style={{ ...cell, opacity: 0.7 }}>{row.inventoryStatus}</td>
+                  <td style={cell} className="ui-dim">{row.inventoryStatus}</td>
                 </tr>
               ))}
             </tbody>
@@ -199,7 +199,7 @@ export function ItemDetail({
           <span className="inspector-hint">no stock and no use</span>
         )}
         {waste && (
-          <span aria-label="Item waste" style={{ color: 'var(--warning)' }}>
+          <span aria-label="Item waste" className="ui-warning">
             {' '}· lost {formatQty(waste.total)} {unit}
             {' '}({[
               waste.expired ? `${formatQty(waste.expired)} expired` : null,
@@ -218,11 +218,11 @@ export function ItemDetail({
         ) : (
           <span>
             {inspections.length} inspection{inspections.length === 1 ? '' : 's'}
-            {failed > 0 && <span style={{ color: 'var(--danger)' }}> ({failed} failed)</span>}
+            {failed > 0 && <span className="ui-danger"> ({failed} failed)</span>}
             {inspections[0] && `, latest ${inspections[0].inspectionType} ${inspections[0].resultStatus} on ${new Date(inspections[0].inspectedAt).toLocaleDateString()}`}
             {' · '}
             {defects.length} defect{defects.length === 1 ? '' : 's'}
-            {openDefects > 0 && <span style={{ color: 'var(--warning)' }}> ({openDefects} open)</span>}
+            {openDefects > 0 && <span className="ui-warning"> ({openDefects} open)</span>}
           </span>
         )}
       </div>
@@ -230,11 +230,11 @@ export function ItemDetail({
       <div aria-label="Item movements" style={block}>
         <strong>Latest movements</strong> {movements.length === 0 && <span className="inspector-hint">none yet</span>}
         {movements.length > 0 && (
-          <table style={{ borderCollapse: 'collapse', marginTop: 4, fontSize: 12 }}>
+          <table data-size="caption" data-gap="above-tight">
             <tbody>
               {movements.map((movement) => (
                 <tr key={movement.inventoryTransactionId}>
-                  <td style={{ ...cell, opacity: 0.7, whiteSpace: 'nowrap' }}>
+                  <td style={cell} className="ui-dim ui-nowrap-text">
                     {movement.createdAt ? new Date(movement.createdAt).toLocaleString() : ''}
                   </td>
                   <td style={cell}>{movement.transactionType}</td>
@@ -242,7 +242,7 @@ export function ItemDetail({
                     {movement.quantityDelta > 0 ? '+' : ''}
                     {formatQty(movement.quantityDelta)}
                   </td>
-                  <td style={{ ...num, opacity: 0.7 }}>→ {formatQty(movement.quantityAfter)}</td>
+                  <td style={num} className="ui-dim">→ {formatQty(movement.quantityAfter)}</td>
                 </tr>
               ))}
             </tbody>
