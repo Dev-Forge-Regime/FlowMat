@@ -17,9 +17,9 @@ export function LotReleaseHistory({ lotId }: { lotId: string }) {
   const query = useLotReleaseHistoryQuery(lotId)
   const events = Array.isArray(query.data?.events) ? query.data.events : []
   if (events.length === 0) return null
-  return <section aria-label="Release history" style={{ fontSize: 12, margin: '0 0 12px' }}>
+  return <section aria-label="Release history" className="ui-caption ui-form--spaced">
     <strong>Release history</strong>
-    <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>
+    <ul className="ui-list ui-under">
       {events.map((event, index) => <li key={`${event.at}-${index}`}>
         {describe(event)}{' · '}{event.by} · {new Date(event.at).toLocaleString()}
         {(event.action === 'released' || event.action === 'held')

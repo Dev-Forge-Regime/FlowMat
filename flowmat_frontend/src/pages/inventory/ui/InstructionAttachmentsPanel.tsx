@@ -32,21 +32,21 @@ export function InstructionAttachmentsPanel({projectId,instructionId,editable=fa
   } catch(error) {setMessage(errorMessage(error,'File could not be downloaded.'))}
   finally {setDownloading(null)}
  }
- return <section aria-label="Instruction attachments" style={{marginTop:16,minWidth:0}}>
+ return <section aria-label="Instruction attachments" className="ui-detail ui-field--shrink">
   <h4>Attachments</h4>
   {query.isLoading&&<p>Loading attachments…</p>}
   {query.isError&&<div role="alert">{errorMessage(query.error,'Attachments could not be loaded.')} <button type="button" onClick={()=>void query.refetch()}>Retry attachment list</button></div>}
   {query.isSuccess&&query.data.length===0&&<p>No attachments.</p>}
-  {(query.data??[]).map(row=><div key={row.attachmentId} style={{display:'flex',flexWrap:'wrap',gap:8,alignItems:'center',marginBottom:8}}>
-   <span style={{overflowWrap:'anywhere'}}>{row.fileName} · {Math.ceil(row.sizeBytes/1024)} KB</span>
+  {(query.data??[]).map(row=><div key={row.attachmentId} className="ui-wrap-row ui-mb2">
+   <span className="ui-long-text">{row.fileName} · {Math.ceil(row.sizeBytes/1024)} KB</span>
    <button type="button" aria-label={`Download ${row.fileName}`} disabled={downloading!==null} onClick={()=>void download(row)}>Download</button>
    {canWrite&&<button type="button" aria-label={`Remove ${row.fileName}`} disabled={locked} onClick={()=>remove.mutate(row.attachmentId)}>Remove</button>}
   </div>)}
-  {canWrite&&<div style={{display:'grid',gap:8}}>
+  {canWrite&&<div className="ui-grid">
    <label>Attachment file <input key={selected?.attachmentId??'empty'} type="file" disabled={locked} accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.txt,.csv" onChange={event=>{
     const file=event.target.files?.[0];setSelected(file?{attachmentId:crypto.randomUUID(),file}:null);setMessage(null);upload.reset()
    }}/></label>
-   {selected&&<span style={{overflowWrap:'anywhere'}}>{selected.file.name}</span>}
+   {selected&&<span className="ui-long-text">{selected.file.name}</span>}
    <button type="button" disabled={!selected||upload.isPending||remove.isPending} onClick={()=>void save()}>{unconfirmed?'Retry upload':'Upload attachment'}</button>
   </div>}
   {message&&<p role="alert">{message}</p>}

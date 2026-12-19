@@ -40,13 +40,13 @@ export function BomCopyForm({
 
   if (!open) {
     return (
-      <button type="button" style={{ fontSize: 12 }} onClick={() => setOpen(true)} disabled={choices.length === 0}>
+      <button type="button" data-act="end" onClick={() => setOpen(true)} disabled={choices.length === 0}>
         Copy to another product
       </button>
     )
   }
   return (
-    <form aria-label="Copy BOM" onSubmit={(e) => void submit(e)} style={{ display: 'grid', gap: 6, fontSize: 12 }}>
+    <form aria-label="Copy BOM" onSubmit={(e) => void submit(e)} className="ui-stack--snug ui-caption">
       <select value={target} onChange={(e) => setTarget(e.target.value)} required aria-label="Copy to product">
         <option value="" disabled>
           Product without a BOM
@@ -58,15 +58,15 @@ export function BomCopyForm({
         ))}
       </select>
       <input value={name} onChange={(e) => setName(e.target.value)} placeholder={`name (default: ${bom.bomName})`} aria-label="New BOM name" />
-      <div style={{ display: 'flex', gap: 6 }}>
+      <div className="ui-tools">
         <button type="submit" disabled={!target || copyMutation.isPending}>
           Copy as draft
         </button>
-        <button type="button" style={{ background: 'transparent' }} onClick={() => setOpen(false)}>
+        <button type="button" data-tone="ghost" onClick={() => setOpen(false)}>
           Cancel
         </button>
       </div>
-      {copyMutation.isError && <p style={{ color: 'var(--danger)', margin: 0 }}>{errorMessage(copyMutation.error, 'The BOM could not be copied.')}</p>}
+      {copyMutation.isError && <p className="ui-danger ui-flush">{errorMessage(copyMutation.error, 'The BOM could not be copied.')}</p>}
     </form>
   )
 }

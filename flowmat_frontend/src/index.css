@@ -4118,3 +4118,96 @@ select[data-size='tiny'] {
 input[data-width='amount'] {
   width: 100px;
 }
+
+/* The last inventory screens (setup attributes, task scan, order move, attachments, BOM copy, periods and preview, receipt
+   checks, item details, movements, count plans, release history, settings) and the sales order and shipping screens (S-3).
+   Role names; the classes above are reused where the values match. */
+/* A fieldset of repeated rows that keeps the browser's frame but never widens its column. */
+.ui-frame {
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-2);
+}
+
+/* A label sitting close over its field. */
+.ui-field--snug {
+  gap: 2px;
+}
+
+/* A field that takes the rest of its line. */
+.ui-field--rest {
+  flex: 1;
+}
+
+/* A framed fold of optional fields. */
+.ui-extra-fields {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+
+/* A part of a panel ruled off from what is above it. */
+.ui-ruled {
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-2);
+}
+
+.ui-ruled--roomy {
+  padding-top: var(--space-4);
+}
+
+/* One line of a list, ruled off, with room above and below. */
+.ui-ruled--line {
+  padding: var(--space-3) 0;
+}
+
+/* A part of a panel set a little apart from the one above it. */
+.ui-part {
+  margin-top: 18px;
+}
+
+.ui-form--wide {
+  max-width: 540px;
+}
+
+.ui-bare-group--spaced {
+  gap: 10px;
+}
+
+/* A reason field that takes the line, with its button at the end. */
+.ui-reason {
+  display: flex;
+  gap: 6px;
+  align-items: end;
+}
+
+.ui-reason > label {
+  flex: 1;
+}
+
+/* Controls packed together on one line: a stock pick, a row's link and cancel. */
+.ui-cluster {
+  display: flex;
+  gap: var(--space-1);
+}
+
+input[data-width='attribute'] {
+  width: 130px;
+  max-width: 100%;
+}
+
+input[data-width='reason'] {
+  width: 110px;
+}
+
+select[data-width='item'] {
+  max-width: 150px;
+}
+
+select[data-width='stock'] {
+  max-width: 260px;
+}
+
+table[data-align='left'] {
+  text-align: left;
+}
