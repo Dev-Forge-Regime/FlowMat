@@ -1,3 +1,5 @@
+import { nameOf } from '../../../shared/i18n/t'
+
 const STATUS_COLORS: Record<string, { fg: string; bg: string }> = {
   running: { fg: '#1d4ed8', bg: '#dbeafe' },
   pending: { fg: 'var(--warning)', bg: '#fef3c7' },
@@ -19,7 +21,7 @@ export function RunStatusBadge({ status }: { status: string }) {
         background: colors.bg,
       }}
     >
-      {status}
+      {nameOf('runStatus', status)}
     </span>
   )
 }

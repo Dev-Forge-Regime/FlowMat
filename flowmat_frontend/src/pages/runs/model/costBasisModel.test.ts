@@ -1,5 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
+import { setLanguageForTest } from '../../../shared/i18n/language'
 import { costBasisLabel } from './costBasisModel'
+
+afterEach(() => setLanguageForTest('en'))
+
 describe('cost certainty shown to the operator', () => {
   it('labels an ongoing price as current', () => {
     expect(costBasisLabel({ costBasis: 'CURRENT' })).toBe('Current item prices.')
@@ -15,5 +19,11 @@ describe('cost certainty shown to the operator', () => {
   })
   it('does not invent a price basis for an older API response', () => {
     expect(costBasisLabel({})).toBe('Price basis unavailable.')
+  })
+  it('says disposal costs for a waste, and speaks Korean when chosen', () => {
+    expect(costBasisLabel({ costBasis: 'CURRENT' }, 'disposal')).toBe('Current disposal costs.')
+    setLanguageForTest('ko')
+    expect(costBasisLabel({ costBasis: 'CURRENT' })).toBe('현재 품목 단가 기준입니다.')
+    expect(costBasisLabel({ costBasis: 'CURRENT' }, 'disposal')).toBe('현재 처리 단가 기준입니다.')
   })
 })
