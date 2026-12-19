@@ -33,6 +33,9 @@ const OAuthCallbackRoute = lazy(() =>
 const DormantReactivationRoute = lazy(() =>
   import('../../pages/dormant/ui/DormantReactivationRoute').then((m) => ({ default: m.DormantReactivationRoute }))
 )
+const PasswordChangeRoute = lazy(() =>
+  import('../../pages/account/ui/PasswordChangeRoute').then((m) => ({ default: m.PasswordChangeRoute }))
+)
 const AdminRoute = lazy(() =>
   import('../../pages/admin/ui/AdminRoute').then((m) => ({ default: m.AdminRoute }))
 )
@@ -90,6 +93,9 @@ const RunDetailRoute = lazy(() =>
 const TemplatesRoute = lazy(() =>
   preloadTemplatesRoute().then((m) => ({ default: m.TemplatesRoute }))
 )
+const ImportGuideRoute = lazy(() =>
+  import('../../pages/import-guide/ui/ImportGuideRoute').then((m) => ({ default: m.ImportGuideRoute }))
+)
 const RulesRoute = lazy(() =>
   preloadRulesRoute().then((m) => ({ default: m.RulesRoute }))
 )
@@ -120,11 +126,13 @@ export const router = createBrowserRouter([
           { path: '/admin', element: withSuspense(<AdminRoute />) },
         ],
       },
+      { path: '/account/password', element: withSuspense(<PasswordChangeRoute />) },
       { path: '/organizations', element: withSuspense(<OrganizationsRoute />) },
       { path: '/organizations/:organizationId', element: withSuspense(<OrganizationsRoute />) },
       { path: '/projects/:projectId/settings', element: withSuspense(<ProjectSettingsRoute />) },
       { path: '/projects/:projectId/workflows/:workflowId', element: withSuspense(<WorkspaceRoute />) },
       { path: '/projects/:projectId/inventory', element: withSuspense(<InventoryRoute />) },
+      { path: '/projects/:projectId/start', element: withSuspense(<ImportGuideRoute />) },
       { path: '/projects/:projectId/partners', element: withSuspense(<PartnersRoute />) },
       { path: '/projects/:projectId/sales', element: withSuspense(<SalesOrdersRoute />) },
       { path: '/projects/:projectId/billing', element: withSuspense(<BillingRoute />) },

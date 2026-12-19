@@ -88,6 +88,9 @@ describe('purchase orders', () => {
     const form = { ...EMPTY_ORDER_FORM, supplierName: ' Mill Co ', lines: [{ itemId: 'flour', quantity: '10' }, { itemId: '', quantity: '' }] }
     expect(orderPayload('p', form)).toEqual({ input: { projectId: 'p', supplierName: 'Mill Co', expectedDate: null, note: null,
       lines: [{ itemId: 'flour', quantity: 10, expectedDate: null, note: null }] }, error: null })
+    // With the listed supplier's id the order points at it (PO20a); without one the name alone goes.
+    expect(orderPayload('p', form, undefined, 'mill-id').input).toMatchObject({ supplierName: 'Mill Co', supplierId: 'mill-id' })
+    expect(orderPayload('p', form).input).not.toHaveProperty('supplierId')
     expect(orderPayload('p', { ...form, supplierName: ' ' }).error).toBe('Name the supplier.')
     expect(orderPayload('p', { ...form, lines: [] }).error).toBe('Add at least one line.')
     expect(orderPayload('p', { ...form, lines: [{ itemId: '', quantity: '3' }] }).error).toBe('Choose the item on line 1.')

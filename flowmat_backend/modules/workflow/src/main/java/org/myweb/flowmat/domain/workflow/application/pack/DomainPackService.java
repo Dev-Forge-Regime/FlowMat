@@ -51,15 +51,17 @@ public class DomainPackService {
 
     public List<DomainPackResponse> list() {
         projects.requireCurrentUserId();
-        return registry.list().stream().map(DomainPackService::response).toList();
+        return registry.latest().stream().map(pack -> response(pack, registry.versions(pack.id()))).toList();
     }
 
     /** One transaction: a refused port or setting leaves no half-made node. */
     @Transactional
     public PackNodeResponse addNode(String workflowId, PackNodeCreateRequest request) {
         if (request == null) throw bad("body is required.");
-        DomainPack pack = registry.find(request.packId())
-            .orElseThrow(() -> bad("Unknown packId " + request.packId() + "."));
+        DomainPack pack = (request.packVersion() == null ? registry.find(request.packId())
+            : registry.find(request.packId(), request.packVersion()))
+            .orElseThrow(() -> bad("Unknown packId " + request.packId()
+                + (request.packVersion() == null ? "" : " version " + request.packVersion()) + "."));
         DomainPack.NodeType type = pack.nodeType(request.nodeTypeId())
             .orElseThrow(() -> bad("Pack " + pack.id() + " has no node type " + request.nodeTypeId() + "."));
         String name = request.processName() == null || request.processName().isBlank() ? type.title() : request.processName();
@@ -87,8 +89,8 @@ public class DomainPackService {
     }
 
     /**
-     * Called by publication: each pack the revision's nodes came from, at the version this server carries. A pack the
-     * server no longer carries stops the publication (409).
+     * Called by publication: each pack and version the revision's nodes came from (the version each node was made from,
+     * ADR-085). A pack version the server no longer carries stops the publication (409).
      */
     public List<DomainPackPinResponse> snapshotPacks(List<Process> nodes) {
         if (nodes.isEmpty()) return List.of();
@@ -97,14 +99,19 @@ public class DomainPackService {
         for (int index = 0; index < nodes.size(); index++) order.put(nodes.get(index).getProcessId(), index);
         List<ProcessPackNode> rows = new ArrayList<>(packNodes.findAllByProcessIdIn(order.keySet()));
         rows.sort(java.util.Comparator.comparing((ProcessPackNode row) -> row.getPackId())
+            .thenComparing(ProcessPackNode::getPackVersion, DomainPackRegistry::compareVersions)
             .thenComparing(row -> order.get(row.getProcessId())));
+        Map<String, DomainPack> packOf = new HashMap<>();
         for (ProcessPackNode row : rows) {
-            byPack.computeIfAbsent(row.getPackId(), id -> new ArrayList<>())
+            String key = row.getPackId() + " " + row.getPackVersion();
+            packOf.computeIfAbsent(key, ignored -> registry.find(row.getPackId(), row.getPackVersion())
+                .orElseThrow(() -> new BusinessException(ErrorCode.CONFLICT, "Domain pack " + row.getPackId() + " "
+                    + row.getPackVersion() + " is not on this server; its nodes cannot be published.")));
+            byPack.computeIfAbsent(key, ignored -> new ArrayList<>())
                 .add(new DomainPackPinResponse.Node(row.getProcessId(), row.getNodeTypeId()));
         }
         return byPack.entrySet().stream().map(entry -> {
-            DomainPack pack = registry.find(entry.getKey()).orElseThrow(() -> new BusinessException(ErrorCode.CONFLICT,
-                "Domain pack " + entry.getKey() + " is not on this server; its nodes cannot be published."));
+            DomainPack pack = packOf.get(entry.getKey());
             return new DomainPackPinResponse(pack.id(), pack.version(), List.copyOf(entry.getValue()));
         }).toList();
     }
@@ -114,8 +121,8 @@ public class DomainPackService {
             null, null, "Y", null, null, port.resourceType(), port.schema(), port.validationRule()));
     }
 
-    private static DomainPackResponse response(DomainPack pack) {
-        return new DomainPackResponse(pack.id(), pack.version(), pack.title(), pack.description(), pack.nodeTypes().stream()
+    private static DomainPackResponse response(DomainPack pack, List<String> versions) {
+        return new DomainPackResponse(pack.id(), pack.version(), versions, pack.formatVersion(), pack.title(), pack.description(), pack.nodeTypes().stream()
             .map(type -> new DomainPackResponse.NodeType(type.id(), type.title(), type.description(), type.executorId(),
                 type.executorVersion(), type.config(), ports(type.inputs()), ports(type.outputs()), type.timeoutSeconds(),
                 type.retryLimit()))

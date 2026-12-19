@@ -228,9 +228,9 @@ export function NodeInspector({
             type="button"
             onClick={() => void onNodeDelete(node.id)}
             style={{
-              border: '1px solid #fca5a5',
-              color: '#991b1b',
-              background: '#fef2f2',
+              border: '1px solid var(--danger-border)',
+              color: 'var(--danger)',
+              background: 'var(--danger-bg)',
             }}
           >
             {t('Delete Node')}
@@ -429,7 +429,7 @@ export function NodeInspector({
             </details>
 
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-              {portError && <p role="alert" style={{ color: '#991b1b' }}>{portError}</p>}
+              {portError && <p role="alert" style={{ color: 'var(--danger)' }}>{portError}</p>}
               <button type="submit" disabled={!hasValidPortSelection(portForm)}>
                 {editingPortId ? t('Save Port') : t('Create Port')}
               </button>
@@ -438,9 +438,9 @@ export function NodeInspector({
                   type="button"
                   onClick={() => void handlePortDelete()}
                   style={{
-                    border: '1px solid #fca5a5',
-                    color: '#991b1b',
-                    background: '#fef2f2',
+                    border: '1px solid var(--danger-border)',
+                    color: 'var(--danger)',
+                    background: 'var(--danger-bg)',
                   }}
                 >
                   {t('Delete Port')}

@@ -19,10 +19,10 @@ import { FlowRunsPanel } from './FlowRunsPanel'
 import { HttpExecutionAttentionPanel } from './HttpExecutionAttentionPanel'
 import { WorkflowRevisionComparisonPanel } from './WorkflowRevisionComparisonPanel'
 import { useCurrentUserQuery } from '../../../entities/auth/api/useCurrentUserQuery'
+import { nameOf, t } from '../../../shared/i18n/t'
 
 const RUN_TYPES = ['actual', 'simulation']
 
-const cell = { padding: '8px 6px' } as const
 
 export function RunsRoute() {
   const { projectId = '' } = useParams<{ projectId: string }>()
@@ -123,12 +123,11 @@ export function RunsRoute() {
   }
 
   return (
-    <div style={{ padding: 32, width: '100%', minWidth: 0, maxWidth: 1120, boxSizing: 'border-box', margin: '0 auto' }}>
-      <Link to="/" style={{ fontSize: 13, color: 'var(--accent)' }}>Back to home</Link>
-      <h1>Production</h1>
+    <div className="app-page">
+      <Link to="/" className="ui-back-link">{t('Back to home')}</Link>
+      <h1>{t('Production')}</h1>
 
-      <div role="tablist" style={{ display: 'flex', flexWrap: 'wrap', gap: 4, minWidth: 0,
-        borderBottom: '1px solid var(--border)', marginBottom: 20 }}>
+      <div role="tablist" className="ui-tabs">
         {(['runs', 'flow-runs', 'work-orders'] as const).map((name) => (
           <button
             key={name}
@@ -146,7 +145,7 @@ export function RunsRoute() {
               opacity: view === name ? 1 : 0.65,
             }}
           >
-            {name === 'runs' ? 'Runs' : name === 'flow-runs' ? 'Flow executions' : `Work Orders (${workOrders.length})`}
+            {name === 'runs' ? t('Runs') : name === 'flow-runs' ? t('Flow executions') : t('Work Orders ({count})', { count: workOrders.length })}
           </button>
         ))}
       </div>
@@ -167,82 +166,82 @@ export function RunsRoute() {
           <HttpExecutionAttentionPanel key={projectId} projectId={projectId} />
           {!workflowsQuery.isPending && !workflowsQuery.isError && searchParams.has('workflowId')
             && !workflows.some((workflow) => workflow.workflowId === workflowId)
-            ? <p role="alert">Requested workflow is unavailable.</p>
+            ? <p role="alert">{t('Requested workflow is unavailable.')}</p>
             : <FlowRunsPanel key={`${projectId}:${workflowId}`} projectId={projectId} workflowId={workflowId}
               workflows={workflows} revisions={revisions} onSelectWorkflow={selectWorkflow} />}
         </>
       )}
 
-      {view === 'runs' && workflowsQuery.isLoading && <p>Loading workflows...</p>}
+      {view === 'runs' && workflowsQuery.isLoading && <p>{t('Loading workflows...')}</p>}
       {workflowsQuery.isError && (
-        <p style={{ color: '#dc2626' }}>{errorMessage(workflowsQuery.error, 'Failed to load workflows.')}</p>
+        <p className="ui-danger">{errorMessage(workflowsQuery.error, t('Failed to load workflows.'))}</p>
       )}
       {view === 'runs' && !workflowsQuery.isLoading && workflows.length === 0 && (
-        <p className="inspector-hint">This project has no workflows yet. Create one from the home screen to start runs.</p>
+        <p className="inspector-hint">{t('This project has no workflows yet. Create one from the home screen to start runs.')}</p>
       )}
 
       {view === 'runs' && workflows.length > 0 && (
         <>
-          <label style={{ display: 'inline-flex', gap: 8, alignItems: 'center', marginBottom: 16, fontSize: 13 }}>
-            <span>Workflow</span>
+          <label className="ui-filter--roomy">
+            <span>{t('Workflow')}</span>
             <select value={workflowId} onChange={(e) => selectWorkflow(e.target.value)}>
               {workflows.map((wf) => <option key={wf.workflowId} value={wf.workflowId}>{wf.workflowName}</option>)}
             </select>
-            <Link to={`/projects/${projectId}/workflows/${workflowId}`} style={{ color: 'var(--accent)' }}>
-              Open canvas
+            <Link to={`/projects/${projectId}/workflows/${workflowId}`} className="ui-accent">
+              {t('Open canvas')}
             </Link>
           </label>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 320px', gap: 24, alignItems: 'start' }}>
+          <div className="ui-split ui-split--side-320">
             <section>
-              {runsQuery.isLoading && <p>Loading runs...</p>}
+              {runsQuery.isLoading && <p>{t('Loading runs...')}</p>}
               {runsQuery.isError && (
-                <p style={{ color: '#dc2626' }}>{errorMessage(runsQuery.error, 'Failed to load runs.')}</p>
+                <p className="ui-danger">{errorMessage(runsQuery.error, t('Failed to load runs.'))}</p>
               )}
               {!runsQuery.isLoading && runs.length === 0 && (
-                <p className="inspector-hint">No runs for this workflow yet. Start one from the form on the right.</p>
+                <p className="inspector-hint">{t('No runs for this workflow yet. Start one from the form on the right.')}</p>
               )}
               {runs.length > 0 && (
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+                <table data-width="full" data-density="cozy">
                   <thead>
-                    <tr style={{ borderBottom: '2px solid var(--border)', textAlign: 'left' }}>
-                      <th style={cell}>Run</th>
-                      <th style={cell}>Workflow revision</th>
-                      <th style={cell}>Status</th>
-                      <th style={cell}>Type</th>
-                      <th style={cell}>Target item</th>
-                      <th style={{ ...cell, textAlign: 'right' }}>Planned</th>
-                      <th style={{ ...cell, textAlign: 'right' }}>Actual</th>
+                    <tr className="ui-thead-row">
+                      <th>{t('Run')}</th>
+                      <th>{t('Workflow revision')}</th>
+                      <th>{t('Status')}</th>
+                      <th>{t('Type')}</th>
+                      <th>{t('Target item')}</th>
+                      <th className="ui-right">{t('Planned')}</th>
+                      <th className="ui-right">{t('Actual')}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {runs.map((run) => (
-                      <tr key={run.productionRunId} style={{ borderBottom: '1px solid var(--border)' }}>
-                        <td style={cell}>
+                      <tr key={run.productionRunId} className="ui-row">
+                        <td>
                           <Link
                             to={`/projects/${projectId}/runs/${run.productionRunId}`}
-                            style={{ color: 'var(--accent)' }}
+                            className="ui-accent"
                           >
                             <code>{run.runNumber}</code>
                           </Link>
                           {run.workOrderId && (
-                            <div style={{ fontSize: 11, opacity: 0.6 }}>
+                            <div className="ui-meta--tiny">
                               {workOrderNumber.get(run.workOrderId) ?? run.workOrderId}
                             </div>
                           )}
                         </td>
-                        <td style={cell}>
+                        <td>
                           {run.workflowRevisionId
                             ? `v${revisionNumberById.get(run.workflowRevisionId) ?? '?'}`
-                            : 'Legacy draft'}
+                            : t('Legacy draft')}
                         </td>
-                        <td style={cell}><RunStatusBadge status={run.runStatus} /></td>
-                        <td style={{ ...cell, opacity: 0.7 }}>{run.runType ?? '-'}</td>
-                        <td style={{ ...cell, opacity: 0.7 }}>
+                        <td><RunStatusBadge status={run.runStatus} /></td>
+                        <td className="ui-dim">{run.runType ?? '-'}</td>
+                        <td className="ui-dim">
                           {run.targetItemId ? itemLabel.get(run.targetItemId) ?? run.targetItemId : '-'}
                         </td>
-                        <td style={{ ...cell, textAlign: 'right' }}>{formatQty(run.plannedOutputQty)}</td>
-                        <td style={{ ...cell, textAlign: 'right' }}>{formatQty(run.actualOutputQty)}</td>
+                        <td className="ui-right">{formatQty(run.plannedOutputQty)}</td>
+                        <td className="ui-right">{formatQty(run.actualOutputQty)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -250,17 +249,17 @@ export function RunsRoute() {
               )}
             </section>
 
-            <section style={{ border: '1px solid var(--border)', borderRadius: 12, padding: 18 }}>
-              <h3 style={{ marginTop: 0 }}>Start Run</h3>
-              <form onSubmit={(e) => void handleStart(e)} style={{ display: 'grid', gap: 10 }}>
-                <label style={{ display: 'grid', gap: 4 }}>
-                  <span>Workflow revision *</span>
+            <section className="ui-panel">
+              <h3 className="ui-mt0">{t('Start Run')}</h3>
+              <form onSubmit={(e) => void handleStart(e)} className="ui-stack">
+                <label className="ui-field">
+                  <span>{t('Workflow revision *')}</span>
                   <select
                     value={selectedRevisionId}
                     onChange={(e) => setForm((current) => ({ ...current, workflowRevisionId: e.target.value }))}
                     disabled={publishedRevisions.length === 0}
                   >
-                    {publishedRevisions.length === 0 && <option value="">No published revision</option>}
+                    {publishedRevisions.length === 0 && <option value="">{t('No published revision')}</option>}
                     {publishedRevisions.map((revision) => (
                       <option key={revision.workflowRevisionId} value={revision.workflowRevisionId}>
                         v{revision.revisionNo} · {new Date(revision.publishedAt).toLocaleString()}
@@ -269,28 +268,28 @@ export function RunsRoute() {
                   </select>
                 </label>
                 <button type="button" onClick={() => void handlePublish()} disabled={!workflowId || publishRevision.isPending}>
-                  {publishRevision.isPending ? 'Publishing...' : 'Publish current workflow'}
+                  {publishRevision.isPending ? t('Publishing...') : t('Publish current workflow')}
                 </button>
                 <RevisionList workflowId={workflowId} revisions={revisions} />
                 {revisionsQuery.isError && (
-                  <p style={{ color: '#dc2626', fontSize: 12, margin: 0 }}>
-                    {errorMessage(revisionsQuery.error, 'Failed to load workflow revisions.')}
+                  <p className="ui-danger ui-caption ui-flush">
+                    {errorMessage(revisionsQuery.error, t('Failed to load workflow revisions.'))}
                   </p>
                 )}
                 {publishRevision.isError && (
-                  <p style={{ color: '#dc2626', fontSize: 12, margin: 0 }}>
-                    {errorMessage(publishRevision.error, 'Failed to publish workflow.')}
+                  <p className="ui-danger ui-caption ui-flush">
+                    {errorMessage(publishRevision.error, t('Failed to publish workflow.'))}
                   </p>
                 )}
                 {!revisionsQuery.isLoading && publishedRevisions.length === 0 && (
-                  <p className="inspector-hint" style={{ fontSize: 12, margin: 0 }}>
-                    Publish this workflow before starting a versioned run.
+                  <p className="inspector-hint ui-caption ui-flush">
+                    {t('Publish this workflow before starting a versioned run.')}
                   </p>
                 )}
-                <label style={{ display: 'grid', gap: 4 }}>
-                  <span>Work order</span>
+                <label className="ui-field">
+                  <span>{t('Work order')}</span>
                   <select value={form.workOrderId} onChange={(e) => selectWorkOrder(e.target.value)}>
-                    <option value="">None</option>
+                    <option value="">{t('None')}</option>
                     {selectableOrders.map((order) => (
                       <option key={order.workOrderId} value={order.workOrderId}>
                         {order.workOrderNumber} · {order.workOrderTitle}
@@ -298,24 +297,24 @@ export function RunsRoute() {
                     ))}
                   </select>
                   {selectableOrders.length === 0 && (
-                    <span style={{ fontSize: 11, opacity: 0.6 }}>No approved work orders for this workflow.</span>
+                    <span className="ui-meta--tiny">{t('No approved work orders for this workflow.')}</span>
                   )}
                 </label>
                 {form.workOrderId && <StartReadiness workOrderId={form.workOrderId} />}
-                <label style={{ display: 'grid', gap: 4 }}>
-                  <span>Target item</span>
+                <label className="ui-field">
+                  <span>{t('Target item')}</span>
                   <select
                     value={form.targetItemId}
                     onChange={(e) => setForm((f) => ({ ...f, targetItemId: e.target.value }))}
                   >
-                    <option value="">None</option>
+                    <option value="">{t('None')}</option>
                     {(itemsQuery.data ?? []).map((item) => (
                       <option key={item.itemId} value={item.itemId}>{item.itemCode} · {item.itemName}</option>
                     ))}
                   </select>
                 </label>
-                <label style={{ display: 'grid', gap: 4 }}>
-                  <span>Planned output qty *</span>
+                <label className="ui-field">
+                  <span>{t('Planned output qty *')}</span>
                   <input
                     type="number"
                     min="0"
@@ -326,41 +325,41 @@ export function RunsRoute() {
                   />
                 </label>
                 {orderBomId && (
-                  <span style={{ fontSize: 13 }}>
-                    Materials are planned from the work order&apos;s BOM
+                  <span className="ui-small">
+                    {t('Materials are planned from the work order\'s BOM')}
                     {orderBom ? <> <code>{orderBom.bomName} v{orderBom.bomVersion}</code></> : ''}.
                   </span>
                 )}
                 {bom && (
-                  <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13 }}>
+                  <label className="ui-inline ui-small">
                     <input
                       type="checkbox"
                       checked={form.useBom}
                       onChange={(e) => setForm((f) => ({ ...f, useBom: e.target.checked }))}
                     />
                     <span>
-                      Plan materials from BOM <code>{bom.bomName} v{bom.bomVersion}</code>
+                      {t('Plan materials from BOM')} <code>{bom.bomName} v{bom.bomVersion}</code>
                     </span>
                   </label>
                 )}
-                <label style={{ display: 'grid', gap: 4 }}>
-                  <span>Run type</span>
+                <label className="ui-field">
+                  <span>{t('Run type')}</span>
                   <select value={form.runType} onChange={(e) => setForm((f) => ({ ...f, runType: e.target.value }))}>
-                    {RUN_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
+                    {RUN_TYPES.map((type) => <option key={type} value={type}>{nameOf('runType', type)}</option>)}
                   </select>
                 </label>
-                <button type="submit" disabled={startMutation.isPending || !selectedRevisionId} style={{ marginTop: 4 }}>
-                  {startMutation.isPending ? 'Starting...' : 'Start'}
+                <button type="submit" disabled={startMutation.isPending || !selectedRevisionId} data-act="top">
+                  {startMutation.isPending ? t('Starting...') : t('Start')}
                 </button>
                 {startMutation.isError && (
-                  <p style={{ color: '#dc2626', fontSize: 12, margin: 0 }}>
-                    {errorMessage(startMutation.error, 'Failed to start run.')}
+                  <p className="ui-danger ui-caption ui-flush">
+                    {errorMessage(startMutation.error, t('Failed to start run.'))}
                   </p>
                 )}
               </form>
-              <p className="inspector-hint" style={{ fontSize: 12, marginBottom: 0 }}>
-                Starting a run checks <Link to={`/projects/${projectId}/rules`} style={{ color: 'var(--accent)' }}>flow rules</Link>{' '}
-                for this project, workflow, and target item.
+              <p className="inspector-hint ui-caption ui-mb0">
+                {t('Starting a run checks')} <Link to={`/projects/${projectId}/rules`} className="ui-accent">{t('flow rules')}</Link>{' '}
+                {t('for this project, workflow, and target item.')}
               </p>
             </section>
           </div>

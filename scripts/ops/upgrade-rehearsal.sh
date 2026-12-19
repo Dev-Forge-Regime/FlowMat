@@ -78,6 +78,7 @@ BEFORE_VERSION=$(psql_target -Atc "select max(version::int) from flyway_schema_h
 echo "before: V$BEFORE_VERSION, $(grep -c '^rows|' "$WORK_DIR/before.txt") tables, $(grep -c '^project|' "$WORK_DIR/before.txt") projects"
 
 if [ "${SKIP_BUILD:-0}" != 1 ]; then (cd "$BACKEND" && ./gradlew bootJar -q --offline); fi
+# shellcheck disable=SC2010 # the jar names are fixed Gradle output (no odd characters); a glob loop would change which jar is picked
 JAR=$(ls "$BACKEND"/build/libs/*-SNAPSHOT.jar 2>/dev/null | grep -v -- '-plain' | head -1)
 [ -n "$JAR" ] || fail "no application jar; run without SKIP_BUILD"
 
@@ -108,6 +109,7 @@ start_app "$WORK_DIR/upgrade.log"
 grep -aE 'Migrating schema|Successfully applied|is up to date' "$WORK_DIR/upgrade.log" | sed 's/^.* - //'
 AFTER_VERSION=$(psql_target -Atc "select max(version::int) from flyway_schema_history where success and version is not null")
 FAILED=$(psql_target -Atc "select count(*) from flyway_schema_history where not success")
+# shellcheck disable=SC2012 # migration file names are V<number>__*.sql, so ls output is safe to parse
 LATEST=$(ls "$BACKEND"/src/main/resources/db/migration/V*__*.sql | sed -E 's/.*\/V([0-9]+)__.*/\1/' | sort -n | tail -1)
 [ "$FAILED" = 0 ] || fail "$FAILED migration(s) failed"
 [ "$AFTER_VERSION" = "$LATEST" ] || fail "the copy is at V$AFTER_VERSION; this commit's latest migration is V$LATEST"

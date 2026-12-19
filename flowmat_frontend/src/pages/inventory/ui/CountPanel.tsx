@@ -118,23 +118,23 @@ export function CountPanel({ projectId, items }: { projectId: string; items: Ite
   }
 
   return (
-    <form aria-busy={countMutation.isPending || loadingSheet} aria-label="Stock count" onSubmit={(e) => void handleSubmit(e)} style={{ display: 'grid', gap: 12 }}>
-      <p className="inspector-hint" style={{ margin: 0 }}>
+    <form aria-busy={countMutation.isPending || loadingSheet} aria-label="Stock count" onSubmit={(e) => void handleSubmit(e)} className="ui-stack--12">
+      <p className="inspector-hint ui-flush" >
         Type what is physically there. Records left blank are not counted. Applying adjusts every counted record at once,
         or none if one of them cannot be (for example it moved while you were counting). The first quantity seen is kept until you clear the count.
       </p>
       {unconfirmed && (
-        <p role="status" className="inspector-hint" style={{ margin: 0 }}>
+        <p role="status" className="inspector-hint ui-flush" >
           The count result is unconfirmed. Retry Apply count with the same values before clearing or leaving this page.
         </p>
       )}
-      <div style={{ display: 'flex', gap: 8, alignItems: 'end', flexWrap: 'wrap' }}>
-        <label style={{ display: 'grid', gap: 4, fontSize: 12 }}>
+      <div className="ui-toolbar-end">
+        <label className="ui-field ui-caption">
           <span>Filter</span>
           <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="item, LOT or location" />
         </label>
         {locations.length > 0 && (
-          <label style={{ display: 'grid', gap: 4, fontSize: 12 }}>
+          <label className="ui-field ui-caption">
             <span>Place</span>
             <select aria-label="Place" value={place} onChange={(e) => setPlace(e.target.value)}>
               <option value="">All places</option>
@@ -142,7 +142,7 @@ export function CountPanel({ projectId, items }: { projectId: string; items: Ite
             </select>
           </label>
         )}
-        <label style={{ display: 'flex', gap: 4, alignItems: 'center', fontSize: 12, paddingBottom: 4 }}>
+        <label className="ui-check-row ui-caption">
           <input type="checkbox" checked={dueOnly} onChange={(e) => setDueOnly(e.target.checked)} />
           <span
             title={`Counted again after ${ABC_COUNT_DAYS.A} days for A items, ${ABC_COUNT_DAYS.B} for B, ${ABC_COUNT_DAYS.C} for C and ${COUNT_DUE_DAYS} for items without an ABC class (last 90 days of use)`}
@@ -150,25 +150,25 @@ export function CountPanel({ projectId, items }: { projectId: string; items: Ite
             Due for a count ({due})
           </span>
         </label>
-        <label style={{ display: 'grid', gap: 4, fontSize: 12, flex: 1, minWidth: 200 }}>
+        <label className="ui-field ui-caption ui-field--grow">
           <span>Note</span>
           <input value={note} disabled={inputsLocked} maxLength={500} onChange={(e) => setNote(e.target.value)} placeholder="e.g. monthly count, shelf A" />
         </label>
-        <span role="group" aria-label="Count sheet" style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12, paddingBottom: 4 }}>
-          <button type="button" style={{ fontSize: 11 }} disabled={rows.length === 0} onClick={downloadSheet}>
+        <span role="group" aria-label="Count sheet" className="ui-group-row ui-caption">
+          <button type="button" data-act="tiny" disabled={rows.length === 0} onClick={downloadSheet}>
             Download count sheet
           </button>
-          <label style={{ display: 'flex', gap: 3, alignItems: 'center' }}>
+          <label className="ui-check-tight">
             <input type="checkbox" checked={blindSheet} onChange={(e) => setBlindSheet(e.target.checked)} />
             blind
           </label>
-          <label style={{ fontSize: 11 }}>
+          <label className="ui-tiny">
             Load counted sheet{' '}
             <input
               type="file"
               accept=".csv,text/csv" disabled={inputsLocked}
               aria-label="Load counted sheet"
-              style={{ fontSize: 11, width: 180 }}
+              data-size="file"
               onChange={(e) => {
                 const file = e.target.files?.[0]
                 if (file) void loadSheet(file)
@@ -191,28 +191,28 @@ export function CountPanel({ projectId, items }: { projectId: string; items: Ite
         </button>
       </div>
 
-      {loadingSheet && <p role="status" style={{ fontSize: 12, margin: 0 }}>Reading counted sheet...</p>}
+      {loadingSheet && <p role="status" className="ui-caption ui-flush">Reading counted sheet...</p>}
       {sheetMessage && (
-        <p role="status" aria-label="Count sheet result" style={{ fontSize: 12, margin: 0 }}>
+        <p role="status" aria-label="Count sheet result" className="ui-caption ui-flush">
           {sheetMessage}
         </p>
       )}
       {(formError || countMutation.isError) && (
-        <p role="alert" style={{ color: '#dc2626', fontSize: 12, margin: 0 }}>
+        <p role="alert" className="ui-danger ui-caption ui-flush">
           {formError ?? errorMessage(countMutation.error, 'The count could not be confirmed.')}
         </p>
       )}
       {result && (
-        <p role="status" style={{ color: '#047857', fontSize: 12, margin: 0 }}>
+        <p role="status" className="ui-success ui-caption ui-flush">
           Count applied: {result.adjusted} record{result.adjusted === 1 ? '' : 's'} adjusted, {result.unchanged} already right.
         </p>
       )}
 
       {inventoriesQuery.isLoading && <p>Loading stock...</p>}
-      {inventoriesQuery.isError && <p style={{ color: '#dc2626' }}>{errorMessage(inventoriesQuery.error, 'Failed to load stock.')}</p>}
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+      {inventoriesQuery.isError && <p className="ui-danger">{errorMessage(inventoriesQuery.error, 'Failed to load stock.')}</p>}
+      <table data-width="full">
         <thead>
-          <tr style={{ borderBottom: '2px solid var(--border)', textAlign: 'left' }}>
+          <tr className="ui-thead-row">
             <th style={cell}>Item</th>
             <th style={cell}>LOT</th>
             <th style={cell}>Location</th>
@@ -227,7 +227,7 @@ export function CountPanel({ projectId, items }: { projectId: string; items: Ite
           {rows.map((row) => {
             const difference = countDifference(entries[row.inventoryId], expectedQuantities[row.inventoryId] ?? row.quantity)
             return (
-              <tr key={row.inventoryId} style={{ borderBottom: '1px solid var(--border)' }}>
+              <tr key={row.inventoryId} className="ui-row">
                 <td style={cell}>{itemLabel(row.itemId)}</td>
                 <td style={cell}>{row.lotNo ?? '-'}</td>
                 <td style={cell}>{row.location ?? '-'}</td>
@@ -242,21 +242,21 @@ export function CountPanel({ projectId, items }: { projectId: string; items: Ite
                       const text = e.target.value
                       setDraft((current) => snapshotCountEntries(current, { [row.inventoryId]: text }, [row]))
                     }}
-                    style={{ width: 80, textAlign: 'right' }}
+                    data-width="qty"
                   />
                   {expectedQuantities[row.inventoryId] !== undefined && expectedQuantities[row.inventoryId] !== row.quantity && (
-                    <small style={{ display: 'block', color: '#b91c1c' }}>{unconfirmed ? 'Count result unconfirmed. Retry the same count.' : 'Stock changed. Clear this count and recount.'}</small>
+                    <small className="ui-block ui-danger">{unconfirmed ? 'Count result unconfirmed. Retry the same count.' : 'Stock changed. Clear this count and recount.'}</small>
                   )}
                 </td>
                 <td
                   style={{
                     ...num,
-                    color: difference === null || difference === 0 ? undefined : difference < 0 ? '#b91c1c' : '#047857',
+                    color: difference === null || difference === 0 ? undefined : difference < 0 ? 'var(--danger)' : 'var(--success)',
                   }}
                 >
                   {difference === null ? '' : difference === 0 ? '0' : difference > 0 ? `+${formatQty(difference)}` : formatQty(difference)}
                   {expectedQuantities[row.inventoryId] !== undefined && expectedQuantities[row.inventoryId] !== row.quantity && (
-                    <small style={{ display: 'block', color: '#b91c1c' }}>{unconfirmed ? 'Count result unconfirmed. Retry the same count.' : 'Stock changed. Clear this count and recount.'}</small>
+                    <small className="ui-block ui-danger">{unconfirmed ? 'Count result unconfirmed. Retry the same count.' : 'Stock changed. Clear this count and recount.'}</small>
                   )}
                 </td>
                 <td

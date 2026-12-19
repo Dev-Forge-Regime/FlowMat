@@ -21,6 +21,7 @@ if [ "${SKIP_BUILD:-0}" != 1 ]; then
   (cd "$ROOT/flowmat_frontend" && npm ci --no-audit --no-fund >/dev/null && npm run build >/dev/null)
 fi
 
+# shellcheck disable=SC2010 # the jar names are fixed Gradle output (no odd characters); a glob loop would change which jar is picked
 JAR=$(ls "$ROOT"/flowmat_backend/build/libs/*.jar | grep -v -- '-plain\.jar$' | head -1)
 [ -f "$JAR" ] || fail "no application jar in flowmat_backend/build/libs"
 [ -f "$ROOT/flowmat_frontend/dist/index.html" ] || fail "no built screens in flowmat_frontend/dist"

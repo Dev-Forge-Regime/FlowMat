@@ -1,6 +1,6 @@
 # 성능 기준선
 
-> **현행 문서** · 측정 2026-11-14(`main` V134, 로컬 `dev` 프로필), 같은 날 읽기를 묶은 뒤 다시 쟀다(§4). 조건식 언어의 Java·Rust 비교는 2026-11-20(§5). 다시 재면 §6 기록 표에 줄을 더한다.
+> **현행 문서** · 측정 2026-11-14(`main` V134, 로컬 `dev` 프로필), 같은 날 읽기를 묶은 뒤 다시 쟀다(§4). 조건식 언어의 Java·Rust 비교는 2026-11-20(§5). 다시 재면 §7 기록 표에 줄을 더한다. `flowmat-compute`의 판마다 재는 조건식·흐름 검사는 §8의 자리와 방법을 따른다.
 
 [월간 계획](../status/MONTH-PLAN-2026-11-16.md) 3주차 4번이다. 계산을 따로 떼어(`flowmat-compute`, 나아가 Rust) 빨라질 곳이 있는지를 숫자로 판단하려고 잰다. 대상은 계산이 무거워 보이는 세 가지다. 다단계 BOM 전개, 간이 MRP, 시뮬레이션 실행이다.
 
@@ -130,3 +130,35 @@ Java 쪽을 하나 고쳤다. 오류 문구 `unexpected character '…'`가 U+FF
 | 2026-11-14 | 읽기 묶음 | 43 ms(SQL 40) | 59 ms(SQL 65) | 17 ms | 응답은 전과 같음 |
 | 2026-11-20 | 조건식 Rust 비교 | | | | 조건식 컴파일 Java 2.5–2.8µs, Rust 1.6–1.7µs. 평가 Java 70–83ns, Rust 44–46ns(§5) |
 | 2026-12-06 | `main` `078e461` V164 | 31.3 ms | 34.4 ms | 16.5 ms | v1.0.0-rc.1 점검. 버리는 DB, dev 프로필, 30회(예열 5) |
+
+## 8. compute의 판마다 남기는 측정(2026-12-14)
+
+[로드맵](../status/ROADMAP-2026-11-23.md)의 C-1이다. Rust 흐름 커널과 조건식이 판(`flowmat-compute`의 커밋)마다 얼마나 걸리는지 남겨, 판 사이에 느려진 것을 숫자로 본다. 서버의 정본은 Java 그대로이고(§5·§6의 판단), 이 측정은 정본을 바꾸는 근거가 아니라 회귀를 보는 기록이다.
+
+**자리.** 숫자는 재는 코드와 같은 곳에 둔다. `flowmat-compute`의 `BENCHMARKS.md`에 판마다 한 줄을 더한다. 이 문서는 방법과 판단만 적고 판별 숫자를 옮겨 적지 않는다.
+
+**재는 것.** 두 가지다. 입력은 그 판의 고정 입력(`FIXTURES_SOURCE`가 가리키는 FlowMat 커밋에서 Java가 쓴 것)이다.
+
+| | 입력 | 일 | 횟수 | 내는 값 |
+|---|---|---|---|---|
+| 조건식 | `condition-expression/fixtures/generated.json` | 원문을 모두 컴파일하고, 컴파일된 것을 스냅숏마다 평가 | 30번 데우고 30번 잼 | 원문 하나 컴파일, 평가 한 번의 중앙값과 할당 바이트(§5와 같음) |
+| 흐름 검사 | `flow-kernel/fixtures/validation.json`의 그래프 전부 | 읽어 둔 그래프에 `validate()`만 | 20번 데우고 30번 잼, 검사마다 따로 | 검사 한 번의 중앙값과 p95(가까운 순위), §6의 Java `check()`와 같은 방식 |
+
+**방법.**
+
+- `flowmat-compute`에서 `scripts/bench.sh`를 돌린다. 두 크레이트의 `cargo run --release --example bench`를 차례로 돌리고, 기록 표에 붙일 한 줄을 낸다.
+- 한 줄에는 날짜, compute 커밋, 고정 입력의 FlowMat 커밋, 기계(CPU 모델·코어 수·커널), `rustc` 판을 함께 적는다. 숫자는 세 번 돌린 범위로 적는다.
+- 판끼리는 같은 기계의 줄끼리만 비교한다. 기계가 바뀌면 바로 앞 판도 새 기계에서 다시 재어 두 줄을 함께 적는다.
+- 크레이트 소스나 고정 입력을 바꾸는 `flowmat-compute`의 PR은 merge 전에 줄을 더한다. 모듈 바이트만 같은 정리라면 줄을 더하지 않아도 된다.
+- CI는 숫자를 남기지 않는다. 공용 실행기는 기계가 매번 달라 판끼리 비교가 되지 않는다. 대신 `cargo clippy --all-targets`가 측정 코드를 빌드해 썩지 않게 한다.
+- Java와 비교할 때는 같은 기계에서 FlowMat의 `scripts/perf/condition-bench.sh`(§5)와 `FlowKernelChicoryBenchmarkTest`(`-Dflow.bench=true`, §6의 Java 줄)를 함께 돌린다.
+
+**대조의 범위.** 포트 목록 형([ADR-085](../architecture/adr/ADR-085-port-list-type.md))을 손으로 고른 그래프 다섯 개가 더 덮는다(`compute/flow-kernel/fixtures/cases.json`). Java가 답을 쓰고(`FlowKernelFixtureTest`, `FlowKernelRouteFixtureTest`), Rust와 그 WebAssembly 빌드가 같은 답을 내야 한다(`compute.yml`).
+
+| 그래프 | 덮는 것 |
+|---|---|
+| `schema-list-scalar` | 같은 이름의 목록과 스칼라는 어느 쪽으로도 맞지 않음, 요구하지 않는 목록은 비교하지 않음. 실행 중 출력은 제 포트와 받는 입력 포트 둘 다에서 검사 |
+| `schema-list-kinds` | 글자·숫자·참거짓 목록, 빈 목록 통과. 참거짓 목록의 숫자, 목록 안의 목록, `null` 원소, 빠진 목록 거절 |
+| `schema-list-nested` | 목록의 목록(`items`까지 적은 것), 객체의 목록, 객체가 아닌 `items`, 형이 없는 `items` 거절, 경로 조건이 목록을 씀. 그런 판은 실행에 읽히지 않음 |
+| `schema-list-gateway` | 배타 게이트웨이가 스칼라로 경로를 고르고 목록은 비교 없이 함께 감 |
+| `schema-list-pack-versions` | 한 흐름에 고정된 팩 판 둘(`signal-processing` 0.1.0·0.2.0의 포트 스키마): 0.2.0 → 0.1.0은 맞고 0.1.0 → 0.2.0은 `samples`가 없어 맞지 않음. 실행 중 0.1.0 출력의 `samples`는 받는 0.2.0 입력이 검사 |

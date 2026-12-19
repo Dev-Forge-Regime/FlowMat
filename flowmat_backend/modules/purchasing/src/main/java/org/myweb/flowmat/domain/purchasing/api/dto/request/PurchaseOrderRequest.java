@@ -9,8 +9,10 @@ import java.util.List;
  * @param projectId    only when creating
  * @param expectedDate a date like 2041-09-10; empty for none
  * @param deliverTo    where it is to arrive: a listed place when the project lists any; empty for none (PO39)
+ * @param supplierId   the listed supplier's id (PO20a); when sent, it is used and supplierName is not
  */
-public record PurchaseOrderRequest(String projectId, String supplierName, String expectedDate, String note, List<Line> lines, String deliverTo) {
+public record PurchaseOrderRequest(String projectId, String supplierName, String expectedDate, String note, List<Line> lines, String deliverTo,
+                                   String supplierId) {
 
     /**
      * @param quantity  in the item's stock unit

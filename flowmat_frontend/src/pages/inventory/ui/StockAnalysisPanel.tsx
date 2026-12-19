@@ -17,7 +17,7 @@ import {
 const IDLE_FILTERS = [0, 30, 60, 90] as const
 const cell = { padding: '6px 6px' } as const
 const num = { ...cell, textAlign: 'right', whiteSpace: 'nowrap' } as const
-const head = { ...cell, textAlign: 'left', borderBottom: '1px solid var(--border)', fontWeight: 600 } as const
+const head = { ...cell, borderBottom: '1px solid var(--border)', fontWeight: 600 } as const
 
 /**
  * How stock moves (docs/domain/stock-analysis.md): what each item used over a window, how long its usable stock lasts
@@ -36,9 +36,9 @@ export function StockAnalysisPanel({ projectId }: { projectId: string }) {
   const totals = analysisTotals(lines, Math.max(minIdle, 30))
 
   return (
-    <div style={{ display: 'grid', gap: 14 }}>
-      <div style={{ display: 'flex', gap: 12, alignItems: 'end', flexWrap: 'wrap' }}>
-        <label style={{ display: 'grid', gap: 4, fontSize: 12 }}>
+    <div className="ui-report">
+      <div className="ui-toolbar-end ui-toolbar-end--roomy">
+        <label className="ui-field ui-caption">
           <span>Use over</span>
           <select value={days} onChange={(e) => setDays(Number(e.target.value))}>
             {ANALYSIS_WINDOWS.map((value) => (
@@ -48,7 +48,7 @@ export function StockAnalysisPanel({ projectId }: { projectId: string }) {
             ))}
           </select>
         </label>
-        <label style={{ display: 'grid', gap: 4, fontSize: 12 }}>
+        <label className="ui-field ui-caption">
           <span>Sort</span>
           <select value={sort} onChange={(e) => setSort(e.target.value as AnalysisSort)}>
             {ANALYSIS_SORTS.map((option) => (
@@ -58,7 +58,7 @@ export function StockAnalysisPanel({ projectId }: { projectId: string }) {
             ))}
           </select>
         </label>
-        <label style={{ display: 'grid', gap: 4, fontSize: 12 }}>
+        <label className="ui-field ui-caption">
           <span>Show</span>
           <select value={minIdle} onChange={(e) => setMinIdle(Number(e.target.value))}>
             {IDLE_FILTERS.map((value) => (
@@ -69,7 +69,7 @@ export function StockAnalysisPanel({ projectId }: { projectId: string }) {
           </select>
         </label>
         {places.length > 0 && (
-          <label style={{ display: 'grid', gap: 4, fontSize: 12 }}>
+          <label className="ui-field ui-caption">
             <span>Place</span>
             <select aria-label="Place" value={place} onChange={(e) => setPlace(e.target.value)}>
               <option value="">all places</option>
@@ -88,10 +88,10 @@ export function StockAnalysisPanel({ projectId }: { projectId: string }) {
       </div>
 
       {analysisQuery.isError && (
-        <p style={{ color: '#dc2626', fontSize: 12 }}>{errorMessage(analysisQuery.error, 'Failed to analyse stock.')}</p>
+        <p className="ui-danger ui-caption">{errorMessage(analysisQuery.error, 'Failed to analyse stock.')}</p>
       )}
       {analysisQuery.data && (
-        <p aria-label="Stock analysis summary" style={{ margin: 0, fontSize: 13 }}>
+        <p aria-label="Stock analysis summary" className="ui-flush ui-small">
           <strong>{totals.idleItems}</strong> item{totals.idleItems === 1 ? '' : 's'} idle {Math.max(minIdle, 30)}+ days
           {totals.idleItems > 0 && (
             <>
@@ -100,7 +100,7 @@ export function StockAnalysisPanel({ projectId }: { projectId: string }) {
             </>
           )}
           {' · '}
-          <strong style={{ color: totals.shortCover > 0 ? '#b45309' : undefined }}>{totals.shortCover}</strong> run
+          <strong style={{ color: totals.shortCover > 0 ? 'var(--warning)' : undefined }}>{totals.shortCover}</strong> run
           {totals.shortCover === 1 ? 's' : ''} out before a new order would arrive
           {' · '}
           <strong>{totals.classA}</strong> class A item{totals.classA === 1 ? '' : 's'} (most of the value used)
@@ -110,18 +110,18 @@ export function StockAnalysisPanel({ projectId }: { projectId: string }) {
         <p className="inspector-hint">{lines.length === 0 ? 'No stock and no use yet.' : 'No item has been idle that long.'}</p>
       )}
       {shown.length > 0 && (
-        <table aria-label="Stock analysis" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+        <table aria-label="Stock analysis" data-width="full">
           <thead>
             <tr>
               <th style={head}>Item</th>
-              <th style={{ ...head, textAlign: 'right' }}>On hand</th>
-              <th style={{ ...head, textAlign: 'right' }}>Usable</th>
-              <th style={{ ...head, textAlign: 'right' }}>Used ({days} d)</th>
-              <th style={{ ...head, textAlign: 'right' }}>Per day</th>
-              <th style={{ ...head, textAlign: 'right' }}>Lasts</th>
-              <th style={{ ...head, textAlign: 'right' }}>Idle</th>
-              <th style={{ ...head, textAlign: 'right' }}>Value</th>
-              <th style={{ ...head, textAlign: 'center' }} title="By value used in the period: A makes up the first 80%, B the next 15%, C the rest">
+              <th style={head} className="ui-right">On hand</th>
+              <th style={head} className="ui-right">Usable</th>
+              <th style={head} className="ui-right">Used ({days} d)</th>
+              <th style={head} className="ui-right">Per day</th>
+              <th style={head} className="ui-right">Lasts</th>
+              <th style={head} className="ui-right">Idle</th>
+              <th style={head} className="ui-right">Value</th>
+              <th style={head} className="ui-center" title="By value used in the period: A makes up the first 80%, B the next 15%, C the rest">
                 Class
               </th>
             </tr>
@@ -130,7 +130,7 @@ export function StockAnalysisPanel({ projectId }: { projectId: string }) {
             {shown.map((line) => {
               const unit = line.unit ? ` ${line.unit}` : ''
               return (
-                <tr key={line.itemId} style={{ borderBottom: '1px solid var(--border)' }}>
+                <tr key={line.itemId} className="ui-row">
                   <td style={cell}>
                     <code>{line.itemCode}</code>
                     {line.itemName ? ` ${line.itemName}` : ''}
@@ -140,7 +140,7 @@ export function StockAnalysisPanel({ projectId }: { projectId: string }) {
                   <td style={num}>{formatQty(line.consumedQuantity)}{unit}</td>
                   <td style={num}>{line.consumedQuantity > 0 ? `${formatQty(line.averageDailyConsumption)}${unit}` : '-'}</td>
                   <td
-                    style={{ ...num, color: line.coverBelowLeadTime ? '#b45309' : undefined, fontWeight: line.coverBelowLeadTime ? 600 : 400 }}
+                    style={{ ...num, color: line.coverBelowLeadTime ? 'var(--warning)' : undefined, fontWeight: line.coverBelowLeadTime ? 600 : 400 }}
                     title={
                       line.coverBelowLeadTime
                         ? `Runs out before a new order would arrive (lead time ${line.leadTimeDays} days).`

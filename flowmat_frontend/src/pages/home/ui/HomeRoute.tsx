@@ -1,6 +1,6 @@
 import { NotificationsPanel } from './NotificationsPanel'
 import { useEffect, useMemo, useState, type FormEvent, type MouseEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { FlowCanvasBackground } from './FlowCanvasBackground'
 import { useCreateProjectMutation } from '../../../entities/project/api/useCreateProjectMutation'
@@ -35,6 +35,8 @@ import {
   preloadTemplatesRoute,
 } from '../../../app/router/routePreload'
 import { preloadWorkspaceExperience } from '../../workspace/ui/workspacePreload'
+import { OWN_DATA_START_ID, OWN_DATA_START_PARAM, OWN_DATA_START_VALUE } from '../../../features/sample-start/model/ownData'
+import { importGuidePath } from '../../../features/import-guide/model/importGuide'
 import { StartFromSample } from '../../../features/sample-start/ui/StartFromSample'
 import { StartFromDescription } from '../../../features/sample-start/ui/StartFromDescription'
 import { showsDemoLogin } from '../model/demoLogin'
@@ -49,6 +51,9 @@ type DashboardProps = {
 function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  // Reached through "내 자료로 시작하기": the project made here opens the import guide (items → BOM → stock).
+  const [searchParams] = useSearchParams()
+  const ownDataStart = searchParams.get(OWN_DATA_START_PARAM) === OWN_DATA_START_VALUE
   const currentUserQuery = useCurrentUserQuery()
   const currentUser = currentUserQuery.data
   const permissionsQuery = useMyPermissionsQuery(!!currentUser)
@@ -97,6 +102,11 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
               label: t('Inventory'),
               to: `/projects/${selectedProjectId}/inventory`,
               preload: preloadInventoryRoute,
+            },
+            {
+              label: t('Bring in your data'),
+              to: importGuidePath(selectedProjectId),
+              preload: async () => {},
             },
             {
               label: t('Partners'),
@@ -201,6 +211,16 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
       queryClient.setQueryData(projectEditionKey(created.projectId), saved)
     }
     setSelectedProjectId(created.projectId)
+    if (ownDataStart) {
+      // Items, BOMs and stock are in every edition, so the guide does not depend on the purpose; the first workflow is
+      // still made for an edition with flows, so the editor is there once the data is in.
+      if (purpose !== 'erp') {
+        await createWorkflowMutation.mutateAsync({ projectId: created.projectId, workflowName: name, workflowType: 'main' })
+      }
+      setPurpose('all')
+      navigate(importGuidePath(created.projectId))
+      return
+    }
     if (purpose === 'erp') {
       setPurpose('all')
       navigate(`/projects/${created.projectId}/partners`)
@@ -245,25 +265,32 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
   const initials = (currentUser?.userName ?? '?').trim().slice(0, 2).toUpperCase()
 
   return (
-    <div className="home-page min-h-[100svh] bg-[#12131a] px-4 pt-8 pb-40 text-[#f2f1f6] sm:px-8 min-[901px]:pt-16">
+    <div className="home-page min-h-[100svh] bg-[var(--hp-bg)] px-4 pt-8 pb-40 text-[var(--hp-text)] sm:px-8 min-[901px]:pt-16">
       <div className="mx-auto max-w-[1080px]">
         <header className="mb-10 flex items-center justify-between">
           <div className="text-[17px] font-extrabold tracking-tight">
-            Flow<span className="text-[#9b82ff]">Mat</span>
+            Flow<span className="text-[var(--hp-accent-text)]">Mat</span>
           </div>
 
           <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={onRequestDormant}
-              className="rounded-[10px] px-3.5 py-2 text-[13px] font-medium text-[#9694a3] transition hover:bg-[#1a1b24] hover:text-[#f09595]"
+              className="rounded-[10px] px-3.5 py-2 text-[13px] font-medium text-[var(--hp-muted)] transition hover:bg-[var(--hp-card)] hover:text-[var(--hp-danger)]"
             >
               {t('Dormant')}
             </button>
 
             <Link
+              to="/account/password"
+              className="rounded-[10px] px-3.5 py-2 text-[13px] font-medium text-[var(--hp-muted)] transition hover:bg-[var(--hp-card)] hover:text-[var(--hp-text)]"
+            >
+              {t('Change password')}
+            </Link>
+
+            <Link
               to="/organizations"
-              className="rounded-[10px] px-3.5 py-2 text-[13px] font-medium text-[#9694a3] transition hover:bg-[#1a1b24] hover:text-[#f2f1f6]"
+              className="rounded-[10px] px-3.5 py-2 text-[13px] font-medium text-[var(--hp-muted)] transition hover:bg-[var(--hp-card)] hover:text-[var(--hp-text)]"
             >
               {t('Organizations')}
             </Link>
@@ -271,7 +298,7 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
             {permissionsQuery.data?.canManageUsers && (
               <Link
                 to="/admin"
-                className="rounded-[10px] px-3.5 py-2 text-[13px] font-medium text-[#9694a3] transition hover:bg-[#1a1b24] hover:text-[#f2f1f6]"
+                className="rounded-[10px] px-3.5 py-2 text-[13px] font-medium text-[var(--hp-muted)] transition hover:bg-[var(--hp-card)] hover:text-[var(--hp-text)]"
               >
                 {t('Admin')}
               </Link>
@@ -281,12 +308,12 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
               type="button"
               onClick={onLogout}
               disabled={isLoggingOut}
-              className="rounded-[10px] px-3.5 py-2 text-[13px] font-medium text-[#9694a3] transition hover:bg-[#1a1b24] hover:text-[#f2f1f6]"
+              className="rounded-[10px] px-3.5 py-2 text-[13px] font-medium text-[var(--hp-muted)] transition hover:bg-[var(--hp-card)] hover:text-[var(--hp-text)]"
             >
               {t('Logout')}
             </button>
 
-            <div className="ml-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-[rgba(124,92,255,0.16)] text-xs font-bold text-[#9b82ff]">
+            <div className="ml-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-[rgba(124,92,255,0.16)] text-xs font-bold text-[var(--hp-accent-text)]">
               {initials}
             </div>
           </div>
@@ -295,7 +322,7 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
         <h1 className="mb-1.5 text-2xl font-bold tracking-tight">
           {currentUser ? `안녕하세요, ${currentUser.userName}님` : '안녕하세요'}
         </h1>
-        <p className="mb-8 text-[14.5px] text-[#9694a3]">
+        <p className="mb-8 text-[14.5px] text-[var(--hp-muted)]">
           오늘도 생산 흐름을 정리해볼까요.
         </p>
 
@@ -309,7 +336,7 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
                 to={item.to}
                 onMouseEnter={() => void item.preload()}
                 onFocus={() => void item.preload()}
-                className="rounded-full border border-[#26272f] px-3.5 py-1.5 text-[12.5px] font-medium text-[#9694a3] transition hover:border-[#7c5cff] hover:text-[#f2f1f6]"
+                className="rounded-full border border-[var(--hp-line)] px-3.5 py-1.5 text-[12.5px] font-medium text-[var(--hp-muted)] transition hover:border-[#7c5cff] hover:text-[var(--hp-text)]"
               >
                 {item.label}
               </Link>
@@ -319,14 +346,17 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
 
         <div className="mb-10 grid grid-cols-1 gap-3 sm:grid-cols-2">
           <form
+            id={OWN_DATA_START_ID}
             onSubmit={(event) => void handleCreateProject(event)}
-            className="flex h-full min-w-0 flex-col rounded-2xl bg-[#1a1b24] p-5 ring-1 ring-transparent transition focus-within:bg-[#202130] focus-within:ring-[#7c5cff]"
+            className="flex h-full min-w-0 flex-col rounded-2xl bg-[var(--hp-card)] p-5 ring-1 ring-transparent transition focus-within:bg-[var(--hp-card-2)] focus-within:ring-[#7c5cff]"
           >
             <label className="mb-1 block text-[13px] font-semibold">
               새 프로젝트
             </label>
-            <p className="mb-3 text-xs text-[#9694a3]">
-              {purpose === 'erp' ? '공정도 없이 거래처 화면을 엽니다.' : '첫 공정도도 함께 만들고 편집기를 엽니다.'}
+            <p className="mb-3 text-xs text-[var(--hp-muted)]">
+              {ownDataStart
+                ? t('Opens the guide for bringing in your items, BOMs and stock.')
+                : purpose === 'erp' ? '공정도 없이 거래처 화면을 엽니다.' : '첫 공정도도 함께 만들고 편집기를 엽니다.'}
             </p>
 
             <input
@@ -334,7 +364,7 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
               onChange={(event) => setProjectName(event.target.value)}
               placeholder="프로젝트 이름"
               required
-              className="mb-2 w-full rounded-[11px] border-2 border-[#26272f] bg-[#12131a] px-3.5 py-2.5 text-sm text-[#f2f1f6] outline-none placeholder:text-[#5f5d6b] focus:border-[#9b82ff] focus:shadow-[0_0_0_3px_rgba(124,92,255,0.28)]"
+              className="mb-2 w-full rounded-[11px] border-2 border-[var(--hp-line)] bg-[var(--hp-bg)] px-3.5 py-2.5 text-sm text-[var(--hp-text)] outline-none placeholder:text-[var(--hp-faint)] focus:border-[var(--hp-accent-text)] focus:shadow-[0_0_0_3px_rgba(124,92,255,0.28)]"
             />
 
             <textarea
@@ -342,14 +372,14 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
               onChange={(event) => setProjectDesc(event.target.value)}
               placeholder="설명 (선택)"
               rows={2}
-              className="mb-2 w-full resize-none rounded-[11px] border-2 border-[#26272f] bg-[#12131a] px-3.5 py-2.5 text-sm text-[#f2f1f6] outline-none placeholder:text-[#5f5d6b] focus:border-[#9b82ff] focus:shadow-[0_0_0_3px_rgba(124,92,255,0.28)]"
+              className="mb-2 w-full resize-none rounded-[11px] border-2 border-[var(--hp-line)] bg-[var(--hp-bg)] px-3.5 py-2.5 text-sm text-[var(--hp-text)] outline-none placeholder:text-[var(--hp-faint)] focus:border-[var(--hp-accent-text)] focus:shadow-[0_0_0_3px_rgba(124,92,255,0.28)]"
             />
 
             <select
               aria-label="쓰임"
               value={purpose}
               onChange={(event) => setPurpose(event.target.value as keyof typeof EDITION_PRESETS)}
-              className="mb-2 w-full rounded-[11px] border-2 border-[#26272f] bg-[#12131a] px-3.5 py-2.5 text-sm text-[#f2f1f6] outline-none focus:border-[#9b82ff]"
+              className="mb-2 w-full rounded-[11px] border-2 border-[var(--hp-line)] bg-[var(--hp-bg)] px-3.5 py-2.5 text-sm text-[var(--hp-text)] outline-none focus:border-[var(--hp-accent-text)]"
             >
               <option value="all">전체: ERP, MES, 공정도</option>
               <option value="erp">ERP만: 거래처·영업·구매·전표 (공정도 없이)</option>
@@ -361,7 +391,7 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
                 aria-label="조직"
                 value={chosenOrganizationId}
                 onChange={(event) => setOrganizationId(event.target.value)}
-                className="mb-2 w-full rounded-[11px] border-2 border-[#26272f] bg-[#12131a] px-3.5 py-2.5 text-sm text-[#f2f1f6] outline-none focus:border-[#9b82ff]"
+                className="mb-2 w-full rounded-[11px] border-2 border-[var(--hp-line)] bg-[var(--hp-bg)] px-3.5 py-2.5 text-sm text-[var(--hp-text)] outline-none focus:border-[var(--hp-accent-text)]"
               >
                 <option value="">개인 작업 공간 (기본)</option>
                 {teamOrganizations.map((organization) => (
@@ -381,7 +411,7 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
             </button>
 
             {createProjectMutation.isError && (
-              <p className="mt-2 text-[12.5px] text-[#f09595]">
+              <p className="mt-2 text-[12.5px] text-[var(--hp-danger)]">
                 {createProjectMutation.error instanceof Error
                   ? createProjectMutation.error.message
                   : '프로젝트 생성에 실패했습니다.'}
@@ -391,14 +421,14 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
 
           {flowOn ? <form
             onSubmit={(event) => void handleCreateWorkflow(event)}
-            className="flex h-full min-w-0 flex-col rounded-2xl bg-[#1a1b24] p-5 ring-1 ring-transparent transition focus-within:bg-[#202130] focus-within:ring-[#7c5cff]"
+            className="flex h-full min-w-0 flex-col rounded-2xl bg-[var(--hp-card)] p-5 ring-1 ring-transparent transition focus-within:bg-[var(--hp-card-2)] focus-within:ring-[#7c5cff]"
           >
             <label
               className="mb-3.5 flex min-w-0 items-baseline gap-1.5 text-[13px] font-semibold"
               title={selectedProjectId}
             >
               <span className="flex-shrink-0">새 워크플로우</span>
-              <span className="truncate text-xs font-normal text-[#5f5d6b]">
+              <span className="truncate text-xs font-normal text-[var(--hp-faint)]">
                 {selectedProject
                   ? `· ${selectedProject.projectName}`
                   : '· 프로젝트를 먼저 선택해주세요'}
@@ -410,7 +440,7 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
               onChange={(event) => setWorkflowName(event.target.value)}
               placeholder="워크플로우 이름"
               required
-              className="mb-2 w-full rounded-[11px] border-2 border-[#26272f] bg-[#12131a] px-3.5 py-2.5 text-sm text-[#f2f1f6] outline-none placeholder:text-[#5f5d6b] focus:border-[#9b82ff] focus:shadow-[0_0_0_3px_rgba(124,92,255,0.28)]"
+              className="mb-2 w-full rounded-[11px] border-2 border-[var(--hp-line)] bg-[var(--hp-bg)] px-3.5 py-2.5 text-sm text-[var(--hp-text)] outline-none placeholder:text-[var(--hp-faint)] focus:border-[var(--hp-accent-text)] focus:shadow-[0_0_0_3px_rgba(124,92,255,0.28)]"
             />
 
             <textarea
@@ -418,7 +448,7 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
               onChange={(event) => setWorkflowDesc(event.target.value)}
               placeholder="설명 (선택)"
               rows={2}
-              className="mb-2 w-full resize-none rounded-[11px] border-2 border-[#26272f] bg-[#12131a] px-3.5 py-2.5 text-sm text-[#f2f1f6] outline-none placeholder:text-[#5f5d6b] focus:border-[#9b82ff] focus:shadow-[0_0_0_3px_rgba(124,92,255,0.28)]"
+              className="mb-2 w-full resize-none rounded-[11px] border-2 border-[var(--hp-line)] bg-[var(--hp-bg)] px-3.5 py-2.5 text-sm text-[var(--hp-text)] outline-none placeholder:text-[var(--hp-faint)] focus:border-[var(--hp-accent-text)] focus:shadow-[0_0_0_3px_rgba(124,92,255,0.28)]"
             />
 
             <button
@@ -430,18 +460,18 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
             </button>
 
             {createWorkflowMutation.isError && (
-              <p className="mt-2 text-[12.5px] text-[#f09595]">
+              <p className="mt-2 text-[12.5px] text-[var(--hp-danger)]">
                 {createWorkflowMutation.error instanceof Error
                   ? createWorkflowMutation.error.message
                   : '워크플로우 생성에 실패했습니다.'}
               </p>
             )}
-          </form> : <section aria-label="ERP로 시작하기" className="flex h-full min-w-0 flex-col rounded-2xl bg-[#1a1b24] p-5">
+          </form> : <section aria-label="ERP로 시작하기" className="flex h-full min-w-0 flex-col rounded-2xl bg-[var(--hp-card)] p-5">
             <h2 className="mb-1 text-[13px] font-semibold">ERP로 시작하기</h2>
-            <p className="mb-3 text-xs text-[#9694a3]">이 프로젝트는 공정도 없이 씁니다. 거래처를 넣고 견적·수주, 출하, 매출 전표, 입금 순서로 갑니다.</p>
+            <p className="mb-3 text-xs text-[var(--hp-muted)]">이 프로젝트는 공정도 없이 씁니다. 거래처를 넣고 견적·수주, 출하, 매출 전표, 입금 순서로 갑니다.</p>
             <div className="flex flex-wrap gap-2">
               {projectLinks.filter((item) => item.module === 'erp').map((item) => (
-                <Link key={item.label} to={item.to} className="rounded-full border border-[#26272f] px-3 py-1 text-[12.5px] text-[#9694a3] hover:border-[#7c5cff] hover:text-[#f2f1f6]">
+                <Link key={item.label} to={item.to} className="rounded-full border border-[var(--hp-line)] px-3 py-1 text-[12.5px] text-[var(--hp-muted)] hover:border-[#7c5cff] hover:text-[var(--hp-text)]">
                   {item.label}
                 </Link>
               ))}
@@ -453,15 +483,15 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
         </div>
 
         <div className="mb-3.5 flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-[#9694a3]">프로젝트</h2>
+          <h2 className="text-sm font-semibold text-[var(--hp-muted)]">프로젝트</h2>
         </div>
 
         {isProjectsLoading && (
-          <p className="mb-4 text-sm text-[#9694a3]">불러오는 중...</p>
+          <p className="mb-4 text-sm text-[var(--hp-muted)]">불러오는 중...</p>
         )}
 
         {isProjectsError && (
-          <p className="mb-4 text-sm text-[#f09595]">
+          <p className="mb-4 text-sm text-[var(--hp-danger)]">
             {projectsError instanceof Error
               ? projectsError.message
               : '프로젝트를 불러오지 못했습니다.'}
@@ -469,7 +499,7 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
         )}
 
         {!isProjectsLoading && !isProjectsError && projects.length === 0 && (
-          <p className="mb-4 text-sm text-[#5f5d6b]">
+          <p className="mb-4 text-sm text-[var(--hp-faint)]">
             아직 프로젝트가 없습니다. 위에서 새로 만들어보세요.
           </p>
         )}
@@ -487,7 +517,7 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
                 className={`flex-shrink-0 basis-[220px] rounded-2xl p-5 text-left transition hover:-translate-y-0.5 ${
                   isSelected
                     ? 'border-[1.5px] border-[#7c5cff] bg-[rgba(124,92,255,0.1)]'
-                    : 'border-[1.5px] border-transparent bg-[#1a1b24] hover:bg-[#1f2029]'
+                    : 'border-[1.5px] border-transparent bg-[var(--hp-card)] hover:bg-[var(--hp-card-2)]'
                 }`}
               >
                 <div className="mb-1 truncate text-[14.5px] font-bold">
@@ -502,10 +532,10 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
                     className={`h-1.5 w-1.5 rounded-full ${
                       project.projectStatus?.toLowerCase() === 'active'
                         ? 'bg-[#4ade80]'
-                        : 'bg-[#5f5d6b]'
+                        : 'bg-[var(--hp-faint)]'
                     }`}
                   />
-                  <span className="text-xs font-medium text-[#9694a3]">
+                  <span className="text-xs font-medium text-[var(--hp-muted)]">
                     {project.projectStatus}
                   </span>
                 </div>
@@ -516,21 +546,21 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
 
         {flowOn && <>
         <div className="mb-3.5 flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-[#9694a3]">워크플로우</h2>
+          <h2 className="text-sm font-semibold text-[var(--hp-muted)]">워크플로우</h2>
         </div>
 
         {!selectedProjectId && (
-          <p className="text-sm text-[#5f5d6b]">
+          <p className="text-sm text-[var(--hp-faint)]">
             먼저 프로젝트를 선택해주세요.
           </p>
         )}
 
         {selectedProjectId && isWorkflowsLoading && (
-          <p className="text-sm text-[#9694a3]">불러오는 중...</p>
+          <p className="text-sm text-[var(--hp-muted)]">불러오는 중...</p>
         )}
 
         {selectedProjectId && isWorkflowsError && (
-          <p className="text-sm text-[#f09595]">
+          <p className="text-sm text-[var(--hp-danger)]">
             {workflowsError instanceof Error
               ? workflowsError.message
               : '워크플로우를 불러오지 못했습니다.'}
@@ -541,7 +571,7 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
           !isWorkflowsLoading &&
           !isWorkflowsError &&
           workflows.length === 0 && (
-            <p className="text-sm text-[#5f5d6b]">
+            <p className="text-sm text-[var(--hp-faint)]">
               이 프로젝트에는 아직 워크플로우가 없습니다.
             </p>
           )}
@@ -553,24 +583,24 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
               to={`/projects/${workflow.projectId}/workflows/${workflow.workflowId}`}
               onMouseEnter={() => void preloadWorkspaceExperience()}
               onFocus={() => void preloadWorkspaceExperience()}
-              className="group flex items-center justify-between rounded-[14px] bg-[#1a1b24] py-3.5 pl-[18px] pr-[18px] no-underline transition hover:bg-[#1f2029] hover:pl-[22px]"
+              className="group flex items-center justify-between rounded-[14px] bg-[var(--hp-card)] py-3.5 pl-[18px] pr-[18px] no-underline transition hover:bg-[var(--hp-card-2)] hover:pl-[22px]"
             >
               <div className="flex min-w-0 flex-1 items-center gap-3">
-                <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-[10px] bg-[rgba(124,92,255,0.1)] text-[15px] text-[#9b82ff]">
+                <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-[10px] bg-[rgba(124,92,255,0.1)] text-[15px] text-[var(--hp-accent-text)]">
                   ⇢
                 </div>
 
                 <div className="min-w-0">
-                  <div className="truncate text-[14.5px] font-semibold text-[#f2f1f6]">
+                  <div className="truncate text-[14.5px] font-semibold text-[var(--hp-text)]">
                     {workflow.workflowName}
                   </div>
-                  <div className="mt-0.5 truncate text-[12.5px] text-[#5f5d6b]">
+                  <div className="mt-0.5 truncate text-[12.5px] text-[var(--hp-faint)]">
                     {workflow.workflowStatus} · {workflow.workflowType}
                   </div>
                 </div>
               </div>
 
-              <span className="ml-3 flex-shrink-0 text-[15px] text-[#5f5d6b] transition group-hover:translate-x-1 group-hover:text-[#9b82ff]">
+              <span className="ml-3 flex-shrink-0 text-[15px] text-[var(--hp-faint)] transition group-hover:translate-x-1 group-hover:text-[var(--hp-accent-text)]">
                 →
               </span>
             </Link>
@@ -795,7 +825,7 @@ export function HomeRoute() {
     const ripple = document.createElement('span')
 
     ripple.className =
-      'pointer-events-none absolute scale-0 rounded-full bg-[#0d0e13]/35 [animation:flowmat-ripple_0.55s_ease-out]'
+      'pointer-events-none absolute scale-0 rounded-full bg-[var(--hp-bg-deep)]/35 [animation:flowmat-ripple_0.55s_ease-out]'
     ripple.style.width = `${size}px`
     ripple.style.height = `${size}px`
     ripple.style.left = `${event.clientX - rect.left - size / 2}px`
@@ -814,7 +844,7 @@ export function HomeRoute() {
 
   if (!isLoggedIn) {
     return (
-      <div className="relative flex min-h-[100svh] items-center justify-center overflow-hidden bg-[#0d0e13] py-10 text-[#e8e7ee]">
+      <div className="home-page relative flex min-h-[100svh] items-center justify-center overflow-hidden bg-[var(--hp-bg-deep)] py-10 text-[var(--hp-text)]">
         <FlowCanvasBackground />
 
         <div
@@ -822,13 +852,13 @@ export function HomeRoute() {
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              'radial-gradient(circle at 50% 45%, transparent 0%, transparent 30%, #0d0e13 78%)',
+              'radial-gradient(circle at 50% 45%, transparent 0%, transparent 30%, var(--hp-bg-deep) 78%)',
           }}
         />
 
         <div className="relative z-10 w-full max-w-[420px] px-5">
-          <div className="mb-5 flex items-center gap-2 font-mono text-[11px] tracking-wide text-[#8b899a]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#3fd4c8] shadow-[0_0_8px_#3fd4c8] [animation:flowmat-pulse-dot_1.8s_ease-in-out_infinite]" />
+          <div className="mb-5 flex items-center gap-2 font-mono text-[11px] tracking-wide text-[var(--hp-muted)]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[var(--hp-teal)] shadow-[0_0_8px_#3fd4c8] [animation:flowmat-pulse-dot_1.8s_ease-in-out_infinite]" />
             {t('SYSTEM ONLINE')}
           </div>
 
@@ -836,15 +866,15 @@ export function HomeRoute() {
             Flow<span className="text-[#a06bff]">Mat</span>
           </h1>
 
-          <p className="mb-6 text-[13px] leading-relaxed text-[#8b899a]">
+          <p className="mb-6 text-[13px] leading-relaxed text-[var(--hp-muted)]">
             범용 워크플로우를 한눈에 설계하고 추적하세요.
           </p>
 
           <form
             onSubmit={(event) => void handleAuthSubmit(event)}
-            className="relative rounded-2xl border border-[#2a2b35] bg-gradient-to-b from-[#15161d] to-[#191a22] p-6 pb-5 shadow-[0_20px_60px_-20px_rgba(160,107,255,0.15)]"
+            className="relative rounded-2xl border border-[var(--hp-line)] bg-gradient-to-b from-[var(--hp-card)] to-[var(--hp-card)] p-6 pb-5 shadow-[0_20px_60px_-20px_rgba(160,107,255,0.15)]"
           >
-            <div className="relative mb-5 flex rounded-[10px] bg-white/[0.03] p-[3px]">
+            <div className="relative mb-5 flex rounded-[10px] bg-[var(--hp-tint)] p-[3px]">
               <div
                 className={`absolute top-[3px] h-[calc(100%-6px)] w-[calc(50%-3px)] rounded-lg bg-[#6d4bb8] transition-transform duration-300 ${
                   authMode === 'signup'
@@ -858,8 +888,8 @@ export function HomeRoute() {
                 onClick={() => changeAuthMode('login')}
                 className={`relative z-10 flex-1 rounded-lg py-2 text-[13px] font-medium transition-colors ${
                   authMode === 'login'
-                    ? 'text-[#e8e7ee]'
-                    : 'text-[#8b899a]'
+                    ? 'text-[var(--hp-text)]'
+                    : 'text-[var(--hp-muted)]'
                 }`}
               >
                 {t('Login')}
@@ -870,8 +900,8 @@ export function HomeRoute() {
                 onClick={() => changeAuthMode('signup')}
                 className={`relative z-10 flex-1 rounded-lg py-2 text-[13px] font-medium transition-colors ${
                   authMode === 'signup'
-                    ? 'text-[#e8e7ee]'
-                    : 'text-[#8b899a]'
+                    ? 'text-[var(--hp-text)]'
+                    : 'text-[var(--hp-muted)]'
                 }`}
               >
                 {t('Sign Up')}
@@ -882,7 +912,7 @@ export function HomeRoute() {
               <>
                 <div className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1.5 block text-[11px] font-medium text-[#8b899a]">
+                    <label className="mb-1.5 block text-[11px] font-medium text-[var(--hp-muted)]">
                       {t('Name')}
                     </label>
                     <input
@@ -892,12 +922,12 @@ export function HomeRoute() {
                       }
                       placeholder="홍길동"
                       required
-                      className="w-full rounded-[9px] border border-[#2a2b35] bg-white/[0.02] px-3 py-2.5 text-sm text-[#e8e7ee] outline-none transition placeholder:text-[#5a5866] focus:border-[#a06bff] focus:bg-[#a06bff]/[0.03] focus:shadow-[0_0_0_3px_rgba(160,107,255,0.16)]"
+                      className="w-full rounded-[9px] border border-[var(--hp-line)] bg-[var(--hp-tint)] px-3 py-2.5 text-sm text-[var(--hp-text)] outline-none transition placeholder:text-[var(--hp-faint)] focus:border-[#a06bff] focus:bg-[#a06bff]/[0.03] focus:shadow-[0_0_0_3px_rgba(160,107,255,0.16)]"
                     />
                   </div>
 
                   <div>
-                    <label className="mb-1.5 block text-[11px] font-medium text-[#8b899a]">
+                    <label className="mb-1.5 block text-[11px] font-medium text-[var(--hp-muted)]">
                       {t('Nickname')}
                     </label>
                     <input
@@ -907,13 +937,13 @@ export function HomeRoute() {
                       }
                       placeholder="닉네임"
                       required
-                      className="w-full rounded-[9px] border border-[#2a2b35] bg-white/[0.02] px-3 py-2.5 text-sm text-[#e8e7ee] outline-none transition placeholder:text-[#5a5866] focus:border-[#a06bff] focus:bg-[#a06bff]/[0.03] focus:shadow-[0_0_0_3px_rgba(160,107,255,0.16)]"
+                      className="w-full rounded-[9px] border border-[var(--hp-line)] bg-[var(--hp-tint)] px-3 py-2.5 text-sm text-[var(--hp-text)] outline-none transition placeholder:text-[var(--hp-faint)] focus:border-[#a06bff] focus:bg-[#a06bff]/[0.03] focus:shadow-[0_0_0_3px_rgba(160,107,255,0.16)]"
                     />
                   </div>
                 </div>
 
                 <div className="mb-3">
-                  <label className="mb-1.5 block text-[11px] font-medium text-[#8b899a]">
+                  <label className="mb-1.5 block text-[11px] font-medium text-[var(--hp-muted)]">
                     {t('Email')}
                   </label>
 
@@ -924,7 +954,7 @@ export function HomeRoute() {
                       onChange={(event) => setAuthEmail(event.target.value)}
                       placeholder="you@company.com"
                       required
-                      className="min-w-0 flex-1 rounded-[9px] border border-[#2a2b35] bg-white/[0.02] px-3 py-2.5 text-sm text-[#e8e7ee] outline-none transition placeholder:text-[#5a5866] focus:border-[#a06bff] focus:bg-[#a06bff]/[0.03] focus:shadow-[0_0_0_3px_rgba(160,107,255,0.16)]"
+                      className="min-w-0 flex-1 rounded-[9px] border border-[var(--hp-line)] bg-[var(--hp-tint)] px-3 py-2.5 text-sm text-[var(--hp-text)] outline-none transition placeholder:text-[var(--hp-faint)] focus:border-[#a06bff] focus:bg-[#a06bff]/[0.03] focus:shadow-[0_0_0_3px_rgba(160,107,255,0.16)]"
                     />
 
                     <button
@@ -935,7 +965,7 @@ export function HomeRoute() {
                         sendEmailCodeMutation.isPending ||
                         isEmailVerified
                       }
-                      className="flex-shrink-0 rounded-[9px] border border-[#3fd4c8]/40 px-3 text-xs font-medium text-[#3fd4c8] transition hover:bg-[#3fd4c8]/10 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="flex-shrink-0 rounded-[9px] border border-[var(--hp-teal)]/40 px-3 text-xs font-medium text-[var(--hp-teal)] transition hover:bg-[var(--hp-teal)]/10 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {sendEmailCodeMutation.isPending
                         ? t('Sending...')
@@ -947,7 +977,7 @@ export function HomeRoute() {
                 </div>
 
                 <div className="mb-3">
-                  <label className="mb-1.5 block text-[11px] font-medium text-[#8b899a]">
+                  <label className="mb-1.5 block text-[11px] font-medium text-[var(--hp-muted)]">
                     {t('Verification Code')}
                   </label>
 
@@ -960,7 +990,7 @@ export function HomeRoute() {
                       placeholder="인증 코드"
                       required
                       disabled={isEmailVerified}
-                      className="min-w-0 flex-1 rounded-[9px] border border-[#2a2b35] bg-white/[0.02] px-3 py-2.5 text-sm text-[#e8e7ee] outline-none transition placeholder:text-[#5a5866] focus:border-[#a06bff] focus:bg-[#a06bff]/[0.03] focus:shadow-[0_0_0_3px_rgba(160,107,255,0.16)] disabled:opacity-60"
+                      className="min-w-0 flex-1 rounded-[9px] border border-[var(--hp-line)] bg-[var(--hp-tint)] px-3 py-2.5 text-sm text-[var(--hp-text)] outline-none transition placeholder:text-[var(--hp-faint)] focus:border-[#a06bff] focus:bg-[#a06bff]/[0.03] focus:shadow-[0_0_0_3px_rgba(160,107,255,0.16)] disabled:opacity-60"
                     />
 
                     <button
@@ -985,7 +1015,7 @@ export function HomeRoute() {
 
                 <div className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1.5 block text-[11px] font-medium text-[#8b899a]">
+                    <label className="mb-1.5 block text-[11px] font-medium text-[var(--hp-muted)]">
                       {t('Phone')}
                     </label>
                     <input
@@ -994,19 +1024,19 @@ export function HomeRoute() {
                       onChange={(event) => setAuthTel(event.target.value)}
                       placeholder="010-0000-0000"
                       required
-                      className="w-full rounded-[9px] border border-[#2a2b35] bg-white/[0.02] px-3 py-2.5 text-sm text-[#e8e7ee] outline-none transition placeholder:text-[#5a5866] focus:border-[#a06bff] focus:bg-[#a06bff]/[0.03] focus:shadow-[0_0_0_3px_rgba(160,107,255,0.16)]"
+                      className="w-full rounded-[9px] border border-[var(--hp-line)] bg-[var(--hp-tint)] px-3 py-2.5 text-sm text-[var(--hp-text)] outline-none transition placeholder:text-[var(--hp-faint)] focus:border-[#a06bff] focus:bg-[#a06bff]/[0.03] focus:shadow-[0_0_0_3px_rgba(160,107,255,0.16)]"
                     />
                   </div>
 
                   <div>
-                    <label className="mb-1.5 block text-[11px] font-medium text-[#8b899a]">
+                    <label className="mb-1.5 block text-[11px] font-medium text-[var(--hp-muted)]">
                       {t('Birth (optional)')}
                     </label>
                     <input
                       type="date"
                       value={authBirth}
                       onChange={(event) => setAuthBirth(event.target.value)}
-                      className="w-full rounded-[9px] border border-[#2a2b35] bg-white/[0.02] px-3 py-2.5 text-sm text-[#e8e7ee] outline-none transition focus:border-[#a06bff] focus:bg-[#a06bff]/[0.03] focus:shadow-[0_0_0_3px_rgba(160,107,255,0.16)]"
+                      className="w-full rounded-[9px] border border-[var(--hp-line)] bg-[var(--hp-tint)] px-3 py-2.5 text-sm text-[var(--hp-text)] outline-none transition focus:border-[#a06bff] focus:bg-[#a06bff]/[0.03] focus:shadow-[0_0_0_3px_rgba(160,107,255,0.16)]"
                     />
                   </div>
                 </div>
@@ -1014,7 +1044,7 @@ export function HomeRoute() {
             )}
 
             <div className="mb-3">
-              <label className="mb-1.5 block text-[11px] font-medium text-[#8b899a]">
+              <label className="mb-1.5 block text-[11px] font-medium text-[var(--hp-muted)]">
                 {authMode === 'login' ? t('User ID or email') : t('User ID')}
               </label>
 
@@ -1027,12 +1057,12 @@ export function HomeRoute() {
                     : t('Choose a user ID')
                 }
                 required
-                className="w-full rounded-[9px] border border-[#2a2b35] bg-white/[0.02] px-3 py-2.5 text-sm text-[#e8e7ee] outline-none transition placeholder:text-[#5a5866] focus:border-[#a06bff] focus:bg-[#a06bff]/[0.03] focus:shadow-[0_0_0_3px_rgba(160,107,255,0.16)]"
+                className="w-full rounded-[9px] border border-[var(--hp-line)] bg-[var(--hp-tint)] px-3 py-2.5 text-sm text-[var(--hp-text)] outline-none transition placeholder:text-[var(--hp-faint)] focus:border-[#a06bff] focus:bg-[#a06bff]/[0.03] focus:shadow-[0_0_0_3px_rgba(160,107,255,0.16)]"
               />
             </div>
 
             <div className="mb-1">
-              <label className="mb-1.5 block text-[11px] font-medium text-[#8b899a]">
+              <label className="mb-1.5 block text-[11px] font-medium text-[var(--hp-muted)]">
                 {t('Password')}
               </label>
 
@@ -1044,23 +1074,23 @@ export function HomeRoute() {
                 required
                 minLength={authMode === 'signup' ? 8 : undefined}
                 aria-describedby={authMode === 'signup' ? 'signup-password-rule' : undefined}
-                className="w-full rounded-[9px] border border-[#2a2b35] bg-white/[0.02] px-3 py-2.5 text-sm text-[#e8e7ee] outline-none transition placeholder:text-[#5a5866] focus:border-[#a06bff] focus:bg-[#a06bff]/[0.03] focus:shadow-[0_0_0_3px_rgba(160,107,255,0.16)]"
+                className="w-full rounded-[9px] border border-[var(--hp-line)] bg-[var(--hp-tint)] px-3 py-2.5 text-sm text-[var(--hp-text)] outline-none transition placeholder:text-[var(--hp-faint)] focus:border-[#a06bff] focus:bg-[#a06bff]/[0.03] focus:shadow-[0_0_0_3px_rgba(160,107,255,0.16)]"
               />
               {authMode === 'signup' && (
-                <p id="signup-password-rule" className="mt-1 text-[11px] text-[#8b899a]">
+                <p id="signup-password-rule" className="mt-1 text-[11px] text-[var(--hp-muted)]">
                   8자 이상, 아이디·이메일과 다르게
                 </p>
               )}
             </div>
 
             {authError && (
-              <p className="mt-2 text-[13px] leading-relaxed text-[#f09595]">
+              <p className="mt-2 text-[13px] leading-relaxed text-[var(--hp-danger)]">
                 {authError}
               </p>
             )}
 
             {authInfo && (
-              <p className="mt-2 text-[13px] leading-relaxed text-[#3fd4c8]">
+              <p className="mt-2 text-[13px] leading-relaxed text-[var(--hp-teal)]">
                 {authInfo}
               </p>
             )}
@@ -1073,7 +1103,7 @@ export function HomeRoute() {
                   !authUserId.trim() ||
                   requestDormantReactivationMutation.isPending
                 }
-                className="mt-3 w-full rounded-[9px] border border-[#3fd4c8]/40 py-2.5 text-xs font-semibold text-[#3fd4c8] transition hover:bg-[#3fd4c8]/10 disabled:opacity-50"
+                className="mt-3 w-full rounded-[9px] border border-[var(--hp-teal)]/40 py-2.5 text-xs font-semibold text-[var(--hp-teal)] transition hover:bg-[var(--hp-teal)]/10 disabled:opacity-50"
               >
                 {requestDormantReactivationMutation.isPending
                   ? t('Sending Reactivation Email...')
@@ -1088,7 +1118,7 @@ export function HomeRoute() {
                 isAuthPending ||
                 (authMode === 'signup' && !isEmailVerified)
               }
-              className="relative mt-3 w-full overflow-hidden rounded-[9px] bg-[#a06bff] py-2.5 text-sm font-semibold text-[#0d0e13] transition hover:bg-[#b481ff] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+              className="relative mt-3 w-full overflow-hidden rounded-[9px] bg-[#a06bff] py-2.5 text-sm font-semibold text-[var(--hp-bg-deep)] transition hover:bg-[#b481ff] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loginMutation.isPending || signupMutation.isPending
                 ? t('Working...')
@@ -1097,7 +1127,7 @@ export function HomeRoute() {
                   : t('Create account')}
             </button>
 
-            <div className="mt-4 text-center text-xs text-[#8b899a]">
+            <div className="mt-4 text-center text-xs text-[var(--hp-muted)]">
               {authMode === 'login'
                 ? '계정이 없으신가요? '
                 : '이미 계정이 있으신가요? '}
@@ -1109,7 +1139,7 @@ export function HomeRoute() {
                     authMode === 'login' ? 'signup' : 'login'
                   )
                 }
-                className="text-xs text-[#3fd4c8]"
+                className="text-xs text-[var(--hp-teal)]"
               >
                 {authMode === 'login' ? t('Sign Up') : t('Login')}
               </button>
@@ -1117,7 +1147,7 @@ export function HomeRoute() {
           </form>
 
           {showsDemoLogin(import.meta.env) && (
-            <p className="mt-3.5 text-center font-mono text-[11px] text-[#5a5866]">
+            <p className="mt-3.5 text-center font-mono text-[11px] text-[var(--hp-faint)]">
               demo-owner / demo1234
             </p>
           )}

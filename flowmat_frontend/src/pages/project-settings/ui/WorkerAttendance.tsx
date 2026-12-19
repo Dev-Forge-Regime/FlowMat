@@ -9,6 +9,7 @@ import { errorMessage } from '../../../shared/lib/errorMessage'
 import { newRequestId } from '../../../shared/lib/requestId'
 import { savedAtText } from '../../inventory/model/versionHistoryModel'
 import { attendanceCsv, attendanceLineText, comparisonDayText, exportRange } from '../model/attendanceModel'
+import { t } from '../../../shared/i18n/t'
 
 interface AttendanceDraft {
   clockIn: string
@@ -58,7 +59,7 @@ export function WorkerAttendance({ projectId, userId }: { projectId: string; use
     const from = new Date(clockIn)
     const until = clockOutAt ? new Date(clockOutAt) : null
     if (!clockIn || Number.isNaN(from.getTime()) || (until && Number.isNaN(until.getTime()))) {
-      setProblem('Enter when the stretch began, and when it ended if it has.')
+      setProblem(t('Enter when the stretch began, and when it ended if it has.'))
       return
     }
     setProblem(null)
@@ -84,7 +85,7 @@ export function WorkerAttendance({ projectId, userId }: { projectId: string; use
       link.click()
       URL.revokeObjectURL(url)
     } catch (error) {
-      setExportError(errorMessage(error, 'Could not read the attendance for that period.'))
+      setExportError(errorMessage(error, t('Could not read the attendance for that period.')))
     } finally {
       setExporting(false)
     }
@@ -94,7 +95,7 @@ export function WorkerAttendance({ projectId, userId }: { projectId: string; use
     const submitted = cancellation
     if (!submitted || submitted.attendanceId !== attendanceId) return
     if (!submitted.reason.trim()) {
-      setProblem('Give a reason when cancelling attendance.')
+      setProblem(t('Give a reason when cancelling attendance.'))
       return
     }
     setProblem(null)
@@ -104,70 +105,70 @@ export function WorkerAttendance({ projectId, userId }: { projectId: string; use
 
   return (
     <details onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary>Attendance</summary>
-      {query.isError && <p role="alert">{errorMessage(query.error, 'Could not load the attendance.')}</p>}
+      <summary>{t('Attendance')}</summary>
+      {query.isError && <p role="alert">{errorMessage(query.error, t('Could not load the attendance.'))}</p>}
       {data && (data.open
-        ? <p aria-label="At work">Clocked in since {savedAtText(data.open.clockIn)}.{' '}
+        ? <p aria-label={t('At work')}>Clocked in since {savedAtText(data.open.clockIn)}.{' '}
           <button type="button" disabled={clockOut.isPending}
-            onClick={() => data.open && clockOut.mutate({ attendanceId: data.open.attendanceId })}>Clock out now</button></p>
-        : <p aria-label="At work">Not clocked in.{' '}
+            onClick={() => data.open && clockOut.mutate({ attendanceId: data.open.attendanceId })}>{t('Clock out now')}</button></p>
+        : <p aria-label={t('At work')}>Not clocked in.{' '}
           <button type="button" disabled={record.isPending}
-            onClick={() => record.mutate({ requestId: newRequestId(), clockIn: new Date().toISOString() })}>Clock in now</button></p>)}
+            onClick={() => record.mutate({ requestId: newRequestId(), clockIn: new Date().toISOString() })}>{t('Clock in now')}</button></p>)}
       {days.length > 0 && (
-        <ul aria-label="Attendance against worked time" style={{ margin: '4px 0', paddingLeft: 18 }}>
+        <ul aria-label={t('Attendance against worked time')} style={{ margin: '4px 0', paddingLeft: 18 }}>
           {days.map((day) => <li key={day.date}>{comparisonDayText(day)}</li>)}
         </ul>
       )}
-      {data && days.length === 0 && comparison.isSuccess && <p className="inspector-hint">No attendance or worked time in the last 7 days.</p>}
+      {data && days.length === 0 && comparison.isSuccess && <p className="inspector-hint">{t('No attendance or worked time in the last 7 days.')}</p>}
       {data && data.lines.length > 0 && (
-        <ul aria-label="Attendance records" style={{ margin: '4px 0', paddingLeft: 18 }}>
+        <ul aria-label={t('Attendance records')} style={{ margin: '4px 0', paddingLeft: 18 }}>
           {data.lines.map((line) => (
             <li key={line.attendanceId} style={{ opacity: line.cancelled ? 0.6 : 1 }}>
               {attendanceLineText(line)}
               {!line.cancelled && cancelling !== line.attendanceId && <>{' '}
-                <button type="button" aria-label={`Cancel attendance from ${savedAtText(line.clockIn)}`}
-                  onClick={() => setCancellation({ attendanceId: line.attendanceId, reason: '' })}>Cancel</button></>}
+                <button type="button" aria-label={t('Cancel attendance from {clockIn}', { clockIn: savedAtText(line.clockIn) })}
+                  onClick={() => setCancellation({ attendanceId: line.attendanceId, reason: '' })}>{t('Cancel')}</button></>}
               {cancelling === line.attendanceId && <>{' '}
-                <input aria-label="Cancel reason" maxLength={500} value={reason} onChange={(event) => {
+                <input aria-label={t('Cancel reason')} maxLength={500} value={reason} onChange={(event) => {
                   const value = event.target.value
                   setCancellation((current) => current?.attendanceId === line.attendanceId ? { ...current, reason: value } : current)
                 }} />
-                <button type="button" disabled={cancel.isPending} onClick={() => confirmCancel(line.attendanceId)}>Confirm cancel</button>
-                <button type="button" onClick={() => setCancellation(null)}>Keep</button></>}
+                <button type="button" disabled={cancel.isPending} onClick={() => confirmCancel(line.attendanceId)}>{t('Confirm cancel')}</button>
+                <button type="button" onClick={() => setCancellation(null)}>{t('Keep')}</button></>}
             </li>
           ))}
         </ul>
       )}
       {data && (
-        <form aria-label="Record attendance" onSubmit={submit} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end' }}>
+        <form aria-label={t('Record attendance')} onSubmit={submit} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end' }}>
           <label style={{ display: 'grid', gap: 4 }}>Clock in
-            <input type="datetime-local" aria-label="Clock in" value={clockIn} onChange={(event) => editDraft({ clockIn: event.target.value })} />
+            <input type="datetime-local" aria-label={t('Clock in')} value={clockIn} onChange={(event) => editDraft({ clockIn: event.target.value })} />
           </label>
           <label style={{ display: 'grid', gap: 4 }}>Clock out
-            <input type="datetime-local" aria-label="Clock out" value={clockOutAt} onChange={(event) => editDraft({ clockOutAt: event.target.value })} />
+            <input type="datetime-local" aria-label={t('Clock out')} value={clockOutAt} onChange={(event) => editDraft({ clockOutAt: event.target.value })} />
           </label>
           <label style={{ display: 'grid', gap: 4 }}>Note
-            <input aria-label="Attendance note" maxLength={200} value={note} onChange={(event) => editDraft({ note: event.target.value })} />
+            <input aria-label={t('Attendance note')} maxLength={200} value={note} onChange={(event) => editDraft({ note: event.target.value })} />
           </label>
-          <button type="submit" disabled={record.isPending}>Save attendance</button>
+          <button type="submit" disabled={record.isPending}>{t('Save attendance')}</button>
         </form>
       )}
       {problem && <p role="alert">{problem}</p>}
-      {failure && <p role="alert">{errorMessage(failure, 'Failed to save the attendance.')}</p>}
+      {failure && <p role="alert">{errorMessage(failure, t('Failed to save the attendance.'))}</p>}
       {data && (
-        <form aria-label="Attendance CSV" onSubmit={(event) => void downloadCsv(event)}
+        <form aria-label={t('Attendance CSV')} onSubmit={(event) => void downloadCsv(event)}
           style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end', marginTop: 6 }}>
           <label style={{ display: 'grid', gap: 4 }}>From
-            <input type="date" aria-label="Download from" value={exportFrom ?? data.from} onChange={(event) => setExportFrom(event.target.value)} />
+            <input type="date" aria-label={t('Download from')} value={exportFrom ?? data.from} onChange={(event) => setExportFrom(event.target.value)} />
           </label>
           <label style={{ display: 'grid', gap: 4 }}>To
-            <input type="date" aria-label="Download to" value={exportTo ?? data.today} onChange={(event) => setExportTo(event.target.value)} />
+            <input type="date" aria-label={t('Download to')} value={exportTo ?? data.today} onChange={(event) => setExportTo(event.target.value)} />
           </label>
-          <button type="submit" disabled={exporting}>{exporting ? 'Reading...' : 'Download CSV'}</button>
+          <button type="submit" disabled={exporting}>{exporting ? t('Reading...') : t('Download CSV')}</button>
           {exportError && <p role="alert" style={{ margin: 0 }}>{exportError}</p>}
         </form>
       )}
-      <p className="inspector-hint">Only the worker and the project owner see this. Worked time counts on the day it was recorded.</p>
+      <p className="inspector-hint">{t('Only the worker and the project owner see this. Worked time counts on the day it was recorded.')}</p>
     </details>
   )
 }

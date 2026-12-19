@@ -78,11 +78,15 @@ export function typedPrice(value: string | undefined): number | null | undefined
   return typedPurchaseDecimal(trimmed)
 }
 
-/** The draft to send, or what is wrong with the form; lines left empty are dropped. */
+/**
+ * The draft to send, or what is wrong with the form; lines left empty are dropped. With the id of the listed supplier the name
+ * is, the order points at that supplier rather than its name (PO20a).
+ */
 export function orderPayload(
   projectId: string,
   form: OrderForm,
   itemCode: (itemId: string) => string = (itemId) => itemId,
+  supplierId?: string,
 ): { input: PurchaseOrderInput; error: null } | { input: null; error: string } {
   const supplier = form.supplierName.trim()
   if (!supplier) return { input: null, error: 'Name the supplier.' }
@@ -107,7 +111,7 @@ export function orderPayload(
     lines.push({ itemId: line.itemId, quantity, expectedDate: null, note: null, ...(unitPrice !== null ? { unitPrice } : {}) })
   }
   return {
-    input: { projectId, supplierName: supplier, expectedDate: form.expectedDate || null, note: form.note.trim() || null, lines,
+    input: { projectId, supplierName: supplier, ...(supplierId ? { supplierId } : {}), expectedDate: form.expectedDate || null, note: form.note.trim() || null, lines,
       ...(deliverTo ? { deliverTo } : {}) },
     error: null,
   }

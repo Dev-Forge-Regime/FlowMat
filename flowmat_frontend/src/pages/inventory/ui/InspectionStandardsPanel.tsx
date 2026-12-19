@@ -60,24 +60,24 @@ export function InspectionStandardsPanel({ projectId, items }: { projectId: stri
   }
 
   return (
-    <section aria-label="Inspection standards" style={{ marginTop: 24 }}>
-      <h3 style={{ marginBottom: 4 }}>Inspection standards</h3>
-      <p className="inspector-hint" style={{ marginTop: 0 }}>
+    <section aria-label="Inspection standards" className="ui-mt24">
+      <h3 className="ui-heading--tight">Inspection standards</h3>
+      <p className="inspector-hint ui-mt0">
         The checks each item gets and their limits. Recording an inspection can follow a standard; required production checks
         are listed on every run that makes the item.
       </p>
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 280px', gap: 24, alignItems: 'start' }}>
-        <div style={{ overflowX: 'auto' }}>
+      <div className="ui-split ui-split--form-side">
+        <div className="ui-scroll-x">
           {standardsQuery.isError && <p role="alert">{errorMessage(standardsQuery.error)}</p>}
           {toggle.isError && <p role="alert">{errorMessage(toggle.error)}</p>}
           {remove.isError && <p role="alert">{errorMessage(remove.error)}</p>}
           {all.length === 0 && !standardsQuery.isPending && <p className="inspector-hint">No standards yet.</p>}
           {all.length > 0 && (
             <input value={search} onChange={(event) => setSearch(event.target.value)} aria-label="Search standards"
-              placeholder="item or check" style={{ marginBottom: 8, minWidth: 220, fontSize: 12 }} />
+              placeholder="item or check" data-gap="below-tight" data-width="search" data-size="caption" />
           )}
           {all.length > 0 && (
-            <table aria-label="Standards" style={{ width: '100%', textAlign: 'left', fontSize: 13 }}>
+            <table aria-label="Standards" data-width="full">
               <thead><tr><th>Item</th><th>Check</th><th>Stage</th><th>Limits</th><th>Required</th><th>Status</th><th>Actions</th></tr></thead>
               <tbody>{shown.map((standard) => (
                 <tr key={standard.standardId} style={{ opacity: standard.active ? 1 : 0.6 }}>
@@ -87,7 +87,7 @@ export function InspectionStandardsPanel({ projectId, items }: { projectId: stri
                   <td>{limitsText(standard.standardMin, standard.standardMax, standard.unit)}</td>
                   <td>{standard.required ? 'yes' : 'no'}</td>
                   <td>{standard.active ? 'active' : 'inactive'}</td>
-                  <td style={{ whiteSpace: 'nowrap' }}>
+                  <td className="ui-nowrap-text">
                     <button type="button" onClick={() => startEdit(standard)}>Edit</button>{' '}
                     <button type="button" disabled={toggle.isPending} onClick={() => toggle.mutate(standard)}>
                       {standard.active ? 'Deactivate' : 'Activate'}
@@ -104,43 +104,43 @@ export function InspectionStandardsPanel({ projectId, items }: { projectId: stri
           )}
         </div>
         <form onSubmit={submit} aria-label={editing ? 'Edit standard' : 'Add standard'}
-          style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 8, alignContent: 'start', fontSize: 13 }}>
-          <h4 style={{ margin: 0 }}>{editing ? `Edit ${editing.inspectionType}` : 'Add standard'}</h4>
-          <label style={{ display: 'grid', gap: 4 }}>Item
+          className="ui-side-form">
+          <h4 className="ui-flush">{editing ? `Edit ${editing.inspectionType}` : 'Add standard'}</h4>
+          <label className="ui-field">Item
             <select value={form.itemId} disabled={Boolean(editing)} onChange={(event) => setForm({ ...form, itemId: event.target.value })}>
               <option value="">Choose...</option>
               {items.map((item) => <option key={item.itemId} value={item.itemId}>{item.itemCode} · {item.itemName}</option>)}
             </select>
           </label>
-          <label style={{ display: 'grid', gap: 4 }}>Check
+          <label className="ui-field">Check
             <input value={form.inspectionType} maxLength={50} placeholder="Moisture, Visual, Weight..."
               onChange={(event) => setForm({ ...form, inspectionType: event.target.value })} />
           </label>
-          <label style={{ display: 'grid', gap: 4 }}>Stage
+          <label className="ui-field">Stage
             <select value={form.stage} onChange={(event) => setForm({ ...form, stage: event.target.value as InspectionStage })}>
               {STAGES.map((stage) => <option key={stage} value={stage}>{STAGE_LABELS[stage]}</option>)}
             </select>
           </label>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6 }}>
-            <label style={{ display: 'grid', gap: 4 }}>Min
+          <div className="ui-limit-fields">
+            <label className="ui-field">Min
               <input inputMode="decimal" value={form.standardMin} onChange={(event) => setForm({ ...form, standardMin: event.target.value })} />
             </label>
-            <label style={{ display: 'grid', gap: 4 }}>Max
+            <label className="ui-field">Max
               <input inputMode="decimal" value={form.standardMax} onChange={(event) => setForm({ ...form, standardMax: event.target.value })} />
             </label>
-            <label style={{ display: 'grid', gap: 4 }}>Unit
+            <label className="ui-field">Unit
               <input value={form.unit} maxLength={20} onChange={(event) => setForm({ ...form, unit: event.target.value })} />
             </label>
           </div>
-          <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+          <label className="ui-inline-flex">
             <input type="checkbox" checked={form.required} onChange={(event) => setForm({ ...form, required: event.target.checked })} />
             Required on every run that makes the item
           </label>
-          <label style={{ display: 'grid', gap: 4 }}>Note
+          <label className="ui-field">Note
             <input value={form.note} maxLength={500} onChange={(event) => setForm({ ...form, note: event.target.value })} />
           </label>
-          {saveError && <p role="alert" style={{ color: '#dc2626', margin: 0 }}>{saveError}</p>}
-          <div style={{ display: 'flex', gap: 8 }}>
+          {saveError && <p role="alert" className="ui-danger ui-flush">{saveError}</p>}
+          <div className="ui-flex-row">
             <button type="submit" disabled={save.isPending}>{save.isPending ? 'Saving...' : 'Save standard'}</button>
             {editing && <button type="button" onClick={reset}>Cancel</button>}
           </div>

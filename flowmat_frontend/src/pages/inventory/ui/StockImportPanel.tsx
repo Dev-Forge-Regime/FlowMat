@@ -132,17 +132,17 @@ export function StockImportPanel({ projectId }: { projectId: string }) {
   const lastIn = rows ? rows.length - leftOut.length <= 1 : true
 
   return (
-    <details aria-busy={checking || receiving} aria-label="Receive stock from a spreadsheet" style={{ marginBottom: 12, fontSize: 13 }}>
-      <summary style={{ cursor: 'pointer' }}>Receive stock from a spreadsheet</summary>
-      <div style={{ display: 'grid', gap: 8, marginTop: 8 }}>
-        <p className="inspector-hint" style={{ margin: 0 }}>
+    <details aria-busy={checking || receiving} aria-label="Receive stock from a spreadsheet" className="ui-form--spaced ui-small">
+      <summary className="ui-click">Receive stock from a spreadsheet</summary>
+      <div className="ui-grid ui-follow">
+        <p className="inspector-hint ui-flush">
           Columns item_code, location, lot_no, quantity, expiry_date (yyyy-mm-dd, for a new LOT). Each line receives into the
           record already at that place and LOT, or makes a new one.{' '}
-          <button type="button" onClick={template} style={{ fontSize: 12 }}>
+          <button type="button" onClick={template} data-act="end">
             Template
           </button>
         </p>
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+        <div className="ui-wrap-row">
           <input type="file" accept=".csv,text/csv" aria-label="Import stock file" disabled={receiving || unconfirmed} onChange={(e) => {
             const file = e.target.files?.[0]
             void choose(file)
@@ -150,30 +150,30 @@ export function StockImportPanel({ projectId }: { projectId: string }) {
           }} />
           <input value={note} disabled={receiving || unconfirmed} onChange={(e) => setNote(e.target.value)} placeholder="note, e.g. opening balance" aria-label="Import note" />
         </div>
-        {checking && <p role="status" style={{ margin: 0 }}>Reading and checking stock file...</p>}
+        {checking && <p role="status" className="ui-flush">Reading and checking stock file...</p>}
         {message && (
-          <p role={message.error ? 'alert' : 'status'} style={{ margin: 0, color: message.error ? '#dc2626' : '#047857' }}>
+          <p role={message.error ? 'alert' : 'status'} className="ui-flush" style={{ color: message.error ? 'var(--danger)' : 'var(--success)' }}>
             {message.text}
           </p>
         )}
         {unconfirmed && (
-          <p role="status" style={{ margin: 0 }}>
+          <p role="status" className="ui-flush">
             The receipt result is unconfirmed. Check stock history before cancelling or receiving this file again; another submission can receive it twice.
           </p>
         )}
         {rows && check && (
-          <div aria-label="Stock import check" style={{ border: '1px solid var(--border)', borderRadius: 8, padding: 8 }}>
-            <p style={{ margin: '0 0 4px' }}>
+          <div aria-label="Stock import check" className="ui-preview">
+            <p className="ui-mb4">
               {check.created} new record{check.created === 1 ? '' : 's'}, {check.received} into existing ones
               {check.newLots > 0 && `, ${check.newLots} new LOT${check.newLots === 1 ? '' : 's'}`}
-              {check.errors > 0 && <strong style={{ color: '#dc2626' }}>, {check.errors} with problems</strong>}
+              {check.errors > 0 && <strong className="ui-danger">, {check.errors} with problems</strong>}
               {check.skipped > 0 && <span>, {check.skipped} left out</span>}
             </p>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+            <table data-width="full" data-size="caption">
               <tbody>
                 {check.rows.map((row) => (
-                  <tr key={row.row} style={{ borderBottom: '1px solid var(--border)', opacity: row.action === 'skipped' ? 0.6 : 1 }}>
-                    <td style={{ ...cell, width: 1 }}>
+                  <tr key={row.row} className="ui-row" style={{ opacity: row.action === 'skipped' ? 0.6 : 1 }}>
+                    <td style={cell} className="ui-cell--shrink">
                       <input
                         type="checkbox"
                         aria-label={`Import line ${row.row + 1}`}
@@ -185,11 +185,11 @@ export function StockImportPanel({ projectId }: { projectId: string }) {
                           : [...leftOut, row.row])}
                       />
                     </td>
-                    <td style={{ ...cell, opacity: 0.6, whiteSpace: 'nowrap' }}>line {row.row + 1}</td>
+                    <td style={cell} className="ui-nowrap-text ui-meta--faint">line {row.row + 1}</td>
                     <td style={cell}>
                       <code>{row.itemCode ?? '-'}</code>
                     </td>
-                    <td style={{ ...cell, color: row.action === 'error' ? '#dc2626' : undefined, fontWeight: row.action === 'error' ? 600 : 400 }}>
+                    <td style={{ ...cell, color: row.action === 'error' ? 'var(--danger)' : undefined, fontWeight: row.action === 'error' ? 600 : 400 }}>
                       {row.action === 'skipped' ? 'left out' : row.action}
                     </td>
                     <td style={cell}>{row.message ?? ''}</td>
@@ -197,7 +197,7 @@ export function StockImportPanel({ projectId }: { projectId: string }) {
                 ))}
               </tbody>
             </table>
-            <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>
+            <div className="ui-flex-row ui-follow--snug">
               <button type="button" disabled={check.errors > 0 || checking || receiving || unconfirmed} onClick={() => void receive()}>
                 Receive {lines} line{lines === 1 ? '' : 's'}
               </button>
@@ -212,7 +212,7 @@ export function StockImportPanel({ projectId }: { projectId: string }) {
           </div>
         )}
         {(checking || rows) && (
-          <button type="button" disabled={receiving} style={{ background: 'transparent', justifySelf: 'start' }} onClick={() => void choose(undefined)}>
+          <button type="button" disabled={receiving} data-tone="ghost" data-align="start" onClick={() => void choose(undefined)}>
             Cancel
           </button>
         )}
