@@ -262,10 +262,8 @@ export function RunDetailRoute() {
                       <tr
                         key={item.productionRunItemId}
                         title={cancelSummary(item) ?? undefined}
-                        style={{
-                          borderBottom: '1px solid var(--border)',
-                          ...(item.cancelled ? { opacity: 0.45, textDecoration: 'line-through' } : {}),
-                        }}
+                        className="ui-row"
+                        style={{ ...(item.cancelled ? { opacity: 0.45, textDecoration: 'line-through' } : {}) }}
                       >
                         <td style={{ color: item.direction === 'input' ? '#0369a1' : 'var(--success)' }}>
                           {item.direction === 'input' ? '↓ ' : '↑ '}{nameOf('direction', item.direction)}
