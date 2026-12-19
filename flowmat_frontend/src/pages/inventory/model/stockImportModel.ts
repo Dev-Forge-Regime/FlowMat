@@ -54,3 +54,6 @@ export function stockRowsFromCsv(text: string): { ok: true; rows: StockImportRow
     }),
   }
 }
+
+/** The stock receipt's name on the stock tab; the import guide names it with the same words, in either language. */
+export const STOCK_IMPORT_TITLE = 'Receive stock from a spreadsheet'

@@ -34,7 +34,7 @@ import { RunStepTiming } from './RunStepTiming'
 import { RunStatusBadge, formatQty, isRunOpen } from './runDisplay'
 import { ItemScanInput } from '../../inventory/ui/ItemScanInput'
 import { stagingPlacesFor } from '../../inventory/model/warehouseTaskModel'
-import { t } from '../../../shared/i18n/t'
+import { nameOf, t } from '../../../shared/i18n/t'
 
 
 const EMPTY_ITEM_FORM = {
@@ -211,7 +211,7 @@ export function RunDetailRoute() {
 
           <dl className="ui-defs">
             {[
-              ['Type', run.runType ?? '-'],
+              ['Type', run.runType ? nameOf('runType', run.runType) : '-'],
               ['Workflow revision', run.workflowRevisionId
                 ? t('v{revision} (fixed at start)', { revision: workflowRevision?.revisionNo ?? '?' })
                 : t('Legacy draft')],
@@ -268,7 +268,7 @@ export function RunDetailRoute() {
                         }}
                       >
                         <td style={{ color: item.direction === 'input' ? '#0369a1' : 'var(--success)' }}>
-                          {item.direction === 'input' ? '↓ input' : '↑ output'}
+                          {item.direction === 'input' ? '↓ ' : '↑ '}{nameOf('direction', item.direction)}
                         </td>
                         <td>
                           {itemLabel.get(item.itemId) ?? item.itemId}
@@ -372,7 +372,7 @@ export function RunDetailRoute() {
                               checked={itemForm.direction === direction}
                               onChange={() => setItemForm((f) => ({ ...f, direction }))}
                             />
-                            {direction}
+                            {nameOf('direction', direction)}
                           </label>
                         ))}
                       </div>
@@ -413,7 +413,7 @@ export function RunDetailRoute() {
                           />
                         </label>
                         <label className="ui-field">
-                          <span>Unit *</span>
+                          <span>{t('Unit *')}</span>
                           {compatibleUnits.length > 0 ? (
                             // The server converts to the item's unit and rejects other unit types.
                             <select
@@ -435,22 +435,22 @@ export function RunDetailRoute() {
                         </label>
                       </div>
                       <label className="ui-field">
-                        <span>{lotTracked ? t('LOT *') : 'Inventory'}</span>
+                        <span>{lotTracked ? t('LOT *') : t('Inventory')}</span>
                         <select
                           value={itemForm.inventoryId}
                           onChange={(e) => setItemForm((f) => ({ ...f, inventoryId: e.target.value }))}
                           disabled={!itemForm.itemId || inventoriesForItem.length === 0}
                           required={lotTracked}
                         >
-                          <option value="" disabled={lotTracked}>{lotTracked ? t('Select LOT') : "Don't adjust stock"}</option>
+                          <option value="" disabled={lotTracked}>{lotTracked ? t('Select LOT') : t("Don't adjust stock")}</option>
                           {inputLotOptions(inventoriesForItem, lots, itemForm.direction, stagedAt).map(({ inventory: inv, expiryDate, expired, disabled, useFirst, staged }) => (
                             <option key={inv.inventoryId} value={inv.inventoryId} disabled={disabled}>
-                              {inventoryLabel.get(inv.inventoryId)} (available {formatQty(inv.availableQuantity)})
-                              {expiryDate ? ` · expires ${expiryDate}` : ''}
-                              {expired ? ' — expired' : ''}
-                              {inv.inventoryStatus === 'quarantined' ? ' — quarantined' : ''}
-                              {useFirst ? ' · use first' : ''}
-                              {staged ? ' · picked for this order' : ''}
+                              {inventoryLabel.get(inv.inventoryId)} ({t('available {quantity}', { quantity: formatQty(inv.availableQuantity) })})
+                              {expiryDate ? ` · ${t('expires {date}', { date: expiryDate })}` : ''}
+                              {expired ? ` — ${t('expired')}` : ''}
+                              {inv.inventoryStatus === 'quarantined' ? ` — ${t('quarantined')}` : ''}
+                              {useFirst ? ` · ${t('use first')}` : ''}
+                              {staged ? ` · ${t('picked for this order')}` : ''}
                             </option>
                           ))}
                         </select>
@@ -461,8 +461,9 @@ export function RunDetailRoute() {
                         )}
                         {itemForm.inventoryId && (
                           <span className="ui-meta--tiny">
-                            Stock will be {itemForm.direction === 'input' ? 'decreased' : 'increased'} by the actual
-                            (or planned) quantity.
+                            {itemForm.direction === 'input'
+                              ? t('Stock will be decreased by the actual (or planned) quantity.')
+                              : t('Stock will be increased by the actual (or planned) quantity.')}
                           </span>
                         )}
                       </label>
@@ -517,8 +518,7 @@ export function RunDetailRoute() {
                       )}
                       {[recordMutation, allocateMutation].some((mutation) => mutation.isError && unconfirmed(mutation.error)) && (
                         <p className="inspector-hint ui-flush">
-                          The result is unconfirmed. Press the same button again with the same values before changing them:
-                          a recording already made is not made twice.
+                          {t('The result is unconfirmed. Press the same button again with the same values before changing them: a recording already made is not made twice.')}
                         </p>
                       )}
                     </form>
@@ -562,7 +562,7 @@ export function RunDetailRoute() {
                 </>
               ) : (
                 <>
-                  <p className="inspector-hint">This run is {run.runStatus}; no further items can be recorded.</p>
+                  <p className="inspector-hint">{t('This run is {status}; no further items can be recorded.', { status: nameOf('runStatus', run.runStatus) })}</p>
                   {run.runStatus === 'finished' && (
                     <RunCorrectionsPanel
                       projectId={projectId}
