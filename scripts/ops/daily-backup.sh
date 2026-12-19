@@ -106,6 +106,7 @@ if [ -n "${ATTACHMENTS_DIR:-}" ]; then
   (cd "$BACKUP_DIR" && sha256sum "flowmat-$STAMP.attachments.tar.gz" >> "flowmat-$STAMP.dump.sha256")
 fi
 
+# shellcheck disable=SC2012 # the dump names are flowmat-<stamp>.dump, written by this script, so ls output is safe to parse
 # 4. Keep the newest KEEP backups; only this script's own files are removed.
 mapfile -t OLD < <(cd "$BACKUP_DIR" && ls -1 flowmat-*.dump 2>/dev/null | sort -r | tail -n +"$((KEEP + 1))")
 for dump in "${OLD[@]}"; do
@@ -115,5 +116,6 @@ done
 
 SIZE=$(du -k "$BASE.dump" | cut -f1)
 SHA=$(cut -c1-12 "$BASE.dump.sha256" | head -1)
+# shellcheck disable=SC2012 # the dump names are flowmat-<stamp>.dump, written by this script, so ls output is safe to parse
 LINE="$STAMP dump=flowmat-$STAMP.dump size=${SIZE}KB sha256=$SHA migrations=$SOURCE_MIGRATIONS check=$VERIFIED kept=$(cd "$BACKUP_DIR" && ls -1 flowmat-*.dump | wc -l) removed=${#OLD[@]}"
 echo "$LINE" | tee -a "$BACKUP_DIR/backup.log"
