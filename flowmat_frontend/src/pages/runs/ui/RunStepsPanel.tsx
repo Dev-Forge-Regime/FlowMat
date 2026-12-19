@@ -1,7 +1,7 @@
 import { useRunStepActions, useRunStepsQuery } from '../../../entities/production/api/useRunSteps'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { stepDeadline, stepQuantityText, stepStartsFrom, stepWaitsFor } from '../model/runStepsModel'
-import { t } from '../../../shared/i18n/t'
+import { nameOf, t } from '../../../shared/i18n/t'
 
 /**
  * The run's process steps (docs/architecture/adr/ADR-011-production-steps.md decision 9): one line for each, with Start or
@@ -16,7 +16,7 @@ export function RunStepsPanel({ runId, open }: { runId: string; open: boolean })
   if (steps.length === 0) return null
   const failure = [actions.start, actions.complete].find((mutation) => mutation.isError)
   return (
-    <section aria-label={t('Process steps')} style={{ border: '1px solid var(--border)', borderRadius: 12, padding: 18 }}>
+    <section aria-label={t('Process steps')} style={{ marginTop: 16, border: '1px solid var(--border)', borderRadius: 12, padding: 18 }}>
       <h3 style={{ marginTop: 0 }}>{t('Process steps')}</h3>
       <ol style={{ margin: 0, paddingLeft: 20, display: 'grid', gap: 6, fontSize: 13 }}>
         {steps.map((step) => {
@@ -27,7 +27,7 @@ export function RunStepsPanel({ runId, open }: { runId: string; open: boolean })
           const waitsFor = stepWaitsFor(step)
           return (
             <li key={step.stepId}>
-              <strong>{name}</strong> {step.status}
+              <strong>{name}</strong> {nameOf('stepStatus', step.status)}
               {quantity && <span className="inspector-hint"> · {quantity}</span>}
               {startsFrom && <span className="inspector-hint">
                 {' '}· {t('from {when}', { when: new Date(startsFrom).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' }) })}

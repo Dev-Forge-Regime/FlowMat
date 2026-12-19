@@ -12,6 +12,7 @@ import {
   type ImportGuideStepKey,
 } from '../../../features/import-guide/model/importGuide'
 import { t } from '../../../shared/i18n/t'
+import { STOCK_IMPORT_TITLE } from '../../inventory/model/stockImportModel'
 
 const STEP_TEXT: Record<ImportGuideStepKey, { title: string; how: string; link: string }> = {
   items: {
@@ -26,7 +27,7 @@ const STEP_TEXT: Record<ImportGuideStepKey, { title: string; how: string; link: 
   },
   stock: {
     title: 'Stock',
-    how: 'Receive the stock you have from a CSV (item_code, location, quantity) with “Receive stock from a spreadsheet”.',
+    how: 'Receive the stock you have from a CSV (item_code, location, quantity) with “{tab}” on the stock tab.',
     link: 'Open stock',
   },
 }
@@ -73,15 +74,15 @@ export function ImportGuideRoute() {
             {current === null ? t('All three are done.') : t('{done} of {total} done', { done, total: steps.length })}
           </p>
           <ol aria-label={t('Import steps')} style={{ paddingLeft: 20 }}>
-            {steps.map((step, index) => {
+            {steps.map((step) => {
               const text = STEP_TEXT[step.key]
               const state = step.done ? t('Done') : step.key === current ? t('Now') : t('Later')
               const tab = step.tab === 'items' ? '' : `tab=${step.tab}&`
               return (
                 <li key={step.key} aria-label={t(text.title)} aria-current={step.key === current ? 'step' : undefined}
                   style={{ marginBottom: 12, opacity: step.done ? 0.7 : 1 }}>
-                  <strong>{index + 1}. {t(text.title)}</strong> · <span data-testid="import-step-state">{state}</span>
-                  <div style={{ fontSize: 13 }}>{t(text.how)}</div>
+                  <strong>{t(text.title)}</strong> · <span data-testid="import-step-state">{state}</span>
+                  <div style={{ fontSize: 13 }}>{t(text.how, { tab: t(STOCK_IMPORT_TITLE) })}</div>
                   <Link to={`/projects/${encodeURIComponent(projectId)}/inventory?${tab}${back}`}
                     style={{ fontSize: 13, color: 'var(--accent)' }}>{t(text.link)}</Link>
                 </li>
