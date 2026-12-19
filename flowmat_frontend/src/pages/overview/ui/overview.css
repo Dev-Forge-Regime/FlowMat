@@ -127,3 +127,11 @@
 .overview-filters .overview-late {
   color: var(--ov-late);
 }
+
+.overview-legend span[data-series='sales'] {
+  background: var(--ov-series-1);
+}
+
+.overview-legend span[data-series='purchases'] {
+  background: var(--ov-series-2);
+}

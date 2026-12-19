@@ -34,11 +34,11 @@ export function PayablesRoute() {
   const mutations = usePurchaseMutations(projectId)
   const { pay, apply, cancelPayment } = mutations
   return <div className="billing-route app-page">
-    <Link to={`/projects/${encodeURIComponent(projectId)}/billing`} style={{ fontSize: 13, color: 'var(--accent)' }}>{t('Back to invoices')}</Link>
+    <Link to={`/projects/${encodeURIComponent(projectId)}/billing`} className="ui-back-link">{t('Back to invoices')}</Link>
     <h1>{t('Payables')}</h1>
     <p className="inspector-hint">{t('Record each supplier invoice from what was received, at the order prices, then what was paid. The balance shows how long each is past due.')}</p>
     <div className="billing-layout">
-      <div style={{ minWidth: 0, display: 'grid', gap: 16, alignContent: 'start' }}>
+      <div className="ui-column ui-field--shrink">
         <AgingTable title={t('What is owed to suppliers')} tableLabel={t('Payables')} partyLabel={t('Supplier')} settledLabel={t('Paid')}
           emptyText={t('Nothing is owed to suppliers.')} rows={owed.data?.map((row) => ({ ...row, settled: row.paid }))}
           isPending={owed.isPending} error={owed.error} asOf={asOf} onAsOf={setAsOf} />
@@ -49,7 +49,7 @@ export function PayablesRoute() {
           onApply={(paymentId, requestId, done) => apply.mutate({ paymentId, requestId }, { onSettled: done })}
           onCancel={(paymentId, reason) => cancelPayment.mutate({ paymentId, reason })} />
       </div>
-      <div style={{ display: 'grid', gap: 16, alignContent: 'start' }}>
+      <div className="ui-column">
         <NewPurchaseInvoice projectId={projectId} suppliers={suppliers} />
         <RecordPaymentForm<SupplierPaymentMethod> formLabel={t('Record a payment to a supplier')} partyLabel={t('Supplier')}
           choosePartyText={t('Choose a supplier')} parties={suppliers} invoices={invoices.data ?? []} methods={SUPPLIER_PAYMENT_METHODS}
@@ -74,7 +74,7 @@ function NewPurchaseInvoice({ projectId, suppliers }: { projectId: string; suppl
   const rows = candidates.data ?? []
   const totals = purchaseTotals(rows, form.receiptIds, form.taxType)
   const shown = problem ?? (record.isError ? errorMessage(record.error) : null)
-  return <form aria-label={t('Record a supplier invoice')} style={{ display: 'grid', gap: 6 }} onSubmit={(event) => {
+  return <form aria-label={t('Record a supplier invoice')} className="ui-stack--snug" onSubmit={(event) => {
     event.preventDefault()
     const payload = purchasePayload(form, rows, requestId.current)
     setProblem(payload.error)
@@ -85,15 +85,15 @@ function NewPurchaseInvoice({ projectId, suppliers }: { projectId: string; suppl
       } })
     }
   }}>
-    <h2 style={{ margin: 0 }}>{t('Record a supplier invoice')}</h2>
+    <h2 className="ui-flush">{t('Record a supplier invoice')}</h2>
     <label>{t('Supplier')}<select value={form.partnerId} onChange={(event) => setForm({ ...form, partnerId: event.target.value, receiptIds: [] })}>
       <option value="">{t('Choose a supplier')}</option>
       {suppliers.map((one) => <option key={one.partnerId} value={one.partnerId}>{one.partnerName}</option>)}
     </select></label>
     {form.partnerId && candidates.isSuccess && rows.length === 0 && <p className="inspector-hint">{t('Everything received from this supplier is on an invoice.')}</p>}
-    {rows.length > 0 && <fieldset aria-label={t('Receipts to invoice')} style={{ display: 'grid', gap: 2 }}>
+    {rows.length > 0 && <fieldset aria-label={t('Receipts to invoice')} className="ui-stack--close">
       <legend>{t('Receipts to invoice')}</legend>
-      {rows.map((one) => <label key={one.receiptId} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+      {rows.map((one) => <label key={one.receiptId} className="ui-choice">
         <input type="checkbox" disabled={one.supplyAmount == null} checked={form.receiptIds.includes(one.receiptId)}
           onChange={(event) => setForm({ ...form, receiptIds: event.target.checked ? [...form.receiptIds, one.receiptId]
             : form.receiptIds.filter((id) => id !== one.receiptId) })} />
@@ -102,19 +102,19 @@ function NewPurchaseInvoice({ projectId, suppliers }: { projectId: string; suppl
           ? ` · ${t('{quantity} returned on this line', { quantity: one.returnedOnLine })}` : ''}</span>
       </label>)}
     </fieldset>}
-    <div style={{ display: 'flex', gap: 8 }}>
+    <div className="ui-flex-row">
       <label>{t('Issue date')}<input type="date" value={form.issueDate} onChange={(event) => setForm({ ...form, issueDate: event.target.value })} /></label>
       <label>{t('Tax')}<select value={form.taxType} onChange={(event) => setForm({ ...form, taxType: event.target.value as TaxType })}>
         {(['taxable', 'zero_rated', 'exempt'] as TaxType[]).map((type) => <option key={type} value={type}>{taxTypeText(type)}</option>)}
       </select></label>
     </div>
-    <div style={{ display: 'flex', gap: 8 }}>
+    <div className="ui-flex-row">
       <label>{t("Supplier's invoice number")}<input value={form.supplierInvoiceNumber} maxLength={50}
         onChange={(event) => setForm({ ...form, supplierInvoiceNumber: event.target.value })} /></label>
       <label>{t("Supplier's total")}<input inputMode="numeric" value={form.supplierTotal} maxLength={22}
         onChange={(event) => setForm({ ...form, supplierTotal: event.target.value })} /></label>
     </div>
-    <p aria-label={t('Invoice amounts')} style={{ margin: 0 }}>
+    <p aria-label={t('Invoice amounts')} className="ui-flush">
       {t('Supply {supply} · Tax {tax} · Total {total}', { supply: won(totals.supply), tax: won(totals.tax), total: won(totals.total) })}</p>
     {shown && <p role="alert">{shown}</p>}
     {record.isSuccess && <p role="status">{t('{number} recorded.', { number: record.data.invoiceNumber })}</p>}
@@ -127,21 +127,21 @@ function PurchaseInvoiceList({ projectId }: { projectId: string }) {
   const { cancelInvoice } = usePurchaseMutations(projectId)
   const [reasons, setReasons] = useState<Record<string, string>>({})
   const invoices = query.data ?? []
-  return <section aria-label={t('Supplier invoices')} style={{ overflowX: 'auto' }}>
-    <h2 style={{ margin: 0 }}>{t('Supplier invoices')}</h2>
+  return <section aria-label={t('Supplier invoices')} className="ui-scroller">
+    <h2 className="ui-flush">{t('Supplier invoices')}</h2>
     {query.isPending && <p>{t('Loading invoices...')}</p>}
     {query.isError && <p role="alert">{errorMessage(query.error)}</p>}
     {query.isSuccess && invoices.length === 0 && <p className="inspector-hint">{t('No supplier invoices yet.')}</p>}
-    {invoices.length > 0 && <table aria-label={t('Supplier invoice list')} style={{ width: '100%', textAlign: 'left' }}>
+    {invoices.length > 0 && <table aria-label={t('Supplier invoice list')} data-width="full" data-align="left">
       <thead><tr><th>{t('Number')}</th><th>{t('Supplier')}</th><th>{t("Supplier's number")}</th><th>{t('Issue date')}</th>
         <th>{t('Due date')}</th><th>{t('Total')}</th><th>{t('Paid')}</th><th>{t('Balance')}</th><th>{t('Status')}</th><th /></tr></thead>
       <tbody>{invoices.map((one) => <tr key={one.invoiceId} style={{ color: one.status === 'cancelled' ? '#6b7280' : undefined }}>
         <td>{one.invoiceNumber}</td><td>{one.partnerName}</td><td>{one.supplierInvoiceNumber ?? '—'}</td><td>{one.issueDate}</td>
         <td>{one.dueDate}</td><td>{won(one.totalAmount)}</td><td>{won(one.paidAmount)}</td><td>{won(one.balance)}</td>
         <td>{one.status === 'cancelled' ? t('Cancelled') : one.balance === 0 ? t('Paid in full') : t('Recorded')}</td>
-        <td style={{ display: 'flex', gap: 4 }}>{one.status === 'recorded' && <>
+        <td className="ui-cluster">{one.status === 'recorded' && <>
           <input aria-label={t('Reason to cancel {number}', { number: one.invoiceNumber })} value={reasons[one.invoiceId] ?? ''}
-            maxLength={500} style={{ width: 110 }} onChange={(event) => setReasons({ ...reasons, [one.invoiceId]: event.target.value })} />
+            maxLength={500} data-width="reason" onChange={(event) => setReasons({ ...reasons, [one.invoiceId]: event.target.value })} />
           <button type="button" disabled={cancelInvoice.isPending || !(reasons[one.invoiceId] ?? '').trim()}
             onClick={() => cancelInvoice.mutate({ invoiceId: one.invoiceId, reason: (reasons[one.invoiceId] ?? '').trim() })}>
             {t('Cancel invoice')}</button>

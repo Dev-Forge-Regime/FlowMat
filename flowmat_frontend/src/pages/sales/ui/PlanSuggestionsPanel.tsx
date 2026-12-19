@@ -11,13 +11,13 @@ export function PlanSuggestionsPanel({ projectId, onOpen }: { projectId: string;
   const query = usePlanSuggestionsQuery(projectId)
   const toPlan = (query.data ?? []).filter((line) => line.toPlan > 0)
   if (query.isPending || (query.isSuccess && toPlan.length === 0)) return null
-  return <section aria-label={t('Lines to plan')} style={{ display: 'grid', gap: 6, marginBottom: 12 }}>
-    <h2 style={{ margin: 0, fontSize: 16 }}>{t('Lines to plan')}</h2>
+  return <section aria-label={t('Lines to plan')} className="ui-stack--snug ui-form--spaced">
+    <h2 className="ui-panel-title">{t('Lines to plan')}</h2>
     {query.isError && <p role="alert">{errorMessage(query.error, t('Could not work out what is left to plan.'))}</p>}
     {toPlan.length > 0 && <>
-      <p className="inspector-hint" style={{ margin: 0 }}>
+      <p className="inspector-hint ui-flush">
         {t('Confirmed orders whose work orders and free stock do not cover them, earliest due first.')}</p>
-      <table aria-label={t('Lines to plan')} style={{ width: '100%', textAlign: 'left' }}>
+      <table aria-label={t('Lines to plan')} data-width="full" data-align="left">
         <thead><tr>
           <th>{t('Number')}</th><th>{t('Customer')}</th><th>{t('Due date')}</th><th>{t('Item')}</th><th>{t('Left to ship')}</th>
           <th>{t('To plan')}</th><th />

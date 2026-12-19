@@ -72,13 +72,13 @@ export function PartnersRoute() {
   }
 
   return <div className="partners-route app-page">
-    <Link to="/" style={{ fontSize: 13, color: 'var(--accent)' }}>{t('Back to home')}</Link>
+    <Link to="/" className="ui-back-link">{t('Back to home')}</Link>
     <h1>{t('Partners')}</h1>
     <p className="inspector-hint">{t('The customers you sell to and the suppliers you buy from, in one list. A partner can be both.')}</p>
     <PartnerCsvPanel projectId={projectId} partners={all} />
     <div className="partners-layout">
-      <section aria-label={t('Partner list')} style={{ minWidth: 0, overflowX: 'auto' }}>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end', marginBottom: 8 }}>
+      <section aria-label={t('Partner list')} className="ui-scroll-x">
+        <div className="ui-toolbar-end ui-mb2">
           <label>{t('Search')}<input type="search" value={filter.search} placeholder={t('name, code, contact or number')}
             onChange={(event) => setFilter({ ...filter, search: event.target.value })} /></label>
           <label>{t('Role')}<select value={filter.role}
@@ -94,7 +94,7 @@ export function PartnersRoute() {
         {query.isError && <p role="alert">{errorMessage(query.error, t('Could not load the partners.'))}</p>}
         {query.isSuccess && all.length === 0 && <p className="inspector-hint">{t('No partners yet. Add the first one on the right.')}</p>}
         {query.isSuccess && all.length > 0 && shown.length === 0 && <p className="inspector-hint">{t('No partner matches.')}</p>}
-        {shown.length > 0 && <table aria-label={t('Partners')} style={{ width: '100%', textAlign: 'left' }}>
+        {shown.length > 0 && <table aria-label={t('Partners')} data-width="full" data-align="left">
           <thead><tr>
             <th>{t('Code')}</th><th>{t('Name')}</th><th>{t('Role')}</th><th>{t('Business number')}</th>
             <th>{t('Contact person')}</th><th>{t('Phone')}</th><th>{t('Status')}</th><th />
@@ -113,11 +113,11 @@ export function PartnersRoute() {
       </section>
 
       <form onSubmit={submit} aria-label={editing ? t('Edit partner {name}', { name: editing.partnerName }) : t('New partner')}
-        style={{ display: 'grid', gap: 10, alignContent: 'start' }}>
-        <h2 style={{ margin: 0 }}>{editing ? t('Edit {name}', { name: editing.partnerName }) : t('New partner')}</h2>
+        className="ui-stack ui-page--start">
+        <h2 className="ui-flush">{editing ? t('Edit {name}', { name: editing.partnerName }) : t('New partner')}</h2>
         <label>{t('Name')}<input value={form.partnerName} maxLength={100}
           onChange={(event) => setForm({ ...form, partnerName: event.target.value })} /></label>
-        <fieldset style={{ display: 'flex', gap: 12 }}>
+        <fieldset className="ui-flex-12">
           <legend>{t('Role')}</legend>
           <label><input type="checkbox" checked={form.customer}
             onChange={(event) => setForm({ ...form, customer: event.target.checked })} /> {t('Customer')}</label>
