@@ -44,7 +44,7 @@ export function ItemScanInput({ items, onPick, style }: { items: ItemDto[]; onPi
           }
         }}
       />
-      {missing && <span role="alert" style={{ fontSize: 11, color: 'var(--danger)' }}>No item here has barcode, SKU or code {missing}.</span>}
+      {missing && <span role="alert" className="ui-tiny ui-danger">No item here has barcode, SKU or code {missing}.</span>}
       {picked && !missing && <span className="inspector-hint">Picked {picked}</span>}
     </label>
   )
