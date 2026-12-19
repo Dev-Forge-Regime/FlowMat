@@ -40,7 +40,7 @@ export function BomPeriodsPanel({ projectId, boms }: { projectId: string; boms: 
       setMessage(errorMessage(error, 'Failed to change the effective period.'))
     }
   }
-  return <section aria-label="BOM effective periods" style={{ gridColumn: '1 / -1', borderTop: '1px solid var(--border)', paddingTop: 16 }}>
+  return <section aria-label="BOM effective periods" data-span="row" className="ui-ruled ui-ruled--roomy">
     <h3>Effective periods</h3>
     <label>Revision <select value={bomId} disabled={locked || dirty} onChange={(event) => {
       setBomId(event.target.value); setBase(null); setFrom(''); setTo(''); setReason(''); setMessage(null); mutation.reset()
@@ -52,7 +52,7 @@ export function BomPeriodsPanel({ projectId, boms }: { projectId: string; boms: 
     {current.data && <>
       <p>Current period: {showPeriod(current.data.effectiveFrom, current.data.effectiveTo)}</p>
       <p>Boundaries include the selected day. Leave a boundary empty for no limit.</p>
-      {editable ? <form onSubmit={(event) => void save(event)} style={{ display: 'grid', gap: 8, maxWidth: 540 }}>
+      {editable ? <form onSubmit={(event) => void save(event)} className="ui-form ui-form--wide">
         <button type="button" disabled={locked} onClick={() => { load(current.data!); setMessage(null); mutation.reset() }}>
           {dirty ? 'Discard edits and load current period' : 'Load current period to edit'}</button>
         {base && <>

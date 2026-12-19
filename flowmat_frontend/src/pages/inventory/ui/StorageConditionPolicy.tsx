@@ -12,7 +12,7 @@ export function StorageConditionPolicy({ projectId }: { projectId: string }) {
   const save = useSaveInventorySettingsMutation(projectId)
   const owner = useIsProjectOwner(projectId)
   const policy = query.data?.storageConditionPolicy ?? 'warn'
-  return <div role="group" aria-label="Storage condition policy" style={{ fontSize: 12, margin: '6px 0' }}>
+  return <div role="group" aria-label="Storage condition policy" className="ui-setting">
     <label>When a place&apos;s storage condition differs from an item&apos;s{' '}
       <select aria-label="Different storage condition" value={policy} disabled={!owner || save.isPending}
         onChange={(event) => save.mutate({ storageConditionPolicy: event.target.value as Policy, expectedVersion: query.data?.version ?? null })}>
