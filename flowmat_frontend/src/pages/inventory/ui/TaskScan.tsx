@@ -91,7 +91,7 @@ export function TaskScan({
         <button type="submit" style={big} disabled={busy || !itemText.trim()}>Find task</button>
       </form>
       {found.length > 0 && !chosen && (
-        <div role="group" aria-label="Tasks for this item" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
+        <div role="group" aria-label="Tasks for this item" className="ui-action-row ui-follow--snug">
           {found.map((task) => (
             <button key={task.taskId} type="button" style={big} disabled={busy} onClick={() => setChosenTaskId(task.taskId)}>
               {task.taskNo} · {formatQty(task.quantity)} to {task.toLocation}{task.assignedTo ? ` (${task.assignedTo})` : ''}
@@ -100,7 +100,7 @@ export function TaskScan({
         </div>
       )}
       {chosenTaskId && !chosen && (
-        <p role="alert" style={{ margin: '6px 0 0', color: 'var(--danger)' }}>
+        <p role="alert" className="ui-danger ui-follow--snug ui-mb0">
           The selected task is no longer open. Scan the item again.
         </p>
       )}

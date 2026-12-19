@@ -19,10 +19,10 @@ export function BomEffectivePreview({ projectId, boms }: { projectId: string; bo
     if (search?.target === target && search.day === day) void query.refetch()
     else setSearch({ target, day })
   }
-  return <section aria-label="BOM effective revision preview" style={{ marginTop: 18 }}>
+  return <section aria-label="BOM effective revision preview" className="ui-part">
     <h4>Find revision for a date</h4>
     <p>This preview does not change a work order or execution. A work order without a chosen BOM gets the revision effective on its planned start.</p>
-    <form onSubmit={submit} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end' }}>
+    <form onSubmit={submit} className="ui-toolbar-end">
       <label>Preview product <select value={target} required onChange={(event) => { setTarget(event.target.value); setSearch(null); setMessage(null) }}>
         <option value="">Choose a product</option>{[...products.entries()].map(([id, name]) => <option key={id} value={id}>{name}</option>)}
       </select></label>
