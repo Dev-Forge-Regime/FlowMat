@@ -3,11 +3,11 @@ package org.myweb.flowmat.domain.purchasing.application;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.myweb.flowmat.domain.purchasing.application.publicapi.OrderSupplier;
 import org.myweb.flowmat.domain.purchasing.application.publicapi.CreditView;
 import org.myweb.flowmat.domain.purchasing.application.publicapi.PurchaseCreditQuery;
 import org.myweb.flowmat.domain.purchasing.domain.entity.PurchaseCredit;
@@ -35,13 +35,12 @@ public class PurchaseCreditQueryImpl implements PurchaseCreditQuery {
     private final PurchaseCreditChangeRepository changes;
 
     @Override
-    public List<CreditView> creditsFrom(String projectId, String supplierName) {
-        if (supplierName == null || supplierName.isBlank()) {
+    public List<CreditView> creditsFrom(String projectId, String supplierId, String supplierName) {
+        if (supplierId == null || supplierId.isBlank()) {
             return List.of();
         }
-        String name = supplierName.trim().toLowerCase(Locale.ROOT);
         List<PurchaseOrder> theirs = orders.findAllByProjectIdOrderByCreatedAtDescPurchaseOrderIdDesc(projectId).stream()
-            .filter(one -> one.getSupplierName() != null && one.getSupplierName().trim().toLowerCase(Locale.ROOT).equals(name))
+            .filter(one -> OrderSupplier.isFrom(one.getSupplierId(), one.getSupplierName(), supplierId, supplierName))
             .toList();
         return views(theirs, credits.findAllByPurchaseOrderIdIn(theirs.stream().map(PurchaseOrder::getPurchaseOrderId).toList()));
     }
@@ -82,7 +81,7 @@ public class PurchaseCreditQueryImpl implements PurchaseCreditQuery {
                 return new CreditView(one.getReturnId(), order.getPurchaseOrderId(), order.getOrderNumber(), order.getSupplierName(),
                     line == null ? null : line.getItemId(), back == null ? null : back.getLotNo(), back == null ? null : back.getQuantity(),
                     last == null ? one.getAmount() : last.getAmount(), last == null ? one.getCreditNote() : last.getCreditNote(),
-                    one.getCreditedAt());
+                    one.getCreditedAt(), order.getSupplierId());
             })
             .toList();
     }

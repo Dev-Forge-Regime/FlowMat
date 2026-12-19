@@ -1,3 +1,6 @@
+/* The same layer order as tailwind.css, which is imported after this file: element defaults below go in base. */
+@layer theme, base, components, utilities;
+
 :root {
   --text: #6b6375;
   --text-h: #08060d;
@@ -43,6 +46,220 @@
   --shadow:
     rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
   color-scheme: dark;
+}
+
+/* ============================================================
+   Shared tokens: spacing, radius, the control and status colors every screen uses. A screen's own CSS and inline styles
+   read these instead of repeating hex values, so a color changes in one place and follows the theme.
+   ============================================================ */
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --font-body: 14px;
+  --font-small: 13px;
+  --font-caption: 12px;
+
+  --border-strong: #c9c6d0;
+  --control-bg: #fff;
+  --control-hover: #f5f3fa;
+  --muted-bg: #f7f7f9;
+  --focus-ring: #7c3aed;
+  --on-accent: #fff;
+  --accent-strong: #7c3aed;
+  --danger: #b91c1c;
+  --danger-bg: #fef2f2;
+  --danger-border: #fca5a5;
+  --warning: #92400e;
+  --warning-bg: #fffbeb;
+  --warning-border: #fcd34d;
+  --success: #166534;
+  --success-bg: #f0fdf4;
+  --success-border: #86efac;
+}
+
+:root[data-theme='dark'] {
+  --border-strong: #454856;
+  --control-bg: #1f2028;
+  --control-hover: #2a2b35;
+  --muted-bg: #1c1d24;
+  --focus-ring: #c084fc;
+  --on-accent: #fff;
+  --accent-strong: #9333ea;
+  --danger: #fca5a5;
+  --danger-bg: rgba(239, 68, 68, 0.12);
+  --danger-border: rgba(248, 113, 113, 0.5);
+  --warning: #fcd34d;
+  --warning-bg: rgba(245, 158, 11, 0.12);
+  --warning-border: rgba(251, 191, 36, 0.45);
+  --success: #86efac;
+  --success-bg: rgba(34, 197, 94, 0.12);
+  --success-border: rgba(74, 222, 128, 0.45);
+}
+
+/*
+ * A data screen's page (inventory, production, sales, settings...): one width, one gutter, and body text at 14px instead
+ * of the root's 18px, so labels, fields and tables read at the same size. A narrower form page sets its own max-width.
+ */
+:root {
+  --page-width: 1200px;
+}
+
+.app-page {
+  width: 100%;
+  min-width: 0;
+  max-width: var(--page-width);
+  margin: 0 auto;
+  padding: clamp(12px, 4vw, 32px);
+  box-sizing: border-box;
+  font-size: var(--font-body);
+  line-height: 1.5;
+  letter-spacing: normal;
+}
+
+/* A visible focus ring for keyboard users on every control; a mouse click does not draw it. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/*
+ * Controls with no class of their own. tailwind.css strips the browser's button chrome, so before this a plain <button>
+ * on a data screen (Start, Save, Add limit) showed as bare text. These rules are in the base layer and match only
+ * elements without a class: a component's own class, a Tailwind utility or an inline style still wins.
+ */
+@layer base {
+  button:not([class]) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
+    min-height: 30px;
+    padding: 4px 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    background: var(--control-bg);
+    color: var(--text-h);
+    font: 500 var(--font-small) / 1.3 var(--sans);
+    letter-spacing: normal;
+    max-width: 100%;
+    transition: background 0.12s ease, border-color 0.12s ease;
+  }
+
+  button:not([class]):hover:not(:disabled) {
+    border-color: var(--accent-border);
+    background: var(--control-hover);
+  }
+
+  /* The button that sends a form is the one to press: filled with the accent. */
+  button[type='submit']:not([class]) {
+    border-color: var(--accent-strong);
+    background: var(--accent-strong);
+    color: var(--on-accent);
+  }
+
+  button[type='submit']:not([class]):hover:not(:disabled) {
+    border-color: var(--accent-strong);
+    background: color-mix(in srgb, var(--accent-strong) 86%, #000);
+  }
+
+  button:not([class]):disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file']), select, textarea):not([class]) {
+    min-height: 30px;
+    padding: 4px 8px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    background: var(--control-bg);
+    color: var(--text-h);
+    font: var(--font-small) / 1.35 var(--sans);
+    letter-spacing: normal;
+  }
+
+  :is(input, textarea):not([class]) {
+    max-width: 100%;
+  }
+
+  /* A select is as wide as its longest option (a run's full label, a long workflow name). Inside a label that is sized
+     by its content a percentage cannot hold it, so it is also capped by the screen: on a phone it never widens the page. */
+  select:not([class]) {
+    max-width: calc(100vw - 48px);
+  }
+
+  textarea:not([class]) {
+    min-height: 56px;
+  }
+
+  :is(input, select, textarea):not([class]):hover:not(:disabled) {
+    border-color: var(--accent-border);
+  }
+
+  :is(input, select, textarea):not([class]):disabled,
+  :is(input, textarea):not([class])[readonly] {
+    background: var(--muted-bg);
+  }
+
+  :is(input, textarea):not([class])::placeholder {
+    color: var(--text);
+    opacity: 0.75;
+  }
+
+  input[type='checkbox']:not([class]),
+  input[type='radio']:not([class]) {
+    accent-color: var(--accent-strong);
+  }
+
+  input[type='file']:not([class]) {
+    font: var(--font-small) / 1.3 var(--sans);
+    color: var(--text);
+  }
+
+  input[type='file']:not([class])::file-selector-button {
+    margin-right: var(--space-2);
+    padding: 4px 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    background: var(--control-bg);
+    color: var(--text-h);
+    font: 500 var(--font-small) / 1.3 var(--sans);
+    cursor: pointer;
+  }
+
+  /* Tables: a header row in the muted color, a hairline between rows, numbers that line up. */
+  table:not([class]) {
+    border-collapse: collapse;
+    font-size: var(--font-small);
+    font-variant-numeric: tabular-nums;
+  }
+
+  table:not([class]) > thead th {
+    font-size: var(--font-caption);
+    font-weight: 600;
+    color: var(--text);
+    text-align: left;
+    border-bottom: 1px solid var(--border-strong);
+  }
+
+  table:not([class]) > tbody > tr > :is(td, th) {
+    border-bottom: 1px solid var(--border);
+  }
+
+  table:not([class]) > tbody > tr:hover > td {
+    background: var(--muted-bg);
+  }
+
+  summary {
+    cursor: pointer;
+  }
 }
 
 :root[data-theme='dark'] #social .button-icon {
@@ -115,39 +332,80 @@ body {
   box-sizing: border-box;
 }
 
-h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
+/* Element defaults sit in the base layer, under Tailwind's utilities, so a heading drawn with utility classes (the home
+   page's greeting, the login title) gets the size it asks for. A data screen's title is a working heading, not a hero. */
+@layer base {
+  h1,
+  h2 {
+    font-family: var(--heading);
+    font-weight: 600;
+    color: var(--text-h);
+  }
+
+  h1 {
+    font-size: 32px;
+    line-height: 1.2;
+    letter-spacing: -0.4px;
+    margin: 12px 0 20px;
+  }
+
+  h2 {
+    font-size: 20px;
+    line-height: 1.25;
+    letter-spacing: -0.2px;
+    margin: 0 0 8px;
+  }
+
+  h3 {
+    font-size: 16px;
+    line-height: 1.3;
+    font-weight: 600;
+    color: var(--text-h);
+    margin: 0 0 8px;
+  }
 }
 
-/* The home page is drawn dark whatever the theme, so its headings keep the page's own color instead of the theme's. */
+/* The home page follows the theme: its colors are these tokens (light here, dark below), and its headings keep the page's own
+   color instead of the theme's. */
+.home-page {
+  --hp-bg: #f6f5fa;
+  --hp-bg-deep: #ffffff;
+  --hp-card: #ffffff;
+  --hp-card-2: #efedf6;
+  --hp-text: #16151d;
+  --hp-muted: #5d5b6a;
+  --hp-faint: #75738a;
+  --hp-line: #dcdae6;
+  --hp-tint: rgba(22, 21, 29, 0.03);
+  --hp-accent-text: #5b3fd0;
+  --hp-danger: #b42318;
+  --hp-teal: #0f766e;
+}
+
+:root[data-theme='dark'] .home-page {
+  --hp-bg: #12131a;
+  --hp-bg-deep: #0d0e13;
+  --hp-card: #1a1b24;
+  --hp-card-2: #202130;
+  --hp-text: #f2f1f6;
+  --hp-muted: #9694a3;
+  --hp-faint: #5f5d6b;
+  --hp-line: #2a2b35;
+  --hp-tint: rgba(255, 255, 255, 0.02);
+  --hp-accent-text: #9b82ff;
+  --hp-danger: #f09595;
+  --hp-teal: #3fd4c8;
+}
+
 .home-page h1,
 .home-page h2 {
   color: inherit;
 }
 
-h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
+@layer base {
+  p {
+    margin: 0;
   }
-}
-h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
-  }
-}
-p {
-  margin: 0;
 }
 
 code,
@@ -173,6 +431,11 @@ code {
   --node-shadow: 0 1px 3px rgba(0, 0, 0, 0.07), 0 1px 2px rgba(0, 0, 0, 0.04);
   --node-shadow-hover: 0 4px 12px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.06);
   --node-shadow-selected: 0 0 0 2px var(--accent-border), 0 4px 16px rgba(0, 0, 0, 0.12);
+  /* A node's body and edge, apart from the canvas behind it; the badge that counts a port's connections. */
+  --node-bg: #fff;
+  --node-border: #d9d7de;
+  --port-badge-bg: #7e22ce;
+  --port-badge-text: #fff;
 }
 
 :root[data-theme='dark'] {
@@ -180,6 +443,11 @@ code {
   --node-shadow: 0 1px 3px rgba(0, 0, 0, 0.35), 0 1px 2px rgba(0, 0, 0, 0.25);
   --node-shadow-hover: 0 4px 12px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.3);
   --node-shadow-selected: 0 0 0 2px var(--accent-border), 0 4px 16px rgba(0, 0, 0, 0.5);
+  /* Lighter than the canvas (--bg), so a node does not sink into it. */
+  --node-bg: #252731;
+  --node-border: #444858;
+  --port-badge-bg: #d8b4fe;
+  --port-badge-text: #1b0b2e;
 }
 
 /* ============================================================
@@ -206,7 +474,30 @@ code {
   gap: 10px;
 }
 
+/* The theme switcher floats over the top right corner; the tool hint keeps clear of it, and gives up its room to the workflow's
+   name before it overlaps (on a narrow screen it is left out, and the switcher sits at the bottom). */
+.workspace-topbar {
+  padding-right: 360px; /* the switcher is about 280px wide with the system font, wider with a fallback font */
+}
+
+.workspace-topbar > div {
+  min-width: 0;
+}
+
+.workspace-topbar > div:last-child {
+  flex: 1 1 0;
+  overflow: hidden;
+}
+
+.workspace-topbar > div:last-child > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .workspace-topbar__project {
+  white-space: nowrap;
   font-size: 13px;
   font-weight: 600;
   color: var(--text-h);
@@ -698,8 +989,8 @@ code {
    Canvas node
    ============================================================ */
 .canvas-node {
-  background: var(--bg);
-  border: 1.5px solid var(--border);
+  background: var(--node-bg);
+  border: 1.5px solid var(--node-border);
   font-family: var(--sans);
   font-size: 12px;
   color: var(--text);
@@ -725,8 +1016,10 @@ code {
 .canvas-node__header {
   padding: 7px 10px 6px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 7px;
+  column-gap: 7px;
+  row-gap: 2px;
   border-bottom: 1px solid var(--border);
   flex-shrink: 0;
 }
@@ -739,23 +1032,26 @@ code {
 }
 
 .canvas-node__name {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--text-h);
   flex: 1;
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  line-height: 1.4;
+  line-height: 1.3;
 }
 
+/* Its own line under the name: beside it, the type took the width the name needed. */
 .canvas-node__type {
-  font-size: 9px;
+  flex-basis: 100%;
+  padding-left: 15px;
+  font-size: 10.5px;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   color: var(--text);
-  opacity: 0.45;
-  flex-shrink: 0;
+  line-height: 1.2;
 }
 
 .canvas-node__section {
@@ -1538,13 +1834,26 @@ code {
 
 /* The row of checks above the canvas (WorkspaceChecks.tsx): Check workflow, Publish revision, Try it and Plan look like
    buttons (the base layer strips button chrome), and an open panel's button shows it is open. */
+.workspace-checks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+/* The result panel under the row takes its own line. */
+.workspace-checks > [role='status'] {
+  flex-basis: 100%;
+  margin-top: 2px;
+}
+
 .workspace-checks > button:not(.live-check),
 .workspace-checks > span > button {
   border: 1px solid #cbd5e1;
   border-radius: 8px;
   background: #fff;
   padding: 4px 12px;
-  margin: 0 8px 4px 0;
+  margin: 0;
   font-size: 14px;
   line-height: 1.4;
 }
@@ -1560,7 +1869,7 @@ code {
 }
 
 .workspace-checks > .live-check {
-  margin: 0 8px 4px 0;
+  margin: 0;
 }
 
 .workspace-checks button:disabled {
@@ -1576,17 +1885,18 @@ code {
 
 /* The check as drawn (LiveValidation.tsx): one line that turns red while the drawing has errors. */
 .live-check {
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--border-strong);
   border-radius: 999px;
-  background: #f8fafc;
+  background: var(--muted-bg);
+  color: var(--text-h);
   padding: 2px 10px;
   font-size: 13px;
 }
 
 .live-check--errors {
-  border-color: #fca5a5;
-  background: #fef2f2;
-  color: #991b1b;
+  border-color: var(--danger-border);
+  background: var(--danger-bg);
+  color: var(--danger);
 }
 
 /* The workflow check's issues (ValidationIssueList.tsx): fixes, the warnings an issue explains and folded evidence under
@@ -2168,15 +2478,15 @@ code {
    Port connection count badge
    ============================================================ */
 .canvas-node__port-badge {
-  font-size: 9px;
+  font-size: 10.5px;
   font-weight: 700;
   font-family: var(--mono);
   line-height: 1;
-  color: var(--bg);
-  background: var(--accent);
+  color: var(--port-badge-text);
+  background: var(--port-badge-bg);
   border-radius: 10px;
-  padding: 1px 4px;
-  min-width: 14px;
+  padding: 2px 5px;
+  min-width: 16px;
   text-align: center;
   flex-shrink: 0;
 }
@@ -2334,6 +2644,14 @@ code {
     right: 10px;
     bottom: 10px;
   }
+
+  .workspace-topbar {
+    padding-right: 14px;
+  }
+
+  .workspace-topbar > div:last-child {
+    display: none !important; /* its own inline style sets display */
+  }
 }
 
 /* Plan panel: the path of the chosen material (docs/architecture/adr/ADR-043-plan-backwards-from-a-target.md decision 6). */
@@ -2341,4 +2659,1268 @@ code {
   outline: 3px solid #2563eb;
   outline-offset: 3px;
   border-radius: 10px;
+}
+
+/* React Flow's attribution stays (the library asks a subscription of anyone who hides it); it follows the theme instead of
+   sitting as a light box on the dark canvas. */
+.react-flow__attribution {
+  background: color-mix(in srgb, var(--bg) 70%, transparent) !important;
+}
+
+.react-flow__attribution a {
+  color: var(--text) !important;
+}
+
+/*
+ * Shared screen pieces (S-3). They replace repeated inline styles on the data screens with the same values, so the look
+ * does not change. A class on a button, field or table would switch off the base rules above (they match controls with no
+ * class), so those take a data attribute instead: data-tone, data-width, data-density, data-font.
+ */
+.ui-back-link {
+  font-size: var(--font-small);
+  color: var(--accent);
+}
+
+.ui-lede {
+  margin-top: 0;
+  color: var(--text);
+  opacity: 0.6;
+}
+
+.ui-danger {
+  color: var(--danger);
+}
+
+.ui-success {
+  color: var(--success);
+}
+
+.ui-small {
+  font-size: var(--font-small);
+}
+
+.ui-caption {
+  font-size: var(--font-caption);
+}
+
+.ui-flush {
+  margin: 0;
+}
+
+.ui-page--narrow {
+  max-width: 900px;
+}
+
+.ui-split {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.ui-split--side-340 {
+  grid-template-columns: 1fr 340px;
+}
+
+.ui-split--side-360 {
+  grid-template-columns: 1fr 360px;
+}
+
+.ui-panel {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px;
+}
+
+.ui-panel > h3 {
+  margin-top: 0;
+}
+
+.ui-stack {
+  display: grid;
+  gap: 10px;
+}
+
+.ui-field {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.ui-inline {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.ui-inline--toolbar {
+  margin-bottom: var(--space-4);
+}
+
+.ui-inline--toolbar > span {
+  font-weight: 500;
+}
+
+.ui-inline--toolbar > select {
+  min-width: 200px;
+}
+
+.ui-filter {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin-bottom: var(--space-3);
+  font-size: var(--font-small);
+}
+
+.ui-pair {
+  display: grid;
+  grid-template-columns: 1fr 90px;
+  gap: var(--space-2);
+}
+
+.ui-pair--end {
+  align-items: end;
+}
+
+.ui-actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.ui-hint {
+  font-size: 11px;
+  opacity: 0.6;
+  line-height: 1.5;
+}
+
+.ui-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--space-4);
+}
+
+.ui-tile {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: var(--space-4);
+  display: grid;
+  gap: var(--space-2);
+}
+
+.ui-tile--active {
+  background: var(--accent-bg);
+}
+
+.ui-tile__head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.ui-tile__name {
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.ui-tile__apply > button {
+  width: 100%;
+  margin-top: var(--space-1);
+}
+
+.ui-pill {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--border);
+}
+
+.ui-meta {
+  font-size: var(--font-caption);
+  opacity: 0.7;
+}
+
+.ui-meta--faint {
+  opacity: 0.6;
+}
+
+.ui-meta--tiny {
+  font-size: 11px;
+  opacity: 0.6;
+}
+
+.ui-row-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.ui-row-actions > button {
+  flex: 1;
+  font-size: var(--font-caption);
+}
+
+button[data-tone='danger'] {
+  color: var(--danger);
+  border: 1px solid var(--danger-border);
+  background: var(--danger-bg);
+}
+
+button[data-tone='ghost'] {
+  background: transparent;
+}
+
+input[data-font='mono'] {
+  font-family: monospace;
+}
+
+table[data-width='full'] {
+  width: 100%;
+}
+
+table[data-density='cozy'] > :is(thead, tbody) > tr > :is(th, td) {
+  padding: 8px 6px;
+}
+
+.ui-thead-row {
+  border-bottom: 2px solid var(--border);
+  text-align: left;
+}
+
+.ui-row {
+  border-bottom: 1px solid var(--border);
+}
+
+.ui-row--active {
+  background: var(--accent-bg);
+}
+
+.ui-row--off {
+  opacity: 0.55;
+}
+
+.ui-dim {
+  opacity: 0.7;
+}
+
+.ui-nowrap {
+  white-space: nowrap;
+}
+
+.ui-nowrap > button {
+  font-size: var(--font-caption);
+}
+
+.ui-nowrap > button:first-child:not(:last-child) {
+  margin-right: var(--space-1);
+}
+
+/* Admin and organization screens (S-3). */
+.ui-back-link--plain {
+  text-decoration: none;
+}
+
+.ui-card {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: var(--space-5);
+  display: grid;
+  gap: var(--space-4);
+}
+
+.ui-page--screen {
+  min-height: 100svh;
+  display: grid;
+  gap: var(--space-5);
+}
+
+.ui-page--start {
+  align-content: start;
+}
+
+.ui-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.ui-head--page {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.ui-grid {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.ui-wrap-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.ui-flex-row {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.ui-flex-row > input {
+  flex: 1;
+}
+
+.ui-inline-flex {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.ui-chip-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.ui-drawer {
+  padding: var(--space-3) 0;
+  display: grid;
+  gap: 10px;
+}
+
+.ui-faint {
+  opacity: 0.5;
+}
+
+.ui-hint--full {
+  flex-basis: 100%;
+  font-size: var(--font-caption);
+}
+
+.ui-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: var(--font-caption);
+  font-weight: 600;
+}
+
+.ui-flex-split {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.ui-flex-side {
+  flex: 1 1 240px;
+  max-width: 320px;
+}
+
+.ui-flex-main {
+  flex: 3 1 480px;
+  min-width: 0;
+}
+
+.ui-nav-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.ui-nav-link {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  text-decoration: none;
+  color: inherit;
+  font-weight: 400;
+}
+
+.ui-nav-link--current {
+  font-weight: 700;
+}
+
+.ui-click {
+  cursor: pointer;
+}
+
+table[data-size='body'] {
+  font-size: var(--font-body);
+}
+
+table[data-density='roomy'] :is(th, td) {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+table[data-density='roomy'] td {
+  vertical-align: middle;
+}
+
+table[data-density='roomy'] th {
+  text-align: left;
+  padding: 6px 10px;
+  font-weight: 600;
+  font-size: var(--font-caption);
+  opacity: 0.7;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+table[data-density='roomy'] td.ui-td--drawer {
+  background: var(--surface);
+  padding-left: var(--space-5);
+}
+
+button[data-chip='revoke'] {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+  color: var(--danger);
+  border-color: var(--danger);
+  background: transparent;
+}
+
+button[data-chip='grant'] {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  opacity: 0.7;
+}
+
+button[data-chip='search'] {
+  padding: 6px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+/* Runs screens (S-3). */
+.ui-split--side-320 {
+  grid-template-columns: 1fr 320px;
+}
+
+.ui-stack--wide {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.ui-accent {
+  color: var(--accent);
+}
+
+.ui-warning {
+  color: var(--warning);
+}
+
+.ui-tiny {
+  font-size: 11px;
+}
+
+.ui-tiny-dim {
+  font-size: 11px;
+  opacity: 0.7;
+}
+
+.ui-strong {
+  font-weight: 600;
+}
+
+.ui-mt0 {
+  margin-top: 0;
+}
+
+.ui-mt1 {
+  margin-top: var(--space-1);
+}
+
+.ui-mb0 {
+  margin-bottom: 0;
+}
+
+.ui-right {
+  text-align: right;
+}
+
+.ui-dim8 {
+  opacity: 0.8;
+}
+
+.ui-box {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.ui-cols-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+.ui-cols-2-70 {
+  display: grid;
+  grid-template-columns: 1fr 1fr 70px;
+  gap: var(--space-2);
+}
+
+.ui-cols-100 {
+  display: grid;
+  grid-template-columns: 1fr 100px;
+  gap: var(--space-2);
+}
+
+.ui-flex-12 {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.ui-flex-12--center {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.ui-inline--caption {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: var(--font-caption);
+}
+
+.ui-filter--roomy {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin-bottom: var(--space-4);
+  font-size: var(--font-small);
+}
+
+.ui-chip {
+  margin-left: 6px;
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--accent-bg);
+}
+
+.ui-chip--link {
+  margin-left: 6px;
+  font-size: 10px;
+  text-decoration: none;
+  display: inline-block;
+}
+
+.ui-chip--text {
+  margin-left: 6px;
+  font-size: 11px;
+}
+
+.ui-bare-group {
+  display: grid;
+  gap: var(--space-1);
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+
+.ui-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--border);
+  margin-top: var(--space-1);
+}
+
+.ui-td--active {
+  background: var(--accent-bg);
+}
+
+.ui-td--min110 {
+  min-width: 110px;
+}
+
+.ui-td--small-dim {
+  font-size: 11px;
+  opacity: 0.7;
+  white-space: nowrap;
+}
+
+.ui-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  min-width: 0;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 20px;
+}
+
+.ui-defs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--space-3);
+  margin: 0 0 24px;
+  font-size: var(--font-small);
+}
+
+.ui-status {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.ui-bar > div {
+  height: 100%;
+  border-radius: 3px;
+}
+
+button[data-act='gap'] {
+  margin-right: var(--space-1);
+  font-size: var(--font-caption);
+}
+
+button[data-act='end'] {
+  font-size: var(--font-caption);
+}
+
+button[data-act='inline'] {
+  margin-left: 6px;
+  font-size: 11px;
+}
+
+button[data-act='top'] {
+  margin-top: var(--space-1);
+}
+
+/* Inventory screens (S-3). */
+.ui-block {
+  display: block;
+}
+
+.ui-stack--12 {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.ui-section {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px;
+}
+
+.ui-section--divided {
+  margin-top: var(--space-4);
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-3);
+}
+
+.ui-split--main-340 {
+  grid-template-columns: minmax(0, 1fr) 340px;
+}
+
+.ui-split--side-380 {
+  grid-template-columns: 1fr 380px;
+}
+
+.ui-scroll-x {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.ui-mt24 {
+  margin-top: var(--space-5);
+}
+
+.ui-mb2 {
+  margin-bottom: var(--space-2);
+}
+
+.ui-mb4 {
+  margin: 0 0 4px;
+}
+
+.ui-mb6 {
+  margin: 0 0 6px;
+}
+
+.ui-caution {
+  color: #c2410c;
+}
+
+.ui-baseline-split {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.ui-note {
+  margin: 0 0 var(--space-3);
+  opacity: 0.75;
+}
+
+.ui-bullets {
+  margin: 0 0 var(--space-3);
+  padding-left: 18px;
+}
+
+.ui-plain-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: var(--font-small);
+}
+
+.ui-toolbar-6 {
+  display: flex;
+  gap: 6px;
+  margin-bottom: var(--space-2);
+}
+
+.ui-toolbar-end {
+  display: flex;
+  gap: var(--space-2);
+  align-items: end;
+  flex-wrap: wrap;
+}
+
+.ui-toolbar-end--roomy {
+  gap: var(--space-3);
+}
+
+.ui-check-row {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+  padding-bottom: var(--space-1);
+}
+
+.ui-check-tight {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+}
+
+.ui-group-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding-bottom: var(--space-1);
+}
+
+.ui-field--grow {
+  flex: 1;
+  min-width: 200px;
+}
+
+.ui-nowrap-text {
+  white-space: nowrap;
+}
+
+table[data-size='caption'] {
+  font-size: var(--font-caption);
+}
+
+input[data-width='qty'] {
+  width: 80px;
+  text-align: right;
+}
+
+input[data-size='file'] {
+  font-size: 11px;
+  width: 180px;
+}
+
+button[data-act='tiny'] {
+  font-size: 11px;
+}
+
+button[data-gap='below'] {
+  margin-bottom: var(--space-3);
+}
+
+button[data-gap='below-inline'] {
+  margin-bottom: var(--space-3);
+  margin-left: 6px;
+}
+
+/* BOM, item list and nonconformity screens (S-3). Role names; the classes above are reused where the values match. */
+.ui-group {
+  margin-bottom: var(--space-4);
+}
+
+.ui-subsection {
+  margin-top: var(--space-3);
+}
+
+.ui-heading--tight {
+  margin-bottom: var(--space-1);
+}
+
+.ui-list {
+  margin: 0;
+  padding-left: 18px;
+}
+
+/* A paragraph, list or form inside a panel: no top margin, a small gap below. */
+.ui-para {
+  margin: 0 0 var(--space-2);
+}
+
+/* The line under a panel's buttons that says what happened. */
+.ui-feedback {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-caption);
+}
+
+.ui-multiline {
+  white-space: pre-line;
+}
+
+.ui-crumb-sep {
+  margin: 0 var(--space-2);
+  font-size: var(--font-small);
+  color: var(--text);
+}
+
+.ui-field--shrink {
+  min-width: 0;
+}
+
+.ui-cols-2--fit {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.ui-form {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 520px;
+}
+
+.ui-form--spaced {
+  margin-bottom: var(--space-3);
+}
+
+.ui-fieldset {
+  border: 1px solid var(--border);
+  padding: var(--space-2);
+}
+
+.ui-record {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-3);
+  font-size: var(--font-small);
+}
+
+/* One row of inputs for a BOM line: material, quantity, unit, scrap, add. */
+.ui-line-form {
+  display: grid;
+  grid-template-columns: 1fr 70px 64px 76px auto;
+  gap: 6px;
+  margin-bottom: var(--space-3);
+}
+
+/* One row of inputs for a corrective action: kind, action, owner, due, add. */
+.ui-action-form {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr) 120px 140px auto;
+  gap: 6px;
+  align-items: end;
+  margin-bottom: var(--space-2);
+}
+
+.ui-cell {
+  padding: 6px;
+}
+
+/* A cell as narrow as its content, for a row's button. */
+.ui-cell--shrink {
+  width: 1px;
+}
+
+table[data-gap='above'] {
+  margin-top: var(--space-2);
+}
+
+table[data-gap='below'] {
+  margin-bottom: var(--space-3);
+}
+
+table[data-gap='below-tight'] {
+  margin-bottom: var(--space-2);
+}
+
+[data-span='row'] {
+  grid-column: 1 / -1;
+}
+
+:is(input, select)[data-size='caption'] {
+  font-size: var(--font-caption);
+}
+
+input[data-width='short'] {
+  width: 90px;
+}
+
+input[data-width='fill'] {
+  min-width: 0;
+}
+
+input[data-width='note'] {
+  min-width: 260px;
+}
+
+input[data-width='note-wide'] {
+  min-width: 280px;
+}
+
+/* Warehouse tasks, purchase orders, equipment schedule and quality screens (S-3). Role names; the classes above are reused
+   where the values match. */
+.ui-sections {
+  display: grid;
+  gap: 20px;
+}
+
+/* The task list for a handheld scanner: large text and touch-sized buttons. */
+.ui-scanner {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 520px;
+}
+
+.ui-scanner > h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.ui-scanner__task {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  font-size: 16px;
+}
+
+/* Forms side by side that wrap to one column on a narrow screen. */
+.ui-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: var(--space-5);
+  align-items: start;
+}
+
+/* A choice that may hold long names, so it shrinks instead of pushing the quantity out. */
+.ui-pair--fit {
+  grid-template-columns: minmax(0, 1fr) 90px;
+  gap: 6px;
+}
+
+/* One purchase order line: item, quantity, price, remove. */
+.ui-order-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 70px 70px auto;
+  gap: var(--space-1);
+}
+
+/* A line or list with a small gap above and below. */
+.ui-tight {
+  margin: var(--space-1) 0;
+}
+
+.ui-loose {
+  margin: var(--space-2) 0;
+}
+
+/* The selected record's details under a list. */
+.ui-detail {
+  margin-top: var(--space-4);
+}
+
+.ui-detail--boxed {
+  border: 1px solid var(--border);
+  padding: var(--space-3);
+}
+
+/* A small form that opens under a record: return, credit, dates. */
+.ui-subform {
+  display: grid;
+  gap: 6px;
+  margin-top: var(--space-2);
+  max-width: 360px;
+}
+
+.ui-subform--wide {
+  max-width: 420px;
+}
+
+/* In a wrapping row, an item that takes a line of its own. */
+.ui-full-row {
+  flex-basis: 100%;
+}
+
+/* The week's days to tick, boxed in one row. */
+.ui-day-picks {
+  display: flex;
+  gap: 6px;
+  border: 1px solid var(--border);
+  padding: 2px 6px;
+}
+
+.ui-flex-half {
+  flex: 1 1 280px;
+}
+
+/* A summary figure: a small label over a large number. */
+.ui-figure > dt {
+  opacity: 0.65;
+  font-size: var(--font-caption);
+}
+
+.ui-figure > dd {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+button[data-act='touch-end'] {
+  margin-left: auto;
+  min-height: 44px;
+}
+
+:is(input, select, button)[data-gap='below-tight'] {
+  margin-bottom: var(--space-2);
+}
+
+input[data-width='tiny'] {
+  width: 70px;
+}
+
+input[data-width='compact'] {
+  width: 80px;
+}
+
+/* Work instructions, open order needs, units, item detail and where-used screens (S-3). Role names; the classes above are
+   reused where the values match. */
+/* A list beside a wider detail pane: the instruction text needs more room than the product list. */
+.ui-split--wide-detail {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+}
+
+/* A record's title on the left, its status or buttons on the right. */
+.ui-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+/* Text a person typed, with its line breaks and spaces kept. */
+.ui-preserve {
+  white-space: pre-wrap;
+}
+
+/* Checkboxes and small fields for one form line that wrap on a narrow screen. */
+.ui-option-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  font-size: var(--font-small);
+}
+
+/* Labelled facts: the label in a narrow column, the value beside it as typed. */
+.ui-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 2px 10px;
+  margin: 0;
+}
+
+.ui-facts > div {
+  display: contents;
+}
+
+.ui-facts dt {
+  opacity: 0.7;
+}
+
+.ui-facts dd {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+/* A short code before its name. */
+.ui-pair--short-first {
+  grid-template-columns: 90px 1fr;
+}
+
+.ui-field--narrow {
+  max-width: 360px;
+}
+
+/* A note under a bold figure, in the normal weight. */
+.ui-figure-note {
+  font-weight: 400;
+}
+
+/* A block that follows the controls above it. */
+.ui-follow {
+  margin-top: var(--space-2);
+}
+
+/* A line or list right under the one above it, with nothing below. */
+.ui-under {
+  margin: var(--space-1) 0 0;
+}
+
+table[data-gap='above-tight'] {
+  margin-top: var(--space-1);
+}
+
+/* Stock analysis, reorder list, inspection standards, stock import, suppliers and expiry outlook screens (S-3). Role names;
+   the classes above are reused where the values match. */
+/* A toolbar, a one-line summary and a table under it. */
+.ui-report {
+  display: grid;
+  gap: 14px;
+}
+
+/* A boxed notice above a screen's main list. */
+.ui-callout {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+/* A title with its figures and controls on one wrapping line, the text sitting on one baseline. */
+.ui-wrap-row--baseline {
+  align-items: baseline;
+}
+
+/* A small form on one line: a picker, a field and its button. */
+.ui-entry-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* Labelled fields on one line, their inputs lined up at the bottom. */
+.ui-entry-row--fields {
+  align-items: end;
+}
+
+/* A block right after a table. */
+.ui-follow--snug {
+  margin-top: 6px;
+}
+
+/* A list beside a narrow edit form. */
+.ui-split--form-side {
+  grid-template-columns: minmax(0, 1fr) 280px;
+}
+
+/* The edit form beside a list: one column that never widens past its track. */
+.ui-side-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  align-content: start;
+  font-size: var(--font-small);
+}
+
+/* Minimum, maximum and unit side by side. */
+.ui-limit-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+/* What a file would do, framed before it is applied. */
+.ui-preview {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: var(--space-2);
+}
+
+/* A collapsible block above a list. */
+.ui-fold {
+  margin-bottom: 10px;
+}
+
+.ui-center {
+  text-align: center;
+}
+
+/* The first of the small buttons at the end of a title line. */
+button[data-act='trail'] {
+  margin-left: auto;
+  font-size: 11px;
+}
+
+/* One of several small buttons in a list cell, each a LOT to open. */
+button[data-act='pick'] {
+  margin-right: var(--space-1);
+  margin-bottom: 2px;
+  font-size: 11px;
+}
+
+/* A button in a grid that keeps its own width. */
+button[data-align='start'] {
+  justify-self: start;
+}
+
+input[data-width='search'] {
+  min-width: 220px;
+}
+
+table[data-gap='above-snug'] {
+  margin-top: 6px;
+}
+
+/* Materials and items from CSV, stock summary, past counts, stock movement, LOT recall and scrap performance screens (S-3).
+   Role names; the classes above are reused where the values match. */
+/* Lines of a panel stacked close together. */
+.ui-stack--snug {
+  display: grid;
+  gap: 6px;
+}
+
+/* A file check with a little more room around its table. */
+.ui-preview--roomy {
+  padding: 10px;
+}
+
+/* One past record in a list, ruled off from the next. */
+.ui-log-entry {
+  border-bottom: 1px solid var(--border);
+  padding: 6px 0;
+  font-size: var(--font-small);
+}
+
+/* One row of inputs for a stock movement: kind, quantity, place or note, record. */
+.ui-movement-form {
+  display: grid;
+  grid-template-columns: 180px 90px 1fr auto;
+  gap: 6px;
+  align-items: end;
+  margin: 0 0 var(--space-3);
+}
+
+/* The quiet line under a form's fields: what is there and what the choice does. */
+.ui-form-note {
+  font-size: 11px;
+  opacity: 0.65;
+}
+
+/* A field and its buttons on one line that wraps, each control at its own height. */
+.ui-action-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
 }

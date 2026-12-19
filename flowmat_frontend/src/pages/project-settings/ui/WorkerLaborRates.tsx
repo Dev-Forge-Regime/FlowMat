@@ -4,6 +4,7 @@ import { errorMessage } from '../../../shared/lib/errorMessage'
 import { rateLineText } from '../../runs/model/laborCostModel'
 import { WorkerAttendancePay } from './WorkerAttendancePay'
 import { WorkerLaborPremiums } from './WorkerLaborPremiums'
+import { t } from '../../../shared/i18n/t'
 
 /**
  * A worker's hourly rate in this project, for the project owner only (docs/architecture/adr/ADR-025-worker-labor-cost.md). A
@@ -26,7 +27,7 @@ export function WorkerLaborRates({ projectId, userId }: { projectId: string; use
     event.preventDefault()
     const value = rate.trim() === '' ? null : Number(rate)
     if (value !== null && (!Number.isFinite(value) || value < 0)) {
-      setProblem('Enter the rate per hour as a number, 0 or more, or leave it empty when unknown.')
+      setProblem(t('Enter the rate per hour as a number, 0 or more, or leave it empty when unknown.'))
       return
     }
     setProblem(null)
@@ -37,46 +38,46 @@ export function WorkerLaborRates({ projectId, userId }: { projectId: string; use
 
   return (
     <details onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary>Labor rate</summary>
-      {query.isError && <p role="alert">{errorMessage(query.error, 'Could not load the labor rates.')}</p>}
-      {data && <p aria-label="Current labor rate">{data.current ? rateLineText(data.current) : 'No rate yet: worked time has no cost.'}</p>}
+      <summary>{t('Labor rate')}</summary>
+      {query.isError && <p role="alert">{errorMessage(query.error, t('Could not load the labor rates.'))}</p>}
+      {data && <p aria-label={t('Current labor rate')}>{data.current ? rateLineText(data.current) : t('No rate yet: worked time has no cost.')}</p>}
       {data && data.lines.length > 0 && (
-        <ul aria-label="Labor rate history" style={{ margin: '4px 0', paddingLeft: 18 }}>
+        <ul aria-label={t('Labor rate history')} style={{ margin: '4px 0', paddingLeft: 18 }}>
           {data.lines.map((line) => (
             <li key={line.rateId}>
               {rateLineText(line)}
-              {line.state === 'upcoming' && <>{' '}<button type="button" aria-label={`Remove rate from ${line.effectiveFrom}`}
-                disabled={remove.isPending} onClick={() => remove.mutate(line.rateId)}>Remove</button></>}
+              {line.state === 'upcoming' && <>{' '}<button type="button" aria-label={t('Remove rate from {effectiveFrom}', { effectiveFrom: line.effectiveFrom ?? '' })}
+                disabled={remove.isPending} onClick={() => remove.mutate(line.rateId)}>{t('Remove')}</button></>}
             </li>
           ))}
         </ul>
       )}
       {data && (
-        <form aria-label="Set labor rate" onSubmit={submit} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end' }}>
+        <form aria-label={t('Set labor rate')} onSubmit={submit} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end' }}>
           <label style={{ display: 'grid', gap: 4 }}>Per hour
-            <input aria-label="Hourly rate" inputMode="decimal" placeholder="unknown" value={rate}
+            <input aria-label={t('Hourly rate')} inputMode="decimal" placeholder="unknown" value={rate}
               onChange={(event) => setRate(event.target.value)} />
           </label>
           <label style={{ display: 'grid', gap: 4 }}>Applies from
-            <input aria-label="Rate applies from" type="date" min={data.today} value={from} disabled={first && fromStart}
+            <input aria-label={t('Rate applies from')} type="date" min={data.today} value={from} disabled={first && fromStart}
               onChange={(event) => setFrom(event.target.value)} />
           </label>
           {first && (
             <label style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
               <input type="checkbox" checked={fromStart} onChange={(event) => setFromStart(event.target.checked)} />
-              From the start (worked time already recorded gets this rate)
+              {t('From the start (worked time already recorded gets this rate)')}
             </label>
           )}
           <label style={{ display: 'grid', gap: 4 }}>Reason
-            <input aria-label="Rate reason" maxLength={200} value={reason} onChange={(event) => setReason(event.target.value)} />
+            <input aria-label={t('Rate reason')} maxLength={200} value={reason} onChange={(event) => setReason(event.target.value)} />
           </label>
-          <button type="submit" disabled={set.isPending}>Save rate</button>
+          <button type="submit" disabled={set.isPending}>{t('Save rate')}</button>
         </form>
       )}
       {problem && <p role="alert">{problem}</p>}
-      {set.isError && <p role="alert">{errorMessage(set.error, 'Failed to save the rate.')}</p>}
-      {remove.isError && <p role="alert">{errorMessage(remove.error, 'Failed to remove the rate.')}</p>}
-      <p className="inspector-hint">Only the project owner sees rates and labor cost. Leave Applies from empty for today.</p>
+      {set.isError && <p role="alert">{errorMessage(set.error, t('Failed to save the rate.'))}</p>}
+      {remove.isError && <p role="alert">{errorMessage(remove.error, t('Failed to remove the rate.'))}</p>}
+      <p className="inspector-hint">{t('Only the project owner sees rates and labor cost. Leave Applies from empty for today.')}</p>
       {data && <WorkerAttendancePay projectId={projectId} userId={userId} />}
       {data && <WorkerLaborPremiums projectId={projectId} userId={userId} />}
     </details>

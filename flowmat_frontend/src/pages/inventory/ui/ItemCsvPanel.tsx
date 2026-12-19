@@ -121,8 +121,8 @@ export function ItemCsvPanel({ projectId, items, units }: { projectId: string; i
   const lastIn = file ? file.rows.length - leftOut.length <= 1 : true
 
   return (
-    <section aria-busy={checking || saving} aria-label={t('Items spreadsheet')} style={{ display: 'grid', gap: 8, marginBottom: 12, fontSize: 13 }}>
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+    <section aria-busy={checking || saving} aria-label={t('Items spreadsheet')} className="ui-grid ui-form--spaced ui-small">
+      <div className="ui-wrap-row">
         <button
           type="button"
           disabled={items.length === 0}
@@ -130,7 +130,7 @@ export function ItemCsvPanel({ projectId, items, units }: { projectId: string; i
         >
           {t('Export CSV')}
         </button>
-        <label style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+        <label className="ui-inline-flex">
           <span>{t('Import CSV')}</span>
           <input type="file" accept=".csv,text/csv" aria-label={t('Import items file')} disabled={saving} onChange={(e) => {
             const chosen = e.target.files?.[0]
@@ -140,30 +140,30 @@ export function ItemCsvPanel({ projectId, items, units }: { projectId: string; i
         </label>
         <span className="inspector-hint">{t('Matched by item code: new codes are added, existing ones updated; blank cells leave a value as it is.')}</span>
       </div>
-      {readError && <p role="alert" style={{ color: '#dc2626', margin: 0 }}>{readError}</p>}
-      {checking && <p role="status" style={{ margin: 0 }}>{t('Reading and checking item file...')}</p>}
+      {readError && <p role="alert" className="ui-danger ui-flush">{readError}</p>}
+      {checking && <p role="status" className="ui-flush">{t('Reading and checking item file...')}</p>}
       {done?.applied && (
-        <p role="status" style={{ color: '#047857', margin: 0 }}>
+        <p role="status" className="ui-success ui-flush">
           {t('Saved: {added} added, {updated} updated, {unchanged} unchanged',
             { added: done.created, updated: done.updated, unchanged: done.unchanged })}
           {done.skipped > 0 ? `, ${t('{count} left out', { count: done.skipped })}` : ''}.
         </p>
       )}
       {file && check && (
-        <div aria-label={t('Import check')} style={{ border: '1px solid var(--border)', borderRadius: 8, padding: 10 }}>
-          <p style={{ margin: '0 0 6px' }}>
+        <div aria-label={t('Import check')} className="ui-preview ui-preview--roomy">
+          <p className="ui-mb6">
             <strong>{file.name}</strong>: {t('{added} to add, {updated} to update, {unchanged} unchanged',
               { added: check.created, updated: check.updated, unchanged: check.unchanged })}
-            {check.errors > 0 && <strong style={{ color: '#dc2626' }}>, {t('{count} with problems', { count: check.errors })}</strong>}
+            {check.errors > 0 && <strong className="ui-danger">, {t('{count} with problems', { count: check.errors })}</strong>}
             {check.skipped > 0 && <span>, {t('{count} left out', { count: check.skipped })}</span>}
-            {file.ignored.length > 0 && <span style={{ opacity: 0.7 }}> · {t('ignored columns: {columns}', { columns: file.ignored.join(', ') })}</span>}
+            {file.ignored.length > 0 && <span className="ui-dim"> · {t('ignored columns: {columns}', { columns: file.ignored.join(', ') })}</span>}
           </p>
           {listed.length > 0 && (
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+            <table data-width="full" data-size="caption">
               <tbody>
                 {listed.map((row) => (
-                  <tr key={row.row} style={{ borderBottom: '1px solid var(--border)', opacity: row.action === 'skipped' ? 0.6 : 1 }}>
-                    <td style={{ ...cell, width: 1 }}>
+                  <tr key={row.row} className="ui-row" style={{ opacity: row.action === 'skipped' ? 0.6 : 1 }}>
+                    <td style={cell} className="ui-cell--shrink">
                       <input
                         type="checkbox"
                         aria-label={t('Import line {line}', { line: row.row + 1 })}
@@ -175,11 +175,11 @@ export function ItemCsvPanel({ projectId, items, units }: { projectId: string; i
                           : [...leftOut, row.row])}
                       />
                     </td>
-                    <td style={{ ...cell, opacity: 0.6, whiteSpace: 'nowrap' }}>{t('line {line}', { line: row.row + 1 })}</td>
+                    <td style={cell} className="ui-nowrap-text ui-meta--faint">{t('line {line}', { line: row.row + 1 })}</td>
                     <td style={cell}>
                       <code>{row.itemCode ?? '-'}</code>
                     </td>
-                    <td style={{ ...cell, color: row.action === 'error' ? '#dc2626' : undefined, fontWeight: row.action === 'error' ? 600 : 400 }}>
+                    <td style={{ ...cell, color: row.action === 'error' ? 'var(--danger)' : undefined, fontWeight: row.action === 'error' ? 600 : 400 }}>
                       {row.action === 'create' ? t('add') : row.action === 'skipped' ? t('left out') : row.action === 'update' ? t('update')
                         : row.action === 'unchanged' ? t('unchanged') : t('error')}
                     </td>
@@ -189,7 +189,7 @@ export function ItemCsvPanel({ projectId, items, units }: { projectId: string; i
               </tbody>
             </table>
           )}
-          <div style={{ display: 'flex', gap: 8, marginTop: 8, alignItems: 'center' }}>
+          <div className="ui-inline ui-follow">
             <button type="button" disabled={check.errors > 0 || changes === 0 || checking || saving} onClick={() => void save()}>
               {changes === 0 ? t('Nothing to save') : changes === 1 ? t('Save 1 change') : t('Save {count} changes', { count: changes })}
             </button>
@@ -207,7 +207,7 @@ export function ItemCsvPanel({ projectId, items, units }: { projectId: string; i
         </div>
       )}
       {(checking || file) && (
-        <button type="button" disabled={saving} style={{ background: 'transparent', justifySelf: 'start' }} onClick={() => void choose(undefined)}>
+        <button type="button" disabled={saving} data-tone="ghost" data-align="start" onClick={() => void choose(undefined)}>
           {t('Cancel')}
         </button>
       )}

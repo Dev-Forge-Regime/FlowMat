@@ -404,10 +404,10 @@ export function WorkflowCanvasPage({ canvas, projectId: _projectId }: Props) {
           style={{
             margin: '12px 16px 0',
             padding: '10px 12px',
-            border: '1px solid #fca5a5',
+            border: '1px solid var(--danger-border)',
             borderRadius: '10px',
-            color: '#991b1b',
-            background: '#fef2f2',
+            color: 'var(--danger)',
+            background: 'var(--danger-bg)',
           }}
         >
           {workspaceMessage}

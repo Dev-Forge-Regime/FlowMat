@@ -12,9 +12,12 @@ export interface DomainPackNodeType {
   executorVersion: string | null
 }
 
+/** The newest version's node types, with every version the server carries (ADR-085). */
 export interface DomainPack {
   packId: string
   version: string
+  versions: string[]
+  formatVersion: number
   title: string
   description: string | null
   nodeTypes: DomainPackNodeType[]
@@ -31,6 +34,8 @@ export function useDomainPacks() {
 export interface AddPackNodeInput {
   workflowId: string
   packId: string
+  /** The version shown; without it the server takes the pack's first version. */
+  packVersion: string
   nodeTypeId: string
   posX?: number
   posY?: number

@@ -40,13 +40,13 @@ export function EditorPublish({ workflowId, projectId, editable, onRefused }: {
         {latest ? t('Latest: v{no} {line}', { no: latest.revisionNo, line: revisionLine(latest) }) : t('Not published yet')}
       </span>
       {published && (
-        <span role="status" style={{ fontSize: 12, color: '#047857' }}>
+        <span role="status" style={{ fontSize: 12, color: 'var(--success)' }}>
           {t('Published v{no}.', { no: published.revisionNo })}{' '}
           <Link to={`/projects/${encodeURIComponent(projectId)}/runs?workflowId=${encodeURIComponent(workflowId)}`}>{t('Start a run')}</Link>
         </span>
       )}
       {publish.isError && (
-        <span role="alert" style={{ fontSize: 12, color: '#dc2626', flexBasis: '100%' }}>{errorMessage(publish.error)}</span>
+        <span role="alert" style={{ fontSize: 12, color: 'var(--danger)', flexBasis: '100%' }}>{errorMessage(publish.error)}</span>
       )}
     </span>
   )

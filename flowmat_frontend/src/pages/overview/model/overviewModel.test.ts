@@ -3,7 +3,10 @@ import type { SalesInvoiceDto } from '../../../entities/billing/api/useBilling'
 import type { PurchaseInvoiceDto } from '../../../entities/billing/api/usePurchases'
 import type { SalesOrderDto } from '../../../entities/sales/api/useSalesOrders'
 import type { InventoryDto, ItemDto, ReorderLineDto, WorkOrderDto } from '../../../shared/types/api'
-import { lastMonths, monthlyTotals, openOrders, orderMargins, owedTotals, stockTotals, workOrderTotals } from './overviewModel'
+import {
+  dayOr, forPartner, lastMonths, monthlyTotals, monthStart, openOrders, orderMargins, owedTotals, partnerChoices, periodTotals, stockTotals,
+  workOrderTotals,
+} from './overviewModel'
 
 describe('overviewModel', () => {
   it('counts months back over a year end', () => {
@@ -49,5 +52,30 @@ describe('overviewModel', () => {
     expect(stockTotals(stock, [{ itemId: 'flour', unitCost: 400 }, { itemId: 'sugar', unitCost: null }] as ItemDto[], reorder))
       .toEqual({ value: 1000, below: 1 })
     expect(stockTotals(stock, [{ itemId: 'flour', unitCost: null }] as ItemDto[], [])).toEqual({ value: null, below: 0 })
+  })
+
+  it('narrows a period, both days included, and a partner by its identifier rather than its name', () => {
+    const sales = [
+      { issueDate: '2026-10-31', supplyAmount: 1, status: 'issued', partnerId: 'p1', partnerName: 'Bakery' },
+      { issueDate: '2026-11-01', supplyAmount: 10, status: 'issued', partnerId: 'p1', partnerName: 'Bakery' },
+      { issueDate: '2026-11-15', supplyAmount: 100, status: 'issued', partnerId: 'p2', partnerName: 'Bakery' },
+      { issueDate: '2026-11-30', supplyAmount: 1000, status: 'cancelled', partnerId: 'p1', partnerName: 'Bakery' },
+    ] as SalesInvoiceDto[]
+    const purchases = [{ issueDate: '2026-11-30', supplyAmount: 5, status: 'recorded', partnerId: 'p1', partnerName: 'Bakery' }] as PurchaseInvoiceDto[]
+    expect(periodTotals(sales, purchases, '2026-11-01', '2026-11-30')).toEqual({ sales: 110, purchases: 5 })
+    expect(periodTotals(sales, purchases, '2026-11-01', '2026-11-30', 'p1')).toEqual({ sales: 10, purchases: 5 })
+    expect(monthlyTotals(sales, purchases, ['2026-11'], 'p2')).toEqual([{ month: '2026-11', sales: 100, purchases: 0 }])
+    expect(forPartner([{ partnerId: 'p1' }, { partnerId: 'p2' }], '')).toHaveLength(2)
+  })
+
+  it('offers each partner once, marked customer, supplier or both, and reads the period from the address', () => {
+    expect(partnerChoices([{ partnerId: 'p2', partnerName: 'Mill' }, { partnerId: 'p1', partnerName: 'Bakery' }],
+      [{ partnerId: 'p2', partnerName: 'Mill' }, { partnerId: '', partnerName: 'Nobody' }])).toEqual([
+      { partnerId: 'p1', partnerName: 'Bakery', customer: true, supplier: false },
+      { partnerId: 'p2', partnerName: 'Mill', customer: true, supplier: true }])
+    expect(monthStart('2026-12-17')).toBe('2026-12-01')
+    expect(dayOr('2026-02-03', 'x')).toBe('2026-02-03')
+    expect(dayOr('yesterday', '2026-12-17')).toBe('2026-12-17')
+    expect(dayOr(null, '2026-12-17')).toBe('2026-12-17')
   })
 })

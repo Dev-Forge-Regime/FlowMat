@@ -1,6 +1,6 @@
 .crm-route {
   padding: clamp(12px, 4vw, 32px);
-  max-width: 1200px;
+  max-width: var(--page-width);
   margin: 0 auto;
   box-sizing: border-box;
   width: 100%;
@@ -52,6 +52,39 @@
 
 .crm-card[aria-pressed='true'] {
   border-color: var(--accent, #7c5cff);
+}
+
+.crm-forecast {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  grid-column: 1 / -1;
+}
+
+.crm-forecast span {
+  font-weight: 400;
+  color: var(--text-muted, #6b7280);
+}
+
+/* A deal's lines: the item takes the room, the numbers stay narrow. */
+.crm-lines {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.crm-lines th {
+  text-align: left;
+  font-weight: 500;
+}
+
+.crm-lines select {
+  width: 100%;
+  min-width: 0;
+}
+
+.crm-lines input {
+  width: 6em;
 }
 
 .crm-timeline {

@@ -55,7 +55,7 @@ export function FlowRunResultPanel({ runId, runStatus, stepsVersion }: { runId: 
   return (
     <div style={{ display: 'grid', gap: 6, maxWidth: 640 }}>
       {failure && <div role="alert" aria-label={t('Why the run failed')}
-        style={{ border: '1px solid #fca5a5', background: '#fef2f2', color: '#991b1b', borderRadius: 8, padding: 10 }}>
+        style={{ border: '1px solid var(--danger-border)', background: 'var(--danger-bg)', color: 'var(--danger)', borderRadius: 8, padding: 10 }}>
         <strong>{t('Why the run failed')}</strong>
         <div>{failure.nodeName && <>{failure.nodeName} · </>}{failure.errorCode}</div>
         {failure.errorMessage && <div>{translateServerMessage(failure.errorMessage)}</div>}

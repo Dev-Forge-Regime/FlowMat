@@ -78,17 +78,42 @@ docker compose up -d
 | `docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atc "select count(*) from users"'` | 0 |
 | `https://<도메인>/api/actuator/health` | 404. actuator는 바깥에 없다 |
 | `docker compose ps`의 postgres·redis | 호스트 포트 없음 |
-| 첫 계정 가입 | 인증 코드 메일이 온다. 메일 설정이 맞는지 이것으로 본다 |
+| `docker compose logs app \| grep "Mail check"` | `Mail check: SMTP connection and login OK.` 앱이 뜰 때 메일 서버에 접속·로그인해 본 결과다. `Mail check FAILED: … (AuthenticationFailedException)`처럼 나오면 가입 코드가 가지 않는다. 괄호 안은 실패의 종류뿐이고 호스트·계정·비밀번호는 남지 않는다. `.env`의 `MAIL_*`·`APP_MAIL_FROM`을 고치고 `docker compose up -d app`으로 다시 띄운다 |
+| 첫 계정 가입 | 인증 코드 메일이 온다. 메일 설정이 맞는지 이것으로 본다. 가입 화면은 메일이 실패해도 "전송했습니다"라고 한다(계정이 있는지 드러나지 않게). 코드가 오지 않으면 위의 `Mail check` 줄을 본다 |
+| 배포 뒤 시험 메일 | 메일 설정을 바꾼 뒤나 코드가 오지 않는다는 말을 들었을 때. 관리자 계정으로 아래 명령을 돌린다 → `"status":"SENT"`이고 그 계정 주소로 "[FlowMat] Test mail"이 온다. `FAILED`면 `failure`가 실패의 종류, `NOT_CONFIGURED`면 보내는 주소가 비었다. 받는 사람은 언제나 부른 사람 자신의 주소이고, 시스템 관리자(`user:manage`)가 아니면 403이다 |
 | [로그인 보안](login-security.md) §4 | 그 배포에서 확인한다 |
+
+시험 메일(`jq` 필요. 비밀번호는 화면과 기록에 남지 않게 `read -s`로 받는다):
+
+```bash
+read -r -p 'ID: ' U; read -r -s -p 'Password: ' P; echo
+T=$(jq -n --arg u "$U" --arg p "$P" '{userIdOrEmail: $u, password: $p}' \
+  | curl -s https://<도메인>/api/auth/login -H 'Content-Type: application/json' -d @- | jq -r .data.accessToken)
+curl -s -X POST https://<도메인>/api/admin/mail/test -H "Authorization: Bearer $T"; echo; unset P T
+```
+
+운영자 계정에 시스템 관리자 역할 주기(가입한 뒤 한 번. `<아이디>`는 자기 로그인 아이디):
+
+```bash
+docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -v uid="$1"' _ '<아이디>' <<'SQL'
+insert into user_roles(user_id, role_id, scope_type)
+select u.id, r.role_id, 'global' from users u, roles r
+ where u.user_id = :'uid' and r.role_name = 'admin'
+   and not exists (select 1 from user_roles x where x.user_id = u.id and x.role_id = r.role_id);
+SQL
+```
 
 ## 5. 매일 백업
 
-처음 한 번 `sudo mkdir -p /opt/flowmat/backups`를 한다. 그다음 Docker를 부를 수 있는 root의 `sudo crontab -e`에 한 줄을 넣는다(매일 03:17 UTC).
+처음 한 번 `sudo mkdir -p /opt/flowmat/backups`를 한다. 그다음 Docker를 부를 수 있는 root의 `sudo crontab -e`에 알림 명령과 두 줄을 넣는다(백업 매일 03:17 UTC, 신선도 확인 매일 09:47 UTC). 알림 명령은 서버에서 실제로 나가는 것으로 바꾼다([백업](backup-restore.md) §8).
 
 ```bash
+BACKUP_ALERT_CMD=mail -s 'FlowMat backup failed' ops@example.com
 17 3 * * * cd /opt/flowmat/flowmat-pilot && SOURCE_CONTAINER=flowmat-pilot-postgres-1 ENV_FILE=deploy/pilot/.env BACKUP_DIR=/opt/flowmat/backups ATTACHMENTS_DIR=deploy/pilot/uploads scripts/ops/daily-backup.sh >> /opt/flowmat/backups/cron.log 2>&1
+47 9 * * * cd /opt/flowmat/flowmat-pilot && BACKUP_DIR=/opt/flowmat/backups scripts/ops/backup-freshness.sh >> /opt/flowmat/backups/cron.log 2>&1
 ```
 
+- **알림:** 백업이 실패하면(빈 덤프, 복원·지문 실패 포함) 백업 줄이, 가장 최근 백업이 26시간보다 오래됐거나 비면 신선도 줄이 `BACKUP_ALERT_CMD`를 부른다. 넣은 뒤 일부러 한 번 실패시켜 알림이 오는지 본다([백업](backup-restore.md) §8 "사람이 서버에서 할 것").
 - **하는 일:** 덤프를 빈 PostgreSQL에 복원해 확인하고, 첨부를 같이 묶고, 14벌을 남긴다([백업](backup-restore.md) §7).
 - **기계 밖 복사(아직 없음):** 백업은 기계 밖에도 있어야 한다. 저장소는 승인 뒤에 정하고([배포안](pilot-deployment-options.md) §4), 올리기 전에 암호화한다.
 - **복원 리허설:** 한 달에 한 번 그날의 덤프를 클라우드 세션으로 가져와 `restore-rehearsal.sh`로 한다.

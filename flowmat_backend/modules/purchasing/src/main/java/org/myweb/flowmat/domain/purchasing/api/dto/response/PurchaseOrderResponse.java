@@ -19,13 +19,14 @@ import java.util.List;
  * @param deliverTo     where it is to arrive; null when not said (PO39)
  * @param approvals     a draft's approvals in turn, each with when it was given (null while it waits); another order's as they were
  *                      given (PO50)
+ * @param supplierId    the supplier's partner id; null on an order kept by its name only (PO20a)
  */
 public record PurchaseOrderResponse(String purchaseOrderId, String projectId, String orderNumber, String supplierName, String status,
                                     LocalDate expectedDate, String note, String createdBy, OffsetDateTime createdAt, String orderedBy,
                                     OffsetDateTime orderedAt, String endedBy, OffsetDateTime endedAt, String endReason, List<Line> lines,
                                     List<Receipt> receipts, BigDecimal orderValue, boolean valueComplete, List<DateChange> dateChanges,
                                     List<Return> returns, String approvedBy, OffsetDateTime approvedAt, boolean needsApproval,
-                                    String deliverTo, List<Approval> approvals) {
+                                    String deliverTo, List<Approval> approvals, String supplierId) {
 
     /**
      * @param unitCode  the item's stock unit, which the quantities are in

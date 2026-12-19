@@ -115,14 +115,14 @@ export function SuppliersPanel({ projectId, items }: { projectId: string; items:
     } else create.mutate(payload.input, { onSuccess: () => start(null) })
   }
 
-  return <section aria-label="Suppliers" style={{ marginTop: 24, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 320px', gap: 24 }}>
-    <div style={{ minWidth: 0, overflowX: 'auto' }}>
+  return <section aria-label="Suppliers" className="ui-split ui-split--side-320 ui-mt24">
+    <div className="ui-scroll-x">
       <h2>Suppliers</h2>
       <p className="inspector-hint">Once a supplier is listed, purchase orders name an active one from this list. A lead time suggests when an order arrives.</p>
       {query.isPending && <p>Loading suppliers...</p>}
       {query.isError && <p role="alert">{errorMessage(query.error, 'Could not load the suppliers.')}</p>}
       {query.isSuccess && all.length === 0 && <p className="inspector-hint">No suppliers listed; purchase orders name any supplier.</p>}
-      {all.length > 0 && <table aria-label="Supplier list" style={{ width: '100%', textAlign: 'left' }}>
+      {all.length > 0 && <table aria-label="Supplier list" data-width="full">
         <thead><tr><th>Name</th><th>Contact</th><th>Lead time</th><th>Status</th><th /></tr></thead>
         <tbody>{all.map((one) => <tr key={one.supplierId} style={{ color: one.active ? undefined : '#6b7280' }}>
           <td>{one.supplierName}</td>
@@ -134,12 +134,12 @@ export function SuppliersPanel({ projectId, items }: { projectId: string; items:
       </table>}
       {deliveredEver.length > 0 && <>
         <h3>Delivery</h3>
-        <label style={{ fontSize: 12 }}>Period{' '}
+        <label className="ui-caption">Period{' '}
           <select aria-label="Delivery period" value={deliveryPeriod} onChange={(event) => setDeliveryPeriod(Number(event.target.value))}>
             {[0, 30, 90, 365].map((days) => <option key={days} value={days}>{days ? `last ${days} days` : 'all time'}</option>)}
           </select>
         </label>
-        <table aria-label="Supplier delivery" style={{ width: '100%', textAlign: 'left' }}>
+        <table aria-label="Supplier delivery" data-width="full">
           <thead><tr><th>Supplier</th><th>Received</th><th>On time (first date)</th><th>On time (last date)</th><th>Lines on time</th>
             <th>Avg days late</th><th>Late now</th></tr></thead>
           <tbody>{delivery.map((one) => <tr key={one.supplierName}>
@@ -159,13 +159,13 @@ export function SuppliersPanel({ projectId, items }: { projectId: string; items:
 
       {spentEver.length > 0 && <>
         <h3>Spend</h3>
-        <label style={{ fontSize: 12 }}>Period{' '}
+        <label className="ui-caption">Period{' '}
           <select aria-label="Spend period" value={period} onChange={(event) => setPeriod(Number(event.target.value))}>
             {[30, 90, 365, 0].map((days) => <option key={days} value={days}>{days ? `last ${days} days` : 'all time'}</option>)}
           </select>
         </label>
         {spend.length === 0 ? <p className="inspector-hint">Nothing was ordered in this period.</p>
-          : <table aria-label="Supplier spend" style={{ width: '100%', textAlign: 'left' }}>
+          : <table aria-label="Supplier spend" data-width="full">
             <thead><tr><th>Supplier</th><th>Orders</th><th>Ordered</th><th>Received</th><th>Returned</th><th>Lines without a price</th></tr></thead>
             <tbody>{spend.map((one) => <tr key={one.supplierName}>
               <td>{one.supplierName}</td>
@@ -181,7 +181,7 @@ export function SuppliersPanel({ projectId, items }: { projectId: string; items:
 
       {credits.length > 0 && <>
         <h3>Credit due</h3>
-        <table aria-label="Supplier credit due" style={{ width: '100%', textAlign: 'left' }}>
+        <table aria-label="Supplier credit due" data-width="full">
           <thead><tr><th>Supplier</th><th>Returns</th><th>Due</th><th>Returns without a price</th></tr></thead>
           <tbody>{credits.map((one) => <tr key={one.supplierName}>
             <td>{one.supplierName}</td>
@@ -195,7 +195,7 @@ export function SuppliersPanel({ projectId, items }: { projectId: string; items:
 
       {priced.length > 0 && <>
         <h3>Item prices</h3>
-        <label style={{ fontSize: 12 }}>Prices for{' '}
+        <label className="ui-caption">Prices for{' '}
           <select aria-label="Prices for" value={priceItem} onChange={(event) => setPriceItem(event.target.value)}>
             <option value="">Choose an item</option>
             {priced.map((one) => <option key={one.itemId} value={one.itemId}>{one.itemCode}</option>)}
@@ -203,7 +203,7 @@ export function SuppliersPanel({ projectId, items }: { projectId: string; items:
         </label>
         {priceItem && <>
           {prices.length === 0 ? <p className="inspector-hint">No order placed for it has a price yet.</p>
-            : <table aria-label="Item prices by supplier" style={{ width: '100%', textAlign: 'left' }}>
+            : <table aria-label="Item prices by supplier" data-width="full">
               <thead><tr><th>Supplier</th><th>Last price</th><th>Last ordered</th><th>Lowest</th><th>Orders</th></tr></thead>
               <tbody>{prices.map((one) => <tr key={one.supplierName.toLowerCase()}>
                 <td>{one.supplierName}{usualOf && usualOf.supplierName.trim().toLowerCase() === one.supplierName.toLowerCase() ? ' (usual)' : ''}</td>
@@ -214,7 +214,7 @@ export function SuppliersPanel({ projectId, items }: { projectId: string; items:
               </tr>)}</tbody>
             </table>}
           {usualPriceText(usualOf) && <p className="inspector-hint">{usualPriceText(usualOf)}</p>}
-          {history.length > 0 && <ul aria-label="Price history" style={{ margin: '4px 0', paddingLeft: 18, fontSize: 12 }}>
+          {history.length > 0 && <ul aria-label="Price history" className="ui-list ui-tight ui-caption">
             {history.map((one) => <li key={one.orderNumber}>{`${one.date} · ${one.supplierName} · ${one.orderNumber} · ${formatQty(one.unitPrice)}`}</li>)}
           </ul>}
         </>}
@@ -223,7 +223,7 @@ export function SuppliersPanel({ projectId, items }: { projectId: string; items:
 
       <h3>Usual suppliers</h3>
       <p className="inspector-hint">Drafts from the reorder list and from work order needs go to each item&apos;s usual supplier, expected after its lead time.</p>
-      {usual.length > 0 && <table aria-label="Usual suppliers" style={{ width: '100%', textAlign: 'left' }}>
+      {usual.length > 0 && <table aria-label="Usual suppliers" data-width="full">
         <thead><tr><th>Item</th><th>Supplier</th><th>Their code</th><th>Their price</th></tr></thead>
         <tbody>{usual.map((one) => <tr key={one.supplierItemId} style={{ color: one.supplierActive ? undefined : '#6b7280' }}>
           <td>{one.itemCode}</td>
@@ -232,7 +232,7 @@ export function SuppliersPanel({ projectId, items }: { projectId: string; items:
           <td>{one.unitPrice == null ? '—' : formatQty(one.unitPrice)}</td>
         </tr>)}</tbody>
       </table>}
-      <form aria-label="Usual supplier" onSubmit={submitUsual} style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'end', marginTop: 6 }}>
+      <form aria-label="Usual supplier" onSubmit={submitUsual} className="ui-entry-row ui-entry-row--fields ui-follow--snug">
         <label>Item<select value={usualForm.itemId} onChange={(event) => pickItem(event.target.value)}>
           <option value="">Choose an item</option>
           {choices.map((item) => <option key={item.itemId} value={item.itemId}>{item.itemCode} · {item.itemName}</option>)}
@@ -243,17 +243,17 @@ export function SuppliersPanel({ projectId, items }: { projectId: string; items:
         </select></label>
         <label>Their code<input value={usualForm.supplierItemCode} maxLength={100}
           onChange={(event) => setUsualForm({ ...usualForm, supplierItemCode: event.target.value })} /></label>
-        <label>Their price<input type="number" min="0" step="any" value={usualForm.unitPrice} style={{ width: 90 }}
+        <label>Their price<input type="number" min="0" step="any" value={usualForm.unitPrice} data-width="short"
           onChange={(event) => setUsualForm({ ...usualForm, unitPrice: event.target.value })} /></label>
         <button type="submit" disabled={!usualForm.itemId || setUsual.isPending}>Save usual supplier</button>
       </form>
       {usualError && <p role="alert">{usualError}</p>}
       {setUsual.isError && <p role="alert">{errorMessage(setUsual.error, 'The usual supplier was not saved.')}</p>}
-      {setUsual.isSuccess && <p role="status" style={{ fontSize: 12 }}>Saved.</p>}
+      {setUsual.isSuccess && <p role="status" className="ui-caption">Saved.</p>}
     </div>
 
     <form onSubmit={submit} aria-label={editing ? `Edit supplier ${editing.supplierName}` : 'New supplier'}
-      style={{ display: 'grid', gap: 10, alignContent: 'start' }}>
+      className="ui-stack">
       <h3>{editing ? `Edit ${editing.supplierName}` : 'New supplier'}</h3>
       <label>Name<input value={form.supplierName} maxLength={100} onChange={(event) => setForm({ ...form, supplierName: event.target.value })} /></label>
       <p className="inspector-hint" aria-label="Supplier contact">

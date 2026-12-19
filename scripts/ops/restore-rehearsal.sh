@@ -83,6 +83,7 @@ echo "identical: $(grep -c '^rows|' "$WORK_DIR/restored.txt") tables, $(grep -c 
 
 say "4. Start the application on the restored database (port $APP_PORT)"
 if [ "${SKIP_BUILD:-0}" != 1 ]; then (cd "$BACKEND" && ./gradlew bootJar -q --offline); fi
+# shellcheck disable=SC2010 # the jar names are fixed Gradle output (no odd characters); a glob loop would change which jar is picked
 JAR=$(ls "$BACKEND"/build/libs/*-SNAPSHOT.jar 2>/dev/null | grep -v -- '-plain' | head -1)
 [ -n "$JAR" ] || fail "no application jar; run without SKIP_BUILD"
 APP_LOG="$WORK_DIR/app.log"

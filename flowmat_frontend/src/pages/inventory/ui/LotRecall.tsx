@@ -31,35 +31,35 @@ export function LotRecall({ projectId, lot }: { projectId: string; lot: LotDto }
   }
 
   return (
-    <section aria-label="LOT recall" style={{ marginTop: 16, borderTop: '1px solid var(--border)', paddingTop: 12, fontSize: 13 }}>
+    <section aria-label="LOT recall" className="ui-section--divided ui-small">
       {!open ? (
         <button type="button" onClick={() => setOpen(true)}>
           Recall report
         </button>
       ) : (
         <>
-          <h4 style={{ margin: '0 0 4px' }}>Recall from {lot.lotNo}</h4>
-          {recallQuery.isError && <p style={{ color: '#dc2626', fontSize: 12 }}>{errorMessage(recallQuery.error, 'Failed to trace the LOT.')}</p>}
+          <h4 className="ui-mb4">Recall from {lot.lotNo}</h4>
+          {recallQuery.isError && <p className="ui-danger ui-caption">{errorMessage(recallQuery.error, 'Failed to trace the LOT.')}</p>}
           {recallQuery.data && (
-            <p aria-label="Recall summary" style={{ margin: '0 0 6px', fontSize: 12 }}>
+            <p aria-label="Recall summary" className="ui-mb6 ui-caption">
               {totals.lots} LOT{totals.lots === 1 ? '' : 's'} · {totals.holding} still holding stock ·{' '}
-              <span style={{ color: totals.shipped ? '#b91c1c' : undefined }}>{totals.shipped} already sent some out</span> ·{' '}
+              <span style={{ color: totals.shipped ? 'var(--danger)' : undefined }}>{totals.shipped} already sent some out</span> ·{' '}
               {totals.quarantined} quarantined
             </p>
           )}
           {lines.length > 0 && (
-            <table aria-label="Recall list" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+            <table aria-label="Recall list" data-width="full" data-size="caption">
               <tbody>
                 {lines.map((line) => (
-                  <tr key={line.lotId} style={{ borderBottom: '1px solid var(--border)' }}>
+                  <tr key={line.lotId} className="ui-row">
                     <td style={{ ...cell, paddingLeft: 6 + line.depth * 12 }}>
                       <code>{line.lotNo}</code> {line.itemCode}
                     </td>
-                    <td style={{ ...cell, color: line.lotStatus === 'quarantined' ? '#b45309' : undefined }}>{line.lotStatus}</td>
+                    <td style={{ ...cell, color: line.lotStatus === 'quarantined' ? 'var(--warning)' : undefined }}>{line.lotStatus}</td>
                     <td style={num} title={line.places.join(', ')}>
                       {formatQty(line.onHand)} {line.unit ?? ''}
                     </td>
-                    <td style={{ ...num, color: line.issued ? '#b91c1c' : undefined }} title="Issued, not reversed">
+                    <td style={{ ...num, color: line.issued ? 'var(--danger)' : undefined }} title="Issued, not reversed">
                       {line.issued ? `out ${formatQty(line.issued)}` : ''}
                     </td>
                   </tr>
@@ -68,8 +68,8 @@ export function LotRecall({ projectId, lot }: { projectId: string; lot: LotDto }
             </table>
           )}
           {recallQuery.data && (
-            <div style={{ display: 'grid', gap: 6, marginTop: 8 }}>
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            <div className="ui-stack--snug ui-follow">
+              <div className="ui-action-row">
                 <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="reason, e.g. supplier recall" aria-label="Recall reason" />
                 <button
                   type="button"
@@ -87,12 +87,12 @@ export function LotRecall({ projectId, lot }: { projectId: string; lot: LotDto }
                 </button>
               </div>
               {quarantineMutation.isError && (
-                <p role="alert" style={{ color: '#dc2626', fontSize: 12, margin: 0 }}>
+                <p role="alert" className="ui-danger ui-caption ui-flush">
                   {errorMessage(quarantineMutation.error, 'The LOTs could not be quarantined.')}
                 </p>
               )}
               {quarantineMutation.data && (
-                <p role="status" style={{ color: '#047857', fontSize: 12, margin: 0 }}>
+                <p role="status" className="ui-success ui-caption ui-flush">
                   Quarantined {quarantineMutation.data.quarantined.length}
                   {quarantineMutation.data.skipped.length > 0 &&
                     `; left ${quarantineMutation.data.skipped.map((skip) => `${skip.lotNo} (${skip.reason})`).join(', ')}`}

@@ -80,7 +80,7 @@ export function WebhookExecutorSection({ processId, projectId }: { processId: st
       {t('Sends this step\'s input to another system through an approved POST operation of the project\'s HTTP profile.')}
     </p>
     {webhook?.unavailableReason && <p role="note" aria-label={t('Webhook unavailable')}
-      style={{ border: '1px solid #fcd34d', background: '#fffbeb', color: '#92400e', borderRadius: 6, padding: 8 }}>
+      style={{ border: '1px solid #fcd34d', background: '#fffbeb', color: 'var(--warning)', borderRadius: 6, padding: 8 }}>
       {translateServerMessage(webhook.unavailableReason)}
     </p>}
     {(current.isPending || profiles.isPending) && <p>{t('Loading...')}</p>}

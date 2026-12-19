@@ -1,3 +1,4 @@
+import { IMPORT_GUIDE_PARAM, IMPORT_GUIDE_VALUE, importGuidePath } from '../../../features/import-guide/model/importGuide'
 import { useRef, useState, type FormEvent, type SetStateAction } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import './inventory.css'
@@ -65,6 +66,8 @@ export function InventoryRoute() {
   const requestedTab = searchParams.get('tab')
   // Came from a flow's Start here guide: offer the way back, and keep it while the tabs change.
   const fromWorkflow = searchParams.get('from')
+  // Came from the import guide (items → BOM → stock): the same, back to the guide.
+  const fromGuide = searchParams.get(IMPORT_GUIDE_PARAM) === IMPORT_GUIDE_VALUE
   const tab: Tab = (TABS as readonly string[]).includes(requestedTab ?? '') ? (requestedTab as Tab) : 'items'
   const itemsQuery = useItemsQuery(projectId)
   const items = itemsQuery.data ?? []
@@ -202,26 +205,32 @@ export function InventoryRoute() {
   const isPending = createMutation.isPending || updateMutation.isPending
 
   return (
-    <div className="inventory-route" style={{ padding: 'clamp(12px, 4vw, 32px)', maxWidth: 1120, margin: '0 auto' }}>
+    <div className="inventory-route app-page">
       {fromWorkflow && (
         <>
-          <Link to={`/projects/${encodeURIComponent(projectId)}/workflows/${encodeURIComponent(fromWorkflow)}`}
-            style={{ fontSize: 13, color: 'var(--accent)' }}>{t('Back to the flow')}</Link>
-          <span style={{ fontSize: 13, margin: '0 8px', color: 'var(--text)' }}>·</span>
+          <Link to={`/projects/${encodeURIComponent(projectId)}/workflows/${encodeURIComponent(fromWorkflow)}`} className="ui-back-link">{t('Back to the flow')}</Link>
+          <span className="ui-crumb-sep">·</span>
         </>
       )}
-      <Link to="/" style={{ fontSize: 13, color: 'var(--accent)' }}>{t('Back to home')}</Link>
+      {fromGuide && (
+        <>
+          <Link to={importGuidePath(projectId)} className="ui-back-link">{t('Back to the import guide')}</Link>
+          <span className="ui-crumb-sep">·</span>
+        </>
+      )}
+      <Link to="/" className="ui-back-link">{t('Back to home')}</Link>
       <h1>{t('Inventory')}</h1>
 
       {/* The tabs wrap rather than widen the page past the screen (a phone, or a narrow window). */}
-      <div role="tablist" style={{ display: 'flex', flexWrap: 'wrap', columnGap: 4, borderBottom: '1px solid var(--border)', marginBottom: 20 }}>
+      <div role="tablist" className="ui-tabs">
         {TABS.map((name) => (
           <button
             key={name}
             type="button"
             role="tab"
             aria-selected={tab === name}
-            onClick={() => setSearchParams({ ...(name === 'items' ? {} : { tab: name }), ...(fromWorkflow ? { from: fromWorkflow } : {}) },
+            onClick={() => setSearchParams({ ...(name === 'items' ? {} : { tab: name }), ...(fromWorkflow ? { from: fromWorkflow } : {}),
+              ...(fromGuide ? { [IMPORT_GUIDE_PARAM]: IMPORT_GUIDE_VALUE } : {}) },
               { replace: true })}
             style={{
               background: 'transparent',
@@ -269,13 +278,13 @@ export function InventoryRoute() {
       {tab === 'locations' && <LocationsPanel projectId={projectId} />}
 
       {tab === 'items' && (
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 340px', gap: 24, alignItems: 'start' }}>
+      <div className="ui-split ui-split--side-340">
         <section>
           <ItemCsvPanel projectId={projectId} items={items} units={units} />
           {itemsQuery.isLoading && <p>{t('Loading items...')}</p>}
-          {itemsQuery.isError && <p style={{ color: '#dc2626' }}>{t('Failed to load items.')}</p>}
+          {itemsQuery.isError && <p className="ui-danger">{t('Failed to load items.')}</p>}
           {deleteMutation.isError && (
-            <p role="alert" style={{ color: '#dc2626', fontSize: 13 }}>
+            <p role="alert" className="ui-danger ui-small">
               {errorMessage(deleteMutation.error, t('The item could not be deleted.'))}
             </p>
           )}
@@ -283,13 +292,13 @@ export function InventoryRoute() {
             <p className="inspector-hint">{t('No items found. Add one from the form on the right.')}</p>
           )}
           {duplicateCodes(items).length > 0 && (
-            <p role="note" style={{ color: '#b45309', fontSize: 12, margin: '0 0 8px' }}>
+            <p role="note" className="ui-warning ui-caption ui-para">
               {t('Some codes are used by more than one item: {codes}. Edit one of them to give it a code of its own; imports cannot tell them apart.',
                 { codes: duplicateCodes(items).map((duplicate) => `${duplicate.code} (${duplicate.count})`).join(', ') })}
             </p>
           )}
           {items.length > 0 && (
-            <div role="search" aria-label={t('Filter items')} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 8, fontSize: 12 }}>
+            <div role="search" aria-label={t('Filter items')} className="ui-wrap-row ui-mb2 ui-caption">
               <input
                 value={itemFilter.text}
                 onChange={(e) => setItemFilter((f) => ({ ...f, text: e.target.value }))}
@@ -300,7 +309,7 @@ export function InventoryRoute() {
                 <option value="">{t('any status')}</option>
                 {ITEM_STATUSES.map((status) => <option key={status} value={status}>{nameOf('itemStatus', status)}</option>)}
               </select>
-              <label style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
+              <label className="ui-inline-flex">
                 <input
                   type="checkbox"
                   checked={itemFilter.lotTrackedOnly}
@@ -311,7 +320,7 @@ export function InventoryRoute() {
               {shownItems.length !== items.length && (
                 <span className="inspector-hint">
                   {t('{shown} of {total}', { shown: shownItems.length, total: items.length })}{' '}
-                  <button type="button" style={{ fontSize: 11 }} onClick={() => setItemFilter(EMPTY_ITEM_FILTER)}>{t('Clear')}</button>
+                  <button type="button" data-act="tiny" onClick={() => setItemFilter(EMPTY_ITEM_FILTER)}>{t('Clear')}</button>
                 </span>
               )}
             </div>
@@ -326,16 +335,16 @@ export function InventoryRoute() {
               onClose={() => setDetailItemId(null)}
             />
           )}
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+          <table data-width="full" data-density="cozy">
             <thead>
-              <tr style={{ borderBottom: '2px solid var(--border)', textAlign: 'left' }}>
-                <th style={{ padding: '8px 6px' }}>{t('Code')}</th>
-                <th style={{ padding: '8px 6px' }}>{t('Name')}</th>
-                <th style={{ padding: '8px 6px' }}>{t('Category')}</th>
-                <th style={{ padding: '8px 6px' }}>{t('Unit')}</th>
-                <th style={{ padding: '8px 6px' }}>{t('LOT')}</th>
-                <th style={{ padding: '8px 6px' }}>{t('Status')}</th>
-                <th style={{ padding: '8px 6px' }}></th>
+              <tr className="ui-thead-row">
+                <th>{t('Code')}</th>
+                <th>{t('Name')}</th>
+                <th>{t('Category')}</th>
+                <th>{t('Unit')}</th>
+                <th>{t('LOT')}</th>
+                <th>{t('Status')}</th>
+                <th></th>
               </tr>
             </thead>
             <tbody>
@@ -347,28 +356,27 @@ export function InventoryRoute() {
                     background: editingItem?.itemId === item.itemId ? 'var(--accent-bg)' : undefined,
                   }}
                 >
-                  <td style={{ padding: '8px 6px' }}><code>{item.itemCode}</code></td>
-                  <td style={{ padding: '8px 6px' }}>
+                  <td><code>{item.itemCode}</code></td>
+                  <td>
                     {item.itemName}
                     {item.details?.itemGroup && <span className="inspector-hint"> · {item.details.itemGroup}</span>}
                   </td>
-                  <td style={{ padding: '8px 6px', opacity: 0.7 }}>{item.resourceCategory ? nameOf('category', item.resourceCategory) : '-'}</td>
-                  <td style={{ padding: '8px 6px', opacity: 0.7 }}>
+                  <td className="ui-dim">{item.resourceCategory ? nameOf('category', item.resourceCategory) : '-'}</td>
+                  <td className="ui-dim">
                     {item.unitId ? unitLabel.get(item.unitId) ?? item.unitId : '-'}
                   </td>
-                  <td style={{ padding: '8px 6px', opacity: 0.7 }}>{item.lotManageYn === 'Y' ? t('tracked') : '-'}</td>
-                  <td style={{ padding: '8px 6px', opacity: 0.7 }}>{nameOf('itemStatus', item.itemStatus)}</td>
-                  <td style={{ padding: '8px 6px', whiteSpace: 'nowrap' }}>
-                    <button type="button" onClick={() => setDetailItemId(item.itemId)} style={{ marginRight: 4, fontSize: 12 }}>
+                  <td className="ui-dim">{item.lotManageYn === 'Y' ? t('tracked') : '-'}</td>
+                  <td className="ui-dim">{nameOf('itemStatus', item.itemStatus)}</td>
+                  <td className="ui-nowrap-text">
+                    <button type="button" onClick={() => setDetailItemId(item.itemId)} data-act="gap">
                       {t('Details')}
                     </button>
-                    <button type="button" onClick={() => startEdit(item)} style={{ marginRight: 4, fontSize: 12 }}>
+                    <button type="button" onClick={() => startEdit(item)} data-act="gap">
                       {t('Edit')}
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleDelete(item.itemId)}
-                      style={{ fontSize: 12, color: '#dc2626', border: '1px solid #fca5a5', background: '#fef2f2' }}
+                      onClick={() => handleDelete(item.itemId)} data-tone="danger" data-act="end"
                     >
                       {t('Delete')}
                     </button>
@@ -379,10 +387,10 @@ export function InventoryRoute() {
           </table>
         </section>
 
-        <section style={{ border: '1px solid var(--border)', borderRadius: 12, padding: 18 }}>
-          <h3 style={{ marginTop: 0 }}>{editingItem ? t('Edit Item') : t('Add Item')}</h3>
-          <form onSubmit={(e) => void handleSubmit(e)} style={{ display: 'grid', gap: 10 }}>
-            <label style={{ display: 'grid', gap: 4 }}>
+        <section className="ui-panel">
+          <h3 className="ui-mt0">{editingItem ? t('Edit Item') : t('Add Item')}</h3>
+          <form onSubmit={(e) => void handleSubmit(e)} className="ui-stack">
+            <label className="ui-field">
               <span>{t('Code *')}</span>
               <input
                 value={form.itemCode}
@@ -391,11 +399,11 @@ export function InventoryRoute() {
                 required
               />
             </label>
-            <label style={{ display: 'grid', gap: 4 }}>
+            <label className="ui-field">
               <span>{t('Name *')}</span>
               <input value={form.itemName} onChange={(e) => setForm((f) => ({ ...f, itemName: e.target.value }))} required />
             </label>
-            <label style={{ display: 'grid', gap: 4 }}>
+            <label className="ui-field">
               <span>{t('Type')}</span>
               <input
                 list="item-type-suggestions"
@@ -406,13 +414,13 @@ export function InventoryRoute() {
                 {ITEM_TYPE_SUGGESTIONS.map((type) => <option key={type} value={type} label={nameOf('itemType', type)} />)}
               </datalist>
             </label>
-            <label style={{ display: 'grid', gap: 4 }}>
+            <label className="ui-field">
               <span>{t('Category')}</span>
               <select value={form.resourceCategory} onChange={(e) => setForm((f) => ({ ...f, resourceCategory: e.target.value }))}>
                 {RESOURCE_CATEGORIES.map((category) => <option key={category} value={category}>{nameOf('category', category)}</option>)}
               </select>
             </label>
-            <label style={{ display: 'grid', gap: 4 }}>
+            <label className="ui-field">
               <span>{t('Unit')}</span>
               <select value={form.unitId} onChange={(e) => setForm((f) => ({ ...f, unitId: e.target.value }))}>
                 <option value="">{t('None')}</option>
@@ -425,13 +433,13 @@ export function InventoryRoute() {
                   ))}
               </select>
             </label>
-            <label style={{ display: 'grid', gap: 4 }}>
+            <label className="ui-field">
               <span>{t('Status')}</span>
               <select value={form.itemStatus} onChange={(e) => setForm((f) => ({ ...f, itemStatus: e.target.value }))}>
                 {ITEM_STATUSES.map((status) => <option key={status} value={status}>{nameOf('itemStatus', status)}</option>)}
               </select>
             </label>
-            <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <label className="ui-inline">
               <input
                 type="checkbox"
                 checked={form.lotManageYn}
@@ -440,7 +448,7 @@ export function InventoryRoute() {
               <span>{t('Track stock per LOT')}</span>
             </label>
             {form.lotManageYn && (
-              <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <label className="ui-inline">
                 <input
                   type="checkbox"
                   checked={form.lotReleaseRequiredYn}
@@ -450,28 +458,26 @@ export function InventoryRoute() {
               </label>
             )}
             {/* minWidth 0: side by side, the inputs' own width would otherwise push the whole form past its column. */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 8 }}>
-              <label style={{ display: 'grid', gap: 4, minWidth: 0 }}>
+            <div className="ui-cols-2 ui-cols-2--fit">
+              <label className="ui-field ui-field--shrink">
                 <span>{t('Safety stock')}</span>
                 <input
                   inputMode="decimal"
                   value={form.safetyStockQty}
-                  placeholder={t('not watched')}
-                  style={{ minWidth: 0 }}
+                  placeholder={t('not watched')} data-width="fill"
                   onChange={(e) => setForm((f) => ({ ...f, safetyStockQty: e.target.value }))}
                 />
               </label>
-              <label style={{ display: 'grid', gap: 4, minWidth: 0 }}>
+              <label className="ui-field ui-field--shrink">
                 <span>{t('Lead time (days)')}</span>
                 <input
-                  inputMode="numeric"
-                  style={{ minWidth: 0 }}
+                  inputMode="numeric" data-width="fill"
                   value={form.leadTimeDays}
                   onChange={(e) => setForm((f) => ({ ...f, leadTimeDays: e.target.value }))}
                 />
               </label>
             </div>
-            <label style={{ display: 'grid', gap: 4 }}>
+            <label className="ui-field">
               <span>{t('Unit cost')}</span>
               <input
                 inputMode="decimal"
@@ -480,18 +486,17 @@ export function InventoryRoute() {
                 onChange={(e) => setForm((f) => ({ ...f, unitCost: e.target.value }))}
               />
             </label>
-            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 8 }}>
-              <label style={{ display: 'grid', gap: 4, minWidth: 0 }}>
+            <div className="ui-cols-2 ui-cols-2--fit">
+              <label className="ui-field ui-field--shrink">
                 <span>{t('Bought in')}</span>
                 <input
                   value={form.purchaseUnit}
                   maxLength={20}
-                  placeholder={t('stock unit')}
-                  style={{ minWidth: 0 }}
+                  placeholder={t('stock unit')} data-width="fill"
                   onChange={(e) => setForm((f) => ({ ...f, purchaseUnit: e.target.value }))}
                 />
               </label>
-              <label style={{ display: 'grid', gap: 4, minWidth: 0 }}>
+              <label className="ui-field ui-field--shrink">
                 <span>Units per {form.purchaseUnit.trim() || 'pack'}</span>
                 <input
                   type="number"
@@ -499,25 +504,24 @@ export function InventoryRoute() {
                   step="any"
                   value={form.purchaseUnitQty}
                   disabled={!form.purchaseUnit.trim()}
-                  placeholder="1"
-                  style={{ minWidth: 0 }}
+                  placeholder="1" data-width="fill"
                   onChange={(e) => setForm((f) => ({ ...f, purchaseUnitQty: e.target.value }))}
                 />
               </label>
             </div>
             <ItemInfoFields value={form.details} onChange={(details) => setForm((f) => ({ ...f, details }))} />
-            <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
+            <div className="ui-actions">
               <button type="submit" disabled={isPending}>
                 {isPending ? t('Saving...') : editingItem ? t('Save') : t('Add')}
               </button>
               {editingItem && (
-                <button type="button" onClick={resetForm} style={{ background: 'transparent' }}>
+                <button type="button" onClick={resetForm} data-tone="ghost">
                   {t('Cancel')}
                 </button>
               )}
             </div>
             {(createMutation.isError || updateMutation.isError) && (
-              <p style={{ color: '#dc2626', fontSize: 12, margin: 0 }}>
+              <p className="ui-danger ui-caption ui-flush">
                 {errorMessage(createMutation.error ?? updateMutation.error, 'Failed to save item.')}
               </p>
             )}

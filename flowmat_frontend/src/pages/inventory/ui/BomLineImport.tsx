@@ -127,9 +127,9 @@ export function BomLineImport({ projectId, bomId }: { projectId: string; bomId: 
   const lastIn = rows ? rows.length - leftOut.length <= 1 : true
 
   return (
-    <div aria-busy={checking || saving} aria-label="Materials from CSV" style={{ display: 'grid', gap: 6, marginBottom: 12, fontSize: 12 }}>
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-        <label style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+    <div aria-busy={checking || saving} aria-label="Materials from CSV" className="ui-stack--snug ui-form--spaced ui-caption">
+      <div className="ui-wrap-row">
+        <label className="ui-inline-flex">
           <span>Materials from CSV</span>
           <input type="file" accept=".csv,text/csv" aria-label="Import materials file" disabled={saving} onChange={(e) => {
             const file = e.target.files?.[0]
@@ -137,7 +137,7 @@ export function BomLineImport({ projectId, bomId }: { projectId: string; bomId: 
             e.target.value = ''
           }} />
         </label>
-        <label style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
+        <label className="ui-chip-group">
           <input
             type="checkbox"
             checked={replace}
@@ -151,31 +151,31 @@ export function BomLineImport({ projectId, bomId }: { projectId: string; bomId: 
           Replace current materials
         </label>
       </div>
-      {checking && <p role="status" style={{ margin: 0 }}>Reading and checking materials file...</p>}
+      {checking && <p role="status" className="ui-flush">Reading and checking materials file...</p>}
       {message && (
-        <p role={message.error ? 'alert' : 'status'} style={{ margin: 0, color: message.error ? '#dc2626' : '#047857' }}>
+        <p role={message.error ? 'alert' : 'status'} className="ui-flush" style={{ color: message.error ? 'var(--danger)' : 'var(--success)' }}>
           {message.text}
         </p>
       )}
       {rows && check && (
-        <div aria-label="Materials import check" style={{ border: '1px solid var(--border)', borderRadius: 8, padding: 8 }}>
-          <p style={{ margin: '0 0 4px' }}>
+        <div aria-label="Materials import check" className="ui-preview">
+          <p className="ui-mb4">
             {check.added} to add{check.removed ? `, ${check.removed} to remove` : ''}
-            {check.errors > 0 && <strong style={{ color: '#dc2626' }}>, {check.errors} with problems</strong>}
+            {check.errors > 0 && <strong className="ui-danger">, {check.errors} with problems</strong>}
             {check.skipped > 0 && <span>, {check.skipped} left out</span>}
           </p>
           {replace && check.skippedCurrent > 0 && (
-            <p style={{ margin: '0 0 4px', color: '#b45309' }}>
+            <p className="ui-mb4 ui-warning">
               {check.skippedCurrent === 1
                 ? '1 left-out line names a material this BOM has now. Replacing removes it, and it is not added back.'
                 : `${check.skippedCurrent} left-out lines name materials this BOM has now. Replacing removes them, and they are not added back.`}
             </p>
           )}
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+          <table data-width="full">
             <tbody>
               {check.rows.map((row) => (
-                <tr key={row.row} style={{ borderBottom: '1px solid var(--border)', opacity: row.action === 'skipped' ? 0.6 : 1 }}>
-                  <td style={{ ...cell, width: 1 }}>
+                <tr key={row.row} className="ui-row" style={{ opacity: row.action === 'skipped' ? 0.6 : 1 }}>
+                  <td style={cell} className="ui-cell--shrink">
                     <input
                       type="checkbox"
                       aria-label={`Import line ${row.row + 1}`}
@@ -187,21 +187,21 @@ export function BomLineImport({ projectId, bomId }: { projectId: string; bomId: 
                         : [...leftOut, row.row])}
                     />
                   </td>
-                  <td style={{ ...cell, opacity: 0.6, whiteSpace: 'nowrap' }}>line {row.row + 1}</td>
+                  <td style={cell} className="ui-nowrap-text ui-meta--faint">line {row.row + 1}</td>
                   <td style={cell}>
                     <code>{row.itemCode ?? '-'}</code>
                   </td>
-                  <td style={{ ...cell, color: row.action === 'error' ? '#dc2626' : undefined, fontWeight: row.action === 'error' ? 600 : 400 }}>
+                  <td style={{ ...cell, color: row.action === 'error' ? 'var(--danger)' : undefined, fontWeight: row.action === 'error' ? 600 : 400 }}>
                     {row.action === 'skipped' ? 'left out' : row.action}
                   </td>
-                  <td style={{ ...cell, color: row.action === 'error' ? '#dc2626' : row.action === 'skipped' ? '#b45309' : undefined }}>
+                  <td style={{ ...cell, color: row.action === 'error' ? 'var(--danger)' : row.action === 'skipped' ? 'var(--warning)' : undefined }}>
                     {row.message ?? ''}
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>
+          <div className="ui-flex-row ui-follow--snug">
             <button type="button" disabled={check.errors > 0 || checking || saving} onClick={() => void save()}>
               {replace ? 'Replace materials' : `Add ${plural(check.added, 'material')}`}
             </button>
@@ -215,7 +215,7 @@ export function BomLineImport({ projectId, bomId }: { projectId: string; bomId: 
         </div>
       )}
       {(checking || rows) && (
-        <button type="button" disabled={saving} style={{ background: 'transparent', justifySelf: 'start' }} onClick={() => void choose(undefined)}>
+        <button type="button" disabled={saving} data-tone="ghost" data-align="start" onClick={() => void choose(undefined)}>
           Cancel
         </button>
       )}

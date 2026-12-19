@@ -232,7 +232,7 @@ modules:
     responsibility: 거래처 담당자, 연락 기록과 다음 할 일, 영업 기회에서 견적까지(ADR-060)
     path: flowmat_backend/modules/crm
     frontend: [flowmat_frontend/src/entities/crm, flowmat_frontend/src/pages/crm]
-    depends_on: [platform, project, partner, sales]
+    depends_on: [platform, project, catalog, partner, sales]
     contract: none
     data:
       foreign_keys_to: [project]
@@ -241,6 +241,7 @@ modules:
     extraction_notes:
       - 영업 단위(partner·sales·billing·crm)의 넷째 모듈이다. 거래처는 partner_id, 견적은 sales_order_id로만 가리킨다(ADR-049 결정 1).
       - sales는 crm을 모른다. 기회에 견적을 잇는 쪽이 crm이고, 견적 상태는 sales의 SalesOrderQuery로 읽는다.
+      - 기회의 품목 줄은 item_id로만 가리키고 catalog의 CatalogQuery로 읽는다(ADR-060 결정 8).
 
   - id: bom
     kind: backend-module

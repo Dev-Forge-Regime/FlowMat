@@ -1,6 +1,7 @@
 import { httpClient } from '../../../shared/api/httpClient'
 import { unwrapApiResponse } from '../../../shared/api/unwrapApiResponse'
 import type { ApiEnvelope } from '../../../shared/types/api'
+import type { Language } from '../../../shared/i18n/language'
 
 /**
  * Industry samples for a first run (docs/status/ROADMAP-2026-11-23.md §6 and §8 next month 1), the same as
@@ -103,6 +104,53 @@ export const SAMPLES: SampleSpec[] = [
     ],
   },
 ]
+
+/** Korean names for a sample's words; codes, quantities, units and connections stay as they are. */
+interface SampleKo {
+  projectName: string
+  workflowName: string
+  target: string
+  items: Record<string, string>
+  nodes: Record<string, string>
+}
+
+const SAMPLES_KO: Record<string, SampleKo> = {
+  'melon-milk': {
+    projectName: '메론우유 견본', workflowName: '메론우유', target: 'Plan 패널에 1,000병을 물어보세요.',
+    items: {
+      'MM-MILK': '원유', 'MM-SYRUP': '멜론 시럽', 'MM-SUGAR': '설탕', 'MM-BOTTLE': '빈 병', 'MM-BOX': '상자(24병)',
+      'MM-MIX': '메론우유 혼합액', 'MM-FILLED': '충전된 병', 'MM-PRODUCT': '메론우유',
+    },
+    nodes: { 'Receive milk': '원유 입고', Mix: '혼합', Fill: '충전', Pack: '포장' },
+  },
+  stool: {
+    projectName: '의자 조립 견본', workflowName: '의자', target: 'Plan 패널에 의자 200개를 물어보세요.',
+    items: {
+      'ST-BOARD': '참나무 판', 'ST-SEAT': '좌판', 'ST-SCREW': '나사', 'ST-BOX': '상자', 'ST-LEG': '다리(재단)',
+      'ST-LEG-S': '다리(샌딩)', 'ST-RAW': '의자(조립품)', 'ST-STOOL': '의자',
+    },
+    nodes: { 'Cut legs': '다리 재단', Sand: '샌딩', Assemble: '조립', Pack: '포장' },
+  },
+}
+
+/**
+ * The sample in the screen's language. English is the source, so it comes back unchanged; Korean renames the project, the
+ * workflow, the items and the steps only, so both languages build the same structure and the same plan answer.
+ */
+export function localizeSample(spec: SampleSpec, language: Language): SampleSpec {
+  const ko = language === 'ko' ? SAMPLES_KO[spec.key] : undefined
+  if (!ko) return spec
+  const node = (name: string) => ko.nodes[name] ?? name
+  return {
+    ...spec,
+    projectName: ko.projectName,
+    workflowName: ko.workflowName,
+    target: ko.target,
+    items: spec.items.map((item) => ({ ...item, name: ko.items[item.code] ?? item.name })),
+    nodes: spec.nodes.map((one) => ({ ...one, name: node(one.name) })),
+    connections: spec.connections.map((link) => ({ ...link, from: node(link.from), to: node(link.to) })),
+  }
+}
 
 export interface SampleCreated {
   projectId: string

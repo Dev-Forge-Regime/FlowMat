@@ -3234,6 +3234,20 @@
         },
         "type" : "object"
       },
+      "ApiResponseMailTestResult" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/MailTestResult"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseMapStringInteger" : {
         "properties" : {
           "data" : {
@@ -6969,6 +6983,10 @@
           "description" : {
             "type" : "string"
           },
+          "formatVersion" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
           "nodeTypes" : {
             "items" : {
               "$ref" : "#/components/schemas/NodeType"
@@ -6983,6 +7001,12 @@
           },
           "version" : {
             "type" : "string"
+          },
+          "versions" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
           }
         },
         "type" : "object"
@@ -10532,6 +10556,17 @@
         },
         "type" : "object"
       },
+      "MailTestResult" : {
+        "properties" : {
+          "failure" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "Material" : {
         "properties" : {
           "availableQuantity" : {
@@ -11109,6 +11144,50 @@
         },
         "type" : "object"
       },
+      "OpportunityLineRequest" : {
+        "properties" : {
+          "itemId" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "unitPrice" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "OpportunityLineResponse" : {
+        "properties" : {
+          "itemCode" : {
+            "type" : "string"
+          },
+          "itemId" : {
+            "type" : "string"
+          },
+          "itemName" : {
+            "type" : "string"
+          },
+          "lineNo" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "lineValue" : {
+            "type" : "number"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "unitCode" : {
+            "type" : "string"
+          },
+          "unitPrice" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
       "OpportunityRequest" : {
         "properties" : {
           "expectedAmount" : {
@@ -11122,6 +11201,12 @@
             "format" : "int64",
             "type" : "integer"
           },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OpportunityLineRequest"
+            },
+            "type" : "array"
+          },
           "lostReason" : {
             "type" : "string"
           },
@@ -11130,6 +11215,10 @@
           },
           "partnerId" : {
             "type" : "string"
+          },
+          "probability" : {
+            "format" : "int32",
+            "type" : "integer"
           },
           "projectId" : {
             "type" : "string"
@@ -11159,6 +11248,12 @@
             "format" : "date",
             "type" : "string"
           },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OpportunityLineResponse"
+            },
+            "type" : "array"
+          },
           "lostReason" : {
             "type" : "string"
           },
@@ -11186,6 +11281,10 @@
           "partnerName" : {
             "type" : "string"
           },
+          "probability" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
           "projectId" : {
             "type" : "string"
           },
@@ -11208,6 +11307,9 @@
           "version" : {
             "format" : "int64",
             "type" : "integer"
+          },
+          "weightedAmount" : {
+            "type" : "number"
           }
         },
         "type" : "object"
@@ -11373,6 +11475,9 @@
             "type" : "string"
           },
           "packId" : {
+            "type" : "string"
+          },
+          "packVersion" : {
             "type" : "string"
           },
           "posX" : {
@@ -14219,6 +14324,9 @@
           "projectId" : {
             "type" : "string"
           },
+          "supplierId" : {
+            "type" : "string"
+          },
           "supplierName" : {
             "type" : "string"
           }
@@ -14314,6 +14422,9 @@
             "type" : "array"
           },
           "status" : {
+            "type" : "string"
+          },
+          "supplierId" : {
             "type" : "string"
           },
           "supplierName" : {
@@ -18241,6 +18352,10 @@
           "bomId" : {
             "type" : "string"
           },
+          "dueDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
           "instruction" : {
             "type" : "string"
           },
@@ -18620,6 +18735,10 @@
           "bomId" : {
             "type" : "string"
           },
+          "dueDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
           "equipmentId" : {
             "type" : "string"
           },
@@ -18661,6 +18780,10 @@
           },
           "targetQuantity" : {
             "type" : "number"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
           },
           "workOrderId" : {
             "type" : "string"
@@ -18796,6 +18919,14 @@
           },
           "bomId" : {
             "type" : "string"
+          },
+          "dueDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "expectedVersion" : {
+            "format" : "int64",
+            "type" : "integer"
           },
           "instruction" : {
             "type" : "string"
@@ -19978,6 +20109,23 @@
           }
         },
         "tags" : [ "accounting-controller" ]
+      }
+    },
+    "/admin/mail/test" : {
+      "post" : {
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseMailTestResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "admin-mail-controller" ]
       }
     },
     "/admin/projects" : {

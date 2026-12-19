@@ -97,15 +97,15 @@ export function ReorderList({ projectId }: { projectId: string }) {
   // Without a location list there is nothing to pick, so the list shows only when something is short.
   if (places.length === 0) {
     if (reorderQuery.isError) {
-      return <p style={{ color: '#dc2626', fontSize: 12 }}>{errorMessage(reorderQuery.error, 'Failed to load the reorder list.')}</p>
+      return <p className="ui-danger ui-caption">{errorMessage(reorderQuery.error, 'Failed to load the reorder list.')}</p>
     }
     if (lines.length === 0) return null
   }
 
   return (
-    <section aria-label="Below safety stock" style={{ border: '1px solid var(--border)', borderRadius: 12, padding: 12, marginBottom: 16 }}>
-      <div style={{ display: 'flex', gap: 8, alignItems: 'baseline', flexWrap: 'wrap' }}>
-        <strong style={{ fontSize: 13 }}>
+    <section aria-label="Below safety stock" className="ui-callout">
+      <div className="ui-wrap-row ui-wrap-row--baseline">
+        <strong className="ui-small">
           {reorderQuery.isPending ? 'Checking safety stock...' : reorderTitle(lines.length, chosen?.locationCode ?? null)}
         </strong>
         {lines.length > 0 && (
@@ -115,7 +115,7 @@ export function ReorderList({ projectId }: { projectId: string }) {
           </span>
         )}
         {places.length > 0 && (
-          <label style={{ fontSize: 12 }}>
+          <label className="ui-caption">
             Reorder at{' '}
             <select aria-label="Reorder at" value={chosen?.locationCode ?? ''} onChange={(event) => setPlace(event.target.value)}>
               <option value="">all places (item safety stock)</option>
@@ -124,24 +124,24 @@ export function ReorderList({ projectId }: { projectId: string }) {
           </label>
         )}
         {lines.length > 0 && (
-          <button type="button" style={{ fontSize: 11, marginLeft: 'auto' }} onClick={download}>
+          <button type="button" data-act="trail" onClick={download}>
             Download CSV
           </button>
         )}
         {lines.length > 0 && (
-          <button type="button" style={{ fontSize: 11 }} disabled={drafts.busy} onClick={draft}>
+          <button type="button" data-act="tiny" disabled={drafts.busy} onClick={draft}>
             Draft purchase order
           </button>
         )}
       </div>
-      {drafted && <p role={drafted.error ? 'alert' : 'status'} style={{ fontSize: 12, margin: '4px 0' }}>{drafted.text}</p>}
+      {drafted && <p role={drafted.error ? 'alert' : 'status'} className="ui-caption ui-tight">{drafted.text}</p>}
       {reorderQuery.isError && (
-        <p style={{ color: '#dc2626', fontSize: 12 }}>{errorMessage(reorderQuery.error, 'Failed to load the reorder list.')}</p>
+        <p className="ui-danger ui-caption">{errorMessage(reorderQuery.error, 'Failed to load the reorder list.')}</p>
       )}
       {lines.length > 0 && (
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12, marginTop: 6 }}>
+        <table data-width="full" data-size="caption" data-gap="above-snug">
           <thead>
-            <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border)' }}>
+            <tr className="ui-row">
               <th style={cell}>Item</th>
               <th style={num}>Usable</th>
               <th style={num}>Safety stock</th>
@@ -163,7 +163,7 @@ export function ReorderList({ projectId }: { projectId: string }) {
             {lines.map((line, index) => {
               const usage = use.get(line.itemId)
               return (
-                <tr key={line.itemId} style={{ borderBottom: '1px solid var(--border)' }}>
+                <tr key={line.itemId} className="ui-row">
                   <td style={cell}>
                     {line.itemCode} · {line.itemName}
                   </td>
@@ -171,15 +171,15 @@ export function ReorderList({ projectId }: { projectId: string }) {
                     {formatQty(line.availableQuantity)} {line.unit ?? ''}
                   </td>
                   <td style={num}>{formatQty(line.safetyStockQty)}</td>
-                  <td style={{ ...num, color: '#b91c1c', fontWeight: 600 }}>{formatQty(line.shortageQuantity)}</td>
+                  <td style={num} className="ui-danger ui-strong">{formatQty(line.shortageQuantity)}</td>
                   <td style={num}>{line.leadTimeDays != null ? `${line.leadTimeDays} d` : '-'}</td>
-                  <td style={{ ...num, color: usage?.coverBelowLeadTime ? '#b45309' : undefined }}>
+                  <td style={{ ...num, color: usage?.coverBelowLeadTime ? 'var(--warning)' : undefined }}>
                     {usage ? coverLabel(usage) : '-'}
                   </td>
-                  <td style={{ ...num, fontWeight: 600 }}>
+                  <td style={num} className="ui-strong">
                     {formatQty(rows[index].suggested)} {line.unit ?? ''}
                     {rows[index].purchaseUnit && (
-                      <div className="inspector-hint" style={{ fontWeight: 400 }}>
+                      <div className="inspector-hint ui-figure-note">
                         → {packsFor(rows[index].suggested, rows[index].purchaseUnitQty)} {rows[index].purchaseUnit} ({formatQty(orderQuantity(rows[index]))}{' '}
                         {line.unit ?? ''})
                       </div>
@@ -222,32 +222,32 @@ function PlaceSafetyStocks({ projectId, place, items }: { projectId: string; pla
   }
 
   return (
-    <div role="group" aria-label={`Safety stock at ${place.locationCode}`} style={{ marginTop: 8, fontSize: 12 }}>
+    <div role="group" aria-label={`Safety stock at ${place.locationCode}`} className="ui-follow ui-caption">
       <div className="inspector-hint">
         {place.locationCode} watches only the items given a safety stock here; stock in the places inside it counts.
       </div>
       {here.length > 0 && (
-        <ul style={{ margin: '4px 0', paddingLeft: 18 }}>
+        <ul className="ui-list ui-tight">
           {here.map((row) => (
             <li key={row.placeSafetyStockId}>
               {row.itemCode} · {row.itemName}: {formatQty(row.safetyStockQty)} {row.unit ?? ''}
-              <button type="button" style={{ marginLeft: 6, fontSize: 11 }} disabled={set.isPending}
+              <button type="button" data-act="inline" disabled={set.isPending}
                 onClick={() => set.mutate({ itemId: row.itemId, locationId: place.locationId, safetyStockQty: null })}>Remove</button>
             </li>
           ))}
         </ul>
       )}
       <form aria-label={`Set safety stock at ${place.locationCode}`} onSubmit={save}
-        style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginTop: 4 }}>
+        className="ui-entry-row ui-mt1">
         <select aria-label="Item to watch" value={itemId} onChange={(event) => setItemId(event.target.value)}>
           <option value="">Item...</option>
           {pickableItems(items).map((item) => <option key={item.itemId} value={item.itemId}>{item.itemCode} · {item.itemName}</option>)}
         </select>
-        <input aria-label="Safety stock here" type="number" min="0" step="any" value={quantity} style={{ width: 90 }}
+        <input aria-label="Safety stock here" type="number" min="0" step="any" value={quantity} data-width="short"
           onChange={(event) => setQuantity(event.target.value)} />
         <button type="submit" disabled={set.isPending}>Save</button>
       </form>
-      {failure && <p role="alert" style={{ color: '#dc2626', margin: '4px 0 0' }}>{failure}</p>}
+      {failure && <p role="alert" className="ui-danger ui-under">{failure}</p>}
     </div>
   )
 }
