@@ -41,37 +41,37 @@ export function ReturnPanel({ projectId, order }: { projectId: string; order: Sa
     } })
   }
 
-  return <section aria-label={t('Returns')} style={{ display: 'grid', gap: 6, marginTop: 12 }}>
-    <h3 style={{ margin: 0 }}>{t('Returns')}</h3>
-    {lines.length > 0 && <fieldset aria-label={t('Take back')} style={{ display: 'grid', gap: 4 }}>
+  return <section aria-label={t('Returns')} className="ui-stack--snug ui-subsection">
+    <h3 className="ui-flush">{t('Returns')}</h3>
+    {lines.length > 0 && <fieldset aria-label={t('Take back')} className="ui-stack--tight">
       <legend>{t('Take back')}</legend>
       <label>{t('Shipped line')}<select value={form.shipmentLineId} onChange={(event) => setForm({ ...form, shipmentLineId: event.target.value })}>
         <option value="">{t('Choose what came back')}</option>
         {lines.map((line) => <option key={line.shipmentLineId} value={line.shipmentLineId}>{line.label}</option>)}
       </select></label>
-      <div style={{ display: 'flex', gap: 8 }}>
-        <label>{t('Quantity')}<input inputMode="decimal" value={form.quantity} style={{ width: 70 }}
+      <div className="ui-flex-row">
+        <label>{t('Quantity')}<input inputMode="decimal" value={form.quantity} data-width="tiny"
           onChange={(event) => setForm({ ...form, quantity: event.target.value })} /></label>
         <label>{t('Returned on')}<input type="date" value={form.returnedOn} onChange={(event) => setForm({ ...form, returnedOn: event.target.value })} /></label>
         <label>{t('Back to location')}<input value={form.location} maxLength={100} placeholder={t('Where it left from')}
           onChange={(event) => setForm({ ...form, location: event.target.value })} /></label>
       </div>
       <label>{t('Reason')}<input value={form.reason} maxLength={500} onChange={(event) => setForm({ ...form, reason: event.target.value })} /></label>
-      <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={form.replace}
+      <label className="ui-choice"><input type="checkbox" checked={form.replace}
         onChange={(event) => setForm({ ...form, replace: event.target.checked })} />{t('Send it again (left to ship once more)')}</label>
-      <button type="button" style={{ justifySelf: 'start' }} disabled={create.isPending} onClick={submit}>{t('Record return')}</button>
+      <button type="button" data-align="start" disabled={create.isPending} onClick={submit}>{t('Record return')}</button>
     </fieldset>}
     {shown && <p role="alert">{shown}</p>}
-    {list.length > 0 && <table aria-label={t('Returns of {number}', { number: order.orderNumber })} style={{ width: '100%', textAlign: 'left' }}>
+    {list.length > 0 && <table aria-label={t('Returns of {number}', { number: order.orderNumber })} data-width="full" data-align="left">
       <thead><tr><th>{t('Number')}</th><th>{t('Item')}</th><th>{t('Quantity')}</th><th>{t('Status')}</th><th /></tr></thead>
       <tbody>{list.map((one) => <tr key={one.returnId} style={{ color: one.status === 'cancelled' ? '#6b7280' : undefined }}>
         <td>{one.returnNumber} · {one.shipmentNumber}</td>
         <td>{one.itemCode}{one.lotNo ? ` · LOT ${one.lotNo}` : ''}</td>
         <td>{formatQty(one.quantity)}{one.replace ? ` · ${t('to send again')}` : ''}</td>
         <td>{one.status === 'returned' ? t('Returned') : t('Cancelled')}</td>
-        <td style={{ display: 'flex', gap: 4 }}>{one.status === 'returned' && <>
+        <td className="ui-cluster">{one.status === 'returned' && <>
           <input aria-label={t('Reason to cancel {number}', { number: one.returnNumber })} value={reasons[one.returnId] ?? ''}
-            maxLength={500} style={{ width: 110 }} onChange={(event) => setReasons({ ...reasons, [one.returnId]: event.target.value })} />
+            maxLength={500} data-width="reason" onChange={(event) => setReasons({ ...reasons, [one.returnId]: event.target.value })} />
           <button type="button" disabled={cancel.isPending || !(reasons[one.returnId] ?? '').trim()}
             onClick={() => cancel.mutate({ returnId: one.returnId, reason: (reasons[one.returnId] ?? '').trim() })}>{t('Cancel return')}</button>
         </>}</td>

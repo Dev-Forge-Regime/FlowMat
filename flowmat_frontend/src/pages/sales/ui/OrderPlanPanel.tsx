@@ -21,8 +21,8 @@ function newRequestId(): string {
 export function OrderPlanPanel({ projectId, order }: { projectId: string; order: SalesOrderDto }) {
   const suggestions = usePlanSuggestionsQuery(projectId, order.salesOrderId)
   const byLine = new Map((suggestions.data ?? []).map((one) => [one.lineId, one]))
-  return <section aria-label={t('Production')} style={{ display: 'grid', gap: 8, marginTop: 12 }}>
-    <h3 style={{ margin: 0 }}>{t('Production')}</h3>
+  return <section aria-label={t('Production')} className="ui-grid ui-subsection">
+    <h3 className="ui-flush">{t('Production')}</h3>
     {order.lines.map((line) => <LinePlan key={line.lineId} projectId={projectId} order={order} line={line}
       suggestion={suggestions.isSuccess ? byLine.get(line.lineId) ?? null : undefined} />)}
   </section>
@@ -35,10 +35,10 @@ function LinePlan({ projectId, order, line, suggestion }: { projectId: string; o
   const toMake = leftToMake(line)
   const made = line.workOrders ?? []
   const initial = suggestion && suggestion.toPlan > 0 ? suggestion.toPlan : toMake || line.quantity
-  return <div role="group" aria-label={t('Production for line {n}', { n: line.lineNo })} style={{ display: 'grid', gap: 4 }}>
-    <p style={{ margin: 0 }}>{t('Line {n}: {item} — {left} left to make', { n: line.lineNo, item: `${line.itemCode} · ${line.itemName}`,
+  return <div role="group" aria-label={t('Production for line {n}', { n: line.lineNo })} className="ui-stack--tight">
+    <p className="ui-flush">{t('Line {n}: {item} — {left} left to make', { n: line.lineNo, item: `${line.itemCode} · ${line.itemName}`,
       left: formatQty(toMake) })}</p>
-    {suggestion && <p role="note" aria-label={t('Suggestion for line {n}', { n: line.lineNo })} style={{ margin: 0 }}>
+    {suggestion && <p role="note" aria-label={t('Suggestion for line {n}', { n: line.lineNo })} className="ui-flush">
       {suggestion.toPlan > 0
         ? t('Plan {plan} more: {coming} coming from work orders, {stock} from free stock.', { plan: formatQty(suggestion.toPlan),
           coming: formatQty(suggestion.openWorkOrderQuantity), stock: formatQty(suggestion.fromStock) })
@@ -46,11 +46,11 @@ function LinePlan({ projectId, order, line, suggestion }: { projectId: string; o
           coming: formatQty(suggestion.openWorkOrderQuantity), stock: formatQty(suggestion.fromStock) })}
       {(suggestion.reservedQuantity ?? 0) > 0 && ` ${t('{quantity} is held for it.', { quantity: formatQty(suggestion.reservedQuantity) })}`}
     </p>}
-    {made.length > 0 && <ul aria-label={t('Work orders for line {n}', { n: line.lineNo })} style={{ margin: 0 }}>
+    {made.length > 0 && <ul aria-label={t('Work orders for line {n}', { n: line.lineNo })} className="ui-flush">
       {made.map((one) => <li key={one.workOrderId}>{one.workOrderNumber ?? one.workOrderId} · {one.status} ·{' '}
         {formatQty(one.targetQuantity)}</li>)}
     </ul>}
-    {!open && <button type="button" style={{ justifySelf: 'start' }} onClick={() => setOpen(true)}>{t('Plan production')}</button>}
+    {!open && <button type="button" data-align="start" onClick={() => setOpen(true)}>{t('Plan production')}</button>}
     {open && <PlanForm projectId={projectId} order={order} line={line} initial={initial} onDone={() => setOpen(false)} />}
   </div>
 }
@@ -88,16 +88,16 @@ function PlanForm({ projectId, order, line, initial, onDone }: { projectId: stri
     return <p className="inspector-hint">{t('No published flow makes this item. Draw one with it at an output port and publish it.')}{' '}
       <Link to="/">{t('Back to home')}</Link></p>
   }
-  return <div style={{ display: 'grid', gap: 4 }}>
+  return <div className="ui-stack--tight">
     <label>{t('Flow and output')}<select value={target?.processIoId ?? ''} onChange={(event) => { setTargetId(event.target.value); setPlan(null) }}>
       {options.map((one) => <option key={one.processIoId} value={one.processIoId}>
         {`${one.workflowName ?? one.workflowId} · ${one.processName ?? one.processId} · ${one.portName ?? one.processIoId} (rev ${one.revisionNo})`}
       </option>)}
     </select></label>
-    <label>{t('Quantity to make')}<input inputMode="decimal" value={quantity} style={{ width: 90 }}
+    <label>{t('Quantity to make')}<input inputMode="decimal" value={quantity} data-width="short"
       onChange={(event) => { setQuantity(event.target.value); setPlan(null) }} /></label>
     <button type="button" disabled={!valid || preview.isPending} onClick={look}>{t('Preview plan')}</button>
-    {plan && <div role="status" aria-label={t('Plan for line {n}', { n: line.lineNo })} style={{ display: 'grid', gap: 2 }}>
+    {plan && <div role="status" aria-label={t('Plan for line {n}', { n: line.lineNo })} className="ui-stack--close">
       <span>{plan.feasible ? t('The flow can make it.') : t('The flow cannot make it as planned.')}</span>
       {plan.finishAt && <span>{t('Ends {at}', { at: plan.finishAt.slice(0, 16).replace('T', ' ') })}</span>}
       {endsLate(plan.finishAt, order.dueDate) && <strong>{t('Ends after the due date {date}.', { date: order.dueDate ?? '' })}</strong>}
@@ -110,6 +110,6 @@ function PlanForm({ projectId, order, line, initial, onDone }: { projectId: stri
         {t('Confirm plan')}</button>
     </div>}
     {(preview.isError || confirm.isError) && <p role="alert">{errorMessage(preview.error ?? confirm.error)}</p>}
-    <button type="button" style={{ justifySelf: 'start' }} onClick={onDone}>{t('Close')}</button>
+    <button type="button" data-align="start" onClick={onDone}>{t('Close')}</button>
   </div>
 }
