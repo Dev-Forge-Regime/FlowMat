@@ -116,22 +116,22 @@ export function LocationsPanel({ projectId }: { projectId: string }) {
     }
   }
 
-  return <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 300px', gap: 24 }}>
-    <section style={{ overflowX: 'auto' }}>
+  return <div className="ui-columns ui-columns--form">
+    <section className="ui-scroll-x">
       <h2>Locations</h2>
       <p className="inspector-hint">
         {all.length === 0
           ? 'No places are listed, so stock locations are free text. Once you add a place, new stock, moves and imports can only go to an active place on this list.'
           : 'New stock, moves and imports can only go to an active place on this list. Places nest as site > warehouse > zone > location > bin.'}
       </p>
-      {unlisted.length > 0 && <p role="status" style={{ fontSize: 13 }}>
+      {unlisted.length > 0 && <p role="status" className="ui-small">
         Stock records name {unlisted.length} {unlisted.length === 1 ? 'place' : 'places'} not on the list:{' '}
         {unlisted.slice(0, 5).join(', ')}{unlisted.length > 5 ? ', ...' : ''}{' '}
         <button type="button" disabled={adopt.isPending} onClick={() => adopt.mutate()}>
           {adopt.isPending ? 'Adding...' : 'Add them as locations'}
         </button>
       </p>}
-      {mismatchCount > 0 && <p role="status" aria-label="Storage condition mismatches" style={{ fontSize: 13, color: 'var(--warning)' }}>
+      {mismatchCount > 0 && <p role="status" aria-label="Storage condition mismatches" className="ui-small ui-warning">
         {mismatchCount} stock {mismatchCount === 1 ? 'record is' : 'records are'} kept where the storage condition differs from the item's.
       </p>}
       {all.length > 0 && <StorageConditionPolicy projectId={projectId} />}
@@ -141,17 +141,17 @@ export function LocationsPanel({ projectId }: { projectId: string }) {
       {toggle.isError && <p role="alert">{errorMessage(toggle.error)}</p>}
       {remove.isError && <p role="alert">{errorMessage(remove.error)}</p>}
       {all.length > 0 && <div role="search" aria-label="Filter locations"
-        style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 8, fontSize: 12 }}>
+        className="ui-wrap-row ui-mb2 ui-caption">
         <input value={search} onChange={(event) => setSearch(event.target.value)} aria-label="Search locations"
-          placeholder="code, name or path" style={{ minWidth: 220 }} />
+          placeholder="code, name or path" data-width="search" />
         <label><input type="checkbox" checked={showInactive} onChange={(event) => setShowInactive(event.target.checked)} /> Show inactive</label>
         {shown.length !== all.length && <span className="inspector-hint">{shown.length} of {all.length}</span>}
-        <button type="button" style={{ fontSize: 12, marginLeft: 'auto' }} disabled={labelPlaces.length === 0} onClick={printLabels}>
+        <button type="button" data-act="push-end" disabled={labelPlaces.length === 0} onClick={printLabels}>
           Print labels
         </button>
       </div>}
       {labelError && <p role="alert">{labelError}</p>}
-      {all.length > 0 && <table aria-label="Storage locations" style={{ width: '100%', textAlign: 'left' }}>
+      {all.length > 0 && <table aria-label="Storage locations" data-width="full">
         <thead><tr><th>Code</th><th>Name</th><th>Kind</th><th>Storage</th><th>Path</th><th>Stock</th><th>Status</th><th>Actions</th></tr></thead>
         <tbody>{shown.map((location) => <tr key={location.locationId} style={{ opacity: location.active ? 1 : 0.6 }}>
           <td style={{ paddingLeft: 6 + location.depth * 16 }}>{location.locationCode}</td>
@@ -163,11 +163,11 @@ export function LocationsPanel({ projectId }: { projectId: string }) {
             {/* A place with places inside also counts what they hold. */}
             {hasInside.has(location.locationId) && (held.get(location.locationId)?.records ?? 0) > location.stockRecords
               && ` · with places inside: ${stockText(held.get(location.locationId)!)}`}
-            {mismatches.has(location.locationId) && <div role="note" style={{ fontSize: 12, color: 'var(--warning)' }}>
+            {mismatches.has(location.locationId) && <div role="note" className="ui-caption ui-warning">
               {mismatchText(mismatches.get(location.locationId)!)}
             </div>}</td>
           <td>{location.active ? 'active' : 'inactive'}</td>
-          <td style={{ whiteSpace: 'nowrap' }}>
+          <td className="ui-nowrap-text">
             <button type="button" onClick={() => startEdit(location)}>Edit</button>{' '}
             <button type="button" disabled={toggle.isPending}
               onClick={() => toggle.mutate({ locationId: location.locationId, active: !location.active })}>
@@ -181,7 +181,7 @@ export function LocationsPanel({ projectId }: { projectId: string }) {
       </table>}
     </section>
     <form onSubmit={submit} aria-label={editing ? 'Edit location' : 'Add location'}
-      style={{ display: 'grid', gap: 10, alignContent: 'start' }}>
+      className="ui-stack ui-page--start">
       <h2>{editing ? `Edit ${editing.locationCode}` : 'Add location'}</h2>
       <label>Code<input value={form.locationCode} required maxLength={100}
         onChange={(event) => setForm({ ...form, locationCode: event.target.value })} /></label>

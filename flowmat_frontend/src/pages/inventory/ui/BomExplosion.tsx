@@ -19,18 +19,18 @@ export function BomExplosion({ bomId, quantity }: { bomId: string; quantity: num
   const explosion = query.data
 
   return (
-    <details style={{ marginTop: 10 }}>
-      <summary style={{ cursor: 'pointer', fontSize: 13 }}>Through sub-assemblies (all levels)</summary>
+    <details className="ui-fold-more">
+      <summary className="ui-click ui-small">Through sub-assemblies (all levels)</summary>
       <AsOfInput label="Explosion as of" value={on} onChange={setOn} />
-      {query.isError && <p role="alert" style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(query.error, 'Could not explode the BOM.')}</p>}
+      {query.isError && <p role="alert" className="ui-danger ui-caption">{errorMessage(query.error, 'Could not explode the BOM.')}</p>}
       {explosion && (
-        <div role="region" aria-label="BOM explosion" style={{ display: 'grid', gap: 8, fontSize: 12, marginTop: 6 }}>
+        <div role="region" aria-label="BOM explosion" className="ui-grid ui-caption ui-follow--snug">
           <span>{explosionSummary(explosion)}{explosion.asOf ? ` · as of ${explosion.asOf}` : ''}</span>
-          {explosion.problems.length > 0 && <p role="note" style={{ color: 'var(--warning)', margin: 0 }}>Not counted: {explosion.problems.join('; ')}</p>}
-          <table aria-label="Exploded materials" style={{ width: '100%', borderCollapse: 'collapse' }}>
+          {explosion.problems.length > 0 && <p role="note" className="ui-warning ui-flush">Not counted: {explosion.problems.join('; ')}</p>}
+          <table aria-label="Exploded materials" data-width="full">
             <tbody>
               {explosion.lines.map((line, index) => (
-                <tr key={`${line.parentItemId}-${line.itemId}-${index}`} style={{ borderBottom: '1px solid var(--border)' }}>
+                <tr key={`${line.parentItemId}-${line.itemId}-${index}`} className="ui-row">
                   <td style={{ ...cell, paddingLeft: 6 + (line.level - 1) * 16 }}>
                     {line.itemCode}{line.itemName ? ` · ${line.itemName}` : ''}
                     {line.bomId && <span className="inspector-hint"> · own BOM v{line.bomVersion}</span>}
@@ -40,15 +40,15 @@ export function BomExplosion({ bomId, quantity }: { bomId: string; quantity: num
               ))}
             </tbody>
           </table>
-          <table aria-label="Bought materials" style={{ width: '100%', borderCollapse: 'collapse' }}>
+          <table aria-label="Bought materials" data-width="full">
             <thead>
-              <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border)' }}>
+              <tr className="ui-row">
                 <th style={cell}>Bought material</th><th style={num}>Total</th><th style={num}>Cost</th>
               </tr>
             </thead>
             <tbody>
               {explosion.materials.map((material) => (
-                <tr key={material.itemId} style={{ borderBottom: '1px solid var(--border)' }}>
+                <tr key={material.itemId} className="ui-row">
                   <td style={cell}>{material.itemCode}{material.itemName ? ` · ${material.itemName}` : ''}</td>
                   <td style={num}>{formatQty(material.quantity)} {material.unit}</td>
                   <td style={{ ...num, opacity: material.cost == null ? 0.5 : 1 }}>{material.cost == null ? 'no cost' : formatQty(material.cost)}</td>

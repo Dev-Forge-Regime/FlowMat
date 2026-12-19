@@ -74,31 +74,31 @@ export function LedgerPanel({ projectId, items }: { projectId: string; items: It
   }
 
   return (
-    <section aria-label="Stock movements" style={{ display: 'grid', gap: 12 }}>
-      <div style={{ display: 'flex', gap: 8, alignItems: 'end', flexWrap: 'wrap', fontSize: 12 }}>
-        <label style={{ display: 'grid', gap: 4 }}>
+    <section aria-label="Stock movements" className="ui-stack--12">
+      <div className="ui-toolbar-end ui-caption">
+        <label className="ui-field">
           <span>Type</span>
           <select value={filter.type} onChange={(e) => update({ type: e.target.value })}>
             <option value="">All types</option>
             {LEDGER_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
           </select>
         </label>
-        <label style={{ display: 'grid', gap: 4 }}>
+        <label className="ui-field">
           <span>Item</span>
           <select value={filter.itemId} onChange={(e) => update({ itemId: e.target.value })}>
             <option value="">All items</option>
             {items.map((item) => <option key={item.itemId} value={item.itemId}>{item.itemCode} · {item.itemName}</option>)}
           </select>
         </label>
-        <label style={{ display: 'grid', gap: 4 }}>
+        <label className="ui-field">
           <span>From</span>
           <input type="date" value={filter.from} onChange={(e) => update({ from: e.target.value })} />
         </label>
-        <label style={{ display: 'grid', gap: 4 }}>
+        <label className="ui-field">
           <span>To</span>
           <input type="date" value={filter.to} onChange={(e) => update({ to: e.target.value })} />
         </label>
-        <label style={{ display: 'grid', gap: 4, flex: 1, minWidth: 160 }}>
+        <label className="ui-field ui-field--fill">
           <span>Search</span>
           <input value={textInput} onChange={(e) => setTextInput(e.target.value)} placeholder="note, reference or who" />
         </label>
@@ -115,15 +115,15 @@ export function LedgerPanel({ projectId, items }: { projectId: string; items: It
           {exporting ? 'Preparing CSV...' : 'Download CSV'}
         </button>
       </div>
-      {exportNote && <p role="status" style={{ margin: 0, fontSize: 12 }}>{exportNote}</p>}
+      {exportNote && <p role="status" className="ui-flush ui-caption">{exportNote}</p>}
 
       {ledgerQuery.isLoading && <p>Loading movements...</p>}
-      {ledgerQuery.isError && <p style={{ color: 'var(--danger)' }}>{errorMessage(ledgerQuery.error, 'Failed to load movements.')}</p>}
+      {ledgerQuery.isError && <p className="ui-danger">{errorMessage(ledgerQuery.error, 'Failed to load movements.')}</p>}
       {!ledgerQuery.isLoading && rows.length === 0 && <p className="inspector-hint">No movements match.</p>}
       {rows.length > 0 && (
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+        <table data-width="full" data-size="caption">
           <thead>
-            <tr style={{ borderBottom: '2px solid var(--border)', textAlign: 'left' }}>
+            <tr className="ui-thead-row">
               <th style={cell}>Time</th>
               <th style={cell}>Type</th>
               <th style={cell}>Item</th>
@@ -137,7 +137,7 @@ export function LedgerPanel({ projectId, items }: { projectId: string; items: It
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={row.inventoryTransactionId} style={{ borderBottom: '1px solid var(--border)' }}>
+              <tr key={row.inventoryTransactionId} className="ui-row">
                 <td style={cell}>{row.createdAt ? new Date(row.createdAt).toLocaleString() : '-'}</td>
                 <td style={cell}>{row.transactionType}</td>
                 <td style={cell}>{itemLabel(row.itemId)}</td>
