@@ -36,32 +36,32 @@ export function ExpiryOutlook({
       type="button"
       onClick={() => onOpen(lot.lotId)}
       title={`${itemLabel(lot.itemId)} · ${formatQty(lot.quantityOnHand)} on hand`}
-      style={{ fontSize: 11, marginRight: 4, marginBottom: 2 }}
+      data-act="pick"
     >
       {lot.lotNo} ({lot.expiryDate})
     </button>
   )
 
   return (
-    <details aria-label="Expiry outlook" style={{ marginBottom: 10, fontSize: 12 }} open={outlook.expired.length > 0 || hasOperation}>
-      <summary style={{ cursor: 'pointer' }}>
+    <details aria-label="Expiry outlook" className="ui-fold ui-caption" open={outlook.expired.length > 0 || hasOperation}>
+      <summary className="ui-click">
         Expiry outlook:{' '}
         <span style={{ color: outlook.expired.length ? 'var(--danger)' : undefined }}>{outlook.expired.length} expired with stock</span>, {soon} within{' '}
         {WEEKS} weeks, {outlook.later} later
       </summary>
-      <table style={{ borderCollapse: 'collapse', marginTop: 6 }}>
+      <table data-gap="above-snug">
         <tbody>
           {outlook.expired.length > 0 && (
-            <tr style={{ borderBottom: '1px solid var(--border)' }}>
-              <td style={{ ...cell, color: 'var(--danger)', whiteSpace: 'nowrap' }}>expired</td>
+            <tr className="ui-row">
+              <td style={cell} className="ui-danger ui-nowrap-text">expired</td>
               <td style={cell}>{outlook.expired.map(lotButton)}</td>
             </tr>
           )}
           {outlook.weeks
             .filter((week) => week.lots.length > 0)
             .map((week) => (
-              <tr key={week.from} style={{ borderBottom: '1px solid var(--border)' }}>
-                <td style={{ ...cell, whiteSpace: 'nowrap', opacity: 0.8 }}>
+              <tr key={week.from} className="ui-row">
+                <td style={cell} className="ui-nowrap-text ui-dim8">
                   {week.from} – {week.to}
                 </td>
                 <td style={cell}>{week.lots.map(lotButton)}</td>
@@ -107,33 +107,33 @@ function useWriteOff(projectId: string, expired: LotDto[]) {
 function ExpiredWriteOff({ operation, expiredCount }: { operation: ReturnType<typeof useWriteOff>; expiredCount: number }) {
   const { writeOff, closeLots, setCloseLots, done, unconfirmed, submit, clear } = operation
   return (
-    <div style={{ marginTop: 8, display: 'grid', gap: 4 }} aria-busy={writeOff.isPending}>
+    <div className="ui-field ui-follow" aria-busy={writeOff.isPending}>
       {(expiredCount > 0 || writeOff.isPending || unconfirmed) && (
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-          <button type="button" style={{ fontSize: 11 }} disabled={writeOff.isPending} onClick={submit}>
+        <div className="ui-wrap-row">
+          <button type="button" data-act="tiny" disabled={writeOff.isPending} onClick={submit}>
             {writeOff.isPending ? 'Writing off...' : unconfirmed ? 'Retry write-off' : `Write off expired stock (${expiredCount})`}
           </button>
-          <label style={{ display: 'flex', gap: 3, alignItems: 'center' }}>
+          <label className="ui-check-tight">
             <input type="checkbox" checked={closeLots} disabled={writeOff.isPending || unconfirmed} onChange={(e) => setCloseLots(e.target.checked)} />
             close the LOTs afterwards (owner)
           </label>
         </div>
       )}
       {done && (
-        <p role="status" style={{ margin: 0, color: 'var(--success)' }}>
+        <p role="status" className="ui-flush ui-success">
           Wrote off {done.lines.map((line) => `LOT ${line.lotNo} ${formatQty(line.writtenOff)} ${line.unit ?? ''}${line.closed ? ' (closed)' : ''}`).join(', ')}
           {' '}· value {formatQty(done.value)}{done.valueComplete ? '' : ' (some items have no unit cost)'}
           {done.lines.some((line) => line.note) && (
-            <span style={{ color: 'var(--warning)' }}>
+            <span className="ui-warning">
               {' '}· kept: {done.lines.filter((line) => line.note).map((line) => `LOT ${line.lotNo}: ${line.note}`).join('; ')}
             </span>
           )}
         </p>
       )}
-      {writeOff.isError && <p role="alert" style={{ margin: 0, color: 'var(--danger)' }}>{errorMessage(writeOff.error, 'The write-off could not be confirmed.')}</p>}
-      {unconfirmed && <p role="status" className="inspector-hint" style={{ margin: 0 }}>The write-off result is unconfirmed. Retry write-off confirms the original LOTs; newly expired LOTs are left alone.</p>}
+      {writeOff.isError && <p role="alert" className="ui-flush ui-danger">{errorMessage(writeOff.error, 'The write-off could not be confirmed.')}</p>}
+      {unconfirmed && <p role="status" className="inspector-hint ui-flush">The write-off result is unconfirmed. Retry write-off confirms the original LOTs; newly expired LOTs are left alone.</p>}
       {(done || writeOff.isError) && !writeOff.isPending && !unconfirmed && (
-        <button type="button" style={{ justifySelf: 'start', fontSize: 11 }} onClick={clear}>Clear write-off result</button>
+        <button type="button" data-act="tiny" data-align="start" onClick={clear}>Clear write-off result</button>
       )}
     </div>
   )
