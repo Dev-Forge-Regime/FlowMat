@@ -3,6 +3,7 @@ import { useWorkerLoadQuery } from '../../../entities/production/api/useWorkerLo
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { dateInputValue, parseDateInput, shiftWeeks, weekRange, weekStart } from '../../inventory/model/equipmentLoadModel'
 import { overlapText, workerLoadLabel, workerLoadTone, workerOrderLine, type WorkerLoadTone } from '../model/workerLoadModel'
+import { t } from '../../../shared/i18n/t'
 
 const cell = { padding: '4px 6px', verticalAlign: 'top' } as const
 
@@ -23,22 +24,22 @@ export function WorkerLoadBoard({ projectId }: { projectId: string }) {
   const rows = Array.isArray(query.data?.workers) ? query.data.workers : []
 
   return (
-    <section aria-label="Worker load" style={{ display: 'grid', gap: 8, fontSize: 12 }}>
+    <section aria-label={t('Worker load')} style={{ display: 'grid', gap: 8, fontSize: 12 }}>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-        <button type="button" onClick={() => setStart(shiftWeeks(start, -1))}>Previous week</button>
-        <label>Week of <input type="date" value={dateInputValue(start)} onChange={(event) => {
+        <button type="button" onClick={() => setStart(shiftWeeks(start, -1))}>{t('Previous week')}</button>
+        <label>{t('Week of')} <input type="date" value={dateInputValue(start)} onChange={(event) => {
           const picked = parseDateInput(event.target.value)
           if (picked) setStart(weekStart(picked))
         }} /></label>
-        <button type="button" onClick={() => setStart(shiftWeeks(start, 1))}>Next week</button>
-        <button type="button" onClick={() => setStart(weekStart(new Date()))}>This week</button>
+        <button type="button" onClick={() => setStart(shiftWeeks(start, 1))}>{t('Next week')}</button>
+        <button type="button" onClick={() => setStart(weekStart(new Date()))}>{t('This week')}</button>
         <button type="button" disabled={query.isFetching} onClick={() => void query.refetch()}>
           {query.isFetching ? 'Loading...' : 'Refresh'}</button>
       </div>
       {query.isError && <p role="alert">{errorMessage(query.error, 'Failed to load the worker load.')}</p>}
-      {rows.length > 0 && <table aria-label="Load by worker" style={{ borderCollapse: 'collapse', width: '100%', textAlign: 'left' }}>
-        <thead><tr><th style={cell}>Worker</th><th style={cell}>Shifts</th><th style={cell}>Planned</th>
-          <th style={cell}>Drafts</th><th style={cell}>Load</th><th style={cell}>Orders</th></tr></thead>
+      {rows.length > 0 && <table aria-label={t('Load by worker')} style={{ borderCollapse: 'collapse', width: '100%', textAlign: 'left' }}>
+        <thead><tr><th style={cell}>{t('Worker')}</th><th style={cell}>{t('Shifts')}</th><th style={cell}>{t('Planned')}</th>
+          <th style={cell}>{t('Drafts')}</th><th style={cell}>{t('Load')}</th><th style={cell}>{t('Orders')}</th></tr></thead>
         <tbody>{rows.map((row) => {
           const tone = workerLoadTone(row)
           return <tr key={row.userId} style={{ borderTop: '1px solid var(--border)' }}>

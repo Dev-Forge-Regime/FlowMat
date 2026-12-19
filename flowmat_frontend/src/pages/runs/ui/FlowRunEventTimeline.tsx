@@ -26,7 +26,7 @@ export function FlowRunEventTimeline({ events, steps, nodes }: {
   const [shown, setShown] = useState(false)
   if (events.length === 0) return null
   return (
-    <section aria-label="Event timeline" className="event-timeline">
+    <section aria-label={t('Event timeline')} className="event-timeline">
       <button type="button" aria-expanded={shown} onClick={() => setShown(!shown)}>
         {shown ? t('Hide event timeline') : t('Show event timeline')}
       </button>

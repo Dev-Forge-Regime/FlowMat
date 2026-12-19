@@ -6,6 +6,7 @@ import { useRescheduleWorkOrderMutation, useWorkOrderReschedulesQuery,
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import type { WorkOrderDto } from '../../../shared/types/api'
 import { localDateInput, rescheduleDates } from '../model/workOrderReschedule'
+import { t } from '../../../shared/i18n/t'
 
 const showDate = (iso: string | null) => iso ? new Date(iso).toLocaleString() : 'Not planned'
 
@@ -48,28 +49,28 @@ export function WorkOrderReschedule({ order, projectId }: { order: WorkOrderDto;
   }
   return (
     <section aria-label={`Schedule ${order.workOrderNumber}`} style={{ fontSize: 12, padding: 12 }}>
-      <h4 style={{ marginTop: 0 }}>Schedule and changes</h4>
+      <h4 style={{ marginTop: 0 }}>{t('Schedule and changes')}</h4>
       {editable ? (
         <form onSubmit={(event) => void submit(event)} style={{ display: 'grid', gap: 8, maxWidth: 540 }}>
-          <label>New planned start <input type="datetime-local" step="1" value={start} disabled={locked || startFixed}
+          <label>{t('New planned start')} <input type="datetime-local" step="1" value={start} disabled={locked || startFixed}
             onChange={(event) => setStart(event.target.value)} /></label>
-          {startFixed && <span>Execution has started; the planned start is fixed.</span>}
-          <label>New planned end <input type="datetime-local" step="1" value={end} disabled={locked}
+          {startFixed && <span>{t('Execution has started; the planned start is fixed.')}</span>}
+          <label>{t('New planned end')} <input type="datetime-local" step="1" value={end} disabled={locked}
             onChange={(event) => setEnd(event.target.value)} /></label>
-          <label>Reason * <textarea value={reason} required maxLength={1000} disabled={locked}
+          <label>{t('Reason *')} <textarea value={reason} required maxLength={1000} disabled={locked}
             onChange={(event) => setReason(event.target.value)} /></label>
           <div style={{ display: 'flex', gap: 8 }}>
             <button type="submit" disabled={mutation.isPending}>{mutation.isPending ? 'Saving...' : unconfirmed ? 'Retry schedule change' : 'Change schedule'}</button>
-            <button type="button" disabled={locked} onClick={() => { loadPlan(order); setMessage(null); mutation.reset() }}>Reload current plan</button>
+            <button type="button" disabled={locked} onClick={() => { loadPlan(order); setMessage(null); mutation.reset() }}>{t('Reload current plan')}</button>
           </div>
         </form>
-      ) : <p>Only the project owner can change an approved or running order's schedule.</p>}
+      ) : <p>{t('Only the project owner can change an approved or running order\'s schedule.')}</p>}
       {members.isError && <p role="alert">{errorMessage(members.error, 'Failed to check your project role.')}</p>}
       {message && <p role={mutation.isError ? 'alert' : 'status'}>{message}</p>}
-      {unconfirmed && <p role="alert">The result is unconfirmed. Retry the same schedule change before editing the plan.</p>}
-      {history.isLoading && <p>Loading schedule history...</p>}
+      {unconfirmed && <p role="alert">{t('The result is unconfirmed. Retry the same schedule change before editing the plan.')}</p>}
+      {history.isLoading && <p>{t('Loading schedule history...')}</p>}
       {history.isError && <p role="alert">{errorMessage(history.error, 'Failed to load schedule history.')}</p>}
-      {history.data?.length === 0 && <p>No schedule changes recorded.</p>}
+      {history.data?.length === 0 && <p>{t('No schedule changes recorded.')}</p>}
       <ol style={{ paddingLeft: 18 }}>
         {history.data?.map((change) => <li key={change.changeId} style={{ marginTop: 8 }}>
           <div>{showDate(change.changedAt)} · {change.changedBy}: {change.reason}</div>

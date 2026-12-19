@@ -137,11 +137,11 @@ function HttpRequestPreview({ runId, stepId, disabled }: { runId: string; stepId
     </button>
     <small>{t('This preview does not send a request or reserve an attempt. Execution checks permissions, configuration and the current step again.')}</small>
     {preview.isError && <p role="alert">{errorMessage(preview.error, t('Could not preview the HTTP request.'))}</p>}
-    {result && <div aria-label="HTTP request preview" style={{ display: 'grid', gap: 4, minWidth: 0 }}>
+    {result && <div aria-label={t('HTTP request preview')} style={{ display: 'grid', gap: 4, minWidth: 0 }}>
       <strong style={{ overflowWrap: 'anywhere' }}>{result.method} {result.target}</strong>
       <small style={{ overflowWrap: 'anywhere' }}>Profile revision: {result.profileVersionId} · Operation: {result.operationId}</small>
       {result.hasRequestBody
-        ? <pre aria-label="HTTP request preview JSON" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', margin: 0 }}>{result.requestJson}</pre>
+        ? <pre aria-label={t('HTTP request preview JSON')} style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', margin: 0 }}>{result.requestJson}</pre>
         : <p style={{ margin: 0 }}>{t('No request body (GET).')}</p>}
     </div>}
   </div>

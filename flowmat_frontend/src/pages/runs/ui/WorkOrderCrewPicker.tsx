@@ -7,6 +7,7 @@ import { errorMessage } from '../../../shared/lib/errorMessage'
 import type { WorkOrderDto } from '../../../shared/types/api'
 import { weeklyText } from '../../project-settings/model/workerCalendarModel'
 import { crewText, sharesValid } from '../model/crewModel'
+import { t } from '../../../shared/i18n/t'
 
 /**
  * The people a work order needs and their time in its planned window (docs/domain/worker-calendar.md WC15). Changed until the
@@ -39,13 +40,13 @@ export function WorkOrderCrewPicker({ order, projectId }: { order: WorkOrderDto;
   }
 
   return (
-    <div role="group" aria-label="Crew" style={{ fontSize: 12, marginBottom: 8 }}>
-      <strong>Crew</strong>{' '}
+    <div role="group" aria-label={t('Crew')} style={{ fontSize: 12, marginBottom: 8 }}>
+      <strong>{t('Crew')}</strong>{' '}
       <span>{crewText(members)}</span>
       {crew.isError && <p role="alert">{errorMessage(crew.error, 'Failed to load the crew.')}</p>}
       {!closed && (
         <details style={{ marginTop: 4 }}>
-          <summary>Choose crew</summary>
+          <summary>{t('Choose crew')}</summary>
           {people.map((person) => {
             const mine = chosen.find((one) => one.userId === person.userId)
             return (
@@ -65,7 +66,7 @@ export function WorkOrderCrewPicker({ order, projectId }: { order: WorkOrderDto;
               </div>
             )
           })}
-          {!valid && <p role="alert">Each share must be a whole number from 1 to 100.</p>}
+          {!valid && <p role="alert">{t('Each share must be a whole number from 1 to 100.')}</p>}
           <button type="button" disabled={!changed || !valid || save.isPending}
             onClick={() => {
               const submitted = chosen

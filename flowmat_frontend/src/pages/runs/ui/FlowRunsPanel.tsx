@@ -548,8 +548,8 @@ export function FlowRunsPanel({
               <> · <Link to={`/projects/${projectId}/runs/${selectedRun.productionRunId}`}>{t('Open production run')}</Link></>
             )}
           </div>
-          <FlowRunJsonValue label="Run input" json={selectedRun.inputPayloadJson} value={selectedRun.inputPayload} />
-          <FlowRunJsonValue label="Final run output" json={selectedRun.outputPayloadJson} value={selectedRun.outputPayload} />
+          <FlowRunJsonValue label={t('Run input')} json={selectedRun.inputPayloadJson} value={selectedRun.inputPayload} />
+          <FlowRunJsonValue label={t('Final run output')} json={selectedRun.outputPayloadJson} value={selectedRun.outputPayload} />
           {!selectedRun.productionRunId && <FlowRunResultPanel runId={selectedRunId} runStatus={selectedRun.status}
             stepsVersion={steps.map((step) => `${step.stepId}:${step.status}`).join(',')} />}
           {selectedRun.status === 'running' && !selectedRun.productionRunId && selectedRun.executionMode !== 'graph' && (
@@ -732,9 +732,9 @@ export function FlowRunsPanel({
                 executor={executor} onChanged={() => refreshRun(selectedRunId)} />}
               {expandedStepId === step.stepId && (
                 <div style={{ marginTop: 8, fontSize: 13 }}>
-                  <FlowRunJsonValue label="Input snapshot" json={step.inputSnapshotJson}
+                  <FlowRunJsonValue label={t('Input snapshot')} json={step.inputSnapshotJson}
                     value={step.inputSnapshot} showAbsent />
-                  <FlowRunJsonValue label="Output snapshot" json={step.outputSnapshotJson} value={step.outputSnapshot} />
+                  <FlowRunJsonValue label={t('Output snapshot')} json={step.outputSnapshotJson} value={step.outputSnapshot} />
                   {step.errorMessage && <p role="alert">{step.errorMessage}</p>}
                   {selectedRun.executionMode === 'graph' && <div>
                     <strong>{t('Execution path')}</strong>

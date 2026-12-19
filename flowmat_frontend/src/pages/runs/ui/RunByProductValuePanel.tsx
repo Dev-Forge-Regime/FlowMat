@@ -20,7 +20,7 @@ export function RunByProductValuePanel({ runId }: { runId: string }) {
         <thead><tr><th style={{ textAlign: 'left' }}>{t('Item')}</th><th>{t('Recorded')}</th><th>{t('Value')}</th></tr></thead>
         <tbody>{value.lines.map((line) => <tr key={line.itemId}>
           <td>{line.itemCode}{line.itemName ? ` · ${line.itemName}` : ''}
-            {line.costBasis === 'ESTIMATED' && <span> · estimated price</span>}</td>
+            {line.costBasis === 'ESTIMATED' && <span> {t('· estimated price')}</span>}</td>
           <td style={{ textAlign: 'right' }}>{line.quantity == null ? 'unknown quantity' : `${formatQty(line.quantity)} ${line.unit ?? ''}`}</td>
           <td style={{ textAlign: 'right' }}>{line.value == null ? 'unknown value' : formatQty(line.value)}</td>
         </tr>)}</tbody>

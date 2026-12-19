@@ -5,6 +5,7 @@ import { errorMessage } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
 import type { WorkOrderDto } from '../../../shared/types/api'
 import { allocationPlace, canAllocateFromBom, hasOpen, planSummary } from '../model/allocationModel'
+import { t } from '../../../shared/i18n/t'
 
 const cell = { padding: '4px 6px' } as const
 const num = { ...cell, textAlign: 'right', whiteSpace: 'nowrap' } as const
@@ -27,28 +28,28 @@ export function WorkOrderAllocations({ order, projectId }: { order: WorkOrderDto
   if (allocations.length === 0 && !canAllocateFromBom(order)) return null
 
   return (
-    <section aria-label="Allocated stock" style={{ display: 'grid', gap: 6, fontSize: 12, marginTop: 10 }}>
+    <section aria-label={t('Allocated stock')} style={{ display: 'grid', gap: 6, fontSize: 12, marginTop: 10 }}>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-        <strong>Allocated stock</strong>
+        <strong>{t('Allocated stock')}</strong>
         {canAllocateFromBom(order) && (
-          <button type="button" disabled={busy} style={{ fontSize: 11 }} onClick={() => allocate.mutate()}>Allocate materials</button>
+          <button type="button" disabled={busy} style={{ fontSize: 11 }} onClick={() => allocate.mutate()}>{t('Allocate materials')}</button>
         )}
         {hasOpen(allocations) && (
           <button type="button" disabled={busy} style={{ fontSize: 11 }} onClick={() => {
             if (window.confirm('Give back everything still allocated to this order?')) releaseAll.mutate()
-          }}>Release all</button>
+          }}>{t('Release all')}</button>
         )}
       </div>
       {allocate.isSuccess && <span role="status">{planSummary(plan)}</span>}
       {failure && <p role="alert" style={{ color: 'var(--danger)', margin: 0 }}>{errorMessage(failure)}</p>}
       {allocations.length === 0
-        ? <span className="inspector-hint">Nothing allocated yet; its stock can still go to other orders.</span>
+        ? <span className="inspector-hint">{t('Nothing allocated yet; its stock can still go to other orders.')}</span>
         : (
-          <table aria-label="Allocations" style={{ width: '100%', borderCollapse: 'collapse' }}>
+          <table aria-label={t('Allocations')} style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border)' }}>
-                <th style={cell}>Material</th><th style={num}>Allocated</th><th style={num}>Used</th><th style={num}>Released</th>
-                <th style={num}>Left</th><th style={cell}>Status</th><th style={cell} />
+                <th style={cell}>{t('Material')}</th><th style={num}>{t('Allocated')}</th><th style={num}>{t('Used')}</th><th style={num}>{t('Released')}</th>
+                <th style={num}>{t('Left')}</th><th style={cell}>{t('Status')}</th><th style={cell} />
               </tr>
             </thead>
             <tbody>
@@ -66,7 +67,7 @@ export function WorkOrderAllocations({ order, projectId }: { order: WorkOrderDto
                         Release
                       </button>
                     )}
-                    {allocation.status === 'open' && <button type="button" disabled={busy} onClick={() => setMoveId(allocation.allocationId)}>Move allocated</button>}
+                    {allocation.status === 'open' && <button type="button" disabled={busy} onClick={() => setMoveId(allocation.allocationId)}>{t('Move allocated')}</button>}
                   </td>
                 </tr>
               ))}
