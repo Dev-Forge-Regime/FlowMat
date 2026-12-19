@@ -21,7 +21,7 @@
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-# shellcheck source=backup-alert.sh
+# shellcheck source-path=SCRIPTDIR source=backup-alert.sh
 . "$ROOT/scripts/ops/backup-alert.sh"
 
 APP_CONTAINER=${APP_CONTAINER:-flowmat-pilot-app-1}
