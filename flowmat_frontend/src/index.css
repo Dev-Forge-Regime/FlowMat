@@ -2033,6 +2033,7 @@ code {
 /* A run's step timing (pages/runs/ui/RunStepTiming.tsx): bars on one time axis, dashed while still running, red only for a
    failure, worked time thinner under its step. */
 .run-timing {
+  margin-top: 16px;
   padding: 12px 18px;
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -3102,11 +3103,33 @@ button[data-chip='search'] {
 
 /* Runs screens (S-3). */
 .ui-split--side-320 {
-  grid-template-columns: 1fr 320px;
+  grid-template-columns: minmax(0, 1fr) 320px;
+}
+
+/* Each column keeps the width of its track (S-2). A grid item is otherwise as wide as its widest content, so a select as
+   wide as its longest option or a row of default-width inputs pushed the run detail's right column past the window. */
+.ui-split--side-320 > * {
+  min-width: 0;
+}
+
+.ui-split--side-320 .ui-field {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.ui-split--side-320 .ui-field > :is(input, select) {
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (max-width: 900px) {
+  .ui-split--side-320 {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .ui-stack--wide {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
 }
 
@@ -3165,7 +3188,7 @@ button[data-chip='search'] {
 
 .ui-cols-2-70 {
   display: grid;
-  grid-template-columns: 1fr 1fr 70px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 70px;
   gap: var(--space-2);
 }
 
