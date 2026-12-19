@@ -31,13 +31,13 @@ export function ItemDisposalCostPanel({ itemId, unit }: { itemId: string; unit: 
     } catch { /* Preserve the editor's values and version. */ }
   }
   const error = inputError ?? (save.error ? errorMessage(save.error) : query.isError ? errorMessage(query.error) : null)
-  return <section aria-label="Item disposal cost" style={{ marginTop: 12, display: 'grid', gap: 6 }}>
+  return <section aria-label="Item disposal cost" className="ui-stack--snug ui-subsection">
     <strong>Disposal cost</strong>
-    <p className="inspector-hint" style={{ margin: 0 }}>What disposing of one {unit} costs when it comes out of a batch as waste. Not its unit cost; material cost is separate.</p>
-    {cost && !query.isError && <p style={{ margin: 0, fontSize: 12 }}>
+    <p className="inspector-hint ui-flush">What disposing of one {unit} costs when it comes out of a batch as waste. Not its unit cost; material cost is separate.</p>
+    {cost && !query.isError && <p className="ui-flush ui-caption">
       Current disposal cost: {cost.disposalCost == null ? 'not set' : `${formatQty(cost.disposalCost)} per ${unit}`}
     </p>}
-    <form onSubmit={(event) => void submit(event)} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'end' }}>
+    <form onSubmit={(event) => void submit(event)} className="ui-toolbar-end">
       <label>Disposal cost per {unit} <input type="number" min="0" max="9999999999.9999" step="0.0001" value={text}
         disabled={!cost || query.isError || save.isPending || unconfirmed}
         onChange={(event) => { setDraft({ text: event.target.value, version: draft?.version ?? cost!.version }); setInputError(null) }} /></label>
@@ -46,10 +46,10 @@ export function ItemDisposalCostPanel({ itemId, unit }: { itemId: string; unit: 
         setDraft(null); setInputError(null); save.reset(); void query.refetch()
       }}>Reload current disposal cost</button>
     </form>
-    <p className="inspector-hint" style={{ margin: 0 }}>Blank clears the cost. Zero is free disposal. Reload discards unsaved edits.</p>
-    {error && <p role="alert" style={{ margin: 0, color: 'var(--danger)' }}>{error}</p>}
-    {unconfirmed && <p role="status" style={{ margin: 0 }}>Disposal cost save is unconfirmed. Retry with these values to recover the saved cost.</p>}
-    {(history.data?.length ?? 0) > 0 && <ul aria-label="Disposal cost changes" style={{ margin: 0, paddingLeft: 18, fontSize: 12 }}>
+    <p className="inspector-hint ui-flush">Blank clears the cost. Zero is free disposal. Reload discards unsaved edits.</p>
+    {error && <p role="alert" className="ui-flush ui-danger">{error}</p>}
+    {unconfirmed && <p role="status" className="ui-flush">Disposal cost save is unconfirmed. Retry with these values to recover the saved cost.</p>}
+    {(history.data?.length ?? 0) > 0 && <ul aria-label="Disposal cost changes" className="ui-list ui-caption">
       {history.data!.slice(0, 5).map((change, index) => <li key={`${change.changedAt}-${index}`}>
         {disposalChangeText(change, formatQty)}{' '}
         <span className="inspector-hint">· {change.changedBy} · {new Date(change.changedAt).toLocaleString()}</span>
