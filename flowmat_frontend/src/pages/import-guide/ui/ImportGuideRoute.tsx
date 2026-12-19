@@ -60,7 +60,7 @@ export function ImportGuideRoute() {
 
   return (
     <div className="app-page">
-      <Link to="/" style={{ fontSize: 13, color: 'var(--accent)' }}>{t('Back to home')}</Link>
+      <Link to="/" className="ui-back-link">{t('Back to home')}</Link>
       <h1>{t('Bring in your data')}</h1>
       {project && <p>{project.projectName}</p>}
       <p>{t('Three steps, in order. Each one opens the import that is already there; come back here to see what is done.')}</p>
@@ -73,7 +73,7 @@ export function ImportGuideRoute() {
           <p role="status" aria-label={t('Import progress')}>
             {current === null ? t('All three are done.') : t('{done} of {total} done', { done, total: steps.length })}
           </p>
-          <ol aria-label={t('Import steps')} style={{ paddingLeft: 20 }}>
+          <ol aria-label={t('Import steps')} className="ui-numbered">
             {steps.map((step) => {
               const text = STEP_TEXT[step.key]
               const state = step.done ? t('Done') : step.key === current ? t('Now') : t('Later')
@@ -82,9 +82,9 @@ export function ImportGuideRoute() {
                 <li key={step.key} aria-label={t(text.title)} aria-current={step.key === current ? 'step' : undefined}
                   style={{ marginBottom: 12, opacity: step.done ? 0.7 : 1 }}>
                   <strong>{t(text.title)}</strong> · <span data-testid="import-step-state">{state}</span>
-                  <div style={{ fontSize: 13 }}>{t(text.how, { tab: t(STOCK_IMPORT_TITLE) })}</div>
+                  <div className="ui-small">{t(text.how, { tab: t(STOCK_IMPORT_TITLE) })}</div>
                   <Link to={`/projects/${encodeURIComponent(projectId)}/inventory?${tab}${back}`}
-                    style={{ fontSize: 13, color: 'var(--accent)' }}>{t(text.link)}</Link>
+                    className="ui-small ui-accent">{t(text.link)}</Link>
                 </li>
               )
             })}
