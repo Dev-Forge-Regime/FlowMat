@@ -10,6 +10,7 @@
 |---|---|
 | PR(push할 때마다) | 경로 조건에 걸린 워크플로. E2E는 이미 통과한 명세 파일을, 백엔드는 이미 통과한 테스트 클래스를 빼고 돈다(§2, §3). 프런트 정적 검사·단위 테스트는 그 PR에서 같은 내용으로 이미 통과했으면 다시 돌지 않는다(§5) |
 | PR을 `main`에 merge | 작성자 표기(`commit-attribution.yml`)만. 나머지는 PR에서 merge할 코드로 이미 돌았다 |
+| 셸 스크립트(`*.sh`)를 바꾼 PR | `commit-attribution.yml`의 `shell-scripts` job이 `bash -n`과 shellcheck를 추적되는 `*.sh` 전부에 돌린다. `.sh`가 바뀌지 않았으면 단계를 건너뛴다. `scripts/ops/daily-backup.sh`는 #315가 고치므로 그 뒤까지 shellcheck에서 뺀다 |
 | 매일 밤 `main` | `backend`, `frontend`, `compute`, `sequence-optimizer`, `mock-e2e`, `browser-e2e` 전부. E2E도 빼는 것 없이 다 돈다 |
 | 매주, 또는 손으로 | `security.yml`의 의존성 감사(npm audit, OWASP) |
 | 손으로(`workflow_dispatch`) | 그 워크플로 전부, 빼는 것 없이. 릴리스 후보는 이렇게 돌린다([점검표](../status/RELEASE-CHECKLIST.md)) |
