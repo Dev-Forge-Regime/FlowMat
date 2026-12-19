@@ -30,7 +30,7 @@ deploy/pilot/package.sh
 - **결과:** `flowmat_backend/build/pilot/flowmat-pilot-<커밋>.tar.gz`와 그 sha256이 생긴다.
 - **들어 있는 것:**
   - `deploy/pilot/`: compose, Caddyfile, env.example, `release/app.jar`, `release/web/`, `release/COMMIT`
-  - `scripts/ops/`: 매일 백업과 지문 SQL
+  - `scripts/ops/`: 매일 백업, 백업 알림, 지문 SQL, 로그인 이상 징후 확인
 - **거절:** 커밋하지 않은 변경이 있으면 만들지 않는다.
 
 서버에서는 빌드하지 않는다. 묶음을 `scp`로 옮기고 sha256을 맞춰 본다.
@@ -117,6 +117,18 @@ BACKUP_ALERT_CMD=mail -s 'FlowMat backup failed' ops@example.com
 - **하는 일:** 덤프를 빈 PostgreSQL에 복원해 확인하고, 첨부를 같이 묶고, 14벌을 남긴다([백업](backup-restore.md) §7).
 - **기계 밖 복사(아직 없음):** 백업은 기계 밖에도 있어야 한다. 저장소는 승인 뒤에 정하고([배포안](pilot-deployment-options.md) §4), 올리기 전에 암호화한다.
 - **복원 리허설:** 한 달에 한 번 그날의 덤프를 클라우드 세션으로 가져와 `restore-rehearsal.sh`로 한다.
+
+### 로그인 이상 징후 (한 시간마다)
+
+같은 root crontab에 한 줄을 더 넣는다(매시 07분). 위의 `BACKUP_ALERT_CMD` 줄이 이 줄에도 적용된다. 알림 제목을 따로 하려면 이 줄 앞에 `BACKUP_ALERT_CMD=…`를 붙인다.
+
+```bash
+7 * * * * cd /opt/flowmat/flowmat-pilot && STATE_FILE=/opt/flowmat/login-anomaly.state scripts/ops/login-anomaly-check.sh >> /opt/flowmat/backups/login-anomaly.log 2>&1
+```
+
+- **하는 일:** 지난 실행 뒤의 로그인 실패, 429, 잠금, 403을 세고, 기준(30, 20, 3, 50)보다 많으면 알린다. 앱과 DB 컨테이너는 이름(`flowmat-pilot-app-1`, `flowmat-pilot-postgres-1`)으로 찾는다([로그인 보안](login-security.md) §5).
+- **첫 주:** 로그(`login-anomaly.log`)에 시간마다 한 줄이 쌓인다. 7일 뒤 [로그인 보안](login-security.md) §5.4로 기준을 고치고, 고친 값을 이 줄의 환경 변수로 넣는다.
+- **상태 파일:** `STATE_FILE`은 묶음 밖(`/opt/flowmat`)에 둔다. 새 판을 풀어도 남는다.
 
 ## 6. 새 판 올리기
 
