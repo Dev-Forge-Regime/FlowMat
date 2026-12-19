@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { t } from '../../../shared/i18n/t'
 
 export type GuideAction = 'find' | 'route' | 'map' | 'lens' | 'runs' | 'changes' | 'present'
 
@@ -58,13 +59,13 @@ export function DiagramGuide({ processes, connections, onAction, onClose }: {
       }}>
       <div className="diagram-guide-head">
         <span>
-          <span className="diagram-guide-eyebrow">Diagram guide</span>
-          <strong className="diagram-guide-title" id="diagram-guide-title">Explore this workflow</strong>
+          <span className="diagram-guide-eyebrow">{t('Diagram guide')}</span>
+          <strong className="diagram-guide-title" id="diagram-guide-title">{t('Explore this workflow')}</strong>
         </span>
-        <button type="button" className="diagram-guide-close" aria-label="Close diagram guide" onClick={close}>&#215;</button>
+        <button type="button" className="diagram-guide-close" aria-label={t('Close diagram guide')} onClick={close}>&#215;</button>
       </div>
       <p className="diagram-guide-stats">{plural(processes, 'process', 'processes')} · {plural(connections, 'connection')}</p>
-      <div ref={actionsRef} className="diagram-guide-actions" role="group" aria-label="Diagram exploration actions">
+      <div ref={actionsRef} className="diagram-guide-actions" role="group" aria-label={t('Diagram exploration actions')}>
         {ACTIONS.map((entry, index) => (
           <button key={entry.action} type="button" className="diagram-guide-action" data-guide-action={entry.action}
             aria-label={entry.aria} onClick={() => onAction(entry.action)}>
@@ -74,11 +75,11 @@ export function DiagramGuide({ processes, connections, onAction, onClose }: {
           </button>
         ))}
       </div>
-      <div className="diagram-guide-shortcuts" aria-label="Additional keyboard shortcuts">
+      <div className="diagram-guide-shortcuts" aria-label={t('Additional keyboard shortcuts')}>
         {SHORTCUTS.map(([key, label]) => <span key={key}><kbd>{key}</kbd> {label}</span>)}
       </div>
       <a className="diagram-guide-credit" href="https://github.com/tt-a1i/archify" target="_blank" rel="noopener noreferrer">
-        <span>Reading tools adapted from Archify (Apache-2.0)</span>
+        <span>{t('Reading tools adapted from Archify (Apache-2.0)')}</span>
         <span className="diagram-guide-credit-link">Archify <span aria-hidden="true">&#8599;</span></span>
       </a>
     </div>

@@ -31,7 +31,7 @@ function Comparison({ userId, projectId, workflowId, revisions }: Props) {
   const valid = revisions.some((value) => value.workflowRevisionId === from)
     && revisions.some((value) => value.workflowRevisionId === to)
 
-  return <section aria-label="Workflow revision comparison" style={{ display: 'grid', gap: 10, ...wrapped,
+  return <section aria-label={t('Workflow revision comparison')} style={{ display: 'grid', gap: 10, ...wrapped,
     width: '100%', boxSizing: 'border-box', marginBottom: 20, padding: 12,
     border: '1px solid var(--border)', borderRadius: 8 }}>
     <h2 style={{ margin: 0 }}>{t('Workflow revision comparison')}</h2>
@@ -99,7 +99,7 @@ function ComparisonResults({ userId, projectId, workflowId, from, to, valid, off
     {current && <>
       <p role="status">{current.totalChanges} changes</p>
       {current.totalChanges === 0 && <p>{t('No differences between these revisions.')}</p>}
-      <div aria-label="Revision changes" style={{ display: 'grid', gap: 12, minWidth: 0 }}>
+      <div aria-label={t('Revision changes')} style={{ display: 'grid', gap: 12, minWidth: 0 }}>
         {current.changes.map((item, index) => <Change key={`${offset + index}:${item.section}:${item.entityId}:${item.path}`} item={item} />)}
       </div>
     </>}

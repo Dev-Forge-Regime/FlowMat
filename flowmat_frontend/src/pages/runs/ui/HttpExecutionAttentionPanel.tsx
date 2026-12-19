@@ -37,7 +37,7 @@ function ReviewList({ projectId, userId }: { projectId: string; userId: string }
     else await query.refetch()
   }
 
-  return <section aria-label="HTTP requests needing review" style={{ display: 'grid', gap: 10, minWidth: 0,
+  return <section aria-label={t('HTTP requests needing review')} style={{ display: 'grid', gap: 10, minWidth: 0,
     width: '100%', maxWidth: '100%', boxSizing: 'border-box', marginBottom: 20, padding: 12,
     border: '1px solid var(--border)', borderRadius: 8 }}>
     <h2 style={{ margin: 0 }}>{t('HTTP requests needing review')}</h2>
@@ -62,7 +62,7 @@ function ReviewList({ projectId, userId }: { projectId: string; userId: string }
       {query.isError && <p role="alert">{errorMessage(query.error, t('Could not load the HTTP review list.'))}</p>}
       {current && items.length === 0 && <p>{t('No HTTP requests need review.')}</p>}
       {items.length > 0 && <div style={{ overflowX: 'auto', minWidth: 0, maxWidth: '100%' }}>
-        <table aria-label="HTTP review results" style={{ borderCollapse: 'collapse', width: '100%', minWidth: 760, tableLayout: 'fixed', fontSize: 13 }}>
+        <table aria-label={t('HTTP review results')} style={{ borderCollapse: 'collapse', width: '100%', minWidth: 760, tableLayout: 'fixed', fontSize: 13 }}>
           <thead><tr>{['Operation', 'Workflow', 'Run', 'Step', 'Transport', 'Application', 'Started', 'Review']
             .map((label) => <th key={label} scope="col" style={cell}>{t(label)}</th>)}</tr></thead>
           <tbody>{items.map((item) => {
@@ -85,7 +85,7 @@ function ReviewList({ projectId, userId }: { projectId: string; userId: string }
         <span>Page {cursors.length}</span>
         <button type="button" disabled={busy || !current?.nextCursor} onClick={() => {
           if (current?.nextCursor) setCursors((values) => [...values, current.nextCursor])
-        }}>Next</button>
+        }}>{t('Next')}</button>
       </div>
     </>}
   </section>

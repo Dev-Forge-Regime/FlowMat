@@ -274,7 +274,7 @@ export function RunDetailRoute() {
                           {itemLabel.get(item.itemId) ?? item.itemId}
                           {item.quantitySource === 'bom' && (
                             <span
-                              title="Planned from the BOM when the run started"
+                              title={t('Planned from the BOM when the run started')}
                               className="ui-chip"
                             >
                               {t('BOM')}
@@ -282,7 +282,7 @@ export function RunDetailRoute() {
                           )}
                           {item.viaItemId && (
                             <span
-                              title="Expanded through this phantom sub-assembly"
+                              title={t('Expanded through this phantom sub-assembly')}
                               className="ui-chip"
                             >
                               via {itemLabel.get(item.viaItemId) ?? item.viaItemId}
@@ -290,7 +290,7 @@ export function RunDetailRoute() {
                           )}
                           {item.quantitySource === 'correction' && (
                             <span
-                              title="Added by a correction of this finished run"
+                              title={t('Added by a correction of this finished run')}
                               className="ui-chip"
                             >
                               correction
@@ -474,7 +474,7 @@ export function RunDetailRoute() {
                         <button
                           type="button"
                           disabled={allocateMutation.isPending || !(Number(itemForm.actualQty || itemForm.plannedQty) > 0)}
-                          title="Take the quantity from the LOTs that expire first, one recording per LOT"
+                          title={t('Take the quantity from the LOTs that expire first, one recording per LOT')}
                           onClick={() => {
                             setAllocation(null)
                             const submitted = itemForm
@@ -540,12 +540,12 @@ export function RunDetailRoute() {
                       </label>
                       <ChecklistFinishNote runId={runId} />
                       {qualityWarning && (
-                        <p role="note" aria-label="Quality before finishing" className="ui-warning ui-caption ui-flush">
+                        <p role="note" aria-label={t('Quality before finishing')} className="ui-warning ui-caption ui-flush">
                           {qualityWarning}
                         </p>
                       )}
                       {byProductNote && (
-                        <p role="note" aria-label="By-products before finishing" className="ui-warning ui-caption ui-flush">
+                        <p role="note" aria-label={t('By-products before finishing')} className="ui-warning ui-caption ui-flush">
                           {byProductNote}
                         </p>
                       )}

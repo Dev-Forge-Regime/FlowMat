@@ -1,6 +1,7 @@
 import { useWorkOrderWasteEstimateQuery } from '../../../entities/production/api/useWorkOrderWasteEstimate'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { formatQty } from './runDisplay'
+import { t } from '../../../shared/i18n/t'
 
 /**
  * What the waste still to come from this work order should cost to dispose of, at today's disposal costs
@@ -10,8 +11,8 @@ export function WorkOrderWasteEstimate({ workOrderId }: { workOrderId: string })
   const query = useWorkOrderWasteEstimateQuery(workOrderId)
   const value = query.data && Array.isArray(query.data.lines) ? query.data : undefined
   if (!query.isError && !value?.lines.length) return null
-  return <section aria-label="Waste disposal estimate" style={{ marginTop: 10, fontSize: 12 }}>
-    <strong>Waste disposal (estimate)</strong>
+  return <section aria-label={t('Waste disposal estimate')} style={{ marginTop: 10, fontSize: 12 }}>
+    <strong>{t('Waste disposal (estimate)')}</strong>
     {query.isError && <p role="alert">{errorMessage(query.error, 'Could not estimate the waste disposal cost.')}</p>}
     {value && value.lines.length > 0 && <>
       <p className="inspector-hint" style={{ margin: '2px 0' }}>
@@ -24,7 +25,7 @@ export function WorkOrderWasteEstimate({ workOrderId }: { workOrderId: string })
         </li>)}
       </ul>
       <p style={{ margin: '2px 0' }}>{value.costComplete ? 'Estimated disposal cost' : 'Known estimate subtotal'}: {formatQty(value.disposalCost)}</p>
-      {!value.costComplete && <p className="inspector-hint" style={{ margin: 0 }}>Some waste has no disposal cost or unit; set it on the item.</p>}
+      {!value.costComplete && <p className="inspector-hint" style={{ margin: 0 }}>{t('Some waste has no disposal cost or unit; set it on the item.')}</p>}
     </>}
   </section>
 }

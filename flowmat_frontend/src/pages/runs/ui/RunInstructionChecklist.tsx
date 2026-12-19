@@ -45,7 +45,7 @@ export function RunInstructionChecklist({ projectId, runId }: { projectId: strin
           return (
             <li key={step.stepId}>
               <span style={{ textDecoration: confirmed ? 'line-through' : undefined }}>{step.text}</span>
-              {!step.required && <span className="inspector-hint"> (optional)</span>}
+              {!step.required && <span className="inspector-hint"> {t('(optional)')}</span>}
               {step.processName && <span className="inspector-hint"> · at {step.processName}</span>}
               {confirmed ? (
                 <span style={{ marginLeft: 6, color: 'var(--success)' }}>

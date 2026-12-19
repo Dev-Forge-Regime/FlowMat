@@ -14,7 +14,7 @@ export function RevisionList({ workflowId, revisions }: { workflowId: string; re
   return (
     <details style={{ fontSize: 12 }}>
       <summary>{t('Revisions ({counts})', { counts: revisionCounts(revisions) })}</summary>
-      <ul aria-label="Workflow revisions" style={{ listStyle: 'none', padding: 0, margin: '6px 0 0', display: 'grid', gap: 4 }}>
+      <ul aria-label={t('Workflow revisions')} style={{ listStyle: 'none', padding: 0, margin: '6px 0 0', display: 'grid', gap: 4 }}>
         {revisions.map((revision) => (
           <li key={revision.workflowRevisionId} aria-label={`v${revision.revisionNo} ${revision.status}`}
             style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', opacity: revision.status === 'retired' ? 0.6 : 1 }}>
