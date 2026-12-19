@@ -4006,3 +4006,92 @@ button[data-act='push-end'] {
 select[data-size='tiny'] {
   font-size: 11px;
 }
+
+/* Stock moves between places, waste, purchase approval, equipment load and its timeline, changeovers, setup preview and
+   rules, hourly and disposal cost, BOM, stock value trend and LOT screens (S-3). Role names; the classes above are reused
+   where the values match. */
+/* A setting read out on one line with its change buttons after it. */
+.ui-setting {
+  font-size: var(--font-caption);
+  margin: 6px 0;
+}
+
+/* Rows of steps, each a field, a picker and its button, and the buttons under them. */
+.ui-steps {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: 6px;
+  max-width: 440px;
+}
+
+.ui-steps > div {
+  display: flex;
+  gap: var(--space-1);
+}
+
+/* A short form that opens on the line of the setting it changes. */
+.ui-inline-form {
+  display: inline-flex;
+  gap: var(--space-1);
+  margin-left: 6px;
+}
+
+/* A row ruled off from the one above it. */
+.ui-row--top {
+  border-top: 1px solid var(--border);
+}
+
+/* A bar with its label right under it. */
+.ui-bar--flush {
+  margin-top: 0;
+}
+
+/* A name column and the week's days beside it. */
+.ui-timeline {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 6px;
+  align-items: start;
+}
+
+.ui-timeline__days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+
+.ui-timeline ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Pickers that share a line, each taking an even share of it, wrapping on a narrow screen. */
+.ui-pickers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.ui-pickers > label {
+  min-width: 0;
+  flex: 1 1 160px;
+}
+
+.ui-pickers > label > select {
+  width: 100%;
+  min-width: 0;
+}
+
+/* A long description that may break anywhere rather than widen its row. */
+.ui-long-text {
+  overflow-wrap: anywhere;
+}
+
+/* A column that says more about the row, a little lighter than it. */
+.ui-secondary {
+  opacity: 0.85;
+}
+
+input[data-width='amount'] {
+  width: 100px;
+}

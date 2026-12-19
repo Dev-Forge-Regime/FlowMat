@@ -47,14 +47,14 @@ export function EquipmentChangeovers({ equipment }: { equipment: EquipmentDto })
   }
 
   return (
-    <div role="group" aria-label="Changeovers" style={{ display: 'grid', gap: 8 }}>
-      <h4 style={{ margin: 0 }}>Changeovers</h4>
+    <div role="group" aria-label="Changeovers" className="ui-grid">
+      <h4 className="ui-flush">Changeovers</h4>
       <span className="inspector-hint">
         Time to switch from making one item to the next. Exact item pairs apply before attribute rules, item wildcards and the default; making the same item again needs none
         unless that pair is set.
       </span>
       {rulesQuery.isError && <p role="alert">{errorMessage(rulesQuery.error)}</p>}
-      <form aria-label="Add changeover" onSubmit={submit} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end' }}>
+      <form aria-label="Add changeover" onSubmit={submit} className="ui-toolbar-end">
         <label>From<select value={form.fromItemId} onChange={(event) => setForm({ ...form, fromItemId: event.target.value })}>
           <option value="">Any item</option>
           {items.map((item) => <option key={item.itemId} value={item.itemId}>{changeoverSide(item.itemCode, item.itemName)}</option>)}
@@ -64,29 +64,29 @@ export function EquipmentChangeovers({ equipment }: { equipment: EquipmentDto })
           {items.map((item) => <option key={item.itemId} value={item.itemId}>{changeoverSide(item.itemCode, item.itemName)}</option>)}
         </select></label>
         <label>Minutes<input type="number" min={1} max={LONGEST_CHANGEOVER_MINUTES} step={1} value={form.minutes} required
-          style={{ width: 80 }} onChange={(event) => setForm({ ...form, minutes: event.target.value })} /></label>
+          data-width="compact" onChange={(event) => setForm({ ...form, minutes: event.target.value })} /></label>
         <label>Note<input value={form.note} maxLength={500} onChange={(event) => setForm({ ...form, note: event.target.value })} /></label>
         <button type="submit" disabled={add.isPending}>{add.isPending ? 'Adding...' : 'Add changeover'}</button>
-        {problem && <p role="alert" style={{ flexBasis: '100%', margin: 0 }}>{problem}</p>}
+        {problem && <p role="alert" className="ui-full-row ui-flush">{problem}</p>}
       </form>
       {update.isError && <p role="alert">{errorMessage(update.error)}</p>}
       {remove.isError && <p role="alert">{errorMessage(remove.error)}</p>}
       {rules.length === 0
         ? <p className="inspector-hint">No changeover times set for item pairs or the default.</p>
-        : <table aria-label="Changeover list" style={{ borderCollapse: 'collapse', width: '100%', textAlign: 'left' }}>
+        : <table aria-label="Changeover list" data-width="full">
           <thead><tr><th style={cell}>From</th><th style={cell}>To</th><th style={cell}>Time</th><th style={cell}>Note</th>
             <th style={cell}>Actions</th></tr></thead>
           <tbody>{rules.map((rule) => {
             const isEditing = editing?.changeoverId === rule.changeoverId
-            return <tr key={rule.changeoverId} style={{ borderTop: '1px solid var(--border)' }}>
+            return <tr key={rule.changeoverId} className="ui-row--top">
               <td style={cell}>{changeoverSide(rule.fromItemCode, rule.fromItemName)}</td>
               <td style={cell}>{changeoverSide(rule.toItemCode, rule.toItemName)}</td>
               <td style={cell}>{isEditing
                 ? <input type="number" aria-label="New minutes" min={1} max={LONGEST_CHANGEOVER_MINUTES} step={1} value={editing.minutes}
-                  style={{ width: 80 }} onChange={(event) => setEditing({ ...editing, minutes: event.target.value })} />
+                  data-width="compact" onChange={(event) => setEditing({ ...editing, minutes: event.target.value })} />
                 : formatMinutes(rule.minutes)}</td>
               <td style={cell}>{rule.note ?? '—'}</td>
-              <td style={{ ...cell, whiteSpace: 'nowrap' }}>{isEditing
+              <td style={cell} className="ui-nowrap-text">{isEditing
                 ? <>
                   <button type="button" disabled={update.isPending || parseMinutes(editing.minutes) === null} onClick={saveEdit}>Save</button>{' '}
                   <button type="button" onClick={() => setEditing(null)}>Cancel</button>

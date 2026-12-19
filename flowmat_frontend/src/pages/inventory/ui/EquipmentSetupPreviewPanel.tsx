@@ -14,13 +14,13 @@ export function EquipmentSetupPreviewPanel({ equipmentId, projectId }: { equipme
   const toAvailable = !items.isError && Boolean(items.data?.some((item) => item.itemId === to))
   const preview = useEquipmentSetupPreview(equipmentId, fromAvailable ? from : '', toAvailable ? to : '')
   const selected = fromAvailable && toAvailable
-  return <section aria-label="Saved setup preview" style={{ marginTop: 16, display: 'grid', gap: 8 }}>
+  return <section aria-label="Saved setup preview" className="ui-grid ui-detail">
     <strong>Saved setup preview</strong>
-    <p className="inspector-hint" style={{ margin: 0 }}>Check which saved rule applies to a pair of items. Unsaved attribute and rule edits are excluded; preview does not change a plan.</p>
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+    <p className="inspector-hint ui-flush">Check which saved rule applies to a pair of items. Unsaved attribute and rule edits are excluded; preview does not change a plan.</p>
+    <div className="ui-pickers">
       {([['From item for preview', from, setFrom], ['To item for preview', to, setTo]] as const).map(([label, value, onChange]) =>
-        <label key={label} style={{ minWidth: 0, flex: '1 1 160px' }}>{label}
-          <select value={value} disabled={items.isPending || items.isError} style={{ width: '100%', minWidth: 0 }}
+        <label key={label}>{label}
+          <select value={value} disabled={items.isPending || items.isError}
             onChange={(event) => onChange(event.target.value)}>
             <option value="">Choose item</option>
             {(items.data ?? []).map((item) => <option key={item.itemId} value={item.itemId}>{item.itemCode} · {item.itemName}</option>)}
@@ -28,10 +28,10 @@ export function EquipmentSetupPreviewPanel({ equipmentId, projectId }: { equipme
         </label>)}
       <button type="button" disabled={!selected || preview.isFetching} onClick={() => void preview.refetch()}>Reload saved preview</button>
     </div>
-    {selected && preview.isFetching && <p role="status" style={{ margin: 0 }}>Loading saved setup preview...</p>}
-    {selected && preview.data && !preview.isError && !preview.isFetching && <p role="status" style={{ margin: 0 }}>
+    {selected && preview.isFetching && <p role="status" className="ui-flush">Loading saved setup preview...</p>}
+    {selected && preview.data && !preview.isError && !preview.isFetching && <p role="status" className="ui-flush">
       {labels[preview.data.ruleType]}: {preview.data.minutes} min
     </p>}
-    {(items.isError || (selected && preview.isError)) && <p role="alert" style={{ margin: 0 }}>{errorMessage(items.error ?? preview.error)}</p>}
+    {(items.isError || (selected && preview.isError)) && <p role="alert" className="ui-flush">{errorMessage(items.error ?? preview.error)}</p>}
   </section>
 }
