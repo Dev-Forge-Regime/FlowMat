@@ -44,7 +44,7 @@ export function OpenOrderNeeds({ projectId }: { projectId: string }) {
   const drafts = useUsualSupplierDrafts(projectId)
   const [bought, setBought] = useState<{ error: boolean; text: string } | null>(null)
   if (needsQuery.isError) {
-    return <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(needsQuery.error, 'Failed to add up open work orders.')}</p>
+    return <p className="ui-danger ui-caption">{errorMessage(needsQuery.error, 'Failed to add up open work orders.')}</p>
   }
   if (!needs || (needs.orders === 0 && needs.problems.length === 0)) return null
   const short = needs.lines.filter((line) => line.shortage > 0)
@@ -105,8 +105,8 @@ export function OpenOrderNeeds({ projectId }: { projectId: string }) {
   }
 
   return (
-    <section aria-label="Open work order needs" style={{ border: '1px solid var(--border)', borderRadius: 12, padding: 12, marginBottom: 16 }}>
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+    <section aria-label="Open work order needs" className="ui-box ui-group">
+      <div className="ui-title-row">
         <strong style={{ fontSize: 13, color: short.length ? 'var(--danger)' : underSafety.length || tooLate.length ? 'var(--warning)' : undefined }}>
           {short.length === 0
             ? `${needs.orders} open work order${needs.orders === 1 ? '' : 's'}: all ${needs.lines.length} materials covered`
@@ -115,20 +115,20 @@ export function OpenOrderNeeds({ projectId }: { projectId: string }) {
           {tooLate.length > 0 && ` · ${tooLate.length} short before ${tooLate.length === 1 ? 'its order arrives' : 'their orders arrive'}`}
         </strong>
         {needs.lines.length > 0 && (
-          <button type="button" style={{ fontSize: 11, marginLeft: 'auto' }} onClick={download}>
+          <button type="button" data-act="tiny" onClick={download}>
             Download CSV
           </button>
         )}
       </div>
       {needs.problems.length > 0 && (
-        <p role="note" style={{ color: 'var(--warning)', fontSize: 12, margin: '4px 0 0' }}>
+        <p role="note" className="ui-warning ui-feedback ui-under">
           Not counted: {needs.problems.join('; ')}
         </p>
       )}
       {(planned.drafts.length > 0 || planned.skipped.length > 0 || buy.length > 0) && (
-        <div style={{ display: 'flex', gap: 8, alignItems: 'baseline', flexWrap: 'wrap', fontSize: 12, marginTop: 4 }}>
+        <div className="ui-wrap-row ui-caption ui-mt1">
           {planned.drafts.length > 0 && (
-            <button type="button" style={{ fontSize: 11 }} disabled={drafting} onClick={() => void draftAll()}>
+            <button type="button" data-act="tiny" disabled={drafting} onClick={() => void draftAll()}>
               {drafting
                 ? 'Drafting...'
                 : `Draft ${planned.drafts.length} work order${planned.drafts.length === 1 ? '' : 's'} for short sub-assemblies`}
@@ -136,7 +136,7 @@ export function OpenOrderNeeds({ projectId }: { projectId: string }) {
           )}
           {planned.skipped.length > 0 && <span className="inspector-hint">Not drafted: {planned.skipped.join('; ')}</span>}
           {buy.length > 0 && (
-            <button type="button" style={{ fontSize: 11 }} disabled={drafts.busy} onClick={draftPurchaseOrder}>
+            <button type="button" data-act="tiny" disabled={drafts.busy} onClick={draftPurchaseOrder}>
               {`Draft a purchase order for ${buy.length} short material${buy.length === 1 ? '' : 's'}`}
             </button>
           )}
@@ -154,13 +154,13 @@ export function OpenOrderNeeds({ projectId }: { projectId: string }) {
           {!bought.error && <Link to={`/projects/${encodeURIComponent(projectId)}/inventory?tab=purchasing`}>Open Purchasing</Link>}
         </p>
       )}
-      <details open={short.length > 0 || underSafety.length > 0 || tooLate.length > 0} style={{ marginTop: 6 }}>
-        <summary style={{ cursor: 'pointer', fontSize: 12 }}>
+      <details open={short.length > 0 || underSafety.length > 0 || tooLate.length > 0} className="ui-mt1">
+        <summary className="ui-caption">
           {short.length > 0 || underSafety.length > 0 || tooLate.length > 0 ? 'Materials' : 'Show all materials'}
         </summary>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12, marginTop: 6 }}>
+        <table data-width="full" data-size="caption" data-gap="above">
           <thead>
-            <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border)' }}>
+            <tr className="ui-row">
               <th style={cell}>Material</th>
               <th style={num}>Needed</th>
               <th style={num}>Usable</th>
@@ -174,12 +174,12 @@ export function OpenOrderNeeds({ projectId }: { projectId: string }) {
           </thead>
           <tbody>
             {needs.lines.map((line) => (
-              <tr key={line.itemId} style={{ borderBottom: '1px solid var(--border)' }}>
+              <tr key={line.itemId} className="ui-row">
                 <td style={cell}>
                   {line.itemCode} · {line.itemName}
                   {line.madeHere && (
                     // A sub-assembly: what stock and open orders leave short is made from its own BOM (docs/domain/multi-level-bom.md).
-                    <span style={{ display: 'block', fontSize: 11, opacity: 0.7 }}>
+                    <span className="ui-block ui-tiny-dim">
                       made here · own BOM
                       {line.shortage > 0 && (
                         <>
@@ -196,7 +196,7 @@ export function OpenOrderNeeds({ projectId }: { projectId: string }) {
                     // A shortage of an item that takes no new stock cannot be ordered away (docs/domain/item-status.md).
                     const item = itemById.get(line.itemId)
                     return item && !isActiveItem(item) ? (
-                      <span style={{ display: 'block', fontSize: 11, color: 'var(--warning)' }}>{item.itemStatus}: not reordered</span>
+                      <span className="ui-block ui-tiny ui-warning">{item.itemStatus}: not reordered</span>
                     ) : null
                   })()}
                 </td>
@@ -208,7 +208,7 @@ export function OpenOrderNeeds({ projectId }: { projectId: string }) {
                 <td style={{ ...num, color: line.shortage ? 'var(--danger)' : undefined, fontWeight: line.shortage ? 600 : 400 }}>
                   {line.shortage ? formatQty(line.shortage) : '-'}
                   {line.shortage > 0 && itemById.get(line.itemId)?.purchaseUnit && (
-                    <div className="inspector-hint" style={{ fontWeight: 400 }}>
+                    <div className="inspector-hint ui-figure-note">
                       {packsFor(line.shortage, itemById.get(line.itemId)?.purchaseUnitQty)} {itemById.get(line.itemId)?.purchaseUnit}
                     </div>
                   )}
@@ -221,13 +221,13 @@ export function OpenOrderNeeds({ projectId }: { projectId: string }) {
                     <td style={{ ...num, color: left?.underSafety ? 'var(--warning)' : undefined }}>
                       {formatQty(left?.left ?? 0)}
                       {left?.underSafety ? (
-                        <div style={{ fontSize: 11 }}>{formatQty(left.underSafety)} under safety {formatQty(safety ?? 0)}</div>
+                        <div className="ui-tiny">{formatQty(left.underSafety)} under safety {formatQty(safety ?? 0)}</div>
                       ) : null}
                     </td>
                   )
                 })()}
                 <td style={num}>{line.onOrder ? formatQty(line.onOrder) : '-'}</td>
-                <td style={{ ...cell, opacity: 0.8 }}>
+                <td style={cell} className="ui-dim8">
                   {line.orders.map((order) => needLabel(order, formatQty(order.required))).join(', ')}
                 </td>
                 {(() => {
@@ -238,7 +238,7 @@ export function OpenOrderNeeds({ projectId }: { projectId: string }) {
                       {from ? (
                         <>
                           {from.date ?? 'no date'} · {from.label}
-                          <div style={{ fontSize: 11 }}>{formatQty(from.short)} short</div>
+                          <div className="ui-tiny">{formatQty(from.short)} short</div>
                         </>
                       ) : '-'}
                     </td>

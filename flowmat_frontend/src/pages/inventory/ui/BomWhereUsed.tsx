@@ -27,9 +27,9 @@ export function BomWhereUsed({
   const rows = whereUsedQuery.data ?? []
 
   return (
-    <section aria-label="Where used" style={{ borderTop: '1px solid var(--border)', paddingTop: 12, marginTop: 8 }}>
-      <h4 style={{ margin: '0 0 6px' }}>Where is a material used?</h4>
-      <label style={{ display: 'grid', gap: 4, fontSize: 12, maxWidth: 360 }}>
+    <section aria-label="Where used" className="ui-section--divided ui-follow">
+      <h4 className="ui-mb6">Where is a material used?</h4>
+      <label className="ui-field ui-caption ui-field--narrow">
         <span>Material</span>
         <select value={itemId} onChange={(e) => setItemId(e.target.value)}>
           <option value="">Choose an item...</option>
@@ -40,25 +40,25 @@ export function BomWhereUsed({
           ))}
         </select>
       </label>
-      <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12, marginTop: 6 }}>
+      <label className="ui-inline--caption ui-mt1">
         <input type="checkbox" checked={allLevels} onChange={(e) => setAllLevels(e.target.checked)} />
         <span>All levels, through approved sub-assemblies up to the top products</span>
       </label>
       {allLevels && itemId && <WhereUsedAllLevels projectId={projectId} itemId={itemId} onOpen={onOpen} />}
       {!allLevels && whereUsedQuery.isError && (
-        <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(whereUsedQuery.error, 'Failed to look it up.')}</p>
+        <p className="ui-danger ui-caption">{errorMessage(whereUsedQuery.error, 'Failed to look it up.')}</p>
       )}
       {!allLevels && itemId && !whereUsedQuery.isLoading && rows.length === 0 && (
         <p className="inspector-hint">No BOM uses this item.</p>
       )}
       {!allLevels && rows.length > 0 && (
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, marginTop: 8 }}>
+        <table data-width="full" data-gap="above">
           <thead>
-            <tr style={{ borderBottom: '2px solid var(--border)', textAlign: 'left' }}>
+            <tr className="ui-thead-row">
               <th style={cell}>Product</th>
               <th style={cell}>BOM</th>
               <th style={cell}>Status</th>
-              <th style={{ ...cell, textAlign: 'right' }}>Uses</th>
+              <th style={cell} className="ui-right">Uses</th>
             </tr>
           </thead>
           <tbody>
@@ -76,7 +76,7 @@ export function BomWhereUsed({
                   <code>v{row.bomVersion}</code> {row.bomName}
                 </td>
                 <td style={cell}>{row.bomStatus.replace('_', ' ')}</td>
-                <td style={{ ...cell, textAlign: 'right' }}>
+                <td style={cell} className="ui-right">
                   {lineTypeTag(row.lineType) ? 'gives off ' : ''}
                   {formatQty(row.lineQuantity)} {row.lineUnit} per {formatQty(row.baseQuantity)} {row.baseUnit}
                   {lineTypeTag(row.lineType) && <span className="inspector-hint"> ({lineTypeTag(row.lineType)})</span>}
@@ -97,7 +97,7 @@ export function BomWhereUsed({
 function WhereUsedAllLevels({ projectId, itemId, onOpen }: { projectId: string; itemId: string; onOpen: (bomId: string) => void }) {
   const [on, setOn] = useState('')
   return (
-    <div style={{ marginTop: 8 }}>
+    <div className="ui-follow">
       <AsOfInput label="Where used as of" value={on} onChange={setOn} />
       <WhereUsedTree projectId={projectId} itemId={itemId} on={on} onOpen={onOpen} />
     </div>
@@ -110,7 +110,7 @@ function WhereUsedTree({ projectId, itemId, on, onOpen }: {
   const treeQuery = useBomWhereUsedTreeQuery(projectId, itemId, on)
   const tree = treeQuery.data
   if (treeQuery.isError) {
-    return <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(treeQuery.error, 'Failed to look it up.')}</p>
+    return <p className="ui-danger ui-caption">{errorMessage(treeQuery.error, 'Failed to look it up.')}</p>
   }
   if (!tree) return null
   if (tree.uses.length === 0) {
@@ -118,8 +118,8 @@ function WhereUsedTree({ projectId, itemId, on, onOpen }: {
   }
   const unit = tree.unit ?? ''
   return (
-    <div aria-label="Where used at all levels" style={{ marginTop: 8, fontSize: 13 }}>
-      <p style={{ margin: '0 0 6px' }}>
+    <div aria-label="Where used at all levels" className="ui-follow ui-small">
+      <p className="ui-mb6">
         <strong>Top products:</strong>{' '}
         {tree.topProducts
           .map((top) =>
@@ -129,12 +129,12 @@ function WhereUsedTree({ projectId, itemId, on, onOpen }: {
           )
           .join('; ')}
       </p>
-      <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+      <table data-width="full">
         <thead>
-          <tr style={{ borderBottom: '2px solid var(--border)', textAlign: 'left' }}>
+          <tr className="ui-thead-row">
             <th style={cell}>Used in</th>
-            <th style={{ ...cell, textAlign: 'right' }}>BOM line</th>
-            <th style={{ ...cell, textAlign: 'right' }}>{tree.itemCode} per product</th>
+            <th style={cell} className="ui-right">BOM line</th>
+            <th style={cell} className="ui-right">{tree.itemCode} per product</th>
           </tr>
         </thead>
         <tbody>
@@ -143,19 +143,19 @@ function WhereUsedTree({ projectId, itemId, on, onOpen }: {
               key={use.path.join('>') + use.bomId}
               onClick={() => onOpen(use.bomId)}
               title={use.path.join(' → ')}
-              style={{ borderBottom: '1px solid var(--border)', cursor: 'pointer' }}
+              className="ui-row ui-click"
             >
               <td style={{ ...cell, paddingLeft: 6 + (use.level - 1) * 18 }}>
-                {use.level > 1 && <span style={{ opacity: 0.5 }}>↳ </span>}
+                {use.level > 1 && <span className="ui-faint">↳ </span>}
                 {use.productItemCode}
                 {use.productItemName ? ` · ${use.productItemName}` : ''} <code>v{use.bomVersion}</code>
                 {use.topLevel && <span className="inspector-hint"> · top</span>}
               </td>
-              <td style={{ ...cell, textAlign: 'right' }}>
+              <td style={cell} className="ui-right">
                 {use.level > 1 ? `${use.materialItemCode} ` : ''}
                 {formatQty(use.lineQuantity)} {use.lineUnit} per {formatQty(use.baseQuantity)} {use.baseUnit}
               </td>
-              <td style={{ ...cell, textAlign: 'right' }}>
+              <td style={cell} className="ui-right">
                 {use.perProductUnit == null ? '?' : `${formatQty(use.perProductUnit)} ${unit}`}
                 {use.productUnit ? ` / ${use.productUnit}` : ''}
               </td>
@@ -164,7 +164,7 @@ function WhereUsedTree({ projectId, itemId, on, onOpen }: {
         </tbody>
       </table>
       {tree.problems.length > 0 && (
-        <p role="note" style={{ color: 'var(--warning)', fontSize: 12, margin: '4px 0 0' }}>Not converted: {tree.problems.join('; ')}</p>
+        <p role="note" className="ui-warning ui-feedback ui-under">Not converted: {tree.problems.join('; ')}</p>
       )}
     </div>
   )
