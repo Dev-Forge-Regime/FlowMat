@@ -40,17 +40,17 @@ export function WorkOrderCrewPicker({ order, projectId }: { order: WorkOrderDto;
   }
 
   return (
-    <div role="group" aria-label={t('Crew')} style={{ fontSize: 12, marginBottom: 8 }}>
+    <div role="group" aria-label={t('Crew')} className="ui-caption ui-mb2">
       <strong>{t('Crew')}</strong>{' '}
       <span>{crewText(members)}</span>
       {crew.isError && <p role="alert">{errorMessage(crew.error, 'Failed to load the crew.')}</p>}
       {!closed && (
-        <details style={{ marginTop: 4 }}>
+        <details className="ui-mt1">
           <summary>{t('Choose crew')}</summary>
           {people.map((person) => {
             const mine = chosen.find((one) => one.userId === person.userId)
             return (
-              <div key={person.userId} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+              <div key={person.userId} className="ui-choice">
                 <label>
                   <input type="checkbox" checked={Boolean(mine)}
                     onChange={(event) => toggle(person.userId, event.target.checked)} />{' '}
@@ -58,7 +58,7 @@ export function WorkOrderCrewPicker({ order, projectId }: { order: WorkOrderDto;
                 </label>
                 {mine && (
                   <label>
-                    <input aria-label={`${person.userId} share`} type="number" min={1} max={100} step={1} style={{ width: 56 }}
+                    <input aria-label={`${person.userId} share`} type="number" min={1} max={100} step={1} data-width="percent"
                       value={Number.isNaN(mine.sharePercent) ? '' : mine.sharePercent}
                       onChange={(event) => setShare(person.userId, event.target.valueAsNumber)} /> %
                   </label>
