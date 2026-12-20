@@ -20,7 +20,7 @@ export function StartReadiness({ workOrderId }: { workOrderId: string }) {
     <div aria-label={t('Start readiness')} className="ui-stack--close ui-caption">
       <strong style={{ color: readiness.ready ? 'var(--success)' : 'var(--danger)' }}>{readinessHeadline(readiness)}</strong>
       {issues.length > 0 && (
-        <ul style={{ margin: 0, paddingLeft: 16 }}>
+        <ul className="ui-list ui-list--snug">
           {issues.map((check) => (
             <li key={check.code} style={{ color: check.status === 'fail' ? 'var(--danger)' : 'var(--warning)' }}>{check.message}</li>
           ))}

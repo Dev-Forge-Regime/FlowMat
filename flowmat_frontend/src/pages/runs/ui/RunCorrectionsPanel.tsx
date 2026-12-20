@@ -80,35 +80,35 @@ export function RunCorrectionsPanel({ projectId, run, runItems, items, inventori
   }
 
   return (
-    <section aria-label={t('Corrections')} style={{ border: '1px solid var(--border)', borderRadius: 12, padding: 18 }}>
-      <h3 style={{ marginTop: 0 }}>{t('Corrections')}</h3>
-      <p className="inspector-hint" style={{ marginTop: 0 }}>
+    <section aria-label={t('Corrections')} className="ui-panel">
+      <h3>{t('Corrections')}</h3>
+      <p className="inspector-hint ui-mt0">
         This run is finished. Wrong recordings are corrected here: the original rows stay, and stock, recordings and LOT
         genealogy change together once the project owner approves.
       </p>
 
       {correctionsQuery.isError && (
-        <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(correctionsQuery.error, t('Failed to load corrections.'))}</p>
+        <p className="ui-danger ui-caption">{errorMessage(correctionsQuery.error, t('Failed to load corrections.'))}</p>
       )}
       {corrections.length > 0 && (
-        <ol style={{ listStyle: 'none', padding: 0, margin: '0 0 12px', display: 'grid', gap: 10 }}>
+        <ol className="ui-record-list">
           {corrections.map((correction) => (
             <li
               key={correction.productionRunCorrectionId}
               aria-label={`Correction #${correction.correctionNo}`}
-              style={{ border: '1px solid var(--border)', borderRadius: 8, padding: 10, fontSize: 12 }}
+              className="ui-preview ui-preview--roomy ui-caption"
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+              <div className="ui-tile__head">
                 <strong>#{correction.correctionNo}</strong>
                 <span>{correctionStatusLabel(correction.status)}</span>
               </div>
-              <div style={{ margin: '4px 0' }}>{correction.reason}</div>
-              <ul style={{ margin: '4px 0', paddingLeft: 16 }}>
+              <div className="ui-tight">{correction.reason}</div>
+              <ul className="ui-list ui-list--snug ui-tight">
                 {correction.lines.map((line) => (
                   <li key={line.lineNo}>{describeCorrectionLine(line, runItems, itemLabel, formatQty, equipmentLabel)}</li>
                 ))}
               </ul>
-              <div style={{ opacity: 0.7 }}>
+              <div className="ui-dim">
                 {t('Requested by {who} on {when}', { who: correction.requestedBy, when: new Date(correction.requestedAt).toLocaleString() })}
                 {correction.decidedBy && correction.decidedAt && (
                   <>
@@ -120,7 +120,7 @@ export function RunCorrectionsPanel({ projectId, run, runItems, items, inventori
                 )}
               </div>
               {correction.status === 'pending_approval' && (
-                <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
+                <div className="ui-tools ui-follow">
                   <button
                     type="button"
                     disabled={decideMutation.isPending}
@@ -155,7 +155,7 @@ export function RunCorrectionsPanel({ projectId, run, runItems, items, inventori
         </ol>
       )}
       {decideMutation.isError && (
-        <p role="alert" style={{ color: 'var(--danger)', fontSize: 12 }}>
+        <p role="alert" className="ui-danger ui-caption">
           {errorMessage(decideMutation.error, t('The correction could not be decided.'))}
         </p>
       )}
@@ -165,8 +165,8 @@ export function RunCorrectionsPanel({ projectId, run, runItems, items, inventori
       ) : !open ? (
         <button type="button" onClick={() => setOpen(true)}>{t('Request correction')}</button>
       ) : (
-        <form onSubmit={(e) => void handleSubmit(e)} style={{ display: 'grid', gap: 10, fontSize: 13 }}>
-          <label style={{ display: 'grid', gap: 4 }}>
+        <form onSubmit={(e) => void handleSubmit(e)} className="ui-stack ui-small">
+          <label className="ui-stack--tight">
             <span>{t('Reason *')}</span>
             <input
               value={draft.reason}
@@ -175,11 +175,11 @@ export function RunCorrectionsPanel({ projectId, run, runItems, items, inventori
             />
           </label>
 
-          <fieldset style={{ border: '1px solid var(--border)', borderRadius: 8, padding: 8 }}>
+          <fieldset className="ui-preview">
             <legend>{t('Void recordings')}</legend>
             {voidable.length === 0 && <span className="inspector-hint">{t('No recordings to void.')}</span>}
             {voidable.map((item) => (
-              <label key={item.productionRunItemId} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+              <label key={item.productionRunItemId} className="ui-choice">
                 <input
                   type="checkbox"
                   checked={draft.voidRunItemIds.includes(item.productionRunItemId)}
@@ -198,16 +198,16 @@ export function RunCorrectionsPanel({ projectId, run, runItems, items, inventori
             ))}
           </fieldset>
 
-          <fieldset style={{ border: '1px solid var(--border)', borderRadius: 8, padding: 8, display: 'grid', gap: 8 }}>
+          <fieldset className="ui-preview ui-grid">
             <legend>{t('Add recordings')}</legend>
             {draft.adds.map((add, index) => {
               const lotTracked = items.find((item) => item.itemId === add.itemId)?.lotManageYn === 'Y'
               const stock = inventories.filter((inv) => inv.itemId === add.itemId)
               return (
-                <div key={index} aria-label={t('Added recording {v1}', { v1: index + 1 })} style={{ display: 'grid', gap: 6 }}>
-                  <div style={{ display: 'flex', gap: 8 }}>
+                <div key={index} aria-label={t('Added recording {v1}', { v1: index + 1 })} className="ui-stack--snug">
+                  <div className="ui-flex-row">
                     {(['input', 'output'] as const).map((direction) => (
-                      <label key={direction} style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+                      <label key={direction} className="ui-choice ui-choice--tight">
                         <input
                           type="radio"
                           name={`correction-direction-${index}`}
@@ -219,7 +219,7 @@ export function RunCorrectionsPanel({ projectId, run, runItems, items, inventori
                     ))}
                     <button
                       type="button"
-                      style={{ marginLeft: 'auto', fontSize: 11 }}
+                      data-act="trail"
                       onClick={() => setDraft((d) => ({ ...d, adds: d.adds.filter((_, i) => i !== index) }))}
                     >
                       {t('Remove')}
@@ -229,7 +229,7 @@ export function RunCorrectionsPanel({ projectId, run, runItems, items, inventori
                     items={items}
                     onPick={(item) => updateAdd(index, { itemId: item.itemId, inventoryId: '', unit: itemUnitCode(item.itemId) ?? add.unit })}
                   />
-                  <label style={{ display: 'grid', gap: 4 }}>
+                  <label className="ui-stack--tight">
                     <span>{t('Item')}</span>
                     <select
                       value={add.itemId}
@@ -243,8 +243,8 @@ export function RunCorrectionsPanel({ projectId, run, runItems, items, inventori
                       ))}
                     </select>
                   </label>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 70px', gap: 6 }}>
-                    <label style={{ display: 'grid', gap: 4 }}>
+                  <div className="ui-pair ui-pair--unit">
+                    <label className="ui-stack--tight">
                       <span>{t('Quantity')}</span>
                       <input
                         type="number"
@@ -254,12 +254,12 @@ export function RunCorrectionsPanel({ projectId, run, runItems, items, inventori
                         onChange={(e) => updateAdd(index, { qty: e.target.value })}
                       />
                     </label>
-                    <label style={{ display: 'grid', gap: 4 }}>
+                    <label className="ui-stack--tight">
                       <span>{t('Unit')}</span>
                       <input value={add.unit} onChange={(e) => updateAdd(index, { unit: e.target.value })} />
                     </label>
                   </div>
-                  <label style={{ display: 'grid', gap: 4 }}>
+                  <label className="ui-stack--tight">
                     <span>{lotTracked ? t('LOT') : t('Stock record')}</span>
                     <select
                       value={add.inventoryId}
@@ -288,7 +288,7 @@ export function RunCorrectionsPanel({ projectId, run, runItems, items, inventori
             </button>
           </fieldset>
 
-          <label style={{ display: 'grid', gap: 4 }}>
+          <label className="ui-stack--tight">
             <span>{t('Corrected output qty')}</span>
             <input
               type="number"
@@ -300,7 +300,7 @@ export function RunCorrectionsPanel({ projectId, run, runItems, items, inventori
             />
           </label>
 
-          <div style={{ display: 'flex', gap: 8 }}>
+          <div className="ui-flex-row">
             <button type="submit" disabled={requestMutation.isPending}>
               {requestMutation.isPending ? t('Requesting...') : t('Request')}
             </button>
@@ -316,7 +316,7 @@ export function RunCorrectionsPanel({ projectId, run, runItems, items, inventori
             </button>
           </div>
           {(formError || requestMutation.isError) && (
-            <p role="alert" style={{ color: 'var(--danger)', fontSize: 12, margin: 0 }}>
+            <p role="alert" className="ui-danger ui-caption ui-flush">
               {formError ?? errorMessage(requestMutation.error, t('The correction could not be requested.'))}
             </p>
           )}
