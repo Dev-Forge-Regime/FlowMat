@@ -28,26 +28,26 @@ export function WorkOrderAllocations({ order, projectId }: { order: WorkOrderDto
   if (allocations.length === 0 && !canAllocateFromBom(order)) return null
 
   return (
-    <section aria-label={t('Allocated stock')} style={{ display: 'grid', gap: 6, fontSize: 12, marginTop: 10 }}>
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+    <section aria-label={t('Allocated stock')} className="ui-stack--snug ui-order-part">
+      <div className="ui-inline">
         <strong>{t('Allocated stock')}</strong>
         {canAllocateFromBom(order) && (
-          <button type="button" disabled={busy} style={{ fontSize: 11 }} onClick={() => allocate.mutate()}>{t('Allocate materials')}</button>
+          <button type="button" disabled={busy} data-act="tiny" onClick={() => allocate.mutate()}>{t('Allocate materials')}</button>
         )}
         {hasOpen(allocations) && (
-          <button type="button" disabled={busy} style={{ fontSize: 11 }} onClick={() => {
+          <button type="button" disabled={busy} data-act="tiny" onClick={() => {
             if (window.confirm('Give back everything still allocated to this order?')) releaseAll.mutate()
           }}>{t('Release all')}</button>
         )}
       </div>
       {allocate.isSuccess && <span role="status">{planSummary(plan)}</span>}
-      {failure && <p role="alert" style={{ color: 'var(--danger)', margin: 0 }}>{errorMessage(failure)}</p>}
+      {failure && <p role="alert" className="ui-danger ui-flush">{errorMessage(failure)}</p>}
       {allocations.length === 0
         ? <span className="inspector-hint">{t('Nothing allocated yet; its stock can still go to other orders.')}</span>
         : (
-          <table aria-label={t('Allocations')} style={{ width: '100%', borderCollapse: 'collapse' }}>
+          <table aria-label={t('Allocations')} data-width="full">
             <thead>
-              <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border)' }}>
+              <tr className="ui-row ui-left">
                 <th style={cell}>{t('Material')}</th><th style={num}>{t('Allocated')}</th><th style={num}>{t('Used')}</th><th style={num}>{t('Released')}</th>
                 <th style={num}>{t('Left')}</th><th style={cell}>{t('Status')}</th><th style={cell} />
               </tr>
@@ -63,7 +63,7 @@ export function WorkOrderAllocations({ order, projectId }: { order: WorkOrderDto
                   <td style={cell}>{allocation.status}</td>
                   <td style={cell}>
                     {allocation.status === 'open' && (
-                      <button type="button" disabled={busy} style={{ fontSize: 11 }} onClick={() => release.mutate(allocation.allocationId)}>
+                      <button type="button" disabled={busy} data-act="tiny" onClick={() => release.mutate(allocation.allocationId)}>
                         Release
                       </button>
                     )}
