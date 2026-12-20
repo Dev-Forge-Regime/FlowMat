@@ -37,21 +37,19 @@ function ReviewList({ projectId, userId }: { projectId: string; userId: string }
     else await query.refetch()
   }
 
-  return <section aria-label={t('HTTP requests needing review')} style={{ display: 'grid', gap: 10, minWidth: 0,
-    width: '100%', maxWidth: '100%', boxSizing: 'border-box', marginBottom: 20, padding: 12,
-    border: '1px solid var(--border)', borderRadius: 8 }}>
-    <h2 style={{ margin: 0 }}>{t('HTTP requests needing review')}</h2>
-    <p style={{ margin: 0 }}>{t('Review pending, uncertain and unapplied results. Opening this list never resends a request.')}</p>
+  return <section aria-label={t('HTTP requests needing review')} className="ui-review-box">
+    <h2 className="ui-flush">{t('HTTP requests needing review')}</h2>
+    <p className="ui-flush">{t('Review pending, uncertain and unapplied results. Opening this list never resends a request.')}</p>
     <button type="button" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
       {open ? t('Close review list') : t('Open review list')}
     </button>
     {open && <>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'end', minWidth: 0 }}>
-        <label style={{ display: 'grid', gap: 4, minWidth: 0 }}>HTTP review state
+      <div className="ui-toolbar-end ui-toolbar-end--spaced ui-field--shrink">
+        <label className="ui-field ui-field--shrink">HTTP review state
           <select value={state} onChange={(event) => {
             setState(event.target.value as HttpReviewState)
             setCursors([null])
-          }} style={{ maxWidth: '100%' }}>
+          }} data-width="contain">
             {httpReviewStates.map((value) => <option key={value} value={value}>{t(stateLabels[value])}</option>)}
           </select>
         </label>
@@ -61,8 +59,8 @@ function ReviewList({ projectId, userId }: { projectId: string; userId: string }
       {userId && (query.isPending || busy) && <p role="status">{t('Loading HTTP review list...')}</p>}
       {query.isError && <p role="alert">{errorMessage(query.error, t('Could not load the HTTP review list.'))}</p>}
       {current && items.length === 0 && <p>{t('No HTTP requests need review.')}</p>}
-      {items.length > 0 && <div style={{ overflowX: 'auto', minWidth: 0, maxWidth: '100%' }}>
-        <table aria-label={t('HTTP review results')} style={{ borderCollapse: 'collapse', width: '100%', minWidth: 760, tableLayout: 'fixed', fontSize: 13 }}>
+      {items.length > 0 && <div className="ui-compare__scroll ui-field--shrink">
+        <table aria-label={t('HTTP review results')} data-width="full" data-layout="wide-fixed">
           <thead><tr>{['Operation', 'Workflow', 'Run', 'Step', 'Transport', 'Application', 'Started', 'Review']
             .map((label) => <th key={label} scope="col" style={cell}>{t(label)}</th>)}</tr></thead>
           <tbody>{items.map((item) => {
@@ -80,7 +78,7 @@ function ReviewList({ projectId, userId }: { projectId: string; userId: string }
           })}</tbody>
         </table>
       </div>}
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+      <div className="ui-control-row">
         <button type="button" disabled={busy || cursors.length === 1} onClick={() => setCursors((values) => values.slice(0, -1))}>{t('Back')}</button>
         <span>Page {cursors.length}</span>
         <button type="button" disabled={busy || !current?.nextCursor} onClick={() => {
