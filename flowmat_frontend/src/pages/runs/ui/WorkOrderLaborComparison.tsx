@@ -38,34 +38,34 @@ export function WorkOrderLaborComparison({ workOrderId, workflowId, planOpen = f
     if (payload.steps) save.mutate(payload.steps, { onSuccess: () => { setEditing(false); setTyped({}); setTypedPeople({}) } })
   }
 
-  if (query.isError) return <p role="alert" style={{ fontSize: 12 }}>{errorMessage(query.error, 'Could not compare the labor time.')}</p>
+  if (query.isError) return <p role="alert" className="ui-caption">{errorMessage(query.error, 'Could not compare the labor time.')}</p>
   if (!value || (value.people.length === 0 && (value.steps ?? []).length === 0 && !canPlan)) return null
-  return <section aria-label={t('Labor planned and actual')} style={{ marginTop: 10, fontSize: 12 }}>
+  return <section aria-label={t('Labor planned and actual')} className="ui-order-part">
     <strong>{t('Labor')}</strong>
     {value.people.map((person) => <div key={person.userId}>{comparisonLine(person, value.runs)}</div>)}
     {value.people.length > 0 && <div className="inspector-hint">{comparisonTotal(value)}</div>}
     {comparisonSteps(value) && <div className="inspector-hint">{comparisonSteps(value)}</div>}
     {stepPlanTotal(value) && <div className="inspector-hint">{stepPlanTotal(value)}</div>}
-    {canPlan && !editing && <button type="button" style={{ fontSize: 11 }}
+    {canPlan && !editing && <button type="button" data-act="tiny"
       onClick={() => { setEditing(true); setTyped({}); setTypedPeople({}); setProblem(null); save.reset() }}>{t('Plan by step')}</button>}
-    {editing && <form aria-label={t('Step plan')} noValidate onSubmit={submit} style={{ display: 'grid', gap: 4, marginTop: 4, maxWidth: 360 }}>
+    {editing && <form aria-label={t('Step plan')} noValidate onSubmit={submit} className="ui-stack--tight ui-mt1 ui-field--narrow">
       {processes.isLoading && <span className="inspector-hint">{t('Reading the workflow...')}</span>}
       {processes.isError && <p role="alert">{errorMessage(processes.error, 'Could not read the workflow.')}</p>}
-      {rows.map((row) => <div key={row.nodeId} style={{ display: 'grid', gap: 2 }}>
+      {rows.map((row) => <div key={row.nodeId} className="ui-stack--close">
         <label>{row.nodeName}
           <input aria-label={`${row.nodeName} planned minutes`} type="number" min="1" step="1" value={row.minutes} placeholder={splitTotal(row)}
-            style={{ width: 90, marginLeft: 6 }} onChange={(event) => setTyped({ ...typed, [row.nodeId]: event.target.value })} /> min
+            data-width="short" data-gap="before" onChange={(event) => setTyped({ ...typed, [row.nodeId]: event.target.value })} /> min
         </label>
-        {row.people.length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginLeft: 12 }}>
+        {row.people.length > 0 && <div className="ui-action-row ui-sub-row">
           {row.people.map((person) => <label key={person.userId}>{person.userId}
             <input aria-label={`${row.nodeName} · ${person.userId} minutes`} type="number" min="1" step="1" value={person.minutes}
-              style={{ width: 70, marginLeft: 4 }}
+              data-width="tiny" data-gap="before-tight"
               onChange={(event) => setTypedPeople({ ...typedPeople, [personKey(row.nodeId, person.userId)]: event.target.value })} />
           </label>)}
         </div>}
       </div>)}
       {processes.isSuccess && rows.length === 0 && <span className="inspector-hint">{t('The workflow has no process to plan.')}</span>}
-      <div style={{ display: 'flex', gap: 6 }}>
+      <div className="ui-tools">
         <button type="submit" disabled={save.isPending || !processes.isSuccess}>{t('Save step plan')}</button>
         <button type="button" onClick={() => { setEditing(false); setProblem(null) }}>{t('Cancel')}</button>
       </div>

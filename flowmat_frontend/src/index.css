@@ -4387,3 +4387,182 @@ button[data-act='beside'] {
 :is(input, select)[data-gap='after'] {
   margin-right: var(--space-1);
 }
+
+/* Work orders, flow runs, HTTP review and revision comparison (S-3). */
+.ui-stack--roomy {
+  display: grid;
+  gap: 18px;
+}
+
+.ui-field--long {
+  min-width: 240px;
+}
+
+.ui-field--medium {
+  max-width: 480px;
+}
+
+.ui-toolbar-end--spaced {
+  gap: 10px;
+}
+
+.ui-control-row {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.ui-bounded {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ui-run-form {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 560px;
+}
+
+.ui-run-form--sub {
+  gap: 6px;
+  margin-top: var(--space-2);
+}
+
+.ui-run-result {
+  display: grid;
+  gap: 6px;
+  max-width: 640px;
+}
+
+.ui-step-card {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: var(--space-3);
+  min-width: 0;
+}
+
+.ui-step-part {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-3);
+}
+
+.ui-alert-box {
+  border: 1px solid var(--danger-border);
+  background: var(--danger-bg);
+  color: var(--danger);
+  border-radius: 8px;
+  padding: 10px;
+}
+
+.ui-confirm {
+  display: flex;
+  gap: var(--space-2);
+  align-items: start;
+}
+
+.ui-review-box {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 20px;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.ui-change {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.ui-change__sides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 10px;
+  min-width: 0;
+}
+
+.ui-line-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+
+.ui-line-list--close {
+  gap: 2px;
+}
+
+.ui-line-list--under {
+  margin-top: 6px;
+}
+
+.ui-order-part {
+  margin-top: 10px;
+  font-size: var(--font-caption);
+}
+
+.ui-indented {
+  padding-left: 18px;
+}
+
+.ui-nested {
+  padding-left: var(--space-3);
+}
+
+.ui-sub-row {
+  margin-left: var(--space-3);
+}
+
+.ui-inset {
+  padding: var(--space-3);
+}
+
+.ui-close-line {
+  margin: 2px 0;
+}
+
+.run-timing__axis-start {
+  left: 0;
+}
+
+.run-timing__axis-end {
+  left: 100%;
+}
+
+select[data-width='contain'] {
+  max-width: 100%;
+}
+
+select[data-width='bounded'] {
+  min-width: 0;
+  max-width: 100%;
+}
+
+table[data-layout='wide-fixed'] {
+  min-width: 760px;
+  table-layout: fixed;
+}
+
+input[data-width='percent'] {
+  width: 56px;
+}
+
+input[data-gap='before'] {
+  margin-left: 6px;
+}
+
+input[data-gap='before-tight'] {
+  margin-left: var(--space-1);
+}

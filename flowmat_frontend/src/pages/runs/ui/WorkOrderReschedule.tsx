@@ -48,10 +48,10 @@ export function WorkOrderReschedule({ order, projectId }: { order: WorkOrderDto;
     }
   }
   return (
-    <section aria-label={`Schedule ${order.workOrderNumber}`} style={{ fontSize: 12, padding: 12 }}>
-      <h4 style={{ marginTop: 0 }}>{t('Schedule and changes')}</h4>
+    <section aria-label={`Schedule ${order.workOrderNumber}`} className="ui-caption ui-inset">
+      <h4 className="ui-mt0">{t('Schedule and changes')}</h4>
       {editable ? (
-        <form onSubmit={(event) => void submit(event)} style={{ display: 'grid', gap: 8, maxWidth: 540 }}>
+        <form onSubmit={(event) => void submit(event)} className="ui-form ui-form--wide">
           <label>{t('New planned start')} <input type="datetime-local" step="1" value={start} disabled={locked || startFixed}
             onChange={(event) => setStart(event.target.value)} /></label>
           {startFixed && <span>{t('Execution has started; the planned start is fixed.')}</span>}
@@ -59,7 +59,7 @@ export function WorkOrderReschedule({ order, projectId }: { order: WorkOrderDto;
             onChange={(event) => setEnd(event.target.value)} /></label>
           <label>{t('Reason *')} <textarea value={reason} required maxLength={1000} disabled={locked}
             onChange={(event) => setReason(event.target.value)} /></label>
-          <div style={{ display: 'flex', gap: 8 }}>
+          <div className="ui-flex-row">
             <button type="submit" disabled={mutation.isPending}>{mutation.isPending ? 'Saving...' : unconfirmed ? 'Retry schedule change' : 'Change schedule'}</button>
             <button type="button" disabled={locked} onClick={() => { loadPlan(order); setMessage(null); mutation.reset() }}>{t('Reload current plan')}</button>
           </div>
@@ -71,8 +71,8 @@ export function WorkOrderReschedule({ order, projectId }: { order: WorkOrderDto;
       {history.isLoading && <p>{t('Loading schedule history...')}</p>}
       {history.isError && <p role="alert">{errorMessage(history.error, 'Failed to load schedule history.')}</p>}
       {history.data?.length === 0 && <p>{t('No schedule changes recorded.')}</p>}
-      <ol style={{ paddingLeft: 18 }}>
-        {history.data?.map((change) => <li key={change.changeId} style={{ marginTop: 8 }}>
+      <ol className="ui-indented">
+        {history.data?.map((change) => <li key={change.changeId} className="ui-follow">
           <div>{showDate(change.changedAt)} · {change.changedBy}: {change.reason}</div>
           <div>{showDate(change.previousPlannedStartAt)} → {showDate(change.previousPlannedEndAt)}</div>
           <div>Changed to: {showDate(change.plannedStartAt)} → {showDate(change.plannedEndAt)}</div>
