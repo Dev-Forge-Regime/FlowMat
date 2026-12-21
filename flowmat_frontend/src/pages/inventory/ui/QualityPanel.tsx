@@ -20,6 +20,7 @@ import { formatQty } from '../../../shared/lib/formatQty'
 import type { ApiEnvelope, DefectDto, ItemDto, QualityInspectionDto } from '../../../shared/types/api'
 import { defectsCsv, inspectionsCsv } from '../model/qualityExportModel'
 import { QUALITY_PERIODS, formatRate, qualityTargets, windowStart } from '../model/qualityOverviewModel'
+import { t } from '../../../shared/i18n/t'
 
 const cell = { padding: '6px 6px' } as const
 const num = { ...cell, textAlign: 'right' } as const
@@ -90,7 +91,7 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
     <div className="ui-stack--wide">
       <div className="ui-toolbar-end">
         <label className="ui-field ui-caption">
-          <span>Period</span>
+          <span>{t('Period')}</span>
           <select value={days ?? ''} onChange={(e) => setDays(e.target.value === '' ? null : Number(e.target.value))}>
             {QUALITY_PERIODS.map((period) => (
               <option key={period.label} value={period.days ?? ''}>
@@ -99,9 +100,9 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
             ))}
           </select>
         </label>
-        <button type="button" onClick={() => void exportCsv('inspections')}>Inspections CSV</button>
-        <button type="button" onClick={() => void exportCsv('defects')}>Defects CSV</button>
-        <span className="inspector-hint">Inspections and defects are recorded on a run or a LOT.</span>
+        <button type="button" onClick={() => void exportCsv('inspections')}>{t('Inspections CSV')}</button>
+        <button type="button" onClick={() => void exportCsv('defects')}>{t('Defects CSV')}</button>
+        <span className="inspector-hint">{t('Inspections and defects are recorded on a run or a LOT.')}</span>
       </div>
       {exportError && <p role="alert" className="ui-danger ui-caption ui-flush">{exportError}</p>}
 
@@ -109,13 +110,13 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
         {form === null && (
           <div className="ui-wrap-row ui-caption">
             <button type="button" disabled={targets.length === 0} onClick={() => openForm('inspection')}>
-              Record inspection
+              {t('Record inspection')}
             </button>
             <button type="button" disabled={targets.length === 0} onClick={() => openForm('defect')}>
-              Log defect
+              {t('Log defect')}
             </button>
             <span className="inspector-hint">
-              For a LOT or an item without LOT tracking, such as goods received. Runs have their own on the run page.
+              {t('For a LOT or an item without LOT tracking, such as goods received. Runs have their own on the run page.')}
             </span>
           </div>
         )}
@@ -157,7 +158,7 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
       )}
       {summary && (
         <>
-          <dl aria-label="Quality summary" className="ui-flex-split ui-flush ui-small">
+          <dl aria-label={t('Quality summary')} className="ui-flex-split ui-flush ui-small">
             <Figure label="Inspections" value={String(summary.inspections)} />
             <Figure label="Pass rate" value={formatRate(summary.passRate)} />
             <Figure label="Failed" value={String(summary.failed)} tone={summary.failed > 0 ? 'var(--danger)' : undefined} />
@@ -166,17 +167,17 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
           </dl>
 
           <div className="ui-flex-split">
-            <section aria-label="Failures by check" className="ui-flex-half">
-              <h4 className="ui-mb4">Failures by check</h4>
+            <section aria-label={t('Failures by check')} className="ui-flex-half">
+              <h4 className="ui-mb4">{t('Failures by check')}</h4>
               {summary.failuresByCheck.length === 0 ? (
-                <p className="inspector-hint">No failed inspections in this period.</p>
+                <p className="inspector-hint">{t('No failed inspections in this period.')}</p>
               ) : (
                 <table data-width="full">
                   <thead>
                     <tr>
-                      <th style={head}>Check</th>
-                      <th style={head} className="ui-right">Failed</th>
-                      <th style={head} className="ui-right">Of</th>
+                      <th style={head}>{t('Check')}</th>
+                      <th style={head} className="ui-right">{t('Failed')}</th>
+                      <th style={head} className="ui-right">{t('Of')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -191,17 +192,17 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
                 </table>
               )}
             </section>
-            <section aria-label="Defects by type" className="ui-flex-half">
-              <h4 className="ui-mb4">Defects by type</h4>
+            <section aria-label={t('Defects by type')} className="ui-flex-half">
+              <h4 className="ui-mb4">{t('Defects by type')}</h4>
               {summary.defectsByType.length === 0 ? (
-                <p className="inspector-hint">No defects logged in this period.</p>
+                <p className="inspector-hint">{t('No defects logged in this period.')}</p>
               ) : (
                 <table data-width="full">
                   <thead>
                     <tr>
-                      <th style={head}>Type</th>
-                      <th style={head} className="ui-right">Logged</th>
-                      <th style={head} className="ui-right">Open</th>
+                      <th style={head}>{t('Type')}</th>
+                      <th style={head} className="ui-right">{t('Logged')}</th>
+                      <th style={head} className="ui-right">{t('Open')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -218,16 +219,16 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
             </section>
           </div>
           {(summary.byItem ?? []).length > 0 && (
-            <section aria-label="Quality by item">
-              <h4 className="ui-mb4">By item</h4>
+            <section aria-label={t('Quality by item')}>
+              <h4 className="ui-mb4">{t('By item')}</h4>
               <table data-width="full">
                 <thead>
                   <tr>
-                    <th style={head}>Item</th>
-                    <th style={head} className="ui-right">Failed checks</th>
-                    <th style={head} className="ui-right">Defects</th>
-                    <th style={head} className="ui-right">Open</th>
-                    <th style={head} className="ui-right">Defective qty</th>
+                    <th style={head}>{t('Item')}</th>
+                    <th style={head} className="ui-right">{t('Failed checks')}</th>
+                    <th style={head} className="ui-right">{t('Defects')}</th>
+                    <th style={head} className="ui-right">{t('Open')}</th>
+                    <th style={head} className="ui-right">{t('Defective qty')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -235,7 +236,7 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
                     <tr key={line.itemId}>
                       <td style={cell}>{line.itemCode ? `${line.itemCode} · ${line.itemName ?? ''}` : line.itemId}</td>
                       <td style={num}>
-                        {line.failed} <span className="ui-meta--faint">of {line.inspections}</span>
+                        {line.failed} <span className="ui-meta--faint">{t('of {count}', { count: line.inspections })}</span>
                       </td>
                       <td style={num}>{line.defects}</td>
                       <td style={{ ...num, color: line.openDefects > 0 ? 'var(--warning)' : undefined }}>{line.openDefects}</td>
@@ -251,10 +252,10 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
         </>
       )}
 
-      <section aria-label="Open defects">
-        <h4 className="ui-mb4">Open defects{open.length > 0 ? ` (${open.length})` : ''}</h4>
+      <section aria-label={t('Open defects')}>
+        <h4 className="ui-mb4">{t('Open defects')}{open.length > 0 ? ` (${open.length})` : ''}</h4>
         {openQuery.isError && <p className="ui-danger ui-caption">{errorMessage(openQuery.error, 'Failed to load defects.')}</p>}
-        {open.length === 0 && !openQuery.isLoading && <p className="inspector-hint">No open defects.</p>}
+        {open.length === 0 && !openQuery.isLoading && <p className="inspector-hint">{t('No open defects.')}</p>}
         <DefectList
           defects={open}
           subjectOf={(record) => {

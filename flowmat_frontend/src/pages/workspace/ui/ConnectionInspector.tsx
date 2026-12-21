@@ -11,6 +11,7 @@ import type {
 } from '../../../entities/workflow/model/types'
 import { declaredAttributes, useConditionCheck } from '../../../shared/lib/conditionLanguage'
 import { ConditionCheckNote, conditionProblem } from './ConditionCheckNote'
+import { t } from '../../../shared/i18n/t'
 
 interface Props {
   edge: CanvasEdgeViewModel | null
@@ -152,26 +153,26 @@ export function ConnectionInspector({
     <div className="inspector">
       <h3 className="inspector__title">{currentEdge.label || 'Connection'}</h3>
       <dl className="inspector__fields">
-        <dt>From</dt>
+        <dt>{t('From')}</dt>
         <dd style={{ fontFamily: 'var(--mono)', fontSize: 11 }}>{currentEdge.fromProcessId}</dd>
-        <dt>To</dt>
+        <dt>{t('To')}</dt>
         <dd style={{ fontFamily: 'var(--mono)', fontSize: 11 }}>{currentEdge.toProcessId}</dd>
       </dl>
 
       <form onSubmit={handleSubmit} onChangeCapture={() => { draftChangedRef.current = true }}
         aria-busy={isSaving} style={{ display: 'grid', gap: '10px', marginTop: '16px' }}>
         <label style={{ display: 'grid', gap: '4px' }}>
-          <span>Label</span>
+          <span>{t('Label')}</span>
           <input
             ref={labelRef}
             value={label}
             onChange={(e) => setLabel(e.target.value)}
-            placeholder="(none)"
+            placeholder={t('(none)')}
           />
         </label>
 
         <label style={{ display: 'grid', gap: '4px' }}>
-          <span>Connection Type</span>
+          <span>{t('Connection Type')}</span>
           <select value={connectionType} onChange={(e) => setConnectionType(e.target.value)}>
             {CONNECTION_TYPE_OPTIONS.map((option) => (
               <option key={option} value={option}>
@@ -183,28 +184,28 @@ export function ConnectionInspector({
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
           <label style={{ display: 'grid', gap: '4px' }}>
-            <span>Flow Rate</span>
+            <span>{t('Flow Rate')}</span>
             <input
               type="number"
               step="0.01"
               value={flowRate}
               onChange={(e) => setFlowRate(e.target.value)}
-              placeholder="optional"
+              placeholder={t('optional')}
             />
           </label>
           <label style={{ display: 'grid', gap: '4px' }}>
-            <span>Unit</span>
+            <span>{t('Unit')}</span>
             <input
               value={unit}
               onChange={(e) => setUnit(e.target.value)}
-              placeholder="optional"
+              placeholder={t('optional')}
             />
           </label>
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px' }}>
           <label style={{ display: 'grid', gap: '4px' }}>
-            <span>Delay (s)</span>
+            <span>{t('Delay (s)')}</span>
             <input
               type="number"
               step="0.1"
@@ -214,7 +215,7 @@ export function ConnectionInspector({
             />
           </label>
           <label style={{ display: 'grid', gap: '4px' }}>
-            <span>Loss %</span>
+            <span>{t('Loss %')}</span>
             <input
               type="number"
               step="0.01"
@@ -225,7 +226,7 @@ export function ConnectionInspector({
             />
           </label>
           <label style={{ display: 'grid', gap: '4px' }}>
-            <span>Priority</span>
+            <span>{t('Priority')}</span>
             <input
               type="number"
               step="1"
@@ -237,18 +238,18 @@ export function ConnectionInspector({
         </div>
 
         <label style={{ display: 'grid', gap: '4px' }}>
-          <span>Delay counts</span>
-          <select aria-label="Delay counts" value={delayBasis} onChange={(e) => setDelayBasis(e.target.value as DelayBasis)}>
-            <option value="elapsed">All time</option>
-            <option value="working">Working time</option>
+          <span>{t('Delay counts')}</span>
+          <select aria-label={t('Delay counts')} value={delayBasis} onChange={(e) => setDelayBasis(e.target.value as DelayBasis)}>
+            <option value="elapsed">{t('All time')}</option>
+            <option value="working">{t('Working time')}</option>
           </select>
           {delayBasis === 'working' && (
-            <span className="inspector-hint">In a production run, only the time its work order's equipment and crew work counts.</span>
+            <span className="inspector-hint">{t('In a production run, only the time its work order\'s equipment and crew work counts.')}</span>
           )}
         </label>
 
         <label style={{ display: 'grid', gap: '4px' }}>
-          <span>Condition expression</span>
+          <span>{t('Condition expression')}</span>
           <input value={conditionExpr} onChange={(e) => setConditionExpr(e.target.value)}
             aria-invalid={conditionProblem(conditionReport) ? true : undefined} aria-describedby="connection-condition-check" />
           <ConditionCheckNote id="connection-condition-check" report={conditionReport} />
@@ -256,15 +257,15 @@ export function ConnectionInspector({
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
           <label style={{ display: 'grid', gap: '4px' }}>
-            <span>Capacity</span>
-            <input type="number" min="0" step="0.01" value={capacity} onChange={(e) => setCapacity(e.target.value)} placeholder="optional" />
+            <span>{t('Capacity')}</span>
+            <input type="number" min="0" step="0.01" value={capacity} onChange={(e) => setCapacity(e.target.value)} placeholder={t('optional')} />
           </label>
           <label style={{ display: 'grid', gap: '4px' }}>
-            <span>Failure policy (metadata)</span>
+            <span>{t('Failure policy (metadata)')}</span>
             <select value={failurePolicy} onChange={(e) => setFailurePolicy(e.target.value as 'stop' | 'skip' | 'retry')}>
-              <option value="stop">stop</option>
-              <option value="skip">skip</option>
-              <option value="retry">retry</option>
+              <option value="stop">{t('stop')}</option>
+              <option value="skip">{t('skip')}</option>
+              <option value="retry">{t('retry')}</option>
             </select>
           </label>
         </div>
@@ -284,18 +285,18 @@ export function ConnectionInspector({
         {sourceIsSplit && (
           <div style={{ display: 'grid', gap: '4px' }}>
             <label style={{ display: 'grid', gap: '4px' }}>
-              <span>Share</span>
-              <select aria-label="Split share" value={splitKind} onChange={(e) => setSplitKind(e.target.value as SplitKind | '')}>
-                <option value="">(none)</option>
-                <option value="share">Percent</option>
-                <option value="fixed">Fixed quantity</option>
-                <option value="rest">The rest</option>
+              <span>{t('Share')}</span>
+              <select aria-label={t('Split share')} value={splitKind} onChange={(e) => setSplitKind(e.target.value as SplitKind | '')}>
+                <option value="">{t('(none)')}</option>
+                <option value="share">{t('Percent')}</option>
+                <option value="fixed">{t('Fixed quantity')}</option>
+                <option value="rest">{t('The rest')}</option>
               </select>
             </label>
             {(splitKind === 'share' || splitKind === 'fixed') && (
               <label style={{ display: 'grid', gap: '4px' }}>
                 <span>{splitKind === 'share' ? 'Percent' : 'Quantity'}</span>
-                <input aria-label="Split value" type="number" min="0" step="any" value={splitValue}
+                <input aria-label={t('Split value')} type="number" min="0" step="any" value={splitValue}
                   onChange={(e) => setSplitValue(e.target.value)} />
               </label>
             )}
@@ -308,7 +309,7 @@ export function ConnectionInspector({
 
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
           {saveError && <p role="alert" style={{ color: 'var(--danger)' }}>{saveError}</p>}
-          <button type="submit" disabled={isSaving}>Save Connection</button>
+          <button type="submit" disabled={isSaving}>{t('Save Connection')}</button>
           <button
             type="button"
             disabled={isSaving}
