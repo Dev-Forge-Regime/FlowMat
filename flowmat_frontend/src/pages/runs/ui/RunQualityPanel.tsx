@@ -27,8 +27,8 @@ export function RunQualityPanel({ projectId, run, runItems, itemLabel }: Props) 
   }
 
   return (
-    <section aria-label={t('Quality')} style={{ border: '1px solid var(--border)', borderRadius: 12, padding: 18 }}>
-      <h3 style={{ marginTop: 0 }}>{t('Quality')}</h3>
+    <section aria-label={t('Quality')} className="ui-panel">
+      <h3>{t('Quality')}</h3>
       <RunQualityChecklist projectId={projectId} productionRunId={run.productionRunId} />
       <QualitySection
         projectId={projectId}
@@ -37,10 +37,10 @@ export function RunQualityPanel({ projectId, run, runItems, itemLabel }: Props) 
         targetLabel={targetLabel}
         productionRunId={run.productionRunId}
         itemLabel={itemLabel}
-        emptyHint="Record items first; they are what gets inspected."
+        emptyHint={t('Record items first; they are what gets inspected.')}
         stock={inventoriesQuery.data ?? []}
         intro={
-          <p className="inspector-hint" style={{ marginTop: 0 }}>
+          <p className="inspector-hint ui-mt0">
             {t('Inspections are kept as recorded; a new one follows a wrong one. Releasing a quarantined LOT is done from Stock.')}
           </p>
         }

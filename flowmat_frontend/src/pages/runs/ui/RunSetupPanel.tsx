@@ -56,7 +56,7 @@ export function RunSetupPanel({ projectId, runId, open }: { projectId: string; r
 
   if (!open && !query.isError && !data) return null
   return (
-    <section aria-label={t('Setup cost')} style={{ marginTop: 16 }}>
+    <section aria-label={t('Setup cost')} className="ui-detail">
       <h4>{t('Setup (actual)')}</h4>
       <p className="inspector-hint">{t('At the equipment rate when each setup was recorded; not part of material cost.')}</p>
       {query.isError && (
@@ -66,20 +66,20 @@ export function RunSetupPanel({ projectId, runId, open }: { projectId: string; r
         </div>
       )}
       {data && data.lines.length > 0 && (
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
-          <thead><tr><th style={{ textAlign: 'left' }}>{t('Equipment')}</th><th>{t('Minutes')}</th><th>{t('Rate')}</th><th>{t('Cost')}</th><th /></tr></thead>
+        <table data-width="full" data-size="caption">
+          <thead><tr><th className="ui-left">{t('Equipment')}</th><th>{t('Minutes')}</th><th>{t('Rate')}</th><th>{t('Cost')}</th><th /></tr></thead>
           <tbody>
             {data.lines.map((line) => (
               <tr key={line.runSetupId} style={{ opacity: line.cancelled ? 0.5 : 1 }}>
                 <td>
                   {line.equipmentLabel}{line.note ? ` · ${line.note}` : ''}
                   {line.cancelled && <span> · cancelled: {line.cancelReason}</span>}
-                  {line.rateBasis === 'historical' && <span className="inspector-hint"> · rate at the run's finish</span>}
-                  {line.rateBasis === 'estimated' && <span className="inspector-hint"> · estimated rate</span>}
+                  {line.rateBasis === 'historical' && <span className="inspector-hint"> {t('· rate at the run\'s finish')}</span>}
+                  {line.rateBasis === 'estimated' && <span className="inspector-hint"> {t('· estimated rate')}</span>}
                 </td>
-                <td style={{ textAlign: 'right' }}>{line.setupMinutes}</td>
-                <td style={{ textAlign: 'right' }}>{line.hourlyCost == null ? 'no rate' : `${formatQty(line.hourlyCost)}/h`}</td>
-                <td style={{ textAlign: 'right' }}>{line.setupCost == null ? 'unknown' : formatQty(line.setupCost)}</td>
+                <td className="ui-right">{line.setupMinutes}</td>
+                <td className="ui-right">{line.hourlyCost == null ? 'no rate' : `${formatQty(line.hourlyCost)}/h`}</td>
+                <td className="ui-right">{line.setupCost == null ? 'unknown' : formatQty(line.setupCost)}</td>
                 <td>
                   {open && !line.cancelled && (
                     <button
@@ -102,13 +102,13 @@ export function RunSetupPanel({ projectId, runId, open }: { projectId: string; r
       {data && (
         <p>
           {t('{minutes} min', { minutes: data.setupMinutes })} · {data.costComplete ? t('Setup cost') : t('Known setup cost')}: {formatQty(data.setupCost)}
-          {!data.costComplete && <span className="inspector-hint"> (some equipment had no rate)</span>}
+          {!data.costComplete && <span className="inspector-hint"> {t('(some equipment had no rate)')}</span>}
         </p>
       )}
       {cancel.isError && <p role="alert">{errorMessage(cancel.error, t('Failed to cancel the setup.'))}</p>}
       {open && !query.isError && (
-        <form onSubmit={submit} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end' }}>
-          <label style={{ display: 'grid', gap: 4 }}>
+        <form onSubmit={submit} className="ui-toolbar-end">
+          <label className="ui-stack--tight">
             <span>{t('Setup equipment')}</span>
             <select aria-label={t('Setup equipment')} value={chosen} onChange={(e) => { edited(); setEquipmentId(e.target.value) }}>
               <option value="">{t('Choose equipment')}</option>
@@ -117,11 +117,11 @@ export function RunSetupPanel({ projectId, runId, open }: { projectId: string; r
               ))}
             </select>
           </label>
-          <label style={{ display: 'grid', gap: 4 }}>
+          <label className="ui-stack--tight">
             <span>{t('Setup minutes')}</span>
             <input type="number" min={1} max={1440} step={1} required value={minutes} onChange={(e) => { edited(); setMinutes(e.target.value) }} />
           </label>
-          <label style={{ display: 'grid', gap: 4 }}>
+          <label className="ui-stack--tight">
             <span>{t('Setup note')}</span>
             <input maxLength={500} value={note} onChange={(e) => { edited(); setNote(e.target.value) }} />
           </label>
@@ -150,11 +150,11 @@ function SetupCorrectionRequest({ runId, data, equipment }: { runId: string; dat
     ...(equipmentId && Number(minutes) > 0 ? [{ kind: 'add_setup' as const, equipmentId, setupMinutes: Number(minutes) }] : []),
   ]
   return (
-    <details style={{ marginTop: 8 }}>
+    <details className="ui-follow">
       <summary>{t('Request a setup correction')}</summary>
       <p className="inspector-hint">{t('The run is finished: setups change through a correction the project owner approves.')}</p>
       {data.lines.filter((line) => !line.cancelled).map((line) => (
-        <label key={line.runSetupId} style={{ display: 'block', fontSize: 12 }}>
+        <label key={line.runSetupId} className="ui-block ui-caption">
           <input
             type="checkbox"
             checked={cancelIds.includes(line.runSetupId)}
@@ -163,20 +163,20 @@ function SetupCorrectionRequest({ runId, data, equipment }: { runId: string; dat
           {t('Cancel {label} {minutes} min', { label: line.equipmentLabel, minutes: line.setupMinutes })}
         </label>
       ))}
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end', marginTop: 6 }}>
-        <label style={{ display: 'grid', gap: 4 }}>
+      <div className="ui-toolbar-end ui-follow--snug">
+        <label className="ui-stack--tight">
           <span>{t('Add a setup on')}</span>
           <select aria-label={t('Correction setup equipment')} value={equipmentId} onChange={(e) => { edited(); setEquipmentId(e.target.value) }}>
             <option value="">{t('No setup to add')}</option>
             {equipment.map((one) => <option key={one.equipmentId} value={one.equipmentId}>{one.equipmentCode ?? one.equipmentName}</option>)}
           </select>
         </label>
-        <label style={{ display: 'grid', gap: 4 }}>
+        <label className="ui-stack--tight">
           <span>{t('Minutes')}</span>
           <input aria-label={t('Correction setup minutes')} type="number" min={1} max={1440} step={1} value={minutes}
             onChange={(e) => { edited(); setMinutes(e.target.value) }} />
         </label>
-        <label style={{ display: 'grid', gap: 4, flex: 1 }}>
+        <label className="ui-stack--tight ui-field--rest">
           <span>{t('Reason')}</span>
           <input aria-label={t('Setup correction reason')} maxLength={500} value={reason} onChange={(e) => { edited(); setReason(e.target.value) }} />
         </label>

@@ -13,12 +13,13 @@
   margin-top: 16px;
 }
 
-.billing-layout form label {
+/* A choice row (.ui-choice) keeps its own row layout. */
+.billing-layout form label:not(.ui-choice) {
   display: grid;
   gap: 2px;
 }
 
-.billing-layout form label:has(> input[type='checkbox']) {
+.billing-layout form label:not(.ui-choice):has(> input[type='checkbox']) {
   display: inline-flex;
   gap: 4px;
   align-items: center;

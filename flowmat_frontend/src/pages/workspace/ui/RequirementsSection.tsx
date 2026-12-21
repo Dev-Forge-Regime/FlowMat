@@ -10,6 +10,7 @@ import {
   type RequirementPer,
 } from '../../../entities/workflow/api/useProcessRequirements'
 import { errorMessage } from '../../../shared/lib/errorMessage'
+import { t } from '../../../shared/i18n/t'
 
 type Row = { kind: RequirementKind; ref: string; amount: string; unit: string; per: RequirementPer }
 
@@ -67,13 +68,13 @@ export function RequirementsSection({ processId, projectId }: { processId: strin
     setRows((current) => current?.map((row, at) => at === index ? { ...row, ...patch } : row) ?? null)
 
   return (
-    <section aria-label="Requirements" className="inspector__section" style={{ marginTop: '16px' }}>
-      <h4 style={{ marginTop: 0 }}>Requirements</h4>
-      {query.isPending && <p>Loading...</p>}
+    <section aria-label={t('Requirements')} className="inspector__section" style={{ marginTop: '16px' }}>
+      <h4 style={{ marginTop: 0 }}>{t('Requirements')}</h4>
+      {query.isPending && <p>{t('Loading...')}</p>}
       {query.data && !rows && (
         <>
           {query.data.length === 0
-            ? <p className="inspector-hint" style={{ margin: '0 0 8px' }}>Nothing yet: add the equipment, people and time a run takes.</p>
+            ? <p className="inspector-hint" style={{ margin: '0 0 8px' }}>{t('Nothing yet: add the equipment, people and time a run takes.')}</p>
             : <ul style={{ margin: '0 0 8px', paddingLeft: '18px' }}>{query.data.map((one) =>
               <li key={one.processRequirementId}>{describe(one)}</li>)}</ul>}
           <button type="button" onClick={() => {
@@ -82,50 +83,50 @@ export function RequirementsSection({ processId, projectId }: { processId: strin
             setProblem(null)
             setSaved(false)
             save.reset()
-          }}>Edit requirements</button>
+          }}>{t('Edit requirements')}</button>
         </>
       )}
-      {saved && !rows && <p className="inspector-hint" style={{ margin: '8px 0 0' }}>Saved. Plans use them once a revision is published.</p>}
+      {saved && !rows && <p className="inspector-hint" style={{ margin: '8px 0 0' }}>{t('Saved. Plans use them once a revision is published.')}</p>}
       {rows && (
-        <form aria-label="Edit requirements" onSubmit={submit} style={{ display: 'grid', gap: '8px' }}>
+        <form aria-label={t('Edit requirements')} onSubmit={submit} style={{ display: 'grid', gap: '8px' }}>
           {rows.map((row, index) => (
             <fieldset key={index} aria-label={`Requirement ${index + 1}`} style={{ display: 'grid', gap: '4px', border: '1px solid #e2e8f0', padding: '6px' }}>
-              <select aria-label="Kind" value={row.kind} onChange={(event) => {
+              <select aria-label={t('Kind')} value={row.kind} onChange={(event) => {
                 const kind = event.target.value as RequirementKind
                 set(index, { kind, ref: '', unit: kind === 'time' ? 'min' : '' })
               }}>
                 {KINDS.map((one) => <option key={one.value} value={one.value}>{one.label}</option>)}
               </select>
               {row.kind === 'equipment' && (
-                <select aria-label="Equipment" value={row.ref} onChange={(event) => set(index, { ref: event.target.value })}>
-                  <option value="">Any equipment</option>
+                <select aria-label={t('Equipment')} value={row.ref} onChange={(event) => set(index, { ref: event.target.value })}>
+                  <option value="">{t('Any equipment')}</option>
                   {(equipment.data ?? []).map((one) =>
                     <option key={one.equipmentId} value={one.equipmentId}>{one.equipmentCode ?? one.equipmentName}</option>)}
                 </select>
               )}
               {row.kind === 'crew' && (
-                <select aria-label="Person" value={row.ref} onChange={(event) => set(index, { ref: event.target.value })}>
-                  <option value="">Anyone (time not held to a shift)</option>
+                <select aria-label={t('Person')} value={row.ref} onChange={(event) => set(index, { ref: event.target.value })}>
+                  <option value="">{t('Anyone (time not held to a shift)')}</option>
                   {(members.data ?? []).map((one) => <option key={one.userId} value={one.userId}>{one.userId}</option>)}
                 </select>
               )}
               {(row.kind === 'skill' || row.kind === 'compute') && (
-                <input aria-label="Name" value={row.ref} placeholder="What" onChange={(event) => set(index, { ref: event.target.value })} />
+                <input aria-label={t('Name')} value={row.ref} placeholder={t('What')} onChange={(event) => set(index, { ref: event.target.value })} />
               )}
-              <input aria-label="Amount" inputMode="decimal" value={row.amount} placeholder="Amount"
+              <input aria-label={t('Amount')} inputMode="decimal" value={row.amount} placeholder={t('Amount')}
                 onChange={(event) => set(index, { amount: event.target.value })} />
               {row.kind === 'time' && (
-                <select aria-label="Time unit" value={row.unit} onChange={(event) => set(index, { unit: event.target.value })}>
-                  <option value="s">seconds</option>
-                  <option value="min">minutes</option>
-                  <option value="h">hours</option>
+                <select aria-label={t('Time unit')} value={row.unit} onChange={(event) => set(index, { unit: event.target.value })}>
+                  <option value="s">{t('seconds')}</option>
+                  <option value="min">{t('minutes')}</option>
+                  <option value="h">{t('hours')}</option>
                 </select>
               )}
-              <select aria-label="Per" value={row.per} onChange={(event) => set(index, { per: event.target.value as RequirementPer })}>
-                <option value="batch">per batch</option>
-                <option value="output_unit">per output unit</option>
+              <select aria-label={t('Per')} value={row.per} onChange={(event) => set(index, { per: event.target.value as RequirementPer })}>
+                <option value="batch">{t('per batch')}</option>
+                <option value="output_unit">{t('per output unit')}</option>
               </select>
-              <button type="button" onClick={() => setRows((current) => current?.filter((_, at) => at !== index) ?? null)}>Remove</button>
+              <button type="button" onClick={() => setRows((current) => current?.filter((_, at) => at !== index) ?? null)}>{t('Remove')}</button>
             </fieldset>
           ))}
           <button type="button" disabled={rows.length >= 20} onClick={() => setRows((current) => [...(current ?? []), emptyRow()])}>
@@ -133,7 +134,7 @@ export function RequirementsSection({ processId, projectId }: { processId: strin
           </button>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             <button type="submit" disabled={save.isPending}>{save.isPending ? 'Saving...' : 'Save requirements'}</button>
-            <button type="button" onClick={() => { setRows(null); setProblem(null) }}>Cancel</button>
+            <button type="button" onClick={() => { setRows(null); setProblem(null) }}>{t('Cancel')}</button>
           </div>
         </form>
       )}

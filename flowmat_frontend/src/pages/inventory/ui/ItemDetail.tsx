@@ -15,6 +15,7 @@ import type { ItemDto } from '../../../shared/types/api'
 import { costChangeText, summariseItemStock } from '../model/itemDetailModel'
 import { itemInfoLines } from '../model/itemInfoModel'
 import { coverLabel, idleLabel } from '../model/stockAnalysisModel'
+import { t } from '../../../shared/i18n/t'
 
 const cell = { padding: '3px 6px' } as const
 const num = { ...cell, textAlign: 'right', whiteSpace: 'nowrap' } as const
@@ -74,10 +75,10 @@ export function ItemDetail({
         </strong>
         <span className="ui-inline-flex">
           <button type="button" onClick={onEdit} data-act="end">
-            Edit
+            {t('Edit')}
           </button>
           <button type="button" onClick={onClose} data-act="end" data-tone="ghost">
-            Close
+            {t('Close')}
           </button>
         </span>
       </div>
@@ -86,18 +87,18 @@ export function ItemDetail({
         {isActiveItem(item) ? (
           item.itemStatus
         ) : (
-          <span className="ui-warning" title="Its stock can still be used up (docs/domain/item-status.md)">
-            {item.itemStatus}: no new stock, BOM use or work orders
+          <span className="ui-warning" title={t('Its stock can still be used up (docs/domain/item-status.md)')}>
+            {item.itemStatus}{t(': no new stock, BOM use or work orders')}
           </span>
         )}
-        {item.lotManageYn === 'Y' ? ' · LOT-tracked' : ''}
+        {item.lotManageYn === 'Y' ? ' ' + t('· LOT-tracked') : ''}
         {item.unitCost != null ? ` · unit cost ${formatQty(item.unitCost)}` : ''}
         {item.purchaseUnit ? ` · bought in ${item.purchaseUnit} of ${formatQty(item.purchaseUnitQty)} ${unit}` : ''}
         {item.safetyStockQty ? ` · safety stock ${formatQty(item.safetyStockQty)}` : ''}
         {item.leadTimeDays != null ? ` · lead time ${item.leadTimeDays} d` : ''}
       </p>
       {itemInfoLines(item.details).length > 0 && (
-        <dl aria-label="Item details" className="ui-facts">
+        <dl aria-label={t('Item details')} className="ui-facts">
           {itemInfoLines(item.details).map((line) => (
             <div key={line.label}>
               <dt>{line.label}</dt>
@@ -111,8 +112,8 @@ export function ItemDetail({
       <ItemDisposalCostPanel itemId={item.itemId} unit={unit} />
 
       {costHistory.length > 0 && (
-        <div aria-label="Unit cost history" style={block}>
-          <strong>Unit cost history</strong>
+        <div aria-label={t('Unit cost history')} style={block}>
+          <strong>{t('Unit cost history')}</strong>
           <ul className="ui-list ui-under">
             {costHistory.slice(0, 5).map((change, index) => (
               <li key={`${change.changedAt}-${index}`}>
@@ -124,16 +125,19 @@ export function ItemDetail({
         </div>
       )}
 
-      <div aria-label="Item stock" style={block}>
-        <strong>Stock</strong>{' '}
+      <div aria-label={t('Item stock')} style={block}>
+        <strong>{t('Stock')}</strong>{' '}
         {stock.records === 0 ? (
-          <span className="inspector-hint">no stock records</span>
+          <span className="inspector-hint">{t('no stock records')}</span>
         ) : (
           <span>
-            {formatQty(stock.onHand)} {unit} on hand in {stock.records} record{stock.records === 1 ? '' : 's'} at {stock.locations} place
-            {stock.locations === 1 ? '' : 's'}
-            {stock.reserved ? `, ${formatQty(stock.reserved)} reserved` : ''}
-            {stock.quarantined ? <span className="ui-warning">, {formatQty(stock.quarantined)} quarantined</span> : ''}
+            {t('{quantity} on hand in {records} at {places}', {
+              quantity: `${formatQty(stock.onHand)} ${unit}`,
+              records: t(stock.records === 1 ? '{count} record' : '{count} records', { count: stock.records }),
+              places: t(stock.locations === 1 ? '{count} place' : '{count} places', { count: stock.locations }),
+            })}
+            {stock.reserved ? `, ${t('{quantity} reserved', { quantity: formatQty(stock.reserved) })}` : ''}
+            {stock.quarantined ? <span className="ui-warning">, {t('{quantity} quarantined', { quantity: formatQty(stock.quarantined) })}</span> : ''}
           </span>
         )}
         {records.length > 0 && (
@@ -153,34 +157,34 @@ export function ItemDetail({
       </div>
 
       {item.lotManageYn === 'Y' && (
-        <div aria-label="Item LOTs" style={block}>
-          <strong>LOTs</strong> {lots.length === 0 && <span className="inspector-hint">none registered</span>}
+        <div aria-label={t('Item LOTs')} style={block}>
+          <strong>{t('LOTs')}</strong> {lots.length === 0 && <span className="inspector-hint">{t('none registered')}</span>}
           {lots.slice(0, 8).map((lot) => (
             <span key={lot.lotId} style={{ marginLeft: 8, color: lot.expired ? 'var(--danger)' : undefined }}>
               <code>{lot.lotNo}</code> {formatQty(lot.quantityOnHand)} · {lot.lotStatus}
               {lot.expiryDate ? ` · exp ${lot.expiryDate}` : ''}
             </span>
           ))}
-          {lots.length > 8 && <span className="inspector-hint"> and {lots.length - 8} more on the LOTs tab</span>}
+          {lots.length > 8 && <span className="inspector-hint"> {t('and {count} more on the LOTs tab', { count: lots.length - 8 })}</span>}
         </div>
       )}
 
-      <div aria-label="Item BOMs" style={block}>
-        <strong>BOMs</strong>{' '}
-        {makes.length === 0 && usedIn.length === 0 && <span className="inspector-hint">not in any BOM</span>}
+      <div aria-label={t('Item BOMs')} style={block}>
+        <strong>{t('BOMs')}</strong>{' '}
+        {makes.length === 0 && usedIn.length === 0 && <span className="inspector-hint">{t('not in any BOM')}</span>}
         {makes.length > 0 && (
-          <span>made by {makes.map((bom) => `${bom.bomName} v${bom.bomVersion} (${bom.bomStatus.replace('_', ' ')})`).join(', ')}</span>
+          <span>{t('made by {boms}', { boms: makes.map((bom) => `${bom.bomName} v${bom.bomVersion} (${bom.bomStatus.replace('_', ' ')})`).join(', ') })}</span>
         )}
         {canMake && canMake.buildable != null && (
-          <span aria-label="Item can make" style={{ color: Number(canMake.buildable) > 0 ? undefined : 'var(--danger)' }}>
-            {' '}· stock can make {formatQty(canMake.buildable)} {canMake.targetUnit} now
-            {canMake.limitingItemId ? ` (${itemCodes.get(canMake.limitingItemId) ?? canMake.limitingItemId} runs out first)` : ''}
+          <span aria-label={t('Item can make')} style={{ color: Number(canMake.buildable) > 0 ? undefined : 'var(--danger)' }}>
+            {' '}· {t('stock can make {quantity} now', { quantity: `${formatQty(canMake.buildable)} ${canMake.targetUnit}` })}
+            {canMake.limitingItemId ? ` (${t('{item} runs out first', { item: itemCodes.get(canMake.limitingItemId) ?? canMake.limitingItemId })})` : ''}
           </span>
         )}
         {makes.length > 0 && usedIn.length > 0 && ' · '}
         {usedIn.length > 0 && (
           <span>
-            used in{' '}
+            {t('used in')}{' '}
             {usedIn
               .map((line) => `${line.targetItemCode ?? line.targetItemId} ${line.bomName} v${line.bomVersion} (${formatQty(line.lineQuantity)} ${line.lineUnit})`)
               .join(', ')}
@@ -188,47 +192,47 @@ export function ItemDetail({
         )}
       </div>
 
-      <div aria-label="Item use" style={block}>
-        <strong>Last 30 days</strong>{' '}
+      <div aria-label={t('Item use')} style={block}>
+        <strong>{t('Last 30 days')}</strong>{' '}
         {use ? (
           <span>
-            used {formatQty(use.consumedQuantity)} {unit}, lasts {coverLabel(use)}, idle {idleLabel(use.idleDays)}
-            {use.abcClass ? `, class ${use.abcClass}` : ''}
+            {t('used {quantity}, lasts {cover}, idle {idle}', { quantity: `${formatQty(use.consumedQuantity)} ${unit}`, cover: coverLabel(use), idle: idleLabel(use.idleDays) })}
+            {use.abcClass ? `, ${t('class {abc}', { abc: use.abcClass })}` : ''}
           </span>
         ) : (
-          <span className="inspector-hint">no stock and no use</span>
+          <span className="inspector-hint">{t('no stock and no use')}</span>
         )}
         {waste && (
-          <span aria-label="Item waste" className="ui-warning">
-            {' '}· lost {formatQty(waste.total)} {unit}
+          <span aria-label={t('Item waste')} className="ui-warning">
+            {' '}· {t('lost {quantity}', { quantity: `${formatQty(waste.total)} ${unit}` })}
             {' '}({[
-              waste.expired ? `${formatQty(waste.expired)} expired` : null,
-              waste.defect ? `${formatQty(waste.defect)} defective` : null,
-              waste.countLoss ? `${formatQty(waste.countLoss)} short at counts` : null,
+              waste.expired ? t('{quantity} expired', { quantity: formatQty(waste.expired) }) : null,
+              waste.defect ? t('{quantity} defective', { quantity: formatQty(waste.defect) }) : null,
+              waste.countLoss ? t('{quantity} short at counts', { quantity: formatQty(waste.countLoss) }) : null,
             ].filter(Boolean).join(', ')})
-            {waste.value !== null ? `, worth ${formatQty(waste.value)}` : ''}
+            {waste.value !== null ? `, ${t('worth {value}', { value: formatQty(waste.value) })}` : ''}
           </span>
         )}
       </div>
 
-      <div aria-label="Item quality" style={block}>
-        <strong>Quality</strong>{' '}
+      <div aria-label={t('Item quality')} style={block}>
+        <strong>{t('Quality')}</strong>{' '}
         {inspections.length === 0 && defects.length === 0 ? (
-          <span className="inspector-hint">no inspections or defects</span>
+          <span className="inspector-hint">{t('no inspections or defects')}</span>
         ) : (
           <span>
-            {inspections.length} inspection{inspections.length === 1 ? '' : 's'}
-            {failed > 0 && <span className="ui-danger"> ({failed} failed)</span>}
-            {inspections[0] && `, latest ${inspections[0].inspectionType} ${inspections[0].resultStatus} on ${new Date(inspections[0].inspectedAt).toLocaleDateString()}`}
+            {t(inspections.length === 1 ? '{count} inspection' : '{count} inspections', { count: inspections.length })}
+            {failed > 0 && <span className="ui-danger"> ({t('{count} failed', { count: failed })})</span>}
+            {inspections[0] && `, ${t('latest {type} {result} on {date}', { type: inspections[0].inspectionType, result: inspections[0].resultStatus, date: new Date(inspections[0].inspectedAt).toLocaleDateString() })}`}
             {' · '}
-            {defects.length} defect{defects.length === 1 ? '' : 's'}
-            {openDefects > 0 && <span className="ui-warning"> ({openDefects} open)</span>}
+            {t(defects.length === 1 ? '{count} defect' : '{count} defects', { count: defects.length })}
+            {openDefects > 0 && <span className="ui-warning"> ({t('{count} open', { count: openDefects })})</span>}
           </span>
         )}
       </div>
 
-      <div aria-label="Item movements" style={block}>
-        <strong>Latest movements</strong> {movements.length === 0 && <span className="inspector-hint">none yet</span>}
+      <div aria-label={t('Item movements')} style={block}>
+        <strong>{t('Latest movements')}</strong> {movements.length === 0 && <span className="inspector-hint">{t('none yet')}</span>}
         {movements.length > 0 && (
           <table data-size="caption" data-gap="above-tight">
             <tbody>

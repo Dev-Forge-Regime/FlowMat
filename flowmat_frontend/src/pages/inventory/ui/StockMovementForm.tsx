@@ -9,6 +9,7 @@ import { fromPacks } from '../model/stockAlertModel'
 import { MOVEMENT_LABELS, MOVEMENT_TYPES, type MovementType } from '../model/stockModel'
 import { conditionWarning } from '../model/storageConditionModel'
 import { LOCATION_OPTIONS_ID } from './LocationOptions'
+import { t } from '../../../shared/i18n/t'
 
 type Action = MovementType | 'move'
 
@@ -88,12 +89,12 @@ export function StockMovementForm({
   return (
     <form
       onSubmit={(e) => void handleSubmit(e)}
-      aria-label="Record stock movement"
+      aria-label={t('Record stock movement')}
       aria-busy={pending}
       className="ui-movement-form"
     >
       <label className="ui-field ui-caption">
-        <span>Movement</span>
+        <span>{t('Movement')}</span>
         <select
           value={action}
           disabled={pending}
@@ -104,11 +105,11 @@ export function StockMovementForm({
           }}
         >
           {MOVEMENT_TYPES.map((value) => <option key={value} value={value}>{MOVEMENT_LABELS[value]}</option>)}
-          <option value="move">Move to another place</option>
+          <option value="move">{t('Move to another place')}</option>
         </select>
       </label>
       <label className="ui-field ui-caption">
-        <span>Quantity</span>
+        <span>{t('Quantity')}</span>
         <input
           type="number"
           min="0"
@@ -124,7 +125,7 @@ export function StockMovementForm({
       </label>
       {moving ? (
         <label className="ui-field ui-caption">
-          <span>To location</span>
+          <span>{t('To location')}</span>
           <input
             value={toLocation}
             disabled={pending}
@@ -137,13 +138,13 @@ export function StockMovementForm({
         </label>
       ) : (
         <label className="ui-field ui-caption">
-          <span>Note</span>
-          <input disabled={pending} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. delivery 2026-09-24 / cycle count" />
+          <span>{t('Note')}</span>
+          <input disabled={pending} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('e.g. delivery 2026-09-24 / cycle count')} />
         </label>
       )}
-      <button type="submit" disabled={pending}>{pending ? 'Saving...' : moving ? 'Move' : 'Record'}</button>
+      <button type="submit" disabled={pending}>{pending ? t('Saving...') : moving ? t('Move') : t('Record')}</button>
       {action === 'adjustment' && (
-        <div role="radiogroup" aria-label="Adjustment direction" data-span="row" className="ui-flex-12 ui-caption">
+        <div role="radiogroup" aria-label={t('Adjustment direction')} data-span="row" className="ui-flex-12 ui-caption">
           {(['increase', 'decrease'] as const).map((value) => (
             <label key={value} className="ui-chip-group">
               <input disabled={pending} type="radio" name="adjustment-direction" checked={direction === value} onChange={() => setDirection(value)} />
@@ -153,13 +154,13 @@ export function StockMovementForm({
         </div>
       )}
       <span data-span="row" className="ui-form-note">
-        {formatQty(inventory.availableQuantity)} available · {formatQty(inventory.reservedQuantity)} reserved
-        {quarantined ? ' · quarantined: issue, reserve and move are refused until released' : ''}
-        {moving ? ' · reserved stock stays here; the stock joins the record of the same item and LOT at the new place' : ''}
+        {t('{available} available · {reserved} reserved', { available: formatQty(inventory.availableQuantity), reserved: formatQty(inventory.reservedQuantity) })}
+        {quarantined ? ` · ${t('quarantined: issue, reserve and move are refused until released')}` : ''}
+        {moving ? ` · ${t('reserved stock stays here; the stock joins the record of the same item and LOT at the new place')}` : ''}
       </span>
       {action === 'receipt' && packUnit && packQty ? (
         <label data-span="row" className="ui-inline--caption">
-          <span>or</span>
+          <span>{t('or')}</span>
           <input
             aria-label={`Receipt in ${packUnit}`}
             type="number"
@@ -180,19 +181,21 @@ export function StockMovementForm({
         </label>
       ) : null}
       {earlier && (action === 'issue' || action === 'reserve') && (
-        <p role="note" aria-label="Expires sooner" data-span="row" className="ui-warning ui-caption ui-flush">
-          LOT {earlier.lot.lotNo} expires {earlier.lot.expiryDate}
-          {inventory.lotNo ? ` (before this LOT ${inventory.lotNo})` : ''} and has {formatQty(earlier.inventory.availableQuantity)} available at{' '}
-          {earlier.inventory.location ?? 'no location'}.{' '}
+        <p role="note" aria-label={t('Expires sooner')} data-span="row" className="ui-warning ui-caption ui-flush">
+          {t('LOT {lot} expires {date}{before} and has {quantity} available at {place}.', {
+            lot: earlier.lot.lotNo, date: earlier.lot.expiryDate ?? '',
+            before: inventory.lotNo ? ` (${t('before this LOT {lot}', { lot: inventory.lotNo })})` : '',
+            quantity: formatQty(earlier.inventory.availableQuantity), place: earlier.inventory.location ?? t('no location'),
+          })}{' '}
           {onUseEarlier && (
             <button type="button" disabled={pending} data-act="tiny" onClick={onUseEarlier}>
-              Use that LOT
+              {t('Use that LOT')}
             </button>
           )}
         </p>
       )}
       {conditionNote && (
-        <p role="note" aria-label="Storage condition" data-span="row" className="ui-warning ui-caption ui-flush">
+        <p role="note" aria-label={t('Storage condition')} data-span="row" className="ui-warning ui-caption ui-flush">
           {conditionNote}
         </p>
       )}
@@ -203,7 +206,7 @@ export function StockMovementForm({
       )}
       {failure.isError && (failureStatus === null || failureStatus >= 500) && (
         <p data-span="row" className="ui-caption ui-flush">
-          The result is unconfirmed. Retry with the same values before changing or leaving this history.
+          {t('The result is unconfirmed. Retry with the same values before changing or leaving this history.')}
         </p>
       )}
     </form>

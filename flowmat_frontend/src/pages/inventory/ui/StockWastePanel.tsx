@@ -3,6 +3,7 @@ import { useStockWasteQuery } from '../../../entities/inventory/api/useStockWast
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
 import { wasteCsv } from '../model/wasteModel'
+import { t } from '../../../shared/i18n/t'
 
 const PERIODS = [30, 90, 365] as const
 const cell = { padding: '4px 6px' } as const
@@ -28,35 +29,34 @@ export function StockWastePanel({ projectId }: { projectId: string }) {
   }
 
   return (
-    <section aria-label="Waste" className="ui-callout ui-small">
+    <section aria-label={t('Waste')} className="ui-callout ui-small">
       <div className="ui-wrap-row ui-wrap-row--baseline">
-        <strong>Waste</strong>
-        <select aria-label="Waste period" value={days} onChange={(e) => setDays(Number(e.target.value))} data-size="caption">
-          {PERIODS.map((period) => <option key={period} value={period}>last {period} days</option>)}
+        <strong>{t('Waste')}</strong>
+        <select aria-label={t('Waste period')} value={days} onChange={(e) => setDays(Number(e.target.value))} data-size="caption">
+          {PERIODS.map((period) => <option key={period} value={period}>{t('last {count} days', { count: period })}</option>)}
         </select>
         {waste && (
-          <span aria-label="Waste value">
-            value <strong>{formatQty(waste.value)}</strong> · expired {formatQty(waste.expiredValue)} · defects {formatQty(waste.defectValue)} · count
-            losses {formatQty(waste.countLossValue)}
-            {waste.valueComplete ? '' : ' (items without a unit cost left out)'}
+          <span aria-label={t('Waste value')}>
+            {t('value')} <strong>{formatQty(waste.value)}</strong> · {t('expired {value}', { value: formatQty(waste.expiredValue) })} · {t('defects {value}', { value: formatQty(waste.defectValue) })} · {t('count losses {value}', { value: formatQty(waste.countLossValue) })}
+            {waste.valueComplete ? '' : ` ${t('(items without a unit cost left out)')}`}
           </span>
         )}
         <button type="button" data-act="trail" disabled={!waste || waste.lines.length === 0} onClick={download}>
-          Download CSV
+          {t('Download CSV')}
         </button>
       </div>
       {wasteQuery.isError && <p className="ui-danger ui-caption">{errorMessage(wasteQuery.error, 'Failed to add up the waste.')}</p>}
-      {waste && waste.lines.length === 0 && <p className="inspector-hint ui-follow--snug ui-mb0">Nothing written off or lost in this period.</p>}
+      {waste && waste.lines.length === 0 && <p className="inspector-hint ui-follow--snug ui-mb0">{t('Nothing written off or lost in this period.')}</p>}
       {waste && waste.lines.length > 0 && (
         <table data-width="full" data-size="caption" data-gap="above-snug">
           <thead>
             <tr className="ui-row">
-              <th style={cell}>Item</th>
-              <th style={num}>Expired</th>
-              <th style={num}>Defects</th>
-              <th style={num}>Count losses</th>
-              <th style={num}>Total</th>
-              <th style={num}>Value</th>
+              <th style={cell}>{t('Item')}</th>
+              <th style={num}>{t('Expired')}</th>
+              <th style={num}>{t('Defects')}</th>
+              <th style={num}>{t('Count losses')}</th>
+              <th style={num}>{t('Total')}</th>
+              <th style={num}>{t('Value')}</th>
             </tr>
           </thead>
           <tbody>

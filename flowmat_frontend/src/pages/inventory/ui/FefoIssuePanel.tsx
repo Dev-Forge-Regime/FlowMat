@@ -3,6 +3,7 @@ import { useFefoIssueMutation } from '../../../entities/inventory/api/useFefoIss
 import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
 import type { FefoIssueDto, ItemDto } from '../../../shared/types/api'
+import { t } from '../../../shared/i18n/t'
 
 /**
  * Issues or reserves a quantity of a LOT-tracked item from the LOTs that expire first, over as many stock records as it
@@ -37,43 +38,42 @@ export function FefoIssuePanel({ projectId, items }: { projectId: string; items:
   const reserving = action === 'reserve'
   const failureStatus = errorStatus(issue.error)
   return (
-    <details aria-label="Issue by item" className="ui-callout ui-callout--fold ui-small">
-      <summary className="ui-click">Issue or reserve by item, first-expiring LOT first</summary>
+    <details aria-label={t('Issue by item')} className="ui-callout ui-callout--fold ui-small">
+      <summary className="ui-click">{t('Issue or reserve by item, first-expiring LOT first')}</summary>
       <form onSubmit={submit} aria-busy={issue.isPending} className="ui-toolbar-end ui-follow ui-caption">
         <label className="ui-field">
-          <span>Action</span>
+          <span>{t('Action')}</span>
           <select disabled={issue.isPending} value={action} onChange={(e) => setAction(e.target.value === 'reserve' ? 'reserve' : 'issue')}>
-            <option value="issue">Issue</option>
-            <option value="reserve">Reserve</option>
+            <option value="issue">{t('Issue')}</option>
+            <option value="reserve">{t('Reserve')}</option>
           </select>
         </label>
         <label className="ui-field">
-          <span>Item</span>
+          <span>{t('Item')}</span>
           <select disabled={issue.isPending} value={itemId} onChange={(e) => setItemId(e.target.value)} required>
-            <option value="" disabled>Select item</option>
+            <option value="" disabled>{t('Select item')}</option>
             {tracked.map((item) => <option key={item.itemId} value={item.itemId}>{item.itemCode} · {item.itemName}</option>)}
           </select>
         </label>
         <label className="ui-field">
-          <span>Quantity</span>
+          <span>{t('Quantity')}</span>
           <input disabled={issue.isPending} type="number" min="0" step="any" value={quantity} onChange={(e) => setQuantity(e.target.value)} required data-width="short" />
         </label>
         <label className="ui-field ui-field--fill">
-          <span>Note</span>
-          <input disabled={issue.isPending} value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} placeholder="e.g. order 42" />
+          <span>{t('Note')}</span>
+          <input disabled={issue.isPending} value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} placeholder={t('e.g. order 42')} />
         </label>
         <button type="submit" disabled={issue.isPending || !itemId || !(Number(quantity) > 0)}>
-          {issue.isPending ? (reserving ? 'Reserving...' : 'Issuing...') : reserving ? 'Reserve' : 'Issue'}
+          {issue.isPending ? (reserving ? t('Reserving...') : t('Issuing...')) : reserving ? t('Reserve') : t('Issue')}
         </button>
       </form>
       <p className="inspector-hint ui-flush ui-follow--snug">
-        In the item&apos;s own unit, from stock that is not already reserved. Expired, closed and quarantined stock is left
-        alone; if the rest is not enough, nothing moves.
-        {reserving && ' Reserved stock stays on hand; reverse a line in the ledger to let it go.'}
+        {t('In the item\'s own unit, from stock that is not already reserved. Expired, closed and quarantined stock is left alone; if the rest is not enough, nothing moves.')}
+        {reserving && ' ' + t('Reserved stock stays on hand; reverse a line in the ledger to let it go.')}
       </p>
       {result && (
         <p role="status" className="ui-success ui-caption ui-flush ui-follow--snug">
-          {result.action === 'reserve' ? 'Reserved' : 'Issued'} {formatQty(result.quantity)} {result.unit ?? ''}:{' '}
+          {result.action === 'reserve' ? t('Reserved') : t('Issued')} {formatQty(result.quantity)} {result.unit ?? ''}:{' '}
           {result.lines
             .map((line) =>
               result.action === 'reserve'
@@ -90,7 +90,7 @@ export function FefoIssuePanel({ projectId, items }: { projectId: string; items:
       )}
       {issue.isError && (failureStatus === null || failureStatus >= 500) && (
         <p className="inspector-hint ui-flush ui-follow--snug">
-          The result is unconfirmed. Retry with the same values before changing or leaving this page.
+          {t('The result is unconfirmed. Retry with the same values before changing or leaving this page.')}
         </p>
       )}
     </details>

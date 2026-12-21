@@ -36,7 +36,7 @@ export function QuotePrintRoute() {
 
   return <div className="sales-route quote-print">
     <div className="no-print quote-print-controls">
-      <Link to={`/projects/${encodeURIComponent(projectId)}/sales`} style={{ fontSize: 13, color: 'var(--accent)' }}>{t('Back to sales orders')}</Link>
+      <Link to={`/projects/${encodeURIComponent(projectId)}/sales`} className="ui-back-link">{t('Back to sales orders')}</Link>
       {!confirmed && <label>{t('Good for')}<select value={days} onChange={(event) => setDays(Number(event.target.value))}>
         {VALID_DAYS.map((one) => <option key={one} value={one}>{t('{days} days', { days: one })}</option>)}
       </select></label>}
@@ -68,7 +68,7 @@ export function QuotePrintRoute() {
       {!confirmed && <><dt>{t('Good until')}</dt><dd>{validUntil(order.orderDate, days)}</dd></>}
       <dt>{t('Delivery by')}</dt><dd>{order.dueDate ?? '—'}</dd>
     </dl>
-    <table aria-label={t('Quote lines')} style={{ width: '100%', textAlign: 'left', borderCollapse: 'collapse' }}>
+    <table aria-label={t('Quote lines')} data-width="full" data-align="left">
       <thead><tr><th>#</th><th>{t('Item')}</th><th>{t('Quantity')}</th><th>{t('Unit')}</th><th>{t('Unit price')}</th><th>{t('Supply')}</th></tr></thead>
       <tbody>{order.lines.map((line) => <tr key={line.lineId}>
         <td>{line.lineNo}</td><td>{line.itemCode} · {line.itemName}{line.note ? ` (${line.note})` : ''}</td><td>{formatQty(line.quantity)}</td>

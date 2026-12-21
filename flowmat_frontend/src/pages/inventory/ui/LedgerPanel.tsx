@@ -5,6 +5,7 @@ import { errorMessage } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
 import type { InventoryTransactionDto, ItemDto } from '../../../shared/types/api'
 import { EMPTY_LEDGER_FILTER, LEDGER_TYPES, ledgerCsv, toSearchParams, type LedgerFilter } from '../model/ledgerModel'
+import { t } from '../../../shared/i18n/t'
 
 const cell = { padding: '6px 6px' } as const
 const num = { ...cell, textAlign: 'right' } as const
@@ -74,33 +75,33 @@ export function LedgerPanel({ projectId, items }: { projectId: string; items: It
   }
 
   return (
-    <section aria-label="Stock movements" className="ui-stack--12">
+    <section aria-label={t('Stock movements')} className="ui-stack--12">
       <div className="ui-toolbar-end ui-caption">
         <label className="ui-field">
-          <span>Type</span>
+          <span>{t('Type')}</span>
           <select value={filter.type} onChange={(e) => update({ type: e.target.value })}>
-            <option value="">All types</option>
+            <option value="">{t('All types')}</option>
             {LEDGER_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
           </select>
         </label>
         <label className="ui-field">
-          <span>Item</span>
+          <span>{t('Item')}</span>
           <select value={filter.itemId} onChange={(e) => update({ itemId: e.target.value })}>
-            <option value="">All items</option>
+            <option value="">{t('All items')}</option>
             {items.map((item) => <option key={item.itemId} value={item.itemId}>{item.itemCode} · {item.itemName}</option>)}
           </select>
         </label>
         <label className="ui-field">
-          <span>From</span>
+          <span>{t('From')}</span>
           <input type="date" value={filter.from} onChange={(e) => update({ from: e.target.value })} />
         </label>
         <label className="ui-field">
-          <span>To</span>
+          <span>{t('To')}</span>
           <input type="date" value={filter.to} onChange={(e) => update({ to: e.target.value })} />
         </label>
         <label className="ui-field ui-field--fill">
-          <span>Search</span>
-          <input value={textInput} onChange={(e) => setTextInput(e.target.value)} placeholder="note, reference or who" />
+          <span>{t('Search')}</span>
+          <input value={textInput} onChange={(e) => setTextInput(e.target.value)} placeholder={t('note, reference or who')} />
         </label>
         <button
           type="button"
@@ -109,30 +110,30 @@ export function LedgerPanel({ projectId, items }: { projectId: string; items: It
             setFilter(EMPTY_LEDGER_FILTER)
           }}
         >
-          Clear
+          {t('Clear')}
         </button>
         <button type="button" disabled={rows.length === 0 || exporting} onClick={() => void download()}>
-          {exporting ? 'Preparing CSV...' : 'Download CSV'}
+          {exporting ? t('Preparing CSV...') : t('Download CSV')}
         </button>
       </div>
       {exportNote && <p role="status" className="ui-flush ui-caption">{exportNote}</p>}
 
-      {ledgerQuery.isLoading && <p>Loading movements...</p>}
+      {ledgerQuery.isLoading && <p>{t('Loading movements...')}</p>}
       {ledgerQuery.isError && <p className="ui-danger">{errorMessage(ledgerQuery.error, 'Failed to load movements.')}</p>}
-      {!ledgerQuery.isLoading && rows.length === 0 && <p className="inspector-hint">No movements match.</p>}
+      {!ledgerQuery.isLoading && rows.length === 0 && <p className="inspector-hint">{t('No movements match.')}</p>}
       {rows.length > 0 && (
         <table data-width="full" data-size="caption">
           <thead>
             <tr className="ui-thead-row">
-              <th style={cell}>Time</th>
-              <th style={cell}>Type</th>
-              <th style={cell}>Item</th>
-              <th style={cell}>Place</th>
-              <th style={num}>Change</th>
-              <th style={num}>After</th>
-              <th style={cell}>Reference</th>
-              <th style={cell}>Note</th>
-              <th style={cell}>By</th>
+              <th style={cell}>{t('Time')}</th>
+              <th style={cell}>{t('Type')}</th>
+              <th style={cell}>{t('Item')}</th>
+              <th style={cell}>{t('Place')}</th>
+              <th style={num}>{t('Change')}</th>
+              <th style={num}>{t('After')}</th>
+              <th style={cell}>{t('Reference')}</th>
+              <th style={cell}>{t('Note')}</th>
+              <th style={cell}>{t('By')}</th>
             </tr>
           </thead>
           <tbody>
@@ -158,7 +159,7 @@ export function LedgerPanel({ projectId, items }: { projectId: string; items: It
       )}
       {ledgerQuery.hasNextPage && (
         <button type="button" disabled={ledgerQuery.isFetchingNextPage} onClick={() => void ledgerQuery.fetchNextPage()}>
-          {ledgerQuery.isFetchingNextPage ? 'Loading...' : 'Show more'}
+          {ledgerQuery.isFetchingNextPage ? t('Loading...') : t('Show more')}
         </button>
       )}
     </section>

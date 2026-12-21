@@ -497,7 +497,7 @@ export function InventoryRoute() {
                 />
               </label>
               <label className="ui-field ui-field--shrink">
-                <span>Units per {form.purchaseUnit.trim() || 'pack'}</span>
+                <span>{t('Units per {unit}', { unit: form.purchaseUnit.trim() || t('pack') })}</span>
                 <input
                   type="number"
                   min="0"

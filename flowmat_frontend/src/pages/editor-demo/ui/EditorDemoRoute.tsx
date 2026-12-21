@@ -71,6 +71,7 @@ import {
   type Vec2,
 } from '@dev-forge-regime/flowmat-editor'
 import { fetchEditorDocument, saveEditorDocument } from '../../../entities/editor-document/api/editorDocumentApi'
+import { t } from '../../../shared/i18n/t'
 
 type DemoTool = 'select' | 'rectangle' | 'ellipse' | 'triangle' | 'line' | 'freehand' | 'text'
 
@@ -531,38 +532,38 @@ export function EditorDemoRoute() {
     <main className="editor-demo">
       <header className="editor-demo__toolbar">
         <div className="editor-demo__brand">
-          <strong>FlowMat Editor</strong>
+          <strong>{t('FlowMat Editor')}</strong>
           <span>{status}</span>
         </div>
-        <div className="editor-demo__controls" role="toolbar" aria-label="Editor controls">
-          <ToolButton active={tool === 'select'} title="Select" onClick={() => setTool('select')} icon={<MousePointer2 size={17} />} label="Select" />
-          <ToolButton active={tool === 'rectangle'} title="Rectangle" onClick={() => setTool('rectangle')} icon={<Square size={17} />} label="Rect" />
-          <ToolButton active={tool === 'ellipse'} title="Ellipse" onClick={() => setTool('ellipse')} icon={<Circle size={17} />} label="Ellipse" />
-          <ToolButton active={tool === 'triangle'} title="Triangle" onClick={() => setTool('triangle')} icon={<Triangle size={17} />} label="Triangle" />
-          <ToolButton active={tool === 'line'} title="Line" onClick={() => setTool('line')} icon={<Minus size={17} />} label="Line" />
-          <ToolButton active={tool === 'freehand'} title="Freehand" onClick={() => setTool('freehand')} icon={<PenLine size={17} />} label="Pen" />
-          <ToolButton active={tool === 'text'} title="Text" onClick={() => setTool('text')} icon={<Type size={17} />} label="Text" />
+        <div className="editor-demo__controls" role="toolbar" aria-label={t('Editor controls')}>
+          <ToolButton active={tool === 'select'} title={t('Select')} onClick={() => setTool('select')} icon={<MousePointer2 size={17} />} label={t('Select')} />
+          <ToolButton active={tool === 'rectangle'} title={t('Rectangle')} onClick={() => setTool('rectangle')} icon={<Square size={17} />} label={t('Rect')} />
+          <ToolButton active={tool === 'ellipse'} title={t('Ellipse')} onClick={() => setTool('ellipse')} icon={<Circle size={17} />} label={t('Ellipse')} />
+          <ToolButton active={tool === 'triangle'} title={t('Triangle')} onClick={() => setTool('triangle')} icon={<Triangle size={17} />} label={t('Triangle')} />
+          <ToolButton active={tool === 'line'} title={t('Line')} onClick={() => setTool('line')} icon={<Minus size={17} />} label={t('Line')} />
+          <ToolButton active={tool === 'freehand'} title={t('Freehand')} onClick={() => setTool('freehand')} icon={<PenLine size={17} />} label={t('Pen')} />
+          <ToolButton active={tool === 'text'} title={t('Text')} onClick={() => setTool('text')} icon={<Type size={17} />} label={t('Text')} />
         </div>
-        <div className="editor-demo__controls" role="toolbar" aria-label="Document controls">
-          <ToolButton title="Undo" onClick={handleUndo} disabled={history.past.length === 0} icon={<Undo2 size={17} />} label="Undo" />
-          <ToolButton title="Redo" onClick={handleRedo} disabled={history.future.length === 0} icon={<Redo2 size={17} />} label="Redo" />
-          <ToolButton title="Duplicate" onClick={handleDuplicate} disabled={selectedIds.length === 0} icon={<Copy size={17} />} label="Copy" />
-          <ToolButton title="Delete" onClick={handleDelete} disabled={selectedIds.length === 0} icon={<Trash2 size={17} />} label="Delete" />
-          <ToolButton title="Rotate" onClick={rotateSelected} disabled={selectedIds.length === 0} icon={<RotateCw size={17} />} label="Rotate" />
-          <ToolButton title="Group" onClick={handleGroup} disabled={selectedIds.length < 2} icon={<Group size={17} />} label="Group" />
-          <ToolButton title="Ungroup" onClick={handleUngroup} disabled={!hasGroupedSelection(document)} icon={<Ungroup size={17} />} label="Ungroup" />
-          <ToolButton title="Bring to front" onClick={() => handleZOrder('front')} disabled={selectedIds.length === 0} icon={<BringToFront size={17} />} label="Front" />
-          <ToolButton title="Send to back" onClick={() => handleZOrder('back')} disabled={selectedIds.length === 0} icon={<SendToBack size={17} />} label="Back" />
-          <ToolButton title="Save" onClick={handleSave} icon={<Save size={17} />} label="Save" />
-          <ToolButton title="Reload" onClick={handleReload} icon={<Download size={17} />} label="Reload" />
-          <ToolButton active={snapEnabled} title="Snap to grid" onClick={() => setSnapEnabled((value) => !value)} icon={<Layers size={17} />} label="Snap" />
+        <div className="editor-demo__controls" role="toolbar" aria-label={t('Document controls')}>
+          <ToolButton title={t('Undo')} onClick={handleUndo} disabled={history.past.length === 0} icon={<Undo2 size={17} />} label={t('Undo')} />
+          <ToolButton title={t('Redo')} onClick={handleRedo} disabled={history.future.length === 0} icon={<Redo2 size={17} />} label={t('Redo')} />
+          <ToolButton title={t('Duplicate')} onClick={handleDuplicate} disabled={selectedIds.length === 0} icon={<Copy size={17} />} label={t('Copy')} />
+          <ToolButton title={t('Delete')} onClick={handleDelete} disabled={selectedIds.length === 0} icon={<Trash2 size={17} />} label={t('Delete')} />
+          <ToolButton title={t('Rotate')} onClick={rotateSelected} disabled={selectedIds.length === 0} icon={<RotateCw size={17} />} label={t('Rotate')} />
+          <ToolButton title={t('Group')} onClick={handleGroup} disabled={selectedIds.length < 2} icon={<Group size={17} />} label={t('Group')} />
+          <ToolButton title={t('Ungroup')} onClick={handleUngroup} disabled={!hasGroupedSelection(document)} icon={<Ungroup size={17} />} label={t('Ungroup')} />
+          <ToolButton title={t('Bring to front')} onClick={() => handleZOrder('front')} disabled={selectedIds.length === 0} icon={<BringToFront size={17} />} label={t('Front')} />
+          <ToolButton title={t('Send to back')} onClick={() => handleZOrder('back')} disabled={selectedIds.length === 0} icon={<SendToBack size={17} />} label={t('Back')} />
+          <ToolButton title={t('Save')} onClick={handleSave} icon={<Save size={17} />} label={t('Save')} />
+          <ToolButton title={t('Reload')} onClick={handleReload} icon={<Download size={17} />} label={t('Reload')} />
+          <ToolButton active={snapEnabled} title={t('Snap to grid')} onClick={() => setSnapEnabled((value) => !value)} icon={<Layers size={17} />} label={t('Snap')} />
         </div>
       </header>
       <section className={showLayers ? 'editor-demo__workspace' : 'editor-demo__workspace editor-demo__workspace--canvas-only'}>
         <aside className="editor-demo__sidepanel">
           <div className="editor-demo__panel-header">
-            <strong>Layers</strong>
-            <button type="button" onClick={() => setShowLayers(false)} title="Hide layers">Hide</button>
+            <strong>{t('Layers')}</strong>
+            <button type="button" onClick={() => setShowLayers(false)} title={t('Hide layers')}>{t('Hide')}</button>
           </div>
           <div className="editor-demo__layer-list">
             {[...document.elements]
@@ -597,11 +598,11 @@ export function EditorDemoRoute() {
         </div>
         <aside className="editor-demo__sidepanel editor-demo__sidepanel--right">
           <div className="editor-demo__panel-header">
-            <strong>Properties</strong>
+            <strong>{t('Properties')}</strong>
           </div>
           {activeElement ? (
             <dl className="editor-demo__properties">
-              <dt>Type</dt>
+              <dt>{t('Type')}</dt>
               <dd>{activeElement.type}</dd>
               <dt>X</dt>
               <dd>{Math.round(activeElement.x)}</dd>
@@ -611,13 +612,13 @@ export function EditorDemoRoute() {
               <dd>{Math.round(activeElement.width)}</dd>
               <dt>H</dt>
               <dd>{Math.round(activeElement.height)}</dd>
-              <dt>Rotation</dt>
+              <dt>{t('Rotation')}</dt>
               <dd>{Math.round(activeElement.rotation)} deg</dd>
-              <dt>Order</dt>
+              <dt>{t('Order')}</dt>
               <dd>{activeElement.order}</dd>
             </dl>
           ) : (
-            <p className="editor-demo__empty">Select one element.</p>
+            <p className="editor-demo__empty">{t('Select one element.')}</p>
           )}
         </aside>
       </section>
