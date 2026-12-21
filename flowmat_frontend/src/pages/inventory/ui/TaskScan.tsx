@@ -5,6 +5,7 @@ import { formatQty } from '../../../shared/lib/formatQty'
 import type { ItemDto } from '../../../shared/types/api'
 import { findItemByScan } from '../model/itemScanModel'
 import { scannedPlaceFits, selectedScanTask, taskCompletionInput, tasksForScan } from '../model/warehouseTaskModel'
+import { t } from '../../../shared/i18n/t'
 
 /**
  * Doing a task with a scanner (docs/domain/warehouse-task.md W8): scan the item (barcode, SKU or code) to find its open
@@ -83,36 +84,36 @@ export function TaskScan({
   }
 
   return (
-    <section aria-label="Scan to do a task"
+    <section aria-label={t('Scan to do a task')}
       style={{ border: '1px solid var(--border)', borderRadius: 8, padding: large ? 12 : 8, marginBottom: 8, fontSize: large ? 18 : 13 }}>
       <form onSubmit={scanItem} style={row}>
-        <label style={large ? { display: 'grid', gap: 4 } : undefined}>Scan item <input ref={itemInput} aria-label="Scan item" value={itemText} disabled={busy}
-          placeholder="barcode, SKU or code" autoFocus={large} style={big} onChange={(event) => setItemText(event.target.value)} /></label>
-        <button type="submit" style={big} disabled={busy || !itemText.trim()}>Find task</button>
+        <label style={large ? { display: 'grid', gap: 4 } : undefined}>{t('Scan item')} <input ref={itemInput} aria-label={t('Scan item')} value={itemText} disabled={busy}
+          placeholder={t('barcode, SKU or code')} autoFocus={large} style={big} onChange={(event) => setItemText(event.target.value)} /></label>
+        <button type="submit" style={big} disabled={busy || !itemText.trim()}>{t('Find task')}</button>
       </form>
       {found.length > 0 && !chosen && (
-        <div role="group" aria-label="Tasks for this item" className="ui-action-row ui-follow--snug">
+        <div role="group" aria-label={t('Tasks for this item')} className="ui-action-row ui-follow--snug">
           {found.map((task) => (
             <button key={task.taskId} type="button" style={big} disabled={busy} onClick={() => setChosenTaskId(task.taskId)}>
-              {task.taskNo} · {formatQty(task.quantity)} to {task.toLocation}{task.assignedTo ? ` (${task.assignedTo})` : ''}
+              {task.taskNo} · {t('{quantity} to {place}', { quantity: formatQty(task.quantity), place: task.toLocation })}{task.assignedTo ? ` (${task.assignedTo})` : ''}
             </button>
           ))}
         </div>
       )}
       {chosenTaskId && !chosen && (
         <p role="alert" className="ui-danger ui-follow--snug ui-mb0">
-          The selected task is no longer open. Scan the item again.
+          {t('The selected task is no longer open. Scan the item again.')}
         </p>
       )}
       {chosen && (
         <form onSubmit={(event) => void scanPlace(event)} style={{ ...row, marginTop: 6 }}>
           <span>
-            {chosen.taskNo}: move {formatQty(chosen.quantity)} {chosen.itemCode ?? ''} from {chosen.fromLocation ?? '-'} to{' '}
+            {t('{task}: move {item} from {from} to', { task: chosen.taskNo, item: `${formatQty(chosen.quantity)} ${chosen.itemCode ?? ''}`, from: chosen.fromLocation ?? '-' })}{' '}
             <strong>{chosen.toLocation}</strong>.
           </span>
-          <label style={large ? { display: 'grid', gap: 4 } : undefined}>Scan place <input ref={placeInput} aria-label="Scan place" value={placeText} disabled={busy}
+          <label style={large ? { display: 'grid', gap: 4 } : undefined}>{t('Scan place')} <input ref={placeInput} aria-label={t('Scan place')} value={placeText} disabled={busy}
             style={big} onChange={(event) => setPlaceText(event.target.value)} /></label>
-          <button type="submit" style={big} disabled={busy || !placeText.trim()}>{busy ? 'Moving...' : 'Done here'}</button>
+          <button type="submit" style={big} disabled={busy || !placeText.trim()}>{busy ? t('Moving...') : t('Done here')}</button>
         </form>
       )}
       {message && (

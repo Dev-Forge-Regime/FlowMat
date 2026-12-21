@@ -23,6 +23,7 @@ import {
   standardOptionText,
   stepPayload,
 } from '../model/workInstructionModel'
+import { t } from '../../../shared/i18n/t'
 
 const cell = { padding: '6px 6px' } as const
 
@@ -49,19 +50,19 @@ export function WorkInstructionsPanel({ projectId, items }: { projectId: string;
   return (
     <div className="ui-split ui-split--wide-detail">
       <section>
-        <h2>Work instructions</h2>
+        <h2>{t('Work instructions')}</h2>
         {query.isError && <p role="alert">{errorMessage(query.error)}</p>}
-        <label className="ui-field ui-form--spaced">Product
-          <select aria-label="Product" value={itemId} onChange={(event) => setItemId(event.target.value)}>
-            <option value="">Choose a product</option>
+        <label className="ui-field ui-form--spaced">{t('Product')}
+          <select aria-label={t('Product')} value={itemId} onChange={(event) => setItemId(event.target.value)}>
+            <option value="">{t('Choose a product')}</option>
             {products.map((item) => (
               <option key={item.itemId} value={item.itemId}>{label.get(item.itemId)} · {instructionStatus(byItem.get(item.itemId) ?? [])}</option>
             ))}
           </select>
         </label>
         {byItem.size === 0
-          ? <p className="inspector-hint">No work instructions yet.</p>
-          : <table aria-label="Products with instructions" data-width="full">
+          ? <p className="inspector-hint">{t('No work instructions yet.')}</p>
+          : <table aria-label={t('Products with instructions')} data-width="full">
             <tbody>{[...byItem.entries()].map(([id, list]) => (
               <tr key={id} onClick={() => setItemId(id)}
                 style={{ borderBottom: '1px solid var(--border)', cursor: 'pointer', background: id === itemId ? 'var(--accent-bg)' : undefined }}>
@@ -73,15 +74,15 @@ export function WorkInstructionsPanel({ projectId, items }: { projectId: string;
           </table>}
       </section>
 
-      <section aria-label="Instruction" className="ui-section">
-        {!itemId && <p className="inspector-hint">Choose a product to write or read its instruction.</p>}
+      <section aria-label={t('Instruction')} className="ui-section">
+        {!itemId && <p className="inspector-hint">{t('Choose a product to write or read its instruction.')}</p>}
         {itemId && !shown && (
-          <form aria-label="Start instruction" onSubmit={start} className="ui-grid">
+          <form aria-label={t('Start instruction')} onSubmit={start} className="ui-grid">
             <h3 className="ui-flush">{label.get(itemId)}</h3>
-            <label className="ui-field">Title
+            <label className="ui-field">{t('Title')}
               <input value={title} required maxLength={200} onChange={(event) => setTitle(event.target.value)} />
             </label>
-            <button type="submit" disabled={mutations.create.isPending}>Start instruction</button>
+            <button type="submit" disabled={mutations.create.isPending}>{t('Start instruction')}</button>
             {mutations.create.isError && <p role="alert">{errorMessage(mutations.create.error)}</p>}
           </form>
         )}
@@ -150,97 +151,97 @@ function InstructionDetail({ instruction, revisions, projectId }: {
       </span>
 
       {draft ? (
-        <form aria-label="Instruction text" onSubmit={saveText} className="ui-grid">
-          <label className="ui-field">Title
+        <form aria-label={t('Instruction text')} onSubmit={saveText} className="ui-grid">
+          <label className="ui-field">{t('Title')}
             <input value={text.title} required maxLength={200} onChange={(event) => setText({ ...text, title: event.target.value })} />
           </label>
-          <label className="ui-field">Instructions
+          <label className="ui-field">{t('Instructions')}
             <textarea rows={4} value={text.body} maxLength={20000} onChange={(event) => setText({ ...text, body: event.target.value })} />
           </label>
-          <label className="ui-field">Document link
-            <input value={text.documentUrl} maxLength={500} placeholder="https://…"
+          <label className="ui-field">{t('Document link')}
+            <input value={text.documentUrl} maxLength={500} placeholder={t('https://…')}
               onChange={(event) => setText({ ...text, documentUrl: event.target.value })} />
           </label>
           <label className="ui-small">
             <input type="checkbox" checked={text.blocksFinish} onChange={(event) => setText({ ...text, blocksFinish: event.target.checked })} />
-            {' '}Runs cannot finish until the required steps are confirmed
+            {' '}{t('Runs cannot finish until the required steps are confirmed')}
           </label>
-          <button type="submit" disabled={mutations.update.isPending}>Save text</button>
+          <button type="submit" disabled={mutations.update.isPending}>{t('Save text')}</button>
         </form>
       ) : (
         <>
           {instruction.body && <p className="ui-preserve ui-flush">{instruction.body}</p>}
-          {instruction.documentUrl && <a href={instruction.documentUrl} target="_blank" rel="noreferrer">Open document</a>}
-          {instruction.blocksFinish && <span className="inspector-hint">Runs cannot finish until the required steps are confirmed.</span>}
+          {instruction.documentUrl && <a href={instruction.documentUrl} target="_blank" rel="noreferrer">{t('Open document')}</a>}
+          {instruction.blocksFinish && <span className="inspector-hint">{t('Runs cannot finish until the required steps are confirmed.')}</span>}
         </>
       )}
 
       <InstructionAttachmentsPanel key={instruction.instructionId} projectId={projectId} instructionId={instruction.instructionId} editable={draft} />
-      <ol aria-label="Steps" className="ui-list ui-field">
+      <ol aria-label={t('Steps')} className="ui-list ui-field">
         {instruction.steps.map((one) => (
           <li key={one.stepId}>
             {one.text}
-            {!one.required && <span className="inspector-hint"> (optional)</span>}
-            {one.processName && <span className="inspector-hint"> · at {one.processName}</span>}
+            {!one.required && <span className="inspector-hint"> {t('(optional)')}</span>}
+            {one.processName && <span className="inspector-hint"> · {t('at {process}', { process: one.processName })}</span>}
             {one.recordsValue && <span className="inspector-hint">
-              {' '}· records {one.valueLabel ?? 'a value'}{limitText(one) && ` (${limitText(one)})`}
-              {one.standardId && ` · follows ${one.standardName ?? 'a standard'}`}</span>}
+              {' '}· {t('records {value}', { value: one.valueLabel ?? t('a value') })}{limitText(one) && ` (${limitText(one)})`}
+              {one.standardId && ` · ${t('follows {standard}', { standard: one.standardName ?? t('a standard') })}`}</span>}
             {standardNote(one, draft) && <div role="note" className="ui-warning ui-caption">{standardNote(one, draft)}</div>}
             {draft && (
               <button type="button" data-act="inline" disabled={mutations.removeStep.isPending}
-                onClick={() => mutations.removeStep.mutate({ instructionId: instruction.instructionId, stepId: one.stepId })}>Remove</button>
+                onClick={() => mutations.removeStep.mutate({ instructionId: instruction.instructionId, stepId: one.stepId })}>{t('Remove')}</button>
             )}
           </li>
         ))}
       </ol>
-      {instruction.steps.length === 0 && <p className="inspector-hint">No steps yet.</p>}
+      {instruction.steps.length === 0 && <p className="inspector-hint">{t('No steps yet.')}</p>}
 
       {draft && (
-        <form aria-label="Add step" onSubmit={addStep} className="ui-grid">
-          <label className="ui-field">Step
+        <form aria-label={t('Add step')} onSubmit={addStep} className="ui-grid">
+          <label className="ui-field">{t('Step')}
             <input value={step.text} maxLength={500} onChange={(event) => setStep({ ...step, text: event.target.value })} />
           </label>
           <div className="ui-option-row">
-            <label><input type="checkbox" checked={step.required} onChange={(event) => setStep({ ...step, required: event.target.checked })} /> Required</label>
+            <label><input type="checkbox" checked={step.required} onChange={(event) => setStep({ ...step, required: event.target.checked })} /> {t('Required')}</label>
             <label><input type="checkbox" checked={step.recordsValue}
-              onChange={(event) => setStep({ ...step, recordsValue: event.target.checked })} /> Records a value</label>
-            {step.recordsValue && standards.length > 0 && <label>Limits from
+              onChange={(event) => setStep({ ...step, recordsValue: event.target.checked })} /> {t('Records a value')}</label>
+            {step.recordsValue && standards.length > 0 && <label>{t('Limits from')}
               <select value={step.standardId ?? ''} onChange={(event) => setStep({ ...step, standardId: event.target.value })}>
-                <option value="">(typed here)</option>
+                <option value="">{t('(typed here)')}</option>
                 {standards.map((one) => <option key={one.standardId} value={one.standardId}>{standardOptionText(one)}</option>)}
               </select></label>}
-            {step.recordsValue && <label>Value label <input value={step.valueLabel} maxLength={100}
-              placeholder={followed ? `${followed.inspectionType}${followed.unit ? ` ${followed.unit}` : ''}` : 'Oven °C'}
+            {step.recordsValue && <label>{t('Value label')} <input value={step.valueLabel} maxLength={100}
+              placeholder={followed ? `${followed.inspectionType}${followed.unit ? ` ${followed.unit}` : ''}` : t('Oven °C')}
               onChange={(event) => setStep({ ...step, valueLabel: event.target.value })} /></label>}
-            {step.recordsValue && !followed && <label>Min <input type="number" step="any" value={step.valueMin ?? ''} data-width="compact"
+            {step.recordsValue && !followed && <label>{t('Min')} <input type="number" step="any" value={step.valueMin ?? ''} data-width="compact"
               onChange={(event) => setStep({ ...step, valueMin: event.target.value })} /></label>}
-            {step.recordsValue && !followed && <label>Max <input type="number" step="any" value={step.valueMax ?? ''} data-width="compact"
+            {step.recordsValue && !followed && <label>{t('Max')} <input type="number" step="any" value={step.valueMax ?? ''} data-width="compact"
               onChange={(event) => setStep({ ...step, valueMax: event.target.value })} /></label>}
           </div>
           <div className="ui-option-row">
-            <label>Workflow <select aria-label="Belongs to workflow" value={processWorkflowId}
+            <label>{t('Workflow')} <select aria-label={t('Belongs to workflow')} value={processWorkflowId}
               onChange={(event) => { setProcessWorkflowId(event.target.value); setStep({ ...step, processId: '' }) }}>
-              <option value="">(the whole run)</option>
+              <option value="">{t('(the whole run)')}</option>
               {(workflowsQuery.data ?? []).map((one) => <option key={one.workflowId} value={one.workflowId}>{one.workflowName}</option>)}
             </select></label>
-            {processWorkflowId && <label>At process <select aria-label="Belongs to process" value={step.processId ?? ''}
+            {processWorkflowId && <label>{t('At process')} <select aria-label={t('Belongs to process')} value={step.processId ?? ''}
               onChange={(event) => setStep({ ...step, processId: event.target.value })}>
-              <option value="">(the whole run)</option>
+              <option value="">{t('(the whole run)')}</option>
               {processes.map((node) => <option key={node.processId} value={node.processId}>{node.name}</option>)}
             </select></label>}
           </div>
-          <button type="submit" disabled={mutations.addStep.isPending}>Add step</button>
+          <button type="submit" disabled={mutations.addStep.isPending}>{t('Add step')}</button>
         </form>
       )}
 
       <div className="ui-wrap-row">
         {draft && <button type="button" disabled={mutations.release.isPending || instruction.steps.length === 0}
-          onClick={() => mutations.release.mutate(instruction.instructionId)}>Release</button>}
+          onClick={() => mutations.release.mutate(instruction.instructionId)}>{t('Release')}</button>}
         {draft && <button type="button" disabled={mutations.remove.isPending} onClick={() => {
           if (window.confirm(`Delete draft v${instruction.revisionNo}?`)) mutations.remove.mutate(instruction.instructionId)
-        }}>Delete draft</button>}
+        }}>{t('Delete draft')}</button>}
         {!draft && <button type="button" disabled={mutations.revise.isPending}
-          onClick={() => mutations.revise.mutate(instruction.instructionId)}>New revision</button>}
+          onClick={() => mutations.revise.mutate(instruction.instructionId)}>{t('New revision')}</button>}
       </div>
       {(problem ?? (failure ? errorMessage(failure.error) : null)) && <p role="alert">{problem ?? errorMessage(failure?.error)}</p>}
     </div>

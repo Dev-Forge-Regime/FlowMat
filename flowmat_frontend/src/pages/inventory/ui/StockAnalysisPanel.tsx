@@ -13,6 +13,7 @@ import {
   sortAnalysis,
   type AnalysisSort,
 } from '../model/stockAnalysisModel'
+import { t } from '../../../shared/i18n/t'
 
 const IDLE_FILTERS = [0, 30, 60, 90] as const
 const cell = { padding: '6px 6px' } as const
@@ -39,17 +40,17 @@ export function StockAnalysisPanel({ projectId }: { projectId: string }) {
     <div className="ui-report">
       <div className="ui-toolbar-end ui-toolbar-end--roomy">
         <label className="ui-field ui-caption">
-          <span>Use over</span>
+          <span>{t('Use over')}</span>
           <select value={days} onChange={(e) => setDays(Number(e.target.value))}>
             {ANALYSIS_WINDOWS.map((value) => (
               <option key={value} value={value}>
-                last {value} days
+                {t('last {count} days', { count: value })}
               </option>
             ))}
           </select>
         </label>
         <label className="ui-field ui-caption">
-          <span>Sort</span>
+          <span>{t('Sort')}</span>
           <select value={sort} onChange={(e) => setSort(e.target.value as AnalysisSort)}>
             {ANALYSIS_SORTS.map((option) => (
               <option key={option.value} value={option.value}>
@@ -59,20 +60,20 @@ export function StockAnalysisPanel({ projectId }: { projectId: string }) {
           </select>
         </label>
         <label className="ui-field ui-caption">
-          <span>Show</span>
+          <span>{t('Show')}</span>
           <select value={minIdle} onChange={(e) => setMinIdle(Number(e.target.value))}>
             {IDLE_FILTERS.map((value) => (
               <option key={value} value={value}>
-                {value === 0 ? 'all items' : `idle ${value}+ days`}
+                {value === 0 ? t('all items') : `idle ${value}+ days`}
               </option>
             ))}
           </select>
         </label>
         {places.length > 0 && (
           <label className="ui-field ui-caption">
-            <span>Place</span>
-            <select aria-label="Place" value={place} onChange={(e) => setPlace(e.target.value)}>
-              <option value="">all places</option>
+            <span>{t('Place')}</span>
+            <select aria-label={t('Place')} value={place} onChange={(e) => setPlace(e.target.value)}>
+              <option value="">{t('all places')}</option>
               {places.map((one) => (
                 <option key={one.locationId} value={one.locationCode}>
                   {one.path}
@@ -82,7 +83,7 @@ export function StockAnalysisPanel({ projectId }: { projectId: string }) {
           </label>
         )}
         <span className="inspector-hint">
-          Use counts issues and production inputs; transfers and adjustments are not use.
+          {t('Use counts issues and production inputs; transfers and adjustments are not use.')}
           {place && ` Only stock at ${place} and the places inside it.`}
         </span>
       </div>
@@ -91,38 +92,37 @@ export function StockAnalysisPanel({ projectId }: { projectId: string }) {
         <p className="ui-danger ui-caption">{errorMessage(analysisQuery.error, 'Failed to analyse stock.')}</p>
       )}
       {analysisQuery.data && (
-        <p aria-label="Stock analysis summary" className="ui-flush ui-small">
-          <strong>{totals.idleItems}</strong> item{totals.idleItems === 1 ? '' : 's'} idle {Math.max(minIdle, 30)}+ days
+        <p aria-label={t('Stock analysis summary')} className="ui-flush ui-small">
+          <strong>{totals.idleItems}</strong> {t(totals.idleItems === 1 ? 'item idle {days}+ days' : 'items idle {days}+ days', { days: Math.max(minIdle, 30) })}
           {totals.idleItems > 0 && (
             <>
-              {' '}holding <strong>{formatQty(totals.idleValue)}</strong>
-              {totals.idleUncosted > 0 ? ` (+${totals.idleUncosted} without a unit cost)` : ''}
+              {' '}{t('holding')} <strong>{formatQty(totals.idleValue)}</strong>
+              {totals.idleUncosted > 0 ? ` (+${t('{count} without a unit cost', { count: totals.idleUncosted })})` : ''}
             </>
           )}
           {' · '}
-          <strong style={{ color: totals.shortCover > 0 ? 'var(--warning)' : undefined }}>{totals.shortCover}</strong> run
-          {totals.shortCover === 1 ? 's' : ''} out before a new order would arrive
+          <strong style={{ color: totals.shortCover > 0 ? 'var(--warning)' : undefined }}>{totals.shortCover}</strong> {t(totals.shortCover === 1 ? 'run out before a new order would arrive' : 'runs out before a new order would arrive')}
           {' · '}
-          <strong>{totals.classA}</strong> class A item{totals.classA === 1 ? '' : 's'} (most of the value used)
+          <strong>{totals.classA}</strong> {t(totals.classA === 1 ? 'class A item (most of the value used)' : 'class A items (most of the value used)')}
         </p>
       )}
       {analysisQuery.data && shown.length === 0 && (
-        <p className="inspector-hint">{lines.length === 0 ? 'No stock and no use yet.' : 'No item has been idle that long.'}</p>
+        <p className="inspector-hint">{lines.length === 0 ? t('No stock and no use yet.') : t('No item has been idle that long.')}</p>
       )}
       {shown.length > 0 && (
-        <table aria-label="Stock analysis" data-width="full">
+        <table aria-label={t('Stock analysis')} data-width="full">
           <thead>
             <tr>
-              <th style={head}>Item</th>
-              <th style={head} className="ui-right">On hand</th>
-              <th style={head} className="ui-right">Usable</th>
-              <th style={head} className="ui-right">Used ({days} d)</th>
-              <th style={head} className="ui-right">Per day</th>
-              <th style={head} className="ui-right">Lasts</th>
-              <th style={head} className="ui-right">Idle</th>
-              <th style={head} className="ui-right">Value</th>
-              <th style={head} className="ui-center" title="By value used in the period: A makes up the first 80%, B the next 15%, C the rest">
-                Class
+              <th style={head}>{t('Item')}</th>
+              <th style={head} className="ui-right">{t('On hand')}</th>
+              <th style={head} className="ui-right">{t('Usable')}</th>
+              <th style={head} className="ui-right">{t('Used ({days} d)', { days })}</th>
+              <th style={head} className="ui-right">{t('Per day')}</th>
+              <th style={head} className="ui-right">{t('Lasts')}</th>
+              <th style={head} className="ui-right">{t('Idle')}</th>
+              <th style={head} className="ui-right">{t('Value')}</th>
+              <th style={head} className="ui-center" title={t('By value used in the period: A makes up the first 80%, B the next 15%, C the rest')}>
+                {t('Class')}
               </th>
             </tr>
           </thead>
@@ -162,11 +162,11 @@ export function StockAnalysisPanel({ projectId }: { projectId: string }) {
                     {idleLabel(line.idleDays)}
                   </td>
                   <td style={{ ...num, opacity: line.stockValue === null ? 0.5 : 1 }}>
-                    {line.stockValue === null ? 'no cost' : formatQty(line.stockValue)}
+                    {line.stockValue === null ? t('no cost') : formatQty(line.stockValue)}
                   </td>
                   <td
                     style={{ ...cell, textAlign: 'center', fontWeight: line.abcClass === 'A' ? 700 : 400 }}
-                    title={line.consumedValue === null ? 'No unit cost' : `Value used: ${formatQty(line.consumedValue)}`}
+                    title={line.consumedValue === null ? t('No unit cost') : `Value used: ${formatQty(line.consumedValue)}`}
                   >
                     {line.abcClass ?? '-'}
                   </td>

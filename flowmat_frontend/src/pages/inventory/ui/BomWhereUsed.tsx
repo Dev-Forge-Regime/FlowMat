@@ -5,6 +5,7 @@ import { errorMessage } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
 import { lineTypeTag } from '../model/bomLineTypeModel'
 import type { ItemDto } from '../../../shared/types/api'
+import { t } from '../../../shared/i18n/t'
 
 const cell = { padding: '6px 6px' } as const
 
@@ -27,12 +28,12 @@ export function BomWhereUsed({
   const rows = whereUsedQuery.data ?? []
 
   return (
-    <section aria-label="Where used" className="ui-section--divided ui-follow">
-      <h4 className="ui-mb6">Where is a material used?</h4>
+    <section aria-label={t('Where used')} className="ui-section--divided ui-follow">
+      <h4 className="ui-mb6">{t('Where is a material used?')}</h4>
       <label className="ui-field ui-caption ui-field--narrow">
-        <span>Material</span>
+        <span>{t('Material')}</span>
         <select value={itemId} onChange={(e) => setItemId(e.target.value)}>
-          <option value="">Choose an item...</option>
+          <option value="">{t('Choose an item...')}</option>
           {items.map((item) => (
             <option key={item.itemId} value={item.itemId}>
               {item.itemCode} · {item.itemName}
@@ -42,23 +43,23 @@ export function BomWhereUsed({
       </label>
       <label className="ui-inline--caption ui-mt1">
         <input type="checkbox" checked={allLevels} onChange={(e) => setAllLevels(e.target.checked)} />
-        <span>All levels, through approved sub-assemblies up to the top products</span>
+        <span>{t('All levels, through approved sub-assemblies up to the top products')}</span>
       </label>
       {allLevels && itemId && <WhereUsedAllLevels projectId={projectId} itemId={itemId} onOpen={onOpen} />}
       {!allLevels && whereUsedQuery.isError && (
         <p className="ui-danger ui-caption">{errorMessage(whereUsedQuery.error, 'Failed to look it up.')}</p>
       )}
       {!allLevels && itemId && !whereUsedQuery.isLoading && rows.length === 0 && (
-        <p className="inspector-hint">No BOM uses this item.</p>
+        <p className="inspector-hint">{t('No BOM uses this item.')}</p>
       )}
       {!allLevels && rows.length > 0 && (
         <table data-width="full" data-gap="above">
           <thead>
             <tr className="ui-thead-row">
-              <th style={cell}>Product</th>
-              <th style={cell}>BOM</th>
-              <th style={cell}>Status</th>
-              <th style={cell} className="ui-right">Uses</th>
+              <th style={cell}>{t('Product')}</th>
+              <th style={cell}>{t('BOM')}</th>
+              <th style={cell}>{t('Status')}</th>
+              <th style={cell} className="ui-right">{t('Uses')}</th>
             </tr>
           </thead>
           <tbody>
@@ -77,8 +78,8 @@ export function BomWhereUsed({
                 </td>
                 <td style={cell}>{row.bomStatus.replace('_', ' ')}</td>
                 <td style={cell} className="ui-right">
-                  {lineTypeTag(row.lineType) ? 'gives off ' : ''}
-                  {formatQty(row.lineQuantity)} {row.lineUnit} per {formatQty(row.baseQuantity)} {row.baseUnit}
+                  {lineTypeTag(row.lineType) ? t('gives off') + ' ' : ''}
+                  {t('{line} per {base}', { line: `${formatQty(row.lineQuantity)} ${row.lineUnit}`, base: `${formatQty(row.baseQuantity)} ${row.baseUnit}` })}
                   {lineTypeTag(row.lineType) && <span className="inspector-hint"> ({lineTypeTag(row.lineType)})</span>}
                 </td>
               </tr>
@@ -114,13 +115,13 @@ function WhereUsedTree({ projectId, itemId, on, onOpen }: {
   }
   if (!tree) return null
   if (tree.uses.length === 0) {
-    return <p className="inspector-hint">No approved BOM uses this item.</p>
+    return <p className="inspector-hint">{t('No approved BOM uses this item.')}</p>
   }
   const unit = tree.unit ?? ''
   return (
-    <div aria-label="Where used at all levels" className="ui-follow ui-small">
+    <div aria-label={t('Where used at all levels')} className="ui-follow ui-small">
       <p className="ui-mb6">
-        <strong>Top products:</strong>{' '}
+        <strong>{t('Top products:')}</strong>{' '}
         {tree.topProducts
           .map((top) =>
             `${top.itemCode} needs ${top.perUnit == null ? '?' : formatQty(top.perUnit)} ${unit} per ${top.unit ?? 'unit'}`
@@ -132,9 +133,9 @@ function WhereUsedTree({ projectId, itemId, on, onOpen }: {
       <table data-width="full">
         <thead>
           <tr className="ui-thead-row">
-            <th style={cell}>Used in</th>
-            <th style={cell} className="ui-right">BOM line</th>
-            <th style={cell} className="ui-right">{tree.itemCode} per product</th>
+            <th style={cell}>{t('Used in')}</th>
+            <th style={cell} className="ui-right">{t('BOM line')}</th>
+            <th style={cell} className="ui-right">{t('{item} per product', { item: tree.itemCode })}</th>
           </tr>
         </thead>
         <tbody>
@@ -149,11 +150,11 @@ function WhereUsedTree({ projectId, itemId, on, onOpen }: {
                 {use.level > 1 && <span className="ui-faint">↳ </span>}
                 {use.productItemCode}
                 {use.productItemName ? ` · ${use.productItemName}` : ''} <code>v{use.bomVersion}</code>
-                {use.topLevel && <span className="inspector-hint"> · top</span>}
+                {use.topLevel && <span className="inspector-hint"> {t('· top')}</span>}
               </td>
               <td style={cell} className="ui-right">
                 {use.level > 1 ? `${use.materialItemCode} ` : ''}
-                {formatQty(use.lineQuantity)} {use.lineUnit} per {formatQty(use.baseQuantity)} {use.baseUnit}
+                {t('{line} per {base}', { line: `${formatQty(use.lineQuantity)} ${use.lineUnit}`, base: `${formatQty(use.baseQuantity)} ${use.baseUnit}` })}
               </td>
               <td style={cell} className="ui-right">
                 {use.perProductUnit == null ? '?' : `${formatQty(use.perProductUnit)} ${unit}`}
@@ -164,7 +165,7 @@ function WhereUsedTree({ projectId, itemId, on, onOpen }: {
         </tbody>
       </table>
       {tree.problems.length > 0 && (
-        <p role="note" className="ui-warning ui-feedback ui-under">Not converted: {tree.problems.join('; ')}</p>
+        <p role="note" className="ui-warning ui-feedback ui-under">{t('Not converted: {problems}', { problems: tree.problems.join('; ') })}</p>
       )}
     </div>
   )
