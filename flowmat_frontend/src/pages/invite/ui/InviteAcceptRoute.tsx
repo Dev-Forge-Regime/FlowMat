@@ -5,6 +5,7 @@ import { useInvitePreviewQuery } from '../../../entities/project/api/useInvitePr
 import { tokenStorage } from '../../../entities/auth/api/useLoginMutation'
 import { errorMessage as toErrorMessage } from '../../../shared/lib/errorMessage'
 import { inviteBlockedReason } from '../model/inviteBlockedReason'
+import { t } from '../../../shared/i18n/t'
 
 type Phase = 'idle' | 'accepting' | 'success' | 'error' | 'no-token' | 'not-logged-in'
 
@@ -37,7 +38,7 @@ export function InviteAcceptRoute() {
       setPhase('success')
     } catch (err) {
       // Failures arrive as UiError objects, not Error instances.
-      setErrorMessage(toErrorMessage(err, 'Failed to accept invitation.'))
+      setErrorMessage(toErrorMessage(err, t('Failed to accept invitation.')))
       setPhase('error')
     }
   }
@@ -64,9 +65,9 @@ export function InviteAcceptRoute() {
     return (
       <div style={containerStyle}>
         <div style={cardStyle}>
-          <h2>Invalid Link</h2>
-          <p style={{ color: 'var(--text)', opacity: 0.7 }}>This invitation link is missing a token.</p>
-          <Link to="/" style={{ color: 'var(--accent)' }}>Go to home</Link>
+          <h2>{t('Invalid Link')}</h2>
+          <p style={{ color: 'var(--text)', opacity: 0.7 }}>{t('This invitation link is missing a token.')}</p>
+          <Link to="/" style={{ color: 'var(--accent)' }}>{t('Go to home')}</Link>
         </div>
       </div>
     )
@@ -76,11 +77,11 @@ export function InviteAcceptRoute() {
     return (
       <div style={containerStyle}>
         <div style={cardStyle}>
-          <h2>Sign in to accept</h2>
+          <h2>{t('Sign in to accept')}</h2>
           <p style={{ color: 'var(--text)', opacity: 0.7 }}>
             You need to be signed in to accept this invitation. After logging in, come back to this link.
           </p>
-          <Link to="/" style={{ color: 'var(--accent)' }}>Go to login</Link>
+          <Link to="/" style={{ color: 'var(--accent)' }}>{t('Go to login')}</Link>
         </div>
       </div>
     )
@@ -90,9 +91,9 @@ export function InviteAcceptRoute() {
     return (
       <div style={containerStyle}>
         <div style={cardStyle}>
-          <h2>Invitation accepted</h2>
-          <p style={{ color: 'var(--text)', opacity: 0.7 }}>You have joined the project successfully.</p>
-          <Link to="/" style={{ color: 'var(--accent)' }}>Go to home</Link>
+          <h2>{t('Invitation accepted')}</h2>
+          <p style={{ color: 'var(--text)', opacity: 0.7 }}>{t('You have joined the project successfully.')}</p>
+          <Link to="/" style={{ color: 'var(--accent)' }}>{t('Go to home')}</Link>
         </div>
       </div>
     )
@@ -102,9 +103,9 @@ export function InviteAcceptRoute() {
     return (
       <div style={containerStyle}>
         <div style={cardStyle}>
-          <h2>Could not accept</h2>
+          <h2>{t('Could not accept')}</h2>
           <p style={{ color: 'var(--danger)', fontSize: 14 }}>{errorMessage}</p>
-          <Link to="/" style={{ color: 'var(--accent)' }}>Go to home</Link>
+          <Link to="/" style={{ color: 'var(--accent)' }}>{t('Go to home')}</Link>
         </div>
       </div>
     )
@@ -116,8 +117,8 @@ export function InviteAcceptRoute() {
   return (
     <div style={containerStyle}>
       <div style={cardStyle}>
-        <h2>Project Invitation</h2>
-        {previewQuery.isLoading && <p style={{ opacity: 0.7 }}>Loading invitation…</p>}
+        <h2>{t('Project Invitation')}</h2>
+        {previewQuery.isLoading && <p style={{ opacity: 0.7 }}>{t('Loading invitation…')}</p>}
         {previewQuery.isError && (
           <p style={{ color: 'var(--danger)', fontSize: 14 }}>
             {toErrorMessage(previewQuery.error, 'This invitation could not be found.')}
@@ -125,15 +126,15 @@ export function InviteAcceptRoute() {
         )}
         {preview && (
           <dl style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '6px 12px', textAlign: 'left', margin: 0, fontSize: 14 }}>
-            <dt style={{ opacity: 0.6 }}>Project</dt>
+            <dt style={{ opacity: 0.6 }}>{t('Project')}</dt>
             <dd style={{ margin: 0, fontWeight: 600 }}>{preview.projectName}</dd>
-            <dt style={{ opacity: 0.6 }}>Role</dt>
+            <dt style={{ opacity: 0.6 }}>{t('Role')}</dt>
             <dd style={{ margin: 0 }}>{preview.projectRole}</dd>
-            <dt style={{ opacity: 0.6 }}>Invited by</dt>
+            <dt style={{ opacity: 0.6 }}>{t('Invited by')}</dt>
             <dd style={{ margin: 0 }}>{preview.inviterName ?? 'Unknown'}</dd>
             {preview.expiredAt && (
               <>
-                <dt style={{ opacity: 0.6 }}>Expires</dt>
+                <dt style={{ opacity: 0.6 }}>{t('Expires')}</dt>
                 <dd style={{ margin: 0 }}>{new Date(preview.expiredAt).toLocaleString()}</dd>
               </>
             )}
@@ -146,9 +147,9 @@ export function InviteAcceptRoute() {
           disabled={!canAccept}
           style={{ padding: '10px 20px', borderRadius: 8, background: 'var(--accent)', color: '#fff', border: 'none', cursor: canAccept ? 'pointer' : 'not-allowed', opacity: canAccept ? 1 : 0.5, fontSize: 15 }}
         >
-          {phase === 'accepting' ? 'Accepting…' : 'Accept Invitation'}
+          {phase === 'accepting' ? t('Accepting…') : t('Accept Invitation')}
         </button>
-        <Link to="/" style={{ fontSize: 13, color: 'var(--text)', opacity: 0.6 }}>Cancel</Link>
+        <Link to="/" style={{ fontSize: 13, color: 'var(--text)', opacity: 0.6 }}>{t('Cancel')}</Link>
       </div>
     </div>
   )

@@ -14,6 +14,7 @@ import {
 import { useInspectionStandardsQuery } from '../api/useInspectionStandards'
 import type { InspectionTarget } from '../model/qualityModel'
 import { DefectForm, DefectList, InspectionForm, InspectionList } from './QualityRecords'
+import { t } from '../../../shared/i18n/t'
 
 interface Props {
   projectId: string
@@ -121,16 +122,16 @@ export function QualitySection({
   return (
     <>
       {intro}
-      <h4 style={{ margin: '8px 0 4px' }}>Inspections</h4>
+      <h4 style={{ margin: '8px 0 4px' }}>{t('Inspections')}</h4>
       {inspectionsQuery.isError && (
         <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(inspectionsQuery.error, 'Failed to load inspections.')}</p>
       )}
-      {inspections.length === 0 && !inspectionsQuery.isLoading && <p className="inspector-hint">No inspections yet.</p>}
+      {inspections.length === 0 && !inspectionsQuery.isLoading && <p className="inspector-hint">{t('No inspections yet.')}</p>}
       <InspectionList inspections={inspections} subjectOf={subjectOf} onLogDefect={(inspection) => openForm({ defectFrom: inspection })} />
 
-      <h4 style={{ margin: '12px 0 4px' }}>Defects</h4>
+      <h4 style={{ margin: '12px 0 4px' }}>{t('Defects')}</h4>
       {defectsQuery.isError && <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(defectsQuery.error, 'Failed to load defects.')}</p>}
-      {defects.length === 0 && !defectsQuery.isLoading && <p className="inspector-hint">No defects logged.</p>}
+      {defects.length === 0 && !defectsQuery.isLoading && <p className="inspector-hint">{t('No defects logged.')}</p>}
       <DefectList
         defects={defects}
         subjectOf={subjectOf}
@@ -145,18 +146,18 @@ export function QualitySection({
         onGather={toggleGathered}
       />
       {chosen.length > 0 && (
-        <form aria-label="Raise NCR from defects" onSubmit={(event) => void raiseFromDefects(event).catch(() => undefined)}
+        <form aria-label={t('Raise NCR from defects')} onSubmit={(event) => void raiseFromDefects(event).catch(() => undefined)}
           style={{ display: 'flex', gap: 8, alignItems: 'end', flexWrap: 'wrap', fontSize: 12, marginTop: 8 }}>
           <label style={{ display: 'grid', gap: 2 }}>
-            <span>Add to</span>
+            <span>{t('Add to')}</span>
             <select value={addTo?.nonconformityId ?? ''} onChange={(event) => setTarget(event.target.value)}>
-              <option value="">New NCR</option>
+              <option value="">{t('New NCR')}</option>
               {openNcrs.map((ncr) => <option key={ncr.nonconformityId} value={ncr.nonconformityId}>{ncrOptionLabel(ncr)}</option>)}
             </select>
           </label>
           {!addTo && (
             <label style={{ display: 'grid', gap: 2, flex: '1 1 240px' }}>
-              <span>NCR title *</span>
+              <span>{t('NCR title *')}</span>
               <input value={title} maxLength={200} required onChange={(event) => setNcrTitleInput(event.target.value)} />
             </label>
           )}
@@ -165,7 +166,7 @@ export function QualitySection({
               ? `Add ${chosen.length} defect${chosen.length === 1 ? '' : 's'} to ${addTo.ncrNo}`
               : `Raise NCR from ${chosen.length} defect${chosen.length === 1 ? '' : 's'}`}
           </button>
-          <button type="button" onClick={() => { setGathered([]); setNcrTitleInput(null) }}>Clear</button>
+          <button type="button" onClick={() => { setGathered([]); setNcrTitleInput(null) }}>{t('Clear')}</button>
           <span className="inspector-hint" style={{ flexBasis: '100%' }}>
             Severity is the highest of the defects; cause, disposition and actions are recorded on the Quality tab.
           </span>

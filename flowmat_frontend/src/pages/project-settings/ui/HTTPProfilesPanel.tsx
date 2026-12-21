@@ -108,7 +108,7 @@ export function HTTPProfilesPanel({ projectId }: { projectId: string }) {
         <label style={field}>{t('Registered credential alias')}<input maxLength={100} value={form.credentialAlias}
           onChange={(event) => set({ credentialAlias: event.target.value })} /></label>
         <small>{t('Use an alias registered for this project by the server administrator. Leave empty for no authentication. Do not enter a password or token.')}</small>
-        <label><input type="checkbox" checked={form.enabled} onChange={(event) => set({ enabled: event.target.checked })} /> Enabled</label>
+        <label><input type="checkbox" checked={form.enabled} onChange={(event) => set({ enabled: event.target.checked })} /> {t('Enabled')}</label>
         <label style={field}>{t('Approved operations (JSON)')}<textarea rows={7} spellCheck={false} value={form.operations}
           onChange={(event) => set({ operations: event.target.value })} style={{ width: '100%', boxSizing: 'border-box' }} /></label>
         <small>{t('Each operation needs operationId, method, relativePath and successStatuses (200–299). Paths are fixed and cannot contain a query.')}</small>

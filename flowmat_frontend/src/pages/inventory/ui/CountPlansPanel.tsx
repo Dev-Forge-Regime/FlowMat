@@ -75,7 +75,7 @@ export function CountPlansPanel({ projectId, items }: { projectId: string; items
         <label>Plan note<input value={note} maxLength={500} onChange={(event) => setNote(event.target.value)} /></label>
         {stocks.isLoading && <p>Loading stock records...</p>}
         {stocks.isError && <p role="alert">{errorMessage(stocks.error)}</p>}
-        {(stocks.data ?? []).map((stock) => <label key={stock.inventoryId} style={{ display: 'block' }}>
+        {(stocks.data ?? []).map((stock) => <label key={stock.inventoryId} className="ui-block">
           <input type="checkbox" checked={selected.includes(stock.inventoryId)} disabled={!selected.includes(stock.inventoryId) && selected.length >= 500}
             onChange={(event) => setSelected((previous) => event.target.checked ? [...previous, stock.inventoryId] : previous.filter((id) => id !== stock.inventoryId))} />
           {label(stock.itemId)} · {stock.location ?? 'No location'}{stock.lotId ? ` · LOT ${stock.lotId}` : ''}
@@ -125,7 +125,7 @@ function CountPlanRow({ line, label, baselineVisible, disabled, value, change, r
     if (disabled || line.requiresRecount) return
     try { const quantity = countPlanQuantity(value); setError(null); record(quantity) }
     catch (failure) { setError(errorMessage(failure)) }
-  }} style={{ borderTop: '1px solid var(--border)', padding: '12px 0', display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+  }} className="ui-wrap-row ui-ruled ui-ruled--line">
     <span>{label} · {line.location ?? 'No location'}{line.lotId ? ` · LOT ${line.lotId}` : ''}</span>
     {baselineVisible && line.baselineQuantity !== null && <span>Original baseline: {formatQty(line.baselineQuantity)} · Checkpoint: {formatQty(line.checkpointQuantity)}</span>}
     {line.requiresRecount && <strong>Stock changed. Recount required.</strong>}

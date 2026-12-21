@@ -10,7 +10,7 @@ export function FlowRunJsonValue({ label, json, value, showAbsent = false }: {
   if (!display.present && !showAbsent) return null
   return <div>
     <strong>{label}</strong>
-    <pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+    <pre className="ui-preserve ui-long-text">
       {display.present ? display.text : 'No JSON value.'}
     </pre>
     {display.present && display.legacy && <p className="inspector-hint">

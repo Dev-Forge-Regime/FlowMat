@@ -61,8 +61,8 @@ export function BankDepositPanel({ projectId, customers }: { projectId: string; 
     deposits.mutate({ rows: chosen, dryRun: false }, { onSuccess: setDone })
   }
 
-  return <section aria-label={t('Bank deposits')} style={{ display: 'grid', gap: 8 }}>
-    <h2 style={{ margin: 0 }}>{t('Bank deposits')}</h2>
+  return <section aria-label={t('Bank deposits')} className="ui-grid">
+    <h2 className="ui-flush">{t('Bank deposits')}</h2>
     <p className="inspector-hint">{t('Choose a bank statement saved as CSV. Each deposit is matched to a customer by the depositor; check them, then record. It pays the invoices that fall due first.')}</p>
     <label>{t('Bank statement file')}<input type="file" accept=".csv,text/csv" onChange={(event) => void read(event.target.files?.[0])} /></label>
     {fileError && <p role="alert">{fileError}</p>}
@@ -74,7 +74,7 @@ export function BankDepositPanel({ projectId, customers }: { projectId: string; 
           { recorded: done.recorded, already: done.already, unmatched: done.unmatched })
         : t('{matched} matched, {unmatched} need a customer, {errors} with problems.',
           { matched: shown.matched, unmatched: shown.unmatched, errors: shown.errors })}</p>
-      <table aria-label={t('Deposits')} style={{ width: '100%', textAlign: 'left' }}>
+      <table aria-label={t('Deposits')} data-width="full" data-align="left">
         <thead><tr><th>#</th><th>{t('Received on')}</th><th>{t('Amount')}</th><th>{t('Depositor')}</th><th>{t('Customer')}</th><th>{t('Status')}</th></tr></thead>
         <tbody>{shown.rows.map((one) => <tr key={one.row}>
           <td>{one.row}</td>

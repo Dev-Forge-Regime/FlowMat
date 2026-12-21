@@ -61,29 +61,29 @@ export function PriceListPanel({ projectId, customers, items }: { projectId: str
     </select></label>
     {partnerId && prices.isError && <p role="alert">{errorMessage(prices.error, t('Could not load the prices.'))}</p>}
     {partnerId && prices.isSuccess && <>
-      <table aria-label={t('Customer prices')} style={{ width: '100%', textAlign: 'left' }}>
+      <table aria-label={t('Customer prices')} data-width="full" data-align="left">
         <thead><tr><th>{t('Item')}</th><th>{t('Unit price')}</th><th /></tr></thead>
         <tbody>
           {listed.length === 0 && <tr><td colSpan={3} className="inspector-hint">{t('No prices for this customer yet.')}</td></tr>}
           {listed.map((one) => <tr key={one.priceId}>
             <td>{one.itemCode ?? one.itemId}{one.itemName ? ` · ${one.itemName}` : ''}</td>
-            <td><input aria-label={t('Price of {item}', { item: one.itemCode ?? one.itemId })} inputMode="decimal" style={{ width: 90 }}
+            <td><input aria-label={t('Price of {item}', { item: one.itemCode ?? one.itemId })} inputMode="decimal" data-width="short"
               value={edits[one.priceId] ?? formatQty(one.unitPrice)}
               onChange={(event) => setEdits({ ...edits, [one.priceId]: event.target.value })} /></td>
-            <td style={{ whiteSpace: 'nowrap' }}>
+            <td className="ui-nowrap-text">
               {edits[one.priceId] !== undefined && <button type="button" disabled={busy} onClick={() => save(one)}>{t('Save')}</button>}
               <button type="button" disabled={busy} onClick={() => remove.mutate(one.priceId)}>{t('Remove')}</button>
             </td>
           </tr>)}
         </tbody>
       </table>
-      <div style={{ display: 'flex', gap: 6, alignItems: 'end' }}>
+      <div className="ui-tools ui-tools--end">
         <label>{t('Item')}<select aria-label={t('New price item')} value={itemId} onChange={(event) => setItemId(event.target.value)}>
           <option value="">{t('Choose an item')}</option>
           {items.filter((item) => !listed.some((one) => one.itemId === item.itemId)).map((item) =>
             <option key={item.itemId} value={item.itemId}>{item.itemCode} · {item.itemName}</option>)}
         </select></label>
-        <label>{t('Unit price')}<input aria-label={t('New price')} inputMode="decimal" value={price} style={{ width: 90 }}
+        <label>{t('Unit price')}<input aria-label={t('New price')} inputMode="decimal" value={price} data-width="short"
           onChange={(event) => setPrice(event.target.value)} /></label>
         <button type="button" disabled={busy || !itemId || !price.trim()} onClick={add}>{t('Add price')}</button>
       </div>
