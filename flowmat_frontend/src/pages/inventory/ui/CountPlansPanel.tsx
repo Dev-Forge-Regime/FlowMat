@@ -7,6 +7,7 @@ import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
 import type { ItemDto } from '../../../shared/types/api'
 import { countPlanQuantity } from '../model/countPlanModel'
+import { t } from '../../../shared/i18n/t'
 
 export function CountPlansPanel({ projectId, items }: { projectId: string; items: ItemDto[] }) {
   const plans = useInventoryCountPlans(projectId)
@@ -55,53 +56,53 @@ export function CountPlansPanel({ projectId, items }: { projectId: string; items
       setMessage(errorMessage(error, 'The count plan could not be saved.'))
     }
   }
-  return <section aria-label="Count plans">
-    <h2>Count plans</h2>
-    <p>Start a plan before counting. If stock changes, only the affected rows must be counted again.</p>
-    {plans.isLoading && <p>Loading count plans...</p>}
+  return <section aria-label={t('Count plans')}>
+    <h2>{t('Count plans')}</h2>
+    <p>{t('Start a plan before counting. If stock changes, only the affected rows must be counted again.')}</p>
+    {plans.isLoading && <p>{t('Loading count plans...')}</p>}
     {plans.isError && <p role="alert">{errorMessage(plans.error)}</p>}
     {message && <p role={command.isError ? 'alert' : 'status'}>{message}</p>}
     {unconfirmed && <div role="alert">
-      <p>The result is unconfirmed. Inputs are locked until the original request is retried.</p>
-      <button disabled={command.isPending} onClick={() => void run(unconfirmed)}>Retry count plan request</button>
+      <p>{t('The result is unconfirmed. Inputs are locked until the original request is retried.')}</p>
+      <button disabled={command.isPending} onClick={() => void run(unconfirmed)}>{t('Retry count plan request')}</button>
     </div>}
     {canWrite && <form onSubmit={(event) => {
       event.preventDefault()
       if (!locked && selected.length) void run({ kind: 'create', input: { projectId, requestId: crypto.randomUUID(), blind, note, inventoryIds: [...selected].sort() } })
     }}>
       <fieldset disabled={locked || dirty}>
-        <legend>Start count plan</legend>
-        <label><input type="checkbox" checked={blind} onChange={(event) => setBlind(event.target.checked)} />Blind count</label>
-        <label>Plan note<input value={note} maxLength={500} onChange={(event) => setNote(event.target.value)} /></label>
-        {stocks.isLoading && <p>Loading stock records...</p>}
+        <legend>{t('Start count plan')}</legend>
+        <label><input type="checkbox" checked={blind} onChange={(event) => setBlind(event.target.checked)} />{t('Blind count')}</label>
+        <label>{t('Plan note')}<input value={note} maxLength={500} onChange={(event) => setNote(event.target.value)} /></label>
+        {stocks.isLoading && <p>{t('Loading stock records...')}</p>}
         {stocks.isError && <p role="alert">{errorMessage(stocks.error)}</p>}
         {(stocks.data ?? []).map((stock) => <label key={stock.inventoryId} className="ui-block">
           <input type="checkbox" checked={selected.includes(stock.inventoryId)} disabled={!selected.includes(stock.inventoryId) && selected.length >= 500}
             onChange={(event) => setSelected((previous) => event.target.checked ? [...previous, stock.inventoryId] : previous.filter((id) => id !== stock.inventoryId))} />
           {label(stock.itemId)} · {stock.location ?? 'No location'}{stock.lotId ? ` · LOT ${stock.lotId}` : ''}
         </label>)}
-        <button disabled={!selected.length || stocks.isError}>Start plan ({selected.length})</button>
+        <button disabled={!selected.length || stocks.isError}>{t('Start plan ({count})', { count: selected.length })}</button>
       </fieldset>
     </form>}
-    <label>Open count plan<select value={active ?? ''} disabled={locked || dirty} onChange={(event) => { setActive(event.target.value || null); setMessage(null); setDrafts({}); setReviewBaseline(false) }}>
-      <option value="">Choose a plan</option>
+    <label>{t('Open count plan')}<select value={active ?? ''} disabled={locked || dirty} onChange={(event) => { setActive(event.target.value || null); setMessage(null); setDrafts({}); setReviewBaseline(false) }}>
+      <option value="">{t('Choose a plan')}</option>
       {(plans.data ?? []).map((entry) => <option key={entry.planId} value={entry.planId}>
-        {entry.note || entry.planId} · {entry.status}{entry.assignedTo && entry.assignedTo === me ? ' · yours' : ''}
+        {entry.note || entry.planId} · {entry.status}{entry.assignedTo && entry.assignedTo === me ? ' ' + t('· yours') : ''}
       </option>)}
     </select></label>
-    {plan && <div role="region" aria-label="Selected count plan">
+    {plan && <div role="region" aria-label={t('Selected count plan')}>
       <h3>{plan.note || plan.planId}</h3>
-      <p>Status: {plan.status}. {plan.blind ? 'Blind count: baseline quantities are hidden.' : 'Only the project owner may view baseline quantities.'}</p>
+      <p>{t('Status: {status}.', { status: plan.status })} {plan.blind ? t('Blind count: baseline quantities are hidden.') : t('Only the project owner may view baseline quantities.')}</p>
       {/* Who should count it (P9); they hear of it in the app. */}
       {canWrite && plan.status !== 'submitted'
-        ? <label>Assigned to<select value={plan.assignedTo ?? ''} disabled={locked}
+        ? <label>{t('Assigned to')}<select value={plan.assignedTo ?? ''} disabled={locked}
           onChange={(event) => void run({ kind: 'assign', planId: plan.planId, input: { assignedTo: event.target.value || null } })}>
-          <option value="">No one</option>
-          {counters.map((member) => <option key={member.userId} value={member.userId}>{member.userId}{member.userId === me ? ' (me)' : ''}</option>)}
+          <option value="">{t('No one')}</option>
+          {counters.map((member) => <option key={member.userId} value={member.userId}>{member.userId}{member.userId === me ? ' ' + t('(me)') : ''}</option>)}
         </select></label>
-        : <p>Assigned to {plan.assignedTo ?? 'no one'}.</p>}
-      {plan.blind && role === 'owner' && <label><input type="checkbox" checked={reviewBaseline} onChange={(event) => setReviewBaseline(event.target.checked)} />Review baseline quantities (owner)</label>}
-      {dirty && <p>Save each changed measurement before submitting. <button disabled={locked} onClick={() => setDrafts({})}>Discard unsaved measurements</button></p>}
+        : <p>{t('Assigned to {name}.', { name: plan.assignedTo ?? t('no one') })}</p>}
+      {plan.blind && role === 'owner' && <label><input type="checkbox" checked={reviewBaseline} onChange={(event) => setReviewBaseline(event.target.checked)} />{t('Review baseline quantities (owner)')}</label>}
+      {dirty && <p>{t('Save each changed measurement before submitting.')} <button disabled={locked} onClick={() => setDrafts({})}>{t('Discard unsaved measurements')}</button></p>}
       {plan.lines.map((line) => <CountPlanRow key={`${plan.planId}:${line.lineId}:${line.entryVersion}`} line={line}
         label={label(line.itemId)} baselineVisible={role === 'owner' && (!plan.blind || reviewBaseline)} disabled={locked || !canWrite || plan.status === 'submitted'}
         value={drafts[line.lineId]?.value ?? (line.countedQuantity === null ? '' : String(line.countedQuantity))}
@@ -109,8 +110,8 @@ export function CountPlansPanel({ projectId, items }: { projectId: string; items
         record={(quantity) => void run({ kind: 'record', planId: plan.planId, lineId: line.lineId, input: { expectedEntryVersion: drafts[line.lineId]?.version ?? line.entryVersion, countedQuantity: quantity } })}
         recount={() => void run({ kind: 'recount', planId: plan.planId, lineId: line.lineId })} />)}
       {canWrite && plan.status !== 'submitted' && <button disabled={locked || dirty || plan.lines.some((line) => line.countedQuantity === null || line.requiresRecount)}
-        onClick={() => void run({ kind: 'submit', planId: plan.planId })}>Submit count plan</button>}
-      {plan.status === 'submitted' && <p>Submitted by {plan.submittedBy}. Count reference: {plan.countId}</p>}
+        onClick={() => void run({ kind: 'submit', planId: plan.planId })}>{t('Submit count plan')}</button>}
+      {plan.status === 'submitted' && <p>{t('Submitted by {name}. Count reference: {id}', { name: plan.submittedBy ?? '', id: plan.countId ?? '' })}</p>}
     </div>}
   </section>
 }
@@ -127,13 +128,13 @@ function CountPlanRow({ line, label, baselineVisible, disabled, value, change, r
     catch (failure) { setError(errorMessage(failure)) }
   }} className="ui-wrap-row ui-ruled ui-ruled--line">
     <span>{label} · {line.location ?? 'No location'}{line.lotId ? ` · LOT ${line.lotId}` : ''}</span>
-    {baselineVisible && line.baselineQuantity !== null && <span>Original baseline: {formatQty(line.baselineQuantity)} · Checkpoint: {formatQty(line.checkpointQuantity)}</span>}
-    {line.requiresRecount && <strong>Stock changed. Recount required.</strong>}
-    <label>Counted quantity<input type="text" inputMode="decimal" value={value} disabled={disabled || line.requiresRecount}
+    {baselineVisible && line.baselineQuantity !== null && <span>{t('Original baseline: {baseline} · Checkpoint: {checkpoint}', { baseline: formatQty(line.baselineQuantity), checkpoint: formatQty(line.checkpointQuantity) })}</span>}
+    {line.requiresRecount && <strong>{t('Stock changed. Recount required.')}</strong>}
+    <label>{t('Counted quantity')}<input type="text" inputMode="decimal" value={value} disabled={disabled || line.requiresRecount}
       onChange={(event) => change(event.target.value)} /></label>
-    <button disabled={disabled || line.requiresRecount}>Save measurement</button>
-    {line.requiresRecount && <button type="button" disabled={disabled} onClick={recount}>Start recount</button>}
-    {line.countedQuantity !== null && <span>Saved: {formatQty(line.countedQuantity)} · {line.countedBy}</span>}
+    <button disabled={disabled || line.requiresRecount}>{t('Save measurement')}</button>
+    {line.requiresRecount && <button type="button" disabled={disabled} onClick={recount}>{t('Start recount')}</button>}
+    {line.countedQuantity !== null && <span>{t('Saved: {quantity}', { quantity: formatQty(line.countedQuantity) })} · {line.countedBy}</span>}
     {error && <span role="alert">{error}</span>}
   </form>
 }
