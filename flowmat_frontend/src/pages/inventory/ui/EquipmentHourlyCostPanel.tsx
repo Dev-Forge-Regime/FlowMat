@@ -3,6 +3,7 @@ import { useEquipmentHourlyCost, useEquipmentHourlyCostHistory } from '../../../
 import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
 import { hourlyCostInput } from '../model/equipmentHourlyCostModel'
+import { t } from '../../../shared/i18n/t'
 
 /** Current planning price only. The loaded version stays with dirty inputs until the editor explicitly reloads. */
 export function EquipmentHourlyCostPanel({ equipmentId, projectId }: { equipmentId: string; projectId: string }) {
@@ -30,25 +31,25 @@ export function EquipmentHourlyCostPanel({ equipmentId, projectId }: { equipment
     } catch { /* Preserve the editor's values and version. */ }
   }
   const error = inputError ?? (save.error ? errorMessage(save.error) : query.isError ? errorMessage(query.error) : null)
-  return <section aria-label="Equipment hourly cost" className="ui-stack--snug ui-detail">
-    <strong>Equipment hourly cost</strong>
-    <p className="inspector-hint ui-flush">Current planning rate for setup estimates. Material cost and actual execution cost are separate.</p>
+  return <section aria-label={t('Equipment hourly cost')} className="ui-stack--snug ui-detail">
+    <strong>{t('Equipment hourly cost')}</strong>
+    <p className="inspector-hint ui-flush">{t('Current planning rate for setup estimates. Material cost and actual execution cost are separate.')}</p>
     {rate && !query.isError && <p className="ui-flush ui-caption">
-      Current planning rate: {rate.hourlyCost == null ? 'not set' : `${formatQty(rate.hourlyCost)} per hour`}
+      {t('Current planning rate: {rate}', { rate: rate.hourlyCost == null ? t('not set') : t('{cost} per hour', { cost: formatQty(rate.hourlyCost) }) })}
     </p>}
     <form onSubmit={(event) => void submit(event)} className="ui-toolbar-end">
-      <label>Hourly equipment cost <input type="number" min="0" max="9999999999.9999" step="0.0001" value={text}
+      <label>{t('Hourly equipment cost')} <input type="number" min="0" max="9999999999.9999" step="0.0001" value={text}
         disabled={!rate || query.isError || save.isPending || unconfirmed}
         onChange={(event) => { setDraft({ text: event.target.value, version: draft?.version ?? rate!.version }); setInputError(null) }} /></label>
-      <button type="submit" disabled={!rate || query.isError || query.isFetching || save.isPending}>Save hourly cost</button>
+      <button type="submit" disabled={!rate || query.isError || query.isFetching || save.isPending}>{t('Save hourly cost')}</button>
       <button type="button" disabled={save.isPending || query.isFetching} onClick={() => {
         setDraft(null); setInputError(null); save.reset(); void query.refetch()
-      }}>Reload current rate</button>
+      }}>{t('Reload current rate')}</button>
     </form>
-    <p className="inspector-hint ui-flush">Blank clears the rate. Zero is a known rate. Reload discards unsaved edits.</p>
+    <p className="inspector-hint ui-flush">{t('Blank clears the rate. Zero is a known rate. Reload discards unsaved edits.')}</p>
     {error && <p role="alert" className="ui-flush ui-danger">{error}</p>}
-    {unconfirmed && <p role="status" className="ui-flush">Rate save is unconfirmed. Retry with these values to recover the saved rate.</p>}
-    {(history.data?.length ?? 0) > 0 && <ul aria-label="Hourly cost changes" className="ui-list ui-caption">
+    {unconfirmed && <p role="status" className="ui-flush">{t('Rate save is unconfirmed. Retry with these values to recover the saved rate.')}</p>}
+    {(history.data?.length ?? 0) > 0 && <ul aria-label={t('Hourly cost changes')} className="ui-list ui-caption">
       {history.data!.slice(0, 5).map((change) => <li key={change.version}>
         {rateText(change.previousHourlyCost)} → {rateText(change.hourlyCost)}{' '}
         <span className="inspector-hint">· {change.changedBy} · {new Date(change.changedAt).toLocaleString()}</span>

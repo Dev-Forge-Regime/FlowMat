@@ -479,8 +479,8 @@ export function FlowRunsPanel({
   if (workflows.length === 0) return <p className="inspector-hint">{t('Create a workflow before starting a Flow Run.')}</p>
 
   return (
-    <section style={{ display: 'grid', gap: 18 }}>
-      <label style={{ display: 'grid', gap: 4, maxWidth: 360 }}>
+    <section className="ui-stack--roomy">
+      <label className="ui-field ui-field--narrow">
         {t('Workflow')}
         <select value={workflowId} onChange={(event) => onSelectWorkflow(event.target.value)}>
           {workflows.map((workflow) => (
@@ -490,8 +490,8 @@ export function FlowRunsPanel({
       </label>
 
       <form onSubmit={(event) => { event.preventDefault(); void startMutation.mutateAsync().catch(() => undefined) }}
-        style={{ display: 'flex', gap: 10, alignItems: 'end', flexWrap: 'wrap' }}>
-        <label style={{ display: 'grid', gap: 4 }}>{t('Published revision')}
+        className="ui-toolbar-end ui-toolbar-end--spaced">
+        <label className="ui-field">{t('Published revision')}
           <select value={selectedRevisionId} onChange={(event) => setRevisionId(event.target.value)}>
             {published.length === 0 && <option value="">{t('None')}</option>}
             {published.map((revision) => (
@@ -499,18 +499,18 @@ export function FlowRunsPanel({
             ))}
           </select>
         </label>
-        <label style={{ display: 'grid', gap: 4 }}>{t('Run type')}
+        <label className="ui-field">{t('Run type')}
           <select value={runType} onChange={(event) => setRunType(event.target.value)}>
             {['test', 'simulation', 'dry_run', 'actual'].map((type) => <option key={type} value={type}>{nameOf('runType', type)}</option>)}
           </select>
         </label>
-        <label style={{ display: 'grid', gap: 4 }}>{t('Execution mode')}
+        <label className="ui-field">{t('Execution mode')}
           <select value={executionMode} onChange={(event) => setExecutionMode(event.target.value as 'manual' | 'graph')}>
             <option value="graph">{t('Graph (route from published revision)')}</option>
             <option value="manual">{t('Manual (record steps yourself)')}</option>
           </select>
         </label>
-        <label style={{ display: 'grid', gap: 4, minWidth: 240 }}>
+        <label className="ui-field ui-field--long">
           {executionMode === 'graph' ? t('Run input (JSON object)') : t('Run input (JSON)')}
           <textarea value={runInputJson} onChange={(event) => setRunInputJson(event.target.value)} rows={2} />
         </label>
@@ -524,7 +524,7 @@ export function FlowRunsPanel({
         && <p role="alert">{t('Requested Flow Run is unavailable.')}</p>}
       {runs.length === 0 && !runsQuery.isLoading && <p className="inspector-hint">{t('No Flow Runs for this workflow.')}</p>}
       {runs.length > 0 && (
-        <label style={{ display: 'grid', gap: 4, maxWidth: 480 }}>Flow Run
+        <label className="ui-field ui-field--medium">Flow Run
           <select value={selectedRunId} onChange={(event) => {
             setRunId(event.target.value); invalidatePreview()
             setEventTypeFilter(''); setEventStepFilter('')
@@ -548,13 +548,13 @@ export function FlowRunsPanel({
               <> · <Link to={`/projects/${projectId}/runs/${selectedRun.productionRunId}`}>{t('Open production run')}</Link></>
             )}
           </div>
-          <FlowRunJsonValue label="Run input" json={selectedRun.inputPayloadJson} value={selectedRun.inputPayload} />
-          <FlowRunJsonValue label="Final run output" json={selectedRun.outputPayloadJson} value={selectedRun.outputPayload} />
+          <FlowRunJsonValue label={t('Run input')} json={selectedRun.inputPayloadJson} value={selectedRun.inputPayload} />
+          <FlowRunJsonValue label={t('Final run output')} json={selectedRun.outputPayloadJson} value={selectedRun.outputPayload} />
           {!selectedRun.productionRunId && <FlowRunResultPanel runId={selectedRunId} runStatus={selectedRun.status}
             stepsVersion={steps.map((step) => `${step.stepId}:${step.status}`).join(',')} />}
           {selectedRun.status === 'running' && !selectedRun.productionRunId && selectedRun.executionMode !== 'graph' && (
             <>
-              <form onSubmit={(event) => void createStep(event)} style={{ display: 'grid', gap: 8, maxWidth: 560 }}>
+              <form onSubmit={(event) => void createStep(event)} className="ui-run-form">
                 <label>Node in pinned revision
                   <select value={selectedNodeId} onChange={(event) => {
                     stepDraftVersion.current += 1
@@ -583,7 +583,7 @@ export function FlowRunsPanel({
             </>
           )}
 
-          <h3 style={{ marginBottom: 0 }}>{t('Steps')}</h3>
+          <h3 className="ui-mb0">{t('Steps')}</h3>
           {stepsQuery.isLoading && <p>{t('Loading steps...')}</p>}
           {stepsQuery.isError && <p role="alert">{errorMessage(stepsQuery.error, t('Could not load steps.'))}</p>}
           {requestedStepId && !expandedStepId && !stepsQuery.isPending && !stepsQuery.isFetching && !stepsQuery.isError
@@ -604,8 +604,8 @@ export function FlowRunsPanel({
             <div key={step.stepId} role="group" aria-label={`Flow step ${step.sequenceNo}`} ref={(node) => {
               if (node) stepElements.current.set(step.stepId, node)
               else stepElements.current.delete(step.stepId)
-            }} style={{ border: '1px solid var(--border)', borderRadius: 8, padding: 12, minWidth: 0 }}>
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+            }} className="ui-step-card">
+              <div className="ui-wrap-row">
                 <strong>#{step.sequenceNo} {nodes.find((node) => node.processId === step.nodeId)?.processName ?? step.nodeId}</strong>
                 <span>{step.status}</span>
                 {/* A planned step that keeps its last failure waits to retry (docs/domain/flow-run-execution-policy.md EP10). */}
@@ -623,7 +623,7 @@ export function FlowRunsPanel({
                     ?? 'stop'}
                 </span>}
                 {transfer && <>
-                  <span style={{ minWidth: 0, maxWidth: '100%', overflowWrap: 'anywhere' }}>{transfer.text}</span>
+                  <span className="ui-long-text ui-bounded">{transfer.text}</span>
                   {transfer.legacy && <small className="inspector-hint">{t('Legacy transfer JSON: numeric precision may be inaccurate.')}</small>}
                   {!transfer.legacy && transfer.unavailable && <small className="inspector-hint">
                     {t('Exact transfer quantities are unavailable here. Check the input snapshot and loss event JSON details.')}
@@ -665,7 +665,7 @@ export function FlowRunsPanel({
                   : t('The pinned revision is unavailable. HTTP and manual reporting are blocked until this step can be verified.')}
               </p>}
               {step.status === 'planned' && scheduleEditStepId === step.stepId
-                && <div style={{ display: 'grid', gap: 6, maxWidth: 560, marginTop: 8 }}>
+                && <div className="ui-run-form ui-run-form--sub">
                 <label>Scheduled start for step #{step.sequenceNo}
                   <input type="datetime-local" value={scheduleEditValue}
                     onChange={(event) => {
@@ -673,7 +673,7 @@ export function FlowRunsPanel({
                       setScheduleEditValue(event.target.value)
                     }} />
                 </label>
-                <div style={{ display: 'flex', gap: 8 }}>
+                <div className="ui-flex-row">
                   <button type="button" disabled={scheduleMutation.isPending}
                     onClick={() => saveSchedule(step.stepId)}>{t('Save schedule')}</button>
                   <button type="button" onClick={() => {
@@ -687,7 +687,7 @@ export function FlowRunsPanel({
                 </p>}
               </div>}
               {selectedRun.status === 'running' && !selectedRun.productionRunId && step.status === 'running' && mayReportManually && <div
-                style={{ display: 'grid', gap: 6, maxWidth: 560, marginTop: 8 }}>
+                className="ui-run-form ui-run-form--sub">
                 <label>Output snapshot for step #{step.sequenceNo} (JSON)
                   <textarea value={outputForStep(step.stepId)} onChange={(event) => {
                     setOutputJsonByStep((current) => ({
@@ -706,14 +706,14 @@ export function FlowRunsPanel({
                     ...current, [`${selectedRunId}:${step.stepId}`]: event.target.value,
                   }))} maxLength={4000} rows={2} />
                 </label>
-                {selectedRun.executionMode === 'graph' && <p className="inspector-hint" style={{ margin: 0 }}>
+                {selectedRun.executionMode === 'graph' && <p className="inspector-hint ui-flush">
                   Routing reads quantity, unit, item and attrs from this object. Preview uses the pinned revision;
                   completion checks it again.
                 </p>}
               </div>}
               {selectedRun.status === 'running' && step.status === 'running'
                 && routePreview?.runId === selectedRunId && routePreview.stepId === step.stepId
-                && routePreview.outputJson === outputForStep(step.stepId) && <div role="status" style={{ marginTop: 8 }}>
+                && routePreview.outputJson === outputForStep(step.stepId) && <div role="status" className="ui-follow">
                   <strong>{t('Route preview')}</strong>
                   {routePreview.decisions.length === 0 && <div>{t('No outgoing connections.')}</div>}
                   {routePreview.decisions.map((decision) => <div key={decision.connectionId}>
@@ -731,10 +731,10 @@ export function FlowRunsPanel({
                 stepId={step.stepId} sequenceNo={step.sequenceNo} runStatus={selectedRun.status} stepStatus={step.status}
                 executor={executor} onChanged={() => refreshRun(selectedRunId)} />}
               {expandedStepId === step.stepId && (
-                <div style={{ marginTop: 8, fontSize: 13 }}>
-                  <FlowRunJsonValue label="Input snapshot" json={step.inputSnapshotJson}
+                <div className="ui-follow ui-small">
+                  <FlowRunJsonValue label={t('Input snapshot')} json={step.inputSnapshotJson}
                     value={step.inputSnapshot} showAbsent />
-                  <FlowRunJsonValue label="Output snapshot" json={step.outputSnapshotJson} value={step.outputSnapshot} />
+                  <FlowRunJsonValue label={t('Output snapshot')} json={step.outputSnapshotJson} value={step.outputSnapshot} />
                   {step.errorMessage && <p role="alert">{step.errorMessage}</p>}
                   {selectedRun.executionMode === 'graph' && <div>
                     <strong>{t('Execution path')}</strong>
@@ -751,7 +751,7 @@ export function FlowRunsPanel({
                   </div>}
                   {attemptsQuery.isLoading && <span>{t('Loading attempts...')}</span>}
                   {(!attemptsQuery.isError ? attemptsQuery.data ?? [] : []).map((attempt) => (
-                    <div key={attempt.attemptId} style={{ marginTop: 6 }}>
+                    <div key={attempt.attemptId} className="ui-follow--snug">
                       <strong>Attempt {attempt.attemptNo}: {attempt.status}{attempt.errorCode ? ` (${attempt.errorCode})` : ''}</strong>
                       {attempt.startedAt && <div>Started: {new Date(attempt.startedAt).toLocaleString()}</div>}
                       {attempt.endedAt && <div>Ended: {new Date(attempt.endedAt).toLocaleString()}</div>}
@@ -767,7 +767,7 @@ export function FlowRunsPanel({
             </div>
           )})}
           {selectedRun.status === 'running' && !selectedRun.productionRunId && (
-            <div style={{ display: 'grid', gap: 8, maxWidth: 560 }}>
+            <div className="ui-run-form">
               <label>Final run output (JSON)
                 <textarea value={outputForRun} onChange={(event) => setRunOutputJsonByRun((current) => ({
                   ...current, [selectedRunId]: event.target.value,
@@ -783,7 +783,7 @@ export function FlowRunsPanel({
                 <textarea value={runStopReason} onChange={(event) => setRunStopReason(event.target.value)}
                   maxLength={4000} rows={2} />
               </label>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <div className="ui-control-row">
                 <button type="button" disabled={actionMutation.isPending || !runStopReason.trim()}
                   onClick={() => void act(`${basePath}/cancel`, { reason: runStopReason })}>{t('Cancel Flow Run')}</button>
                 <button type="button" disabled={actionMutation.isPending || !runStopReason.trim() || !runErrorCode.trim()}

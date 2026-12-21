@@ -60,24 +60,24 @@ export function AccountingExport({ projectId }: { projectId: string }) {
     }
   }
 
-  return <section aria-label={t('Accounting export')} style={{ display: 'grid', gap: 8 }}>
-    <h2 style={{ margin: 0 }}>{t('Accounting export')}</h2>
-    <p className="inspector-hint" style={{ margin: 0 }}>{t('The period\'s invoices, money in and money out as journal lines for your accounting program, on your account codes.')}</p>
+  return <section aria-label={t('Accounting export')} className="ui-grid">
+    <h2 className="ui-flush">{t('Accounting export')}</h2>
+    <p className="inspector-hint ui-flush">{t('The period\'s invoices, money in and money out as journal lines for your accounting program, on your account codes.')}</p>
     {codes && <details>
       <summary>{t('Account codes')}</summary>
-      <form aria-label={t('Account codes')} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 6 }}
+      <form aria-label={t('Account codes')} className="ui-code-grid"
         onSubmit={(event) => {
           event.preventDefault()
           if (query.data) save.mutate({ codes, expectedVersion: query.data.version })
         }}>
-        {ACCOUNTS.map(({ field, label }) => <label key={field} style={{ display: 'grid', gap: 2 }}>{label}
+        {ACCOUNTS.map(({ field, label }) => <label key={field} className="ui-field ui-field--snug">{label}
           <input value={codes[field] ?? ''} maxLength={20} onChange={(event) => setCodes({ ...codes, [field]: event.target.value })} /></label>)}
         {save.isError && <p role="alert">{errorMessage(save.error)}</p>}
         {save.isSuccess && <p role="status">{t('Saved.')}</p>}
         <button type="submit" disabled={save.isPending}>{t('Save account codes')}</button>
       </form>
     </details>}
-    <div style={{ display: 'flex', gap: 8, alignItems: 'end', flexWrap: 'wrap' }}>
+    <div className="ui-toolbar-end">
       <label>{t('From date')}<input type="date" value={from} onChange={(event) => setFrom(event.target.value)} /></label>
       <label>{t('To date')}<input type="date" value={to} onChange={(event) => setTo(event.target.value)} /></label>
       <button type="button" disabled={busy || !from || !to} onClick={() => void download()}>{t('Download journal CSV')}</button>

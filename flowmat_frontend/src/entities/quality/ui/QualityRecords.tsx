@@ -10,6 +10,7 @@ import type {
 import type { DefectResolution } from '../api/useQuality'
 import type { InspectionStandardDto } from '../api/useInspectionStandards'
 import { standardLabel, usableStandards } from '../model/standardModel'
+import { t } from '../../../shared/i18n/t'
 import {
   EMPTY_DEFECT,
   EMPTY_INSPECTION,
@@ -51,7 +52,7 @@ export function InspectionList({
   onLogDefect?: (inspection: QualityInspectionDto) => void
 }) {
   return (
-    <ol aria-label="Inspections" style={list}>
+    <ol aria-label={t('Inspections')} style={list}>
       {inspections.map((item) => {
         const style = RESULT_STYLE[item.resultStatus] ?? RESULT_STYLE.fail
         const measurement = describeMeasurement(item, formatQty)
@@ -65,7 +66,7 @@ export function InspectionList({
                 {item.inspectionType}
                 {measurement ? `: ${measurement}` : ''}
               </span>
-              {item.lotStatus === 'quarantined' && <span style={{ color: 'var(--warning)' }}>LOT quarantined</span>}
+              {item.lotStatus === 'quarantined' && <span style={{ color: 'var(--warning)' }}>{t('LOT quarantined')}</span>}
             </div>
             <div>
               {subjectOf(item)}
@@ -111,7 +112,7 @@ export function DefectList({
 }) {
   const [resolvingId, setResolvingId] = useState<string | null>(null)
   return (
-    <ol aria-label="Defects" style={list}>
+    <ol aria-label={t('Defects')} style={list}>
       {defects.map((item) => (
         <li key={item.defectLogId} aria-label={`Defect ${item.defectType}`} style={card}>
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
@@ -119,7 +120,7 @@ export function DefectList({
               <strong>{item.defectType}</strong> {formatQty(item.quantity)} {item.unit ?? ''} · {item.severity}
             </span>
             <span style={{ display: 'flex', gap: 8 }}>
-              {ncrOf?.(item) && <span aria-label="Nonconformity" style={{ fontWeight: 600 }}>{ncrOf(item)}</span>}
+              {ncrOf?.(item) && <span aria-label={t('Nonconformity')} style={{ fontWeight: 600 }}>{ncrOf(item)}</span>}
               <span style={{ color: item.resolved ? 'var(--success)' : 'var(--warning)' }}>{item.resolved ? 'Resolved' : 'Open'}</span>
             </span>
           </div>
@@ -207,15 +208,15 @@ function ResolveDefectForm({
       style={{ display: 'grid', gap: 6, marginTop: 6 }}
     >
       <label style={field}>
-        <span>What was done *</span>
+        <span>{t('What was done *')}</span>
         <input value={actionTaken} maxLength={2000} onChange={(e) => setActionTaken(e.target.value)} />
       </label>
       {candidates.length > 0 && (
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 90px', gap: 6 }}>
           <label style={field}>
-            <span>Scrap from stock (optional)</span>
+            <span>{t('Scrap from stock (optional)')}</span>
             <select value={scrapFrom} onChange={(e) => setScrapFrom(e.target.value)}>
-              <option value="">Nothing to scrap</option>
+              <option value="">{t('Nothing to scrap')}</option>
               {candidates.map((row) => (
                 <option key={row.inventoryId} value={row.inventoryId}>
                   {row.location ?? 'no location'}
@@ -226,7 +227,7 @@ function ResolveDefectForm({
             </select>
           </label>
           <label style={field}>
-            <span>Quantity</span>
+            <span>{t('Quantity')}</span>
             <input inputMode="decimal" value={scrapQuantity} disabled={!scrapFrom} onChange={(e) => setScrapQuantity(e.target.value)} />
           </label>
         </div>
@@ -322,10 +323,10 @@ export function InspectionForm({
   }
 
   return (
-    <form aria-label="Record inspection" onSubmit={(e) => void submit(e)} style={{ display: 'grid', gap: 8, fontSize: 13, marginTop: 12 }}>
+    <form aria-label={t('Record inspection')} onSubmit={(e) => void submit(e)} style={{ display: 'grid', gap: 8, fontSize: 13, marginTop: 12 }}>
       {targets.length > 1 && (
         <label style={field}>
-          <span>What was inspected</span>
+          <span>{t('What was inspected')}</span>
           <select value={draft.targetKey} onChange={(e) => setDraft({ ...draft, targetKey: e.target.value, quarantineLot: false, standardId: '' })}>
             {targets.map((t) => (
               <option key={t.key} value={t.key}>
@@ -337,9 +338,9 @@ export function InspectionForm({
       )}
       {offered.length > 0 && (
         <label style={field}>
-          <span>Standard</span>
+          <span>{t('Standard')}</span>
           <select value={draft.standardId ?? ''} onChange={(e) => follow(e.target.value)}>
-            <option value="">(none, type the check)</option>
+            <option value="">{t('(none, type the check)')}</option>
             {offered.map((one) => (
               <option key={one.standardId} value={one.standardId}>
                 {standardLabel(one)}
@@ -349,12 +350,12 @@ export function InspectionForm({
         </label>
       )}
       <label style={field}>
-        <span>Check *</span>
+        <span>{t('Check *')}</span>
         <input
           value={draft.inspectionType}
           maxLength={50}
           readOnly={Boolean(followed)}
-          placeholder="Moisture, Visual, Weight..."
+          placeholder={t('Moisture, Visual, Weight...')}
           onChange={(e) => setDraft({ ...draft, inspectionType: e.target.value })}
         />
       </label>
@@ -377,7 +378,7 @@ export function InspectionForm({
           </label>
         ))}
         <label style={field}>
-          <span>Unit</span>
+          <span>{t('Unit')}</span>
           <input value={draft.unit} maxLength={20} readOnly={Boolean(followed?.unit)} onChange={(e) => setDraft({ ...draft, unit: e.target.value })} />
         </label>
       </div>
@@ -385,16 +386,16 @@ export function InspectionForm({
         <p style={{ margin: 0, color: RESULT_STYLE[measured].color }}>Result from the measurement: {RESULT_STYLE[measured].label}</p>
       ) : (
         <label style={field}>
-          <span>Result *</span>
+          <span>{t('Result *')}</span>
           <select value={draft.result} onChange={(e) => setDraft({ ...draft, result: e.target.value as InspectionDraft['result'] })}>
-            <option value="">Choose...</option>
-            <option value="pass">Pass</option>
-            <option value="fail">Fail</option>
+            <option value="">{t('Choose...')}</option>
+            <option value="pass">{t('Pass')}</option>
+            <option value="fail">{t('Fail')}</option>
           </select>
         </label>
       )}
       <label style={field}>
-        <span>Note</span>
+        <span>{t('Note')}</span>
         <input value={draft.note} maxLength={2000} onChange={(e) => setDraft({ ...draft, note: e.target.value })} />
       </label>
       {target?.lotId && (
@@ -465,7 +466,7 @@ export function DefectForm({
   }
 
   return (
-    <form aria-label="Log defect" onSubmit={(e) => void submit(e)} style={{ display: 'grid', gap: 8, fontSize: 13, marginTop: 12 }}>
+    <form aria-label={t('Log defect')} onSubmit={(e) => void submit(e)} style={{ display: 'grid', gap: 8, fontSize: 13, marginTop: 12 }}>
       {draft.inspectionId && fromInspection ? (
         <p style={{ margin: 0 }}>
           Found by {fromInspection.label}{' '}
@@ -476,9 +477,9 @@ export function DefectForm({
       ) : (
         targets.length > 1 && (
           <label style={field}>
-            <span>Where was it found</span>
+            <span>{t('Where was it found')}</span>
             <select value={draft.targetKey} onChange={(e) => setDraft({ ...draft, targetKey: e.target.value })}>
-              <option value="">Choose...</option>
+              <option value="">{t('Choose...')}</option>
               {targets.map((t) => (
                 <option key={t.key} value={t.key}>
                   {targetLabel(t)}
@@ -490,24 +491,24 @@ export function DefectForm({
       )}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6 }}>
         <label style={field}>
-          <span>Defect *</span>
+          <span>{t('Defect *')}</span>
           <input value={draft.defectType} maxLength={50} onChange={(e) => setDraft({ ...draft, defectType: e.target.value })} />
         </label>
         <label style={field}>
-          <span>Quantity *</span>
+          <span>{t('Quantity *')}</span>
           <input inputMode="decimal" value={draft.quantity} onChange={(e) => setDraft({ ...draft, quantity: e.target.value })} />
         </label>
         <label style={field}>
-          <span>Severity</span>
+          <span>{t('Severity')}</span>
           <select value={draft.severity} onChange={(e) => setDraft({ ...draft, severity: e.target.value as DefectDraft['severity'] })}>
-            <option value="minor">minor</option>
-            <option value="major">major</option>
-            <option value="critical">critical</option>
+            <option value="minor">{t('minor')}</option>
+            <option value="major">{t('major')}</option>
+            <option value="critical">{t('critical')}</option>
           </select>
         </label>
       </div>
       <label style={field}>
-        <span>Reason</span>
+        <span>{t('Reason')}</span>
         <input value={draft.reason} maxLength={2000} onChange={(e) => setDraft({ ...draft, reason: e.target.value })} />
       </label>
       {error && (

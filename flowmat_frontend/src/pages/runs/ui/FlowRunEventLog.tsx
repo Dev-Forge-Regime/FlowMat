@@ -24,7 +24,7 @@ function FlowRunEventPayload({ event }: { event: FlowRunEvent }) {
   } catch {
     return <p>{t('Event payload JSON is invalid. The payload cannot be displayed.')}</p>
   }
-  return <FlowRunJsonValue label="Event payload" json={json} value={event.payload} showAbsent />
+  return <FlowRunJsonValue label={t('Event payload')} json={json} value={event.payload} showAbsent />
 }
 
 export function FlowRunEventLog({
@@ -76,10 +76,10 @@ export function FlowRunEventLog({
   }
 
   return <>
-    <h3 style={{ marginBottom: 0 }}>{t('Events')}</h3>
+    <h3 className="ui-mb0">{t('Events')}</h3>
     {isLoading && <p>{t('Loading events...')}</p>}
     {isError && <p role="alert">{errorMessage(error, t('Could not load events.'))}</p>}
-    {events.length > 0 && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+    {events.length > 0 && <div className="ui-control-row">
       <label>Event type
         <select value={selectedEventTypeFilter} onChange={(event) => onEventTypeFilterChange(event.target.value)}>
           <option value="">{t('All types')}</option>
@@ -103,7 +103,7 @@ export function FlowRunEventLog({
     {eventDownload?.legacy && visibleEvents.length > 0 && <p className="inspector-hint">
       {t('Legacy event JSON response: numeric precision may already be lost in the download.')}
     </p>}
-    <ol style={{ marginTop: 0 }}>
+    <ol className="ui-mt0">
       {visibleEvents.map((event) => (
         <li key={event.eventId}><details>
           <summary>{new Date(event.occurredAt).toLocaleString()} · {event.eventType}

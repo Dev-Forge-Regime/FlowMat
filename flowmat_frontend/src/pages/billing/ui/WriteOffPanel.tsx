@@ -49,32 +49,32 @@ export function WriteOffPanel({ projectId, invoice, onClose }: { projectId: stri
     })
   }
 
-  return <section aria-label={t('Write-offs for {number}', { number: invoice.invoiceNumber })} style={{ display: 'grid', gap: 6 }}>
-    <h2 style={{ margin: 0, fontSize: 16 }}>{t('Write-offs for {number}', { number: invoice.invoiceNumber })}</h2>
-    <p className="inspector-hint" style={{ margin: 0 }}>{t('Money that will not be received comes off the invoice as bad debt, up to what is still owed.')}</p>
-    {invoice.status === 'issued' && invoice.balance > 0 && <div style={{ display: 'flex', gap: 8, alignItems: 'end', flexWrap: 'wrap' }}>
-      <label>{t('Amount')}<input aria-label={t('Amount to write off')} inputMode="numeric" value={amount} style={{ width: 110 }}
+  return <section aria-label={t('Write-offs for {number}', { number: invoice.invoiceNumber })} className="ui-stack--snug">
+    <h2 className="ui-panel-title">{t('Write-offs for {number}', { number: invoice.invoiceNumber })}</h2>
+    <p className="inspector-hint ui-flush">{t('Money that will not be received comes off the invoice as bad debt, up to what is still owed.')}</p>
+    {invoice.status === 'issued' && invoice.balance > 0 && <div className="ui-toolbar-end">
+      <label>{t('Amount')}<input aria-label={t('Amount to write off')} inputMode="numeric" value={amount} data-width="money"
         placeholder={won(invoice.balance)} onChange={(event) => setAmount(event.target.value)} /></label>
       <label>{t('Written off on')}<input type="date" value={writtenOffOn} onChange={(event) => setWrittenOffOn(event.target.value)} /></label>
-      <label style={{ flex: 1 }}>{t('Reason')}<input aria-label={t('Reason to write off')} value={reason} maxLength={500}
+      <label className="ui-field--rest">{t('Reason')}<input aria-label={t('Reason to write off')} value={reason} maxLength={500}
         onChange={(event) => setReason(event.target.value)} /></label>
       <button type="button" disabled={writeOff.isPending} onClick={submit}>{t('Write off')}</button>
     </div>}
     {shown && <p role="alert">{shown}</p>}
-    {mine.length > 0 && <table aria-label={t('Write-offs')} style={{ width: '100%', textAlign: 'left' }}>
+    {mine.length > 0 && <table aria-label={t('Write-offs')} data-width="full" data-align="left">
       <thead><tr><th>{t('Number')}</th><th>{t('Written off on')}</th><th>{t('Amount')}</th><th>{t('Reason')}</th><th>{t('Status')}</th><th /></tr></thead>
       <tbody>{mine.map((one) => <tr key={one.writeOffId} style={{ color: one.status === 'cancelled' ? '#6b7280' : undefined }}>
         <td>{one.writeOffNumber}</td><td>{one.writtenOffOn}</td><td>{won(one.amount)}</td><td>{one.reason}</td>
         <td>{one.status === 'issued' ? t('Written off') : t('Cancelled')}</td>
-        <td>{one.status === 'issued' && <span style={{ display: 'flex', gap: 4 }}>
+        <td>{one.status === 'issued' && <span className="ui-cluster">
           <input aria-label={t('Reason to cancel {number}', { number: one.writeOffNumber })} value={reasons[one.writeOffId] ?? ''}
-            maxLength={500} style={{ width: 110 }} onChange={(event) => setReasons({ ...reasons, [one.writeOffId]: event.target.value })} />
+            maxLength={500} data-width="reason" onChange={(event) => setReasons({ ...reasons, [one.writeOffId]: event.target.value })} />
           <button type="button" disabled={cancel.isPending || !(reasons[one.writeOffId] ?? '').trim()}
             onClick={() => cancel.mutate({ writeOffId: one.writeOffId, reason: (reasons[one.writeOffId] ?? '').trim() })}>
             {t('Cancel write-off')}</button>
         </span>}</td>
       </tr>)}</tbody>
     </table>}
-    <button type="button" onClick={onClose} style={{ justifySelf: 'start' }}>{t('Close')}</button>
+    <button type="button" onClick={onClose} data-align="start">{t('Close')}</button>
   </section>
 }

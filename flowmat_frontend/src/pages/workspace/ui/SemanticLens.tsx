@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { t } from '../../../shared/i18n/t'
 
 /**
  * archify's Semantic Lens (adapted from archify semantic-lens.js and template.source.html, Apache-2.0): each kind on the
@@ -54,15 +55,15 @@ export function SemanticLens({ kinds, chosen, status, onToggle, onClear, onClose
       }}>
       <div className="semantic-lens-head">
         <span>
-          <span className="semantic-lens-eyebrow">Semantic lens</span>
-          <strong className="semantic-lens-title" id="semantic-lens-title">Compare process kinds</strong>
+          <span className="semantic-lens-eyebrow">{t('Semantic lens')}</span>
+          <strong className="semantic-lens-title" id="semantic-lens-title">{t('Compare process kinds')}</strong>
         </span>
-        <button type="button" className="semantic-lens-close" aria-label="Close semantic lens" onClick={close}>&#215;</button>
+        <button type="button" className="semantic-lens-close" aria-label={t('Close semantic lens')} onClick={close}>&#215;</button>
       </div>
       <p className="semantic-lens-instruction">
         Choose up to two kinds. One reveals its real traffic; two compare only direct connections.
       </p>
-      <div className="semantic-lens-kinds" role="group" aria-label="Process kinds">
+      <div className="semantic-lens-kinds" role="group" aria-label={t('Process kinds')}>
         {kinds.map((entry) => {
           const on = chosen.includes(entry.kind)
           return (
@@ -88,7 +89,7 @@ export function SemanticLens({ kinds, chosen, status, onToggle, onClear, onClose
             {copied === 'copied' ? 'Copied' : copied === 'failed' ? 'Copy failed' : 'Copy link'}
           </button>
         )}
-        <button type="button" aria-label="Clear semantic lens" disabled={chosen.length === 0} onClick={onClear}>Clear</button>
+        <button type="button" aria-label={t('Clear semantic lens')} disabled={chosen.length === 0} onClick={onClear}>{t('Clear')}</button>
       </div>
     </div>
   )

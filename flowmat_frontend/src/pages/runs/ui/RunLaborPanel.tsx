@@ -85,7 +85,7 @@ export function RunLaborPanel({ projectId, runId, open }: { projectId: string; r
   // A finished run shows its worked time when there is some, or time left to correct in (LB11).
   if (!open && !query.isError && !(data && (data.lines.length > 0 || people.some((one) => one.suggestedMinutes != null)))) return null
   return (
-    <section aria-label={t('Labor')} style={{ marginTop: 16 }}>
+    <section aria-label={t('Labor')} className="ui-detail">
       <h4>{t('Labor (actual)')}</h4>
       <p className="inspector-hint">{t('Who worked on this run; not part of material cost.')}</p>
       {query.isError && (
@@ -95,8 +95,8 @@ export function RunLaborPanel({ projectId, runId, open }: { projectId: string; r
         </div>
       )}
       {data && data.lines.length > 0 && (
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
-          <thead><tr><th style={{ textAlign: 'left' }}>{t('Worker')}</th><th>{t('Minutes')}</th><th /></tr></thead>
+        <table data-width="full" data-size="caption">
+          <thead><tr><th className="ui-left">{t('Worker')}</th><th>{t('Minutes')}</th><th /></tr></thead>
           <tbody>
             {data.lines.map((line) => (
               <tr key={line.runLaborId} style={{ opacity: line.cancelled ? 0.5 : 1 }}>
@@ -104,7 +104,7 @@ export function RunLaborPanel({ projectId, runId, open }: { projectId: string; r
                   {line.userId}{line.stepName ? ` · ${line.stepName}` : ''}{laborTimesText(line)}{line.note ? ` · ${line.note}` : ''}
                   {line.cancelled && <span> · cancelled: {line.cancelReason}</span>}
                 </td>
-                <td style={{ textAlign: 'right' }}>{line.workedMinutes}</td>
+                <td className="ui-right">{line.workedMinutes}</td>
                 <td>
                   {open && !line.cancelled && (
                     <button
@@ -128,8 +128,8 @@ export function RunLaborPanel({ projectId, runId, open }: { projectId: string; r
       {byStep && <p className="inspector-hint">{byStep}</p>}
       {cancel.isError && <p role="alert">{errorMessage(cancel.error, t('Failed to cancel the worked time.'))}</p>}
       {open && !query.isError && (
-        <form onSubmit={submit} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end' }}>
-          <label style={{ display: 'grid', gap: 4 }}>
+        <form onSubmit={submit} className="ui-toolbar-end">
+          <label className="ui-stack--tight">
             <span>{t('Worker')}</span>
             <select aria-label={t('Worker')} value={chosen} onChange={(e) => { edited(); setUserId(e.target.value); setMinutes(null) }}>
               <option value="">{t('Choose who worked')}</option>
@@ -137,7 +137,7 @@ export function RunLaborPanel({ projectId, runId, open }: { projectId: string; r
             </select>
           </label>
           {startedSteps.length > 0 && (
-            <label style={{ display: 'grid', gap: 4 }}>
+            <label className="ui-stack--tight">
               <span>{t('Step')}</span>
               <select aria-label={t('Labor step')} value={step?.stepId ?? ''} onChange={(e) => { edited(); setStepId(e.target.value); setMinutes(null) }}>
                 <option value="">{t('Whole run')}</option>
@@ -147,29 +147,29 @@ export function RunLaborPanel({ projectId, runId, open }: { projectId: string; r
               </select>
             </label>
           )}
-          <label style={{ display: 'grid', gap: 4 }}>
+          <label className="ui-stack--tight">
             <span>{t('Worked from')}</span>
             <input type="datetime-local" aria-label={t('Worked from')} value={workedFrom}
               onChange={(e) => { edited(); setWorkedFrom(e.target.value); setMinutes(null) }} />
           </label>
-          <label style={{ display: 'grid', gap: 4 }}>
+          <label className="ui-stack--tight">
             <span>{t('Worked to')}</span>
             <input type="datetime-local" aria-label={t('Worked to')} value={workedTo}
               onChange={(e) => { edited(); setWorkedTo(e.target.value); setMinutes(null) }} />
           </label>
-          <label style={{ display: 'grid', gap: 4 }}>
+          <label className="ui-stack--tight">
             <span>{t('Worked minutes')}</span>
             <input type="number" min={1} max={10080} step={1} required value={shownMinutes}
               onChange={(e) => { edited(); setMinutes(e.target.value) }} />
           </label>
-          <label style={{ display: 'grid', gap: 4 }}>
+          <label className="ui-stack--tight">
             <span>{t('Labor note')}</span>
             <input maxLength={500} value={note} onChange={(e) => { edited(); setNote(e.target.value) }} />
           </label>
           <button type="submit" disabled={record.isPending || !chosen || !shownMinutes}>
             {record.isPending ? t('Recording...') : attempt ? t('Retry worked time') : t('Record worked time')}
           </button>
-          {hint && <span className="inspector-hint" style={{ flexBasis: '100%' }}>{hint}</span>}
+          {hint && <span className="inspector-hint ui-full-row">{hint}</span>}
         </form>
       )}
       {timeProblem && <p role="alert">{timeProblem}</p>}
@@ -212,11 +212,11 @@ function LaborCorrectionRequest({ runId, data, choices }: {
       : []),
   ]
   return (
-    <details style={{ marginTop: 8 }}>
+    <details className="ui-follow">
       <summary>{t('Request a worked time correction')}</summary>
       <p className="inspector-hint">{t('The run is finished: worked time changes through a correction the project owner approves.')}</p>
       {data.lines.filter((line) => !line.cancelled).map((line) => (
-        <label key={line.runLaborId} style={{ display: 'block', fontSize: 12 }}>
+        <label key={line.runLaborId} className="ui-block ui-caption">
           <input
             type="checkbox"
             checked={cancelIds.includes(line.runLaborId)}
@@ -227,8 +227,8 @@ function LaborCorrectionRequest({ runId, data, choices }: {
           {t('Cancel {who} {minutes} min', { who: line.userId, minutes: line.workedMinutes })}
         </label>
       ))}
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end', marginTop: 6 }}>
-        <label style={{ display: 'grid', gap: 4 }}>
+      <div className="ui-toolbar-end ui-follow--snug">
+        <label className="ui-stack--tight">
           <span>{t('Add worked time for')}</span>
           <select aria-label={t('Correction worker')} value={chosen} onChange={(e) => { edited(); setUserId(e.target.value); setMinutes(null) }}>
             <option value="">{t('No worked time to add')}</option>
@@ -236,7 +236,7 @@ function LaborCorrectionRequest({ runId, data, choices }: {
           </select>
         </label>
         {startedSteps.length > 0 && (
-          <label style={{ display: 'grid', gap: 4 }}>
+          <label className="ui-stack--tight">
             <span>{t('Step')}</span>
             <select aria-label={t('Correction step')} value={step?.stepId ?? ''} onChange={(e) => { edited(); setStepId(e.target.value); setMinutes(null) }}>
               <option value="">{t('Whole run')}</option>
@@ -246,12 +246,12 @@ function LaborCorrectionRequest({ runId, data, choices }: {
             </select>
           </label>
         )}
-        <label style={{ display: 'grid', gap: 4 }}>
+        <label className="ui-stack--tight">
           <span>{t('Minutes')}</span>
           <input aria-label={t('Correction worked minutes')} type="number" min={1} max={10080} step={1} value={shownMinutes}
             onChange={(e) => { edited(); setMinutes(e.target.value) }} />
         </label>
-        <label style={{ display: 'grid', gap: 4, flex: 1 }}>
+        <label className="ui-stack--tight ui-field--rest">
           <span>{t('Reason')}</span>
           <input aria-label={t('Worked time correction reason')} maxLength={500} value={reason}
             onChange={(e) => { edited(); setReason(e.target.value) }} />
@@ -275,7 +275,7 @@ function LaborCorrectionRequest({ runId, data, choices }: {
         >
           {t('Request correction')}
         </button>
-        {hint && chosen && <span className="inspector-hint" style={{ flexBasis: '100%' }}>{hint}</span>}
+        {hint && chosen && <span className="inspector-hint ui-full-row">{hint}</span>}
       </div>
       {request.isError && <p role="alert">{errorMessage(request.error, t('Failed to request the correction.'))}</p>}
       {request.isSuccess && (

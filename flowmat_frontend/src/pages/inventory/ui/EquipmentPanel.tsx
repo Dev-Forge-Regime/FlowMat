@@ -12,6 +12,7 @@ import {
 import { EquipmentSchedulePanel } from './EquipmentSchedulePanel'
 import { EquipmentLoadBoard } from './EquipmentLoadBoard'
 import { HolidaysPanel } from './HolidaysPanel'
+import { t } from '../../../shared/i18n/t'
 
 const emptyForm = { equipmentCode: '', equipmentName: '', equipmentType: '', equipmentStatus: 'active' }
 
@@ -122,86 +123,86 @@ export function EquipmentPanel({ projectId }: { projectId: string }) {
 
   return <div className="equipment-panel-layout ui-columns">
     <section className="ui-scroll-x">
-      <h2>Equipment</h2>
-      {equipmentQuery.isPending && <p>Loading equipment...</p>}
+      <h2>{t('Equipment')}</h2>
+      {equipmentQuery.isPending && <p>{t('Loading equipment...')}</p>}
       {equipmentQuery.isError && <p role="alert">{errorMessage(equipmentQuery.error)}</p>}
       {remove.isError && <p role="alert">{errorMessage(remove.error)}</p>}
-      {equipmentQuery.data?.length === 0 && <p>No equipment has been added.</p>}
-      {all.length > 0 && <div role="search" aria-label="Filter equipment"
+      {equipmentQuery.data?.length === 0 && <p>{t('No equipment has been added.')}</p>}
+      {all.length > 0 && <div role="search" aria-label={t('Filter equipment')}
         className="ui-wrap-row ui-mb2 ui-caption">
-        <input value={search} onChange={(event) => setSearch(event.target.value)} aria-label="Search equipment"
-          placeholder="code, name, maker, model, serial or location" data-width="note" />
-        <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} aria-label="Equipment status">
-          <option value="">any status</option><option value="active">active</option>
-          <option value="inactive">inactive</option><option value="maintenance">maintenance</option>
+        <input value={search} onChange={(event) => setSearch(event.target.value)} aria-label={t('Search equipment')}
+          placeholder={t('code, name, maker, model, serial or location')} data-width="note" />
+        <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} aria-label={t('Equipment status')}>
+          <option value="">{t('any status')}</option><option value="active">{t('active')}</option>
+          <option value="inactive">{t('inactive')}</option><option value="maintenance">{t('maintenance')}</option>
         </select>
-        {shown.length !== all.length && <span className="inspector-hint">{shown.length} of {all.length}</span>}
-        <button type="button" disabled={shown.length === 0} data-act="tiny" onClick={download}>Download CSV</button>
+        {shown.length !== all.length && <span className="inspector-hint">{t('{shown} of {all}', { shown: shown.length, all: all.length })}</span>}
+        <button type="button" disabled={shown.length === 0} data-act="tiny" onClick={download}>{t('Download CSV')}</button>
       </div>}
       <table data-width="full">
-        <thead><tr><th>Code</th><th>Name</th><th>Type</th><th>Status</th><th>Maker / model</th><th>Location</th>
-          <th>Per hour</th><th>Actions</th></tr></thead>
+        <thead><tr><th>{t('Code')}</th><th>{t('Name')}</th><th>{t('Type')}</th><th>{t('Status')}</th><th>{t('Maker / model')}</th><th>{t('Location')}</th>
+          <th>{t('Per hour')}</th><th>{t('Actions')}</th></tr></thead>
         <tbody>{shown.map((equipment) => <tr key={equipment.equipmentId}>
           <td>{equipment.equipmentCode ?? '—'}</td><td>{equipment.equipmentName}</td>
           <td>{equipment.equipmentType}</td><td>{equipment.equipmentStatus}
-            {equipment.details?.concurrentWorkOrders && <div className="inspector-hint">side by side
+            {equipment.details?.concurrentWorkOrders && <div className="inspector-hint">{t('side by side')}
               {equipment.details.concurrentLimit ? ` · up to ${equipment.details.concurrentLimit}` : ''}</div>}</td>
           <td>{makerModel(equipment.details) || '—'}
             {equipment.details?.serialNo && <div className="inspector-hint">S/N {equipment.details.serialNo}</div>}</td>
           <td>{equipment.details?.location ?? '—'}</td>
           <td>{perHour(equipment.details, formatQty) || '—'}</td>
-          <td className="ui-nowrap-text"><button type="button" onClick={() => edit(equipment)}>Edit</button>{' '}
+          <td className="ui-nowrap-text"><button type="button" onClick={() => edit(equipment)}>{t('Edit')}</button>{' '}
             <button type="button" aria-pressed={scheduleId === equipment.equipmentId}
               onClick={() => setScheduleId((current) => (current === equipment.equipmentId ? null : equipment.equipmentId))}>
-              Schedule</button>{' '}
+              {t('Schedule')}</button>{' '}
             <button type="button" disabled={remove.isPending} onClick={() => {
               if (window.confirm(`Delete ${equipment.equipmentName}?`)) remove.mutate(equipment.equipmentId)
-            }}>Delete</button></td>
+            }}>{t('Delete')}</button></td>
         </tr>)}</tbody>
       </table>
       {scheduled && <EquipmentSchedulePanel key={scheduled.equipmentId} equipment={scheduled}
         others={all.filter((one) => one.equipmentId !== scheduled.equipmentId)} onClose={() => setScheduleId(null)} />}
       <details className="ui-detail" onToggle={(event) => setLoadOpen(event.currentTarget.open)}>
-        <summary>Load by week</summary>
+        <summary>{t('Load by week')}</summary>
         {loadOpen && <EquipmentLoadBoard projectId={projectId} />}
       </details>
       <HolidaysPanel projectId={projectId} />
     </section>
     <form onSubmit={submit} className="ui-stack ui-page--start">
-      <h2>{editingId ? 'Edit equipment' : 'Add equipment'}</h2>
-      <label>Code<input value={form.equipmentCode} disabled={Boolean(editingId)} maxLength={50}
+      <h2>{editingId ? t('Edit equipment') : t('Add equipment')}</h2>
+      <label>{t('Code')}<input value={form.equipmentCode} disabled={Boolean(editingId)} maxLength={50}
         onChange={(event) => setForm({ ...form, equipmentCode: event.target.value })} /></label>
-      <label>Name<input value={form.equipmentName} required maxLength={100}
+      <label>{t('Name')}<input value={form.equipmentName} required maxLength={100}
         onChange={(event) => setForm({ ...form, equipmentName: event.target.value })} /></label>
-      <label>Type<input value={form.equipmentType} required maxLength={50}
+      <label>{t('Type')}<input value={form.equipmentType} required maxLength={50}
         onChange={(event) => setForm({ ...form, equipmentType: event.target.value })} /></label>
-      {editingId && <label>Status<select aria-label="Status" value={form.equipmentStatus}
+      {editingId && <label>{t('Status')}<select aria-label={t('Status')} value={form.equipmentStatus}
         onChange={(event) => setForm({ ...form, equipmentStatus: event.target.value })}>
-        <option value="active">Active</option><option value="inactive">Inactive</option>
-        <option value="maintenance">Maintenance</option>
+        <option value="active">{t('Active')}</option><option value="inactive">{t('Inactive')}</option>
+        <option value="maintenance">{t('Maintenance')}</option>
       </select></label>}
       {editingId && form.equipmentStatus !== all.find((one) => one.equipmentId === editingId)?.equipmentStatus && (
-        <label>Status note<input value={statusNote} maxLength={200} placeholder="why, such as bearing replaced"
+        <label>{t('Status note')}<input value={statusNote} maxLength={200} placeholder={t('why, such as bearing replaced')}
           onChange={(event) => setStatusNote(event.target.value)} /></label>
       )}
       <fieldset className="ui-grid ui-fieldset">
-        <legend className="ui-caption">Details (optional)</legend>
+        <legend className="ui-caption">{t('Details (optional)')}</legend>
         {DETAIL_FIELDS.map((field) => <label key={field.key}>{field.label}<input
           value={details[field.key]}
           {...(field.number ? { type: 'number', min: 0, step: 'any', inputMode: 'decimal' as const } : { maxLength: 100 })}
           onChange={(event) => setDetails({ ...details, [field.key]: event.target.value })} /></label>)}
         <label><input type="checkbox" checked={details.concurrentWorkOrders}
-          onChange={(event) => setDetails({ ...details, concurrentWorkOrders: event.target.checked })} /> Runs several work orders at once</label>
-        {details.concurrentWorkOrders && <label>At most at once<input type="number" step={1} inputMode="numeric" placeholder="no limit"
+          onChange={(event) => setDetails({ ...details, concurrentWorkOrders: event.target.checked })} /> {t('Runs several work orders at once')}</label>
+        {details.concurrentWorkOrders && <label>{t('At most at once')}<input type="number" step={1} inputMode="numeric" placeholder={t('no limit')}
           value={details.concurrentLimit} onChange={(event) => setDetails({ ...details, concurrentLimit: event.target.value })} /></label>}
-        <span className="inspector-hint">Plans then let its work orders overlap, and the load board does not call it overloaded.</span>
+        <span className="inspector-hint">{t('Plans then let its work orders overlap, and the load board does not call it overloaded.')}</span>
       </fieldset>
       {save.isError && <p role="alert">{errorMessage(save.error)}</p>}
-      <button type="submit" disabled={save.isPending}>{save.isPending ? 'Saving...' : 'Save'}</button>
-      {editingId && <button type="button" onClick={cancel}>Cancel</button>}
+      <button type="submit" disabled={save.isPending}>{save.isPending ? t('Saving...') : t('Save')}</button>
+      {editingId && <button type="button" onClick={cancel}>{t('Cancel')}</button>}
       {editingId && (statusHistoryQuery.data ?? []).length > 0 && (
-        <div aria-label="Status history" className="ui-caption">
-          <strong>Status history</strong>
+        <div aria-label={t('Status history')} className="ui-caption">
+          <strong>{t('Status history')}</strong>
           <ul className="ui-list ui-under">
             {(statusHistoryQuery.data ?? []).slice(0, 8).map((change, index) => (
               <li key={`${change.changedAt}-${index}`}>

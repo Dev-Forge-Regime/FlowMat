@@ -459,7 +459,7 @@ export function WorkOrdersPanel({
             <input
               value={form.workOrderTitle}
               onChange={(e) => setForm((f) => ({ ...f, workOrderTitle: e.target.value }))}
-              placeholder="e.g. October batch — widget A"
+              placeholder={t('e.g. October batch — widget A')}
               required
             />
           </label>
@@ -474,7 +474,7 @@ export function WorkOrdersPanel({
           <div className="ui-cols-100">
             <label className="ui-field">
               <span>{t('Target item')}</span>
-              <select aria-label="Target item" value={form.targetItemId} onChange={(e) => selectTargetItem(e.target.value)}>
+              <select aria-label={t('Target item')} value={form.targetItemId} onChange={(e) => selectTargetItem(e.target.value)}>
                 <option value="">{t('None')}</option>
                 {pickableItems(items, form.targetItemId).map((item) => <option key={item.itemId} value={item.itemId}>{item.itemCode} · {item.itemName}</option>)}
               </select>
@@ -494,7 +494,7 @@ export function WorkOrdersPanel({
             <label className="ui-field">
               <span>{t('BOM')}</span>
               <select
-                aria-label="BOM"
+                aria-label={t('BOM')}
                 value={form.bomId}
                 onChange={(e) => {
                   setBomPicked(true)
@@ -549,7 +549,7 @@ export function WorkOrdersPanel({
             </label>
           )}
           {optionalChoices.length > 0 && (
-            <fieldset aria-label="Optional materials" className="ui-bare-group">
+            <fieldset aria-label={t('Optional materials')} className="ui-bare-group">
               <span>{t('Optional materials')}</span>
               {optionalChoices.map((choice) => (
                 <label key={choice.bomLineId} className="ui-inline--caption">
@@ -614,7 +614,7 @@ export function WorkOrdersPanel({
               type="url"
               value={form.instructionUrl}
               maxLength={255}
-              placeholder="https://… (work instruction PDF or page)"
+              placeholder={t('https://… (work instruction PDF or page)')}
               onChange={(e) => setForm((f) => ({ ...f, instructionUrl: e.target.value }))}
             />
           </label>
