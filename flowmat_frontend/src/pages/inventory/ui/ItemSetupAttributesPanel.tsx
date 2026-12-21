@@ -18,13 +18,13 @@ export function ItemSetupAttributesPanel({ itemId, projectId }: { itemId: string
     setDraft({ rows, version })
     try { await save.mutateAsync({ attributes: parsed.attributes, expectedVersion: version }); setDraft(null) } catch { /* Keep retry snapshot. */ }
   }
-  return <section aria-label="Item setup attributes" style={{ borderTop: '1px solid var(--border)', paddingTop: 8 }}>
+  return <section aria-label="Item setup attributes" className="ui-ruled">
     <strong>Setup attributes</strong>
     <p className="inspector-hint">Describe setup dimensions such as color and mold. Equipment rules match all named values exactly; names and values are case sensitive.</p>
-    <form onSubmit={(event) => void submit(event)} style={{ display: 'grid', gap: 6 }}>
+    <form onSubmit={(event) => void submit(event)} className="ui-stack--snug">
       <SetupAttributeFields label="Attribute" rows={rows} disabled={!current || query.isError || save.isPending || unconfirmed}
         onChange={(next) => { setDraft({ rows: next, version: draft?.version ?? current!.version }); setInputError(null) }} />
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+      <div className="ui-action-row">
         <button type="submit" disabled={!current || query.isError || query.isFetching || save.isPending}>Save setup attributes</button>
         <button type="button" disabled={save.isPending || query.isFetching} onClick={() => {
           setDraft(null); setInputError(null); save.reset(); void query.refetch()

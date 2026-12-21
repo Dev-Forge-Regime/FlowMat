@@ -35,11 +35,11 @@ export function CrmRoute() {
   const open = (opportunities.data ?? []).find((one) => one.opportunityId === openId) ?? null
   const expected = forecast(opportunities.data ?? [])
   return <div className="crm-route app-page">
-    <Link to="/" style={{ fontSize: 13, color: 'var(--accent)' }}>{t('Back to home')}</Link>
+    <Link to="/" className="ui-back-link">{t('Back to home')}</Link>
     <h1>{t('Customers and deals')}</h1>
     <p className="inspector-hint">{t('Keep each deal from first contact to a quote, what was said, and what to do next.')}</p>
     <div className="crm-layout">
-      <div style={{ minWidth: 0, display: 'grid', gap: 16, alignContent: 'start' }}>
+      <div className="ui-column ui-field--shrink">
         <section aria-label={t('Pipeline')} className="crm-pipeline">
           {opportunities.isError && <p role="alert">{errorMessage(opportunities.error)}</p>}
           {opportunities.isSuccess && <p aria-label={t('Forecast')} className="crm-forecast">
@@ -60,7 +60,7 @@ export function CrmRoute() {
         </section>
         <FollowUps projectId={projectId} />
       </div>
-      <div style={{ display: 'grid', gap: 16, alignContent: 'start' }}>
+      <div className="ui-column">
         {open ? <OpportunityPanel key={`${open.opportunityId}-${open.version}`} projectId={projectId} opportunity={open}
           onClose={() => setOpenId(null)} /> : <NewOpportunity projectId={projectId} onOpened={setOpenId} />}
         <Contacts projectId={projectId} />
@@ -78,7 +78,7 @@ function NewOpportunity({ projectId, onOpened }: { projectId: string; onOpened: 
   const { open } = useCrmMutations(projectId)
   const [form, setForm] = useState({ partnerId: '', title: '', amount: '', probability: '', closeOn: '' })
   const [problem, setProblem] = useState<string | null>(null)
-  return <form aria-label={t('New deal')} style={{ display: 'grid', gap: 6 }} onSubmit={(event) => {
+  return <form aria-label={t('New deal')} className="ui-stack--snug" onSubmit={(event) => {
     event.preventDefault()
     const amount = form.amount.trim() ? parseWon(form.amount) : null
     if (!form.partnerId) return setProblem(t('Choose a customer.'))
@@ -93,13 +93,13 @@ function NewOpportunity({ projectId, onOpened }: { projectId: string; onOpened: 
       onOpened(made.opportunityId)
     } })
   }}>
-    <h2 style={{ margin: 0 }}>{t('New deal')}</h2>
+    <h2 className="ui-flush">{t('New deal')}</h2>
     <label>{t('Customer')}<select value={form.partnerId} onChange={(event) => setForm({ ...form, partnerId: event.target.value })}>
       <option value="">{t('Choose a customer')}</option>
       {customers.map((one) => <option key={one.partnerId} value={one.partnerId}>{one.partnerName}</option>)}
     </select></label>
     <label>{t('Title')}<input value={form.title} maxLength={100} onChange={(event) => setForm({ ...form, title: event.target.value })} /></label>
-    <div style={{ display: 'flex', gap: 8 }}>
+    <div className="ui-flex-row">
       <label>{t('Expected amount (won)')}<input inputMode="numeric" value={form.amount} maxLength={22}
         onChange={(event) => setForm({ ...form, amount: event.target.value })} /></label>
       <label>{t('Probability (%)')}<input inputMode="numeric" value={form.probability} maxLength={4}
@@ -129,20 +129,20 @@ function OpportunityPanel({ projectId, opportunity, onClose }: { projectId: stri
   }
   const quoteLink = `/projects/${encodeURIComponent(projectId)}/sales?partner=${encodeURIComponent(opportunity.partnerId)}`
     + `&opportunity=${encodeURIComponent(opportunity.opportunityId)}`
-  return <section aria-label={t('Deal {number}', { number: opportunity.opportunityNumber })} style={{ display: 'grid', gap: 8 }}>
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-      <h2 style={{ margin: 0 }}>{opportunity.opportunityNumber} {opportunity.title}</h2>
+  return <section aria-label={t('Deal {number}', { number: opportunity.opportunityNumber })} className="ui-grid">
+    <div className="ui-baseline-split">
+      <h2 className="ui-flush">{opportunity.opportunityNumber} {opportunity.title}</h2>
       <button type="button" onClick={onClose}>{t('Close')}</button>
     </div>
-    <p style={{ margin: 0 }}>{opportunity.partnerName}{opportunity.expectedAmount != null ? ` · ${won(opportunity.expectedAmount)}` : ''}
+    <p className="ui-flush">{opportunity.partnerName}{opportunity.expectedAmount != null ? ` · ${won(opportunity.expectedAmount)}` : ''}
       {opportunity.probability != null ? ` · ${opportunity.probability}%` : ''}
       {opportunity.weightedAmount != null ? ` · ${t('forecast {amount}', { amount: won(opportunity.weightedAmount) })}` : ''}
       {opportunity.expectedCloseOn ? ` · ${opportunity.expectedCloseOn}` : ''}</p>
     {opportunity.orderNumber
-      ? <p role="note" style={{ margin: 0 }}>{t('Quote {number} · {status}', { number: opportunity.orderNumber, status: orderStatusText(opportunity.orderStatus) })}</p>
+      ? <p role="note" className="ui-flush">{t('Quote {number} · {status}', { number: opportunity.orderNumber, status: orderStatusText(opportunity.orderStatus) })}</p>
       : <Link to={quoteLink} state={{ quoteLines: quoteLinesFrom(opportunity) }}>{t('Write a quote')}</Link>}
     {suggestWon(opportunity) && <button type="button" disabled={change.isPending} onClick={() => save('won')}>{t('Close as won')}</button>}
-    <div style={{ display: 'flex', gap: 8, alignItems: 'end', flexWrap: 'wrap' }}>
+    <div className="ui-toolbar-end">
       <label>{t('Stage')}<select value={stage} onChange={(event) => setStage(event.target.value as OpportunityStage)}>
         {STAGES.map((one) => <option key={one} value={one}>{stageText(one)}</option>)}
       </select></label>
@@ -152,7 +152,7 @@ function OpportunityPanel({ projectId, opportunity, onClose }: { projectId: stri
     {(problem ?? (change.isError ? errorMessage(change.error) : null)) && <p role="alert">{problem ?? errorMessage(change.error)}</p>}
     <DealLines projectId={projectId} opportunity={opportunity} />
 
-    <form aria-label={t('Log an activity')} style={{ display: 'grid', gap: 6 }} onSubmit={(event) => {
+    <form aria-label={t('Log an activity')} className="ui-stack--snug" onSubmit={(event) => {
       event.preventDefault()
       if (!entry.summary.trim()) return setProblem(t('Say what happened.'))
       setProblem(null)
@@ -161,8 +161,8 @@ function OpportunityPanel({ projectId, opportunity, onClose }: { projectId: stri
         nextStepOn: entry.nextStep.trim() && entry.nextStepOn ? entry.nextStepOn : null },
       { onSuccess: () => setEntry({ ...entry, summary: '', nextStep: '', nextStepOn: '' }) })
     }}>
-      <h3 style={{ margin: 0 }}>{t('Log an activity')}</h3>
-      <div style={{ display: 'flex', gap: 8 }}>
+      <h3 className="ui-flush">{t('Log an activity')}</h3>
+      <div className="ui-flex-row">
         <label>{t('Kind')}<select value={entry.kind} onChange={(event) => setEntry({ ...entry, kind: event.target.value as ActivityKind })}>
           {KINDS.map((one) => <option key={one} value={one}>{kindText(one)}</option>)}
         </select></label>
@@ -173,7 +173,7 @@ function OpportunityPanel({ projectId, opportunity, onClose }: { projectId: stri
         </select></label>
       </div>
       <label>{t('What happened')}<input value={entry.summary} maxLength={500} onChange={(event) => setEntry({ ...entry, summary: event.target.value })} /></label>
-      <div style={{ display: 'flex', gap: 8 }}>
+      <div className="ui-flex-row">
         <label>{t('Next step')}<input value={entry.nextStep} maxLength={200} onChange={(event) => setEntry({ ...entry, nextStep: event.target.value })} /></label>
         <label>{t('By')}<input type="date" value={entry.nextStepOn} onChange={(event) => setEntry({ ...entry, nextStepOn: event.target.value })} /></label>
       </div>
@@ -200,7 +200,7 @@ function DealLines({ projectId, opportunity }: { projectId: string; opportunity:
   const [probability, setProbability] = useState(opportunity.probability == null ? '' : String(opportunity.probability))
   const [problem, setProblem] = useState<string | null>(null)
   const edit = (at: number, patch: Partial<DealLineForm>) => setLines(lines.map((line, i) => (i === at ? { ...line, ...patch } : line)))
-  return <form aria-label={t('Deal lines')} style={{ display: 'grid', gap: 6 }} onSubmit={(event) => {
+  return <form aria-label={t('Deal lines')} className="ui-stack--snug" onSubmit={(event) => {
     event.preventDefault()
     const payload = dealLinesPayload(lines)
     if (!payload.lines) return setProblem(payload.error)
@@ -212,7 +212,7 @@ function DealLines({ projectId, opportunity }: { projectId: string; opportunity:
       expectedAmount: payload.lines.length ? null : opportunity.expectedAmount, probability: chance,
       expectedCloseOn: opportunity.expectedCloseOn, lostReason: opportunity.lostReason, note: opportunity.note, lines: payload.lines } })
   }}>
-    <h3 style={{ margin: 0 }}>{t('Items and probability')}</h3>
+    <h3 className="ui-flush">{t('Items and probability')}</h3>
     <table className="crm-lines">
       <thead><tr><th>{t('Item')}</th><th>{t('Quantity')}</th><th>{t('Unit price')}</th><th /></tr></thead>
       <tbody>{lines.map((line, at) => <tr key={at}>
@@ -228,7 +228,7 @@ function DealLines({ projectId, opportunity }: { projectId: string; opportunity:
           onClick={() => setLines(lines.length > 1 ? lines.filter((_, i) => i !== at) : [{ ...EMPTY_DEAL_LINE }])}>×</button></td>
       </tr>)}</tbody>
     </table>
-    <div style={{ display: 'flex', gap: 8, alignItems: 'end', flexWrap: 'wrap' }}>
+    <div className="ui-toolbar-end">
       <button type="button" disabled={lines.length >= 200} onClick={() => setLines([...lines, { ...EMPTY_DEAL_LINE }])}>{t('Add a line')}</button>
       <label>{t('Probability (%)')}<input inputMode="numeric" value={probability} maxLength={4}
         onChange={(event) => setProbability(event.target.value)} /></label>
@@ -244,7 +244,7 @@ function FollowUps({ projectId }: { projectId: string }) {
   const today = localToday(new Date())
   const rows = query.data ?? []
   return <section aria-label={t('Next steps')}>
-    <h2 style={{ margin: 0 }}>{t('Next steps')}</h2>
+    <h2 className="ui-flush">{t('Next steps')}</h2>
     {query.isSuccess && rows.length === 0 && <p className="inspector-hint">{t('Nothing to follow up.')}</p>}
     <ul className="crm-timeline">{rows.map((one) => <li key={one.activityId} className={overdue(one.nextStepOn, today) ? 'crm-overdue' : undefined}>
       <strong>{one.nextStepOn ?? t('No date')}</strong> · {one.partnerName}{one.opportunityNumber ? ` · ${one.opportunityNumber}` : ''} — {one.nextStep}
@@ -260,8 +260,8 @@ function Contacts({ projectId }: { projectId: string }) {
   const [partnerId, setPartnerId] = useState('')
   const [form, setForm] = useState({ contactName: '', jobTitle: '', phone: '', email: '' })
   const shown = contacts.filter((one) => one.partnerId === partnerId)
-  return <section aria-label={t('Contacts')} style={{ display: 'grid', gap: 6 }}>
-    <h2 style={{ margin: 0 }}>{t('Contacts')}</h2>
+  return <section aria-label={t('Contacts')} className="ui-stack--snug">
+    <h2 className="ui-flush">{t('Contacts')}</h2>
     <label>{t('Partner')}<select value={partnerId} onChange={(event) => setPartnerId(event.target.value)}>
       <option value="">{t('Choose a partner')}</option>
       {partners.map((one) => <option key={one.partnerId} value={one.partnerId}>{one.partnerName}</option>)}
@@ -272,17 +272,17 @@ function Contacts({ projectId }: { projectId: string }) {
       </li>)}
       {shown.length === 0 && <li className="inspector-hint">{t('No contacts at this partner yet.')}</li>}
     </ul>}
-    {partnerId && <form aria-label={t('Add a contact')} style={{ display: 'grid', gap: 6 }} onSubmit={(event) => {
+    {partnerId && <form aria-label={t('Add a contact')} className="ui-stack--snug" onSubmit={(event) => {
       event.preventDefault()
       addContact.mutate({ partnerId, contactName: form.contactName.trim(), jobTitle: form.jobTitle.trim() || null,
         phone: form.phone.trim() || null, email: form.email.trim() || null, note: null, active: null },
       { onSuccess: () => setForm({ contactName: '', jobTitle: '', phone: '', email: '' }) })
     }}>
-      <div style={{ display: 'flex', gap: 8 }}>
+      <div className="ui-flex-row">
         <label>{t('Name')}<input value={form.contactName} maxLength={50} required onChange={(event) => setForm({ ...form, contactName: event.target.value })} /></label>
         <label>{t('Job title')}<input value={form.jobTitle} maxLength={50} onChange={(event) => setForm({ ...form, jobTitle: event.target.value })} /></label>
       </div>
-      <div style={{ display: 'flex', gap: 8 }}>
+      <div className="ui-flex-row">
         <label>{t('Phone')}<input value={form.phone} maxLength={30} onChange={(event) => setForm({ ...form, phone: event.target.value })} /></label>
         <label>{t('E-mail')}<input value={form.email} maxLength={100} onChange={(event) => setForm({ ...form, email: event.target.value })} /></label>
       </div>

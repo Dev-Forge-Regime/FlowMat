@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { useWorkflowCanvasQuery } from '../../../entities/workflow/api/useWorkflowCanvasQuery'
 import { workspaceRouteView } from '../model/workspaceRouteModel'
 import { preloadWorkflowCanvasPage } from './workspacePreload'
+import { t } from '../../../shared/i18n/t'
 
 const WorkflowCanvasPage = lazy(() =>
   preloadWorkflowCanvasPage().then((module) => ({ default: module.WorkflowCanvasPage }))
@@ -14,7 +15,7 @@ export function WorkspaceRoute() {
   const view = workspaceRouteView({ isLoading, hasCanvas: Boolean(canvas) })
 
   if (view === 'loading') {
-    return <div className="workspace-loading">Loading canvas...</div>
+    return <div className="workspace-loading">{t('Loading canvas...')}</div>
   }
 
   if (view === 'error' || !canvas) {
@@ -30,7 +31,7 @@ export function WorkspaceRoute() {
   }
 
   return (
-    <Suspense fallback={<div className="workspace-loading">Loading workspace...</div>}>
+    <Suspense fallback={<div className="workspace-loading">{t('Loading workspace...')}</div>}>
       {isError && (
         // A failed refresh keeps the editor on what was last loaded; the next refresh or Retry brings it up to date.
         <div role="alert" className="workspace-refresh-error">

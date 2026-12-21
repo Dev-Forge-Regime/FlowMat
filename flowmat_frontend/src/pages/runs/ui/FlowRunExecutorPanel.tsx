@@ -79,7 +79,7 @@ export function FlowRunExecutorPanel({ runId, stepId, sequenceNo, runStatus, ste
   }
 
   return (
-    <div role="group" aria-label={t('Executor of step {no}', { no: sequenceNo })} style={{ marginTop: 8, display: 'grid', gap: 4 }}>
+    <div role="group" aria-label={t('Executor of step {no}', { no: sequenceNo })} className="ui-stack--tight ui-follow">
       <div>{t('Runs by executor')} <code>{executor.executorId} {executor.executorVersion}</code></div>
       {(active || open) && <button type="button" onClick={() => void run()} disabled={pending || calls.isPending}>
         {open ? t('Ask the executor again') : t('Run step {no}', { no: sequenceNo })}

@@ -26,10 +26,10 @@ export function ReceivedLotChecks({
   if (receiptChecklist(standards, lot.itemId, []).length === 0) return null
   return (
     <section aria-label={`Receipt checks for LOT ${lot.lotNo}`}
-      style={{ marginTop: 16, borderTop: '1px solid var(--border)', paddingTop: 12 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
-        <h4 style={{ margin: '0 0 6px' }}>Received LOT <code>{lot.lotNo}</code></h4>
-        <button type="button" onClick={onClose} style={{ fontSize: 11 }}>Done</button>
+      className="ui-section--divided">
+      <div className="ui-title-row">
+        <h4 className="ui-mb6">Received LOT <code>{lot.lotNo}</code></h4>
+        <button type="button" onClick={onClose} data-act="tiny">Done</button>
       </div>
       <ReceiptChecklist projectId={projectId} lotId={lot.lotId} itemId={lot.itemId} />
       <QualitySection

@@ -3,6 +3,7 @@ import {
   useNotificationSubscriptionsQuery, useSetNotificationSubscriptionMutation, type NotificationTopic,
 } from '../../../entities/notification/api/useNotificationSubscriptions'
 import { errorMessage } from '../../../shared/lib/errorMessage'
+import { t } from '../../../shared/i18n/t'
 
 const TOPICS: { topic: NotificationTopic; label: string; hint: string }[] = [
   { topic: 'stock_alert', label: 'Stock alerts', hint: 'When a stock alert opens in this project. The owner always gets these.' },
@@ -44,8 +45,8 @@ export function NotificationSubscriptionsPanel({ projectId }: { projectId: strin
   }
 
   return (
-    <section aria-label="Notifications" style={{ border: '1px solid var(--border)', borderRadius: 12, padding: 18 }}>
-      <h2 style={{ margin: 0 }}>Notifications</h2>
+    <section aria-label={t('Notifications')} style={{ border: '1px solid var(--border)', borderRadius: 12, padding: 18 }}>
+      <h2 style={{ margin: 0 }}>{t('Notifications')}</h2>
       <p className="inspector-hint">
         Choose what else you hear about in this project, on Home. Work given to you and approvals always come.
       </p>
@@ -64,7 +65,7 @@ export function NotificationSubscriptionsPanel({ projectId }: { projectId: strin
             {topic === 'work_order_due' && (
               <label style={{ fontSize: 12 }}>
                 Days before the planned end{' '}
-                <input aria-label="Days before the planned end" type="number" min={0} max={30} step={1} value={shownDays}
+                <input aria-label={t('Days before the planned end')} type="number" min={0} max={30} step={1} value={shownDays}
                   style={{ width: 60 }} onChange={(event) => setDays(event.target.value)} onBlur={saveDays} />
               </label>
             )}

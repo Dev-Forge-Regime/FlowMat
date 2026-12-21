@@ -4,6 +4,7 @@ import { toKernelGraph } from '../../../entities/workflow/model/toKernelGraph'
 import type { WorkflowCanvasViewModel } from '../../../entities/workflow/model/types'
 import { useWorkOrdersQuery } from '../../../entities/production/api/useWorkOrders'
 import { fetchWorkOrderWorkingTime } from '../../../entities/production/api/workOrderWorkingTime'
+import { t } from '../../../shared/i18n/t'
 import {
   connectionFlows,
   kernelTime,
@@ -84,22 +85,22 @@ export function TryFlowPanel({ canvas, nameOf, onSelectProcess }: {
   const notes = walk && timed ? timeNotes(walk, timed.equipmentCode) : []
   const ends = walk && timed ? timeSummary(walk, timed.start) : null
   return (
-    <section aria-label="Try the flow" className="try-flow">
+    <section aria-label={t('Try the flow')} className="try-flow">
       <form className="try-flow__form" onSubmit={(event) => { event.preventDefault(); void run() }}>
-        <label>Quantity <input value={quantity} onChange={(event) => setQuantity(event.target.value)} inputMode="decimal" /></label>
-        <label>Unit <input value={unit} onChange={(event) => setUnit(event.target.value)} /></label>
-        <label>Attributes <input value={attributes} placeholder='{"lot": "A"}'
+        <label>{t('Quantity')} <input value={quantity} onChange={(event) => setQuantity(event.target.value)} inputMode="decimal" /></label>
+        <label>{t('Unit')} <input value={unit} onChange={(event) => setUnit(event.target.value)} /></label>
+        <label>{t('Attributes')} <input value={attributes} placeholder='{"lot": "A"}'
           onChange={(event) => setAttributes(event.target.value)} /></label>
-        <label>Work order <select value={workOrderId} onChange={(event) => setWorkOrderId(event.target.value)}>
-          <option value="">None (amounts only)</option>
+        <label>{t('Work order')} <select value={workOrderId} onChange={(event) => setWorkOrderId(event.target.value)}>
+          <option value="">{t('None (amounts only)')}</option>
           {orders.map((order) => (
             <option key={order.workOrderId} value={order.workOrderId}>{order.workOrderNumber} {order.workOrderTitle}</option>
           ))}
         </select></label>
         {workOrderId && (
-          <label>Starts <input type="datetime-local" value={startsAt} onChange={(event) => setStartsAt(event.target.value)} /></label>
+          <label>{t('Starts')} <input type="datetime-local" value={startsAt} onChange={(event) => setStartsAt(event.target.value)} /></label>
         )}
-        <button type="submit">Run through</button>
+        <button type="submit">{t('Run through')}</button>
         <span className="inspector-hint">
           Each step passes on what it receives; gateways, Joins and connections act as in a run.
           {workOrderId ? ' Steps wait for the work order’s equipment and crew as a production run would.' : ''}

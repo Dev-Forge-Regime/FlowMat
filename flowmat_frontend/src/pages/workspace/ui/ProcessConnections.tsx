@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { ProcessRelations } from '../model/processRelations'
+import { t } from '../../../shared/i18n/t'
 
 /** archify's relationship explorer groups and labels (viewer.passport.relationship.*). */
 const GROUPS = [
@@ -55,8 +56,8 @@ export function ProcessConnections({ relations, nameOf, pinnedId, onPin, onPrevi
   }
 
   return (
-    <div ref={listRef} className="relationship-lens-list" role="group" aria-label="Connected relationships" onKeyDown={moveFocus}>
-      {total === 0 && <p className="relationship-lens-empty">No connected relationships</p>}
+    <div ref={listRef} className="relationship-lens-list" role="group" aria-label={t('Connected relationships')} onKeyDown={moveFocus}>
+      {total === 0 && <p className="relationship-lens-empty">{t('No connected relationships')}</p>}
       {GROUPS.filter((group) => relations[group.key].length > 0).map((group) => (
         <div key={group.key} className="relationship-lens-group">
           <span className="relationship-lens-group-title">{group.title}</span>

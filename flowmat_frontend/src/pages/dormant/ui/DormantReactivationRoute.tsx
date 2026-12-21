@@ -66,10 +66,10 @@ export function DormantReactivationRoute() {
   return (
     <div style={shellStyle}>
       <div style={cardStyle}>
-        <h2 style={{ margin: 0 }}>Dormant Account</h2>
-        <p style={{ margin: 0, color: phase === 'error' ? 'var(--danger)' : 'inherit' }}>{message}</p>
+        <h2 className="ui-flush">Dormant Account</h2>
+        <p className={phase === 'error' ? 'ui-flush ui-danger' : 'ui-flush'}>{message}</p>
         {phase !== 'processing' && (
-          <Link to="/" style={{ color: 'var(--accent)', fontSize: 13 }}>
+          <Link to="/" className="ui-back-link">
             Back to home
           </Link>
         )}

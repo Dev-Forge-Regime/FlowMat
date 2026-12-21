@@ -4,6 +4,7 @@ import { useCurrentUserQuery } from '../../../entities/auth/api/useCurrentUserQu
 import { useProjectMembersQuery } from '../../../entities/project/api/useProjectMembersQuery'
 import type { StockAllocationDto } from '../../../entities/production/api/useStockAllocations'
 import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
+import { t } from '../../../shared/i18n/t'
 
 export function AllocatedStockMove({ projectId, workOrderId, allocation, blocked, onLocked }: {
   projectId: string; workOrderId: string; allocation: StockAllocationDto; blocked: boolean; onLocked: (locked: boolean) => void
@@ -19,7 +20,7 @@ export function AllocatedStockMove({ projectId, workOrderId, allocation, blocked
   const [unconfirmed, setUnconfirmed] = useState<AllocatedStockTransferInput | null>(null)
   const locked = mutation.isPending || Boolean(unconfirmed)
   useEffect(() => { onLocked(locked); return () => onLocked(false) }, [locked, onLocked])
-  if (!writable) return <p>Only an editor or owner can move allocated stock.</p>
+  if (!writable) return <p>{t('Only an editor or owner can move allocated stock.')}</p>
   async function move() {
     if (mutation.isPending || blocked) return
     setFailed(false)
@@ -42,12 +43,12 @@ export function AllocatedStockMove({ projectId, workOrderId, allocation, blocked
       setUnconfirmed(status === null || status >= 500 ? input : null); setMessage(errorMessage(error))
     }
   }
-  return <form aria-label="Move allocated stock" onSubmit={(event) => { event.preventDefault(); void move() }}>
-    <p>Moves stock and its reservation together. A partial move splits the allocation.</p>
-    <label>Allocated destination<input maxLength={100} value={location} disabled={locked || blocked || allocation.status !== 'open'} onChange={(event) => setLocation(event.target.value)} /></label>
-    <label>Allocated quantity<input inputMode="decimal" value={quantity} disabled={locked || blocked || allocation.status !== 'open'} onChange={(event) => setQuantity(event.target.value)} /></label>
+  return <form aria-label={t('Move allocated stock')} onSubmit={(event) => { event.preventDefault(); void move() }}>
+    <p>{t('Moves stock and its reservation together. A partial move splits the allocation.')}</p>
+    <label>{t('Allocated destination')}<input maxLength={100} value={location} disabled={locked || blocked || allocation.status !== 'open'} onChange={(event) => setLocation(event.target.value)} /></label>
+    <label>{t('Allocated quantity')}<input inputMode="decimal" value={quantity} disabled={locked || blocked || allocation.status !== 'open'} onChange={(event) => setQuantity(event.target.value)} /></label>
     <button disabled={mutation.isPending || blocked || (!unconfirmed && allocation.status !== 'open')}>{unconfirmed ? 'Retry allocated stock move' : 'Move reserved stock'}</button>
-    {unconfirmed && <p role="alert">The result is unconfirmed. Retry the same move before changing the allocation.</p>}
+    {unconfirmed && <p role="alert">{t('The result is unconfirmed. Retry the same move before changing the allocation.')}</p>}
     {message && <p role={failed ? 'alert' : 'status'}>{message}</p>}
   </form>
 }
