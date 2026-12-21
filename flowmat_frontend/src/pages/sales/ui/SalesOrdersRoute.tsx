@@ -115,14 +115,14 @@ export function SalesOrdersRoute() {
   }
 
   return <div className="sales-route app-page">
-    <Link to="/" style={{ fontSize: 13, color: 'var(--accent)' }}>{t('Back to home')}</Link>
+    <Link to="/" className="ui-back-link">{t('Back to home')}</Link>
     <h1>{t('Sales orders')}</h1>
     {linkedTo && <p role="status">{t('The quote is linked to {number}.', { number: linkedTo })}{' '}
       <Link to={`/projects/${encodeURIComponent(projectId)}/crm`}>{t('Back to the deals')}</Link></p>}
     <p className="inspector-hint">{t('Write a quote for a customer and confirm it when they order; it keeps its number.')}{' '}
       <Link to={`/projects/${encodeURIComponent(projectId)}/partners`}>{t('Customers are kept under Partners.')}</Link></p>
     <div className="sales-layout">
-      <section aria-label={t('Sales order list')} style={{ minWidth: 0, overflowX: 'auto' }}>
+      <section aria-label={t('Sales order list')} className="ui-scroll-x">
         {editionAllows(edition.data, 'mes') && <PlanSuggestionsPanel projectId={projectId} onOpen={(salesOrderId) => {
           const found = orders.find((one) => one.salesOrderId === salesOrderId)
           if (found) start(found)
@@ -131,7 +131,7 @@ export function SalesOrdersRoute() {
         {query.isPending && <p>{t('Loading sales orders...')}</p>}
         {query.isError && <p role="alert">{errorMessage(query.error, t('Could not load the sales orders.'))}</p>}
         {query.isSuccess && orders.length === 0 && <p className="inspector-hint">{t('No quotes yet. Write the first one on the right.')}</p>}
-        {orders.length > 0 && <table aria-label={t('Sales orders')} style={{ width: '100%', textAlign: 'left' }}>
+        {orders.length > 0 && <table aria-label={t('Sales orders')} data-width="full" data-align="left">
           <thead><tr>
             <th>{t('Number')}</th><th>{t('Customer')}</th><th>{t('Status')}</th><th>{t('Order date')}</th><th>{t('Due date')}</th>
             <th>{t('Value')}</th><th />
@@ -150,15 +150,15 @@ export function SalesOrdersRoute() {
         <PriceListPanel projectId={projectId} customers={customers} items={items} />
       </section>
 
-      <div style={{ minWidth: 0 }}>
-      <form onSubmit={submit} aria-label={open ? open.orderNumber : t('New quote')} style={{ display: 'grid', gap: 10, alignContent: 'start' }}>
-        <h2 style={{ margin: 0 }}>{open ? `${open.orderNumber} · ${statusText(open.status)}` : t('New quote')}</h2>
+      <div className="ui-field--shrink">
+      <form onSubmit={submit} aria-label={open ? open.orderNumber : t('New quote')} className="ui-stack ui-page--start">
+        <h2 className="ui-flush">{open ? `${open.orderNumber} · ${statusText(open.status)}` : t('New quote')}</h2>
         {open?.status === 'cancelled' && <p className="inspector-hint">{t('Cancelled: {reason}', { reason: open.cancelReason ?? '' })}</p>}
         {open?.status === 'closed' && <p className="inspector-hint">{t('Closed: {reason}', { reason: open.closeReason ?? '' })}</p>}
         {open && open.status !== 'cancelled' && <Link to={`/projects/${encodeURIComponent(projectId)}/sales/orders/${encodeURIComponent(open.salesOrderId)}/quote`}
           title={dirty ? t('The print shows the quote as last saved.') : undefined}>
           {open.status === 'quote' ? t('Print quote') : t('Print order confirmation')}</Link>}
-        <fieldset disabled={!editable || busy} style={{ display: 'grid', gap: 10, border: 0, padding: 0, margin: 0 }}>
+        <fieldset disabled={!editable || busy} className="ui-bare-group ui-bare-group--spaced">
           <label>{t('Customer')}<select value={form.partnerId} onChange={(event) => change({ ...form, partnerId: event.target.value })}>
             <option value="">{t('Choose a customer')}</option>
             {open && !customers.some((one) => one.partnerId === open.partnerId) &&
@@ -167,14 +167,14 @@ export function SalesOrdersRoute() {
           </select></label>
           <label>{t('Customer order number')}<input value={form.customerReference} maxLength={50}
             onChange={(event) => change({ ...form, customerReference: event.target.value })} /></label>
-          <div style={{ display: 'flex', gap: 8 }}>
+          <div className="ui-flex-row">
             <label>{t('Order date')}<input type="date" value={form.orderDate} onChange={(event) => change({ ...form, orderDate: event.target.value })} /></label>
             <label>{t('Due date')}<input type="date" value={form.dueDate} onChange={(event) => change({ ...form, dueDate: event.target.value })} /></label>
           </div>
-          <table aria-label={t('Lines')} style={{ width: '100%', textAlign: 'left' }}>
+          <table aria-label={t('Lines')} data-width="full" data-align="left">
             <thead><tr><th>{t('Item')}</th><th>{t('Quantity')}</th><th>{t('Unit price')}</th><th>{t('Value')}</th><th /></tr></thead>
             <tbody>{form.lines.map((line, at) => <tr key={at}>
-              <td><select aria-label={t('Line {n} item', { n: at + 1 })} value={line.itemId} style={{ maxWidth: 150 }}
+              <td><select aria-label={t('Line {n} item', { n: at + 1 })} value={line.itemId} data-width="item"
                 onChange={(event) => {
                   const listed = line.unitPrice.trim() ? null : listedPrice(prices, event.target.value)
                   changeLine(at, listed === null ? { itemId: event.target.value } : { itemId: event.target.value, unitPrice: listed })
@@ -184,9 +184,9 @@ export function SalesOrdersRoute() {
                   .slice(0, 1).map((saved) => <option key={saved.itemId} value={saved.itemId}>{saved.itemCode}</option>)}
                 {items.map((item) => <option key={item.itemId} value={item.itemId}>{item.itemCode} · {item.itemName}</option>)}
               </select></td>
-              <td><input aria-label={t('Line {n} quantity', { n: at + 1 })} inputMode="decimal" value={line.quantity} style={{ width: 70 }}
+              <td><input aria-label={t('Line {n} quantity', { n: at + 1 })} inputMode="decimal" value={line.quantity} data-width="tiny"
                 onChange={(event) => changeLine(at, { quantity: event.target.value })} /></td>
-              <td><input aria-label={t('Line {n} unit price', { n: at + 1 })} inputMode="decimal" value={line.unitPrice} style={{ width: 80 }}
+              <td><input aria-label={t('Line {n} unit price', { n: at + 1 })} inputMode="decimal" value={line.unitPrice} data-width="compact"
                 onChange={(event) => changeLine(at, { unitPrice: event.target.value })} /></td>
               <td>{lineValue(line) === null ? '—' : formatQty(lineValue(line))}</td>
               <td>{form.lines.length > 1 && <button type="button" aria-label={t('Remove line {n}', { n: at + 1 })}
@@ -194,7 +194,7 @@ export function SalesOrdersRoute() {
             </tr>)}</tbody>
           </table>
           <button type="button" onClick={() => change({ ...form, lines: [...form.lines, { ...EMPTY_LINE }] })}>{t('Add line')}</button>
-          <p aria-label={t('Total')} style={{ margin: 0 }}>{t('Total')}: {formatQty(formTotal(form))}</p>
+          <p aria-label={t('Total')} className="ui-flush">{t('Total')}: {formatQty(formTotal(form))}</p>
           <label>{t('Note')}<input value={form.note} maxLength={500} onChange={(event) => change({ ...form, note: event.target.value })} /></label>
           {editable && <button type="submit">{open ? t('Save quote') : t('Add quote')}</button>}
         </fieldset>
@@ -210,13 +210,13 @@ export function SalesOrdersRoute() {
           })}>
           {t('Confirm order')}</button>}
         {open?.status === 'quote' && credit?.salesOrderId === open.salesOrderId && <div role="group" aria-label={t('Credit limit')}
-          className="inspector-hint" style={{ display: 'grid', gap: 6 }}>
-          <p style={{ margin: 0 }}>{t('{customer} would owe {total} won, over its credit limit of {limit} won.', {
+          className="inspector-hint ui-stack--snug">
+          <p className="ui-flush">{t('{customer} would owe {total} won, over its credit limit of {limit} won.', {
             customer: open.partnerName, total: won(credit.total), limit: won(credit.creditLimit ?? 0) })}</p>
-          <p style={{ margin: 0 }}>{t('Owed and shipped {owed} · still to ship {open} · this order {mine}', {
+          <p className="ui-flush">{t('Owed and shipped {owed} · still to ship {open} · this order {mine}', {
             owed: won(credit.owed), open: won(credit.openOrders), mine: won(credit.thisOrder) })}</p>
-          <div style={{ display: 'flex', gap: 6, alignItems: 'end' }}>
-            <label style={{ flex: 1 }}>{t('Reason to go over the limit')}<input value={creditReason} maxLength={500}
+          <div className="ui-reason">
+            <label>{t('Reason to go over the limit')}<input value={creditReason} maxLength={500}
               onChange={(event) => setCreditReason(event.target.value)} /></label>
             <button type="button" disabled={busy || dirty || !creditReason.trim()}
               onClick={() => confirm.mutate({ salesOrderId: open.salesOrderId, expectedVersion: open.version, overCreditLimit: true,
@@ -225,8 +225,8 @@ export function SalesOrdersRoute() {
         </div>}
         {open?.creditOverrideReason && <p className="inspector-hint">{t('Confirmed over the credit limit: {reason}',
           { reason: open.creditOverrideReason })}</p>}
-        {open?.status === 'confirmed' && <div style={{ display: 'flex', gap: 6, alignItems: 'end' }}>
-          <label style={{ flex: 1 }}>{t('Reason to close')}<input value={closeReason} maxLength={500}
+        {open?.status === 'confirmed' && <div className="ui-reason">
+          <label>{t('Reason to close')}<input value={closeReason} maxLength={500}
             onChange={(event) => setCloseReason(event.target.value)} /></label>
           <button type="button" disabled={busy || !closeReason.trim()}
             title={t('Gives up what is left to ship; the order can be reopened.')}
@@ -236,8 +236,8 @@ export function SalesOrdersRoute() {
         {open?.status === 'closed' && <button type="button" disabled={busy}
           onClick={() => reopen.mutate({ salesOrderId: open.salesOrderId, expectedVersion: open.version }, { onSuccess: start })}>
           {t('Reopen order')}</button>}
-        {open && open.status !== 'cancelled' && <div style={{ display: 'flex', gap: 6, alignItems: 'end' }}>
-          <label style={{ flex: 1 }}>{t('Reason to cancel')}<input value={reason} maxLength={500} onChange={(event) => setReason(event.target.value)} /></label>
+        {open && open.status !== 'cancelled' && <div className="ui-reason">
+          <label>{t('Reason to cancel')}<input value={reason} maxLength={500} onChange={(event) => setReason(event.target.value)} /></label>
           <button type="button" disabled={busy || !reason.trim()}
             onClick={() => cancel.mutate({ salesOrderId: open.salesOrderId, expectedVersion: open.version, reason: reason.trim() }, { onSuccess: start })}>
             {t('Cancel order')}</button>

@@ -3,6 +3,7 @@ import { useAssignWorkOrderEquipmentMutation } from '../../../entities/productio
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import type { WorkOrderDto } from '../../../shared/types/api'
 import { equipmentChoices, equipmentLabel } from '../../inventory/model/equipmentScheduleModel'
+import { t } from '../../../shared/i18n/t'
 
 /**
  * The equipment a work order runs on (docs/domain/equipment-schedule.md). It can change until the order is completed or
@@ -14,19 +15,19 @@ export function WorkOrderEquipmentPicker({ order, projectId }: { order: WorkOrde
   const current = order.equipmentId ?? null
 
   return (
-    <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: 12, marginBottom: 8 }}>
+    <div className="ui-wrap-row ui-caption ui-mb2">
       <label>
         Equipment{' '}
         <select value={current ?? ''} disabled={assign.isPending}
           onChange={(event) => assign.mutate({ workOrderId: order.workOrderId, equipmentId: event.target.value || null })}>
-          <option value="">No equipment</option>
+          <option value="">{t('No equipment')}</option>
           {equipmentChoices(equipment, current).map((one) => (
             <option key={one.equipmentId} value={one.equipmentId}>{equipmentLabel(one)}</option>
           ))}
         </select>
       </label>
-      <span className="inspector-hint">Readiness checks its shifts and downtime against the planned start and end.</span>
-      {assign.isError && <span role="alert" style={{ color: 'var(--danger)' }}>{errorMessage(assign.error)}</span>}
+      <span className="inspector-hint">{t('Readiness checks its shifts and downtime against the planned start and end.')}</span>
+      {assign.isError && <span role="alert" className="ui-danger">{errorMessage(assign.error)}</span>}
     </div>
   )
 }

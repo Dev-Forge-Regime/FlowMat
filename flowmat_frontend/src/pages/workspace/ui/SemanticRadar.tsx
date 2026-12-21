@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { getViewportForBounds, useReactFlow, useStore, type ReactFlowState } from '@xyflow/react'
 import type { CanvasNodeViewModel } from '../../../entities/workflow/model/types'
+import { t } from '../../../shared/i18n/t'
 
 /**
  * archify's Semantic Radar (adapted from archify template.source.html and viewer.css, Apache-2.0): a small overview of the
@@ -226,13 +227,13 @@ export function SemanticRadar({ open, activeIds, onFocus, onClose }: {
         onPointerUp={(event) => finishPanelDrag(event, false)} onPointerCancel={(event) => finishPanelDrag(event, true)}>
         <span className="overview-map-live" aria-hidden="true" />
         <span className="overview-map-copy">
-          <strong id="overview-map-title">Semantic radar</strong>
+          <strong id="overview-map-title">{t('Semantic radar')}</strong>
           <small aria-live="polite">{status}</small>
         </span>
-        <button type="button" className="overview-map-close" aria-label="Close semantic radar" onClick={close}>×</button>
+        <button type="button" className="overview-map-close" aria-label={t('Close semantic radar')} onClick={close}>×</button>
       </div>
       <div className="overview-map-surface" tabIndex={0} role="group"
-        aria-label="Diagram overview. Click a node to focus it, or use arrow keys to pan."
+        aria-label={t('Diagram overview. Click a node to focus it, or use arrow keys to pan.')}
         onPointerDown={onSurfacePointerDown}
         onPointerMove={(event) => {
           if (viewportDrag.current === event.pointerId) navigate(event)
@@ -241,7 +242,7 @@ export function SemanticRadar({ open, activeIds, onFocus, onClose }: {
         onPointerCancel={endViewportDrag}
         onKeyDown={onSurfaceKeyDown}>
         <svg ref={mapRef} viewBox={viewBox} preserveAspectRatio="xMidYMid meet" role="group"
-          aria-label="Semantic diagram radar nodes">
+          aria-label={t('Semantic diagram radar nodes')}>
           <g className="overview-map-nodes">
             {boxes.map((box) => (
               <rect key={box.id} className="overview-map-node" x={box.x} y={box.y} width={box.width} height={box.height}
@@ -258,7 +259,7 @@ export function SemanticRadar({ open, activeIds, onFocus, onClose }: {
           )}
         </svg>
       </div>
-      <div className="overview-map-hint" aria-hidden="true"><span>Click node</span><span>Drag to pan</span></div>
+      <div className="overview-map-hint" aria-hidden="true"><span>{t('Click node')}</span><span>{t('Drag to pan')}</span></div>
     </div>
   )
 }

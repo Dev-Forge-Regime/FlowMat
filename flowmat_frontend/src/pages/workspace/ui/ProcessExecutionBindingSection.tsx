@@ -5,6 +5,7 @@ import { bindingBody, type BindingForm } from '../../../entities/connector/model
 import { useProjectRole } from '../../../entities/project/api/useProjectRole'
 import type { CanvasPortViewModel } from '../../../entities/workflow/model/types'
 import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
+import { t } from '../../../shared/i18n/t'
 
 const field = { display: 'grid', gap: 4, minWidth: 0 } as const
 const control = { minWidth: 0, width: '100%', boxSizing: 'border-box' } as const
@@ -124,24 +125,24 @@ export function ProcessExecutionBindingSection({ processId, projectId, outputs }
     }
   }
 
-  return <section aria-label="HTTP execution binding" className="inspector__section" style={{ marginTop: 16 }}>
-    <h4 style={{ marginTop: 0 }}>HTTP execution</h4>
-    {query.isPending && <p>Loading HTTP binding...</p>}
+  return <section aria-label={t('HTTP execution binding')} className="inspector__section" style={{ marginTop: 16 }}>
+    <h4 style={{ marginTop: 0 }}>{t('HTTP execution')}</h4>
+    {query.isPending && <p>{t('Loading HTTP binding...')}</p>}
     {!accessDenied && query.isError && <p role="alert">{errorMessage(query.error, 'Could not load the HTTP binding.')}</p>}
     {accessDenied && <>
       <p role="alert">{refusalMessage}</p>
-      <button type="button" disabled={save.isPending || recovering} onClick={() => { void refreshAccess() }}>Refresh HTTP binding</button>
+      <button type="button" disabled={save.isPending || recovering} onClick={() => { void refreshAccess() }}>{t('Refresh HTTP binding')}</button>
     </>}
     {!accessDenied && binding && !form && <>
       <p>{binding.profileVersionId ? `Operation ${binding.operationId} · profile revision ${binding.profileVersionId}` : 'No HTTP operation bound.'}</p>
-      {mayEdit && <button type="button" onClick={edit}>Edit HTTP binding</button>}
-      {!mayEdit && <p>Editors and the project owner can change this binding.</p>}
+      {mayEdit && <button type="button" onClick={edit}>{t('Edit HTTP binding')}</button>}
+      {!mayEdit && <p>{t('Editors and the project owner can change this binding.')}</p>}
     </>}
-    {!accessDenied && saved && !form && <p role="status">Saved. Publish a revision to use this binding in new runs.</p>}
-    {!accessDenied && form && mayEdit && <form aria-label="Edit HTTP binding" onSubmit={submit}>
+    {!accessDenied && saved && !form && <p role="status">{t('Saved. Publish a revision to use this binding in new runs.')}</p>}
+    {!accessDenied && form && mayEdit && <form aria-label={t('Edit HTTP binding')} onSubmit={submit}>
       <fieldset disabled={locked} style={{ display: 'grid', gap: 8, minWidth: 0, border: 0, padding: 0, margin: 0 }}>
-        <legend>Bind an approved HTTP operation</legend>
-        <label style={field}>HTTP profile<select style={control} value={selectedProfileId} onChange={(event) => {
+        <legend>{t('Bind an approved HTTP operation')}</legend>
+        <label style={field}>{t('HTTP profile')}<select style={control} value={selectedProfileId} onChange={(event) => {
           setProfileId(event.target.value)
           set({ profileVersionId: '', operationId: '' })
         }}><option value="">{form.profileVersionId ? 'Keep pinned revision or choose a profile' : 'Choose a profile'}</option>
@@ -149,56 +150,56 @@ export function ProcessExecutionBindingSection({ processId, projectId, outputs }
             && <option value={selectedProfileId} disabled>{selectedProfile?.name ?? 'Pinned profile'} (disabled or removed)</option>}
           {profileOptions.map((profile) => <option key={profile.profileId} value={profile.profileId}>{profile.name}</option>)}
         </select></label>
-        {profiles.isPending && <p>Loading HTTP profiles...</p>}
+        {profiles.isPending && <p>{t('Loading HTTP profiles...')}</p>}
         {profiles.isError && <p role="alert">{errorMessage(profiles.error, 'Could not load profiles.')}</p>}
         {selectedProfileId && !selectedProfile?.enabled && !profiles.isPending && !profiles.isError
-          && <p>This profile is disabled or removed. Choose an enabled profile or clear the binding.</p>}
-        <Link to={`/projects/${encodeURIComponent(projectId)}/settings`}>Manage HTTP profiles</Link>
-        <label style={field}>Profile revision<select style={control} value={form.profileVersionId} onChange={(event) => {
+          && <p>{t('This profile is disabled or removed. Choose an enabled profile or clear the binding.')}</p>}
+        <Link to={`/projects/${encodeURIComponent(projectId)}/settings`}>{t('Manage HTTP profiles')}</Link>
+        <label style={field}>{t('Profile revision')}<select style={control} value={form.profileVersionId} onChange={(event) => {
           setProfileId(selectedProfileId)
           set({ profileVersionId: event.target.value, operationId: '' })
-        }}><option value="">Choose a revision</option>
+        }}><option value="">{t('Choose a revision')}</option>
           {form.profileVersionId && !selectedVersion && <option value={form.profileVersionId}>Pinned {form.profileVersionId}</option>}
           {versionOptions.map((version) => <option key={version.profileVersionId} value={version.profileVersionId}>
             Revision {version.revision} · {version.baseOrigin}
           </option>)}
         </select></label>
-        {selectedProfile?.enabled && history.isPending && <p>Loading profile revisions...</p>}
+        {selectedProfile?.enabled && history.isPending && <p>{t('Loading profile revisions...')}</p>}
         {history.isError && <p role="alert">{errorMessage(history.error, 'Could not load profile revisions.')}</p>}
-        {form.profileVersionId && !selectedVersion && pinned.isPending && <p>Loading pinned profile revision...</p>}
+        {form.profileVersionId && !selectedVersion && pinned.isPending && <p>{t('Loading pinned profile revision...')}</p>}
         {form.profileVersionId && !selectedVersion && pinned.isError && <>
           <p role="alert">{errorMessage(pinned.error, 'Could not load the pinned profile revision.')}</p>
-          <button type="button" onClick={() => { void pinned.refetch() }}>Retry pinned revision</button>
+          <button type="button" onClick={() => { void pinned.refetch() }}>{t('Retry pinned revision')}</button>
         </>}
-        <label style={field}>Approved operation<select style={control} value={form.operationId} onChange={(event) => set({ operationId: event.target.value })}>
-          <option value="">Choose an operation</option>
+        <label style={field}>{t('Approved operation')}<select style={control} value={form.operationId} onChange={(event) => set({ operationId: event.target.value })}>
+          <option value="">{t('Choose an operation')}</option>
           {form.operationId && !operations.some((operation) => operation.operationId === form.operationId)
             && <option value={form.operationId}>{form.operationId} (pinned)</option>}
           {operations.map((operation) => <option key={operation.operationId} value={operation.operationId}>
             {operation.operationId} · {operation.method} {operation.relativePath}
           </option>)}
         </select></label>
-        <label style={field}>Result output port<select style={control} value={form.outputPortId} onChange={(event) => set({ outputPortId: event.target.value })}>
-          <option value="">Choose an output port</option>
+        <label style={field}>{t('Result output port')}<select style={control} value={form.outputPortId} onChange={(event) => set({ outputPortId: event.target.value })}>
+          <option value="">{t('Choose an output port')}</option>
           {outputs.map((port) => <option key={port.processIoId} value={port.processIoId}>{port.name}</option>)}
         </select></label>
-        {outputs.length === 0 && <p>Add an output port before saving an HTTP binding.</p>}
-        <label style={field}>Request mapping (JSON)<textarea style={control} rows={5} spellCheck={false} value={form.requestMapping}
+        {outputs.length === 0 && <p>{t('Add an output port before saving an HTTP binding.')}</p>}
+        <label style={field}>{t('Request mapping (JSON)')}<textarea style={control} rows={5} spellCheck={false} value={form.requestMapping}
           onChange={(event) => set({ requestMapping: event.target.value })} /></label>
-        <label style={field}>Response mapping (JSON)<textarea style={control} rows={5} spellCheck={false} value={form.responseMapping}
+        <label style={field}>{t('Response mapping (JSON)')}<textarea style={control} rows={5} spellCheck={false} value={form.responseMapping}
           onChange={(event) => set({ responseMapping: event.target.value })} /></label>
         <small>Use {`{"from":"/path"}`} to copy a value, {`{"literal":value}`} for a fixed value, or {`{"object":{"field":mapping}}`} to build an object.
           {' '}An empty path copies the whole source. Preview only transforms JSON and sends no external HTTP request.</small>
-        <label style={field}>Preview source (JSON)<textarea style={control} rows={4} spellCheck={false} value={source}
+        <label style={field}>{t('Preview source (JSON)')}<textarea style={control} rows={4} spellCheck={false} value={source}
           onChange={(event) => { setSource(event.target.value); setPreviewResult(null) }} /></label>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button type="button" onClick={() => { void showPreview('request') }}>Preview request mapping</button>
-          <button type="button" onClick={() => { void showPreview('response') }}>Preview response mapping</button>
+          <button type="button" onClick={() => { void showPreview('request') }}>{t('Preview request mapping')}</button>
+          <button type="button" onClick={() => { void showPreview('response') }}>{t('Preview response mapping')}</button>
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button type="submit" disabled={!selectedProfile?.enabled || !selectedVersion
             || !operations.some((operation) => operation.operationId === form.operationId)}>{save.isPending ? 'Saving...' : 'Save HTTP binding'}</button>
-          <button type="button" onClick={() => { setForm(null); setProblem(null); setPreviewResult(null) }}>Cancel HTTP edit</button>
+          <button type="button" onClick={() => { setForm(null); setProblem(null); setPreviewResult(null) }}>{t('Cancel HTTP edit')}</button>
           {binding?.profileVersionId && <button type="button" onClick={async () => {
             if (locked || accessDenied) return
             const generation = editGeneration.current
@@ -209,12 +210,12 @@ export function ProcessExecutionBindingSection({ processId, projectId, outputs }
             } catch (error) {
               if (generation === editGeneration.current) setProblem(errorMessage(error, 'Could not clear the HTTP binding.'))
             }
-          }}>Clear HTTP binding</button>}
+          }}>{t('Clear HTTP binding')}</button>}
         </div>
       </fieldset>
     </form>}
-    {!accessDenied && mayEdit && previewResult !== null && <pre aria-label="Mapping preview result" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{previewResult}</pre>}
+    {!accessDenied && mayEdit && previewResult !== null && <pre aria-label={t('Mapping preview result')} style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{previewResult}</pre>}
     {!accessDenied && problem && <p role="alert">{problem}</p>}
-    <p className="inspector-hint">External requests require an actual graph run and an explicit action by the project owner.</p>
+    <p className="inspector-hint">{t('External requests require an actual graph run and an explicit action by the project owner.')}</p>
   </section>
 }

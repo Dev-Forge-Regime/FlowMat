@@ -159,10 +159,10 @@ function WorkerCalendarEditor({ projectId, worker, today, editable, copyTargets,
   return (
     <div style={{ fontSize: 12, padding: '4px 0 4px 12px', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', minWidth: 0, gap: 8 }}>
       <div role="group" aria-label={t('Rota')} style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-        <label>Repeats every <select aria-label={t('Rota weeks')} value={rotaWeeks} onChange={(event) => chooseWeeks(Number(event.target.value))}>
+        <label>{t('Repeats every')} <select aria-label={t('Rota weeks')} value={rotaWeeks} onChange={(event) => chooseWeeks(Number(event.target.value))}>
           {ROTA_WEEKS.map((weeks) => <option key={weeks} value={weeks}>{weeks === 1 ? '1 week' : `${weeks} weeks`}</option>)}
         </select></label>
-        {rotaWeeks > 1 && <label>Week 1 starts <input aria-label={t('Rota starts')} type="date" value={rotaStart}
+        {rotaWeeks > 1 && <label>{t('Week 1 starts')} <input aria-label={t('Rota starts')} type="date" value={rotaStart}
           onChange={(event) => setRotaStart(event.target.value)} /></label>}
         {worker.rota && <span className="inspector-hint">{rotaText(worker.rota)}</span>}
       </div>
@@ -174,7 +174,7 @@ function WorkerCalendarEditor({ projectId, worker, today, editable, copyTargets,
           </select>}
           <input aria-label={t('Shift {v1} start', { v1: index + 1 })} type="time" value={row.shiftStart}
             onChange={(event) => update(index, { shiftStart: event.target.value })} />
-          <span>to</span>
+          <span>{t('to')}</span>
           <input aria-label={t('Shift {v1} end', { v1: index + 1 })} type="time" value={row.shiftEnd}
             onChange={(event) => update(index, { shiftEnd: event.target.value })} />
           {DAY_NAMES.map((name, dayIndex) => (
@@ -192,9 +192,9 @@ function WorkerCalendarEditor({ projectId, worker, today, editable, copyTargets,
             { shiftStart: '09:00', shiftEnd: '17:00', workDays: [1, 2, 3, 4, 5], rotaWeek: current[current.length - 1]?.rotaWeek ?? 1 }])}>
           {t('Add shift')}
         </button>
-        <label>Starts on <input aria-label={t('Shifts start on')} type="date" min={today} value={startsOn}
+        <label>{t('Starts on')} <input aria-label={t('Shifts start on')} type="date" min={today} value={startsOn}
           onChange={(event) => setStartsOn(event.target.value)} /></label>
-        <label>Note <input aria-label={t('Shift version note')} maxLength={200} value={note}
+        <label>{t('Note')} <input aria-label={t('Shift version note')} maxLength={200} value={note}
           onChange={(event) => setNote(event.target.value)} /></label>
         <button type="button" onClick={save} disabled={setShifts.isPending}>{setShifts.isPending ? t('Saving...') : t('Save shifts')}</button>
       </div>
@@ -297,7 +297,7 @@ function WorkerShiftCopy({ projectId, worker, today, targets }: { projectId: str
         </div>
       ))}
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-        <label>Starting <input aria-label={t('Copies start on')} type="date" min={today} value={copyFrom}
+        <label>{t('Starting')} <input aria-label={t('Copies start on')} type="date" min={today} value={copyFrom}
           onChange={(event) => setCopyFrom(event.target.value)} /></label>
         <button type="button" onClick={send} disabled={picked.length === 0 || copy.isPending}>
           {copy.isPending ? t('Copying...') : (picked.length === 1 ? t('Copy to 1 worker') : t('Copy to {count} workers', { count: picked.length }))}
@@ -457,7 +457,7 @@ function WorkerDayChanges({ projectId, worker, copyTargets }: { projectId: strin
           <span key={index} style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
             <input aria-label={t('Day shift {v1} start', { v1: index + 1 })} type="time" value={shift.shiftStart}
               onChange={(event) => updateShift(index, { shiftStart: event.target.value })} />
-            <span>to</span>
+            <span>{t('to')}</span>
             <input aria-label={t('Day shift {v1} end', { v1: index + 1 })} type="time" value={shift.shiftEnd}
               onChange={(event) => updateShift(index, { shiftEnd: event.target.value })} />
             <button type="button"
@@ -480,7 +480,7 @@ function WorkerDayChanges({ projectId, worker, copyTargets }: { projectId: strin
       {removeDay.isError && <p role="alert">{errorMessage(removeDay.error, t('Failed to remove the day change.'))}</p>}
       {copyTargets.length > 0 && days.length > 0 && (
         <div role="group" aria-label={t('Copy to another worker')} style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-          <label>Copy to <select aria-label={t('Copy day changes to')} value={copyTo} onChange={(event) => setCopyTo(event.target.value)}>
+          <label>{t('Copy to')} <select aria-label={t('Copy day changes to')} value={copyTo} onChange={(event) => setCopyTo(event.target.value)}>
             <option value="">{t('Choose a person')}</option>
             {copyTargets.map((userId) => <option key={userId} value={userId}>{userId}</option>)}
           </select></label>
