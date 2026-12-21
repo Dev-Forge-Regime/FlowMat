@@ -29,11 +29,11 @@ export function ReceivablesRoute() {
   const payments = useCustomerPaymentsQuery(projectId)
   const { record, apply, cancel } = usePaymentMutations(projectId)
   return <div className="billing-route app-page">
-    <Link to={`/projects/${encodeURIComponent(projectId)}/billing`} style={{ fontSize: 13, color: 'var(--accent)' }}>{t('Back to invoices')}</Link>
+    <Link to={`/projects/${encodeURIComponent(projectId)}/billing`} className="ui-back-link">{t('Back to invoices')}</Link>
     <h1>{t('Receivables')}</h1>
     <p className="inspector-hint">{t('What each customer owes, by how long it is past due. Record money as it comes in; it pays the invoices that fall due first unless you say otherwise.')}</p>
     <div className="billing-layout">
-      <div style={{ minWidth: 0, display: 'grid', gap: 16, alignContent: 'start' }}>
+      <div className="ui-column ui-field--shrink">
         <AgingTable title={t('What customers owe')} tableLabel={t('Receivables')} partyLabel={t('Customer')} settledLabel={t('Received')}
           emptyText={t('Nobody owes anything.')} rows={owed.data?.map((row) => ({ ...row, settled: row.received }))}
           isPending={owed.isPending} error={owed.error} asOf={asOf} onAsOf={setAsOf} />

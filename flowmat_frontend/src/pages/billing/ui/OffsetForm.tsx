@@ -30,14 +30,14 @@ export function OffsetForm({ projectId, suppliers, pending, error, recorded, onR
     if (query.data) setUses(fullCredits(query.data))
   }, [query.data])
 
-  return <form aria-label={t('Settle with return credits')} style={{ display: 'grid', gap: 6, alignContent: 'start' }} onSubmit={(event) => {
+  return <form aria-label={t('Settle with return credits')} className="ui-stack--snug ui-page--start" onSubmit={(event) => {
     event.preventDefault()
     const payload = offsetPayload(partnerId, paidOn, credits, uses, requestId.current)
     setProblem(payload.error)
     if (payload.input) onRecord(payload.input, () => { requestId.current = newRequestId('offset') })
   }}>
-    <h2 style={{ margin: 0 }}>{t('Settle with return credits')}</h2>
-    <p className="inspector-hint" style={{ margin: 0 }}>{t('What a supplier credited for returns settles their invoices without money.')}</p>
+    <h2 className="ui-flush">{t('Settle with return credits')}</h2>
+    <p className="inspector-hint ui-flush">{t('What a supplier credited for returns settles their invoices without money.')}</p>
     <label>{t('Supplier')}<select value={partnerId} onChange={(event) => { setPartnerId(event.target.value); setProblem(null) }}>
       <option value="">{t('Choose a supplier')}</option>
       {suppliers.map((one) => <option key={one.partnerId} value={one.partnerId}>{one.partnerName}</option>)}
@@ -45,12 +45,12 @@ export function OffsetForm({ projectId, suppliers, pending, error, recorded, onR
     <label>{t('Settled on')}<input type="date" value={paidOn} onChange={(event) => setPaidOn(event.target.value)} /></label>
     {partnerId && query.isSuccess && open.length === 0 && <p className="inspector-hint">{t('This supplier has no return credit left to use.')}</p>}
     {query.isError && <p role="alert">{errorMessage(query.error)}</p>}
-    {open.length > 0 && <fieldset aria-label={t('Credits to use')} style={{ display: 'grid', gap: 2 }}>
+    {open.length > 0 && <fieldset aria-label={t('Credits to use')} className="ui-stack--close">
       <legend>{t('Credits to use')}</legend>
-      {open.map((one) => <label key={one.returnId} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-        <span style={{ flex: 1 }}>{t('{number}{note} · {left} left of {credit}', { number: one.orderNumber,
+      {open.map((one) => <label key={one.returnId} className="ui-choice">
+        <span className="ui-field--rest">{t('{number}{note} · {left} left of {credit}', { number: one.orderNumber,
           note: one.creditNote ? ` · ${one.creditNote}` : '', left: won(one.leftAmount), credit: won(one.creditAmount) })}</span>
-        <input aria-label={t('Use of the credit on {number}', { number: one.orderNumber })} inputMode="numeric" style={{ width: 110 }}
+        <input aria-label={t('Use of the credit on {number}', { number: one.orderNumber })} inputMode="numeric" data-width="money"
           value={uses[one.returnId] ?? ''} onChange={(event) => setUses({ ...uses, [one.returnId]: event.target.value })} />
       </label>)}
       <span aria-label={t('Offset total')}>{t('Offset: {amount}', { amount: won(total) })}</span>

@@ -18,28 +18,26 @@ export function HistoryComparison({ entries, kind }: { entries: readonly History
   const rows = compareHistory(before, after, kind)
   const changed = rows.filter((row) => row.changed).length
   return (
-    <div style={{ minWidth: 0, maxWidth: '100%', marginTop: 8 }}>
+    <div className="ui-compare">
       <button type="button" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
         {open ? 'Hide comparison' : 'Compare changes'}
       </button>
       {open && (
-        <fieldset aria-label="History comparison" style={{ minWidth: 0, margin: '8px 0', padding: 12, border: '1px solid var(--border)', borderRadius: 8 }}>
+        <fieldset aria-label="History comparison" className="ui-compare__box">
           <legend>History comparison</legend>
           <p className="inspector-hint">Choose two history entries to compare their saved settings.</p>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end' }}>
-            <label style={{ display: 'grid', gap: 4, flex: '1 1 180px', minWidth: 0 }}>
+          <div className="ui-toolbar-end">
+            <label className="ui-compare__pick">
               Compare from
-              <select aria-label="Compare from" value={before.historyId} onChange={(event) => setSelection({ from: event.target.value, to: after.historyId })}
-                style={{ minWidth: 0, width: '100%' }}>
+              <select aria-label="Compare from" value={before.historyId} onChange={(event) => setSelection({ from: event.target.value, to: after.historyId })}>
                 {entries.map((entry, index) => <option key={entry.historyId} value={entry.historyId} disabled={entry.historyId === after.historyId}>
                   {entryLabel(entry, index)}
                 </option>)}
               </select>
             </label>
-            <label style={{ display: 'grid', gap: 4, flex: '1 1 180px', minWidth: 0 }}>
+            <label className="ui-compare__pick">
               Compare to
-              <select aria-label="Compare to" value={after.historyId} onChange={(event) => setSelection({ from: before.historyId, to: event.target.value })}
-                style={{ minWidth: 0, width: '100%' }}>
+              <select aria-label="Compare to" value={after.historyId} onChange={(event) => setSelection({ from: before.historyId, to: event.target.value })}>
                 {entries.map((entry, index) => <option key={entry.historyId} value={entry.historyId} disabled={entry.historyId === before.historyId}>
                   {entryLabel(entry, index)}
                 </option>)}
@@ -48,15 +46,15 @@ export function HistoryComparison({ entries, kind }: { entries: readonly History
             <button type="button" onClick={() => setSelection({ from: after.historyId, to: before.historyId })}>Swap entries</button>
           </div>
           <p role="status">{changed === 0 ? 'Saved settings are identical.' : `${changed} difference${changed === 1 ? '' : 's'}.`}</p>
-          <div style={{ overflowX: 'auto', maxWidth: '100%' }}>
-            <table aria-label="Saved settings comparison" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+          <div className="ui-compare__scroll">
+            <table aria-label="Saved settings comparison" data-width="full" data-size="caption">
               <thead><tr><th scope="col">Setting</th><th scope="col">From</th><th scope="col">To</th><th scope="col">Change</th></tr></thead>
               <tbody>
                 {rows.map((row) => <tr key={row.field} style={{ background: row.changed ? 'var(--surface-hover)' : undefined }}>
-                  <th scope="row" style={{ textAlign: 'left', padding: 6 }}>{row.field}</th>
-                  <td style={{ padding: 6, overflowWrap: 'anywhere' }}>{row.before}</td>
-                  <td style={{ padding: 6, overflowWrap: 'anywhere' }}>{row.after}</td>
-                  <td style={{ padding: 6 }}>{row.changed ? 'Changed' : 'Unchanged'}</td>
+                  <th scope="row" className="ui-cell ui-left">{row.field}</th>
+                  <td className="ui-cell ui-long-text">{row.before}</td>
+                  <td className="ui-cell ui-long-text">{row.after}</td>
+                  <td className="ui-cell">{row.changed ? 'Changed' : 'Unchanged'}</td>
                 </tr>)}
               </tbody>
             </table>

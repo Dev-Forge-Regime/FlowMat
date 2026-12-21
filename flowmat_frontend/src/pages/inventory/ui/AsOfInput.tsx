@@ -4,7 +4,7 @@
  */
 export function AsOfInput({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
   return (
-    <label style={{ display: 'inline-flex', gap: 6, alignItems: 'center', fontSize: 12, margin: '6px 0' }}>
+    <label className="ui-inline-flex ui-setting">
       As of
       <input type="date" aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} />
       <span className="inspector-hint">{value ? 'revisions effective that day' : "blank: the project's today"}</span>

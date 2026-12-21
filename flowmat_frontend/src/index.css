@@ -4118,3 +4118,451 @@ select[data-size='tiny'] {
 input[data-width='amount'] {
   width: 100px;
 }
+
+/* The last inventory screens (setup attributes, task scan, order move, attachments, BOM copy, periods and preview, receipt
+   checks, item details, movements, count plans, release history, settings) and the sales order and shipping screens (S-3).
+   Role names; the classes above are reused where the values match. */
+/* A fieldset of repeated rows that keeps the browser's frame but never widens its column. */
+.ui-frame {
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-2);
+}
+
+/* A label sitting close over its field. */
+.ui-field--snug {
+  gap: 2px;
+}
+
+/* A field that takes the rest of its line. */
+.ui-field--rest {
+  flex: 1;
+}
+
+/* A framed fold of optional fields. */
+.ui-extra-fields {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+
+/* A part of a panel ruled off from what is above it. */
+.ui-ruled {
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-2);
+}
+
+.ui-ruled--roomy {
+  padding-top: var(--space-4);
+}
+
+/* One line of a list, ruled off, with room above and below. */
+.ui-ruled--line {
+  padding: var(--space-3) 0;
+}
+
+/* A part of a panel set a little apart from the one above it. */
+.ui-part {
+  margin-top: 18px;
+}
+
+.ui-form--wide {
+  max-width: 540px;
+}
+
+.ui-bare-group--spaced {
+  gap: 10px;
+}
+
+/* A reason field that takes the line, with its button at the end. */
+.ui-reason {
+  display: flex;
+  gap: 6px;
+  align-items: end;
+}
+
+.ui-reason > label {
+  flex: 1;
+}
+
+/* Controls packed together on one line: a stock pick, a row's link and cancel. */
+.ui-cluster {
+  display: flex;
+  gap: var(--space-1);
+}
+
+input[data-width='attribute'] {
+  width: 130px;
+  max-width: 100%;
+}
+
+input[data-width='reason'] {
+  width: 110px;
+}
+
+select[data-width='item'] {
+  max-width: 150px;
+}
+
+select[data-width='stock'] {
+  max-width: 260px;
+}
+
+table[data-align='left'] {
+  text-align: left;
+}
+
+/* S-3, 13th pass: invoices, receivables, payables, the rest of sales, CRM, partners, the import guide and the saved settings
+   comparison. Same values as the inline styles they replace. */
+.ui-panel-title {
+  margin: 0;
+  font-size: 16px;
+}
+
+/* One choice in a list: a checkbox or an amount beside its text. */
+.ui-choice {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.ui-stack--close {
+  display: grid;
+  gap: 2px;
+}
+
+.ui-stack--tight {
+  display: grid;
+  gap: var(--space-1);
+}
+
+/* A column of panels beside or under a list. */
+.ui-column {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+}
+
+.ui-scroller {
+  overflow-x: auto;
+}
+
+.ui-code-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 6px;
+}
+
+.ui-flex-row--end {
+  align-items: end;
+}
+
+.ui-tools--end {
+  align-items: end;
+}
+
+/* Back link and Print above a printed page. */
+.ui-print-bar {
+  display: flex;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.ui-cols-2--roomy {
+  gap: var(--space-4);
+}
+
+.ui-left {
+  text-align: left;
+}
+
+.ui-numbered {
+  padding-left: 20px;
+}
+
+/* Two saved history entries side by side (features/schedule-history). */
+.ui-compare {
+  min-width: 0;
+  max-width: 100%;
+  margin-top: var(--space-2);
+}
+
+.ui-compare__box {
+  min-width: 0;
+  margin: var(--space-2) 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.ui-compare__pick {
+  display: grid;
+  gap: var(--space-1);
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.ui-compare__pick > select {
+  min-width: 0;
+  width: 100%;
+}
+
+.ui-compare__scroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+input[data-width='money'] {
+  width: 110px;
+}
+
+select[data-width='hold'] {
+  max-width: 300px;
+}
+
+table[data-align='right'] {
+  text-align: right;
+}
+
+/* Run detail panels (S-3): corrections, material cost, work instruction, quality checklist, process steps. */
+.ui-choice--tight {
+  gap: var(--space-1);
+}
+
+.ui-record-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 var(--space-3);
+  display: grid;
+  gap: 10px;
+}
+
+.ui-list--snug {
+  padding-left: 16px;
+}
+
+.ui-pair--unit {
+  grid-template-columns: 1fr 70px;
+  gap: 6px;
+}
+
+.ui-aside {
+  margin-left: 6px;
+}
+
+.ui-aside--note {
+  font-size: 10px;
+  opacity: 0.7;
+}
+
+.ui-part--close {
+  margin-top: 14px;
+}
+
+.ui-cell--wrap {
+  word-break: break-word;
+}
+
+.ui-panel--snug {
+  padding: 14px;
+}
+
+.ui-gap-after {
+  margin-right: var(--space-1);
+}
+
+.ui-group--tight {
+  margin-bottom: var(--space-3);
+}
+
+button[data-act='lead'] {
+  margin-right: 6px;
+  font-size: 11px;
+}
+
+button[data-act='beside'] {
+  margin-left: var(--space-2);
+}
+
+:is(input, select)[data-gap='after'] {
+  margin-right: var(--space-1);
+}
+
+/* Work orders, flow runs, HTTP review and revision comparison (S-3). */
+.ui-stack--roomy {
+  display: grid;
+  gap: 18px;
+}
+
+.ui-field--long {
+  min-width: 240px;
+}
+
+.ui-field--medium {
+  max-width: 480px;
+}
+
+.ui-toolbar-end--spaced {
+  gap: 10px;
+}
+
+.ui-control-row {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.ui-bounded {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ui-run-form {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 560px;
+}
+
+.ui-run-form--sub {
+  gap: 6px;
+  margin-top: var(--space-2);
+}
+
+.ui-run-result {
+  display: grid;
+  gap: 6px;
+  max-width: 640px;
+}
+
+.ui-step-card {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: var(--space-3);
+  min-width: 0;
+}
+
+.ui-step-part {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-3);
+}
+
+.ui-alert-box {
+  border: 1px solid var(--danger-border);
+  background: var(--danger-bg);
+  color: var(--danger);
+  border-radius: 8px;
+  padding: 10px;
+}
+
+.ui-confirm {
+  display: flex;
+  gap: var(--space-2);
+  align-items: start;
+}
+
+.ui-review-box {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 20px;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.ui-change {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.ui-change__sides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 10px;
+  min-width: 0;
+}
+
+.ui-line-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+
+.ui-line-list--close {
+  gap: 2px;
+}
+
+.ui-line-list--under {
+  margin-top: 6px;
+}
+
+.ui-order-part {
+  margin-top: 10px;
+  font-size: var(--font-caption);
+}
+
+.ui-indented {
+  padding-left: 18px;
+}
+
+.ui-nested {
+  padding-left: var(--space-3);
+}
+
+.ui-sub-row {
+  margin-left: var(--space-3);
+}
+
+.ui-inset {
+  padding: var(--space-3);
+}
+
+.ui-close-line {
+  margin: 2px 0;
+}
+
+.run-timing__axis-start {
+  left: 0;
+}
+
+.run-timing__axis-end {
+  left: 100%;
+}
+
+select[data-width='contain'] {
+  max-width: 100%;
+}
+
+select[data-width='bounded'] {
+  min-width: 0;
+  max-width: 100%;
+}
+
+table[data-layout='wide-fixed'] {
+  min-width: 760px;
+  table-layout: fixed;
+}
+
+input[data-width='percent'] {
+  width: 56px;
+}
+
+input[data-gap='before'] {
+  margin-left: 6px;
+}
+
+input[data-gap='before-tight'] {
+  margin-left: var(--space-1);
+}

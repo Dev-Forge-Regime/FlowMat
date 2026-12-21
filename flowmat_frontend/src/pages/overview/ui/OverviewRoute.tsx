@@ -74,7 +74,7 @@ export function OverviewRoute() {
   const margins = orderMargins(orders, items)
 
   return <div className="overview-route app-page">
-    <Link to="/" style={{ fontSize: 13, color: 'var(--accent)' }}>{t('Back to home')}</Link>
+    <Link to="/" className="ui-back-link">{t('Back to home')}</Link>
     <h1>{t('Overview')}</h1>
     {!known && <p>{t('Loading...')}</p>}
     {known && !erp && !mes && <p className="inspector-hint">{t('This project has neither ERP nor MES turned on; its process flows are on the home screen.')}</p>}
@@ -113,7 +113,7 @@ export function OverviewRoute() {
         sub={t('{running} running · {late} late', { running: work.inProgress, late: work.late })} />}
     </dl></section>
     {erp && <MonthlyChart months={totals} />}
-    {erp && <section aria-label={t('Order margins')} style={{ marginTop: 24 }}>
+    {erp && <section aria-label={t('Order margins')} className="ui-mt24">
       <h2>{t('Order margins')}</h2>
       <p className="inspector-hint">{t('Confirmed orders less their quantities at each item\'s standard unit cost; an item with no cost leaves the margin blank.')}</p>
       {margins.length === 0 ? <p className="inspector-hint">{t('No confirmed orders yet.')}</p>
