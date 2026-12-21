@@ -19,6 +19,7 @@ import {
 import { formatHours } from '../model/equipmentScheduleModel'
 import { LoadOrderMove } from './LoadOrderMove'
 import { LoadTimeline } from './LoadTimeline'
+import { t } from '../../../shared/i18n/t'
 
 const cell = { padding: '4px 6px', verticalAlign: 'top' } as const
 
@@ -39,49 +40,49 @@ export function EquipmentLoadBoard({ projectId }: { projectId: string }) {
   const byId = new Map((Array.isArray(orders) ? orders : []).map((order) => [order.workOrderId, order]))
 
   return (
-    <section aria-label="Equipment load" className="ui-grid ui-caption">
+    <section aria-label={t('Equipment load')} className="ui-grid ui-caption">
       <div className="ui-wrap-row">
-        <button type="button" onClick={() => setStart(shiftWeeks(start, -1))}>Previous week</button>
-        <label>Week of <input type="date" value={dateInputValue(start)} onChange={(event) => {
+        <button type="button" onClick={() => setStart(shiftWeeks(start, -1))}>{t('Previous week')}</button>
+        <label>{t('Week of')} <input type="date" value={dateInputValue(start)} onChange={(event) => {
           const picked = parseDateInput(event.target.value)
           if (picked) setStart(weekStart(picked))
         }} /></label>
-        <button type="button" onClick={() => setStart(shiftWeeks(start, 1))}>Next week</button>
-        <button type="button" onClick={() => setStart(weekStart(new Date()))}>This week</button>
+        <button type="button" onClick={() => setStart(shiftWeeks(start, 1))}>{t('Next week')}</button>
+        <button type="button" onClick={() => setStart(weekStart(new Date()))}>{t('This week')}</button>
         <button type="button" disabled={query.isFetching} onClick={() => void query.refetch()}>
-          {query.isFetching ? 'Loading...' : 'Refresh'}</button>
+          {query.isFetching ? t('Loading...') : t('Refresh')}</button>
       </div>
       {query.isError && <p role="alert">{errorMessage(query.error)}</p>}
-      {query.data && rows.length === 0 && <p className="inspector-hint">No equipment has been added.</p>}
-      {rows.length > 0 && <table aria-label="Load by equipment" data-width="full">
-        <thead><tr><th style={cell}>Equipment</th><th style={cell}>Available</th><th style={cell}>Planned</th>
-          <th style={cell}>Drafts</th><th style={cell}>Load</th><th style={cell}>Orders</th></tr></thead>
+      {query.data && rows.length === 0 && <p className="inspector-hint">{t('No equipment has been added.')}</p>}
+      {rows.length > 0 && <table aria-label={t('Load by equipment')} data-width="full">
+        <thead><tr><th style={cell}>{t('Equipment')}</th><th style={cell}>{t('Available')}</th><th style={cell}>{t('Planned')}</th>
+          <th style={cell}>{t('Drafts')}</th><th style={cell}>{t('Load')}</th><th style={cell}>{t('Orders')}</th></tr></thead>
         <tbody>{rows.map((row) => {
           const tone = loadTone(row)
           return <tr key={row.equipmentId} className="ui-row--top">
             <td style={cell}>{row.equipmentCode ?? row.equipmentName}
               {row.equipmentStatus !== 'active' && <div className="inspector-hint">{row.equipmentStatus}</div>}
               {row.efficiencyPercent != null && row.efficiencyPercent !== 100
-                && <div className="inspector-hint">{formatQty(row.efficiencyPercent)}% efficient</div>}
+                && <div className="inspector-hint">{t('{percent}% efficient', { percent: formatQty(row.efficiencyPercent) })}</div>}
               {row.concurrentWorkOrders && <div className="inspector-hint">
-                {row.concurrentLimit ? `runs up to ${row.concurrentLimit} orders side by side` : 'runs orders side by side'}</div>}
-              {!row.calendarSet && <div className="inspector-hint">no calendar</div>}</td>
+                {row.concurrentLimit ? t('runs up to {count} orders side by side', { count: row.concurrentLimit }) : t('runs orders side by side')}</div>}
+              {!row.calendarSet && <div className="inspector-hint">{t('no calendar')}</div>}</td>
             <td style={cell}>{formatHours(row.availableHours)}
-              {row.downtimeHours > 0 && <div className="inspector-hint">{formatHours(row.downtimeHours)} down</div>}</td>
+              {row.downtimeHours > 0 && <div className="inspector-hint">{t('{hours} down', { hours: formatHours(row.downtimeHours) })}</div>}</td>
             <td style={cell}>{formatHours(row.plannedHours)}</td>
             <td style={cell}>{row.draftHours > 0 ? formatHours(row.draftHours) : '—'}</td>
             <td style={cell} className="ui-td--min110">
               <div className="ui-bar ui-bar--flush">
                 <div style={{ width: `${Math.min(100, row.loadPercent ?? 0)}%`, background: TONE[tone] }} />
               </div>
-              <span style={{ color: tone === 'over' ? TONE.over : undefined }}>{loadLabel(row)}{row.overloaded && ' · Overloaded'}</span>
+              <span style={{ color: tone === 'over' ? TONE.over : undefined }}>{loadLabel(row)}{row.overloaded && ' ' + t('· Overloaded')}</span>
             </td>
             <td style={cell}>
               {row.orders.map((order) => <div key={order.workOrderId}>
                 {orderLine(order)}
                 {' '}<LoadOrderMove projectId={projectId} order={order} full={byId.get(order.workOrderId)} role={role} />
                 {'setupCostEstimate' in order && <div className="inspector-hint">
-                  Setup estimate: {order.setupCostEstimate == null ? 'unknown' : formatQty(order.setupCostEstimate)}
+                  {t('Setup estimate: {cost}', { cost: order.setupCostEstimate == null ? t('unknown') : formatQty(order.setupCostEstimate) })}
                 </div>}
               </div>)}
               {row.changeovers && (
@@ -89,15 +90,15 @@ export function EquipmentLoadBoard({ projectId }: { projectId: string }) {
                   {changeoverPlanText(row.changeovers)}
                 </div>
               )}
-              {row.unplannedOrders > 0 && <div className="inspector-hint">{row.unplannedOrders} open order(s) without planned dates</div>}
+              {row.unplannedOrders > 0 && <div className="inspector-hint">{t('{count} open order(s) without planned dates', { count: row.unplannedOrders })}</div>}
               {row.unmeasuredOrders > 0 && <div className="inspector-hint">
-                {row.unmeasuredOrders} order(s) without a quantity or capacity per hour are not counted</div>}
+                {t('{count} order(s) without a quantity or capacity per hour are not counted', { count: row.unmeasuredOrders })}</div>}
             </td>
           </tr>
         })}</tbody>
       </table>}
       {rows.some((row) => row.orders.some((order) => 'setupCostEstimate' in order)) &&
-        <p className="inspector-hint ui-flush">Whole-order setup at current equipment rates; shown separately from material and actual costs.</p>}
+        <p className="inspector-hint ui-flush">{t('Whole-order setup at current equipment rates; shown separately from material and actual costs.')}</p>}
       {rows.length > 0 && <LoadTimeline rows={rows} start={start} from={range.from} to={range.to} />}
     </section>
   )

@@ -71,6 +71,7 @@ import { findSupplier, leadTimeDate, leadTimeText, supplierChoices, supplierCode
 import { LOCATION_OPTIONS_ID, LocationOptions } from './LocationOptions'
 import { PurchaseApprovalLimit } from './PurchaseApprovalLimit'
 import { ReceivedLotChecks } from './ReceivedLotChecks'
+import { t } from '../../../shared/i18n/t'
 
 /**
  * Purchase orders (docs/architecture/adr/ADR-027-purchasing.md, docs/domain/purchasing.md): a draft lists what to buy from a
@@ -319,75 +320,75 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
   return <div className="ui-split ui-split--side-320">
     <section className="ui-scroll-x">
       <LocationOptions projectId={projectId} />
-      <h2>Purchase orders</h2>
-      <p className="inspector-hint">What is bought from suppliers. Ordering fixes the lines; what arrives is received into stock line by line.</p>
+      <h2>{t('Purchase orders')}</h2>
+      <p className="inspector-hint">{t('What is bought from suppliers. Ordering fixes the lines; what arrives is received into stock line by line.')}</p>
       <PurchaseApprovalLimit projectId={projectId} />
-      <label className="ui-caption">Status{' '}
-        <select aria-label="Purchase order status" value={status} onChange={(event) => setStatus(event.target.value as '' | PurchaseOrderStatus)}>
-          <option value="">all</option>
+      <label className="ui-caption">{t('Status')}{' '}
+        <select aria-label={t('Purchase order status')} value={status} onChange={(event) => setStatus(event.target.value as '' | PurchaseOrderStatus)}>
+          <option value="">{t('all')}</option>
           {PURCHASE_STATUSES.map((one) => <option key={one} value={one}>{one}</option>)}
         </select>
       </label>
-      {query.isPending && <p>Loading purchase orders...</p>}
+      {query.isPending && <p>{t('Loading purchase orders...')}</p>}
       {query.isError && <p role="alert">{errorMessage(query.error, 'Could not load the purchase orders.')}</p>}
-      {query.isSuccess && shown.length === 0 && <p className="inspector-hint">No purchase orders{status ? ` ${status}` : ''}.</p>}
-      {shown.length > 0 && <table aria-label="Purchase orders" data-width="full">
-        <thead><tr><th>Number</th><th>Supplier</th><th>Status</th><th>Lines</th><th>Expected</th></tr></thead>
+      {query.isSuccess && shown.length === 0 && <p className="inspector-hint">{t('No purchase orders')}{status ? ` ${status}` : ''}.</p>}
+      {shown.length > 0 && <table aria-label={t('Purchase orders')} data-width="full">
+        <thead><tr><th>{t('Number')}</th><th>{t('Supplier')}</th><th>{t('Status')}</th><th>{t('Lines')}</th><th>{t('Expected')}</th></tr></thead>
         <tbody>{shown.map((one) => <tr key={one.purchaseOrderId} style={{ fontWeight: one.purchaseOrderId === selectedId ? 600 : 400 }}>
           <td><button type="button" onClick={() => select(one)}>{one.orderNumber}</button></td>
           <td>{one.supplierName}</td>
           <td>{one.status}</td>
           <td>{one.lines.length}</td>
-          <td>{one.expectedDate ?? '—'}{isLate(one, today) && <span className="ui-warning"> · late</span>}</td>
+          <td>{one.expectedDate ?? '—'}{isLate(one, today) && <span className="ui-warning"> {t('· late')}</span>}</td>
         </tr>)}</tbody>
       </table>}
 
       {selected && actions && <section aria-label={`Purchase order ${selected.orderNumber}`} className="ui-detail">
         <h3>{selected.orderNumber} · {selected.supplierName} · {selected.status}</h3>
-        {contact && <p className="inspector-hint">Contact: {contact}</p>}
-        {selected.deliverTo && <p className="inspector-hint">Deliver to {selected.deliverTo}</p>}
+        {contact && <p className="inspector-hint">{t('Contact: {contact}', { contact })}</p>}
+        {selected.deliverTo && <p className="inspector-hint">{t('Deliver to {place}', { place: selected.deliverTo })}</p>}
         {approval === 'needed' && <p role="note" className="ui-warning ui-caption">{approvalNote(selected)}</p>}
         {approval === 'approved' && <p className="inspector-hint">{approvedText(selected)}</p>}
-        {selected.endReason && <p className="inspector-hint">{selected.status} by {selected.endedBy}: {selected.endReason}</p>}
+        {selected.endReason && <p className="inspector-hint">{t('{status} by {name}', { status: selected.status, name: selected.endedBy ?? '' })}: {selected.endReason}</p>}
         {isLate(selected, today) && <p role="note" className="ui-warning ui-caption">
-          Expected {selected.expectedDate}; not everything has arrived.
+          {t('Expected {date}; not everything has arrived.', { date: selected.expectedDate ?? '' })}
         </p>}
-        <ul aria-label="Order lines" className="ui-list ui-tight">
+        <ul aria-label={t('Order lines')} className="ui-list ui-tight">
           {selected.lines.map((line) => {
             const cost = costSuggestion(line, itemById.get(line.itemId))
             return <li key={line.lineId}>{lineText(line)}{linePriceText(line)}
               {cost && <>{' '}
                 <button type="button" disabled={updateItem.isPending} aria-label={`Use ${formatQty(cost.to)} as ${cost.itemCode}'s unit cost`}
-                  onClick={() => takeAsCost(cost)}>Use as unit cost</button>
+                  onClick={() => takeAsCost(cost)}>{t('Use as unit cost')}</button>
               </>}
             </li>
           })}
         </ul>
         {costNote && <p role={costNote.error ? 'alert' : 'status'} className="ui-mb6 ui-caption">{costNote.text}</p>}
-        {orderValueText(selected) && <p aria-label="Order value" className="ui-mb6 ui-caption">{orderValueText(selected)}</p>}
+        {orderValueText(selected) && <p aria-label={t('Order value')} className="ui-mb6 ui-caption">{orderValueText(selected)}</p>}
         <div className="ui-wrap-row">
-          {actions.edit && <button type="button" onClick={() => { setEditing(selected); setForm(orderForm(selected)); setFormError(null) }}>Edit</button>}
+          {actions.edit && <button type="button" onClick={() => { setEditing(selected); setForm(orderForm(selected)); setFormError(null) }}>{t('Edit')}</button>}
           {approval === 'needed' && canApprove(selected, me, owner) && <button type="button" disabled={approve.isPending}
-            onClick={() => approve.mutate(selected.purchaseOrderId)}>Approve</button>}
+            onClick={() => approve.mutate(selected.purchaseOrderId)}>{t('Approve')}</button>}
           {actions.order && approval !== 'needed' && <button type="button" disabled={order.isPending}
-            onClick={() => order.mutate(selected.purchaseOrderId)}>Order</button>}
-          {actions.receive && <button type="button" onClick={() => startReceive(selected)}>Receive</button>}
-          {actions.receive && <button type="button" onClick={() => startDates(selected)}>Change dates</button>}
-          {returnable.length > 0 && <button type="button" onClick={startReturn}>Return to supplier</button>}
-          {actions.close && <button type="button" disabled={close.isPending} onClick={() => end('close', selected)}>Close</button>}
-          {actions.cancel && <button type="button" disabled={cancel.isPending} onClick={() => end('cancel', selected)}>Cancel order</button>}
-          <button type="button" onClick={() => printOrder(selected)}>Print</button>
+            onClick={() => order.mutate(selected.purchaseOrderId)}>{t('Order')}</button>}
+          {actions.receive && <button type="button" onClick={() => startReceive(selected)}>{t('Receive')}</button>}
+          {actions.receive && <button type="button" onClick={() => startDates(selected)}>{t('Change dates')}</button>}
+          {returnable.length > 0 && <button type="button" onClick={startReturn}>{t('Return to supplier')}</button>}
+          {actions.close && <button type="button" disabled={close.isPending} onClick={() => end('close', selected)}>{t('Close')}</button>}
+          {actions.cancel && <button type="button" disabled={cancel.isPending} onClick={() => end('cancel', selected)}>{t('Cancel order')}</button>}
+          <button type="button" onClick={() => printOrder(selected)}>{t('Print')}</button>
         </div>
         {printError && <p role="alert">{printError}</p>}
         {actionError && <p role="alert">{errorMessage(actionError)}</p>}
-        {receiving && <form aria-label="Receive" onSubmit={submitReceive}>
+        {receiving && <form aria-label={t('Receive')} onSubmit={submitReceive}>
           <table data-width="full" data-gap="above">
-            <thead><tr><th>Item</th><th>Receive</th><th>Location</th><th>LOT</th><th>Expiry</th></tr></thead>
+            <thead><tr><th>{t('Item')}</th><th>{t('Receive')}</th><th>{t('Location')}</th><th>{t('LOT')}</th><th>{t('Expiry')}</th></tr></thead>
             <tbody>{receiving.map((row, index) => {
               const line = selected.lines.find((one) => one.lineId === row.lineId)
               if (!line) return null
               return <tr key={row.lineId}>
-                <td>{line.itemCode} ({formatQty(line.remainingQuantity)} left)</td>
+                <td>{line.itemCode} ({t('{quantity} left', { quantity: formatQty(line.remainingQuantity) })})</td>
                 <td><input aria-label={`Receive ${line.itemCode}`} type="number" min="0" step="any" value={row.quantity} data-width="compact"
                   onChange={(event) => setReceiveRow(index, { quantity: event.target.value })} /></td>
                 <td><input aria-label={`Location for ${line.itemCode}`} list={LOCATION_OPTIONS_ID} maxLength={100} value={row.location}
@@ -400,110 +401,110 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
             })}</tbody>
           </table>
           <div className="ui-actions">
-            <button type="submit" disabled={receive.isPending}>{receive.isPending ? 'Saving...' : 'Save receipt'}</button>
-            <button type="button" onClick={() => setReceiving(null)}>Close form</button>
+            <button type="submit" disabled={receive.isPending}>{receive.isPending ? t('Saving...') : t('Save receipt')}</button>
+            <button type="button" onClick={() => setReceiving(null)}>{t('Close form')}</button>
           </div>
           {receiveError && <p role="alert">{receiveError}</p>}
           {receive.isError && <p role="alert">{errorMessage(receive.error, 'The receipt was refused.')}</p>}
         </form>}
-        {returning && <form aria-label="Return to supplier" onSubmit={submitReturn} className="ui-subform ui-subform--wide">
-          <label>Line<select value={returning.lineId} onChange={(event) => {
+        {returning && <form aria-label={t('Return to supplier')} onSubmit={submitReturn} className="ui-subform ui-subform--wide">
+          <label>{t('Line')}<select value={returning.lineId} onChange={(event) => {
             const choice = returnable.find((one) => one.lineId === event.target.value)
             setReturning({ ...returning, lineId: event.target.value, inventoryId: choice?.records[0]?.inventoryId ?? '' })
           }}>
-            {returnable.map((one) => <option key={one.lineId} value={one.lineId}>{one.itemCode} ({formatQty(one.open)} can go back)</option>)}
+            {returnable.map((one) => <option key={one.lineId} value={one.lineId}>{one.itemCode} ({t('{quantity} can go back', { quantity: formatQty(one.open) })})</option>)}
           </select></label>
-          <label>From stock<select value={returning.inventoryId} onChange={(event) => setReturning({ ...returning, inventoryId: event.target.value })}>
+          <label>{t('From stock')}<select value={returning.inventoryId} onChange={(event) => setReturning({ ...returning, inventoryId: event.target.value })}>
             {(returnable.find((one) => one.lineId === returning.lineId)?.records ?? [])
               .map((row) => <option key={row.inventoryId} value={row.inventoryId}>{stockChoiceText(row)}</option>)}
           </select></label>
-          <label>Return quantity<input type="number" min="0" step="any" value={returning.quantity}
+          <label>{t('Return quantity')}<input type="number" min="0" step="any" value={returning.quantity}
             onChange={(event) => setReturning({ ...returning, quantity: event.target.value })} /></label>
-          <label>Return reason<input value={returning.reason} maxLength={500}
+          <label>{t('Return reason')}<input value={returning.reason} maxLength={500}
             onChange={(event) => setReturning({ ...returning, reason: event.target.value })} /></label>
-          {ncrChoices.length > 0 && <label>For NCR<select value={returnNcrId}
+          {ncrChoices.length > 0 && <label>{t('For NCR')}<select value={returnNcrId}
             onChange={(event) => { setReturnNcrPicked(true); setReturning({ ...returning, nonconformityId: event.target.value }) }}>
-            <option value="">None</option>
+            <option value="">{t('None')}</option>
             {ncrChoices.map((one) => <option key={one.nonconformityId} value={one.nonconformityId}>{ncrChoiceText(one)}</option>)}
           </select></label>}
-          {linkedNcr && !ncrChoices.includes(linkedNcr) && <p role="note" aria-label="NCR" className="inspector-hint ui-flush">
+          {linkedNcr && !ncrChoices.includes(linkedNcr) && <p role="note" aria-label={t('NCR')} className="inspector-hint ui-flush">
             {`${linkedNcr.ncrNo} is not an open NCR with Return to supplier saved, so this return will not name it.`}
           </p>}
           <label><input type="checkbox" checked={returning.replacement} disabled={selected.status === 'closed'}
-            onChange={(event) => setReturning({ ...returning, replacement: event.target.checked })} /> Replace on this order</label>
+            onChange={(event) => setReturning({ ...returning, replacement: event.target.checked })} /> {t('Replace on this order')}</label>
           {selected.status === 'closed'
-            ? <p role="note" aria-label="Replacement" className="inspector-hint ui-flush">
+            ? <p role="note" aria-label={t('Replacement')} className="inspector-hint ui-flush">
               {`${selected.orderNumber} is closed, so a replacement is ordered anew.`}
             </p>
             : returning.replacement && <p className="inspector-hint ui-flush">
-              It is to come again on {selected.orderNumber} and counts as on order until it has.
+              {t('It is to come again on {order} and counts as on order until it has.', { order: selected.orderNumber })}
             </p>}
           <div className="ui-flex-row">
-            <button type="submit" disabled={giveBack.isPending}>{giveBack.isPending ? 'Saving...' : 'Save return'}</button>
-            <button type="button" onClick={() => setReturning(null)}>Close return</button>
+            <button type="submit" disabled={giveBack.isPending}>{giveBack.isPending ? t('Saving...') : t('Save return')}</button>
+            <button type="button" onClick={() => setReturning(null)}>{t('Close return')}</button>
           </div>
           {returnError && <p role="alert">{returnError}</p>}
           {giveBack.isError && <p role="alert">{errorMessage(giveBack.error, 'The return was refused.')}</p>}
         </form>}
-        {(selected.returns ?? []).length > 0 && <ul aria-label="Returns" className="ui-list ui-loose ui-caption">
+        {(selected.returns ?? []).length > 0 && <ul aria-label={t('Returns')} className="ui-list ui-loose ui-caption">
           {(selected.returns ?? []).map((one) => <li key={one.returnId}>{returnText(one)}{creditText(selected, one)}
             {owedQuantity(selected, one) > 0 && <>{' '}
-              <button type="button" onClick={() => startCredit(one)}>Record credit</button>
+              <button type="button" onClick={() => startCredit(one)}>{t('Record credit')}</button>
             </>}
             {one.creditedAt && <>{' '}
-              <button type="button" onClick={() => startCredit(one)}>Change credit</button>
+              <button type="button" onClick={() => startCredit(one)}>{t('Change credit')}</button>
             </>}
-            {(one.creditChanges ?? []).length > 0 && <ul aria-label="Credit changes" className="ui-list ui-tight">
+            {(one.creditChanges ?? []).length > 0 && <ul aria-label={t('Credit changes')} className="ui-list ui-tight">
               {(one.creditChanges ?? []).map((change) => <li key={change.changedAt}>{creditChangeText(change)}</li>)}
             </ul>}
           </li>)}
         </ul>}
-        {orderCreditText(selected) && <p aria-label="Credit due" className="ui-mb6 ui-caption">{orderCreditText(selected)}</p>}
-        {crediting && <form aria-label={crediting.change ? 'Change credit' : 'Record credit'} onSubmit={submitCredit}
+        {orderCreditText(selected) && <p aria-label={t('Credit due')} className="ui-mb6 ui-caption">{orderCreditText(selected)}</p>}
+        {crediting && <form aria-label={crediting.change ? t('Change credit') : t('Record credit')} onSubmit={submitCredit}
           className="ui-subform">
-          <label>Amount credited<input type="text" inputMode="decimal" value={crediting.amount}
+          <label>{t('Amount credited')}<input type="text" inputMode="decimal" value={crediting.amount}
             onChange={(event) => setCrediting({ ...crediting, amount: event.target.value, amountWarning: undefined })} /></label>
           {crediting.amountWarning && <p role="alert" className="ui-flush">{crediting.amountWarning}</p>}
-          <label>Credit note<input value={crediting.creditNote} maxLength={100}
+          <label>{t('Credit note')}<input value={crediting.creditNote} maxLength={100}
             onChange={(event) => setCrediting({ ...crediting, creditNote: event.target.value })} /></label>
-          {crediting.change && <label>Change reason<input value={crediting.reason} maxLength={500}
+          {crediting.change && <label>{t('Change reason')}<input value={crediting.reason} maxLength={500}
             onChange={(event) => setCrediting({ ...crediting, reason: event.target.value })} /></label>}
           <div className="ui-flex-row">
             <button type="submit" disabled={credit.isPending || changeCredit.isPending}>
-              {credit.isPending || changeCredit.isPending ? 'Saving...' : 'Save credit'}
+              {credit.isPending || changeCredit.isPending ? t('Saving...') : t('Save credit')}
             </button>
             {(selected.returns ?? []).some((one) => one.returnId === crediting.returnId && one.creditedAt) && <button type="button"
-              disabled={changeCredit.isPending} onClick={withdrawCredit}>Withdraw credit</button>}
-            <button type="button" onClick={() => setCrediting(null)}>Close credit</button>
+              disabled={changeCredit.isPending} onClick={withdrawCredit}>{t('Withdraw credit')}</button>}
+            <button type="button" onClick={() => setCrediting(null)}>{t('Close credit')}</button>
           </div>
           {creditError && <p role="alert">{creditError}</p>}
           {credit.isError && <p role="alert">{errorMessage(credit.error, 'The credit was refused.')}</p>}
           {changeCredit.isError && <p role="alert">{errorMessage(changeCredit.error, 'The change was refused.')}</p>}
         </form>}
-        {dates && <form aria-label="Change dates" onSubmit={submitDates} className="ui-subform">
-          <label>Order expected<input type="date" value={dates.expectedDate}
+        {dates && <form aria-label={t('Change dates')} onSubmit={submitDates} className="ui-subform">
+          <label>{t('Order expected')}<input type="date" value={dates.expectedDate}
             onChange={(event) => setDates({ ...dates, expectedDate: event.target.value })} /></label>
-          {dates.lines.map((row, index) => <label key={row.lineId}>{row.itemCode} expected<input type="date" value={row.expectedDate}
+          {dates.lines.map((row, index) => <label key={row.lineId}>{t('{item} expected', { item: row.itemCode })}<input type="date" value={row.expectedDate}
             onChange={(event) => setDates({ ...dates, lines: dates.lines.map((one, at) => (at === index ? { ...one, expectedDate: event.target.value } : one)) })} />
           </label>)}
-          <label>Reason<input value={dates.reason} maxLength={500} onChange={(event) => setDates({ ...dates, reason: event.target.value })} /></label>
+          <label>{t('Reason')}<input value={dates.reason} maxLength={500} onChange={(event) => setDates({ ...dates, reason: event.target.value })} /></label>
           <div className="ui-flex-row">
-            <button type="submit" disabled={changeDates.isPending}>{changeDates.isPending ? 'Saving...' : 'Save dates'}</button>
-            <button type="button" onClick={() => setDates(null)}>Close dates</button>
+            <button type="submit" disabled={changeDates.isPending}>{changeDates.isPending ? t('Saving...') : t('Save dates')}</button>
+            <button type="button" onClick={() => setDates(null)}>{t('Close dates')}</button>
           </div>
           {datesError && <p role="alert">{datesError}</p>}
           {changeDates.isError && <p role="alert">{errorMessage(changeDates.error, 'The dates were not changed.')}</p>}
         </form>}
-        {(selected.dateChanges ?? []).length > 0 && <ul aria-label="Date changes" className="ui-list ui-loose ui-caption">
+        {(selected.dateChanges ?? []).length > 0 && <ul aria-label={t('Date changes')} className="ui-list ui-loose ui-caption">
           {(selected.dateChanges ?? []).map((one) => <li key={one.changeId}>{dateChangeText(one)}</li>)}
         </ul>}
-        {selected.receipts.length > 0 && <ul aria-label="Receipts" className="ui-list ui-loose">
+        {selected.receipts.length > 0 && <ul aria-label={t('Receipts')} className="ui-list ui-loose">
           {selected.receipts.map((one) => {
             // A LOT with receipt checks to do opens them here, as Add Stock does (docs/domain/inspection-standard.md).
             const lot = receiptLot(one, selected.lines.find((line) => line.lineId === one.lineId), stock)
             return <li key={one.receiptId}>{receiptText(one)}
               {lot && receiptChecklist(standards, lot.itemId, []).length > 0 && <>{' '}
-                <button type="button" aria-label={`Receipt checks for LOT ${lot.lotNo}`} onClick={() => setChecking(lot)}>Receipt checks</button>
+                <button type="button" aria-label={`Receipt checks for LOT ${lot.lotNo}`} onClick={() => setChecking(lot)}>{t('Receipt checks')}</button>
               </>}
             </li>
           })}
@@ -513,40 +514,40 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
       </section>}
     </section>
 
-    <form onSubmit={submit} aria-label={editing ? `Edit ${editing.orderNumber}` : 'New purchase order'}
+    <form onSubmit={submit} aria-label={editing ? `Edit ${editing.orderNumber}` : t('New purchase order')}
       className="ui-stack">
-      <h2>{editing ? `Edit ${editing.orderNumber}` : 'New purchase order'}</h2>
-      <label>Supplier<input value={form.supplierName} maxLength={100} list="purchase-supplier-options"
+      <h2>{editing ? `Edit ${editing.orderNumber}` : t('New purchase order')}</h2>
+      <label>{t('Supplier')}<input value={form.supplierName} maxLength={100} list="purchase-supplier-options"
         onChange={(event) => setForm({ ...form, supplierName: event.target.value })} /></label>
       <datalist id="purchase-supplier-options">{suppliers.map((one) => <option key={one} value={one} />)}</datalist>
       {supplierNote && <p role="note" className="ui-flush ui-caption ui-warning">{supplierNote}</p>}
       {arrival && chosen && arrival !== form.expectedDate && <button type="button" onClick={() => setForm({ ...form, expectedDate: arrival })}>
-        Expect by {arrival} (lead time {leadTimeText(chosen.leadTimeDays)})
+        {t('Expect by {date} (lead time {lead})', { date: arrival, lead: leadTimeText(chosen.leadTimeDays) })}
       </button>}
-      <label>Expected<input type="date" value={form.expectedDate} onChange={(event) => setForm({ ...form, expectedDate: event.target.value })} /></label>
-      <label>Deliver to<input value={form.deliverTo ?? ''} maxLength={100} list={LOCATION_OPTIONS_ID} placeholder="where it is to arrive"
+      <label>{t('Expected')}<input type="date" value={form.expectedDate} onChange={(event) => setForm({ ...form, expectedDate: event.target.value })} /></label>
+      <label>{t('Deliver to')}<input value={form.deliverTo ?? ''} maxLength={100} list={LOCATION_OPTIONS_ID} placeholder={t('where it is to arrive')}
         onChange={(event) => setForm({ ...form, deliverTo: event.target.value })} /></label>
       <fieldset className="ui-grid">
-        <legend>Lines (quantity and price per each item's stock unit)</legend>
+        <legend>{t('Lines (quantity and price per each item\'s stock unit)')}</legend>
         {form.lines.map((line, index) => <div key={index}
           className="ui-order-line">
           <select aria-label={`Line ${index + 1} item`} value={line.itemId} onChange={(event) => setLine(index, { itemId: event.target.value })}>
-            <option value="">Choose an item</option>
+            <option value="">{t('Choose an item')}</option>
             {choices.map((item) => <option key={item.itemId} value={item.itemId}>{item.itemCode} · {item.itemName}</option>)}
           </select>
           <input aria-label={`Line ${index + 1} quantity`} type="number" min="0" step="any" value={line.quantity}
             onChange={(event) => setLine(index, { quantity: event.target.value })} />
-          <input aria-label={`Line ${index + 1} unit price`} type="number" min="0" step="any" placeholder="price" value={line.unitPrice ?? ''}
+          <input aria-label={`Line ${index + 1} unit price`} type="number" min="0" step="any" placeholder={t('price')} value={line.unitPrice ?? ''}
             onChange={(event) => setLine(index, { unitPrice: event.target.value })} />
           <button type="button" aria-label={`Remove line ${index + 1}`} disabled={form.lines.length === 1}
             onClick={() => setForm((current) => ({ ...current, lines: current.lines.filter((_, at) => at !== index) }))}>×</button>
         </div>)}
-        <button type="button" onClick={() => setForm((current) => ({ ...current, lines: [...current.lines, EMPTY_LINE] }))}>Add line</button>
+        <button type="button" onClick={() => setForm((current) => ({ ...current, lines: [...current.lines, EMPTY_LINE] }))}>{t('Add line')}</button>
       </fieldset>
-      <label>Note<input value={form.note} maxLength={500} onChange={(event) => setForm({ ...form, note: event.target.value })} /></label>
+      <label>{t('Note')}<input value={form.note} maxLength={500} onChange={(event) => setForm({ ...form, note: event.target.value })} /></label>
       {saveError && <p role="alert">{saveError}</p>}
-      <button type="submit" disabled={create.isPending || update.isPending}>{editing ? 'Save draft' : 'Save as draft'}</button>
-      {editing && <button type="button" onClick={startNew}>Stop editing</button>}
+      <button type="submit" disabled={create.isPending || update.isPending}>{editing ? t('Save draft') : t('Save as draft')}</button>
+      {editing && <button type="button" onClick={startNew}>{t('Stop editing')}</button>}
     </form>
   </div>
 }

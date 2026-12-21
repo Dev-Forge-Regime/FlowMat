@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useCopyBomMutation } from '../../../entities/bom/api/useBoms'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import type { BomDto, ItemDto } from '../../../shared/types/api'
+import { t } from '../../../shared/i18n/t'
 
 /**
  * Starts another product's BOM from this one: same base and materials, as that product's first draft
@@ -41,15 +42,15 @@ export function BomCopyForm({
   if (!open) {
     return (
       <button type="button" data-act="end" onClick={() => setOpen(true)} disabled={choices.length === 0}>
-        Copy to another product
+        {t('Copy to another product')}
       </button>
     )
   }
   return (
-    <form aria-label="Copy BOM" onSubmit={(e) => void submit(e)} className="ui-stack--snug ui-caption">
-      <select value={target} onChange={(e) => setTarget(e.target.value)} required aria-label="Copy to product">
+    <form aria-label={t('Copy BOM')} onSubmit={(e) => void submit(e)} className="ui-stack--snug ui-caption">
+      <select value={target} onChange={(e) => setTarget(e.target.value)} required aria-label={t('Copy to product')}>
         <option value="" disabled>
-          Product without a BOM
+          {t('Product without a BOM')}
         </option>
         {choices.map((item) => (
           <option key={item.itemId} value={item.itemId}>
@@ -57,13 +58,13 @@ export function BomCopyForm({
           </option>
         ))}
       </select>
-      <input value={name} onChange={(e) => setName(e.target.value)} placeholder={`name (default: ${bom.bomName})`} aria-label="New BOM name" />
+      <input value={name} onChange={(e) => setName(e.target.value)} placeholder={`name (default: ${bom.bomName})`} aria-label={t('New BOM name')} />
       <div className="ui-tools">
         <button type="submit" disabled={!target || copyMutation.isPending}>
-          Copy as draft
+          {t('Copy as draft')}
         </button>
         <button type="button" data-tone="ghost" onClick={() => setOpen(false)}>
-          Cancel
+          {t('Cancel')}
         </button>
       </div>
       {copyMutation.isError && <p className="ui-danger ui-flush">{errorMessage(copyMutation.error, 'The BOM could not be copied.')}</p>}

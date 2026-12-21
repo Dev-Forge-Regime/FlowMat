@@ -1,6 +1,7 @@
 import { useState, type CSSProperties } from 'react'
 import type { ItemDto } from '../../../shared/types/api'
 import { findItemByScan, hasScanCodes } from '../model/itemScanModel'
+import { t } from '../../../shared/i18n/t'
 
 /**
  * Picks an item by scanning or typing its barcode, SKU or code and pressing Enter (docs/domain/item-details.md). Enter
@@ -29,10 +30,10 @@ export function ItemScanInput({ items, onPick, style }: { items: ItemDto[]; onPi
 
   return (
     <label style={{ display: 'grid', gap: 4, ...style }}>
-      <span>Scan barcode</span>
+      <span>{t('Scan barcode')}</span>
       <input
         value={text}
-        placeholder="barcode, SKU or code, then Enter"
+        placeholder={t('barcode, SKU or code, then Enter')}
         onChange={(e) => {
           setText(e.target.value)
           setMissing(null)
@@ -44,8 +45,8 @@ export function ItemScanInput({ items, onPick, style }: { items: ItemDto[]; onPi
           }
         }}
       />
-      {missing && <span role="alert" className="ui-tiny ui-danger">No item here has barcode, SKU or code {missing}.</span>}
-      {picked && !missing && <span className="inspector-hint">Picked {picked}</span>}
+      {missing && <span role="alert" className="ui-tiny ui-danger">{t('No item here has barcode, SKU or code {code}.', { code: missing })}</span>}
+      {picked && !missing && <span className="inspector-hint">{t('Picked {item}', { item: picked })}</span>}
     </label>
   )
 }

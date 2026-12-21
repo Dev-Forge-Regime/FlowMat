@@ -3,6 +3,7 @@ import type { ItemDto } from '../../../shared/types/api'
 import { LedgerPanel } from './LedgerPanel'
 import { StockSnapshotPanel } from './StockSnapshotPanel'
 import { StockMovementSummaryPanel } from './StockMovementSummaryPanel'
+import { t } from '../../../shared/i18n/t'
 
 const VIEWS = [
   { value: 'ledger', label: 'Ledger' },
@@ -15,7 +16,7 @@ export function MovementsTab({ projectId, items }: { projectId: string; items: I
   const [view, setView] = useState<(typeof VIEWS)[number]['value']>('ledger')
   return (
     <div className="ui-stack--12">
-      <div role="radiogroup" aria-label="Movements view" className="ui-tools">
+      <div role="radiogroup" aria-label={t('Movements view')} className="ui-tools">
         {VIEWS.map((option) => (
           <button
             key={option.value}

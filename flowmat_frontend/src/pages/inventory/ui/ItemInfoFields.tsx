@@ -1,4 +1,5 @@
 import { ITEM_INFO_LABELS, type ItemInfoForm } from '../model/itemInfoModel'
+import { t } from '../../../shared/i18n/t'
 
 const MAX: Record<keyof ItemInfoForm, number> = { itemGroup: 50, spec: 200, barcode: 100, sku: 100, storageCondition: 100, description: 2000 }
 
@@ -10,7 +11,7 @@ export function ItemInfoFields({ value, onChange }: { value: ItemInfoForm; onCha
   const filled = ITEM_INFO_LABELS.filter(([key]) => value[key].trim()).length
   return (
     <details open={filled > 0} className="ui-extra-fields">
-      <summary className="ui-click ui-small">More details{filled > 0 ? ` (${filled})` : ''}</summary>
+      <summary className="ui-click ui-small">{t('More details')}{filled > 0 ? ` (${filled})` : ''}</summary>
       <div className="ui-grid ui-follow">
         {ITEM_INFO_LABELS.map(([key, label]) => (
           <label key={key} className="ui-field">

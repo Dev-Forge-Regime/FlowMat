@@ -28,6 +28,7 @@ import {
   type ReorderRow,
 } from '../model/stockAlertModel'
 import { useUsualSupplierDrafts } from './useUsualSupplierDrafts'
+import { t } from '../../../shared/i18n/t'
 
 const cell = { padding: '4px 6px' } as const
 const num = { ...cell, textAlign: 'right' } as const
@@ -103,34 +104,34 @@ export function ReorderList({ projectId }: { projectId: string }) {
   }
 
   return (
-    <section aria-label="Below safety stock" className="ui-callout">
+    <section aria-label={t('Below safety stock')} className="ui-callout">
       <div className="ui-wrap-row ui-wrap-row--baseline">
         <strong className="ui-small">
-          {reorderQuery.isPending ? 'Checking safety stock...' : reorderTitle(lines.length, chosen?.locationCode ?? null)}
+          {reorderQuery.isPending ? t('Checking safety stock...') : reorderTitle(lines.length, chosen?.locationCode ?? null)}
         </strong>
         {lines.length > 0 && (
-          <span aria-label="Suggested orders value" className="inspector-hint">
-            suggested orders ≈ {formatQty(total)}
-            {unpriced > 0 ? ` (${unpriced} without a unit cost)` : ''}
+          <span aria-label={t('Suggested orders value')} className="inspector-hint">
+            {t('suggested orders ≈ {value}', { value: formatQty(total) })}
+            {unpriced > 0 ? ` (${t('{count} without a unit cost', { count: unpriced })})` : ''}
           </span>
         )}
         {places.length > 0 && (
           <label className="ui-caption">
-            Reorder at{' '}
-            <select aria-label="Reorder at" value={chosen?.locationCode ?? ''} onChange={(event) => setPlace(event.target.value)}>
-              <option value="">all places (item safety stock)</option>
+            {t('Reorder at')}{' '}
+            <select aria-label={t('Reorder at')} value={chosen?.locationCode ?? ''} onChange={(event) => setPlace(event.target.value)}>
+              <option value="">{t('all places (item safety stock)')}</option>
               {places.map((one) => <option key={one.locationId} value={one.locationCode}>{one.path}</option>)}
             </select>
           </label>
         )}
         {lines.length > 0 && (
           <button type="button" data-act="trail" onClick={download}>
-            Download CSV
+            {t('Download CSV')}
           </button>
         )}
         {lines.length > 0 && (
           <button type="button" data-act="tiny" disabled={drafts.busy} onClick={draft}>
-            Draft purchase order
+            {t('Draft purchase order')}
           </button>
         )}
       </div>
@@ -142,20 +143,20 @@ export function ReorderList({ projectId }: { projectId: string }) {
         <table data-width="full" data-size="caption" data-gap="above-snug">
           <thead>
             <tr className="ui-row">
-              <th style={cell}>Item</th>
-              <th style={num}>Usable</th>
-              <th style={num}>Safety stock</th>
-              <th style={num}>Short</th>
-              <th style={num}>Lead time</th>
+              <th style={cell}>{t('Item')}</th>
+              <th style={num}>{t('Usable')}</th>
+              <th style={num}>{t('Safety stock')}</th>
+              <th style={num}>{t('Short')}</th>
+              <th style={num}>{t('Lead time')}</th>
               <th style={num} title={`At the last ${USE_DAYS} days' use`}>
-                Lasts
+                {t('Lasts')}
               </th>
-              <th style={num} title="Shortfall plus what is used during the lead time">
-                Suggested order
+              <th style={num} title={t('Shortfall plus what is used during the lead time')}>
+                {t('Suggested order')}
               </th>
-              <th style={num} title="Ordered from suppliers and not received yet">On order</th>
-              <th style={num} title="What is ordered (whole purchase units when the item has one) at the item's unit cost">
-                Order value
+              <th style={num} title={t('Ordered from suppliers and not received yet')}>{t('On order')}</th>
+              <th style={num} title={t('What is ordered (whole purchase units when the item has one) at the item\'s unit cost')}>
+                {t('Order value')}
               </th>
             </tr>
           </thead>
@@ -224,7 +225,7 @@ function PlaceSafetyStocks({ projectId, place, items }: { projectId: string; pla
   return (
     <div role="group" aria-label={`Safety stock at ${place.locationCode}`} className="ui-follow ui-caption">
       <div className="inspector-hint">
-        {place.locationCode} watches only the items given a safety stock here; stock in the places inside it counts.
+        {t('{place} watches only the items given a safety stock here; stock in the places inside it counts.', { place: place.locationCode })}
       </div>
       {here.length > 0 && (
         <ul className="ui-list ui-tight">
@@ -232,20 +233,20 @@ function PlaceSafetyStocks({ projectId, place, items }: { projectId: string; pla
             <li key={row.placeSafetyStockId}>
               {row.itemCode} · {row.itemName}: {formatQty(row.safetyStockQty)} {row.unit ?? ''}
               <button type="button" data-act="inline" disabled={set.isPending}
-                onClick={() => set.mutate({ itemId: row.itemId, locationId: place.locationId, safetyStockQty: null })}>Remove</button>
+                onClick={() => set.mutate({ itemId: row.itemId, locationId: place.locationId, safetyStockQty: null })}>{t('Remove')}</button>
             </li>
           ))}
         </ul>
       )}
       <form aria-label={`Set safety stock at ${place.locationCode}`} onSubmit={save}
         className="ui-entry-row ui-mt1">
-        <select aria-label="Item to watch" value={itemId} onChange={(event) => setItemId(event.target.value)}>
-          <option value="">Item...</option>
+        <select aria-label={t('Item to watch')} value={itemId} onChange={(event) => setItemId(event.target.value)}>
+          <option value="">{t('Item...')}</option>
           {pickableItems(items).map((item) => <option key={item.itemId} value={item.itemId}>{item.itemCode} · {item.itemName}</option>)}
         </select>
-        <input aria-label="Safety stock here" type="number" min="0" step="any" value={quantity} data-width="short"
+        <input aria-label={t('Safety stock here')} type="number" min="0" step="any" value={quantity} data-width="short"
           onChange={(event) => setQuantity(event.target.value)} />
-        <button type="submit" disabled={set.isPending}>Save</button>
+        <button type="submit" disabled={set.isPending}>{t('Save')}</button>
       </form>
       {failure && <p role="alert" className="ui-danger ui-under">{failure}</p>}
     </div>

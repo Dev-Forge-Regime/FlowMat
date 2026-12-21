@@ -9,6 +9,7 @@ import { errorMessage } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
 import type { UnitDto } from '../../../shared/types/api'
 import { UNIT_TYPES } from '../model/itemOptions'
+import { t } from '../../../shared/i18n/t'
 
 
 const cell = { padding: '8px 6px' } as const
@@ -92,18 +93,18 @@ export function UnitsPanel({ canManage }: { canManage: boolean }) {
       <section>
         <label className="ui-inline-flex ui-small ui-form--spaced">
           <input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />
-          Show inactive units
+          {t('Show inactive units')}
         </label>
-        {unitsQuery.isLoading && <p>Loading units...</p>}
+        {unitsQuery.isLoading && <p>{t('Loading units...')}</p>}
         {unitsQuery.isError && <p className="ui-danger">{errorMessage(unitsQuery.error, 'Failed to load units.')}</p>}
         {units.length > 0 && (
           <table data-width="full">
             <thead>
               <tr className="ui-thead-row">
-                <th style={cell}>Code</th>
-                <th style={cell}>Name</th>
-                <th style={cell}>Type</th>
-                <th style={cell}>Converts to</th>
+                <th style={cell}>{t('Code')}</th>
+                <th style={cell}>{t('Name')}</th>
+                <th style={cell}>{t('Type')}</th>
+                <th style={cell}>{t('Converts to')}</th>
                 {canManage && <th style={cell}></th>}
               </tr>
             </thead>
@@ -121,15 +122,15 @@ export function UnitsPanel({ canManage }: { canManage: boolean }) {
                   <td style={cell}>{unit.unitName}</td>
                   <td style={cell} className="ui-dim">{unit.unitType}</td>
                   <td style={cell} className="ui-dim">
-                    {unit.baseUnitCode ? `1 ${unit.unitCode} = ${formatQty(unit.conversionRate)} ${unit.baseUnitCode}` : 'base unit'}
+                    {unit.baseUnitCode ? `1 ${unit.unitCode} = ${formatQty(unit.conversionRate)} ${unit.baseUnitCode}` : t('base unit')}
                   </td>
                   {canManage && (
                     <td style={cell} className="ui-nowrap">
                       <button type="button" onClick={() => startEdit(unit)}>
-                        Edit
+                        {t('Edit')}
                       </button>
                       <button type="button" onClick={() => toggleActive(unit)}>
-                        {unit.activeYn === 'Y' ? 'Deactivate' : 'Reactivate'}
+                        {unit.activeYn === 'Y' ? t('Deactivate') : t('Reactivate')}
                       </button>
                     </td>
                   )}
@@ -145,21 +146,21 @@ export function UnitsPanel({ canManage }: { canManage: boolean }) {
 
       {canManage && (
         <section className="ui-section">
-          <h3 className="ui-mt0">{editing ? `Edit ${editing.unitCode}` : 'Add Unit'}</h3>
+          <h3 className="ui-mt0">{editing ? `Edit ${editing.unitCode}` : t('Add Unit')}</h3>
           <form onSubmit={(e) => void handleSubmit(e)} className="ui-stack">
             {!editing && (
               <div className="ui-pair ui-pair--short-first">
                 <label className="ui-field">
-                  <span>Code *</span>
+                  <span>{t('Code *')}</span>
                   <input
                     value={form.unitCode}
                     onChange={(e) => setForm((f) => ({ ...f, unitCode: e.target.value }))}
-                    placeholder="lb"
+                    placeholder={t('lb')}
                     required
                   />
                 </label>
                 <label className="ui-field">
-                  <span>Type *</span>
+                  <span>{t('Type *')}</span>
                   <input
                     list="unit-type-suggestions"
                     value={form.unitType}
@@ -173,22 +174,22 @@ export function UnitsPanel({ canManage }: { canManage: boolean }) {
               </div>
             )}
             <label className="ui-field">
-              <span>Name *</span>
+              <span>{t('Name *')}</span>
               <input
                 value={form.unitName}
                 onChange={(e) => setForm((f) => ({ ...f, unitName: e.target.value }))}
-                placeholder="Pound"
+                placeholder={t('Pound')}
                 required
               />
             </label>
             {!editing && (
               <label className="ui-field">
-                <span>Base unit</span>
+                <span>{t('Base unit')}</span>
                 <select
                   value={form.baseUnitCode}
                   onChange={(e) => setForm((f) => ({ ...f, baseUnitCode: e.target.value }))}
                 >
-                  <option value="">None — this is the base unit</option>
+                  <option value="">{t('None — this is the base unit')}</option>
                   {baseUnitsForType.map((unit) => (
                     <option key={unit.unitId} value={unit.unitCode}>{unit.unitCode} · {unit.unitName}</option>
                   ))}
@@ -212,11 +213,11 @@ export function UnitsPanel({ canManage }: { canManage: boolean }) {
             )}
             <div className="ui-actions">
               <button type="submit" disabled={isPending}>
-                {isPending ? 'Saving...' : editing ? 'Save' : 'Add'}
+                {isPending ? t('Saving...') : editing ? t('Save') : t('Add')}
               </button>
               {editing && (
                 <button type="button" onClick={resetForm} data-tone="ghost">
-                  Cancel
+                  {t('Cancel')}
                 </button>
               )}
             </div>
