@@ -60,7 +60,7 @@ export function RunEquipmentTimePanel({ projectId, runId, open }: { projectId: s
   // A finished run shows its time when there is some, or time left to correct in (ER10).
   if (!open && !query.isError && !(data && (data.lines.length > 0 || data.suggestedMinutes != null))) return null
   return (
-    <section aria-label={t('Equipment running cost')} style={{ marginTop: 16 }}>
+    <section aria-label={t('Equipment running cost')} className="ui-detail">
       <h4>{t('Equipment time (actual)')}</h4>
       <p className="inspector-hint">{t('At the equipment rate when each was recorded; not part of material cost.')}</p>
       {query.isError && (
@@ -70,20 +70,20 @@ export function RunEquipmentTimePanel({ projectId, runId, open }: { projectId: s
         </div>
       )}
       {data && data.lines.length > 0 && (
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
-          <thead><tr><th style={{ textAlign: 'left' }}>{t('Equipment')}</th><th>{t('Minutes')}</th><th>{t('Rate')}</th><th>{t('Cost')}</th><th /></tr></thead>
+        <table data-width="full" data-size="caption">
+          <thead><tr><th className="ui-left">{t('Equipment')}</th><th>{t('Minutes')}</th><th>{t('Rate')}</th><th>{t('Cost')}</th><th /></tr></thead>
           <tbody>
             {data.lines.map((line) => (
               <tr key={line.runEquipmentTimeId} style={{ opacity: line.cancelled ? 0.5 : 1 }}>
                 <td>
                   {line.equipmentLabel}{line.note ? ` · ${line.note}` : ''}
                   {line.cancelled && <span> · cancelled: {line.cancelReason}</span>}
-                  {line.rateBasis === 'historical' && <span className="inspector-hint"> · rate at the run's finish</span>}
-                  {line.rateBasis === 'estimated' && <span className="inspector-hint"> · estimated rate</span>}
+                  {line.rateBasis === 'historical' && <span className="inspector-hint"> {t('· rate at the run\'s finish')}</span>}
+                  {line.rateBasis === 'estimated' && <span className="inspector-hint"> {t('· estimated rate')}</span>}
                 </td>
-                <td style={{ textAlign: 'right' }}>{line.runningMinutes}</td>
-                <td style={{ textAlign: 'right' }}>{line.hourlyCost == null ? 'no rate' : `${formatQty(line.hourlyCost)}/h`}</td>
-                <td style={{ textAlign: 'right' }}>{line.runningCost == null ? 'unknown' : formatQty(line.runningCost)}</td>
+                <td className="ui-right">{line.runningMinutes}</td>
+                <td className="ui-right">{line.hourlyCost == null ? 'no rate' : `${formatQty(line.hourlyCost)}/h`}</td>
+                <td className="ui-right">{line.runningCost == null ? 'unknown' : formatQty(line.runningCost)}</td>
                 <td>
                   {open && !line.cancelled && (
                     <button
@@ -106,13 +106,13 @@ export function RunEquipmentTimePanel({ projectId, runId, open }: { projectId: s
       {data && (
         <p>
           {t('{minutes} min', { minutes: data.runningMinutes })} · {data.costComplete ? t('Running cost') : t('Known running cost')}: {formatQty(data.runningCost)}
-          {!data.costComplete && <span className="inspector-hint"> (some equipment had no rate)</span>}
+          {!data.costComplete && <span className="inspector-hint"> {t('(some equipment had no rate)')}</span>}
         </p>
       )}
       {cancel.isError && <p role="alert">{errorMessage(cancel.error, t('Failed to cancel the running time.'))}</p>}
       {open && !query.isError && (
-        <form onSubmit={submit} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end' }}>
-          <label style={{ display: 'grid', gap: 4 }}>
+        <form onSubmit={submit} className="ui-toolbar-end">
+          <label className="ui-stack--tight">
             <span>{t('Running equipment')}</span>
             <select aria-label={t('Running equipment')} value={chosen} onChange={(e) => { edited(); setEquipmentId(e.target.value) }}>
               <option value="">{t('Choose equipment')}</option>
@@ -121,11 +121,11 @@ export function RunEquipmentTimePanel({ projectId, runId, open }: { projectId: s
               ))}
             </select>
           </label>
-          <label style={{ display: 'grid', gap: 4 }}>
+          <label className="ui-stack--tight">
             <span>{t('Running minutes')}</span>
             <input type="number" min={1} max={10080} step={1} required value={shownMinutes} onChange={(e) => { edited(); setMinutes(e.target.value) }} />
           </label>
-          <label style={{ display: 'grid', gap: 4 }}>
+          <label className="ui-stack--tight">
             <span>{t('Running note')}</span>
             <input maxLength={500} value={note} onChange={(e) => { edited(); setNote(e.target.value) }} />
           </label>
@@ -133,7 +133,7 @@ export function RunEquipmentTimePanel({ projectId, runId, open }: { projectId: s
             {record.isPending ? t('Recording...') : attempt ? t('Retry running time') : t('Record running time')}
           </button>
           {minutes === null && data?.suggestedMinutes != null && (
-            <span className="inspector-hint" style={{ flexBasis: '100%' }}>
+            <span className="inspector-hint ui-full-row">
               {t('Suggested from the run\'s time so far, less recorded setups and running time.')}
             </span>
           )}
@@ -171,11 +171,11 @@ function RunningTimeCorrectionRequest({ runId, data, equipment }: {
       : []),
   ]
   return (
-    <details style={{ marginTop: 8 }}>
+    <details className="ui-follow">
       <summary>{t('Request a running time correction')}</summary>
       <p className="inspector-hint">{t('The run is finished: running time changes through a correction the project owner approves.')}</p>
       {data.lines.filter((line) => !line.cancelled).map((line) => (
-        <label key={line.runEquipmentTimeId} style={{ display: 'block', fontSize: 12 }}>
+        <label key={line.runEquipmentTimeId} className="ui-block ui-caption">
           <input
             type="checkbox"
             checked={cancelIds.includes(line.runEquipmentTimeId)}
@@ -186,20 +186,20 @@ function RunningTimeCorrectionRequest({ runId, data, equipment }: {
           {t('Cancel {label} {minutes} min', { label: line.equipmentLabel, minutes: line.runningMinutes })}
         </label>
       ))}
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end', marginTop: 6 }}>
-        <label style={{ display: 'grid', gap: 4 }}>
+      <div className="ui-toolbar-end ui-follow--snug">
+        <label className="ui-stack--tight">
           <span>{t('Add running time on')}</span>
           <select aria-label={t('Correction running equipment')} value={chosen} onChange={(e) => { edited(); setEquipmentId(e.target.value) }}>
             <option value="">{t('No running time to add')}</option>
             {equipment.map((one) => <option key={one.equipmentId} value={one.equipmentId}>{one.equipmentCode ?? one.equipmentName}</option>)}
           </select>
         </label>
-        <label style={{ display: 'grid', gap: 4 }}>
+        <label className="ui-stack--tight">
           <span>{t('Minutes')}</span>
           <input aria-label={t('Correction running minutes')} type="number" min={1} max={10080} step={1} value={shownMinutes}
             onChange={(e) => { edited(); setMinutes(e.target.value) }} />
         </label>
-        <label style={{ display: 'grid', gap: 4, flex: 1 }}>
+        <label className="ui-stack--tight ui-field--rest">
           <span>{t('Reason')}</span>
           <input aria-label={t('Running time correction reason')} maxLength={500} value={reason} onChange={(e) => { edited(); setReason(e.target.value) }} />
         </label>
@@ -222,7 +222,7 @@ function RunningTimeCorrectionRequest({ runId, data, equipment }: {
           {t('Request correction')}
         </button>
         {minutes === null && data.suggestedMinutes != null && chosen && (
-          <span className="inspector-hint" style={{ flexBasis: '100%' }}>
+          <span className="inspector-hint ui-full-row">
             {t('Suggested from the run\'s time, less recorded setups and running time.')}
           </span>
         )}

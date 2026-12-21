@@ -31,6 +31,7 @@ import {
   usualPriceText,
   type SupplierForm,
 } from '../model/supplierModel'
+import { t } from '../../../shared/i18n/t'
 
 /**
  * The suppliers a project buys from (docs/domain/purchasing.md PO18-PO21): the partners with the supplier role, whose name, contact
@@ -115,33 +116,33 @@ export function SuppliersPanel({ projectId, items }: { projectId: string; items:
     } else create.mutate(payload.input, { onSuccess: () => start(null) })
   }
 
-  return <section aria-label="Suppliers" className="ui-split ui-split--side-320 ui-mt24">
+  return <section aria-label={t('Suppliers')} className="ui-split ui-split--side-320 ui-mt24">
     <div className="ui-scroll-x">
-      <h2>Suppliers</h2>
-      <p className="inspector-hint">Once a supplier is listed, purchase orders name an active one from this list. A lead time suggests when an order arrives.</p>
-      {query.isPending && <p>Loading suppliers...</p>}
+      <h2>{t('Suppliers')}</h2>
+      <p className="inspector-hint">{t('Once a supplier is listed, purchase orders name an active one from this list. A lead time suggests when an order arrives.')}</p>
+      {query.isPending && <p>{t('Loading suppliers...')}</p>}
       {query.isError && <p role="alert">{errorMessage(query.error, 'Could not load the suppliers.')}</p>}
-      {query.isSuccess && all.length === 0 && <p className="inspector-hint">No suppliers listed; purchase orders name any supplier.</p>}
-      {all.length > 0 && <table aria-label="Supplier list" data-width="full">
-        <thead><tr><th>Name</th><th>Contact</th><th>Lead time</th><th>Status</th><th /></tr></thead>
+      {query.isSuccess && all.length === 0 && <p className="inspector-hint">{t('No suppliers listed; purchase orders name any supplier.')}</p>}
+      {all.length > 0 && <table aria-label={t('Supplier list')} data-width="full">
+        <thead><tr><th>{t('Name')}</th><th>{t('Contact')}</th><th>{t('Lead time')}</th><th>{t('Status')}</th><th /></tr></thead>
         <tbody>{all.map((one) => <tr key={one.supplierId} style={{ color: one.active ? undefined : '#6b7280' }}>
           <td>{one.supplierName}</td>
           <td>{one.contact ?? '—'}</td>
           <td>{leadTimeText(one.leadTimeDays) || '—'}</td>
           <td>{one.active ? 'active' : 'inactive'}</td>
-          <td><button type="button" aria-label={`Edit ${one.supplierName}`} onClick={() => start(one)}>Edit</button></td>
+          <td><button type="button" aria-label={`Edit ${one.supplierName}`} onClick={() => start(one)}>{t('Edit')}</button></td>
         </tr>)}</tbody>
       </table>}
       {deliveredEver.length > 0 && <>
-        <h3>Delivery</h3>
-        <label className="ui-caption">Period{' '}
-          <select aria-label="Delivery period" value={deliveryPeriod} onChange={(event) => setDeliveryPeriod(Number(event.target.value))}>
-            {[0, 30, 90, 365].map((days) => <option key={days} value={days}>{days ? `last ${days} days` : 'all time'}</option>)}
+        <h3>{t('Delivery')}</h3>
+        <label className="ui-caption">{t('Period')}{' '}
+          <select aria-label={t('Delivery period')} value={deliveryPeriod} onChange={(event) => setDeliveryPeriod(Number(event.target.value))}>
+            {[0, 30, 90, 365].map((days) => <option key={days} value={days}>{days ? t('last {count} days', { count: days }) : t('all time')}</option>)}
           </select>
         </label>
-        <table aria-label="Supplier delivery" data-width="full">
-          <thead><tr><th>Supplier</th><th>Received</th><th>On time (first date)</th><th>On time (last date)</th><th>Lines on time</th>
-            <th>Avg days late</th><th>Late now</th></tr></thead>
+        <table aria-label={t('Supplier delivery')} data-width="full">
+          <thead><tr><th>{t('Supplier')}</th><th>{t('Received')}</th><th>{t('On time (first date)')}</th><th>{t('On time (last date)')}</th><th>{t('Lines on time')}</th>
+            <th>{t('Avg days late')}</th><th>{t('Late now')}</th></tr></thead>
           <tbody>{delivery.map((one) => <tr key={one.supplierName}>
             <td>{one.supplierName}</td>
             <td>{one.received}</td>
@@ -152,21 +153,19 @@ export function SuppliersPanel({ projectId, items }: { projectId: string; items:
             <td>{one.lateNow}</td>
           </tr>)}</tbody>
         </table>
-        <p className="inspector-hint">Fully received orders with an expected date, by the project day of their last receipt; the period counts
-          those that came in within it. The first date is the order&apos;s own before any change. A line counts against its own date, or the
-          order&apos;s; days late are averaged over orders in after the last date.</p>
+        <p className="inspector-hint">{t('Fully received orders with an expected date, by the project day of their last receipt; the period counts those that came in within it. The first date is the order\'s own before any change. A line counts against its own date, or the order\'s; days late are averaged over orders in after the last date.')}</p>
       </>}
 
       {spentEver.length > 0 && <>
-        <h3>Spend</h3>
-        <label className="ui-caption">Period{' '}
-          <select aria-label="Spend period" value={period} onChange={(event) => setPeriod(Number(event.target.value))}>
-            {[30, 90, 365, 0].map((days) => <option key={days} value={days}>{days ? `last ${days} days` : 'all time'}</option>)}
+        <h3>{t('Spend')}</h3>
+        <label className="ui-caption">{t('Period')}{' '}
+          <select aria-label={t('Spend period')} value={period} onChange={(event) => setPeriod(Number(event.target.value))}>
+            {[30, 90, 365, 0].map((days) => <option key={days} value={days}>{days ? t('last {count} days', { count: days }) : t('all time')}</option>)}
           </select>
         </label>
-        {spend.length === 0 ? <p className="inspector-hint">Nothing was ordered in this period.</p>
-          : <table aria-label="Supplier spend" data-width="full">
-            <thead><tr><th>Supplier</th><th>Orders</th><th>Ordered</th><th>Received</th><th>Returned</th><th>Lines without a price</th></tr></thead>
+        {spend.length === 0 ? <p className="inspector-hint">{t('Nothing was ordered in this period.')}</p>
+          : <table aria-label={t('Supplier spend')} data-width="full">
+            <thead><tr><th>{t('Supplier')}</th><th>{t('Orders')}</th><th>{t('Ordered')}</th><th>{t('Received')}</th><th>{t('Returned')}</th><th>{t('Lines without a price')}</th></tr></thead>
             <tbody>{spend.map((one) => <tr key={one.supplierName}>
               <td>{one.supplierName}</td>
               <td>{one.orders}</td>
@@ -176,13 +175,13 @@ export function SuppliersPanel({ projectId, items }: { projectId: string; items:
               <td>{one.unpriced}</td>
             </tr>)}</tbody>
           </table>}
-        <p className="inspector-hint">Orders ordered, received or closed in the period, at their agreed unit prices; lines without a price are only counted.</p>
+        <p className="inspector-hint">{t('Orders ordered, received or closed in the period, at their agreed unit prices; lines without a price are only counted.')}</p>
       </>}
 
       {credits.length > 0 && <>
-        <h3>Credit due</h3>
-        <table aria-label="Supplier credit due" data-width="full">
-          <thead><tr><th>Supplier</th><th>Returns</th><th>Due</th><th>Returns without a price</th></tr></thead>
+        <h3>{t('Credit due')}</h3>
+        <table aria-label={t('Supplier credit due')} data-width="full">
+          <thead><tr><th>{t('Supplier')}</th><th>{t('Returns')}</th><th>{t('Due')}</th><th>{t('Returns without a price')}</th></tr></thead>
           <tbody>{credits.map((one) => <tr key={one.supplierName}>
             <td>{one.supplierName}</td>
             <td>{one.returns}</td>
@@ -190,23 +189,23 @@ export function SuppliersPanel({ projectId, items }: { projectId: string; items:
             <td>{one.unpriced}</td>
           </tr>)}</tbody>
         </table>
-        <p className="inspector-hint">Returns not sent to be replaced, and replacements a closed order will not bring, until their credit is recorded on the order.</p>
+        <p className="inspector-hint">{t('Returns not sent to be replaced, and replacements a closed order will not bring, until their credit is recorded on the order.')}</p>
       </>}
 
       {priced.length > 0 && <>
-        <h3>Item prices</h3>
-        <label className="ui-caption">Prices for{' '}
-          <select aria-label="Prices for" value={priceItem} onChange={(event) => setPriceItem(event.target.value)}>
-            <option value="">Choose an item</option>
+        <h3>{t('Item prices')}</h3>
+        <label className="ui-caption">{t('Prices for')}{' '}
+          <select aria-label={t('Prices for')} value={priceItem} onChange={(event) => setPriceItem(event.target.value)}>
+            <option value="">{t('Choose an item')}</option>
             {priced.map((one) => <option key={one.itemId} value={one.itemId}>{one.itemCode}</option>)}
           </select>
         </label>
         {priceItem && <>
-          {prices.length === 0 ? <p className="inspector-hint">No order placed for it has a price yet.</p>
-            : <table aria-label="Item prices by supplier" data-width="full">
-              <thead><tr><th>Supplier</th><th>Last price</th><th>Last ordered</th><th>Lowest</th><th>Orders</th></tr></thead>
+          {prices.length === 0 ? <p className="inspector-hint">{t('No order placed for it has a price yet.')}</p>
+            : <table aria-label={t('Item prices by supplier')} data-width="full">
+              <thead><tr><th>{t('Supplier')}</th><th>{t('Last price')}</th><th>{t('Last ordered')}</th><th>{t('Lowest')}</th><th>{t('Orders')}</th></tr></thead>
               <tbody>{prices.map((one) => <tr key={one.supplierName.toLowerCase()}>
-                <td>{one.supplierName}{usualOf && usualOf.supplierName.trim().toLowerCase() === one.supplierName.toLowerCase() ? ' (usual)' : ''}</td>
+                <td>{one.supplierName}{usualOf && usualOf.supplierName.trim().toLowerCase() === one.supplierName.toLowerCase() ? ' ' + t('(usual)') : ''}</td>
                 <td>{formatQty(one.lastPrice)}</td>
                 <td>{one.lastDate} · {one.lastOrder}</td>
                 <td>{formatQty(one.lowestPrice)}</td>
@@ -214,59 +213,59 @@ export function SuppliersPanel({ projectId, items }: { projectId: string; items:
               </tr>)}</tbody>
             </table>}
           {usualPriceText(usualOf) && <p className="inspector-hint">{usualPriceText(usualOf)}</p>}
-          {history.length > 0 && <ul aria-label="Price history" className="ui-list ui-tight ui-caption">
+          {history.length > 0 && <ul aria-label={t('Price history')} className="ui-list ui-tight ui-caption">
             {history.map((one) => <li key={one.orderNumber}>{`${one.date} · ${one.supplierName} · ${one.orderNumber} · ${formatQty(one.unitPrice)}`}</li>)}
           </ul>}
         </>}
-        <p className="inspector-hint">Unit prices agreed on orders placed (ordered, received or closed), newest first; the last ten are listed.</p>
+        <p className="inspector-hint">{t('Unit prices agreed on orders placed (ordered, received or closed), newest first; the last ten are listed.')}</p>
       </>}
 
-      <h3>Usual suppliers</h3>
-      <p className="inspector-hint">Drafts from the reorder list and from work order needs go to each item&apos;s usual supplier, expected after its lead time.</p>
-      {usual.length > 0 && <table aria-label="Usual suppliers" data-width="full">
-        <thead><tr><th>Item</th><th>Supplier</th><th>Their code</th><th>Their price</th></tr></thead>
+      <h3>{t('Usual suppliers')}</h3>
+      <p className="inspector-hint">{t('Drafts from the reorder list and from work order needs go to each item\'s usual supplier, expected after its lead time.')}</p>
+      {usual.length > 0 && <table aria-label={t('Usual suppliers')} data-width="full">
+        <thead><tr><th>{t('Item')}</th><th>{t('Supplier')}</th><th>{t('Their code')}</th><th>{t('Their price')}</th></tr></thead>
         <tbody>{usual.map((one) => <tr key={one.supplierItemId} style={{ color: one.supplierActive ? undefined : '#6b7280' }}>
           <td>{one.itemCode}</td>
-          <td>{one.supplierName}{one.supplierActive ? '' : ' (inactive)'}</td>
+          <td>{one.supplierName}{one.supplierActive ? '' : ' ' + t('(inactive)')}</td>
           <td>{one.supplierItemCode ?? '—'}</td>
           <td>{one.unitPrice == null ? '—' : formatQty(one.unitPrice)}</td>
         </tr>)}</tbody>
       </table>}
-      <form aria-label="Usual supplier" onSubmit={submitUsual} className="ui-entry-row ui-entry-row--fields ui-follow--snug">
-        <label>Item<select value={usualForm.itemId} onChange={(event) => pickItem(event.target.value)}>
-          <option value="">Choose an item</option>
+      <form aria-label={t('Usual supplier')} onSubmit={submitUsual} className="ui-entry-row ui-entry-row--fields ui-follow--snug">
+        <label>{t('Item')}<select value={usualForm.itemId} onChange={(event) => pickItem(event.target.value)}>
+          <option value="">{t('Choose an item')}</option>
           {choices.map((item) => <option key={item.itemId} value={item.itemId}>{item.itemCode} · {item.itemName}</option>)}
         </select></label>
-        <label>Usual supplier<select value={usualForm.supplierId} onChange={(event) => setUsualForm({ ...usualForm, supplierId: event.target.value })}>
-          <option value="">none</option>
+        <label>{t('Usual supplier')}<select value={usualForm.supplierId} onChange={(event) => setUsualForm({ ...usualForm, supplierId: event.target.value })}>
+          <option value="">{t('none')}</option>
           {all.filter((one) => one.active).map((one) => <option key={one.supplierId} value={one.supplierId}>{one.supplierName}</option>)}
         </select></label>
-        <label>Their code<input value={usualForm.supplierItemCode} maxLength={100}
+        <label>{t('Their code')}<input value={usualForm.supplierItemCode} maxLength={100}
           onChange={(event) => setUsualForm({ ...usualForm, supplierItemCode: event.target.value })} /></label>
-        <label>Their price<input type="number" min="0" step="any" value={usualForm.unitPrice} data-width="short"
+        <label>{t('Their price')}<input type="number" min="0" step="any" value={usualForm.unitPrice} data-width="short"
           onChange={(event) => setUsualForm({ ...usualForm, unitPrice: event.target.value })} /></label>
-        <button type="submit" disabled={!usualForm.itemId || setUsual.isPending}>Save usual supplier</button>
+        <button type="submit" disabled={!usualForm.itemId || setUsual.isPending}>{t('Save usual supplier')}</button>
       </form>
       {usualError && <p role="alert">{usualError}</p>}
       {setUsual.isError && <p role="alert">{errorMessage(setUsual.error, 'The usual supplier was not saved.')}</p>}
-      {setUsual.isSuccess && <p role="status" className="ui-caption">Saved.</p>}
+      {setUsual.isSuccess && <p role="status" className="ui-caption">{t('Saved.')}</p>}
     </div>
 
-    <form onSubmit={submit} aria-label={editing ? `Edit supplier ${editing.supplierName}` : 'New supplier'}
+    <form onSubmit={submit} aria-label={editing ? `Edit supplier ${editing.supplierName}` : t('New supplier')}
       className="ui-stack">
-      <h3>{editing ? `Edit ${editing.supplierName}` : 'New supplier'}</h3>
-      <label>Name<input value={form.supplierName} maxLength={100} onChange={(event) => setForm({ ...form, supplierName: event.target.value })} /></label>
-      <p className="inspector-hint" aria-label="Supplier contact">
-        {editing ? `Contact: ${editing.contact ?? 'none'}. ` : 'A supplier is a partner; its contact details are kept there. '}
-        <Link to={`/projects/${encodeURIComponent(projectId)}/partners`}>Change contact details under Partners</Link>
+      <h3>{editing ? `Edit ${editing.supplierName}` : t('New supplier')}</h3>
+      <label>{t('Name')}<input value={form.supplierName} maxLength={100} onChange={(event) => setForm({ ...form, supplierName: event.target.value })} /></label>
+      <p className="inspector-hint" aria-label={t('Supplier contact')}>
+        {editing ? `Contact: ${editing.contact ?? 'none'}. ` : t('A supplier is a partner; its contact details are kept there.') + ' '}
+        <Link to={`/projects/${encodeURIComponent(projectId)}/partners`}>{t('Change contact details under Partners')}</Link>
       </p>
-      <label>Lead time (days)<input type="number" min="0" max="365" step="1" value={form.leadTimeDays}
+      <label>{t('Lead time (days)')}<input type="number" min="0" max="365" step="1" value={form.leadTimeDays}
         onChange={(event) => setForm({ ...form, leadTimeDays: event.target.value })} /></label>
-      <label>Note<input value={form.note} maxLength={500} onChange={(event) => setForm({ ...form, note: event.target.value })} /></label>
-      {editing && <label><input type="checkbox" checked={form.active} onChange={(event) => setForm({ ...form, active: event.target.checked })} /> Active</label>}
+      <label>{t('Note')}<input value={form.note} maxLength={500} onChange={(event) => setForm({ ...form, note: event.target.value })} /></label>
+      {editing && <label><input type="checkbox" checked={form.active} onChange={(event) => setForm({ ...form, active: event.target.checked })} /> {t('Active')}</label>}
       {saveError && <p role="alert">{saveError}</p>}
-      <button type="submit" disabled={create.isPending || update.isPending}>{editing ? 'Save supplier' : 'Add supplier'}</button>
-      {editing && <button type="button" onClick={() => start(null)}>Stop editing</button>}
+      <button type="submit" disabled={create.isPending || update.isPending}>{editing ? t('Save supplier') : t('Add supplier')}</button>
+      {editing && <button type="button" onClick={() => start(null)}>{t('Stop editing')}</button>}
     </form>
   </section>
 }

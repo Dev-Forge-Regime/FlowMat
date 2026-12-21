@@ -173,8 +173,8 @@ export function NodePaletteSidebar({ paletteDefinitions, activeTool, setActiveTo
   }
 
   const pointer = view === 'compact'
-    ? <PaletteRow tool="select" label="Pointer" active={activeTool === 'select'} onClick={() => setActiveTool('select')} />
-    : <PaletteCard tool="select" label="Pointer" active={activeTool === 'select'} onClick={() => setActiveTool('select')} />
+    ? <PaletteRow tool="select" label={t('Pointer')} active={activeTool === 'select'} onClick={() => setActiveTool('select')} />
+    : <PaletteCard tool="select" label={t('Pointer')} active={activeTool === 'select'} onClick={() => setActiveTool('select')} />
 
   return (
     <div className="flex h-full flex-col">
@@ -190,7 +190,7 @@ export function NodePaletteSidebar({ paletteDefinitions, activeTool, setActiveTo
             className="w-full rounded-md border border-[var(--border)] bg-[var(--bg)] py-1.5 pl-7 pr-2 text-xs text-[var(--text-h)] outline-none transition-colors placeholder:text-[var(--text)] placeholder:opacity-50 focus:border-[var(--accent)]"
           />
         </div>
-        <div role="group" aria-label="Palette view" className="flex gap-1 text-[11px]">
+        <div role="group" aria-label={t('Palette view')} className="flex gap-1 text-[11px]">
           {(['compact', 'detailed'] as const).map((option) => (
             <button
               key={option}
@@ -211,7 +211,7 @@ export function NodePaletteSidebar({ paletteDefinitions, activeTool, setActiveTo
       </div>
 
       <div className="flex-1 overflow-y-auto">
-        <Section title="Node Palette" count={count}>
+        <Section title={t('Node Palette')} count={count}>
           {view === 'compact' ? (
             <div className="flex flex-col gap-0.5 px-1.5 pb-1">
               {showPointer && pointer}
