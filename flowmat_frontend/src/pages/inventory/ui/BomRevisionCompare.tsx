@@ -3,6 +3,7 @@ import { useBomRequirementsQuery } from '../../../entities/bom/api/useBoms'
 import { formatQty } from '../../../shared/lib/formatQty'
 import type { BomDto } from '../../../shared/types/api'
 import { compareBoms, costChange, scrapLabel, type BomLineChange, type BomLineSide } from '../model/bomModel'
+import { t } from '../../../shared/i18n/t'
 
 const cell = { padding: '4px 6px' } as const
 
@@ -65,11 +66,11 @@ export function BomRevisionCompare({
   }
 
   return (
-    <div aria-label="Compare revisions" className="ui-section--divided">
+    <div aria-label={t('Compare revisions')} className="ui-section--divided">
       <label className="ui-inline ui-small">
-        <span>Compare with</span>
+        <span>{t('Compare with')}</span>
         <select value={otherId} onChange={(e) => setOtherId(e.target.value)}>
-          <option value="">choose a revision</option>
+          <option value="">{t('choose a revision')}</option>
           {revisions.map((revision) => (
             <option key={revision.bomId} value={revision.bomId}>
               v{revision.bomVersion} ({revision.bomStatus.replace('_', ' ')})
@@ -80,14 +81,14 @@ export function BomRevisionCompare({
       {comparison && older && newer && (
         <>
           <p className="ui-mb4 ui-follow ui-caption">
-            v{older.bomVersion} → v{newer.bomVersion}: {changed === 0 ? 'no material changes' : `${changed} material change${changed === 1 ? '' : 's'}`}
+            v{older.bomVersion} → v{newer.bomVersion}: {changed === 0 ? t('no material changes') : `${changed} material change${changed === 1 ? '' : 's'}`}
             {comparison.baseChanged &&
               ` · base ${formatQty(older.baseQuantity)} ${older.baseUnit} → ${formatQty(newer.baseQuantity)} ${newer.baseUnit}`}
           </p>
           <table data-width="full" data-size="caption">
             <thead>
               <tr className="ui-dim">
-                <th style={cell} className="ui-col-head">Material</th>
+                <th style={cell} className="ui-col-head">{t('Material')}</th>
                 <th style={cell} className="ui-col-head ui-right">v{older.bomVersion}</th>
                 <th style={cell} className="ui-col-head ui-right">v{newer.bomVersion}</th>
                 <th style={cell} />
@@ -109,7 +110,7 @@ export function BomRevisionCompare({
             </tbody>
           </table>
           {costLine && (
-            <p aria-label="Cost change" className="ui-flush ui-follow--snug ui-caption">
+            <p aria-label={t('Cost change')} className="ui-flush ui-follow--snug ui-caption">
               {costLine}
             </p>
           )}

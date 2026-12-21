@@ -3,6 +3,7 @@ import { useImportBomLinesMutation } from '../../../entities/bom/api/useBoms'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import type { BomLineImportResultDto, BomLineImportRowDto } from '../../../shared/types/api'
 import { bomLinesFromCsv } from '../model/bomModel'
+import { t } from '../../../shared/i18n/t'
 
 const cell = { padding: '4px 6px' } as const
 
@@ -127,11 +128,11 @@ export function BomLineImport({ projectId, bomId }: { projectId: string; bomId: 
   const lastIn = rows ? rows.length - leftOut.length <= 1 : true
 
   return (
-    <div aria-busy={checking || saving} aria-label="Materials from CSV" className="ui-stack--snug ui-form--spaced ui-caption">
+    <div aria-busy={checking || saving} aria-label={t('Materials from CSV')} className="ui-stack--snug ui-form--spaced ui-caption">
       <div className="ui-wrap-row">
         <label className="ui-inline-flex">
-          <span>Materials from CSV</span>
-          <input type="file" accept=".csv,text/csv" aria-label="Import materials file" disabled={saving} onChange={(e) => {
+          <span>{t('Materials from CSV')}</span>
+          <input type="file" accept=".csv,text/csv" aria-label={t('Import materials file')} disabled={saving} onChange={(e) => {
             const file = e.target.files?.[0]
             void choose(file)
             e.target.value = ''
@@ -148,26 +149,26 @@ export function BomLineImport({ projectId, bomId }: { projectId: string; bomId: 
               if (rows) void checkRows(rows, e.target.checked, leftOut, ++selectionGeneration.current)
             }}
           />
-          Replace current materials
+          {t('Replace current materials')}
         </label>
       </div>
-      {checking && <p role="status" className="ui-flush">Reading and checking materials file...</p>}
+      {checking && <p role="status" className="ui-flush">{t('Reading and checking materials file...')}</p>}
       {message && (
         <p role={message.error ? 'alert' : 'status'} className="ui-flush" style={{ color: message.error ? 'var(--danger)' : 'var(--success)' }}>
           {message.text}
         </p>
       )}
       {rows && check && (
-        <div aria-label="Materials import check" className="ui-preview">
+        <div aria-label={t('Materials import check')} className="ui-preview">
           <p className="ui-mb4">
-            {check.added} to add{check.removed ? `, ${check.removed} to remove` : ''}
-            {check.errors > 0 && <strong className="ui-danger">, {check.errors} with problems</strong>}
-            {check.skipped > 0 && <span>, {check.skipped} left out</span>}
+            {t('{count} to add', { count: check.added })}{check.removed ? `, ${t('{count} to remove', { count: check.removed })}` : ''}
+            {check.errors > 0 && <strong className="ui-danger">, {t('{count} with problems', { count: check.errors })}</strong>}
+            {check.skipped > 0 && <span>, {t('{count} left out', { count: check.skipped })}</span>}
           </p>
           {replace && check.skippedCurrent > 0 && (
             <p className="ui-mb4 ui-warning">
               {check.skippedCurrent === 1
-                ? '1 left-out line names a material this BOM has now. Replacing removes it, and it is not added back.'
+                ? t('1 left-out line names a material this BOM has now. Replacing removes it, and it is not added back.')
                 : `${check.skippedCurrent} left-out lines name materials this BOM has now. Replacing removes them, and they are not added back.`}
             </p>
           )}
@@ -179,7 +180,7 @@ export function BomLineImport({ projectId, bomId }: { projectId: string; bomId: 
                     <input
                       type="checkbox"
                       aria-label={`Import line ${row.row + 1}`}
-                      title="Untick to leave this line out of the import"
+                      title={t('Untick to leave this line out of the import')}
                       checked={!leftOut.includes(row.row)}
                       disabled={checking || saving || (!leftOut.includes(row.row) && lastIn)}
                       onChange={(e) => void leaveOut(e.target.checked
@@ -187,12 +188,12 @@ export function BomLineImport({ projectId, bomId }: { projectId: string; bomId: 
                         : [...leftOut, row.row])}
                     />
                   </td>
-                  <td style={cell} className="ui-nowrap-text ui-meta--faint">line {row.row + 1}</td>
+                  <td style={cell} className="ui-nowrap-text ui-meta--faint">{t('line {n}', { n: row.row + 1 })}</td>
                   <td style={cell}>
                     <code>{row.itemCode ?? '-'}</code>
                   </td>
                   <td style={{ ...cell, color: row.action === 'error' ? 'var(--danger)' : undefined, fontWeight: row.action === 'error' ? 600 : 400 }}>
-                    {row.action === 'skipped' ? 'left out' : row.action}
+                    {row.action === 'skipped' ? t('left out') : row.action}
                   </td>
                   <td style={{ ...cell, color: row.action === 'error' ? 'var(--danger)' : row.action === 'skipped' ? 'var(--warning)' : undefined }}>
                     {row.message ?? ''}
@@ -203,12 +204,12 @@ export function BomLineImport({ projectId, bomId }: { projectId: string; bomId: 
           </table>
           <div className="ui-flex-row ui-follow--snug">
             <button type="button" disabled={check.errors > 0 || checking || saving} onClick={() => void save()}>
-              {replace ? 'Replace materials' : `Add ${plural(check.added, 'material')}`}
+              {replace ? t('Replace materials') : `Add ${plural(check.added, 'material')}`}
             </button>
             {check.errors > 0 && (
               <button type="button" disabled={checking || saving || wrong.length >= rows.length - leftOut.length}
                 onClick={() => void leaveOut([...leftOut, ...wrong])}>
-                Leave out the {plural(wrong.length, 'line')} with problems
+                {t('Leave out the {lines} with problems', { lines: wrong.length === 1 ? t('{count} line', { count: 1 }) : t('{count} lines', { count: wrong.length }) })}
               </button>
             )}
           </div>
@@ -216,7 +217,7 @@ export function BomLineImport({ projectId, bomId }: { projectId: string; bomId: 
       )}
       {(checking || rows) && (
         <button type="button" disabled={saving} data-tone="ghost" data-align="start" onClick={() => void choose(undefined)}>
-          Cancel
+          {t('Cancel')}
         </button>
       )}
     </div>

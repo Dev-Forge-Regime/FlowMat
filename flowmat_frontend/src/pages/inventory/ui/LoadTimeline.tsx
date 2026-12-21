@@ -1,6 +1,7 @@
 import { Fragment } from 'react'
 import type { EquipmentLoadRowDto } from '../../../entities/production/api/useEquipmentLoad'
 import { dayLabels, timelineBars } from '../model/equipmentLoadModel'
+import { t } from '../../../shared/i18n/t'
 
 const LANE = 18
 const FILL: Record<string, string> = { approved: '#dbeafe', in_progress: '#fef3c7' }
@@ -11,8 +12,8 @@ const FILL: Record<string, string> = { approved: '#dbeafe', in_progress: '#fef3c
  */
 export function LoadTimeline({ rows, start, from, to }: { rows: EquipmentLoadRowDto[]; start: Date; from: string; to: string }) {
   return (
-    <section aria-label="Load timeline" className="ui-field">
-      <h4 className="ui-follow ui-mb0">Timeline</h4>
+    <section aria-label={t('Load timeline')} className="ui-field">
+      <h4 className="ui-follow ui-mb0">{t('Timeline')}</h4>
       <div className="ui-timeline">
         <span />
         <div className="ui-timeline__days">
@@ -51,7 +52,7 @@ export function LoadTimeline({ rows, start, from, to }: { rows: EquipmentLoadRow
         })}
       </div>
       <span className="inspector-hint">
-        Bars are planned windows (hover for the order). Dashed: draft. Red edge: approved or running orders overlapping each other.
+        {t('Bars are planned windows (hover for the order). Dashed: draft. Red edge: approved or running orders overlapping each other.')}
       </span>
     </section>
   )

@@ -193,7 +193,7 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
         {inventories.length > 0 && <StockValue value={stockValue(inventories, items)} />}
         {inventories.some((inv) => inv.stockLevel === 'low') && (
           <p className="ui-danger ui-small ui-mt0">
-            {inventories.filter((inv) => inv.stockLevel === 'low').length} stock record(s) are below their minimum.
+            {t('{count} stock record(s) are below their minimum.', { count: inventories.filter((inv) => inv.stockLevel === 'low').length })}
           </p>
         )}
         {inventories.length > 0 && (
@@ -278,7 +278,7 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
                       }}
                       data-act="gap"
                     >
-                      {inv.inventoryStatus === 'quarantined' ? 'Release' : 'Quarantine'}
+                      {inv.inventoryStatus === 'quarantined' ? t('Release') : t('Quarantine')}
                     </button>
                     <button
                       type="button"
@@ -308,7 +308,7 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
         {historyFor && (
           <div id="stock-history" className="ui-mt24">
             <h3 className="ui-mb2">
-              History — {historyInventory ? itemLabel.get(historyInventory.itemId) ?? historyInventory.itemId : historyFor}
+              {t('History — {item}', { item: historyInventory ? itemLabel.get(historyInventory.itemId) ?? historyInventory.itemId : historyFor })}
             </h3>
             {historyInventory && (() => {
               const earlier = earlierToIssue(historyInventory, inventories, lots)
@@ -343,7 +343,7 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
                   <tr className="ui-thead-row">
                     <th style={cell}>{t('When')}</th>
                     <th style={cell}>{t('Type')}</th>
-                    <th style={num}>Δ On hand</th>
+                    <th style={num}>{t('Δ On hand')}</th>
                     <th style={num}>{t('On hand after')}</th>
                     <th style={num}>{t('Available after')}</th>
                     <th style={cell}>{t('Note')}</th>
@@ -365,7 +365,7 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
                       <td className="ui-dim" style={cell}>{tx.note ?? '-'}</td>
                       <td className="ui-nowrap-text" style={cell}>
                         {reversed.has(tx.inventoryTransactionId) ? (
-                          <span className="ui-meta--tiny">reversed</span>
+                          <span className="ui-meta--tiny">{t('reversed')}</span>
                         ) : (
                           canReverse(tx, transactionsQuery.data ?? []) && (
                             <button
@@ -425,7 +425,7 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
                     {lot.lotNo}
                     {lot.expiryDate ? ` (${lot.expired ? 'expired' : 'exp.'} ${lot.expiryDate})` : ''}
                     {/* Its stock is held until quality releases the LOT (docs/domain/lot-release.md R2). */}
-                    {lot.lotStatus === 'inspection_pending' ? ' · held for receipt checks' : ''}
+                    {lot.lotStatus === 'inspection_pending' ? ' ' + t('· held for receipt checks') : ''}
                   </option>
                 ))}
               </select>
@@ -434,7 +434,7 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
               )}
             </label>
           )}
-          {editing?.lotNo && <span className="ui-meta">LOT <code>{editing.lotNo}</code></span>}
+          {editing?.lotNo && <span className="ui-meta">{t('LOT')} <code>{editing.lotNo}</code></span>}
           <div className="ui-cols-2">
             <label className="ui-field">
               <span>{t('On hand *')}</span>
@@ -459,7 +459,7 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
           </div>
           {available !== null && (
             <span className="ui-meta">
-              Available will be <strong>{formatQty(available)}</strong>
+              {t('Available will be')} <strong>{formatQty(available)}</strong>
               {editing && ` (was ${formatQty(editing.availableQuantity)})`}
             </span>
           )}
@@ -497,7 +497,7 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
             />
           </label>
           {addConditionNote && (
-            <p role="note" aria-label="Storage condition" className="ui-flush ui-caption ui-warning">{addConditionNote}</p>
+            <p role="note" aria-label={t('Storage condition')} className="ui-flush ui-caption ui-warning">{addConditionNote}</p>
           )}
           <label className="ui-field">
             <span>{t('Status')}</span>
@@ -520,7 +520,7 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
           </div>
           {editing && (
             <span className="ui-meta--tiny">
-              Saving records an &quot;adjust&quot; entry in this record&apos;s history.
+              {t('Saving records an "adjust" entry in this record\'s history.')}
             </span>
           )}
           {saveError && (
@@ -528,7 +528,7 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
           )}
           {conflict && latestEditing && (
             <button type="button" onClick={() => { updateMutation.reset(); startEdit(latestEditing) }}>
-              Load latest values ({formatQty(latestEditing.quantity)} on hand)
+              {t('Load latest values ({quantity} on hand)', { quantity: formatQty(latestEditing.quantity) })}
             </button>
           )}
         </form>
@@ -545,10 +545,10 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
 function StockValue({ value }: { value: { total: number; uncosted: number } }) {
   return (
     <p className="ui-small ui-mb2 ui-mt0">
-      Stock value <strong>{formatQty(value.total)}</strong>
+      {t('Stock value')} <strong>{formatQty(value.total)}</strong>
       {value.uncosted > 0 && (
         <span className="ui-dim">
-          {' '}· {value.uncosted} record{value.uncosted === 1 ? '' : 's'} not counted (item has no unit cost)
+          {' '}· {t(value.uncosted === 1 ? '{count} record not counted (item has no unit cost)' : '{count} records not counted (item has no unit cost)', { count: value.uncosted })}
         </span>
       )}
     </p>

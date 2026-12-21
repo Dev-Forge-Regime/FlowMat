@@ -14,6 +14,7 @@ import { leftAfterOrders, needLabel, needsCsv, packsFor, subAssemblyDrafts } fro
 import { zoneDay } from '../model/bomModel'
 import { useProjectTimeZone } from '../../../entities/project/api/useProjectTimeZone'
 import { useUsualSupplierDrafts } from './useUsualSupplierDrafts'
+import { t } from '../../../shared/i18n/t'
 
 const cell = { padding: '4px 6px' } as const
 const num = { ...cell, textAlign: 'right', whiteSpace: 'nowrap' } as const
@@ -105,7 +106,7 @@ export function OpenOrderNeeds({ projectId }: { projectId: string }) {
   }
 
   return (
-    <section aria-label="Open work order needs" className="ui-box ui-group">
+    <section aria-label={t('Open work order needs')} className="ui-box ui-group">
       <div className="ui-title-row">
         <strong style={{ fontSize: 13, color: short.length ? 'var(--danger)' : underSafety.length || tooLate.length ? 'var(--warning)' : undefined }}>
           {short.length === 0
@@ -116,13 +117,13 @@ export function OpenOrderNeeds({ projectId }: { projectId: string }) {
         </strong>
         {needs.lines.length > 0 && (
           <button type="button" data-act="tiny" onClick={download}>
-            Download CSV
+            {t('Download CSV')}
           </button>
         )}
       </div>
       {needs.problems.length > 0 && (
         <p role="note" className="ui-warning ui-feedback ui-under">
-          Not counted: {needs.problems.join('; ')}
+          {t('Not counted: {problems}', { problems: needs.problems.join('; ') })}
         </p>
       )}
       {(planned.drafts.length > 0 || planned.skipped.length > 0 || buy.length > 0) && (
@@ -130,11 +131,11 @@ export function OpenOrderNeeds({ projectId }: { projectId: string }) {
           {planned.drafts.length > 0 && (
             <button type="button" data-act="tiny" disabled={drafting} onClick={() => void draftAll()}>
               {drafting
-                ? 'Drafting...'
+                ? t('Drafting...')
                 : `Draft ${planned.drafts.length} work order${planned.drafts.length === 1 ? '' : 's'} for short sub-assemblies`}
             </button>
           )}
-          {planned.skipped.length > 0 && <span className="inspector-hint">Not drafted: {planned.skipped.join('; ')}</span>}
+          {planned.skipped.length > 0 && <span className="inspector-hint">{t('Not drafted: {problems}', { problems: planned.skipped.join('; ') })}</span>}
           {buy.length > 0 && (
             <button type="button" data-act="tiny" disabled={drafts.busy} onClick={draftPurchaseOrder}>
               {`Draft a purchase order for ${buy.length} short material${buy.length === 1 ? '' : 's'}`}
@@ -145,31 +146,31 @@ export function OpenOrderNeeds({ projectId }: { projectId: string }) {
       {drafted && (
         <p role={drafted.error ? 'alert' : 'status'} style={{ fontSize: 12, margin: '4px 0 0', color: drafted.error ? 'var(--danger)' : 'var(--success)' }}>
           {drafted.text}{' '}
-          {!drafted.error && <Link to={`/projects/${encodeURIComponent(projectId)}/runs?view=work-orders`}>Open Work Orders</Link>}
+          {!drafted.error && <Link to={`/projects/${encodeURIComponent(projectId)}/runs?view=work-orders`}>{t('Open Work Orders')}</Link>}
         </p>
       )}
       {bought && (
         <p role={bought.error ? 'alert' : 'status'} style={{ fontSize: 12, margin: '4px 0 0', color: bought.error ? 'var(--danger)' : 'var(--success)' }}>
           {bought.text}{' '}
-          {!bought.error && <Link to={`/projects/${encodeURIComponent(projectId)}/inventory?tab=purchasing`}>Open Purchasing</Link>}
+          {!bought.error && <Link to={`/projects/${encodeURIComponent(projectId)}/inventory?tab=purchasing`}>{t('Open Purchasing')}</Link>}
         </p>
       )}
       <details open={short.length > 0 || underSafety.length > 0 || tooLate.length > 0} className="ui-mt1">
         <summary className="ui-caption">
-          {short.length > 0 || underSafety.length > 0 || tooLate.length > 0 ? 'Materials' : 'Show all materials'}
+          {short.length > 0 || underSafety.length > 0 || tooLate.length > 0 ? t('Materials') : t('Show all materials')}
         </summary>
         <table data-width="full" data-size="caption" data-gap="above">
           <thead>
             <tr className="ui-row">
-              <th style={cell}>Material</th>
-              <th style={num}>Needed</th>
-              <th style={num}>Usable</th>
-              <th style={num}>Being made</th>
-              <th style={num}>Short</th>
-              <th style={num} title="Usable, being made and on order, less what the open orders need">Left after</th>
-              <th style={num} title="Ordered from suppliers and not received yet">On order</th>
-              <th style={cell}>For</th>
-              <th style={cell} title="When the open orders, in planned start order, first need more than there is by then">Runs short</th>
+              <th style={cell}>{t('Material')}</th>
+              <th style={num}>{t('Needed')}</th>
+              <th style={num}>{t('Usable')}</th>
+              <th style={num}>{t('Being made')}</th>
+              <th style={num}>{t('Short')}</th>
+              <th style={num} title={t('Usable, being made and on order, less what the open orders need')}>{t('Left after')}</th>
+              <th style={num} title={t('Ordered from suppliers and not received yet')}>{t('On order')}</th>
+              <th style={cell}>{t('For')}</th>
+              <th style={cell} title={t('When the open orders, in planned start order, first need more than there is by then')}>{t('Runs short')}</th>
             </tr>
           </thead>
           <tbody>
@@ -180,13 +181,13 @@ export function OpenOrderNeeds({ projectId }: { projectId: string }) {
                   {line.madeHere && (
                     // A sub-assembly: what stock and open orders leave short is made from its own BOM (docs/domain/multi-level-bom.md).
                     <span className="ui-block ui-tiny-dim">
-                      made here · own BOM
+                      {t('made here · own BOM')}
                       {line.shortage > 0 && (
                         <>
                           {' · '}
                           <Link aria-label={`Make ${line.itemCode} with a work order`}
                             to={`/projects/${encodeURIComponent(projectId)}/runs?view=work-orders&make=${encodeURIComponent(line.itemId)}&quantity=${line.shortage}`}>
-                            Make {formatQty(line.shortage)}
+                            {t('Make {quantity}', { quantity: formatQty(line.shortage) })}
                           </Link>
                         </>
                       )}
@@ -196,7 +197,7 @@ export function OpenOrderNeeds({ projectId }: { projectId: string }) {
                     // A shortage of an item that takes no new stock cannot be ordered away (docs/domain/item-status.md).
                     const item = itemById.get(line.itemId)
                     return item && !isActiveItem(item) ? (
-                      <span className="ui-block ui-tiny ui-warning">{item.itemStatus}: not reordered</span>
+                      <span className="ui-block ui-tiny ui-warning">{item.itemStatus}{t(': not reordered')}</span>
                     ) : null
                   })()}
                 </td>
@@ -221,7 +222,7 @@ export function OpenOrderNeeds({ projectId }: { projectId: string }) {
                     <td style={{ ...num, color: left?.underSafety ? 'var(--warning)' : undefined }}>
                       {formatQty(left?.left ?? 0)}
                       {left?.underSafety ? (
-                        <div className="ui-tiny">{formatQty(left.underSafety)} under safety {formatQty(safety ?? 0)}</div>
+                        <div className="ui-tiny">{t('{quantity} under safety {safety}', { quantity: formatQty(left.underSafety), safety: formatQty(safety ?? 0) })}</div>
                       ) : null}
                     </td>
                   )
@@ -238,7 +239,7 @@ export function OpenOrderNeeds({ projectId }: { projectId: string }) {
                       {from ? (
                         <>
                           {from.date ?? 'no date'} · {from.label}
-                          <div className="ui-tiny">{formatQty(from.short)} short</div>
+                          <div className="ui-tiny">{t('{quantity} short', { quantity: formatQty(from.short) })}</div>
                         </>
                       ) : '-'}
                     </td>
