@@ -9,6 +9,7 @@ import {
 import { useSaveWorkOrderMutation } from '../../../entities/production/api/useWorkOrders'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import type { WorkOrderDto } from '../../../shared/types/api'
+import { t } from '../../../shared/i18n/t'
 import {
   batchApproved, batchDrafts, batchPlannable, defaultPlanFrom, orderSummary, planInput, planSchedule, planSummary, rescheduleInput,
 } from '../model/workOrderPlanModel'
@@ -125,9 +126,9 @@ export function WorkOrderBatchPlan({ projectId, orders }: { projectId: string; o
 
   if (candidates.length < 2) return null
   return (
-    <section aria-label="Plan several orders" style={{ marginTop: 16 }}>
+    <section aria-label={t('Plan several orders')} className="ui-detail">
       <details>
-        <summary>Plan several orders</summary>
+        <summary>{t('Plan several orders')}</summary>
         <p className="inspector-hint">
           Tick orders in the order they should run; each takes the earliest dates on its equipment after the ones ticked
           before it. Nothing changes until drafts take the dates.
@@ -135,7 +136,7 @@ export function WorkOrderBatchPlan({ projectId, orders }: { projectId: string; o
         {candidates.map((order) => {
           const place = picked.indexOf(order.workOrderId)
           return (
-            <label key={order.workOrderId} style={{ display: 'block', fontSize: 12 }}>
+            <label key={order.workOrderId} className="ui-block ui-caption">
               <input
                 type="checkbox"
                 checked={place >= 0}
@@ -145,37 +146,37 @@ export function WorkOrderBatchPlan({ projectId, orders }: { projectId: string; o
             </label>
           )
         })}
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: 12, marginTop: 6 }}>
+        <div className="ui-wrap-row ui-caption ui-follow--snug">
           <label>
             Plan from{' '}
-            <input aria-label="Plan several from" type="datetime-local" value={from} onChange={(event) => setFrom(event.target.value)} />
+            <input aria-label={t('Plan several from')} type="datetime-local" value={from} onChange={(event) => setFrom(event.target.value)} />
           </label>
           <button type="button" onClick={suggestOrder} disabled={picked.length < 2 || reorder.isPending}
-            title="Fewest changeovers on each piece of equipment">
+            title={t('Fewest changeovers on each piece of equipment')}>
             {reorder.isPending ? 'Ordering...' : 'Suggest order'}
           </button>
           <button type="button" onClick={ask} disabled={picked.length === 0 || !from || suggest.isPending}>
             {suggest.isPending ? 'Suggesting...' : `Suggest dates for ${picked.length} order${picked.length === 1 ? '' : 's'}`}
           </button>
         </div>
-        {orderNote && <p aria-label="Suggested order" role="status" style={{ fontSize: 12 }}>{orderNote}</p>}
+        {orderNote && <p aria-label={t('Suggested order')} role="status" className="ui-caption">{orderNote}</p>}
         {reorder.isError && (
-          <p role="alert" style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(reorder.error, 'Failed to suggest an order.')}</p>
+          <p role="alert" className="ui-danger ui-caption">{errorMessage(reorder.error, 'Failed to suggest an order.')}</p>
         )}
         {suggest.isError && (
-          <p role="alert" style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(suggest.error, 'Failed to suggest dates.')}</p>
+          <p role="alert" className="ui-danger ui-caption">{errorMessage(suggest.error, 'Failed to suggest dates.')}</p>
         )}
         {result && (
-          <ol aria-label="Suggested dates" style={{ fontSize: 12, paddingLeft: 18 }}>
+          <ol aria-label={t('Suggested dates')} className="ui-caption ui-indented">
             {result.lines.map((line) => (
               <li key={line.workOrderId}>
                 <strong>{line.workOrderNumber}</strong>{' '}
-                {line.suggestion ? planSummary(line.suggestion) : <span style={{ color: 'var(--warning)' }}>{line.problem}</span>}
+                {line.suggestion ? planSummary(line.suggestion) : <span className="ui-warning">{line.problem}</span>}
                 {line.suggestion && line.workOrderStatus !== 'draft' && (
-                  <span className="inspector-hint"> · keeps its dates until the project owner reschedules it</span>
+                  <span className="inspector-hint"> {t('· keeps its dates until the project owner reschedules it')}</span>
                 )}
                 {line.suggestion && planSchedule(line.suggestion).length > 0 && (
-                  <div role="group" aria-label={`Who works when for ${line.workOrderNumber}`} style={{ paddingLeft: 12 }}>
+                  <div role="group" aria-label={`Who works when for ${line.workOrderNumber}`} className="ui-nested">
                     {planSchedule(line.suggestion).map((text) => <div key={text}>{text}</div>)}
                   </div>
                 )}
@@ -188,21 +189,21 @@ export function WorkOrderBatchPlan({ projectId, orders }: { projectId: string; o
             {saving ? 'Saving...' : `Use these dates for ${drafts.length} draft${drafts.length === 1 ? '' : 's'}`}
           </button>
         )}
-        {done && <p role="status" style={{ fontSize: 12 }}>Saved the dates of {saved} draft{saved === 1 ? '' : 's'}.</p>}
+        {done && <p role="status" className="ui-caption">Saved the dates of {saved} draft{saved === 1 ? '' : 's'}.</p>}
         {saveError !== null && (
-          <p role="alert" style={{ color: 'var(--danger)', fontSize: 12 }}>
+          <p role="alert" className="ui-danger ui-caption">
             {errorMessage(saveError, 'Failed to save the dates.')} {saved ?? 0} saved before it.
           </p>
         )}
         {approved.length > 0 && !owner && (
-          <p className="inspector-hint">Only the project owner can reschedule the approved orders.</p>
+          <p className="inspector-hint">{t('Only the project owner can reschedule the approved orders.')}</p>
         )}
         {owner && toReschedule.length > 0 && (
-          <div role="group" aria-label="Reschedule approved orders"
-            style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: 12, marginTop: 8 }}>
+          <div role="group" aria-label={t('Reschedule approved orders')}
+            className="ui-wrap-row ui-caption ui-follow">
             <label>
               Reason *{' '}
-              <input aria-label="Reschedule reason" maxLength={1000} value={rescheduleReason} disabled={rescheduling}
+              <input aria-label={t('Reschedule reason')} maxLength={1000} value={rescheduleReason} disabled={rescheduling}
                 onChange={(event) => setRescheduleReason(event.target.value)} />
             </label>
             <button type="button" onClick={() => void applyReschedules()} disabled={rescheduling || !rescheduleReason.trim()}>
@@ -212,12 +213,12 @@ export function WorkOrderBatchPlan({ projectId, orders }: { projectId: string; o
           </div>
         )}
         {outcome && outcome.error === null && (
-          <p role="status" aria-label="Rescheduled" style={{ fontSize: 12 }}>
+          <p role="status" aria-label={t('Rescheduled')} className="ui-caption">
             Rescheduled {outcome.done.length} approved order{outcome.done.length === 1 ? '' : 's'}.
           </p>
         )}
         {outcome && outcome.error !== null && (
-          <p role="alert" style={{ color: 'var(--danger)', fontSize: 12 }}>
+          <p role="alert" className="ui-danger ui-caption">
             {errorMessage(outcome.error, 'Failed to reschedule.')} {outcome.done.length} rescheduled before it.
           </p>
         )}

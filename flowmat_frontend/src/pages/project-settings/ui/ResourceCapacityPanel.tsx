@@ -38,7 +38,7 @@ export function ResourceCapacityPanel({ projectId }: { projectId: string }) {
     }
   }
 
-  return <section aria-label="Resource limits" style={{ border: '1px solid var(--border)', borderRadius: 16, padding: 24, minWidth: 0 }}>
+  return <section aria-label={t('Resource limits')} style={{ border: '1px solid var(--border)', borderRadius: 16, padding: 24, minWidth: 0 }}>
     <h2>{t('Resource limits')}</h2>
     <p>{t('How much energy or water the factory can draw. A plan whose average use is above a limit shows it among its limits. Use the unit the flows count it in.')}</p>
     {query.error && <p role="alert">{errorMessage(query.error, t('Resource limits could not be loaded.'))}</p>}
@@ -47,13 +47,13 @@ export function ResourceCapacityPanel({ projectId }: { projectId: string }) {
       <thead><tr><th align="left">{t('Resource')}</th><th align="left">{t('Amount')}</th><th align="left">{t('Unit')}</th><th align="left">{t('Per')}</th><th /></tr></thead>
       <tbody>
         {rows.map((row, index) => <tr key={index} aria-label={`Limit ${index + 1}`}>
-          <td><select aria-label="Resource" value={row.resourceType} disabled={!owner}
+          <td><select aria-label={t('Resource')} value={row.resourceType} disabled={!owner}
             onChange={(event) => change(index, { resourceType: event.target.value as Row['resourceType'] })}>
             <option value="energy">{t('Energy')}</option><option value="water">{t('Water')}</option>
           </select></td>
-          <td><input aria-label="Amount" inputMode="decimal" value={row.amount} disabled={!owner} onChange={(event) => change(index, { amount: event.target.value })} /></td>
-          <td><input aria-label="Unit" value={row.unit} maxLength={30} disabled={!owner} onChange={(event) => change(index, { unit: event.target.value })} /></td>
-          <td><select aria-label="Per" value={row.per} disabled={!owner} onChange={(event) => change(index, { per: event.target.value as Row['per'] })}>
+          <td><input aria-label={t('Amount')} inputMode="decimal" value={row.amount} disabled={!owner} onChange={(event) => change(index, { amount: event.target.value })} /></td>
+          <td><input aria-label={t('Unit')} value={row.unit} maxLength={30} disabled={!owner} onChange={(event) => change(index, { unit: event.target.value })} /></td>
+          <td><select aria-label={t('Per')} value={row.per} disabled={!owner} onChange={(event) => change(index, { per: event.target.value as Row['per'] })}>
             <option value="hour">{t('hour')}</option><option value="day">{t('day')}</option>
           </select></td>
           <td>{owner && <button type="button" onClick={() => setDraft(rows.filter((_, at) => at !== index))}>{t('Remove')}</button>}</td>

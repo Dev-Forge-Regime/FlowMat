@@ -210,8 +210,8 @@ export function CanvasNode({ data: node, selected }: CanvasNodeComponentProps) {
           <button
             type="button"
             className="node-toolbar__btn node-toolbar__btn--swatch nodrag nopan"
-            title="Change node color"
-            aria-label="Change node color"
+            title={t('Change node color')}
+            aria-label={t('Change node color')}
             onClick={(e) => {
               e.stopPropagation()
               isColorPickerOpen ? closeColorPicker() : openColorPicker(node.id)
@@ -242,8 +242,8 @@ export function CanvasNode({ data: node, selected }: CanvasNodeComponentProps) {
           <button
             type="button"
             className="node-toolbar__btn nodrag nopan"
-            title="Rename node"
-            aria-label="Rename node"
+            title={t('Rename node')}
+            aria-label={t('Rename node')}
             onClick={(e) => {
               e.stopPropagation()
               closeColorPicker()
@@ -255,8 +255,8 @@ export function CanvasNode({ data: node, selected }: CanvasNodeComponentProps) {
           <button
             type="button"
             className="node-toolbar__btn nodrag nopan"
-            title="Duplicate node (Ctrl+D)"
-            aria-label="Duplicate node"
+            title={t('Duplicate node (Ctrl+D)')}
+            aria-label={t('Duplicate node')}
             onClick={(e) => {
               e.stopPropagation()
               closeColorPicker()
@@ -268,8 +268,8 @@ export function CanvasNode({ data: node, selected }: CanvasNodeComponentProps) {
           <button
             type="button"
             className="node-toolbar__btn node-toolbar__btn--delete nodrag nopan"
-            title="Delete node (Delete)"
-            aria-label="Delete node"
+            title={t('Delete node (Delete)')}
+            aria-label={t('Delete node')}
             onClick={(e) => {
               e.stopPropagation()
               closeColorPicker()

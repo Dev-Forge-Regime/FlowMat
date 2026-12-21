@@ -31,19 +31,17 @@ function Comparison({ userId, projectId, workflowId, revisions }: Props) {
   const valid = revisions.some((value) => value.workflowRevisionId === from)
     && revisions.some((value) => value.workflowRevisionId === to)
 
-  return <section aria-label="Workflow revision comparison" style={{ display: 'grid', gap: 10, ...wrapped,
-    width: '100%', boxSizing: 'border-box', marginBottom: 20, padding: 12,
-    border: '1px solid var(--border)', borderRadius: 8 }}>
-    <h2 style={{ margin: 0 }}>{t('Workflow revision comparison')}</h2>
-    <p style={{ margin: 0 }}>{t('Compare saved workflow revisions, including HTTP bindings and mappings. This view does not change or execute them.')}</p>
+  return <section aria-label={t('Workflow revision comparison')} className="ui-review-box ui-long-text">
+    <h2 className="ui-flush">{t('Workflow revision comparison')}</h2>
+    <p className="ui-flush">{t('Compare saved workflow revisions, including HTTP bindings and mappings. This view does not change or execute them.')}</p>
     <button type="button" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
       {open ? t('Close comparison') : t('Compare revisions')}
     </button>
     {open && <>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'end', minWidth: 0 }}>
+      <div className="ui-toolbar-end ui-toolbar-end--spaced ui-field--shrink">
         {([['From revision', from, setFrom], ['To revision', to, setTo]] as const).map(([label, value, update]) =>
-          <label key={label} style={{ display: 'grid', gap: 4, minWidth: 0, maxWidth: '100%' }}>{label}
-            <select value={value} style={{ minWidth: 0, maxWidth: '100%' }} onChange={(event) => {
+          <label key={label} className="ui-field ui-bounded">{label}
+            <select value={value} data-width="bounded" onChange={(event) => {
               update(event.target.value)
               setOffsets([0])
             }}>
@@ -99,11 +97,11 @@ function ComparisonResults({ userId, projectId, workflowId, from, to, valid, off
     {current && <>
       <p role="status">{current.totalChanges} changes</p>
       {current.totalChanges === 0 && <p>{t('No differences between these revisions.')}</p>}
-      <div aria-label="Revision changes" style={{ display: 'grid', gap: 12, minWidth: 0 }}>
+      <div aria-label={t('Revision changes')} className="ui-stack--12 ui-field--shrink">
         {current.changes.map((item, index) => <Change key={`${offset + index}:${item.section}:${item.entityId}:${item.path}`} item={item} />)}
       </div>
     </>}
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', minWidth: 0 }}>
+    <div className="ui-wrap-row ui-field--shrink">
       <button type="button" disabled={busy || accessDenied || offsets.length === 1} onClick={() => setOffsets((values) => values.slice(0, -1))}>{t('Previous changes')}</button>
       <span>Page {offsets.length}</span>
       <button type="button" disabled={busy || !current || current.nextOffset === null} onClick={() => {
@@ -117,16 +115,15 @@ function ComparisonResults({ userId, projectId, workflowId, from, to, valid, off
 function Change({ item }: { item: WorkflowRevisionChange }) {
   const exact = (item.kind === 'added' || typeof item.beforeJson === 'string')
     && (item.kind === 'removed' || typeof item.afterJson === 'string')
-  return <article aria-label={`${item.kind} ${item.section} ${item.entityId ?? ''} ${item.path}`} style={{ display: 'grid', gap: 6,
-    ...wrapped, padding: 10, boxSizing: 'border-box', border: '1px solid var(--border)', borderRadius: 6 }}>
-    <h3 style={{ margin: 0, ...wrapped }}>{item.kind} · {item.section}{item.entityId === null ? '' : ` · ${item.entityId}`}</h3>
+  return <article aria-label={`${item.kind} ${item.section} ${item.entityId ?? ''} ${item.path}`} className="ui-change ui-long-text ui-bounded">
+    <h3 className="ui-flush ui-long-text ui-bounded">{item.kind} · {item.section}{item.entityId === null ? '' : ` · ${item.entityId}`}</h3>
     <code style={wrapped}>{item.path || '(whole value)'}</code>
     {!exact && <p role="alert">{t('Exact JSON is unavailable for this change.')}</p>}
-    {exact && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 16rem), 1fr))', gap: 10, minWidth: 0 }}>
+    {exact && <div className="ui-change__sides">
       {([['Before', item.kind === 'added' ? t('Absent') : item.beforeJson], ['After', item.kind === 'removed' ? t('Absent') : item.afterJson]] as const)
         .map(([label, json]) => <div key={label} style={wrapped}>
-          <h4 style={{ margin: '0 0 4px' }}>{label}</h4>
-          <pre aria-label={label} style={{ margin: 0, whiteSpace: 'pre-wrap', ...wrapped }}>{json}</pre>
+          <h4 className="ui-mb4">{label}</h4>
+          <pre aria-label={label} className="ui-flush ui-preserve ui-long-text ui-bounded">{json}</pre>
         </div>)}
     </div>}
   </article>

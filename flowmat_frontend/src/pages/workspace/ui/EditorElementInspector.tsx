@@ -7,6 +7,7 @@ import {
   toHexColor,
 } from '../model/workspaceEditorElements'
 import type { WorkspaceEditorCommandApi, WorkspaceEditorSelectionSnapshot } from './WorkspaceEditorLayer'
+import { t } from '../../../shared/i18n/t'
 
 /** The inspector for selected editor elements: commands, colours, width, opacity and text. */
 export function EditorElementInspector({
@@ -60,7 +61,7 @@ export function EditorElementInspector({
       </div>
       <div className="inspector__section">
         <label className="editor-inspector__field">
-          <span>Fill</span>
+          <span>{t('Fill')}</span>
           <input
             type="color"
             disabled={!supportsFill}
@@ -69,7 +70,7 @@ export function EditorElementInspector({
           />
         </label>
         <label className="editor-inspector__field">
-          <span>Stroke</span>
+          <span>{t('Stroke')}</span>
           <input
             type="color"
             disabled={!supportsStroke}
@@ -78,7 +79,7 @@ export function EditorElementInspector({
           />
         </label>
         <label className="editor-inspector__field">
-          <span>Width</span>
+          <span>{t('Width')}</span>
           <input
             type="number"
             min={0}
@@ -90,7 +91,7 @@ export function EditorElementInspector({
           />
         </label>
         <label className="editor-inspector__field">
-          <span>Opacity</span>
+          <span>{t('Opacity')}</span>
           <input
             type="range"
             min={0.05}
@@ -103,7 +104,7 @@ export function EditorElementInspector({
         {supportsText && (
           <>
             <label className="editor-inspector__field">
-              <span>Text</span>
+              <span>{t('Text')}</span>
               <input
                 type="text"
                 value={firstElement.text}
@@ -111,7 +112,7 @@ export function EditorElementInspector({
               />
             </label>
             <label className="editor-inspector__field">
-              <span>Size</span>
+              <span>{t('Size')}</span>
               <input
                 type="number"
                 min={8}

@@ -26,7 +26,7 @@ export function FlowRunEventTimeline({ events, steps, nodes }: {
   const [shown, setShown] = useState(false)
   if (events.length === 0) return null
   return (
-    <section aria-label="Event timeline" className="event-timeline">
+    <section aria-label={t('Event timeline')} className="event-timeline">
       <button type="button" aria-expanded={shown} onClick={() => setShown(!shown)}>
         {shown ? t('Hide event timeline') : t('Show event timeline')}
       </button>
@@ -60,11 +60,11 @@ function EventTimelineChart({ events, steps, nodes }: {
             <th scope="col">{t('Events')}</th>
             <th scope="col" className="run-timing__lane">
               <span className="run-timing__axis">
-                <span style={{ left: 0 }}>{timeText(timeline.start)}</span>
+                <span className="run-timing__axis-start">{timeText(timeline.start)}</span>
                 {timeline.breaks.map((fold) => (
                   <span key={fold.at} className="event-timeline__fold-label" style={{ left: x(fold.at) }}>{fold.label}</span>
                 ))}
-                {timeline.end > timeline.start && <span style={{ left: '100%' }}>{timeText(timeline.end)}</span>}
+                {timeline.end > timeline.start && <span className="run-timing__axis-end">{timeText(timeline.end)}</span>}
               </span>
             </th>
           </tr>

@@ -4,6 +4,7 @@ import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
 import type { ExpiredWriteOffDto, LotDto } from '../../../shared/types/api'
 import { expiryOutlook } from '../model/expiryOutlookModel'
+import { t } from '../../../shared/i18n/t'
 
 const WEEKS = 8
 const cell = { padding: '3px 6px', verticalAlign: 'top' } as const
@@ -43,17 +44,16 @@ export function ExpiryOutlook({
   )
 
   return (
-    <details aria-label="Expiry outlook" className="ui-fold ui-caption" open={outlook.expired.length > 0 || hasOperation}>
+    <details aria-label={t('Expiry outlook')} className="ui-fold ui-caption" open={outlook.expired.length > 0 || hasOperation}>
       <summary className="ui-click">
-        Expiry outlook:{' '}
-        <span style={{ color: outlook.expired.length ? 'var(--danger)' : undefined }}>{outlook.expired.length} expired with stock</span>, {soon} within{' '}
-        {WEEKS} weeks, {outlook.later} later
+        {t('Expiry outlook:')}{' '}
+        <span style={{ color: outlook.expired.length ? 'var(--danger)' : undefined }}>{t('{count} expired with stock', { count: outlook.expired.length })}</span>, {t('{soon} within {weeks} weeks, {later} later', { soon, weeks: WEEKS, later: outlook.later })}
       </summary>
       <table data-gap="above-snug">
         <tbody>
           {outlook.expired.length > 0 && (
             <tr className="ui-row">
-              <td style={cell} className="ui-danger ui-nowrap-text">expired</td>
+              <td style={cell} className="ui-danger ui-nowrap-text">{t('expired')}</td>
               <td style={cell}>{outlook.expired.map(lotButton)}</td>
             </tr>
           )}
@@ -111,29 +111,29 @@ function ExpiredWriteOff({ operation, expiredCount }: { operation: ReturnType<ty
       {(expiredCount > 0 || writeOff.isPending || unconfirmed) && (
         <div className="ui-wrap-row">
           <button type="button" data-act="tiny" disabled={writeOff.isPending} onClick={submit}>
-            {writeOff.isPending ? 'Writing off...' : unconfirmed ? 'Retry write-off' : `Write off expired stock (${expiredCount})`}
+            {writeOff.isPending ? t('Writing off...') : unconfirmed ? t('Retry write-off') : `Write off expired stock (${expiredCount})`}
           </button>
           <label className="ui-check-tight">
             <input type="checkbox" checked={closeLots} disabled={writeOff.isPending || unconfirmed} onChange={(e) => setCloseLots(e.target.checked)} />
-            close the LOTs afterwards (owner)
+            {t('close the LOTs afterwards (owner)')}
           </label>
         </div>
       )}
       {done && (
         <p role="status" className="ui-flush ui-success">
-          Wrote off {done.lines.map((line) => `LOT ${line.lotNo} ${formatQty(line.writtenOff)} ${line.unit ?? ''}${line.closed ? ' (closed)' : ''}`).join(', ')}
-          {' '}· value {formatQty(done.value)}{done.valueComplete ? '' : ' (some items have no unit cost)'}
+          {t('Wrote off {lots}', { lots: done.lines.map((line) => `LOT ${line.lotNo} ${formatQty(line.writtenOff)} ${line.unit ?? ''}${line.closed ? ` (${t('closed')})` : ''}`).join(', ') })}
+          {' '}· {t('value {value}', { value: formatQty(done.value) })}{done.valueComplete ? '' : ` ${t('(some items have no unit cost)')}`}
           {done.lines.some((line) => line.note) && (
             <span className="ui-warning">
-              {' '}· kept: {done.lines.filter((line) => line.note).map((line) => `LOT ${line.lotNo}: ${line.note}`).join('; ')}
+              {' '}· {t('kept: {lots}', { lots: done.lines.filter((line) => line.note).map((line) => `LOT ${line.lotNo}: ${line.note}`).join('; ') })}
             </span>
           )}
         </p>
       )}
       {writeOff.isError && <p role="alert" className="ui-flush ui-danger">{errorMessage(writeOff.error, 'The write-off could not be confirmed.')}</p>}
-      {unconfirmed && <p role="status" className="inspector-hint ui-flush">The write-off result is unconfirmed. Retry write-off confirms the original LOTs; newly expired LOTs are left alone.</p>}
+      {unconfirmed && <p role="status" className="inspector-hint ui-flush">{t('The write-off result is unconfirmed. Retry write-off confirms the original LOTs; newly expired LOTs are left alone.')}</p>}
       {(done || writeOff.isError) && !writeOff.isPending && !unconfirmed && (
-        <button type="button" data-act="tiny" data-align="start" onClick={clear}>Clear write-off result</button>
+        <button type="button" data-act="tiny" data-align="start" onClick={clear}>{t('Clear write-off result')}</button>
       )}
     </div>
   )

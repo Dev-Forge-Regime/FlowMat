@@ -1,6 +1,7 @@
 import { useInventoryCountHistoryQuery } from '../../../entities/inventory/api/useInventoryCount'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
+import { t } from '../../../shared/i18n/t'
 
 const cell = { padding: '4px 6px' } as const
 const num = { ...cell, textAlign: 'right', whiteSpace: 'nowrap' } as const
@@ -23,26 +24,25 @@ export function CountHistory({ projectId }: { projectId: string }) {
   const counts = historyQuery.data ?? []
 
   return (
-    <section aria-label="Past counts" className="ui-mt24">
-      <h4 className="ui-mb6">Past counts</h4>
+    <section aria-label={t('Past counts')} className="ui-mt24">
+      <h4 className="ui-mb6">{t('Past counts')}</h4>
       {historyQuery.isError && (
         <p className="ui-danger ui-caption">{errorMessage(historyQuery.error, 'Failed to load past counts.')}</p>
       )}
-      {historyQuery.data && counts.length === 0 && <p className="inspector-hint">No count has changed any stock yet.</p>}
+      {historyQuery.data && counts.length === 0 && <p className="inspector-hint">{t('No count has changed any stock yet.')}</p>}
       {counts.map((count) => (
         <details key={count.countId} className="ui-log-entry">
           <summary className="ui-click">
-            {new Date(count.countedAt).toLocaleString()} · {count.countedBy ?? '?'} · {count.adjusted} record
-            {count.adjusted === 1 ? '' : 's'} changed <span className="ui-success">+{formatQty(count.increase)}</span> /{' '}
-            <span className="ui-danger">-{formatQty(count.decrease)}</span> · value today{' '}
+            {new Date(count.countedAt).toLocaleString()} · {count.countedBy ?? '?'} · {t(count.adjusted === 1 ? '{count} record changed' : '{count} records changed', { count: count.adjusted })} <span className="ui-success">+{formatQty(count.increase)}</span> /{' '}
+            <span className="ui-danger">-{formatQty(count.decrease)}</span> · {t('value today')}{' '}
             <strong style={{ color: tone(count.valueChange) }}>{signed(count.valueChange)}</strong>
-            {!count.valueComplete && <span className="ui-meta--faint"> (some items have no unit cost)</span>}
+            {!count.valueComplete && <span className="ui-meta--faint"> {t('(some items have no unit cost)')}</span>}
             {count.valueAtCount != null && (
               <>
-                {' · at the count '}
+                {' ' + t('· at the count') + ' '}
                 <strong style={{ color: tone(count.valueAtCount) }}>{signed(count.valueAtCount)}</strong>
-                {count.valueAtCountEstimated && <span className="ui-meta--faint"> (estimated)</span>}
-                {count.valueAtCountComplete === false && <span className="ui-meta--faint"> (some items had no unit cost then)</span>}
+                {count.valueAtCountEstimated && <span className="ui-meta--faint"> {t('(estimated)')}</span>}
+                {count.valueAtCountComplete === false && <span className="ui-meta--faint"> {t('(some items had no unit cost then)')}</span>}
               </>
             )}
             {count.note && <span className="ui-dim"> · {count.note}</span>}

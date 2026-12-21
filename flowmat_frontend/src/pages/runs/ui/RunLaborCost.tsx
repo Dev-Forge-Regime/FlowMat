@@ -12,13 +12,13 @@ export function RunLaborCost({ projectId, runId }: { projectId: string; runId: s
   const owner = useIsProjectOwner(projectId)
   const query = useRunLaborCostQuery(runId, owner)
   if (!owner) return null
-  if (query.isError) return <p role="alert" style={{ fontSize: 12 }}>{errorMessage(query.error, t('Could not load the labor cost.'))}</p>
+  if (query.isError) return <p role="alert" className="ui-caption">{errorMessage(query.error, t('Could not load the labor cost.'))}</p>
   const data = query.data && Array.isArray(query.data.people) ? query.data : undefined
   if (!data || data.workedMinutes === 0) return null
   return (
-    <section aria-label={t('Labor cost')} style={{ fontSize: 12, marginTop: 8 }}>
-      <p style={{ margin: 0 }}>{t('{minutes} min', { minutes: data.workedMinutes })} · {laborCostText(data)}</p>
-      <ul style={{ margin: '4px 0', paddingLeft: 18 }}>
+    <section aria-label={t('Labor cost')} className="ui-caption ui-follow">
+      <p className="ui-flush">{t('{minutes} min', { minutes: data.workedMinutes })} · {laborCostText(data)}</p>
+      <ul className="ui-list ui-tight">
         {data.people.map((person) => <li key={person.userId}>{laborCostPersonText(person)}</li>)}
       </ul>
     </section>

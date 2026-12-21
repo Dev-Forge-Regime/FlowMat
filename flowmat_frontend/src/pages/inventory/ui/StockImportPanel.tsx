@@ -137,21 +137,20 @@ export function StockImportPanel({ projectId }: { projectId: string }) {
       <summary className="ui-click">{t(STOCK_IMPORT_TITLE)}</summary>
       <div className="ui-grid ui-follow">
         <p className="inspector-hint ui-flush">
-          Columns item_code, location, lot_no, quantity, expiry_date (yyyy-mm-dd, for a new LOT). Each line receives into the
-          record already at that place and LOT, or makes a new one.{' '}
+          {t('Columns item_code, location, lot_no, quantity, expiry_date (yyyy-mm-dd, for a new LOT). Each line receives into the record already at that place and LOT, or makes a new one.')}{' '}
           <button type="button" onClick={template} data-act="end">
-            Template
+            {t('Template')}
           </button>
         </p>
         <div className="ui-wrap-row">
-          <input type="file" accept=".csv,text/csv" aria-label="Import stock file" disabled={receiving || unconfirmed} onChange={(e) => {
+          <input type="file" accept=".csv,text/csv" aria-label={t('Import stock file')} disabled={receiving || unconfirmed} onChange={(e) => {
             const file = e.target.files?.[0]
             void choose(file)
             e.target.value = ''
           }} />
-          <input value={note} disabled={receiving || unconfirmed} onChange={(e) => setNote(e.target.value)} placeholder="note, e.g. opening balance" aria-label="Import note" />
+          <input value={note} disabled={receiving || unconfirmed} onChange={(e) => setNote(e.target.value)} placeholder={t('note, e.g. opening balance')} aria-label={t('Import note')} />
         </div>
-        {checking && <p role="status" className="ui-flush">Reading and checking stock file...</p>}
+        {checking && <p role="status" className="ui-flush">{t('Reading and checking stock file...')}</p>}
         {message && (
           <p role={message.error ? 'alert' : 'status'} className="ui-flush" style={{ color: message.error ? 'var(--danger)' : 'var(--success)' }}>
             {message.text}
@@ -159,16 +158,16 @@ export function StockImportPanel({ projectId }: { projectId: string }) {
         )}
         {unconfirmed && (
           <p role="status" className="ui-flush">
-            The receipt result is unconfirmed. Check stock history before cancelling or receiving this file again; another submission can receive it twice.
+            {t('The receipt result is unconfirmed. Check stock history before cancelling or receiving this file again; another submission can receive it twice.')}
           </p>
         )}
         {rows && check && (
-          <div aria-label="Stock import check" className="ui-preview">
+          <div aria-label={t('Stock import check')} className="ui-preview">
             <p className="ui-mb4">
-              {check.created} new record{check.created === 1 ? '' : 's'}, {check.received} into existing ones
-              {check.newLots > 0 && `, ${check.newLots} new LOT${check.newLots === 1 ? '' : 's'}`}
-              {check.errors > 0 && <strong className="ui-danger">, {check.errors} with problems</strong>}
-              {check.skipped > 0 && <span>, {check.skipped} left out</span>}
+              {t(check.created === 1 ? '{count} new record' : '{count} new records', { count: check.created })}, {t('{count} into existing ones', { count: check.received })}
+              {check.newLots > 0 && `, ${t(check.newLots === 1 ? '{count} new LOT' : '{count} new LOTs', { count: check.newLots })}`}
+              {check.errors > 0 && <strong className="ui-danger">, {t('{count} with problems', { count: check.errors })}</strong>}
+              {check.skipped > 0 && <span>, {t('{count} left out', { count: check.skipped })}</span>}
             </p>
             <table data-width="full" data-size="caption">
               <tbody>
@@ -178,7 +177,7 @@ export function StockImportPanel({ projectId }: { projectId: string }) {
                       <input
                         type="checkbox"
                         aria-label={`Import line ${row.row + 1}`}
-                        title="Untick to leave this line out of the import"
+                        title={t('Untick to leave this line out of the import')}
                         checked={!leftOut.includes(row.row)}
                         disabled={checking || receiving || unconfirmed || (!leftOut.includes(row.row) && lastIn)}
                         onChange={(e) => void leaveOut(e.target.checked
@@ -186,12 +185,12 @@ export function StockImportPanel({ projectId }: { projectId: string }) {
                           : [...leftOut, row.row])}
                       />
                     </td>
-                    <td style={cell} className="ui-nowrap-text ui-meta--faint">line {row.row + 1}</td>
+                    <td style={cell} className="ui-nowrap-text ui-meta--faint">{t('line {n}', { n: row.row + 1 })}</td>
                     <td style={cell}>
                       <code>{row.itemCode ?? '-'}</code>
                     </td>
                     <td style={{ ...cell, color: row.action === 'error' ? 'var(--danger)' : undefined, fontWeight: row.action === 'error' ? 600 : 400 }}>
-                      {row.action === 'skipped' ? 'left out' : row.action}
+                      {row.action === 'skipped' ? t('left out') : row.action}
                     </td>
                     <td style={cell}>{row.message ?? ''}</td>
                   </tr>
@@ -200,12 +199,12 @@ export function StockImportPanel({ projectId }: { projectId: string }) {
             </table>
             <div className="ui-flex-row ui-follow--snug">
               <button type="button" disabled={check.errors > 0 || checking || receiving || unconfirmed} onClick={() => void receive()}>
-                Receive {lines} line{lines === 1 ? '' : 's'}
+                {t(lines === 1 ? 'Receive {count} line' : 'Receive {count} lines', { count: lines })}
               </button>
               {check.errors > 0 && (
                 <button type="button" disabled={checking || receiving || unconfirmed || wrong.length >= rows.length - leftOut.length}
                   onClick={() => void leaveOut([...leftOut, ...wrong])}>
-                  Leave out the {wrong.length} line{wrong.length === 1 ? '' : 's'} with problems
+                  {t(wrong.length === 1 ? 'Leave out the {count} line with problems' : 'Leave out the {count} lines with problems', { count: wrong.length })}
                 </button>
               )}
 
@@ -214,7 +213,7 @@ export function StockImportPanel({ projectId }: { projectId: string }) {
         )}
         {(checking || rows) && (
           <button type="button" disabled={receiving} data-tone="ghost" data-align="start" onClick={() => void choose(undefined)}>
-            Cancel
+            {t('Cancel')}
           </button>
         )}
       </div>

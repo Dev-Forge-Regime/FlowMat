@@ -55,7 +55,7 @@ export function WorkerLaborRates({ projectId, userId }: { projectId: string; use
       {data && (
         <form aria-label={t('Set labor rate')} onSubmit={submit} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end' }}>
           <label style={{ display: 'grid', gap: 4 }}>Per hour
-            <input aria-label={t('Hourly rate')} inputMode="decimal" placeholder="unknown" value={rate}
+            <input aria-label={t('Hourly rate')} inputMode="decimal" placeholder={t('unknown')} value={rate}
               onChange={(event) => setRate(event.target.value)} />
           </label>
           <label style={{ display: 'grid', gap: 4 }}>Applies from

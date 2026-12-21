@@ -4,6 +4,7 @@ import { httpClient } from '../../../shared/api/httpClient'
 import { unwrapApiResponse } from '../../../shared/api/unwrapApiResponse'
 import type { ApiEnvelope } from '../../../shared/types/api'
 import { tokenStorage } from '../../../entities/auth/lib/authSession'
+import { t } from '../../../shared/i18n/t'
 
 type ExchangeResultType = 'login' | 'signup_required'
 
@@ -72,13 +73,13 @@ export function OAuthCallbackRoute() {
 
   useEffect(() => {
     if (oauthError) {
-      setErrorMessage(oauthReason || 'OAuth login failed.')
+      setErrorMessage(oauthReason || t('OAuth login failed.'))
       setPhase('error')
       return
     }
 
     if (!code) {
-      setErrorMessage('OAuth callback code is missing.')
+      setErrorMessage(t('OAuth callback code is missing.'))
       setPhase('error')
       return
     }
@@ -99,7 +100,7 @@ export function OAuthCallbackRoute() {
         if (result.resultType === 'signup_required' && result.signupToken && result.provider) {
           const nextProvider = result.provider.toLowerCase()
           if (nextProvider !== 'google' && nextProvider !== 'kakao') {
-            setErrorMessage(`Unsupported OAuth provider: ${result.provider}`)
+            setErrorMessage(t('Unsupported OAuth provider: {provider}', { provider: result.provider }))
             setPhase('error')
             return
           }
@@ -109,12 +110,12 @@ export function OAuthCallbackRoute() {
           return
         }
 
-        setErrorMessage('OAuth exchange response was incomplete.')
+        setErrorMessage(t('OAuth exchange response was incomplete.'))
         setPhase('error')
       })
       .catch((error: unknown) => {
         if (cancelled) return
-        setErrorMessage(error instanceof Error ? error.message : 'OAuth exchange failed.')
+        setErrorMessage(error instanceof Error ? error.message : t('OAuth exchange failed.'))
         setPhase('error')
       })
 
@@ -143,7 +144,7 @@ export function OAuthCallbackRoute() {
       setPhase('redirecting')
       navigate('/', { replace: true })
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'OAuth sign-up completion failed.')
+      setErrorMessage(error instanceof Error ? error.message : t('OAuth sign-up completion failed.'))
     } finally {
       setSubmitting(false)
     }
@@ -173,7 +174,7 @@ export function OAuthCallbackRoute() {
     return (
       <div style={shellStyle}>
         <div style={cardStyle}>
-          <h2 style={{ margin: 0 }}>Completing OAuth Sign-In</h2>
+          <h2 style={{ margin: 0 }}>{t('Completing OAuth Sign-In')}</h2>
           <p style={{ margin: 0, opacity: 0.7 }}>
             {phase === 'redirecting' ? 'Redirecting to FlowMat...' : 'Exchanging the OAuth callback with the server...'}
           </p>
@@ -186,9 +187,9 @@ export function OAuthCallbackRoute() {
     return (
       <div style={shellStyle}>
         <div style={cardStyle}>
-          <h2 style={{ margin: 0 }}>OAuth Sign-In Failed</h2>
+          <h2 style={{ margin: 0 }}>{t('OAuth Sign-In Failed')}</h2>
           <p style={{ margin: 0, color: 'var(--danger)' }}>{errorMessage}</p>
-          <Link to="/" style={{ color: 'var(--accent)' }}>Back to home</Link>
+          <Link to="/" style={{ color: 'var(--accent)' }}>{t('Back to home')}</Link>
         </div>
       </div>
     )
@@ -197,24 +198,24 @@ export function OAuthCallbackRoute() {
   return (
     <div style={shellStyle}>
       <form onSubmit={(event) => void handleSignupSubmit(event)} style={cardStyle}>
-        <h2 style={{ margin: 0 }}>Complete Your OAuth Sign-Up</h2>
+        <h2 style={{ margin: 0 }}>{t('Complete Your OAuth Sign-Up')}</h2>
         <p style={{ margin: 0, opacity: 0.7 }}>
           Finish the remaining FlowMat profile fields for your {normalizedProvider} account.
         </p>
-        <input value={userId} onChange={(event) => setUserId(event.target.value)} placeholder="User ID" required />
-        <input value={userName} onChange={(event) => setUserName(event.target.value)} placeholder="Name" required />
-        <input value={userNickname} onChange={(event) => setUserNickname(event.target.value)} placeholder="Nickname" required />
-        <input value={userTel} onChange={(event) => setUserTel(event.target.value)} placeholder="Phone number" required />
+        <input value={userId} onChange={(event) => setUserId(event.target.value)} placeholder={t('User ID')} required />
+        <input value={userName} onChange={(event) => setUserName(event.target.value)} placeholder={t('Name')} required />
+        <input value={userNickname} onChange={(event) => setUserNickname(event.target.value)} placeholder={t('Nickname')} required />
+        <input value={userTel} onChange={(event) => setUserTel(event.target.value)} placeholder={t('Phone number')} required />
         <label style={{ display: 'grid', gap: 4 }}>
-          <span style={{ fontSize: 12, opacity: 0.7 }}>Birth date (optional)</span>
+          <span style={{ fontSize: 12, opacity: 0.7 }}>{t('Birth date (optional)')}</span>
           <input type="date" value={userBirth} onChange={(event) => setUserBirth(event.target.value)} />
         </label>
-        <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Password (8 or more characters, not your user ID)" required minLength={8} />
+        <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder={t('Password (8 or more characters, not your user ID)')} required minLength={8} />
         {errorMessage && <p style={{ margin: 0, color: 'var(--danger)', fontSize: 13 }}>{errorMessage}</p>}
         <button type="submit" disabled={submitting}>
           {submitting ? 'Completing...' : 'Complete Sign-Up'}
         </button>
-        <Link to="/" style={{ color: 'var(--accent)', fontSize: 13 }}>Cancel</Link>
+        <Link to="/" style={{ color: 'var(--accent)', fontSize: 13 }}>{t('Cancel')}</Link>
       </form>
     </div>
   )
