@@ -60,7 +60,7 @@ export function RunEquipmentTimePanel({ projectId, runId, open }: { projectId: s
   // A finished run shows its time when there is some, or time left to correct in (ER10).
   if (!open && !query.isError && !(data && (data.lines.length > 0 || data.suggestedMinutes != null))) return null
   return (
-    <section aria-label={t('Equipment running cost')} className="ui-detail">
+    <section aria-label={t('Equipment running cost')} className="ui-panel">
       <h4>{t('Equipment time (actual)')}</h4>
       <p className="inspector-hint">{t('At the equipment rate when each was recorded; not part of material cost.')}</p>
       {query.isError && (

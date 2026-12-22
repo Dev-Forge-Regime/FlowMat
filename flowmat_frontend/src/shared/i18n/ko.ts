@@ -3689,4 +3689,12 @@ export const ko: Record<string, string> = {
   'Hide menu': '메뉴 접기',
   'Keep menu open': '메뉴 고정',
   'Account': '계정',
+
+  // Runs screens
+  'workOrderStatus:draft': '작성 중',
+  'workOrderStatus:approved': '승인',
+  'workOrderStatus:in progress': '진행 중',
+  'workOrderStatus:completed': '완료',
+  'workOrderStatus:cancelled': '취소됨',
+  'any workflow': '모든 공정도',
 }

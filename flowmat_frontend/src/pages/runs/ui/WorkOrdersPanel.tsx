@@ -31,7 +31,7 @@ import { WorkOrderBatchPlan } from './WorkOrderBatchPlan'
 import { WorkOrderAllocations } from './WorkOrderAllocations'
 import { WorkOrderReschedule } from './WorkOrderReschedule'
 import { useEquipmentQuery } from '../../../entities/catalog/api/useEquipment'
-import { t } from '../../../shared/i18n/t'
+import { nameOf, t } from '../../../shared/i18n/t'
 import { dueState } from '../model/workOrderDue'
 
 const PRIORITIES = ['low', 'normal', 'high', 'urgent']
@@ -326,12 +326,12 @@ export function WorkOrdersPanel({
                           rel="noopener noreferrer"
                           className="ui-tiny"
                         >
-                          Work instruction ↗
+                          {t('Work instruction')} ↗
                         </a>
                       )}
                       <div className="ui-meta--tiny">
                         {order.priority !== 'normal' && <strong>{order.priority} · </strong>}
-                        {order.workflowId ? workflowLabel.get(order.workflowId) ?? order.workflowId : 'any workflow'}
+                        {order.workflowId ? workflowLabel.get(order.workflowId) ?? order.workflowId : t('any workflow')}
                       </div>
                     </td>
                     <td>
@@ -342,7 +342,7 @@ export function WorkOrdersPanel({
                           background: colors.bg,
                         }}
                       >
-                        {order.workOrderStatus.replace('_', ' ')}
+                        {nameOf('workOrderStatus', order.workOrderStatus.replace('_', ' '))}
                       </span>
                     </td>
                     <td className="ui-dim8">

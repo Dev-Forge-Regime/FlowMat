@@ -20,6 +20,7 @@ import { HttpExecutionAttentionPanel } from './HttpExecutionAttentionPanel'
 import { WorkflowRevisionComparisonPanel } from './WorkflowRevisionComparisonPanel'
 import { useCurrentUserQuery } from '../../../entities/auth/api/useCurrentUserQuery'
 import { nameOf, t } from '../../../shared/i18n/t'
+import './runs.css'
 
 const RUN_TYPES = ['actual', 'simulation']
 
@@ -135,15 +136,7 @@ export function RunsRoute() {
             role="tab"
             aria-selected={view === name}
             onClick={() => setView(name)}
-            style={{
-              background: 'transparent',
-              border: 'none',
-              borderBottom: view === name ? '2px solid var(--accent)' : '2px solid transparent',
-              borderRadius: 0,
-              padding: '8px 14px',
-              fontWeight: view === name ? 600 : 400,
-              opacity: view === name ? 1 : 0.65,
-            }}
+            className="run-tab"
           >
             {name === 'runs' ? t('Runs') : name === 'flow-runs' ? t('Flow executions') : t('Work Orders ({count})', { count: workOrders.length })}
           </button>
@@ -236,7 +229,7 @@ export function RunsRoute() {
                             : t('Legacy draft')}
                         </td>
                         <td><RunStatusBadge status={run.runStatus} /></td>
-                        <td className="ui-dim">{run.runType ?? '-'}</td>
+                        <td className="ui-dim">{run.runType ? nameOf('runType', run.runType) : '-'}</td>
                         <td className="ui-dim">
                           {run.targetItemId ? itemLabel.get(run.targetItemId) ?? run.targetItemId : '-'}
                         </td>

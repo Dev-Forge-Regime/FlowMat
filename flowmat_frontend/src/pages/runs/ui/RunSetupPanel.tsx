@@ -56,7 +56,7 @@ export function RunSetupPanel({ projectId, runId, open }: { projectId: string; r
 
   if (!open && !query.isError && !data) return null
   return (
-    <section aria-label={t('Setup cost')} className="ui-detail">
+    <section aria-label={t('Setup cost')} className="ui-panel">
       <h4>{t('Setup (actual)')}</h4>
       <p className="inspector-hint">{t('At the equipment rate when each setup was recorded; not part of material cost.')}</p>
       {query.isError && (
