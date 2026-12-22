@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -98,6 +99,7 @@ class FlowKernelWalkFixtureTest extends IntegrationTestSupport {
             expected.get("steps").forEach(step -> outcomes.merge("step_" + step.path("status").asText(), 1, Integer::sum));
             expected.get("events").forEach(event -> outcomes.merge(event.path("type").asText(), 1, Integer::sum));
         }
+        everyAmountIsAccountedFor(cases.get("loop-limit-loss"));
         ObjectNode header = MAPPER.createObjectNode();
         header.put("seed", SEED);
         header.putObject("context").put("schemaVersion", 3);
@@ -106,6 +108,20 @@ class FlowKernelWalkFixtureTest extends IntegrationTestSupport {
         assertThat(outcomes).as("walks that finish, fail and stop, with losses, filters and routes")
             .containsKeys("finished", "failed", "running", "step_completed", "step_refused", "transfer_loss",
                 "connection_filtered", "gateway_routed");
+    }
+
+    /** What came in is what reached the end, what was lost on the way and what the loop's limit kept (ADR-045 decision 4). */
+    private static void everyAmountIsAccountedFor(ObjectNode entry) {
+        BigDecimal rest = entry.path("input").path("quantity").decimalValue();
+        for (JsonNode step : entry.path("expected").path("steps")) {
+            if ("out".equals(step.path("nodeId").asText())) rest = rest.subtract(step.path("input").path("quantity").decimalValue());
+        }
+        for (JsonNode event : entry.path("expected").path("events")) {
+            JsonNode payload = event.path("payload");
+            if ("transfer_loss".equals(event.path("type").asText())) rest = rest.subtract(payload.path("lost").decimalValue());
+            if ("loop_limit".equals(payload.path("reason").asText())) rest = rest.subtract(payload.path("quantity").decimalValue());
+        }
+        assertThat(rest).isEqualByComparingTo("0");
     }
 
     /** The graphs routing.json reads as a revision that can run, and the hand-picked ones. */

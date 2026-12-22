@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.cfg.JsonNodeFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -68,13 +69,14 @@ class FlowRunRouter {
         for (FlowRunGraph.Decision decision : decisions) {
             if (decision.willRoute() && graph.onLoop(decision.targetNodeId())
                 && stepRepository.countByFlowRunIdAndNodeId(runId, decision.targetNodeId()) >= graph.loopPasses()) {
-                // The loop's pass limit (ADR-045 decision 3): nothing goes on, and what would have is kept on record.
+                // The loop's pass limit (ADR-045 decision 3): nothing goes on, and what would have been sent is kept on
+                // record. It never went along the connection, so none of it is lost: the amount is from before the loss.
                 ObjectNode limited = objectMapper.createObjectNode()
                     .put("connectionId", decision.connectionId())
                     .put("targetNodeId", decision.targetNodeId())
                     .put("reason", LOOP_LIMIT);
-                JsonNode quantity = (decision.quantity() == null ? output
-                    : FlowRunGraph.withQuantity(output, decision.quantity())).get("quantity");
+                BigDecimal sent = decision.loss() != null ? decision.loss().sent() : decision.quantity();
+                JsonNode quantity = (sent == null ? output : FlowRunGraph.withQuantity(output, sent)).get("quantity");
                 if (quantity != null) limited.set("quantity", quantity);
                 eventRecorder.record(runId, sourceStepId, "connection_filtered", limited, actorId);
                 continue;
