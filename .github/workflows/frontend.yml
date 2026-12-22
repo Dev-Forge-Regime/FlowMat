@@ -14,7 +14,7 @@ on:
       - 'compute/flow-kernel/fixtures/**'
       - '.github/workflows/frontend.yml'
   pull_request:
-    branches: [ main, develop ]
+    branches: [ main, dev ]
     paths:
       - 'flowmat_frontend/**'
       - 'modules.yml'
