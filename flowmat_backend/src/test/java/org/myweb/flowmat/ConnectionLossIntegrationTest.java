@@ -90,6 +90,42 @@ class ConnectionLossIntegrationTest extends IntegrationTestSupport {
         assertQuantity("62.65", one(run, g, "End").path("inputSnapshot"));
     }
 
+    /** ADR-045 decision 3: what the pass limit stops never went along the connection, so it is kept from before the loss. */
+    @Test
+    void whatALoopsLimitStopsIsNotLostAndEveryAmountIsAccountedFor() throws Exception {
+        Graph g = new Graph();
+        for (String name : List.of("A", "Work", "Out")) g.node(name, "process");
+        g.node("S", "split");
+        g.link("A", "Work");
+        g.link("Work", "S");
+        g.link("S", "Out", share(20, null));
+        g.link("S", "Work", Map.of("splitKind", "rest", "lossRate", 0.1));
+        String run = g.start(g.publish().path("workflowRevisionId").asText());
+        complete(run, g, "A", output(100));
+        for (int pass = 1; pass <= 10; pass++) {
+            JsonNode work = forNode(steps(run), g.id("Work")).get(pass - 1);
+            String id = work.path("stepId").asText();
+            data(post(step(run, id, "start")));
+            accepted(report(run, id, Map.of("quantity", work.path("inputSnapshot").path("quantity").decimalValue(), "unit", "kg")));
+        }
+        assertEquals(10, forNode(steps(run), g.id("Work")).size());
+        List<JsonNode> limited = events(run, "connection_filtered").stream()
+            .filter(one -> "loop_limit".equals(one.path("payload").path("reason").asText())).toList();
+        assertEquals(1, limited.size());
+        BigDecimal kept = limited.get(0).path("payload").path("quantity").decimalValue();
+        // The tenth pass sends back 80% of what it got, whole.
+        JsonNode last = forNode(steps(run), g.id("Work")).get(9);
+        BigDecimal shared = last.path("outputSnapshot").path("quantity").decimalValue().multiply(new BigDecimal("0.8"));
+        assertTrue(shared.subtract(kept).abs().compareTo(new BigDecimal("0.0001")) <= 0, shared + " and " + kept);
+        List<JsonNode> losses = events(run, "transfer_loss");
+        assertEquals(9, losses.size());
+        BigDecimal lost = losses.stream().map(one -> one.path("payload").path("lost").decimalValue())
+            .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal out = forNode(steps(run), g.id("Out")).stream()
+            .map(one -> one.path("inputSnapshot").path("quantity").decimalValue()).reduce(BigDecimal.ZERO, BigDecimal::add);
+        assertEquals(0, new BigDecimal("100").compareTo(out.add(lost).add(kept)), "out " + out + ", lost " + lost + ", kept " + kept);
+    }
+
     @Test
     void capacityAndTheOutputPortSeeWhatIsSentTheInputPortWhatArrives() throws Exception {
         Graph full = new Graph();

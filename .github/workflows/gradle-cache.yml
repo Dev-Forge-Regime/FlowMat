@@ -1,0 +1,53 @@
+name: Gradle cache for dev
+
+# Fills the Gradle cache that pull requests into dev start from. A pull request can read the caches of its base branch
+# and of the default branch only, and the cache's key is a hash of the build files. The nightly runs save main's, so
+# while dev's build files differ from main's every new pull request downloaded all libraries again, and some of those
+# downloads failed before a single test ran (2026-12-22). Runs only when a build file changes on dev.
+on:
+  push:
+    branches: [ dev ]
+    paths:
+      - 'flowmat_backend/**/*.gradle'
+      - 'flowmat_backend/gradle/wrapper/gradle-wrapper.properties'
+      - '.github/gradle/**'
+      - '.github/workflows/gradle-cache.yml'
+  # Fills it again if it has expired: choose dev as the branch. GitHub offers this once the file is on main too.
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  fill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: flowmat_backend
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    # The same step as in backend.yml and browser-e2e.yml, so the key is the same. It saves the cache when the job ends.
+    - name: Set up JDK 21
+      uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        java-version: '21'
+        distribution: 'temurin'
+        cache: gradle
+    - name: Use a mirror of Maven Central
+      working-directory: ${{ github.workspace }}
+      run: install -D -m 644 .github/gradle/maven-central-mirror.gradle ~/.gradle/init.d/maven-central-mirror.gradle
+
+    # Building the application, one test without a database and its coverage report ask for every library the other
+    # workflows use. This checks nothing, so a failed download is simply tried again.
+    - name: Download the libraries
+      run: |
+        for attempt in 1 2 3; do
+          ./gradlew assemble test --tests '*TestImpactTest' && exit 0
+          sleep 30
+        done
+        exit 1

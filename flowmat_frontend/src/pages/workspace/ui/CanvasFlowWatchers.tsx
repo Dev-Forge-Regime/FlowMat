@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { useOnViewportChange, useReactFlow, useStoreApi, useUpdateNodeInternals, type Viewport } from '@xyflow/react'
+import { useOnViewportChange, useReactFlow, useReactFlowStoreApi, useUpdateNodeInternals, type Viewport } from '@xyflow/react'
 import type { RfNode } from '../model/canvasFlowElements'
 
 /** Small pieces inside ReactFlow that watch it: the zoom, the saved viewport, and nodes' handle measurements. */
@@ -48,18 +48,18 @@ export function InternalsUpdater({ nodeIds }: { nodeIds: string[] }) {
  * Must be inside ReactFlow.
  */
 export function HandleBoundsRecovery({ nodes }: { nodes: RfNode[] }) {
-  const store = useStoreApi()
+  const { nodesStore } = useReactFlowStoreApi()
   const updateNodeInternals = useUpdateNodeInternals()
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
       const stuck: string[] = []
-      for (const node of store.getState().nodeLookup.values()) {
+      for (const node of nodesStore.getState().nodeLookup.values()) {
         if (!node.internals.handleBounds && !node.hidden) stuck.push(node.id)
       }
       if (stuck.length > 0) updateNodeInternals(stuck)
     })
     return () => cancelAnimationFrame(frame)
-  }, [nodes, store, updateNodeInternals])
+  }, [nodes, nodesStore, updateNodeInternals])
   return null
 }
 

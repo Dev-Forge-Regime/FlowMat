@@ -9,7 +9,7 @@ import { useQualityInspectionsQuery } from '../../../entities/quality/api/useQua
 import { receiptCheckCounts, receiptCheckText } from '../../../entities/quality/model/standardModel'
 import { QualitySection } from '../../../entities/quality/ui/QualitySection'
 import { ReceiptChecklist } from '../../../entities/quality/ui/ReceiptChecklist'
-import type { ItemDto, LotDto, LotStatus } from '../../../shared/types/api'
+import type { ItemDto, LotDto } from '../../../shared/types/api'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
 import { EMPTY_LOT_FILTER, EXPIRES_SOON_DAYS, filterLots, type LotFilter } from '../model/listFilterModel'
@@ -21,18 +21,7 @@ import { ItemScanInput } from './ItemScanInput'
 import { pickableItems } from '../model/itemStatusModel'
 import { lotOrigins, originText } from '../model/purchaseOrderModel'
 import { t } from '../../../shared/i18n/t'
-
-const STATUS_COLORS: Record<LotStatus, string> = {
-  available: '#15803d',
-  reserved: '#1d4ed8',
-  quarantined: 'var(--danger)',
-  inspection_pending: 'var(--warning)',
-  consumed: '#9ca3af',
-  closed: '#6b7280',
-}
-
-const cell = { padding: '6px 6px' } as const
-const num = { ...cell, textAlign: 'right' } as const
+import { StatusBadge } from '../../../shared/ui/StatusBadge'
 
 export function LotPanel({ projectId, items }: { projectId: string; items: ItemDto[] }) {
   const lotsQuery = useLotsQuery(projectId)
@@ -129,12 +118,12 @@ export function LotPanel({ projectId, items }: { projectId: string; items: ItemD
           <table aria-label={t('LOTs')} data-width="full">
             <thead>
               <tr className="ui-thead-row">
-                <th style={cell}>{t('LOT')}</th>
-                <th style={cell}>{t('Item')}</th>
-                <th style={num}>{t('On hand')}</th>
-                <th style={num}>{t('Reserved')}</th>
-                <th style={cell}>{t('Expiry')}</th>
-                <th style={cell}>{t('Status')}</th>
+                <th className="ui-cell">{t('LOT')}</th>
+                <th className="ui-cell">{t('Item')}</th>
+                <th className="ui-cell ui-right">{t('On hand')}</th>
+                <th className="ui-cell ui-right">{t('Reserved')}</th>
+                <th className="ui-cell">{t('Expiry')}</th>
+                <th className="ui-cell">{t('Status')}</th>
               </tr>
             </thead>
             <tbody>
@@ -145,7 +134,7 @@ export function LotPanel({ projectId, items }: { projectId: string; items: ItemD
                   className="ui-row ui-click"
                   style={{ background: lot.lotId === selectedId ? 'var(--accent-bg)' : undefined }}
                 >
-                  <td style={cell}>
+                  <td className="ui-cell">
                     <code>{lot.lotNo}</code>
                     {receiptCounts?.has(lot.lotId) && (
                       <div className="ui-tiny ui-caution">
@@ -153,14 +142,14 @@ export function LotPanel({ projectId, items }: { projectId: string; items: ItemD
                       </div>
                     )}
                   </td>
-                  <td style={cell}>{itemLabel.get(lot.itemId) ?? lot.itemId}</td>
-                  <td style={num}>{formatQty(lot.quantityOnHand)}</td>
-                  <td style={num}>{formatQty(lot.quantityReserved)}</td>
-                  <td style={{ ...cell, color: lot.expired ? 'var(--danger)' : undefined }}>
+                  <td className="ui-cell">{itemLabel.get(lot.itemId) ?? lot.itemId}</td>
+                  <td className="ui-cell ui-right">{formatQty(lot.quantityOnHand)}</td>
+                  <td className="ui-cell ui-right">{formatQty(lot.quantityReserved)}</td>
+                  <td className="ui-cell" style={{ color: lot.expired ? 'var(--danger)' : undefined }}>
                     {lot.expiryDate ?? '-'}
                     {lot.expired && <strong className="ui-chip--text">{t('expired')}</strong>}
                   </td>
-                  <td style={{ ...cell, color: STATUS_COLORS[lot.lotStatus] }} className="ui-strong">{lot.lotStatus}</td>
+                  <td className="ui-cell"><StatusBadge kind="lot" status={lot.lotStatus} /></td>
                 </tr>
               ))}
             </tbody>
@@ -262,7 +251,7 @@ function LotDetail({
       </div>
       <p className="ui-small ui-mb6">
         {itemLabel.get(lot.itemId) ?? lot.itemId} ·{' '}
-        <strong style={{ color: STATUS_COLORS[lot.lotStatus] }}>{lot.lotStatus.replace('_', ' ')}</strong>
+        <StatusBadge kind="lot" status={lot.lotStatus} />
       </p>
       <p className="ui-caption ui-note">
         {t('{onHand} on hand, {reserved} reserved', { onHand: formatQty(lot.quantityOnHand), reserved: formatQty(lot.quantityReserved) })}
@@ -351,7 +340,7 @@ function LotDetail({
           <li key={`${node.lot.lotId}-${node.viaLotId}`} style={{ padding: '4px 0', paddingLeft: (node.depth - 1) * 16 }}>
             <span className="ui-faint">{direction === 'backward' ? '↳ ' : '→ '}</span>
             <code>{node.lot.lotNo}</code> {itemLabel.get(node.lot.itemId) ?? node.lot.itemId}
-            <span style={{ color: STATUS_COLORS[node.lot.lotStatus], marginLeft: 6, fontSize: 12 }}>{node.lot.lotStatus}</span>
+            <span className="inv-level ui-caption"><StatusBadge kind="lot" status={node.lot.lotStatus} /></span>
             {node.consumedQty !== null && (
               <span className="ui-meta--faint ui-caption"> · {t('used {quantity}', { quantity: `${formatQty(node.consumedQty)} ${node.unit ?? ''}` })}</span>
             )}

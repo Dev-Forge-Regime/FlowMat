@@ -10,7 +10,7 @@ import type {
 import type { DefectResolution } from '../api/useQuality'
 import type { InspectionStandardDto } from '../api/useInspectionStandards'
 import { standardLabel, usableStandards } from '../model/standardModel'
-import { t } from '../../../shared/i18n/t'
+import { nameOf, t } from '../../../shared/i18n/t'
 import {
   EMPTY_DEFECT,
   EMPTY_INSPECTION,
@@ -31,13 +31,9 @@ import {
  */
 
 const RESULT_STYLE = {
-  pass: { symbol: '✓', color: 'var(--success)', label: 'Pass' },
-  fail: { symbol: '✕', color: 'var(--danger)', label: 'Fail' },
+  pass: { color: 'var(--success)', label: '✓ Pass' },
+  fail: { color: 'var(--danger)', label: '✕ Fail' },
 } as const
-
-const field = { display: 'grid', gap: 4 } as const
-const card = { border: '1px solid var(--border)', borderRadius: 8, padding: 8, fontSize: 12 } as const
-const list = { listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 8 } as const
 
 type Subject = { itemId: string | null; itemCode: string | null; lotNo: string | null }
 
@@ -52,33 +48,33 @@ export function InspectionList({
   onLogDefect?: (inspection: QualityInspectionDto) => void
 }) {
   return (
-    <ol aria-label={t('Inspections')} style={list}>
+    <ol aria-label={t('Inspections')} className="q-list">
       {inspections.map((item) => {
         const style = RESULT_STYLE[item.resultStatus] ?? RESULT_STYLE.fail
         const measurement = describeMeasurement(item, formatQty)
         return (
-          <li key={item.inspectionId} aria-label={`Inspection ${item.inspectionType}`} style={card}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+          <li key={item.inspectionId} aria-label={`Inspection ${item.inspectionType}`} className="q-card">
+            <div className="ui-tile__head">
               <span>
                 <strong style={{ color: style.color }}>
-                  {style.symbol} {style.label}
+                  {t(style.label)}
                 </strong>{' '}
                 {item.inspectionType}
                 {measurement ? `: ${measurement}` : ''}
               </span>
-              {item.lotStatus === 'quarantined' && <span style={{ color: 'var(--warning)' }}>{t('LOT quarantined')}</span>}
+              {item.lotStatus === 'quarantined' && <span className="ui-warning">{t('LOT quarantined')}</span>}
             </div>
             <div>
               {subjectOf(item)}
-              {item.runNumber ? ` · run ${item.runNumber}` : ''}
+              {item.runNumber ? ` · ${t('run {number}', { number: item.runNumber })}` : ''}
             </div>
             {item.note && <div>{item.note}</div>}
-            <div style={{ opacity: 0.7 }}>
+            <div className="ui-dim">
               {item.inspectedBy} · {new Date(item.inspectedAt).toLocaleString()}
             </div>
             {onLogDefect && item.resultStatus === 'fail' && (
-              <button type="button" style={{ marginTop: 6, fontSize: 11 }} onClick={() => onLogDefect(item)}>
-                Log defect
+              <button type="button" data-act="record" onClick={() => onLogDefect(item)}>
+                {t('Log defect')}
               </button>
             )}
           </li>
@@ -112,41 +108,41 @@ export function DefectList({
 }) {
   const [resolvingId, setResolvingId] = useState<string | null>(null)
   return (
-    <ol aria-label={t('Defects')} style={list}>
+    <ol aria-label={t('Defects')} className="q-list">
       {defects.map((item) => (
-        <li key={item.defectLogId} aria-label={`Defect ${item.defectType}`} style={card}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+        <li key={item.defectLogId} aria-label={`Defect ${item.defectType}`} className="q-card">
+          <div className="ui-tile__head">
             <span>
-              <strong>{item.defectType}</strong> {formatQty(item.quantity)} {item.unit ?? ''} · {item.severity}
+              <strong>{item.defectType}</strong> {formatQty(item.quantity)} {item.unit ?? ''} · {t(item.severity)}
             </span>
-            <span style={{ display: 'flex', gap: 8 }}>
-              {ncrOf?.(item) && <span aria-label={t('Nonconformity')} style={{ fontWeight: 600 }}>{ncrOf(item)}</span>}
-              <span style={{ color: item.resolved ? 'var(--success)' : 'var(--warning)' }}>{item.resolved ? 'Resolved' : 'Open'}</span>
+            <span className="ui-flex-row">
+              {ncrOf?.(item) && <span aria-label={t('Nonconformity')} className="ui-strong">{ncrOf(item)}</span>}
+              <span style={{ color: item.resolved ? 'var(--success)' : 'var(--warning)' }}>{item.resolved ? nameOf('defectStatus', 'Resolved') : nameOf('defectStatus', 'Open')}</span>
             </span>
           </div>
           <div>
             {subjectOf(item)}
-            {item.runNumber ? ` · run ${item.runNumber}` : ''}
+            {item.runNumber ? ` · ${t('run {number}', { number: item.runNumber })}` : ''}
           </div>
           {item.reason && <div>{item.reason}</div>}
-          <div style={{ opacity: 0.7 }}>
-            Logged by {item.loggedBy} · {new Date(item.loggedAt).toLocaleString()}
+          <div className="ui-dim">
+            {t('Logged by {name}', { name: item.loggedBy })} · {new Date(item.loggedAt).toLocaleString()}
             {item.resolved && item.resolvedAt && (
               <>
                 <br />
-                Resolved by {item.resolvedBy} · {new Date(item.resolvedAt).toLocaleString()}: {item.actionTaken}
+                {t('Resolved by {name}', { name: item.resolvedBy ?? '' })} · {new Date(item.resolvedAt).toLocaleString()}: {item.actionTaken}
               </>
             )}
           </div>
           {!item.resolved && resolvingId !== item.defectLogId && (
-            <button type="button" style={{ marginTop: 6, fontSize: 11 }} onClick={() => setResolvingId(item.defectLogId)}>
-              Resolve
+            <button type="button" data-act="record" onClick={() => setResolvingId(item.defectLogId)}>
+              {t('Resolve')}
             </button>
           )}
           {onGather && !item.resolved && !ncrOf?.(item) && (
-            <label style={{ display: 'inline-flex', gap: 4, marginLeft: 8, fontSize: 11 }}>
+            <label className="q-gather">
               <input type="checkbox" checked={gathered?.includes(item.defectLogId) ?? false} onChange={() => onGather(item)} />
-              For a new NCR
+              {t('For a new NCR')}
             </label>
           )}
           {!item.resolved && resolvingId === item.defectLogId && (
@@ -205,44 +201,44 @@ function ResolveDefectForm({
     <form
       aria-label={`Resolve defect ${defect.defectType}`}
       onSubmit={(e) => void submit(e)}
-      style={{ display: 'grid', gap: 6, marginTop: 6 }}
+      className="ui-stack--snug ui-follow--snug"
     >
-      <label style={field}>
+      <label className="q-field">
         <span>{t('What was done *')}</span>
         <input value={actionTaken} maxLength={2000} onChange={(e) => setActionTaken(e.target.value)} />
       </label>
       {candidates.length > 0 && (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 90px', gap: 6 }}>
-          <label style={field}>
+        <div className="q-scrap">
+          <label className="q-field">
             <span>{t('Scrap from stock (optional)')}</span>
             <select value={scrapFrom} onChange={(e) => setScrapFrom(e.target.value)}>
               <option value="">{t('Nothing to scrap')}</option>
               {candidates.map((row) => (
                 <option key={row.inventoryId} value={row.inventoryId}>
-                  {row.location ?? 'no location'}
-                  {row.lotNo ? ` · LOT ${row.lotNo}` : ''} · {formatQty(row.quantity)} on hand
-                  {row.inventoryStatus === 'quarantined' ? ' · quarantined' : ''}
+                  {row.location ?? t('no location')}
+                  {row.lotNo ? ` · LOT ${row.lotNo}` : ''} · {t('{quantity} on hand', { quantity: formatQty(row.quantity) })}
+                  {row.inventoryStatus === 'quarantined' ? ` · ${t('quarantined')}` : ''}
                 </option>
               ))}
             </select>
           </label>
-          <label style={field}>
+          <label className="q-field">
             <span>{t('Quantity')}</span>
             <input inputMode="decimal" value={scrapQuantity} disabled={!scrapFrom} onChange={(e) => setScrapQuantity(e.target.value)} />
           </label>
         </div>
       )}
       {error && (
-        <p role="alert" style={{ color: 'var(--danger)', fontSize: 12, margin: 0 }}>
+        <p role="alert" className="ui-danger ui-caption ui-flush">
           {error}
         </p>
       )}
-      <div style={{ display: 'flex', gap: 6 }}>
-        <button type="submit" disabled={pending} style={{ fontSize: 11 }}>
-          {pending ? 'Saving...' : scrapFrom ? 'Resolve and scrap' : 'Resolve'}
+      <div className="ui-tools">
+        <button type="submit" disabled={pending} data-act="tiny">
+          {pending ? t('Saving...') : scrapFrom ? t('Resolve and scrap') : t('Resolve')}
         </button>
-        <button type="button" onClick={onCancel} style={{ fontSize: 11 }}>
-          Cancel
+        <button type="button" onClick={onCancel} data-act="tiny">
+          {t('Cancel')}
         </button>
       </div>
     </form>
@@ -323,9 +319,9 @@ export function InspectionForm({
   }
 
   return (
-    <form aria-label={t('Record inspection')} onSubmit={(e) => void submit(e)} style={{ display: 'grid', gap: 8, fontSize: 13, marginTop: 12 }}>
+    <form aria-label={t('Record inspection')} onSubmit={(e) => void submit(e)} className="ui-grid ui-small ui-subsection">
       {targets.length > 1 && (
-        <label style={field}>
+        <label className="q-field">
           <span>{t('What was inspected')}</span>
           <select value={draft.targetKey} onChange={(e) => setDraft({ ...draft, targetKey: e.target.value, quarantineLot: false, standardId: '' })}>
             {targets.map((t) => (
@@ -337,7 +333,7 @@ export function InspectionForm({
         </label>
       )}
       {offered.length > 0 && (
-        <label style={field}>
+        <label className="q-field">
           <span>{t('Standard')}</span>
           <select value={draft.standardId ?? ''} onChange={(e) => follow(e.target.value)}>
             <option value="">{t('(none, type the check)')}</option>
@@ -349,7 +345,7 @@ export function InspectionForm({
           </select>
         </label>
       )}
-      <label style={field}>
+      <label className="q-field">
         <span>{t('Check *')}</span>
         <input
           value={draft.inspectionType}
@@ -359,15 +355,15 @@ export function InspectionForm({
           onChange={(e) => setDraft({ ...draft, inspectionType: e.target.value })}
         />
       </label>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6 }}>
+      <div className="q-measures">
         {(
           [
-            ['Measured', 'measuredValue'],
-            ['Min', 'standardMin'],
-            ['Max', 'standardMax'],
+            [t('Measured'), 'measuredValue'],
+            [t('Min'), 'standardMin'],
+            [t('Max'), 'standardMax'],
           ] as const
         ).map(([label, key]) => (
-          <label key={key} style={field}>
+          <label key={key} className="q-field">
             <span>{label}</span>
             <input
               inputMode="decimal"
@@ -377,15 +373,15 @@ export function InspectionForm({
             />
           </label>
         ))}
-        <label style={field}>
+        <label className="q-field">
           <span>{t('Unit')}</span>
           <input value={draft.unit} maxLength={20} readOnly={Boolean(followed?.unit)} onChange={(e) => setDraft({ ...draft, unit: e.target.value })} />
         </label>
       </div>
       {measured ? (
-        <p style={{ margin: 0, color: RESULT_STYLE[measured].color }}>Result from the measurement: {RESULT_STYLE[measured].label}</p>
+        <p className="ui-flush" style={{ color: RESULT_STYLE[measured].color }}>{t('Result from the measurement: {result}', { result: t(RESULT_STYLE[measured].label) })}</p>
       ) : (
-        <label style={field}>
+        <label className="q-field">
           <span>{t('Result *')}</span>
           <select value={draft.result} onChange={(e) => setDraft({ ...draft, result: e.target.value as InspectionDraft['result'] })}>
             <option value="">{t('Choose...')}</option>
@@ -394,37 +390,37 @@ export function InspectionForm({
           </select>
         </label>
       )}
-      <label style={field}>
+      <label className="q-field">
         <span>{t('Note')}</span>
         <input value={draft.note} maxLength={2000} onChange={(e) => setDraft({ ...draft, note: e.target.value })} />
       </label>
       {target?.lotId && (
-        <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+        <label className="ui-choice">
           <input
             type="checkbox"
             checked={draft.quarantineLot && failed}
             disabled={!failed}
             onChange={(e) => setDraft({ ...draft, quarantineLot: e.target.checked })}
           />
-          Quarantine this LOT (failed inspections only)
+          {t('Quarantine this LOT (failed inspections only)')}
         </label>
       )}
       {error && (
-        <p role="alert" style={{ color: 'var(--danger)', fontSize: 12, margin: 0 }}>
+        <p role="alert" className="ui-danger ui-caption ui-flush">
           {error}
         </p>
       )}
       {savedNote && (
-        <p role="status" style={{ color: 'var(--success)', fontSize: 12, margin: 0 }}>
-          Saved. What you typed while it saved is kept here as the next inspection.
+        <p role="status" className="ui-success ui-caption ui-flush">
+          {t('Saved. What you typed while it saved is kept here as the next inspection.')}
         </p>
       )}
-      <div style={{ display: 'flex', gap: 8 }}>
+      <div className="ui-flex-row">
         <button type="submit" disabled={pending}>
-          {pending ? 'Saving...' : 'Save inspection'}
+          {pending ? t('Saving...') : t('Save inspection')}
         </button>
         <button type="button" onClick={onCancel}>
-          Cancel
+          {t('Cancel')}
         </button>
       </div>
     </form>
@@ -466,17 +462,17 @@ export function DefectForm({
   }
 
   return (
-    <form aria-label={t('Log defect')} onSubmit={(e) => void submit(e)} style={{ display: 'grid', gap: 8, fontSize: 13, marginTop: 12 }}>
+    <form aria-label={t('Log defect')} onSubmit={(e) => void submit(e)} className="ui-grid ui-small ui-subsection">
       {draft.inspectionId && fromInspection ? (
-        <p style={{ margin: 0 }}>
-          Found by {fromInspection.label}{' '}
-          <button type="button" style={{ fontSize: 11 }} onClick={() => setDraft({ ...draft, inspectionId: null })}>
-            Pick another target
+        <p className="ui-flush">
+          {t('Found by {inspection}', { inspection: fromInspection.label })}{' '}
+          <button type="button" data-act="tiny" onClick={() => setDraft({ ...draft, inspectionId: null })}>
+            {t('Pick another target')}
           </button>
         </p>
       ) : (
         targets.length > 1 && (
-          <label style={field}>
+          <label className="q-field">
             <span>{t('Where was it found')}</span>
             <select value={draft.targetKey} onChange={(e) => setDraft({ ...draft, targetKey: e.target.value })}>
               <option value="">{t('Choose...')}</option>
@@ -489,16 +485,16 @@ export function DefectForm({
           </label>
         )
       )}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6 }}>
-        <label style={field}>
+      <div className="ui-limit-fields">
+        <label className="q-field">
           <span>{t('Defect *')}</span>
           <input value={draft.defectType} maxLength={50} onChange={(e) => setDraft({ ...draft, defectType: e.target.value })} />
         </label>
-        <label style={field}>
+        <label className="q-field">
           <span>{t('Quantity *')}</span>
           <input inputMode="decimal" value={draft.quantity} onChange={(e) => setDraft({ ...draft, quantity: e.target.value })} />
         </label>
-        <label style={field}>
+        <label className="q-field">
           <span>{t('Severity')}</span>
           <select value={draft.severity} onChange={(e) => setDraft({ ...draft, severity: e.target.value as DefectDraft['severity'] })}>
             <option value="minor">{t('minor')}</option>
@@ -507,21 +503,21 @@ export function DefectForm({
           </select>
         </label>
       </div>
-      <label style={field}>
+      <label className="q-field">
         <span>{t('Reason')}</span>
         <input value={draft.reason} maxLength={2000} onChange={(e) => setDraft({ ...draft, reason: e.target.value })} />
       </label>
       {error && (
-        <p role="alert" style={{ color: 'var(--danger)', fontSize: 12, margin: 0 }}>
+        <p role="alert" className="ui-danger ui-caption ui-flush">
           {error}
         </p>
       )}
-      <div style={{ display: 'flex', gap: 8 }}>
+      <div className="ui-flex-row">
         <button type="submit" disabled={pending}>
-          {pending ? 'Saving...' : 'Save defect'}
+          {pending ? t('Saving...') : t('Save defect')}
         </button>
         <button type="button" onClick={onCancel}>
-          Cancel
+          {t('Cancel')}
         </button>
       </div>
     </form>

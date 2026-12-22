@@ -16,9 +16,6 @@ import { useProjectTimeZone } from '../../../entities/project/api/useProjectTime
 import { useUsualSupplierDrafts } from './useUsualSupplierDrafts'
 import { t } from '../../../shared/i18n/t'
 
-const cell = { padding: '4px 6px' } as const
-const num = { ...cell, textAlign: 'right', whiteSpace: 'nowrap' } as const
-
 /**
  * What open work orders still need (docs/domain/material-requirements.md): the materials short against usable stock
  * first, with the orders that need them, and what each has left after them against its safety stock. Short sub-assemblies
@@ -162,21 +159,21 @@ export function OpenOrderNeeds({ projectId }: { projectId: string }) {
         <table data-width="full" data-size="caption" data-gap="above">
           <thead>
             <tr className="ui-row">
-              <th style={cell}>{t('Material')}</th>
-              <th style={num}>{t('Needed')}</th>
-              <th style={num}>{t('Usable')}</th>
-              <th style={num}>{t('Being made')}</th>
-              <th style={num}>{t('Short')}</th>
-              <th style={num} title={t('Usable, being made and on order, less what the open orders need')}>{t('Left after')}</th>
-              <th style={num} title={t('Ordered from suppliers and not received yet')}>{t('On order')}</th>
-              <th style={cell}>{t('For')}</th>
-              <th style={cell} title={t('When the open orders, in planned start order, first need more than there is by then')}>{t('Runs short')}</th>
+              <th className="ui-cell--snug">{t('Material')}</th>
+              <th className="ui-cell--snug ui-right ui-nowrap-text">{t('Needed')}</th>
+              <th className="ui-cell--snug ui-right ui-nowrap-text">{t('Usable')}</th>
+              <th className="ui-cell--snug ui-right ui-nowrap-text">{t('Being made')}</th>
+              <th className="ui-cell--snug ui-right ui-nowrap-text">{t('Short')}</th>
+              <th className="ui-cell--snug ui-right ui-nowrap-text" title={t('Usable, being made and on order, less what the open orders need')}>{t('Left after')}</th>
+              <th className="ui-cell--snug ui-right ui-nowrap-text" title={t('Ordered from suppliers and not received yet')}>{t('On order')}</th>
+              <th className="ui-cell--snug">{t('For')}</th>
+              <th className="ui-cell--snug" title={t('When the open orders, in planned start order, first need more than there is by then')}>{t('Runs short')}</th>
             </tr>
           </thead>
           <tbody>
             {needs.lines.map((line) => (
               <tr key={line.itemId} className="ui-row">
-                <td style={cell}>
+                <td className="ui-cell--snug">
                   {line.itemCode} · {line.itemName}
                   {line.madeHere && (
                     // A sub-assembly: what stock and open orders leave short is made from its own BOM (docs/domain/multi-level-bom.md).
@@ -201,12 +198,12 @@ export function OpenOrderNeeds({ projectId }: { projectId: string }) {
                     ) : null
                   })()}
                 </td>
-                <td style={num}>
+                <td className="ui-cell--snug ui-right ui-nowrap-text">
                   {formatQty(line.required)} {line.unit ?? ''}
                 </td>
-                <td style={num}>{formatQty(line.usable)}</td>
-                <td style={num}>{line.plannedSupply ? formatQty(line.plannedSupply) : '-'}</td>
-                <td style={{ ...num, color: line.shortage ? 'var(--danger)' : undefined, fontWeight: line.shortage ? 600 : 400 }}>
+                <td className="ui-cell--snug ui-right ui-nowrap-text">{formatQty(line.usable)}</td>
+                <td className="ui-cell--snug ui-right ui-nowrap-text">{line.plannedSupply ? formatQty(line.plannedSupply) : '-'}</td>
+                <td className="ui-cell--snug ui-right ui-nowrap-text" style={{ color: line.shortage ? 'var(--danger)' : undefined, fontWeight: line.shortage ? 600 : 400 }}>
                   {line.shortage ? formatQty(line.shortage) : '-'}
                   {line.shortage > 0 && itemById.get(line.itemId)?.purchaseUnit && (
                     <div className="inspector-hint ui-figure-note">
@@ -219,7 +216,7 @@ export function OpenOrderNeeds({ projectId }: { projectId: string }) {
                   const left = after.get(line.itemId)
                   const safety = itemById.get(line.itemId)?.safetyStockQty
                   return (
-                    <td style={{ ...num, color: left?.underSafety ? 'var(--warning)' : undefined }}>
+                    <td className="ui-cell--snug ui-right ui-nowrap-text" style={{ color: left?.underSafety ? 'var(--warning)' : undefined }}>
                       {formatQty(left?.left ?? 0)}
                       {left?.underSafety ? (
                         <div className="ui-tiny">{t('{quantity} under safety {safety}', { quantity: formatQty(left.underSafety), safety: formatQty(safety ?? 0) })}</div>
@@ -227,15 +224,15 @@ export function OpenOrderNeeds({ projectId }: { projectId: string }) {
                     </td>
                   )
                 })()}
-                <td style={num}>{line.onOrder ? formatQty(line.onOrder) : '-'}</td>
-                <td style={cell} className="ui-dim8">
+                <td className="ui-cell--snug ui-right ui-nowrap-text">{line.onOrder ? formatQty(line.onOrder) : '-'}</td>
+                <td className="ui-cell--snug ui-dim8">
                   {line.orders.map((order) => needLabel(order, formatQty(order.required))).join(', ')}
                 </td>
                 {(() => {
                   // Red when short in total; orange when covered in total but short before an order arrives (PO25).
                   const from = runsShort.get(line.itemId)
                   return (
-                    <td style={{ ...cell, color: from ? (line.shortage ? 'var(--danger)' : 'var(--warning)') : undefined }}>
+                    <td className="ui-cell--snug" style={{ color: from ? (line.shortage ? 'var(--danger)' : 'var(--warning)') : undefined }}>
                       {from ? (
                         <>
                           {from.date ?? 'no date'} · {from.label}

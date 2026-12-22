@@ -24,12 +24,11 @@ import { ItemScanInput } from './ItemScanInput'
 import { pickableItems } from '../model/itemStatusModel'
 import { earlierToIssue } from '../model/fefoModel'
 import { t } from '../../../shared/i18n/t'
+import { RowMenu } from '../../../shared/ui/RowMenu'
+import { StatusBadge } from '../../../shared/ui/StatusBadge'
 
 // Quarantine is not a free-form status: it goes through a quarantine / release movement (whole LOT when there is one).
 const INVENTORY_STATUSES = ['available', 'hold']
-
-const cell = { padding: '8px 6px' } as const
-const num = { ...cell, textAlign: 'right' } as const
 
 interface StockForm {
   itemId: string
@@ -53,9 +52,9 @@ const EMPTY_FORM: StockForm = {
   maxThreshold: '',
 }
 
-const LEVEL_BADGE: Record<string, { label: string; fg: string; bg: string } | undefined> = {
-  low: { label: 'Low', fg: 'var(--danger)', bg: '#fee2e2' },
-  over: { label: 'Over', fg: 'var(--warning)', bg: '#fef3c7' },
+const LEVEL_BADGE: Record<string, { label: string; tone: string } | undefined> = {
+  low: { label: 'Low', tone: 'bad' },
+  over: { label: 'Over', tone: 'warn' },
 }
 
 function signed(value: number): string {
@@ -200,14 +199,14 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
           <table data-width="full">
             <thead>
               <tr className="ui-thead-row">
-                <th style={cell}>{t('Item')}</th>
-                <th style={cell}>{t('LOT')}</th>
-                <th style={cell}>{t('Location')}</th>
-                <th style={num}>{t('On hand')}</th>
-                <th style={num}>{t('Reserved')}</th>
-                <th style={num}>{t('Available')}</th>
-                <th style={cell}>{t('Status')}</th>
-                <th style={cell}></th>
+                <th className="inv-cell-roomy">{t('Item')}</th>
+                <th className="inv-cell-roomy">{t('LOT')}</th>
+                <th className="inv-cell-roomy">{t('Location')}</th>
+                <th className="inv-cell-roomy ui-right">{t('On hand')}</th>
+                <th className="inv-cell-roomy ui-right">{t('Reserved')}</th>
+                <th className="inv-cell-roomy ui-right">{t('Available')}</th>
+                <th className="inv-cell-roomy">{t('Status')}</th>
+                <th className="inv-cell-roomy"></th>
               </tr>
             </thead>
             <tbody>
@@ -222,18 +221,16 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
                         : undefined,
                   }}
                 >
-                  <td style={cell}>{itemLabel.get(inv.itemId) ?? inv.itemId}</td>
-                  <td style={cell}>{inv.lotNo ? <code>{inv.lotNo}</code> : '-'}</td>
-                  <td className="ui-dim" style={cell}>{inv.location ?? '-'}</td>
-                  <td style={num}>{formatQty(inv.quantity)}</td>
-                  <td className="ui-dim" style={num}>{formatQty(inv.reservedQuantity)}</td>
-                  <td style={{ ...num, fontWeight: 600, color: Number(inv.availableQuantity) < 0 ? 'var(--danger)' : undefined }}>
+                  <td className="inv-cell-roomy">{itemLabel.get(inv.itemId) ?? inv.itemId}</td>
+                  <td className="inv-cell-roomy">{inv.lotNo ? <code>{inv.lotNo}</code> : '-'}</td>
+                  <td className="inv-cell-roomy ui-dim">{inv.location ?? '-'}</td>
+                  <td className="inv-cell-roomy ui-right">{formatQty(inv.quantity)}</td>
+                  <td className="inv-cell-roomy ui-right ui-dim">{formatQty(inv.reservedQuantity)}</td>
+                  <td className="inv-cell-roomy ui-right" style={{ fontWeight: 600, color: Number(inv.availableQuantity) < 0 ? 'var(--danger)' : undefined }}>
                     {formatQty(inv.availableQuantity)}
                   </td>
-                  <td style={cell}>
-                    <span style={inv.inventoryStatus === 'quarantined' ? { color: 'var(--danger)', fontWeight: 600 } : { opacity: 0.7 }}>
-                      {inv.inventoryStatus}
-                    </span>
+                  <td className="inv-cell-roomy">
+                    <StatusBadge kind="inventory" status={inv.inventoryStatus} />
                     {LEVEL_BADGE[inv.stockLevel] && (
                       <span
                         title={
@@ -241,53 +238,34 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
                             ? `Available is below the minimum of ${formatQty(inv.minThreshold)}`
                             : `On hand exceeds the maximum of ${formatQty(inv.maxThreshold)}`
                         }
-                        style={{
-                          marginLeft: 6,
-                          padding: '1px 6px',
-                          borderRadius: 999,
-                          fontSize: 10,
-                          fontWeight: 600,
-                          color: LEVEL_BADGE[inv.stockLevel]!.fg,
-                          background: LEVEL_BADGE[inv.stockLevel]!.bg,
-                        }}
+                        className={`status status--${LEVEL_BADGE[inv.stockLevel]!.tone} inv-level`}
                       >
-                        {LEVEL_BADGE[inv.stockLevel]!.label}
+                        {t(LEVEL_BADGE[inv.stockLevel]!.label)}
                       </span>
                     )}
                   </td>
-                  <td className="ui-nowrap-text" style={cell}>
-                    <button type="button" onClick={() => startEdit(inv)} data-act="gap">
-                      {t('Adjust')}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setHistoryFor(historyFor === inv.inventoryId ? null : inv.inventoryId)}
-                      data-act="gap"
-                    >
+                  <td className="inv-cell-roomy ui-nowrap-text">
+                    <button type="button" onClick={() => setHistoryFor(historyFor === inv.inventoryId ? null : inv.inventoryId)} data-act="gap">
                       {t('History')}
                     </button>
-                    <button
-                      type="button"
-                      disabled={quarantineMutation.isPending}
-                      onClick={() => {
-                        const release = inv.inventoryStatus === 'quarantined'
-                        const scope = inv.lotNo ? `LOT ${inv.lotNo} (every stock record of it)` : 'this stock record'
-                        if (window.confirm(`${release ? 'Release' : 'Quarantine'} ${scope}?`)) {
-                          quarantineMutation.mutate({ inventoryId: inv.inventoryId, release })
-                        }
-                      }}
-                      data-act="gap"
-                    >
-                      {inv.inventoryStatus === 'quarantined' ? t('Release') : t('Quarantine')}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(inv.inventoryId)}
-                      disabled={deleteMutation.isPending}
-                      data-tone="danger" data-act="end"
-                    >
-                      {t('Delete')}
-                    </button>
+                    <RowMenu
+                      name={[itemLabel.get(inv.itemId) ?? inv.itemId, inv.lotNo, inv.location].filter(Boolean).join(', ')}
+                      actions={[
+                        { label: t('Adjust'), onSelect: () => startEdit(inv) },
+                        {
+                          label: inv.inventoryStatus === 'quarantined' ? t('Release') : t('Quarantine'),
+                          disabled: quarantineMutation.isPending,
+                          onSelect: () => {
+                            const release = inv.inventoryStatus === 'quarantined'
+                            const scope = inv.lotNo ? `LOT ${inv.lotNo} (every stock record of it)` : 'this stock record'
+                            if (window.confirm(`${release ? 'Release' : 'Quarantine'} ${scope}?`)) {
+                              quarantineMutation.mutate({ inventoryId: inv.inventoryId, release })
+                            }
+                          },
+                        },
+                        { label: t('Delete'), onSelect: () => handleDelete(inv.inventoryId), disabled: deleteMutation.isPending, danger: true },
+                      ]}
+                    />
                   </td>
                 </tr>
               ))}
@@ -341,29 +319,29 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
               <table data-width="full" data-size="caption">
                 <thead>
                   <tr className="ui-thead-row">
-                    <th style={cell}>{t('When')}</th>
-                    <th style={cell}>{t('Type')}</th>
-                    <th style={num}>{t('Δ On hand')}</th>
-                    <th style={num}>{t('On hand after')}</th>
-                    <th style={num}>{t('Available after')}</th>
-                    <th style={cell}>{t('Note')}</th>
-                    <th style={cell}></th>
+                    <th className="inv-cell-roomy">{t('When')}</th>
+                    <th className="inv-cell-roomy">{t('Type')}</th>
+                    <th className="inv-cell-roomy ui-right">{t('Δ On hand')}</th>
+                    <th className="inv-cell-roomy ui-right">{t('On hand after')}</th>
+                    <th className="inv-cell-roomy ui-right">{t('Available after')}</th>
+                    <th className="inv-cell-roomy">{t('Note')}</th>
+                    <th className="inv-cell-roomy"></th>
                   </tr>
                 </thead>
                 <tbody>
                   {transactionsQuery.data.map((tx) => (
                     <tr key={tx.inventoryTransactionId} className="ui-row">
-                      <td className="ui-nowrap-text ui-dim" style={cell}>
+                      <td className="inv-cell-roomy ui-nowrap-text ui-dim">
                         {tx.createdAt ? new Date(tx.createdAt).toLocaleString() : '-'}
                       </td>
-                      <td style={cell}><code>{tx.transactionType}</code></td>
-                      <td style={{ ...num, color: Number(tx.quantityDelta) < 0 ? 'var(--danger)' : 'var(--success)' }}>
+                      <td className="inv-cell-roomy"><code>{tx.transactionType}</code></td>
+                      <td className="inv-cell-roomy ui-right" style={{ color: Number(tx.quantityDelta) < 0 ? 'var(--danger)' : 'var(--success)' }}>
                         {signed(tx.quantityDelta)}
                       </td>
-                      <td style={num}>{formatQty(tx.quantityAfter)}</td>
-                      <td style={num}>{formatQty(tx.availableAfter)}</td>
-                      <td className="ui-dim" style={cell}>{tx.note ?? '-'}</td>
-                      <td className="ui-nowrap-text" style={cell}>
+                      <td className="inv-cell-roomy ui-right">{formatQty(tx.quantityAfter)}</td>
+                      <td className="inv-cell-roomy ui-right">{formatQty(tx.availableAfter)}</td>
+                      <td className="inv-cell-roomy ui-dim">{tx.note ?? '-'}</td>
+                      <td className="inv-cell-roomy ui-nowrap-text">
                         {reversed.has(tx.inventoryTransactionId) ? (
                           <span className="ui-meta--tiny">{t('reversed')}</span>
                         ) : (

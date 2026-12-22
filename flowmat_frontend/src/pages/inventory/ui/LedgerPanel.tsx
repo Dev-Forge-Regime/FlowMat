@@ -7,8 +7,6 @@ import type { InventoryTransactionDto, ItemDto } from '../../../shared/types/api
 import { EMPTY_LEDGER_FILTER, LEDGER_TYPES, ledgerCsv, toSearchParams, type LedgerFilter } from '../model/ledgerModel'
 import { t } from '../../../shared/i18n/t'
 
-const cell = { padding: '6px 6px' } as const
-const num = { ...cell, textAlign: 'right' } as const
 const CSV_PAGE = 500
 const CSV_MAX_ROWS = 25_000
 
@@ -125,33 +123,33 @@ export function LedgerPanel({ projectId, items }: { projectId: string; items: It
         <table data-width="full" data-size="caption">
           <thead>
             <tr className="ui-thead-row">
-              <th style={cell}>{t('Time')}</th>
-              <th style={cell}>{t('Type')}</th>
-              <th style={cell}>{t('Item')}</th>
-              <th style={cell}>{t('Place')}</th>
-              <th style={num}>{t('Change')}</th>
-              <th style={num}>{t('After')}</th>
-              <th style={cell}>{t('Reference')}</th>
-              <th style={cell}>{t('Note')}</th>
-              <th style={cell}>{t('By')}</th>
+              <th className="ui-cell">{t('Time')}</th>
+              <th className="ui-cell">{t('Type')}</th>
+              <th className="ui-cell">{t('Item')}</th>
+              <th className="ui-cell">{t('Place')}</th>
+              <th className="ui-cell ui-right">{t('Change')}</th>
+              <th className="ui-cell ui-right">{t('After')}</th>
+              <th className="ui-cell">{t('Reference')}</th>
+              <th className="ui-cell">{t('Note')}</th>
+              <th className="ui-cell">{t('By')}</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((row) => (
               <tr key={row.inventoryTransactionId} className="ui-row">
-                <td style={cell}>{row.createdAt ? new Date(row.createdAt).toLocaleString() : '-'}</td>
-                <td style={cell}>{row.transactionType}</td>
-                <td style={cell}>{itemLabel(row.itemId)}</td>
-                <td style={cell}>{place(row.inventoryId) || '-'}</td>
-                <td style={{ ...num, color: row.quantityDelta < 0 ? 'var(--danger)' : row.quantityDelta > 0 ? 'var(--success)' : undefined }}>
+                <td className="ui-cell">{row.createdAt ? new Date(row.createdAt).toLocaleString() : '-'}</td>
+                <td className="ui-cell">{row.transactionType}</td>
+                <td className="ui-cell">{itemLabel(row.itemId)}</td>
+                <td className="ui-cell">{place(row.inventoryId) || '-'}</td>
+                <td className="ui-cell ui-right" style={{ color: row.quantityDelta < 0 ? 'var(--danger)' : row.quantityDelta > 0 ? 'var(--success)' : undefined }}>
                   {row.quantityDelta > 0 ? '+' : ''}
                   {formatQty(row.quantityDelta)}
                   {row.reservedDelta !== 0 ? ` (res. ${row.reservedDelta > 0 ? '+' : ''}${formatQty(row.reservedDelta)})` : ''}
                 </td>
-                <td style={num}>{formatQty(row.quantityAfter)}</td>
-                <td style={cell}>{row.referenceType ?? '-'}</td>
-                <td style={cell}>{row.note ?? ''}</td>
-                <td style={cell}>{row.createdBy ?? '-'}</td>
+                <td className="ui-cell ui-right">{formatQty(row.quantityAfter)}</td>
+                <td className="ui-cell">{row.referenceType ?? '-'}</td>
+                <td className="ui-cell">{row.note ?? ''}</td>
+                <td className="ui-cell">{row.createdBy ?? '-'}</td>
               </tr>
             ))}
           </tbody>

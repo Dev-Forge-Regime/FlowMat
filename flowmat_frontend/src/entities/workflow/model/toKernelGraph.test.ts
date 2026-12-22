@@ -59,7 +59,9 @@ describe('the canvas as the kernel takes it', () => {
     expect(graphs.length).toBeGreaterThan(50)
     for (const entry of graphs) {
       const canvas = toWorkflowCanvasViewModel(canvasOf(entry.graph))
-      const answer = kernel.validate(toKernelGraph(canvas), file.context.knownUnits)
+      const external = (entry.graph.nodeExecutors ?? []).filter((one: Row) => one.sideEffects === 'EXTERNAL')
+        .map((one: Row) => one.processId)
+      const answer = kernel.validate(toKernelGraph(canvas, external), file.context.knownUnits)
       expect({ errors: answer.errors, warnings: answer.warnings }, entry.id)
         .toEqual({ errors: entry.expected.errors, warnings: entry.expected.warnings })
       expect(asSet(answer.issues), entry.id).toEqual(asSet(entry.expected.issues))

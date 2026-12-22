@@ -12,8 +12,10 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.flowrun.domain.entity.FlowRun;
 import org.myweb.flowmat.domain.flowrun.domain.entity.FlowRunEvent;
@@ -92,6 +94,12 @@ public class FlowRunResultExportService {
         summary.put("endedAt", time(run.getEndedAt()));
         summary.set("input", readOrNull(run.getInputPayload()));
         summary.set("output", readOrNull(run.getOutputPayload()));
+        // Nodes a loop's pass limit kept from another pass: the run ended without converging (ADR-086 decision 2).
+        Set<String> limited = new LinkedHashSet<>();
+        events.findLoopLimits(List.of(runId)).forEach(limit -> limited.add(limit.getNodeId()));
+        summary.put("loopLimitReached", !limited.isEmpty());
+        ArrayNode limitNodes = summary.putArray("loopLimitNodes");
+        limited.forEach(id -> limitNodes.addObject().put("nodeId", id).put("nodeName", names.get(id)));
 
         List<FlowRunStep> runSteps = steps.findAllByFlowRunIdOrderBySequenceNoAsc(runId);
         Map<String, FlowRunExecutorCall> lastCall = new HashMap<>();

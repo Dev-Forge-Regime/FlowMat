@@ -6,9 +6,6 @@ import { explosionSummary } from '../model/bomExplosionModel'
 import { AsOfInput } from './AsOfInput'
 import { t } from '../../../shared/i18n/t'
 
-const cell = { padding: '4px 6px' } as const
-const num = { ...cell, textAlign: 'right', whiteSpace: 'nowrap' } as const
-
 /**
  * The materials an approved BOM needs through all levels (docs/domain/multi-level-bom.md): the tree, each sub-assembly
  * with the materials of its own approved BOM under it, and the bought materials added up with their cost. Gross: stock
@@ -32,11 +29,11 @@ export function BomExplosion({ bomId, quantity }: { bomId: string; quantity: num
             <tbody>
               {explosion.lines.map((line, index) => (
                 <tr key={`${line.parentItemId}-${line.itemId}-${index}`} className="ui-row">
-                  <td style={{ ...cell, paddingLeft: 6 + (line.level - 1) * 16 }}>
+                  <td className="ui-cell--snug" style={{ paddingLeft: 6 + (line.level - 1) * 16 }}>
                     {line.itemCode}{line.itemName ? ` · ${line.itemName}` : ''}
                     {line.bomId && <span className="inspector-hint"> · {t('own BOM v{version}', { version: line.bomVersion ?? '' })}</span>}
                   </td>
-                  <td style={num}>{formatQty(line.quantity)} {line.unit}</td>
+                  <td className="ui-cell--snug ui-right ui-nowrap-text">{formatQty(line.quantity)} {line.unit}</td>
                 </tr>
               ))}
             </tbody>
@@ -44,15 +41,15 @@ export function BomExplosion({ bomId, quantity }: { bomId: string; quantity: num
           <table aria-label={t('Bought materials')} data-width="full">
             <thead>
               <tr className="ui-row">
-                <th style={cell}>{t('Bought material')}</th><th style={num}>{t('Total')}</th><th style={num}>{t('Cost')}</th>
+                <th className="ui-cell--snug">{t('Bought material')}</th><th className="ui-cell--snug ui-right ui-nowrap-text">{t('Total')}</th><th className="ui-cell--snug ui-right ui-nowrap-text">{t('Cost')}</th>
               </tr>
             </thead>
             <tbody>
               {explosion.materials.map((material) => (
                 <tr key={material.itemId} className="ui-row">
-                  <td style={cell}>{material.itemCode}{material.itemName ? ` · ${material.itemName}` : ''}</td>
-                  <td style={num}>{formatQty(material.quantity)} {material.unit}</td>
-                  <td style={{ ...num, opacity: material.cost == null ? 0.5 : 1 }}>{material.cost == null ? t('no cost') : formatQty(material.cost)}</td>
+                  <td className="ui-cell--snug">{material.itemCode}{material.itemName ? ` · ${material.itemName}` : ''}</td>
+                  <td className="ui-cell--snug ui-right ui-nowrap-text">{formatQty(material.quantity)} {material.unit}</td>
+                  <td className="ui-cell--snug ui-right ui-nowrap-text" style={{ opacity: material.cost == null ? 0.5 : 1 }}>{material.cost == null ? t('no cost') : formatQty(material.cost)}</td>
                 </tr>
               ))}
             </tbody>

@@ -21,8 +21,6 @@ import { LoadOrderMove } from './LoadOrderMove'
 import { LoadTimeline } from './LoadTimeline'
 import { t } from '../../../shared/i18n/t'
 
-const cell = { padding: '4px 6px', verticalAlign: 'top' } as const
-
 const TONE: Record<LoadTone, string> = { over: 'var(--danger)', high: 'var(--warning)', ok: 'var(--success)', idle: 'var(--border)' }
 
 /**
@@ -55,29 +53,29 @@ export function EquipmentLoadBoard({ projectId }: { projectId: string }) {
       {query.isError && <p role="alert">{errorMessage(query.error)}</p>}
       {query.data && rows.length === 0 && <p className="inspector-hint">{t('No equipment has been added.')}</p>}
       {rows.length > 0 && <table aria-label={t('Load by equipment')} data-width="full">
-        <thead><tr><th style={cell}>{t('Equipment')}</th><th style={cell}>{t('Available')}</th><th style={cell}>{t('Planned')}</th>
-          <th style={cell}>{t('Drafts')}</th><th style={cell}>{t('Load')}</th><th style={cell}>{t('Orders')}</th></tr></thead>
+        <thead><tr><th className="ui-cell--snug inv-cell-top">{t('Equipment')}</th><th className="ui-cell--snug inv-cell-top">{t('Available')}</th><th className="ui-cell--snug inv-cell-top">{t('Planned')}</th>
+          <th className="ui-cell--snug inv-cell-top">{t('Drafts')}</th><th className="ui-cell--snug inv-cell-top">{t('Load')}</th><th className="ui-cell--snug inv-cell-top">{t('Orders')}</th></tr></thead>
         <tbody>{rows.map((row) => {
           const tone = loadTone(row)
           return <tr key={row.equipmentId} className="ui-row--top">
-            <td style={cell}>{row.equipmentCode ?? row.equipmentName}
+            <td className="ui-cell--snug inv-cell-top">{row.equipmentCode ?? row.equipmentName}
               {row.equipmentStatus !== 'active' && <div className="inspector-hint">{row.equipmentStatus}</div>}
               {row.efficiencyPercent != null && row.efficiencyPercent !== 100
                 && <div className="inspector-hint">{t('{percent}% efficient', { percent: formatQty(row.efficiencyPercent) })}</div>}
               {row.concurrentWorkOrders && <div className="inspector-hint">
                 {row.concurrentLimit ? t('runs up to {count} orders side by side', { count: row.concurrentLimit }) : t('runs orders side by side')}</div>}
               {!row.calendarSet && <div className="inspector-hint">{t('no calendar')}</div>}</td>
-            <td style={cell}>{formatHours(row.availableHours)}
+            <td className="ui-cell--snug inv-cell-top">{formatHours(row.availableHours)}
               {row.downtimeHours > 0 && <div className="inspector-hint">{t('{hours} down', { hours: formatHours(row.downtimeHours) })}</div>}</td>
-            <td style={cell}>{formatHours(row.plannedHours)}</td>
-            <td style={cell}>{row.draftHours > 0 ? formatHours(row.draftHours) : '—'}</td>
-            <td style={cell} className="ui-td--min110">
+            <td className="ui-cell--snug inv-cell-top">{formatHours(row.plannedHours)}</td>
+            <td className="ui-cell--snug inv-cell-top">{row.draftHours > 0 ? formatHours(row.draftHours) : '—'}</td>
+            <td className="ui-cell--snug inv-cell-top ui-td--min110">
               <div className="ui-bar ui-bar--flush">
                 <div style={{ width: `${Math.min(100, row.loadPercent ?? 0)}%`, background: TONE[tone] }} />
               </div>
               <span style={{ color: tone === 'over' ? TONE.over : undefined }}>{loadLabel(row)}{row.overloaded && ' ' + t('· Overloaded')}</span>
             </td>
-            <td style={cell}>
+            <td className="ui-cell--snug inv-cell-top">
               {row.orders.map((order) => <div key={order.workOrderId}>
                 {orderLine(order)}
                 {' '}<LoadOrderMove projectId={projectId} order={order} full={byId.get(order.workOrderId)} role={role} />

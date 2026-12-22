@@ -51,7 +51,7 @@
 }
 
 .crm-card[aria-pressed='true'] {
-  border-color: var(--accent, #7c5cff);
+  border-color: var(--accent);
 }
 
 .crm-forecast {

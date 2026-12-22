@@ -3,6 +3,7 @@ import { toBlob, toPng } from 'html-to-image'
 import { getNodesBounds, getViewportForBounds, useReactFlow, type Node } from '@xyflow/react'
 import type { RfEdge, RfNode } from '../model/canvasFlowElements'
 import { SHARE_CARD, shareCardSvg, type ShareCardText } from '../model/shareCard'
+import { roomAround } from '../model/fitRoom'
 import { motionMimeType, motionScene, type MotionEdgeInput } from '../model/workflowMotion'
 import { workflowSvg, workflowSvgParts, type SvgConnection, type SvgProcess, type SvgTheme } from '../model/workflowSvg'
 import { CONNECTION_TYPE_STYLE } from './CanvasEdge'
@@ -175,7 +176,7 @@ export function ExportController({ onReady, onSvgReady, onShareCardReady, onMoti
       const bounds = getNodesBounds(nodes as unknown as Node[])
       const W = 2400
       const H = 1600
-      const viewport = getViewportForBounds(bounds, W, H, 0.1, 2, 0.1)
+      const viewport = getViewportForBounds(bounds, W, H, 0.1, 2, roomAround(0.1))
       const el = document.querySelector('.react-flow__viewport') as HTMLElement | null
       if (!el) return { kind: 'empty' }
       // The picture is the workflow itself: reading highlights and the selection stay out of it.

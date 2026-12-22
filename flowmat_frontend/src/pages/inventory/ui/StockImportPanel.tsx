@@ -5,8 +5,6 @@ import type { StockImportResultDto, StockImportRowDto } from '../../../shared/ty
 import { STOCK_CSV_TEMPLATE, STOCK_IMPORT_TITLE, stockRowsFromCsv } from '../model/stockImportModel'
 import { t } from '../../../shared/i18n/t'
 
-const cell = { padding: '4px 6px' } as const
-
 /**
  * Stock from a spreadsheet, such as opening balances (docs/domain/stock-import.md). Each line receives into the record
  * already at that item, location and LOT, or makes a new one; new LOT numbers are registered. The whole file is
@@ -173,7 +171,7 @@ export function StockImportPanel({ projectId }: { projectId: string }) {
               <tbody>
                 {check.rows.map((row) => (
                   <tr key={row.row} className="ui-row" style={{ opacity: row.action === 'skipped' ? 0.6 : 1 }}>
-                    <td style={cell} className="ui-cell--shrink">
+                    <td className="ui-cell--snug ui-cell--shrink">
                       <input
                         type="checkbox"
                         aria-label={`Import line ${row.row + 1}`}
@@ -185,14 +183,14 @@ export function StockImportPanel({ projectId }: { projectId: string }) {
                           : [...leftOut, row.row])}
                       />
                     </td>
-                    <td style={cell} className="ui-nowrap-text ui-meta--faint">{t('line {n}', { n: row.row + 1 })}</td>
-                    <td style={cell}>
+                    <td className="ui-cell--snug ui-nowrap-text ui-meta--faint">{t('line {n}', { n: row.row + 1 })}</td>
+                    <td className="ui-cell--snug">
                       <code>{row.itemCode ?? '-'}</code>
                     </td>
-                    <td style={{ ...cell, color: row.action === 'error' ? 'var(--danger)' : undefined, fontWeight: row.action === 'error' ? 600 : 400 }}>
+                    <td className="ui-cell--snug" style={{ color: row.action === 'error' ? 'var(--danger)' : undefined, fontWeight: row.action === 'error' ? 600 : 400 }}>
                       {row.action === 'skipped' ? t('left out') : row.action}
                     </td>
-                    <td style={cell}>{row.message ?? ''}</td>
+                    <td className="ui-cell--snug">{row.message ?? ''}</td>
                   </tr>
                 ))}
               </tbody>

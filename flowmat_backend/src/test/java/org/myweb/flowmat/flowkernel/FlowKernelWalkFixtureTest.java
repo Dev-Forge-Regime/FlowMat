@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -67,11 +68,16 @@ class FlowKernelWalkFixtureTest extends IntegrationTestSupport {
     void theServersRunsAreTheFixtures() throws Exception {
         Map<String, ObjectNode> cases = new LinkedHashMap<>();
         if (FlowKernelFixtures.UPDATE) {
+            Map<String, JsonNode> handInputs = new HashMap<>();
+            FlowKernelFixtures.read("cases.json").get("cases").forEach(entry -> {
+                if (entry.has("input")) handInputs.put(entry.get("id").asText(), entry.get("input"));
+            });
             for (Map.Entry<String, JsonNode> named : candidates().entrySet()) {
                 Random random = new Random(SEED ^ named.getKey().hashCode());
                 ObjectNode entry = MAPPER.createObjectNode();
                 entry.set("graph", withoutDelays(named.getValue()));
-                entry.set("input", MAPPER.readTree(INPUTS[random.nextInt(INPUTS.length)]));
+                JsonNode made = MAPPER.readTree(INPUTS[random.nextInt(INPUTS.length)]);
+                entry.set("input", handInputs.getOrDefault(named.getKey(), made));
                 cases.put(named.getKey(), entry);
             }
         } else {
@@ -93,6 +99,7 @@ class FlowKernelWalkFixtureTest extends IntegrationTestSupport {
             expected.get("steps").forEach(step -> outcomes.merge("step_" + step.path("status").asText(), 1, Integer::sum));
             expected.get("events").forEach(event -> outcomes.merge(event.path("type").asText(), 1, Integer::sum));
         }
+        everyAmountIsAccountedFor(cases.get("loop-limit-loss"));
         ObjectNode header = MAPPER.createObjectNode();
         header.put("seed", SEED);
         header.putObject("context").put("schemaVersion", 3);
@@ -101,6 +108,20 @@ class FlowKernelWalkFixtureTest extends IntegrationTestSupport {
         assertThat(outcomes).as("walks that finish, fail and stop, with losses, filters and routes")
             .containsKeys("finished", "failed", "running", "step_completed", "step_refused", "transfer_loss",
                 "connection_filtered", "gateway_routed");
+    }
+
+    /** What came in is what reached the end, what was lost on the way and what the loop's limit kept (ADR-045 decision 4). */
+    private static void everyAmountIsAccountedFor(ObjectNode entry) {
+        BigDecimal rest = entry.path("input").path("quantity").decimalValue();
+        for (JsonNode step : entry.path("expected").path("steps")) {
+            if ("out".equals(step.path("nodeId").asText())) rest = rest.subtract(step.path("input").path("quantity").decimalValue());
+        }
+        for (JsonNode event : entry.path("expected").path("events")) {
+            JsonNode payload = event.path("payload");
+            if ("transfer_loss".equals(event.path("type").asText())) rest = rest.subtract(payload.path("lost").decimalValue());
+            if ("loop_limit".equals(payload.path("reason").asText())) rest = rest.subtract(payload.path("quantity").decimalValue());
+        }
+        assertThat(rest).isEqualByComparingTo("0");
     }
 
     /** The graphs routing.json reads as a revision that can run, and the hand-picked ones. */
@@ -135,6 +156,7 @@ class FlowKernelWalkFixtureTest extends IntegrationTestSupport {
         snapshot.set("processes", graph.get("processes"));
         snapshot.set("processIos", graph.get("ports"));
         snapshot.set("connections", graph.get("connections"));
+        if (graph.has("loopPasses")) snapshot.set("loopPasses", graph.get("loopPasses"));
         jdbcTemplate.update("insert into workflow_revision (workflow_revision_id, workflow_id, revision_no, status,"
                 + " schema_version, snapshot_json, published_by, published_at) values (?, ?, 1, 'published', 3, ?::jsonb, ?, ?)",
             revisionId, workflowId, MAPPER.writeValueAsString(snapshot), DEMO_OWNER, OffsetDateTime.now(ZoneOffset.UTC));

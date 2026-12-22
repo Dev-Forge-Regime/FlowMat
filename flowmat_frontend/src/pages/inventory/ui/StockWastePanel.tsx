@@ -6,8 +6,6 @@ import { wasteCsv } from '../model/wasteModel'
 import { t } from '../../../shared/i18n/t'
 
 const PERIODS = [30, 90, 365] as const
-const cell = { padding: '4px 6px' } as const
-const num = { ...cell, textAlign: 'right', whiteSpace: 'nowrap' } as const
 
 /**
  * Stock lost in the last days, by why (docs/domain/stock-analysis.md "폐기·손실"): written off as expired, scrapped from
@@ -51,23 +49,23 @@ export function StockWastePanel({ projectId }: { projectId: string }) {
         <table data-width="full" data-size="caption" data-gap="above-snug">
           <thead>
             <tr className="ui-row">
-              <th style={cell}>{t('Item')}</th>
-              <th style={num}>{t('Expired')}</th>
-              <th style={num}>{t('Defects')}</th>
-              <th style={num}>{t('Count losses')}</th>
-              <th style={num}>{t('Total')}</th>
-              <th style={num}>{t('Value')}</th>
+              <th className="ui-cell--snug">{t('Item')}</th>
+              <th className="ui-cell--snug ui-right ui-nowrap-text">{t('Expired')}</th>
+              <th className="ui-cell--snug ui-right ui-nowrap-text">{t('Defects')}</th>
+              <th className="ui-cell--snug ui-right ui-nowrap-text">{t('Count losses')}</th>
+              <th className="ui-cell--snug ui-right ui-nowrap-text">{t('Total')}</th>
+              <th className="ui-cell--snug ui-right ui-nowrap-text">{t('Value')}</th>
             </tr>
           </thead>
           <tbody>
             {waste.lines.map((line) => (
               <tr key={line.itemId} className="ui-row">
-                <td style={cell}>{line.itemCode ?? line.itemId} · {line.itemName ?? ''}</td>
-                <td style={num}>{line.expired ? formatQty(line.expired) : '-'}</td>
-                <td style={num}>{line.defect ? formatQty(line.defect) : '-'}</td>
-                <td style={num}>{line.countLoss ? formatQty(line.countLoss) : '-'}</td>
-                <td style={num} className="ui-strong">{formatQty(line.total)} {line.unit ?? ''}</td>
-                <td style={num}>{formatQty(line.value)}</td>
+                <td className="ui-cell--snug">{line.itemCode ?? line.itemId} · {line.itemName ?? ''}</td>
+                <td className="ui-cell--snug ui-right ui-nowrap-text">{line.expired ? formatQty(line.expired) : '-'}</td>
+                <td className="ui-cell--snug ui-right ui-nowrap-text">{line.defect ? formatQty(line.defect) : '-'}</td>
+                <td className="ui-cell--snug ui-right ui-nowrap-text">{line.countLoss ? formatQty(line.countLoss) : '-'}</td>
+                <td className="ui-cell--snug ui-right ui-nowrap-text ui-strong">{formatQty(line.total)} {line.unit ?? ''}</td>
+                <td className="ui-cell--snug ui-right ui-nowrap-text">{formatQty(line.value)}</td>
               </tr>
             ))}
           </tbody>

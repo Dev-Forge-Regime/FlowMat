@@ -197,6 +197,12 @@ class FlowDemandTest {
             assertThat(assumption.value()).isEqualTo("18% of what passes comes back by c4, for up to 10 rounds");
         });
         assertThat(result.surplus()).isEmpty();
+
+        // A revision pinned to 2 rounds counts one return (ADR-086 decision 5), so it needs more fresh material.
+        graph.loopPasses = 2;
+        BigDecimal pinned = new BigDecimal("1025").divide(BigDecimal.ONE.subtract(new BigDecimal("0.18").pow(2)), MC);
+        assertThat(graph.plan("pack.out", "1000").requirements()).singleElement().satisfies(requirement ->
+            assertThat(requirement.quantity()).isBetween(pinned, pinned.add(new BigDecimal("0.01"))));
     }
 
     /** Loops a plan cannot go round (ADR-048 decision 1): the target on the loop, and a loop back into a step in batches. */
@@ -298,6 +304,7 @@ class FlowDemandTest {
         /** The connection each Exclusive takes: the one toward the target, which the default choice picks too. */
         private final Map<String, Connection> chosen = new HashMap<>();
         private String current;
+        private int loopPasses = 10;
 
         Graph node(String id, String kind) {
             nodes.add(new Node(id, kind, List.of()));
@@ -320,7 +327,7 @@ class FlowDemandTest {
         }
 
         Result plan(String targetPort, String quantity) {
-            return FlowDemand.plan(new FlowDemand.Request(new FlowDemand.Graph(nodes, ports, connections),
+            return FlowDemand.plan(new FlowDemand.Request(new FlowDemand.Graph(nodes, ports, connections, loopPasses),
                 new FlowDemand.Target(targetPort, null, new BigDecimal(quantity), null), Map.of(), FlowDemand.Units.none()));
         }
     }

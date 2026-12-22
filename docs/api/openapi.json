@@ -7068,11 +7068,18 @@
           "camera" : {
             "$ref" : "#/components/schemas/JsonNode"
           },
+          "drawingScale" : {
+            "format" : "double",
+            "type" : "number"
+          },
           "elements" : {
             "items" : {
               "$ref" : "#/components/schemas/EditorElementResponse"
             },
             "type" : "array"
+          },
+          "layers" : {
+            "$ref" : "#/components/schemas/JsonNode"
           },
           "nextElementSeq" : {
             "format" : "int32",
@@ -7081,6 +7088,9 @@
           "schemaVersion" : {
             "format" : "int32",
             "type" : "integer"
+          },
+          "units" : {
+            "type" : "string"
           },
           "version" : {
             "format" : "int32",
@@ -7098,6 +7108,10 @@
           "camera" : {
             "$ref" : "#/components/schemas/JsonNode"
           },
+          "drawingScale" : {
+            "format" : "double",
+            "type" : "number"
+          },
           "elements" : {
             "items" : {
               "$ref" : "#/components/schemas/EditorElementRequest"
@@ -7108,6 +7122,9 @@
             "format" : "int32",
             "type" : "integer"
           },
+          "layers" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
           "nextElementSeq" : {
             "format" : "int32",
             "type" : "integer"
@@ -7115,6 +7132,10 @@
           "schemaVersion" : {
             "format" : "int32",
             "type" : "integer"
+          },
+          "units" : {
+            "enum" : [ "mm", "cm", "m", "in", "ft" ],
+            "type" : "string"
           }
         },
         "required" : [ "elements", "expectedVersion" ],
@@ -7137,6 +7158,9 @@
       },
       "EditorElementRequest" : {
         "properties" : {
+          "byLayer" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
           "geometry" : {
             "$ref" : "#/components/schemas/JsonNode"
           },
@@ -7149,6 +7173,9 @@
           },
           "id" : {
             "minLength" : 1,
+            "type" : "string"
+          },
+          "layerId" : {
             "type" : "string"
           },
           "locked" : {
@@ -7194,6 +7221,9 @@
       },
       "EditorElementResponse" : {
         "properties" : {
+          "byLayer" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
           "geometry" : {
             "$ref" : "#/components/schemas/JsonNode"
           },
@@ -7205,6 +7235,9 @@
             "type" : "boolean"
           },
           "id" : {
+            "type" : "string"
+          },
+          "layerId" : {
             "type" : "string"
           },
           "locked" : {
@@ -8445,6 +8478,15 @@
           },
           "inputPayloadJson" : {
             "type" : "string"
+          },
+          "loopLimitNodeIds" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "loopLimitReached" : {
+            "type" : "boolean"
           },
           "outputPayload" : {
             "$ref" : "#/components/schemas/JsonNode"

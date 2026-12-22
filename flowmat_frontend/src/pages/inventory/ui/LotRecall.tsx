@@ -6,9 +6,6 @@ import type { LotDto } from '../../../shared/types/api'
 import { recallCsv, recallTotals } from '../model/recallModel'
 import { t } from '../../../shared/i18n/t'
 
-const cell = { padding: '3px 6px' } as const
-const num = { ...cell, textAlign: 'right', whiteSpace: 'nowrap' } as const
-
 /**
  * Recall from a suspect LOT (docs/domain/lot-recall.md): every LOT made from it, where their stock is and what already
  * left through issues, and holding them all at once. Loaded only when opened.
@@ -53,14 +50,14 @@ export function LotRecall({ projectId, lot }: { projectId: string; lot: LotDto }
               <tbody>
                 {lines.map((line) => (
                   <tr key={line.lotId} className="ui-row">
-                    <td style={{ ...cell, paddingLeft: 6 + line.depth * 12 }}>
+                    <td className="inv-cell-dense" style={{ paddingLeft: 6 + line.depth * 12 }}>
                       <code>{line.lotNo}</code> {line.itemCode}
                     </td>
-                    <td style={{ ...cell, color: line.lotStatus === 'quarantined' ? 'var(--warning)' : undefined }}>{line.lotStatus}</td>
-                    <td style={num} title={line.places.join(', ')}>
+                    <td className="inv-cell-dense" style={{ color: line.lotStatus === 'quarantined' ? 'var(--warning)' : undefined }}>{line.lotStatus}</td>
+                    <td className="inv-cell-dense ui-right ui-nowrap-text" title={line.places.join(', ')}>
                       {formatQty(line.onHand)} {line.unit ?? ''}
                     </td>
-                    <td style={{ ...num, color: line.issued ? 'var(--danger)' : undefined }} title={t('Issued, not reversed')}>
+                    <td className="inv-cell-dense ui-right ui-nowrap-text" style={{ color: line.issued ? 'var(--danger)' : undefined }} title={t('Issued, not reversed')}>
                       {line.issued ? `out ${formatQty(line.issued)}` : ''}
                     </td>
                   </tr>

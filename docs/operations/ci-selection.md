@@ -56,6 +56,10 @@
 
 **조각.** 테스트는 세 runner(`test (1/3)`·`(2/3)`·`(3/3)`)에 클래스 이름으로 나뉘어 동시에 돈다(`-Ptest.shard=I/N`, 중첩 클래스는 바깥 클래스를 따른다). 한 runner에서 JVM을 늘린 것은 코어가 이미 차서 빨라지지 않았다(`build.gradle`의 `test.forks` 주석). 세 조각이 끝나면 `coverage and build` job이 조각들의 커버리지 조각(`exec/`)을 모아 한 번에 같은 기준(줄 45%, 분기 30%)으로 검사하고 빌드한다(`-Pcoverage.exec`, `-x test`). 이전 기록은 조각마다 따로 둔다(`backend-test-impact-shard<조각>-…`).
 
+**라이브러리 캐시.** PR은 base 브랜치와 기본 브랜치의 캐시만 읽는다. `main`의 캐시는 밤 실행이 채우고, `dev`의 캐시는 `gradle-cache.yml`이 `dev`의 빌드 파일이 바뀔 때 채운다. 캐시가 만료됐으면 이 워크플로를 `dev`에서 손으로 돌린다. 빌드 파일을 바꾸는 PR은 키가 달라 처음 한 번은 모두 내려받는다.
+
+**라이브러리를 받는 곳.** Maven Central이 GitHub 실행기를 429(너무 많은 요청)로 거절해 테스트가 시작되기 전에 검사가 실패하는 일이 이어졌다(2026-12). CI는 Google의 Maven Central 거울에서 먼저 받고, 플러그인만 Gradle 플러그인 저장소에서도 찾은 뒤, 거기에 없는 것만 Maven Central에서 받는다(`.github/gradle/maven-central-mirror.gradle`). 로컬 빌드는 쓰지 않는다.
+
 **컨텍스트 순서.**
 
 - 테스트 클래스는 Spring 컨텍스트가 같은 것끼리 이어서 돈다(`SpringContextClassOrder`, `src/test/resources/junit-platform.properties`).

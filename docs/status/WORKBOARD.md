@@ -14,7 +14,7 @@
 
 > 2026-11-21 리드: 다음 한 달 계획은 [월간 개발 계획 11-23 ~ 12-18](MONTH-PLAN-2026-11-23.md)이다(사용자 지시: 서비스의 본질에 집중하고, 스펙·빌드·언어는 바꿔도 된다). 주제는 "흐름의 의미를 한 곳에"다. 지금 검증 31규칙과 경로 계산은 서버 Java에만 있어서, 편집기는 저장한 뒤에야 결과를 보고 흐름을 돌려 보려면 발행하고 실행을 만들어야 한다. 그래서 의미를 Rust 흐름 커널 하나로 모은다. 편집기는 WASM으로 그리는 즉시 검증하고 돌려 보며, 서버도 쓸지는 숫자로 정한다. 릴리스 후보 점검 중에 OWASP 검사가 10-25부터 매주 실패한 것(NVD 키 빈 값)을 찾아 고쳤다(#129).
 
-> 2026-11-20 리드: 사용자가 준 에이전트 하네스 설계서 중 FlowMat 부분을 적용했다(UniPlace 쪽은 건드리지 않았다). [AGENTS.md](https://github.com/SeolJhin/.rules/blob/main/AiAgent/FlowMat/AGENTS.md)에 정본과 고치지 않는 곳, 원장과 DB, 검증, 위험 등급과 사람의 승인, 끝난 기준을 더했고, `.claude/settings.json`에 비밀 파일 읽기 차단과 push·배포 명령의 확인을, `.claude/skills/`에 FlowMat 절차 다섯 개를 넣었다. 워크플로 토큰은 모두 읽기 전용이고 외부 Action은 커밋 SHA로 고정했다(Dependabot이 버전 주석과 함께 올린다). 홈 저장소, 명령 감시 Hook, Stop Hook, WSL2 샌드박스는 사용자 PC와 개인 설정의 일이라 저장소에 넣지 않았다.
+> 2026-11-20 리드: 사용자가 준 작업 규칙 설계서 중 FlowMat 부분을 적용했다(UniPlace 쪽은 건드리지 않았다). 작업 규칙 문서(`.rules`)에 정본과 고치지 않는 곳, 원장과 DB, 검증, 위험 등급과 사람의 승인, 끝난 기준을 더했고, `.claude/settings.json`에 비밀 파일 읽기 차단과 push·배포 명령의 확인을, `.claude/skills/`에 FlowMat 절차 다섯 개를 넣었다. 워크플로 토큰은 모두 읽기 전용이고 외부 Action은 커밋 SHA로 고정했다(Dependabot이 버전 주석과 함께 올린다). 홈 저장소, 명령 감시 Hook, Stop Hook, WSL2 샌드박스는 사용자 PC와 개인 설정의 일이라 저장소에 넣지 않았다.
 
 > 2026-11-20 리드: Rust 줄기의 "계산 하나를 Rust로 구현해 비교"가 끝났다. 조건식 언어를 [`compute/condition-expression`](https://github.com/Dev-Forge-Regime/flowmat-compute/blob/main/condition-expression/README.md)에 구현했고, Java가 답을 적은 고정 입력 1,641개에서 Rust와 그 WebAssembly 빌드가 같은 답·오류 문구·위치를 낸다. Rust가 0.6배 시간이지만 마이크로초 단위라 서버는 Java로 둔다. 쓸 곳은 편집기의 입력 중 검사이고 다음 달 후보다([성능 기준선 §5](../operations/performance-baseline.md)). CI에 `Compute (Rust)` 워크플로가 생겼다. archify 이식도 끝났다: 6초 WebM 내보내기와 안내 보기(VIEWS, [ADR-037](../architecture/adr/ADR-037-guided-views.md), V136)가 들어가 [대조표](../editor/archify-parity.md)에 "없음"이 남지 않았다. V136은 개발 DB(5434)에 아직 적용되지 않았다(위 2번에 더했다). 다음 달 후보 중 compute(조건식 검사를 편집기에)는 앞당겨 끝냈다: 연결 조건과 포트 검증 규칙이 입력하는 중에 서버와 같은 문구로 오류를 보인다(Rust의 WebAssembly 빌드). 이어서 사용자가 고른 FM-INT-002(예약·반복 연동)를 시작했다: [ADR-038](../architecture/adr/ADR-038-integration-jobs.md)의 네 단계 중 1단계로 새 모듈 `integration`, V137, 작업 저장(소유자), 수동 실행·미리 보기·실행 기록이 들어갔다. 외부 자료는 품목·재고 CSV 가져오기와 같은 규칙(catalog·inventory의 새 공개 명령)으로 들어온다. 2단계 예약도 들어갔다: 품목 가져오기를 프로젝트 시간대의 cron으로 돌리고(15분 하한), 서버마다 1분에 한 번 기한이 된 작업을 행 잠금으로 가져가며, 켠 사람의 권한으로 돌고, 연이어 3번 실패하면 꺼진다. 재고 가져오기는 다시 읽으면 또 입고하므로 손으로만 돌린다. 3단계 `push_stock`도 들어갔다: 대상의 수량을 읽어 다른 품목만 보내고, 다시 읽어 품목마다 맞음·다름·확인 불가를 남긴다. 수량을 증감이 아니라 그대로 보내므로 답을 잃은 실행을 다시 해도 두 번 더해지지 않는다. 4단계로 프로젝트 설정에 연동 작업 화면(목록·양식·미리 보기·지금 실행·예약·실행 기록)이 들어가 FM-INT-002의 네 단계가 끝났다. 11-21에 상대 시스템 대역을 둔 실 API 브라우저 테스트(`integration-jobs-live.spec.ts`)도 `browser-e2e.yml`에 들어갔다. 이어서 마지막 후보 FM-AI(설비별 작업지시 순서)를 [ADR-039](../architecture/adr/ADR-039-work-order-sequence-optimizer.md)로 시작했다. 1단계로 한 설비·한 주의 스냅숏 API와 비용 계산(전환 분 + 우선순위로 가중한 지연 분)을 넣었고, 계획 순서와 지금 규칙(부하표 Q3)의 비용이 함께 나온다. 2단계도 끝났다. `compute/sequence-optimizer`에 OR-Tools CP-SAT 풀이기와 합성 사례 40개 평가를 넣었다. 풀이기는 오늘의 최선(사례마다 계획과 Q3 중 싼 것)보다 30.8% 적고, 나빠진 사례가 없다. 같은 평가에서 Q3 제안은 전환만 보고 계획 끝을 보지 않아 계획 순서의 13배였다([평가 표](../../compute/sequence-optimizer/results/evaluation.md)). 3단계(제품에 제안으로 넣기)는 실제 스냅숏으로 다시 평가하고, 풀이기를 어디서 돌릴지 정한 뒤에 한다. 실제 스냅숏 평가는 `python -m sequence_optimizer.evaluate --snapshots real/*.json`으로 사용자 PC에서 할 수 있다([README](../../compute/sequence-optimizer/README.md)). 작업지시에 납기 열이 없어 계획 끝을 약속으로 본다.
 
@@ -46,7 +46,7 @@
 - 새 파일: `BomScrapPerformanceService.java`, `BomScrapPerformanceController.java`, `BomScrapPerformanceResponse.java`, `BomScrapPerformanceIntegrationTest.java`, 프런트 `BomScrapPerformance.tsx`, `ADR-034-bom-scrap-performance.md`.
 - 고친 파일: `ProductionRunRepository`(파생 쿼리 하나), 프런트 `api.ts`·`useBoms.ts`·`bomModel.ts`(+test)·`BomPanel.tsx`·`e2e/bom-scrap-rate.spec.ts`(표 단계), 문서 `material-cost.md`(새 절)·ADR-031(정정)·CURRENT_CAPABILITIES. 2hv–2hx와 한 커밋으로 묶는 것을 권한다.
 
-**검증**(격리 사본 `E:\claude-data\flowmat-work\scrap-2hv`)
+**검증**(격리 사본 `<작업 폴더>\flowmat-work\scrap-2hv`)
 - 백엔드 새 테스트 1건(끝난 실행 두 건: 밀가루 순량 6 kg에 6.5 kg, 손실률 8.33%, 대체 호밀 2.5 kg은 밀가루 2.1 kg으로, 진행 중 실행 제외)과 모듈 경계 테스트 통과.
 - 프런트: 단위 972건(새 2건), 타입 검사, lint(오류 0, 경고 4건은 손대지 않은 파일), 빌드, BOM·작업지시 BOM 날짜·다단계 브라우저 32건 통과.
 - 백엔드 전체(2hv–2hy 포함): 442개 클래스 3,246건, 실패 0. ADR-033·ADR-034를 Accepted로 올렸다.
@@ -71,7 +71,7 @@
 - 2hx만 고친 파일(앞 묶음·2hv·2hw가 건드리지 않음, `next-push-20261101` 사본과 HEAD로 대조): `WorkOrderCreateRequest`·`WorkOrderUpdateRequest`·`WorkOrderResponse`·`WorkOrderServiceImpl`·`WorkOrderEquipmentService`·`WorkOrderRescheduleService`·`publicapi/WorkOrderView`·`WorkOrderQueryImpl`·`WorkOrderWasteDisposalService`·`ProductionRunServiceImpl`·inventory `WarehouseTaskService`·`BomService`, 테스트 `WorkOrderServiceImplTest`·`ProductionRunServiceImplTest`·`StockAllocationServiceTest`, 프런트 `useWorkOrders.ts`·`WorkOrdersPanel.tsx`.
 - 2hv·2hw와 섞인 파일: `BomServiceImpl`, `BomRequirementResponse`, `BomApprovalServiceImpl`, `BomStructureQuery`(+Impl), `BomCostRollupService`, `BomWhereUsedTreeService`, `BuildableQuantityService`, `StockAllocationService`, `WorkOrderReadinessService`, `MaterialRequirementService`, `RunMaterialUsageService`(+Response), `BomLine`, `BomLineCreateRequest`, `BomIntegrationTest`(승인 거절 예시를 "부산물은 선택 자재일 수 없다"로), 프런트 `api.ts`·`useBoms.ts`·`bomModel.ts`(+test)·`BomPanel.tsx`·`BomRevisionCompare.tsx`·`RunCostPanel.tsx`, 문서 domain 7개·ADR-031·ADR-032. **2hv·2hw·2hx를 한 커밋으로 묶는 것을 권한다.** V133만 따로 늦출 수는 없다(코드가 표를 쓴다).
 
-**검증**(격리 사본 `E:\claude-data\flowmat-work\scrap-2hv`)
+**검증**(격리 사본 `<작업 폴더>\flowmat-work\scrap-2hv`)
 - 백엔드 새 테스트 3건(작업지시마다 고른 선택 자재가 준비 점검·MRP·할당·실행 계획에 들어가고 아닌 것은 빠짐·사용량 표시 / 초안 선택 유지·비우기·검사·BOM 없는 승인 거절 / 대체 묶음 거절)과 BOM·작업지시·할당·실행 단위 테스트 통과.
 - BOM·할당·준비 점검·MRP·만들 수 있는 양·실행 원가·사용량·창고·피킹·생산 실행·작업지시·마이그레이션·폐기 92개 클래스 521건 통과.
 - 프런트: 단위 970건(새 4건), 타입 검사, lint(오류 0, 경고 4건은 손대지 않은 파일), 빌드, BOM·작업지시·실행 원가 브라우저 50건 통과(3건은 실 API 전용이라 건너뜀).
@@ -98,7 +98,7 @@
 - 2hv와 섞인 파일: `BomTree.java`, `BomServiceImpl.java`, `BomApprovalServiceImpl.java`, `BomRequirementResponse.java`, `BomLine.java`, `BomLineCreateRequest.java`, `BuildableQuantityService.java`(2hv 스크랩 누락 수정도 여기), `BomScrapRateIntegrationTest.java`(만들 수 있는 양 검사), 프런트 `shared/types/api.ts`, `useBoms.ts`, `bomModel.ts`, `bomModel.test.ts`, `BomPanel.tsx`, `BomRevisionCompare.tsx`, 문서 ADR-031, `multi-level-bom.md`, `inventory-bom-lot-contract.md`, `item-import.md`. 2hv와 2hw는 한 커밋으로 묶는 것을 권한다(나누려면 `git add -p`).
 - 앞 묶음과도 섞인 문서: `adr/README.md`, `decision-handoff.md`, `CURRENT_CAPABILITIES.md`, 이 판.
 
-**검증**(격리 사본 `E:\claude-data\flowmat-work\scrap-2hv`)
+**검증**(격리 사본 `<작업 폴더>\flowmat-work\scrap-2hv`)
 - 백엔드 새 테스트 3건(묶음 만들기·승인·소요량·원가·만들 수 있는 양·판 복사 / 준비 점검·할당·MRP·사용량 차이 / 승인 거절 조건)과 2hv 스크랩 테스트 3건 통과.
 - BOM·할당·준비 점검·MRP·만들 수 있는 양·실행 원가·사용량·창고·피킹·생산 실행·작업지시 78개 클래스 494건 통과.
 - 프런트: 단위 966건(새 4건), 타입 검사, lint(오류 0, 경고 4건은 손대지 않은 파일), 빌드, 모의 BOM 브라우저 27건(새 1건), 실행 원가 관련 브라우저 16건 통과.
@@ -126,9 +126,9 @@
   - `docs/architecture/adr/README.md`·`decision-handoff.md`: ADR-031 행 하나씩
   - `docs/status/CURRENT_CAPABILITIES.md`: FM-MFG-001 행
   - `docs/status/WORKBOARD.md`: 이 항목
-- 앞 묶음은 2026-11-02에 CI 네 가지 초록을 확인한 상태 그대로다. 그 사본은 `E:\claude-data\flowmat-work\next-push-20261101`에 있다.
+- 앞 묶음은 2026-11-02에 CI 네 가지 초록을 확인한 상태 그대로다. 그 사본은 `<작업 폴더>\flowmat-work\next-push-20261101`에 있다.
 
-**검증**(격리 사본 `E:\claude-data\flowmat-work\scrap-2hv`)
+**검증**(격리 사본 `<작업 폴더>\flowmat-work\scrap-2hv`)
 - 백엔드: BOM·할당·MRP·준비 점검·창고·전개·원가 19개 클래스 82건 통과.
 - 백엔드 전체: 438개 클래스 3,236건 중 실패 1건이었다. 실패는 아래 "Flow Run 이벤트 같은 시각 순서"의 간헐 실패이고(같은 날 고침), 따로 세 번 돌려 모두 통과했다.
 - 프런트:
@@ -145,7 +145,7 @@
 - 검증: 사본에서 BOM·소요량·MRP·준비 점검·할당 41개 클래스 202건 통과. 프런트 단위 962건(새 1건), 타입 검사, lint(오류 0, 경고 4건은 손대지 않은 파일), 빌드, 모의 BOM 브라우저 26건 통과.
 
 **같은 날 문서 정정**
-- WORKBOARD의 `E:\claude-data\flowmat-work\…` 경로 세 곳이 깨져 있었다. 생성 스크립트의 `\f`가 폼피드 문자로, `\n`이 줄바꿈으로 바뀐 것이다. 원래 경로로 되돌렸다.
+- WORKBOARD의 `<작업 폴더>\flowmat-work\…` 경로 세 곳이 깨져 있었다. 생성 스크립트의 `\f`가 폼피드 문자로, `\n`이 줄바꿈으로 바뀐 것이다. 원래 경로로 되돌렸다.
 - CURRENT_CAPABILITIES의 개발 DB 적용 줄을 정정했다. 이제 5434에 V132까지 적용됐고, "Vnn 개발 DB 미적용"은 적용 전 기록이다.
 - FM-PLAN-004 행("비용·setup 묶음 없음")을 2bs·2bt·2cd로 정정했다.
 
@@ -177,9 +177,9 @@
 ### 2026-11-01 리드 → 오류 담당: `bc85104` CI 빨강 4건(원인 확인됨)
 
 - **2026-11-01 사용자 지시 "오류 직접 해결해 너가": 리드가 직접 고친다. 오류 담당은 이 항목의 파일에 손대지 않는다(겹침 방지). 결과는 이 항목 아래에 적는다.**
-- **결과(2026-11-02, 리드):** ① B0은 작업 트리 수정 그대로 두고(자식 앱 정상 기동), Windows 전체 실행에서만 나던 PowerShell 명령줄 조회 시간 초과를 30초로 늘렸다. ② B9: `flowmat_frontend/package.json` `overrides.minimatch ^11.0.3`(lock은 minimatch 10.2.5→11.0.3과 `@isaacs/nonrecursive-glob-match` 1.0.3뿐), npm audit 0건. ③ DF12는 공백 무관 정규식, gateway quantity는 `/lost 0\.70* kg/`. ④ `revisitStaleSettings`가 설정 화면 h1 "Project Settings"가 사라질 때까지 기다린다. 원인: URL이 먼저 `/`로 바뀌고 홈 전환은 나중에 커밋돼, 그 전에 뒤로 가면 설정 화면이 그대로 남아 다시 읽지 않았다(실패 순간 쿼리는 stale·관찰자 1·fetchStatus idle). 고치기 전 142행 10번 중 3번 실패 → 두 테스트 40/40 통과. ⑤ working delay `chooseConnection`이 검사 패널이 열릴 때까지 다시 고른다(최대 10초). **검증(다음 push 상태 = 작업 트리 전체 사본 `E:\claude-data\flowmat-work\next-push-20261101`):** 백엔드 `test` 437클래스 3,233건 실패 0, `jacocoTestCoverageVerification`·`build -x test` 통과. 프런트 `npm ci`·npm audit 0·lint 오류 0(경고 4)·타입 검사 둘·Vitest 957·빌드 통과, 모의 E2E 3조각(`--workers=1`, CI=1) 397 통과·41 실 API 전용 제외·실패와 불안정 0. 실 API 단계 13–43이 빈 일회용 DB에서 모두 통과(`E:\claude-data\flowmat-work\ci-check-20261101\ci_real.py`).
+- **결과(2026-11-02, 리드):** ① B0은 작업 트리 수정 그대로 두고(자식 앱 정상 기동), Windows 전체 실행에서만 나던 PowerShell 명령줄 조회 시간 초과를 30초로 늘렸다. ② B9: `flowmat_frontend/package.json` `overrides.minimatch ^11.0.3`(lock은 minimatch 10.2.5→11.0.3과 `@isaacs/nonrecursive-glob-match` 1.0.3뿐), npm audit 0건. ③ DF12는 공백 무관 정규식, gateway quantity는 `/lost 0\.70* kg/`. ④ `revisitStaleSettings`가 설정 화면 h1 "Project Settings"가 사라질 때까지 기다린다. 원인: URL이 먼저 `/`로 바뀌고 홈 전환은 나중에 커밋돼, 그 전에 뒤로 가면 설정 화면이 그대로 남아 다시 읽지 않았다(실패 순간 쿼리는 stale·관찰자 1·fetchStatus idle). 고치기 전 142행 10번 중 3번 실패 → 두 테스트 40/40 통과. ⑤ working delay `chooseConnection`이 검사 패널이 열릴 때까지 다시 고른다(최대 10초). **검증(다음 push 상태 = 작업 트리 전체 사본 `<작업 폴더>\flowmat-work\next-push-20261101`):** 백엔드 `test` 437클래스 3,233건 실패 0, `jacocoTestCoverageVerification`·`build -x test` 통과. 프런트 `npm ci`·npm audit 0·lint 오류 0(경고 4)·타입 검사 둘·Vitest 957·빌드 통과, 모의 E2E 3조각(`--workers=1`, CI=1) 397 통과·41 실 API 전용 제외·실패와 불안정 0. 실 API 단계 13–43이 빈 일회용 DB에서 모두 통과(`<작업 폴더>\flowmat-work\ci-check-20261101\ci_real.py`).
 
-- **출처:** 사용자가 붙여 준 `bc85104` push의 CI 결과: Backend Tests & Build, Security Scan npm-audit, browser-e2e(실 API), Mock browser E2E 2/3이 실패했다. 로그는 볼 수 없어(비공개 저장소, `gh` 로그인 없음) 각 작업을 로컬에서 재현했다. 재현 도구는 `E:\claude-data\flowmat-work\ci-check-20261101\ci_real.py`(워크플로의 실 API 단계를 빈 일회용 DB에서 순서대로 돌리고 첫 실패에서 멈춤)이고 로그도 같은 폴더에 있다.
+- **출처:** 사용자가 붙여 준 `bc85104` push의 CI 결과: Backend Tests & Build, Security Scan npm-audit, browser-e2e(실 API), Mock browser E2E 2/3이 실패했다. 로그는 볼 수 없어(비공개 저장소, `gh` 로그인 없음) 각 작업을 로컬에서 재현했다. 재현 도구는 `<작업 폴더>\flowmat-work\ci-check-20261101\ci_real.py`(워크플로의 실 API 단계를 빈 일회용 DB에서 순서대로 돌리고 첫 실패에서 멈춤)이고 로그도 같은 폴더에 있다.
 - **① Backend Tests & Build:** 아래 전수조사 B0(재시작 테스트가 깨끗한 체크아웃에서 `APP_CORS_ALLOWED_ORIGINS` 자리표시자로 실패). 작업 트리에서는 이미 고쳐졌다(12:19). 끝 기준은 B0 그대로.
 - **② npm-audit:** 아래 전수조사 B9 그대로(eslint 사슬의 minimatch 중간 12건). 아직 고쳐지지 않았다.
 - **③ browser-e2e(실 API), 매번 실패 2곳:** `bc85104`에서 Flow Run 화면이 서버의 원래 JSON·숫자 토큰을 그대로 보이도록 바뀌었는데(`pages/runs/ui/FlowRunJsonValue.tsx`, `pages/runs/model/flowRunJson.ts`), CI에서만 도는 실 API 스펙 두 곳이 예전 형식을 기대한다. 리드 판단: 정확한 값 표시는 그대로 두고 스펙을 맞춘다.
@@ -196,12 +196,12 @@
 
 - **결정:** 사용자가 전수조사의 D1–D4를 정했다("이 네 항목에 대해서는 다시 사용자에게 선택을 요청하지 말고 위 결정대로 진행한다"). 표는 §3 "2026-11-01 사용자 최종 결정".
 - **D1 산출물:** `flowmat_backend/build-0927`(2,541파일)·`flowmat_frontend/bom-effectivity-e2e-results`(50파일)·`flowmat_frontend/tsconfig.tsbuildinfo`를 `git rm --cached`로 색인에서만 뺐다(2,592건 스테이징, 디스크에는 남음). 루트 `.gitignore`에 산출물 규칙을 더했다([docs/README](../README.md) §7). 깨끗한 사본에서 프런트 빌드·타입 검사가 tsbuildinfo 없이 통과했다. CI는 보고서를 이미 artifact로 올린다.
-- **D2 개발 DB:** 5434를 V101 → V132로 올렸다. 백업 `E:\claude-data\flowmat-work\dbcheck\flowmat_v101_20261101.dump`(sha256 65f90955…, 컨테이너 /tmp에도). 먼저 복제본(5444)에 `bc85104` jar(dev, Hibernate validate)로 31개를 적용했다: 기존 표 110개의 행 수와 내용(원래 열 기준) 동일, 새 표 24개는 빈 채, 재시작 "up to date", GET 79개 200×24·400×55(필수 조회 값 없음)·5xx 0, ERROR 로그 0. 5434에서 같은 결과. 5434는 켜 두었고 복제본 컨테이너는 지웠다.
+- **D2 개발 DB:** 5434를 V101 → V132로 올렸다. 백업 `<작업 폴더>\flowmat-work\dbcheck\flowmat_v101_20261101.dump`(sha256 65f90955…, 컨테이너 /tmp에도). 먼저 복제본(5444)에 `bc85104` jar(dev, Hibernate validate)로 31개를 적용했다: 기존 표 110개의 행 수와 내용(원래 열 기준) 동일, 새 표 24개는 빈 채, 재시작 "up to date", GET 79개 200×24·400×55(필수 조회 값 없음)·5xx 0, ERROR 로그 0. 5434에서 같은 결과. 5434는 켜 두었고 복제본 컨테이너는 지웠다.
 - **2026-11-02 Docker 데이터 초기화와 개발 컨테이너 복구:** 재부팅(2026-11-01 22:29) 뒤 Docker Desktop 데이터가 새로 만들어져 기존 컨테이너(개발 DB `flowmat-session1-db`, `redis-flowmat`, 옛 리허설 컨테이너)가 모두 사라졌다. 리드가 다시 만들었다: `redis-flowmat`(redis:7.4, 127.0.0.1:6379), `flowmat-session1-db`(postgres:16, 127.0.0.1:5434, 사용자 `flowmat`, 비밀번호는 `docker inspect`로 읽는다). 5434는 2026-11-01 V101 백업을 복원하고 `bc85104` jar로 V132까지 올렸다(마이그레이션 31개, ERROR 0, 어제 V132 지문과 표 134개·flyway 기록 같음). 둘 다 `--restart unless-stopped`이고 이제 외부가 아니라 localhost에만 열린다.
 - **D3 관리 포트:** [ADR-029](../architecture/adr/ADR-029-management-port.md). prod에서 actuator는 `${MANAGEMENT_SERVER_PORT:8081}`에만, 노출 health·prometheus. 공개 포트에는 상태만 주는 readiness·liveness(`PublicHealthProbeController`, 스테이징 점검 주소 유지).
 - **D4 얼굴 로그인:** [ADR-030](../architecture/adr/ADR-030-face-login-off.md). `app.auth.face-login.enabled` 기본 false, 꺼지면 `/auth/face/**` 404 `FACE_LOGIN_DISABLED`(`FaceLoginDisabledController`). 저장된 얼굴 자료는 그대로.
 - **파일(리드):** `application.yml`, `ErrorCode.java`(+1), `FaceAuthController.java`(조건), 새 `FaceLoginDisabledController.java`·`global/health/PublicHealthProbeController.java`, 새 테스트 `ProductionDefaultsIntegrationTest`·`global/config/ProductionConfigurationTest`, `.gitignore`, `flowmat_backend/.env.example`(주석 2줄).
-- **검증:** 깨끗한 사본(색인 + 위 파일, `E:\claude-data\flowmat-work\d-check-20261101`)에서 관련 9클래스 27건 통과. 전체 회귀: 같은 사본 전체 428클래스 3,196건 중 42건이 리허설 중 Docker 부하로 실패했다(연결 거부·Redis 2초 시간 초과, 커넥터 구역 6클래스와 편집기 동시성 1클래스). 그 7클래스만 다시 돌리니 44건 중 B0 재시작 테스트 1건만 실패했다(HEAD 판이라 깨끗한 체크아웃에서 `APP_CORS_ALLOWED_ORIGINS` 자리표시자, 작업 트리에서는 오류 담당이 고침). 이번 변경으로 생긴 실패는 없다.
+- **검증:** 깨끗한 사본(색인 + 위 파일, `<작업 폴더>\flowmat-work\d-check-20261101`)에서 관련 9클래스 27건 통과. 전체 회귀: 같은 사본 전체 428클래스 3,196건 중 42건이 리허설 중 Docker 부하로 실패했다(연결 거부·Redis 2초 시간 초과, 커넥터 구역 6클래스와 편집기 동시성 1클래스). 그 7클래스만 다시 돌리니 44건 중 B0 재시작 테스트 1건만 실패했다(HEAD 판이라 깨끗한 체크아웃에서 `APP_CORS_ALLOWED_ORIGINS` 자리표시자, 작업 트리에서는 오류 담당이 고침). 이번 변경으로 생긴 실패는 없다.
 - **리드 → 오류 담당(2026-11-01): D3·D4 회귀 요청.** ① B3를 고친 뒤 공개 포트의 `/api/actuator/prometheus`(지금 500)가 404인지, ② prod 프로필·관리 포트 분리 상태로 띄운 서버에서 `staging-prod-migration-smoke.yml`의 readiness 점검이 통과하는지, ③ `APP_AUTH_FACE_LOGIN_ENABLED=true`일 때 기존 얼굴 등록·매칭·로그인 흐름이 그대로인지.
 
 ### 2026-11-01 리드 → 오류 담당: 전수조사 수정 요청(B0–B9)
@@ -209,7 +209,7 @@
 - **2026-11-01 사용자 지시 "오류 직접 해결해 너가": 리드가 직접 고친다. 오류 담당은 이 항목의 파일에 손대지 않는다(겹침 방지). 결과는 이 항목 아래에 적는다.**
 - **결과(2026-11-02, 리드):** B1 이메일별 틀린 횟수 5번이면 코드를 지운다, `SecureRandom`, 상수 시간 비교, verify-code 한도 IP 30·이메일 10(10분). B2 재설정 확정과 전체 로그아웃이 `revokeAllRefreshTokensOrFail`을 쓴다(Redis 실패면 503, 재설정은 되돌려지고 링크는 남는다). B3 전역 처리기가 깨진 JSON·형식 오류 400, 없는 경로 404, 없는 메서드 405(Allow 포함), 지원하지 않는 Content-Type 415. B4 find-email IP 10·전화 5(1시간), reset-password/request IP 10·이메일 5(1시간), signup IP 20(1시간), guest-token IP 60(10분). **추가로 찾은 것:** 앱이 `X-Forwarded-For` 첫 값을 그대로 믿어 요청마다 값을 바꾸면 로그인 포함 모든 IP 한도를 우회할 수 있었다. 이제 앱은 `getRemoteAddr()`만 쓰고 `server.forward-headers-strategy: native`(Tomcat이 신뢰된 내부 프록시의 머리글만 반영). B5는 ADR-029. B6 조용한 경로에 WARN 로그. B7 `PurchaseOrdersPanel`이 늦게 온 연결 NCR을 사용자가 고르기 전까지 기본값으로 쓴다(`purchase-return-ncr.spec.ts` 새 테스트는 고치기 전 화면에서 실패, 뒤 5/5 통과, [구매 발주](../domain/purchasing.md) PO42). B8 자식 JVM은 부모가 끝나면 halt, 통과한 실행은 임시 폴더를 지운다(Windows 잠금 대비 재시도). 전체 실행 전후 임시 폴더 수가 그대로였다. 새 테스트 `AuthAbuseProtectionIntegrationTest` 5건, `MalformedRequestIntegrationTest` 5건. 검증 수치는 위 "CI 빨강 4건" 결과와 같다.
 
-- **출처:** 리드 전수조사(2026-11-01, `bc85104`를 `git archive`로 떠낸 사본). 항목마다 확인 방법·원인·파일·끝 기준은 보고서 `E:\claude-data\flowmat-work\audit-20261101\REPORT-2026-11-01.md` §B, 로그는 같은 폴더에 있다. 접근 권한은 엔드포인트 451개를 서비스까지 따라가 빈틈이 없었다.
+- **출처:** 리드 전수조사(2026-11-01, `bc85104`를 `git archive`로 떠낸 사본). 항목마다 확인 방법·원인·파일·끝 기준은 보고서 `<작업 폴더>\flowmat-work\audit-20261101\REPORT-2026-11-01.md` §B, 로그는 같은 폴더에 있다. 접근 권한은 엔드포인트 451개를 서비스까지 따라가 빈틈이 없었다.
 - **확인 원칙:** 백엔드 변경은 `git archive HEAD` 사본에서도 확인한다. `cp -r` 사본에는 커밋되지 않는 로컬 `application-dev.yml`(`.gitignore:38`)이 따라가 깨끗한 체크아웃의 실패를 가린다.
 - **수정 허가:** 아래 항목에 필요한 인증 백엔드(`domain/user`·`global/exception`·`global/config`), B7의 리드 화면 `pages/inventory/ui/PurchaseOrdersPanel.tsx`, B9의 `flowmat_frontend/package.json`·`.github/workflows/security.yml`. B5는 리드가 사용자 결정 D3로 처리했다(2026-11-01, ADR-029).
 - **B0 [CI·높음]:** `FlowRunHttpProcessRestartIntegrationTest`가 깨끗한 체크아웃에서 늘 실패한다(`Could not resolve placeholder 'APP_CORS_ALLOWED_ORIGINS'`, 기본값이 커밋되지 않는 `application-dev.yml`에만 있음). 2026-11-01 12:19 작업 트리에서 자식 환경에 `FRONTEND_URL`·`APP_OAUTH2_REDIRECT_URI`·`APP_CORS_ALLOWED_ORIGINS`가 더해졌다. 남은 끝 기준: `git archive` 사본에서 통과, 원격 백엔드 CI 초록.
@@ -292,7 +292,7 @@
 |---|---|---|---|
 | 2bj | ~~D+ 원가 조회·기준 표시~~ | **조회·화면 단계 완료(2026-10-05, 커밋 전).** V1 종료 시각 열 mapping, 완료 시각 단가/추정 응답·줄별 기준·화면. 기존 저장소 2개 제거(자동 동결 84→82). 신규 통합 6, 전체 백엔드 1,070·커버리지·빌드, 프런트 469·모의 API 브라우저 3·타입·기존 lint·빌드 통과. **새 마감 시각 기록은 미완료** | [재료비](../domain/material-cost.md) D+ 2단계 |
 | 2bn | ~~BOM 유효기간 명령·명시적 날짜 조회 기반~~ | **기반 구현(2026-10-06).** V1 날짜 mapping·V55 기간 version/이력·권한·재송신·기간 겹침 방어·프로젝트 날짜 조회 API·편집/미리보기 화면. 통합 13·기간 모의 API 8 통과. 전체 유효일 BOM 전환은 미완료: 프로젝트 시간대·계획 시작일 선택·다중 승인·팬텀 남음 | [BOM](../domain/multi-level-bom.md#유효기간-명령날짜-조회와-여러-초안-2026-10-06) |
-| 2cf | ~~Data Flow 실제 API 브라우저 전체 흐름(§9-10)~~ | **스펙 완료·CI에서 실행(2026-11-01 확인):** `e2e/data-flow-browser.spec.ts`가 browser-e2e의 "Run real Data Flow browser acceptance" 단계로 돈다. `bc85104` 뒤로 DF12의 출력 단정이 낡아 고칠 것이 §1 "`bc85104` CI 빨강 4건" ③에 있다. **설계 완료(2026-10-10, 리드), 스펙은 오류·테스트 담당 Agent.** DF1–DF14: 새 프로젝트를 화면으로 만들고 노드 3·품목 없는 포트·연결·Publish·그래프 실행·Step 출력(잘못된 출력의 계약 거절 포함)·Finish·출력/이벤트 확인·제조 행 0, API는 정리에만. 화면이 없어 API로 우회한 단계가 있으면 VALIDATED로 올리지 않음 | [시나리오](../domain/data-flow-browser-scenario.md) |
+| 2cf | ~~Data Flow 실제 API 브라우저 전체 흐름(§9-10)~~ | **스펙 완료·CI에서 실행(2026-11-01 확인):** `e2e/data-flow-browser.spec.ts`가 browser-e2e의 "Run real Data Flow browser acceptance" 단계로 돈다. `bc85104` 뒤로 DF12의 출력 단정이 낡아 고칠 것이 §1 "`bc85104` CI 빨강 4건" ③에 있다. **설계 완료(2026-10-10, 리드), 스펙은 오류·테스트 담당자.** DF1–DF14: 새 프로젝트를 화면으로 만들고 노드 3·품목 없는 포트·연결·Publish·그래프 실행·Step 출력(잘못된 출력의 계약 거절 포함)·Finish·출력/이벤트 확인·제조 행 0, API는 정리에만. 화면이 없어 API로 우회한 단계가 있으면 VALIDATED로 올리지 않음 | [시나리오](../domain/data-flow-browser-scenario.md) |
 | 2ch | ~~ADR-001 조직 Phase 1–3 설계~~ | **설계 완료(2026-10-10), OR6 사용자 확인 뒤 2cj로 구현.** OR1–OR10: 조직·멤버 테이블과 NULL 허용 `project.organization_id`, 조직 API, owner·admin 전용 관리 metadata 목록, 탈퇴·제거 시 그 조직 프로젝트 멤버십만 비활성화(프로젝트 owner·마지막 owner 409), 개인 조직 backfill(멱등), NOT NULL 전환 없음. 호환성 회귀 표(전후 접근 판정 동일)·cross-project deny·override 없음 검증 계획 | [조직 설계](../domain/organization.md) |
 | 4 | 리본 마이그레이션 Step 3 리뷰 → Step 6(`workspace-topbar` 버튼 영역 제거) | Step 3 리뷰 | [editor/current-state](../editor/current-state.md) §8, [리본 계획](../editor/toolbar_ribbon_migration_plan.md) §7 |
 
@@ -439,5 +439,5 @@ Tenant·Site·거래처·조직 이동/삭제·노드 실행기·세분화 역�
 
 ## 5. 사용자가 하는 일
 
-- 브랜치 생성·커밋·푸시. Agent는 하지 않는다.
+- 브랜치 생성·커밋·푸시. 작업자는 하지 않는다.
 - docs 커밋·푸시. (2026-11-01 정정: 2026-10-05 `d22d37f`부터 `*.md` 무시 규칙이 없어 새 문서도 보통 `git add`로 추적된다. 2026-10-02의 `git add -f` 스테이징 안내는 끝난 일이다.)

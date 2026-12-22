@@ -27,6 +27,7 @@ import org.myweb.flowmat.domain.flowrun.api.dto.request.FlowRunCancelRequest;
 import org.myweb.flowmat.domain.flowrun.api.dto.request.FlowRunFailRequest;
 import org.myweb.flowmat.domain.flowrun.api.dto.request.FlowRunStartRequest;
 import org.myweb.flowmat.domain.flowrun.domain.entity.FlowRun;
+import org.myweb.flowmat.domain.flowrun.repository.FlowRunEventRepository;
 import org.myweb.flowmat.domain.flowrun.repository.FlowRunRepository;
 import org.myweb.flowmat.domain.flowrun.repository.FlowRunStepRepository;
 import org.myweb.flowmat.domain.flowrun.repository.FlowRunStepAttemptRepository;
@@ -44,6 +45,7 @@ class FlowRunServiceTest {
     @Mock private FlowRunStepRepository stepRepository;
     @Mock private FlowRunStepAttemptRepository attemptRepository;
     @Mock private FlowRunEventRecorder eventRecorder;
+    @Mock private FlowRunEventRepository eventRepository;
     @Mock private WorkflowProductionQuery workflowQuery;
     @Mock private ProjectAccessService accessService;
     @Mock private WorkflowAccess workflowAccess;
@@ -54,7 +56,7 @@ class FlowRunServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new FlowRunService(runRepository, stepRepository, eventRecorder, workflowQuery,
+        service = new FlowRunService(runRepository, stepRepository, eventRecorder, eventRepository, workflowQuery,
             accessService, workflowAccess, idGenerator, objectMapper,
             new FlowRunTermination(runRepository, stepRepository, attemptRepository, eventRecorder,
                 new FlowRunHttpInFlightRequests()));

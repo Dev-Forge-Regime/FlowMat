@@ -4,8 +4,6 @@ import { formatQty } from '../../../shared/lib/formatQty'
 import { lossGap, percentLabel } from '../model/bomModel'
 import { t } from '../../../shared/i18n/t'
 
-const cell = { padding: '4px 6px' } as const
-const head = { ...cell, fontWeight: 500 } as const
 const TONE_COLOR = { over: 'var(--warning)', under: 'var(--success)', even: undefined } as const
 
 /**
@@ -32,10 +30,10 @@ export function BomScrapPerformance({ projectId, bomId, itemLabel }: {
       <table aria-label={t('Scrap: planned vs actual')} data-width="full" data-size="caption">
         <thead>
           <tr className="ui-dim">
-            <th style={head}>{t('Material')}</th>
-            <th style={head} className="ui-right">{t('Planned')}</th>
-            <th style={head} className="ui-right">{t('Actual')}</th>
-            <th style={head} className="ui-right">{t('Used')}</th>
+            <th className="ui-cell--snug ui-col-head">{t('Material')}</th>
+            <th className="ui-cell--snug ui-col-head ui-right">{t('Planned')}</th>
+            <th className="ui-cell--snug ui-col-head ui-right">{t('Actual')}</th>
+            <th className="ui-cell--snug ui-col-head ui-right">{t('Used')}</th>
           </tr>
         </thead>
         <tbody>
@@ -43,16 +41,16 @@ export function BomScrapPerformance({ projectId, bomId, itemLabel }: {
             const gap = lossGap(line.plannedScrapRate, line.actualLossRate)
             return (
               <tr key={line.itemId} className="ui-row">
-                <td style={cell}>
+                <td className="ui-cell--snug">
                   {itemLabel.get(line.itemId) ?? line.itemCode}
                   {!line.complete && <span className="inspector-hint"> {t('· some inputs could not be counted')}</span>}
                 </td>
-                <td style={cell} className="ui-right">{percentLabel(line.plannedScrapRate)}</td>
-                <td style={{ ...cell, color: gap ? TONE_COLOR[gap.tone] : undefined }} className="ui-right">
+                <td className="ui-cell--snug ui-right">{percentLabel(line.plannedScrapRate)}</td>
+                <td style={{ color: gap ? TONE_COLOR[gap.tone] : undefined }} className="ui-cell--snug ui-right">
                   {line.actualLossRate == null ? '-' : percentLabel(line.actualLossRate)}
                   {gap && gap.tone !== 'even' && ` (${gap.points > 0 ? '+' : ''}${gap.points} pts)`}
                 </td>
-                <td style={cell} className="ui-right ui-nowrap-text">
+                <td className="ui-cell--snug ui-right ui-nowrap-text">
                   {t('{actual} of {net}', { actual: formatQty(line.actual), net: `${formatQty(line.net)} ${line.unit ?? ''}` })} · {t(line.runs === 1 ? '{count} run' : '{count} runs', { count: line.runs })}
                 </td>
               </tr>

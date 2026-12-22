@@ -255,6 +255,21 @@ class PublishedFlowRunGraphReaderTest {
             """, "Published revision loop through a has no way out.");
     }
 
+    /** The loop limit is the revision's own; one published without it keeps 10 (ADR-086 decision 5). */
+    @Test
+    void readsThePinnedLoopLimitAndKeepsTenWithoutOne() throws Exception {
+        ObjectNode snapshot = snapshot();
+        assertEquals(10, PublishedFlowRunGraphReader.read(snapshot).loopPasses());
+        snapshot.putNull("loopPasses");
+        assertEquals(10, PublishedFlowRunGraphReader.read(snapshot).loopPasses());
+        snapshot.put("loopPasses", 3);
+        assertEquals(3, PublishedFlowRunGraphReader.read(snapshot).loopPasses());
+        for (String invalid : List.of("0", "2.5", "\"3\"")) {
+            snapshot.set("loopPasses", json(invalid));
+            assertInvalid(snapshot, "Published revision has an invalid loopPasses.");
+        }
+    }
+
     /**
      * Loops (docs/architecture/adr/ADR-045-closed-loops.md decision 1): one with an Exclusive or Split way out runs, one
      * without is refused by the process of it drawn first, a Join on a loop is refused before that, and a graph with no

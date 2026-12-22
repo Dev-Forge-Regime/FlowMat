@@ -26,3 +26,74 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.inv-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.inv-tabs__group {
+  display: flex;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
+.inv-tabs__group::before {
+  content: attr(data-label);
+  flex-basis: 100%;
+  padding: 0 var(--space-2);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.inv-tab {
+  padding: 6px var(--space-2);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.inv-tab:hover {
+  color: var(--text-h);
+}
+
+.inv-tab[aria-selected='true'] {
+  border-bottom-color: var(--accent);
+  color: var(--text-h);
+  font-weight: 600;
+}
+
+.inv-level {
+  margin-left: var(--space-2);
+}
+
+/* On a narrow screen the list and its form are stacked: a 340px form beside the list left the list no room. */
+@media (max-width: 899px) {
+  .inventory-route .ui-split,
+  .inventory-route .ui-columns--form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* A form's fields never widen it past its card: an input's own width would otherwise push out of the column. */
+.inventory-route .ui-panel .ui-field {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+
+.inventory-route .ui-panel .ui-field > :is(input, select) {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.inventory-route .ui-panel .ui-cols-2 {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}

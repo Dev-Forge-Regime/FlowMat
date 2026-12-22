@@ -4,7 +4,9 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -37,9 +39,8 @@ public class WorkflowEditorDocumentService {
 
     private static final String NOT_DELETED = "N";
     private static final String DELETED = "Y";
-    private static final Set<String> SUPPORTED_TYPES = Set.of(
-        "rectangle", "ellipse", "polygon", "line", "freehand", "text", "group"
-    );
+    /** Most a drawing holds of layers, by-layer marks, layer ids and fields this server does not know, together. */
+    static final int MAX_CARRIED_BYTES = 256 * 1024;
 
     private final WorkflowEditorDocumentRepository documentRepository;
     private final WorkflowEditorElementRepository elementRepository;
@@ -75,13 +76,18 @@ public class WorkflowEditorDocumentService {
                 "Editor document version " + document.getVersion() + " is current."
             );
         }
-        document.setSchemaVersion(request.schemaVersion() == null ? 1 : request.schemaVersion());
+        JsonNode units = EditorFields.present(request.units());
+        JsonNode drawingScale = EditorFields.present(request.drawingScale());
+        JsonNode layers = EditorFields.present(request.layers());
+        document.setUnits(units == null ? null : units.textValue());
+        document.setDrawingScale(drawingScale == null ? null : drawingScale.doubleValue());
+        document.setLayersJson(layers == null ? null : layers.toString());
+        document.setExtraJson(extraJson(request.extra()));
         document.setCameraJson(toJsonOrDefault(request.camera()));
         document.setNextElementSeq(request.nextElementSeq() == null ? request.elements().size() + 1 : request.nextElementSeq());
         document.setUpdatedBy(userId);
         document.setVersion(document.getVersion() + 1);
         document.setVersionNonce(nonce);
-        documentRepository.save(document);
 
         List<WorkflowEditorElement> existing = elementRepository
             .findAllByWorkflowIdAndDeletedYnOrderByElementOrderAscCreatedAtAsc(workflow.getWorkflowId(), NOT_DELETED);
@@ -116,6 +122,8 @@ public class WorkflowEditorDocumentService {
             toSave.add(element);
             activeElements.add(element);
         }
+        settle(document, activeElements);
+        documentRepository.save(document);
         elementRepository.saveAll(toSave);
 
         activeElements.sort(Comparator.comparing(WorkflowEditorElement::getElementOrder));
@@ -204,6 +212,7 @@ public class WorkflowEditorDocumentService {
         if (request.nextElementSeq() != null && request.nextElementSeq() > document.getNextElementSeq()) {
             document.setNextElementSeq(request.nextElementSeq());
         }
+        settle(document, current.values());
         documentRepository.save(document);
 
         List<WorkflowEditorElement> active = new ArrayList<>(current.values());
@@ -288,6 +297,53 @@ public class WorkflowEditorDocumentService {
         element.setUpdatedBy(userId);
         element.setVersion(element.getVersion() + 1);
         element.setVersionNonce(nonce);
+        JsonNode layerId = EditorFields.present(request.layerId());
+        JsonNode byLayer = EditorFields.present(request.byLayer());
+        element.setLayerId(layerId == null ? null : layerId.textValue());
+        element.setByLayerJson(byLayer == null ? null : byLayer.toString());
+        element.setExtraJson(extraJson(request.extra()));
+    }
+
+    /**
+     * The document's version follows its content, whichever way it was changed, and what it carries beyond the fixed fields
+     * stays within {@link #MAX_CARRIED_BYTES}.
+     */
+    private void settle(WorkflowEditorDocument document, Collection<WorkflowEditorElement> elements) {
+        boolean drafting = document.getUnits() != null || document.getDrawingScale() != null
+            || (document.getLayersJson() != null && !readJson(document.getLayersJson()).isEmpty());
+        long carried = bytes(document.getLayersJson()) + bytes(document.getExtraJson());
+        for (WorkflowEditorElement element : elements) {
+            drafting |= EditorElementRules.isDrafting(element.getElementType())
+                || element.getLayerId() != null || element.getByLayerJson() != null
+                || readJson(element.getStyleJson()).has("hatch");
+            carried += bytes(element.getLayerId()) + bytes(element.getByLayerJson()) + bytes(element.getExtraJson());
+        }
+        if (carried > MAX_CARRIED_BYTES) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "The drawing's layers and fields this server does not know take "
+                + carried + " bytes; the limit is " + MAX_CARRIED_BYTES + ".");
+        }
+        document.setSchemaVersion(drafting ? 2 : 1);
+    }
+
+    private static int bytes(String value) {
+        return value == null ? 0 : value.getBytes(StandardCharsets.UTF_8).length;
+    }
+
+    private String extraJson(Map<String, JsonNode> extra) {
+        if (extra == null || extra.isEmpty()) {
+            return null;
+        }
+        JsonNode node = objectMapper.valueToTree(extra);
+        EditorFields.storable(node, "A field this server does not know");
+        return node.toString();
+    }
+
+    private Map<String, JsonNode> readExtra(String raw) {
+        Map<String, JsonNode> extra = new LinkedHashMap<>();
+        if (raw != null) {
+            readJson(raw).fields().forEachRemaining(field -> extra.put(field.getKey(), field.getValue()));
+        }
+        return extra;
     }
 
     private void validateDocument(EditorDocumentSaveRequest request) {
@@ -295,7 +351,7 @@ public class WorkflowEditorDocumentService {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "Editor document request is required.");
         }
         int schemaVersion = request.schemaVersion() == null ? 1 : request.schemaVersion();
-        if (schemaVersion != 1) {
+        if (schemaVersion != 1 && schemaVersion != 2) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "Unsupported editor document schemaVersion.");
         }
         if (request.camera() != null && !request.camera().isObject()) {
@@ -303,6 +359,18 @@ public class WorkflowEditorDocumentService {
         }
         if (request.elements() == null) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "elements are required.");
+        }
+        JsonNode units = EditorFields.present(request.units());
+        if (units != null) {
+            EditorFields.oneOf(units, "units", "mm", "cm", "m", "in", "ft");
+        }
+        JsonNode drawingScale = EditorFields.present(request.drawingScale());
+        if (drawingScale != null && EditorFields.number(drawingScale, "drawingScale") <= 0) {
+            throw EditorFields.bad("drawingScale must be greater than 0.");
+        }
+        JsonNode layers = EditorFields.present(request.layers());
+        if (layers != null) {
+            EditorFields.layers(layers);
         }
 
         Map<String, Boolean> ids = new LinkedHashMap<>();
@@ -339,17 +407,19 @@ public class WorkflowEditorDocumentService {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "style must be a JSON object.");
         }
 
-        JsonNode geometry = element.geometry();
-        switch (type) {
-            case "polygon", "freehand" -> requireArray(geometry, "points", type + " requires geometry.points.");
-            case "line" -> {
-                requireObject(geometry, "start", "line requires geometry.start.");
-                requireObject(geometry, "end", "line requires geometry.end.");
-            }
-            case "group" -> requireArray(geometry, "childIds", "group requires geometry.childIds.");
-            default -> {
-            }
+        JsonNode layerId = EditorFields.present(element.layerId());
+        if (layerId != null) {
+            EditorFields.text(layerId, "layerId");
         }
+        JsonNode byLayer = EditorFields.present(element.byLayer());
+        if (byLayer != null) {
+            EditorFields.byLayer(byLayer);
+        }
+        if (EditorElementRules.isDrafting(type)) {
+            EditorFields.storable(element.geometry(), "geometry");
+            EditorFields.storable(element.style(), "style");
+        }
+        EditorElementRules.check(type, element);
     }
 
     private String normalizeType(String value) {
@@ -357,7 +427,7 @@ public class WorkflowEditorDocumentService {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "element type is required.");
         }
         String normalized = value.trim().toLowerCase();
-        if (!SUPPORTED_TYPES.contains(normalized)) {
+        if (!EditorElementRules.supports(normalized)) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "Unsupported editor element type.");
         }
         return normalized;
@@ -366,20 +436,6 @@ public class WorkflowEditorDocumentService {
     private void requireFinite(Double value, String field) {
         if (value == null || !Double.isFinite(value)) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, field + " must be a finite number.");
-        }
-    }
-
-    private void requireArray(JsonNode geometry, String key, String message) {
-        JsonNode value = geometry == null ? null : geometry.get(key);
-        if (value == null || !value.isArray()) {
-            throw new BusinessException(ErrorCode.BAD_REQUEST, message);
-        }
-    }
-
-    private void requireObject(JsonNode geometry, String key, String message) {
-        JsonNode value = geometry == null ? null : geometry.get(key);
-        if (value == null || !value.isObject()) {
-            throw new BusinessException(ErrorCode.BAD_REQUEST, message);
         }
     }
 
@@ -403,7 +459,11 @@ public class WorkflowEditorDocumentService {
             document.getNextElementSeq(),
             document.getVersion(),
             document.getVersionNonce(),
-            elements.stream().map(this::toElementResponse).toList()
+            elements.stream().map(this::toElementResponse).toList(),
+            document.getUnits(),
+            document.getDrawingScale(),
+            document.getLayersJson() == null ? null : readJson(document.getLayersJson()),
+            readExtra(document.getExtraJson())
         );
     }
 
@@ -424,7 +484,10 @@ public class WorkflowEditorDocumentService {
             readJson(element.getGeometryJson()),
             readJson(element.getStyleJson()),
             element.getVersion(),
-            element.getVersionNonce()
+            element.getVersionNonce(),
+            element.getLayerId(),
+            element.getByLayerJson() == null ? null : readJson(element.getByLayerJson()),
+            readExtra(element.getExtraJson())
         );
     }
 
