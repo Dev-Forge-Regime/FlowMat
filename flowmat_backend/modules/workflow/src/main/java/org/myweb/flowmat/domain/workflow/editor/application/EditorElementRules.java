@@ -55,9 +55,13 @@ final class EditorElementRules {
     }
 
     private static void dimension(JsonNode geometry, JsonNode style) {
-        String kind = EditorFields.oneOf(at(geometry, "kind"), "geometry.kind", "linear", "aligned");
+        // The kinds are checked here only, not by the database, so a new one needs no migration.
+        String kind = EditorFields.oneOf(at(geometry, "kind"), "geometry.kind", "linear", "aligned", "radius", "angular");
         if ("linear".equals(kind)) {
             EditorFields.oneOf(at(geometry, "axis"), "geometry.axis", "horizontal", "vertical");
+        }
+        if ("angular".equals(kind)) {
+            point(at(geometry, "vertex"), "geometry.vertex");
         }
         point(at(geometry, "from"), "geometry.from");
         point(at(geometry, "to"), "geometry.to");

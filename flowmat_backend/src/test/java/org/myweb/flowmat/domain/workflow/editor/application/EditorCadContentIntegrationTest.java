@@ -64,7 +64,7 @@ class EditorCadContentIntegrationTest extends IntegrationTestSupport {
             "byLayer", Map.of("color", true, "lineType", false));
         // A locked layer is drawing information, not a permission: the element on it is still saved.
         JsonNode saved = save(0, Map.of("schemaVersion", 2, "units", "mm", "drawingScale", 50, "layers", List.of(layer)),
-            onLayer, dimension("dim-1"), polyline("poly-1"));
+            onLayer, dimension("dim-1"), polyline("poly-1"), radius("dim-2"), angular("dim-3"));
 
         assertThat(saved.path("schemaVersion").asInt()).isEqualTo(2);
         assertThat(saved.path("units").asText()).isEqualTo("mm");
@@ -73,8 +73,9 @@ class EditorCadContentIntegrationTest extends IntegrationTestSupport {
         JsonNode first = saved.path("elements").get(0);
         assertThat(first.path("layerId").asText()).isEqualTo("walls");
         assertThat(first.path("byLayer")).isEqualTo(json(Map.of("color", true, "lineType", false)));
-        for (int index = 1; index <= 2; index++) {
-            Map<String, Object> sent = index == 1 ? dimension("dim-1") : polyline("poly-1");
+        List<Map<String, Object>> drafting = List.of(dimension("dim-1"), polyline("poly-1"), radius("dim-2"), angular("dim-3"));
+        for (int index = 1; index <= drafting.size(); index++) {
+            Map<String, Object> sent = drafting.get(index - 1);
             JsonNode read = saved.path("elements").get(index);
             assertThat(read.path("type").asText()).isEqualTo(sent.get("type"));
             assertThat(read.path("geometry")).isEqualTo(json(sent.get("geometry")));
@@ -153,6 +154,8 @@ class EditorCadContentIntegrationTest extends IntegrationTestSupport {
         refusedElement(with(rectangle("e"), "byLayer", true), "byLayer must be a JSON object.");
         refusedElement(with(rectangle("e"), "byLayer", Map.of("color", "yes")), "byLayer.color must be true or false.");
         refusedElement(inside(dimension("e"), "geometry", "kind", "radial"), "geometry.kind");
+        refusedElement(inside(dimension("e"), "geometry", "kind", "angular"), "geometry.vertex");
+        refusedElement(inside(angular("e"), "geometry", "vertex", Map.of("y", 0)), "geometry.vertex.x");
         refusedElement(inside(dimension("e"), "geometry", "axis", "diagonal"), "geometry.axis");
         refusedElement(inside(dimension("e"), "geometry", "from", Map.of("x", 1)), "geometry.from.y");
         refusedElement(inside(dimension("e"), "geometry", "to", 4), "geometry.to");
@@ -288,6 +291,16 @@ class EditorCadContentIntegrationTest extends IntegrationTestSupport {
                 "offset", -20, "text", "100", "precision", 1),
             Map.of("stroke", "#111827", "strokeWidth", 1, "strokeStyle", "solid", "color", "#111827", "fontFamily", "Inter",
                 "fontSize", 14, "opacity", 1));
+    }
+
+    private static Map<String, Object> radius(String id) {
+        return with(inside(dimension(id), "geometry", "kind", "radius"), "geometry", Map.of("kind", "radius",
+            "from", Map.of("x", 50, "y", 30), "to", Map.of("x", 80, "y", 30), "offset", 0));
+    }
+
+    private static Map<String, Object> angular(String id) {
+        return with(dimension(id), "geometry", Map.of("kind", "angular", "vertex", Map.of("x", 0, "y", 0),
+            "from", Map.of("x", 100, "y", 0), "to", Map.of("x", 0, "y", 100), "offset", 40));
     }
 
     private static Map<String, Object> polyline(String id) {

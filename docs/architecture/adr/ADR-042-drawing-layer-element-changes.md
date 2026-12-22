@@ -36,9 +36,9 @@
 
 ## CAD 내용 (2026-12-22)
 
-편집기 패키지(flowmat-editor `docs/cad-roadmap.md` "FlowMat에서 함께 해야 하는 일")의 단위, 축척, 도면층, 치수, 폴리라인을 서버가 저장한다. V170은 칸을 더하고 `element_type` CHECK에 `dimension`, `polyline`을 더한다. 화면과 편집기 패키지 버전은 바꾸지 않았다.
+편집기 패키지(flowmat-editor `docs/cad-roadmap.md` "FlowMat에서 함께 해야 하는 일")의 단위, 축척, 도면층, 치수, 폴리라인을 서버가 저장한다. V170은 칸을 더하고 `element_type` CHECK에 `dimension`, `polyline`, `hatch`를 더한다(`hatch`는 곧 들어올 종류라 DB만 먼저 허용하고, 서버 검사는 아직 거절한다). 화면과 편집기 패키지 버전은 바꾸지 않았다.
 
-- **필드.** 문서: `units`(`mm`·`cm`·`m`·`in`·`ft`), `drawingScale`(0보다 큼), `layers`. 요소: `layerId`, `byLayer`. 종류: `dimension`, `polyline`(점의 `bulge`). 치수와 폴리라인의 고유 필드는 다른 종류처럼 `geometry`와 `style`에 둔다. 틀린 값은 필드 이름을 담은 400이다. 종류별 검사는 `EditorElementRules` 한 곳에 있다.
+- **필드.** 문서: `units`(`mm`·`cm`·`m`·`in`·`ft`), `drawingScale`(0보다 큼), `layers`. 요소: `layerId`, `byLayer`. 종류: `dimension`(`kind`는 `linear`·`aligned`·`radius`·`angular`, `axis`는 `linear`만, `vertex`는 `angular`만. `kind`는 애플리케이션만 검사한다), `polyline`(점의 `bulge`). 치수와 폴리라인의 고유 필드는 다른 종류처럼 `geometry`와 `style`에 둔다. 틀린 값은 필드 이름을 담은 400이다. 종류별 검사는 `EditorElementRules` 한 곳에 있다.
 - **판은 서버가 내용으로 정한다.** `units`, `drawingScale`, 비어 있지 않은 `layers`, `layerId`, `byLayer`, `dimension`, `polyline` 중 하나라도 있으면 2, 없으면 1이다. 전체 저장과 요소 변경 모두 그렇다. 요청의 `schemaVersion`은 1과 2만 받고 저장값을 정하지 않는다.
 - **옛 문서의 답은 같다.** 새 항목이 없으면 응답과 발행 스냅숏에 그 키가 없다. `layerId: null`은 층 없음이고 답에서 빠진다.
 - **모르는 필드는 남긴다.** 문서와 요소의 모르는 필드를 저장했다가 같은 자리에 돌려준다. 응답이 더한 `version`·`versionNonce`와 편집기의 `selectedIds`는 남기지 않는다. 도면층, `byLayer`, `layerId`, 모르는 필드를 합쳐 256KiB까지다.

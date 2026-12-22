@@ -11,8 +11,8 @@ ALTER TABLE workflow_editor_element
     ADD COLUMN by_layer_json jsonb,
     ADD COLUMN extra_json jsonb;
 
--- V12's type list, widened.
+-- V12's type list, widened. 'hatch' is allowed ahead of the server's own checks, which do not accept it yet.
 ALTER TABLE workflow_editor_element DROP CONSTRAINT workflow_editor_element_element_type_check;
 ALTER TABLE workflow_editor_element ADD CONSTRAINT workflow_editor_element_element_type_check CHECK (
-    element_type IN ('rectangle', 'ellipse', 'polygon', 'line', 'freehand', 'text', 'group', 'dimension', 'polyline')
+    element_type IN ('rectangle', 'ellipse', 'polygon', 'line', 'freehand', 'text', 'group', 'dimension', 'polyline', 'hatch')
 );
