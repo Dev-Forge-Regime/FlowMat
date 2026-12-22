@@ -30,13 +30,7 @@ import { LINE_TYPE_OPTIONS, lineSummary, lineTypeTag } from '../model/bomLineTyp
 import { ItemScanInput } from './ItemScanInput'
 import { pickableItems } from '../model/itemStatusModel'
 import { t } from '../../../shared/i18n/t'
-
-const STATUS_COLORS: Record<BomDto['bomStatus'], string> = {
-  draft: '#64748b',
-  pending_approval: 'var(--warning)',
-  approved: '#15803d',
-  retired: '#9ca3af',
-}
+import { StatusBadge } from '../../../shared/ui/StatusBadge'
 
 /** What an approved BOM could make from usable stock now; empty for other revisions. */
 function BuildableCell({ entry, itemLabel }: { entry: BuildableQuantityDto | undefined; itemLabel: Map<string, string> }) {
@@ -107,8 +101,8 @@ export function BomPanel({ projectId, items, units }: { projectId: string; items
                     <td className="ui-cell ui-caption">
                       <BuildableCell entry={buildableById.get(bom.bomId)} itemLabel={itemLabel} />
                     </td>
-                    <td style={{ color: STATUS_COLORS[bom.bomStatus] }} className="ui-cell ui-strong">
-                      {bom.bomStatus.replace('_', ' ')}
+                    <td className="ui-cell">
+                      <StatusBadge kind="bom" status={bom.bomStatus} />
                     </td>
                   </tr>
                 ))}
@@ -350,7 +344,7 @@ function BomDetail({
       </div>
       <p className="ui-para ui-small">
         {t('Makes {quantity} of {item}', { quantity: `${formatQty(bom.baseQuantity)} ${bom.baseUnit}`, item: itemLabel.get(bom.targetItemId) ?? bom.targetItemId })} ·{' '}
-        <strong style={{ color: STATUS_COLORS[bom.bomStatus] }}>{bom.bomStatus.replace('_', ' ')}</strong>
+        <StatusBadge kind="bom" status={bom.bomStatus} />
       </p>
       {bom.approvedBy && (
         <p className="ui-para ui-meta">

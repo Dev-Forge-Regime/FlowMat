@@ -32,7 +32,11 @@ for (const mode of ['create', 'edit'] as const) for (const changed of [false, tr
     })
     await mockedLogin(page)
     await page.goto(`/projects/${projectId}/inventory?tab=items`)
-    if (mode === 'edit') await page.getByRole('button', { name: 'Edit', exact: true }).click()
+    if (mode === 'edit') {
+      // Edit is one of the row's less used actions, under More.
+      await page.getByRole('button', { name: /^More actions for / }).click()
+      await page.getByRole('button', { name: 'Edit', exact: true }).click()
+    }
     const code = page.getByLabel('Code *', { exact: true })
     const name = page.getByLabel('Name *', { exact: true })
     await code.fill('SAVED')

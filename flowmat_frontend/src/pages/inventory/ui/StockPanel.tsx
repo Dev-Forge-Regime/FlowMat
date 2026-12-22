@@ -24,6 +24,8 @@ import { ItemScanInput } from './ItemScanInput'
 import { pickableItems } from '../model/itemStatusModel'
 import { earlierToIssue } from '../model/fefoModel'
 import { t } from '../../../shared/i18n/t'
+import { RowMenu } from '../../../shared/ui/RowMenu'
+import { StatusBadge } from '../../../shared/ui/StatusBadge'
 
 // Quarantine is not a free-form status: it goes through a quarantine / release movement (whole LOT when there is one).
 const INVENTORY_STATUSES = ['available', 'hold']
@@ -50,9 +52,9 @@ const EMPTY_FORM: StockForm = {
   maxThreshold: '',
 }
 
-const LEVEL_BADGE: Record<string, { label: string; fg: string; bg: string } | undefined> = {
-  low: { label: 'Low', fg: 'var(--danger)', bg: '#fee2e2' },
-  over: { label: 'Over', fg: 'var(--warning)', bg: '#fef3c7' },
+const LEVEL_BADGE: Record<string, { label: string; tone: string } | undefined> = {
+  low: { label: 'Low', tone: 'bad' },
+  over: { label: 'Over', tone: 'warn' },
 }
 
 function signed(value: number): string {
@@ -228,9 +230,7 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
                     {formatQty(inv.availableQuantity)}
                   </td>
                   <td className="inv-cell-roomy">
-                    <span style={inv.inventoryStatus === 'quarantined' ? { color: 'var(--danger)', fontWeight: 600 } : { opacity: 0.7 }}>
-                      {inv.inventoryStatus}
-                    </span>
+                    <StatusBadge kind="inventory" status={inv.inventoryStatus} />
                     {LEVEL_BADGE[inv.stockLevel] && (
                       <span
                         title={
@@ -238,53 +238,34 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
                             ? `Available is below the minimum of ${formatQty(inv.minThreshold)}`
                             : `On hand exceeds the maximum of ${formatQty(inv.maxThreshold)}`
                         }
-                        style={{
-                          marginLeft: 6,
-                          padding: '1px 6px',
-                          borderRadius: 999,
-                          fontSize: 10,
-                          fontWeight: 600,
-                          color: LEVEL_BADGE[inv.stockLevel]!.fg,
-                          background: LEVEL_BADGE[inv.stockLevel]!.bg,
-                        }}
+                        className={`status status--${LEVEL_BADGE[inv.stockLevel]!.tone} inv-level`}
                       >
-                        {LEVEL_BADGE[inv.stockLevel]!.label}
+                        {t(LEVEL_BADGE[inv.stockLevel]!.label)}
                       </span>
                     )}
                   </td>
                   <td className="inv-cell-roomy ui-nowrap-text">
-                    <button type="button" onClick={() => startEdit(inv)} data-act="gap">
-                      {t('Adjust')}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setHistoryFor(historyFor === inv.inventoryId ? null : inv.inventoryId)}
-                      data-act="gap"
-                    >
+                    <button type="button" onClick={() => setHistoryFor(historyFor === inv.inventoryId ? null : inv.inventoryId)} data-act="gap">
                       {t('History')}
                     </button>
-                    <button
-                      type="button"
-                      disabled={quarantineMutation.isPending}
-                      onClick={() => {
-                        const release = inv.inventoryStatus === 'quarantined'
-                        const scope = inv.lotNo ? `LOT ${inv.lotNo} (every stock record of it)` : 'this stock record'
-                        if (window.confirm(`${release ? 'Release' : 'Quarantine'} ${scope}?`)) {
-                          quarantineMutation.mutate({ inventoryId: inv.inventoryId, release })
-                        }
-                      }}
-                      data-act="gap"
-                    >
-                      {inv.inventoryStatus === 'quarantined' ? t('Release') : t('Quarantine')}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(inv.inventoryId)}
-                      disabled={deleteMutation.isPending}
-                      data-tone="danger" data-act="end"
-                    >
-                      {t('Delete')}
-                    </button>
+                    <RowMenu
+                      name={[itemLabel.get(inv.itemId) ?? inv.itemId, inv.lotNo, inv.location].filter(Boolean).join(', ')}
+                      actions={[
+                        { label: t('Adjust'), onSelect: () => startEdit(inv) },
+                        {
+                          label: inv.inventoryStatus === 'quarantined' ? t('Release') : t('Quarantine'),
+                          disabled: quarantineMutation.isPending,
+                          onSelect: () => {
+                            const release = inv.inventoryStatus === 'quarantined'
+                            const scope = inv.lotNo ? `LOT ${inv.lotNo} (every stock record of it)` : 'this stock record'
+                            if (window.confirm(`${release ? 'Release' : 'Quarantine'} ${scope}?`)) {
+                              quarantineMutation.mutate({ inventoryId: inv.inventoryId, release })
+                            }
+                          },
+                        },
+                        { label: t('Delete'), onSelect: () => handleDelete(inv.inventoryId), disabled: deleteMutation.isPending, danger: true },
+                      ]}
+                    />
                   </td>
                 </tr>
               ))}

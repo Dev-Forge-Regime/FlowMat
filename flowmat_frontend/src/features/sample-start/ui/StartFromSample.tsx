@@ -37,14 +37,14 @@ export function StartFromSample({ ownerId }: { ownerId: string | undefined }) {
         {SAMPLES.map((spec) => (
           <button key={spec.key} type="button" disabled={!ownerId || build.isPending}
             onClick={() => ownerId && build.mutate({ spec, owner: ownerId })}
-            className="rounded-lg bg-[var(--hp-card-2)] px-3.5 py-2.5 text-left text-[13px] text-[var(--hp-text)] ring-1 ring-[var(--hp-line)] transition hover:ring-[#7c5cff] disabled:opacity-50">
+            className="rounded-lg bg-[var(--hp-card-2)] px-3.5 py-2.5 text-left text-[13px] text-[var(--hp-text)] ring-1 ring-[var(--hp-line)] transition hover:ring-[var(--accent)] disabled:opacity-50">
             <span className="block font-semibold">{spec.title} 견본 만들기</span>
             <span className="block text-[12px] text-[var(--hp-muted)]">{spec.summary}</span>
           </button>
         ))}
       </div>
       <a href={OWN_DATA_START_PATH}
-        className="mt-3 inline-block self-start text-[12.5px] font-semibold text-[var(--hp-accent-text)] hover:underline">
+        className="mt-3 inline-block self-start text-[12.5px] font-semibold text-[var(--accent)] hover:underline">
         내 자료로 시작하기
       </a>
       {building && step && (
