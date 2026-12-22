@@ -128,6 +128,7 @@ class FlowKernelRouteFixtureTest {
         snapshot.set("processes", graph.get("processes"));
         snapshot.set("processIos", graph.get("ports"));
         snapshot.set("connections", graph.get("connections"));
+        if (graph.has("loopPasses")) snapshot.set("loopPasses", graph.get("loopPasses"));
         return snapshot;
     }
 
