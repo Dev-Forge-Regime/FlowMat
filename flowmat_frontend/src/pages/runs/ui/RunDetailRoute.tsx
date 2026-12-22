@@ -31,7 +31,9 @@ import { finishByProductNote, finishOutput } from '../../inventory/model/bomLine
 import { ChecklistFinishNote, RunInstructionChecklist } from './RunInstructionChecklist'
 import { RunStepsPanel } from './RunStepsPanel'
 import { RunStepTiming } from './RunStepTiming'
-import { RunStatusBadge, formatQty, isRunOpen } from './runDisplay'
+import { formatQty, isRunOpen } from './runDisplay'
+import { StatusBadge } from '../../../shared/ui/StatusBadge'
+import './runs.css'
 import { ItemScanInput } from '../../inventory/ui/ItemScanInput'
 import { stagingPlacesFor } from '../../inventory/model/warehouseTaskModel'
 import { nameOf, t } from '../../../shared/i18n/t'
@@ -206,25 +208,34 @@ export function RunDetailRoute() {
         <>
           <h1 className="ui-flex-12--center">
             <code>{run.runNumber}</code>
-            <RunStatusBadge status={run.runStatus} />
+            <StatusBadge kind="run" status={run.runStatus.toLowerCase()} />
           </h1>
 
-          <dl className="ui-defs">
+          <dl className="run-figures">
+            {[
+              ['Planned output', formatQty(run.plannedOutputQty)],
+              ['Actual output', formatQty(run.actualOutputQty)],
+              ['Recorded inputs', formatQty(totals.input)],
+              ['Recorded outputs', formatQty(totals.output)],
+            ].map(([label, value]) => (
+              <div key={label}>
+                <dt>{t(label)}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <dl className="run-facts">
             {[
               ['Type', run.runType ? nameOf('runType', run.runType) : '-'],
               ['Workflow revision', run.workflowRevisionId
                 ? t('v{revision} (fixed at start)', { revision: workflowRevision?.revisionNo ?? '?' })
                 : t('Legacy draft')],
               ['Target item', run.targetItemId ? itemLabel.get(run.targetItemId) ?? run.targetItemId : '-'],
-              ['Planned output', formatQty(run.plannedOutputQty)],
-              ['Actual output', formatQty(run.actualOutputQty)],
-              ['Recorded inputs', formatQty(totals.input)],
-              ['Recorded outputs', formatQty(totals.output)],
               ...(run.bomId ? [['BOM', t('v{revision} (fixed at start)', { revision: run.bomVersion ?? '?' })]] : []),
             ].map(([label, value]) => (
-              <div key={label} className="ui-box">
-                <dt className="ui-meta--tiny">{t(label)}</dt>
-                <dd className="ui-flush ui-strong">{value}</dd>
+              <div key={label}>
+                <dt>{t(label)}</dt>
+                <dd>{value}</dd>
               </div>
             ))}
           </dl>
@@ -265,7 +276,7 @@ export function RunDetailRoute() {
                         className="ui-row"
                         style={{ ...(item.cancelled ? { opacity: 0.45, textDecoration: 'line-through' } : {}) }}
                       >
-                        <td style={{ color: item.direction === 'input' ? '#0369a1' : 'var(--success)' }}>
+                        <td className="ui-nowrap-text">
                           {item.direction === 'input' ? '↓ ' : '↑ '}{nameOf('direction', item.direction)}
                         </td>
                         <td>
@@ -355,7 +366,7 @@ export function RunDetailRoute() {
               <RunInstructionChecklist projectId={projectId} runId={runId} />
             </section>
 
-            <div className="ui-stack--wide">
+            <div className="ui-stack--wide run-side">
               {isRunOpen(run.runStatus) ? (
                 <>
                   <section className="ui-panel">

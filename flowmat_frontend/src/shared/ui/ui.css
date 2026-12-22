@@ -29,6 +29,12 @@
   background: var(--success);
 }
 
+/* A diamond: under way. */
+.status--doing::before {
+  background: var(--accent);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+
 /* A triangle: needs attention. */
 .status--warn::before {
   background: var(--warning);

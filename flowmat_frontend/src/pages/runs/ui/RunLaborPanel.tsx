@@ -85,7 +85,7 @@ export function RunLaborPanel({ projectId, runId, open }: { projectId: string; r
   // A finished run shows its worked time when there is some, or time left to correct in (LB11).
   if (!open && !query.isError && !(data && (data.lines.length > 0 || people.some((one) => one.suggestedMinutes != null)))) return null
   return (
-    <section aria-label={t('Labor')} className="ui-detail">
+    <section aria-label={t('Labor')} className="ui-panel">
       <h4>{t('Labor (actual)')}</h4>
       <p className="inspector-hint">{t('Who worked on this run; not part of material cost.')}</p>
       {query.isError && (

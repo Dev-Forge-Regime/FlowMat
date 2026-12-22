@@ -3725,4 +3725,12 @@ export const ko: Record<string, string> = {
   'equipmentStatus:active': '사용',
   'equipmentStatus:inactive': '사용 안 함',
   'equipmentStatus:maintenance': '정비',
+
+  // Runs screens
+  'workOrderStatus:draft': '작성 중',
+  'workOrderStatus:approved': '승인',
+  'workOrderStatus:in progress': '진행 중',
+  'workOrderStatus:completed': '완료',
+  'workOrderStatus:cancelled': '취소됨',
+  'any workflow': '모든 공정도',
 }
