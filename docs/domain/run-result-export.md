@@ -14,7 +14,7 @@
 | `format`, `formatVersion` | `flowmat.run-result`, 1. 같은 판 안에서는 칸을 더하기만 한다 |
 | `generatedAt` | 파일을 만든 시각(UTC). 같은 실행을 다시 내려받으면 이 칸만 다르다 |
 | `reproduction` | `flowRunId`, `workflowId`, `workflowRevisionId`, `revisionNo`, `domainPacks[]`(`packId`, `version`), `executors[]`(`processId`, `executorId`, `executorVersion`). 발행 스냅숏에 고정된 판이다(ADR-082·083) |
-| `run` | `status`, `runType`, `executionMode`, `startedAt`, `endedAt`, `input`, `output` |
+| `run` | `status`, `runType`, `executionMode`, `startedAt`, `endedAt`, `input`, `output`, `loopLimitReached`(고리가 바퀴 한도에 걸렸는지), `loopLimitNodes[]`(한도 때문에 다음 바퀴를 돌지 못한 노드의 `nodeId`·`nodeName`, 없으면 빈 목록, [ADR-086](../architecture/adr/ADR-086-executor-flow-loops.md) 결정 2) |
 | `steps[]` | 순번 차례. `sequenceNo`, `stepId`, `nodeId`, `nodeName`(그 Revision의 이름), `status`, 시각, `input`, `output`, `errorCode`, `errorMessage`, `attempts`(시도 수), `executorCall`(마지막 실행기 호출의 `callId`·`requestId`·실행기 판·상태, 없으면 null) |
 | `failure` | 실행이 실패했으면 `run_failed`의 `errorCode`·`errorMessage`와 그 코드로 실패한 단계(`stepId`, `nodeId`, `nodeName`). 실행은 아직 돌지만 실패한 단계가 있으면(재시도 대기·건너뜀) 그 단계. 실패가 없으면 null |
 

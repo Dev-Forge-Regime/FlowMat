@@ -17,6 +17,7 @@ import java.util.TreeSet;
 import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.workflow.api.dto.response.WorkflowValidationIssue;
 import org.myweb.flowmat.domain.workflow.api.dto.response.WorkflowValidationResponse;
+import org.myweb.flowmat.domain.workflow.application.publicapi.LoopPasses;
 import org.myweb.flowmat.domain.workflow.domain.contract.PortSchema;
 import org.myweb.flowmat.domain.workflow.domain.contract.ResourceTypes;
 import org.myweb.flowmat.domain.workflow.domain.entity.Process;
@@ -59,6 +60,7 @@ public class WorkflowValidationService {
     private final ProcessIoRepository ports;
     private final ProcessConnectionRepository connections;
     private final ProcessConnectionServiceImpl connectionService;
+    private final ProcessExecutorService executors;
 
     public WorkflowValidationResponse validate(String workflowId) {
         workflowAccess.requireWorkflowReadAccess(workflowId);
@@ -69,16 +71,24 @@ public class WorkflowValidationService {
             : ports.findAllByProcessIdInAndDeletedYnOrderByCreatedAtAsc(processIds, LIVE);
         List<ProcessConnection> activeConnections = connections
             .findAllByWorkflowIdAndDeletedYnOrderByCreatedAtAsc(workflowId, LIVE);
-        return check(activeProcesses, activePorts, activeConnections, connectionService.catalogUnits());
+        return check(activeProcesses, activePorts, activeConnections, connectionService.catalogUnits(),
+            executors.externalProcessIds(processIds));
+    }
+
+    /** The check of a graph none of whose nodes has an executor with an external effect. */
+    static WorkflowValidationResponse check(List<Process> activeProcesses, List<ProcessIo> activePorts,
+                                            List<ProcessConnection> activeConnections, WorkflowUnits units) {
+        return check(activeProcesses, activePorts, activeConnections, units, Set.of());
     }
 
     /**
-     * The check itself, over a workflow's live processes, ports and connections in creation order and the units it may
-     * name: no store is read, so the same graph always gives the same issues. The flow kernel's fixtures are Java's answers
+     * The check itself, over a workflow's live processes, ports and connections in creation order, the units it may
+     * name and the processes whose executor has an external effect: no store is read, so the same graph always gives the same issues. The flow kernel's fixtures are Java's answers
      * from here (docs/architecture/adr/ADR-040-flow-kernel.md decision 5).
      */
     static WorkflowValidationResponse check(List<Process> activeProcesses, List<ProcessIo> activePorts,
-                                            List<ProcessConnection> activeConnections, WorkflowUnits units) {
+                                            List<ProcessConnection> activeConnections, WorkflowUnits units,
+                                            Set<String> externalProcessIds) {
         Map<String, Process> processById = new LinkedHashMap<>();
         for (Process process : activeProcesses) processById.put(process.getProcessId(), process);
         Set<String> processIds = new LinkedHashSet<>(processById.keySet());
@@ -222,12 +232,29 @@ public class WorkflowValidationService {
                     + "the loop, and keep Joins off it.")
                 .with("processIds", cycle));
         }
+        // Right for some flows, such as asking a device again, so it does not stop publishing (ADR-086 decision 4).
+        if (!externalProcessIds.isEmpty()) {
+            for (String id : cycleMembers(processIds, usableConnections)) {
+                if (!externalProcessIds.contains(id)) continue;
+                issues.add(issue("warning", "EXTERNAL_ON_LOOP", id, null, null,
+                    id + " has an external effect and is on a loop; each pass repeats it, up to " + LoopPasses.CURRENT
+                        + " times.")
+                    .with("loopPasses", LoopPasses.CURRENT));
+            }
+        }
         List<WorkflowValidationIssue> sorted = issues.stream()
             .map(Draft::build)
             .sorted(Comparator.comparing((WorkflowValidationIssue issue) -> !"error".equals(issue.severity())))
             .toList();
         int errors = (int) sorted.stream().filter(issue -> issue.severity().equals("error")).count();
         return new WorkflowValidationResponse(errors, sorted.size() - errors, sorted);
+    }
+
+    /** Whether any of the connections close a loop, runnable or not. */
+    static boolean hasLoop(List<Process> processes, List<ProcessConnection> connections) {
+        Set<String> ids = new LinkedHashSet<>();
+        for (Process process : processes) ids.add(process.getProcessId());
+        return !cycleMembers(ids, connections).isEmpty();
     }
 
     /**

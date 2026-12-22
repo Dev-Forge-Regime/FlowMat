@@ -28,6 +28,11 @@ public record WorkflowRevisionSnapshot(
     /** Nodes' executors at the version that runs them (docs/architecture/adr/ADR-082-node-executor-spi.md decision 4). */
     @JsonInclude(JsonInclude.Include.NON_EMPTY) List<NodeExecutorPinResponse> nodeExecutors,
     /** Domain packs the nodes came from, at the version published (docs/architecture/adr/ADR-083-domain-pack-format.md). */
-    @JsonInclude(JsonInclude.Include.NON_EMPTY) List<DomainPackPinResponse> domainPacks
+    @JsonInclude(JsonInclude.Include.NON_EMPTY) List<DomainPackPinResponse> domainPacks,
+    /**
+     * How many steps a process on a loop may have in one run of this revision; left out when it has no loop
+     * (docs/architecture/adr/ADR-086-executor-flow-loops.md decision 5).
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL) Integer loopPasses
 ) {
 }

@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.Set;
 import org.myweb.flowmat.domain.flowrun.application.FlowRunGraph.Edge;
 import org.myweb.flowmat.domain.flowrun.application.FlowRunGraph.NodePolicy;
+import org.myweb.flowmat.domain.workflow.application.publicapi.LoopPasses;
 import org.myweb.flowmat.domain.workflow.domain.contract.PortSchema;
 import org.myweb.flowmat.domain.workflow.domain.expression.ConditionExpression;
 import org.myweb.flowmat.global.exception.BusinessException;
@@ -187,7 +188,7 @@ final class PublishedFlowRunGraphReader {
             throw conflict("Graph revisions without a start cannot execute.");
         }
         return new FlowRunGraph(roots, outgoing, byId, portRules, portSchemas, policies, exclusiveNodes, joinNodes, incoming,
-            splitNodes, loopNodes);
+            splitNodes, loopNodes, LoopPasses.of(snapshot));
     }
 
     /**

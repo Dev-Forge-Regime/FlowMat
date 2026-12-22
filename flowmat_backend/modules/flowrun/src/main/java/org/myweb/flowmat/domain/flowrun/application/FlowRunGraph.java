@@ -82,16 +82,16 @@ final class FlowRunGraph {
     private final Set<String> splitNodes;
     /** The connections into each node, as drawn. */
     private final Map<String, List<String>> incoming;
-    /** The processes on loops, which may run at most {@link #MAX_PASSES} steps each in a run (ADR-045 decision 3). */
+    /** The processes on loops, which may run at most {@link #loopPasses} steps each in a run (ADR-045 decision 3). */
     private final Set<String> loopNodes;
 
-    /** How many steps a process on a loop may have in one run (docs/architecture/adr/ADR-045-closed-loops.md decision 3). */
-    static final int MAX_PASSES = FlowShares.LOOP_PASSES;
+    /** The limit the revision was published with (docs/architecture/adr/ADR-086-executor-flow-loops.md decision 5). */
+    private final int loopPasses;
 
     FlowRunGraph(List<String> roots, Map<String, List<Edge>> outgoing, Map<String, Edge> byId,
         Map<String, ConditionExpression> portRules, Map<String, PortSchema> portSchemas, Map<String, NodePolicy> policies,
         Set<String> exclusiveNodes, Set<String> joinNodes, Map<String, List<String>> incoming, Set<String> splitNodes,
-        Set<String> loopNodes) {
+        Set<String> loopNodes, int loopPasses) {
         this.roots = List.copyOf(roots);
         this.outgoing = outgoing;
         this.byId = byId;
@@ -102,6 +102,7 @@ final class FlowRunGraph {
         this.splitNodes = Set.copyOf(splitNodes);
         this.incoming = incoming;
         this.loopNodes = Set.copyOf(loopNodes);
+        this.loopPasses = loopPasses;
     }
 
     static FlowRunGraph from(JsonNode snapshot) {
@@ -161,6 +162,11 @@ final class FlowRunGraph {
     /** Whether the node is on a loop that can run (ADR-045 decision 1). */
     boolean onLoop(String nodeId) {
         return loopNodes.contains(nodeId);
+    }
+
+    /** How many steps a process on a loop may have in one run of this revision. */
+    int loopPasses() {
+        return loopPasses;
     }
 
     /** Whether the node is a Join gateway, which waits for its branches and the server passes on once (ADR-007). */

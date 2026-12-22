@@ -39,8 +39,11 @@ public final class FlowDemand {
     private FlowDemand() {
     }
 
-    /** A published graph as planning reads it. */
-    public record Graph(List<Node> nodes, List<Port> ports, List<Connection> connections) {
+    /**
+     * A published graph as planning reads it. {@code loopPasses} is how many rounds of a loop a run of it goes, and so how many
+     * a plan counts (ADR-048, ADR-086 decision 5).
+     */
+    public record Graph(List<Node> nodes, List<Port> ports, List<Connection> connections, int loopPasses) {
     }
 
     /**
