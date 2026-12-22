@@ -12,7 +12,7 @@ on:
       - 'flowmat_frontend/src/shared/wasm/**'
       - '.github/workflows/compute.yml'
   pull_request:
-    branches: [ main, develop ]
+    branches: [ main, dev ]
     paths:
       - 'compute/**'
       - 'flowmat_frontend/src/shared/wasm/**'
