@@ -1150,14 +1150,6 @@ code {
   right: -6px !important;
 }
 
-.react-flow__node {
-  cursor: grab;
-}
-
-.react-flow__node:active {
-  cursor: grabbing;
-}
-
 .react-flow__node.selected > * {
   outline: none;
 }
@@ -4882,4 +4874,146 @@ table[data-density='load'] > :is(thead, tbody) > tr > :is(th, td) {
 .inv-col-rule {
   border-bottom: 1px solid var(--border);
   font-weight: 600;
+}
+
+/* S-3, 19th pass: invite, oauth, dormant, quality */
+/* A page that holds one card in its middle: invitation, sign-in and account pages. */
+.auth-shell {
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.auth-shell--padded {
+  padding: var(--space-5);
+  box-sizing: border-box;
+}
+
+.auth-card {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  display: grid;
+  background: var(--bg);
+}
+
+.auth-card--invite {
+  width: 360px;
+  padding: var(--space-6);
+  gap: var(--space-4);
+  text-align: center;
+}
+
+.auth-card--account {
+  width: 420px;
+  max-width: 100%;
+  padding: 28px;
+  gap: 14px;
+}
+
+.auth-error {
+  font-size: var(--font-body);
+}
+
+/* What the invitation says: labels in a narrow column, values beside them. */
+.auth-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 12px;
+  text-align: left;
+  margin: 0;
+  font-size: var(--font-body);
+}
+
+.auth-facts > dt {
+  opacity: 0.6;
+}
+
+.auth-facts > dd {
+  margin: 0;
+}
+
+.auth-quiet-link {
+  font-size: var(--font-small);
+  color: var(--text);
+  opacity: 0.6;
+}
+
+button[data-act='accept-invite'] {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 15px;
+}
+
+/* Inspections and defects, one card each. */
+.q-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.q-card {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: var(--space-2);
+  font-size: var(--font-caption);
+}
+
+.q-field {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.q-gather {
+  display: inline-flex;
+  gap: var(--space-1);
+  margin-left: var(--space-2);
+  font-size: 11px;
+}
+
+/* The record to scrap from and how much. */
+.q-scrap {
+  display: grid;
+  grid-template-columns: 1fr 90px;
+  gap: 6px;
+}
+
+/* Measured value, the two limits and the unit. */
+.q-measures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.q-heading {
+  margin: var(--space-2) 0 var(--space-1);
+}
+
+.q-heading--next {
+  margin-top: var(--space-3);
+}
+
+.q-title-field {
+  flex: 1 1 240px;
+}
+
+.q-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.q-checklist {
+  margin-bottom: var(--space-3);
+}
+
+button[data-act='record'] {
+  margin-top: 6px;
+  font-size: 11px;
 }

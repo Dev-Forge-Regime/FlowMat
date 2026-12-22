@@ -7,7 +7,10 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.flowrun.api.dto.request.FlowRunFinishRequest;
@@ -17,6 +20,7 @@ import org.myweb.flowmat.domain.flowrun.api.dto.request.FlowRunStartRequest;
 import org.myweb.flowmat.domain.flowrun.api.dto.response.FlowRunResponse;
 import org.myweb.flowmat.domain.flowrun.domain.entity.FlowRun;
 import org.myweb.flowmat.domain.flowrun.domain.entity.FlowRunStep;
+import org.myweb.flowmat.domain.flowrun.repository.FlowRunEventRepository;
 import org.myweb.flowmat.domain.flowrun.repository.FlowRunRepository;
 import org.myweb.flowmat.domain.flowrun.repository.FlowRunStepRepository;
 import org.myweb.flowmat.domain.project.application.publicapi.ProjectAccess;
@@ -40,6 +44,7 @@ public class FlowRunService {
     private final FlowRunRepository flowRunRepository;
     private final FlowRunStepRepository stepRepository;
     private final FlowRunEventRecorder eventRecorder;
+    private final FlowRunEventRepository eventRepository;
     private final WorkflowProductionQuery workflowQuery;
     private final ProjectAccess projectAccessService;
     private final WorkflowAccess workflowAccess;
@@ -123,9 +128,9 @@ public class FlowRunService {
 
     public List<FlowRunResponse> list(String workflowId) {
         workflowAccess.requireRead(workflowId);
-        return flowRunRepository.findAllByWorkflowIdOrderByStartedAtDesc(workflowId).stream()
-            .map(this::toResponse)
-            .toList();
+        List<FlowRun> runs = flowRunRepository.findAllByWorkflowIdOrderByStartedAtDesc(workflowId);
+        Map<String, List<String>> limits = loopLimits(runs);
+        return runs.stream().map(run -> toResponse(run, limits.getOrDefault(run.getFlowRunId(), List.of()))).toList();
     }
 
     public FlowRunResponse get(String flowRunId) {
@@ -206,12 +211,29 @@ public class FlowRunService {
             .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
     }
 
+    /** The nodes each run's loop limit stopped, once each, read from what routing recorded (ADR-086 decision 2). */
+    private Map<String, List<String>> loopLimits(List<FlowRun> runs) {
+        if (runs.isEmpty()) return Map.of();
+        Map<String, List<String>> nodes = new HashMap<>();
+        for (FlowRunEventRepository.LoopLimit limit : eventRepository.findLoopLimits(
+            runs.stream().map(FlowRun::getFlowRunId).toList())) {
+            List<String> reached = nodes.computeIfAbsent(limit.getFlowRunId(), ignored -> new ArrayList<>());
+            if (!reached.contains(limit.getNodeId())) reached.add(limit.getNodeId());
+        }
+        return nodes;
+    }
+
     private FlowRunResponse toResponse(FlowRun run) {
+        return toResponse(run, loopLimits(List.of(run)).getOrDefault(run.getFlowRunId(), List.of()));
+    }
+
+    private FlowRunResponse toResponse(FlowRun run, List<String> loopLimitNodeIds) {
         return new FlowRunResponse(
             run.getFlowRunId(), run.getProjectId(), run.getWorkflowId(), run.getWorkflowRevisionId(),
             run.getProductionRunId(), run.getRunType(), run.getExecutionMode(), run.getStatus(),
             readJson(run.getInputPayload()), readJson(run.getOutputPayload()),
-            run.getStartedAt(), run.getEndedAt(), run.getRequestedBy()
+            run.getStartedAt(), run.getEndedAt(), run.getRequestedBy(),
+            !loopLimitNodeIds.isEmpty(), loopLimitNodeIds
         );
     }
 

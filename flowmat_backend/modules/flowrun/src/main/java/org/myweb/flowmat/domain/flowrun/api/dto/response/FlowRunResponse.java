@@ -3,6 +3,7 @@ package org.myweb.flowmat.domain.flowrun.api.dto.response;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.time.OffsetDateTime;
+import java.util.List;
 
 public record FlowRunResponse(
     String flowRunId,
@@ -17,7 +18,11 @@ public record FlowRunResponse(
     JsonNode outputPayload,
     OffsetDateTime startedAt,
     OffsetDateTime endedAt,
-    String requestedBy
+    String requestedBy,
+    /** Whether a loop stopped at its pass limit (docs/architecture/adr/ADR-086-executor-flow-loops.md decision 2). */
+    boolean loopLimitReached,
+    /** The nodes that limit kept from another pass, first reached first; empty when none was. */
+    List<String> loopLimitNodeIds
 ) {
     /** JSON text preserves numbers for clients that parse ordinary JSON numbers as doubles. */
     @JsonProperty("inputPayloadJson")

@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -20,7 +21,7 @@ class FlowRunExactJsonResponseTest {
     void runPayloadWireAddsExactStringsWithoutChangingTheOriginalFields(String name, String json) throws Exception {
         JsonNode value = json == null ? null : MAPPER.readTree(json);
         var response = new FlowRunResponse("run", "project", "workflow", "revision", null, "test", "graph",
-            "running", value, value, null, null, "owner");
+            "running", value, value, null, null, "owner", false, List.of());
         JsonNode wire = MAPPER.readTree(MAPPER.writeValueAsString(response));
 
         assertExactField(wire, "inputPayload", value);

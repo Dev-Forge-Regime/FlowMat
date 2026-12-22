@@ -149,6 +149,12 @@ public class FlowRunExecutorService {
             if (List.of("ACCEPTED", "OUTCOME_UNKNOWN").contains(call.getStatus())) return lookUpClaim(run, call);
             return new Claim(Action.REPLAY, call.getCallId(), null, null, null, null);
         }
+        // Another step of the node is another pass or arrival, with its own effect, so it takes its own requestId; a receiver
+        // told to drop repeats of the key would drop this one too (ADR-086 decision 4). Both are under the run lock.
+        if (calls.usedByAnotherStep(runId, step.getNodeId(), stepId, requestId)) {
+            throw conflict("requestId " + requestId + " was used by an earlier pass of " + step.getNodeId()
+                + "; send a new one for this pass.");
+        }
         if (!"running".equals(run.getStatus())) throw conflict("Flow run has already ended.");
         if (run.getProductionRunId() != null || !"graph".equals(run.getExecutionMode())) {
             throw conflict("Only a graph run's steps run through executors.");
