@@ -35,10 +35,22 @@ import { StockValueTrend } from './StockValueTrend'
 import { StockWastePanel } from './StockWastePanel'
 import { WorkInstructionsPanel } from './WorkInstructionsPanel'
 import { nameOf, t } from '../../../shared/i18n/t'
+import { PageHeader } from '../../../shared/ui/PageHeader'
+import { RowMenu } from '../../../shared/ui/RowMenu'
+import { EmptyState, ErrorState } from '../../../shared/ui/States'
+import { StatusBadge } from '../../../shared/ui/StatusBadge'
 import { ITEM_STATUSES, ITEM_TYPE_SUGGESTIONS, RESOURCE_CATEGORIES } from '../model/itemOptions'
 
-const TABS = ['items', 'stock', 'tasks', 'purchasing', 'count', 'count-plans', 'movements', 'analysis', 'lots', 'quality', 'boms', 'instructions', 'units', 'equipment',
-  'locations'] as const
+/** The tabs, gathered by kind of work (docs/design/ui-direction.md). */
+const TAB_GROUPS = [
+  { label: 'Master data', tabs: ['items', 'boms', 'units', 'instructions'] },
+  { label: 'On hand', tabs: ['stock', 'lots', 'movements', 'locations'] },
+  { label: 'Counting', tabs: ['count', 'count-plans'] },
+  { label: 'Buying and moving', tabs: ['purchasing', 'tasks'] },
+  { label: 'Quality and equipment', tabs: ['quality', 'equipment'] },
+  { label: 'Reports', tabs: ['analysis'] },
+] as const
+const TABS = TAB_GROUPS.flatMap((group) => group.tabs)
 type Tab = (typeof TABS)[number]
 const TAB_LABELS: Record<Tab, string> = {
   items: 'Items',
@@ -219,31 +231,28 @@ export function InventoryRoute() {
         </>
       )}
       <Link to="/" className="ui-back-link">{t('Back to home')}</Link>
-      <h1>{t('Inventory')}</h1>
+      <PageHeader title={t('Inventory')} />
 
       {/* The tabs wrap rather than widen the page past the screen (a phone, or a narrow window). */}
-      <div role="tablist" className="ui-tabs">
-        {TABS.map((name) => (
-          <button
-            key={name}
-            type="button"
-            role="tab"
-            aria-selected={tab === name}
-            onClick={() => setSearchParams({ ...(name === 'items' ? {} : { tab: name }), ...(fromWorkflow ? { from: fromWorkflow } : {}),
-              ...(fromGuide ? { [IMPORT_GUIDE_PARAM]: IMPORT_GUIDE_VALUE } : {}) },
-              { replace: true })}
-            style={{
-              background: 'transparent',
-              border: 'none',
-              borderBottom: tab === name ? '2px solid var(--accent)' : '2px solid transparent',
-              borderRadius: 0,
-              padding: '8px 14px',
-              fontWeight: tab === name ? 600 : 400,
-              opacity: tab === name ? 1 : 0.65,
-            }}
-          >
-            {name === 'items' ? t('Items ({count})', { count: items.length }) : t(TAB_LABELS[name])}
-          </button>
+      <div role="tablist" className="inv-tabs">
+        {TAB_GROUPS.map((group) => (
+          // The group's name is drawn by CSS: it labels the tabs for the eye without being one more text on the screen.
+          <div key={group.label} role="presentation" className="inv-tabs__group" data-label={t(group.label)}>
+            {group.tabs.map((name) => (
+              <button
+                key={name}
+                type="button"
+                role="tab"
+                aria-selected={tab === name}
+                className="inv-tab"
+                onClick={() => setSearchParams({ ...(name === 'items' ? {} : { tab: name }), ...(fromWorkflow ? { from: fromWorkflow } : {}),
+                  ...(fromGuide ? { [IMPORT_GUIDE_PARAM]: IMPORT_GUIDE_VALUE } : {}) },
+                  { replace: true })}
+              >
+                {name === 'items' ? t('Items ({count})', { count: items.length }) : t(TAB_LABELS[name])}
+              </button>
+            ))}
+          </div>
         ))}
       </div>
 
@@ -279,17 +288,17 @@ export function InventoryRoute() {
 
       {tab === 'items' && (
       <div className="ui-split ui-split--side-340">
-        <section>
+        <section className="ui-scroll-x">
           <ItemCsvPanel projectId={projectId} items={items} units={units} />
           {itemsQuery.isLoading && <p>{t('Loading items...')}</p>}
-          {itemsQuery.isError && <p className="ui-danger">{t('Failed to load items.')}</p>}
+          {itemsQuery.isError && <ErrorState message={t('Failed to load items.')} onRetry={() => void itemsQuery.refetch()} />}
           {deleteMutation.isError && (
             <p role="alert" className="ui-danger ui-small">
               {errorMessage(deleteMutation.error, t('The item could not be deleted.'))}
             </p>
           )}
           {!itemsQuery.isLoading && items.length === 0 && (
-            <p className="inspector-hint">{t('No items found. Add one from the form on the right.')}</p>
+            <EmptyState message={t('No items found. Add one from the form on the right.')} />
           )}
           {duplicateCodes(items).length > 0 && (
             <p role="note" className="ui-warning ui-caption ui-para">
@@ -335,6 +344,11 @@ export function InventoryRoute() {
               onClose={() => setDetailItemId(null)}
             />
           )}
+          {items.length > 0 && shownItems.length === 0 && (
+            <EmptyState message={t('No items match the filter.')}>
+              <button type="button" onClick={() => setItemFilter(EMPTY_ITEM_FILTER)}>{t('Clear the filter')}</button>
+            </EmptyState>
+          )}
           <table data-width="full" data-density="cozy">
             <thead>
               <tr className="ui-thead-row">
@@ -366,20 +380,15 @@ export function InventoryRoute() {
                     {item.unitId ? unitLabel.get(item.unitId) ?? item.unitId : '-'}
                   </td>
                   <td className="ui-dim">{item.lotManageYn === 'Y' ? t('tracked') : '-'}</td>
-                  <td className="ui-dim">{nameOf('itemStatus', item.itemStatus)}</td>
+                  <td><StatusBadge kind="item" status={item.itemStatus} /></td>
                   <td className="ui-nowrap-text">
                     <button type="button" onClick={() => setDetailItemId(item.itemId)} data-act="gap">
                       {t('Details')}
                     </button>
-                    <button type="button" onClick={() => startEdit(item)} data-act="gap">
-                      {t('Edit')}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(item.itemId)} data-tone="danger" data-act="end"
-                    >
-                      {t('Delete')}
-                    </button>
+                    <RowMenu name={item.itemCode} actions={[
+                      { label: t('Edit'), onSelect: () => startEdit(item) },
+                      { label: t('Delete'), onSelect: () => handleDelete(item.itemId), danger: true },
+                    ]} />
                   </td>
                 </tr>
               ))}

@@ -1,0 +1,127 @@
+/* Shared screen parts (docs/design/ui-direction.md): page head, status, row actions, empty and error states. */
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+/* A state in words with a mark whose shape, not only color, tells the kinds apart. */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  color: var(--text-h);
+}
+
+.status::before {
+  content: '';
+  flex: 0 0 8px;
+  width: 8px;
+  height: 8px;
+  background: currentColor;
+}
+
+.status--good::before {
+  border-radius: 50%;
+  background: var(--success);
+}
+
+/* A triangle: needs attention. */
+.status--warn::before {
+  background: var(--warning);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+/* A square: stopped. */
+.status--bad::before {
+  background: var(--danger);
+}
+
+.status--bad {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+/* A ring: finished or not in use. */
+.status--off::before {
+  box-sizing: border-box;
+  border: 2px solid var(--text);
+  border-radius: 50%;
+  background: transparent;
+}
+
+.status--off {
+  color: var(--text);
+}
+
+.row-menu {
+  display: inline-block;
+}
+
+/* In the top layer, so a scrolling table does not clip it; the component places it under its button. */
+.row-menu__list {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  min-width: 140px;
+  padding: var(--space-1);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  box-shadow: var(--shadow);
+}
+
+.row-menu__list:popover-open {
+  display: grid;
+  gap: 2px;
+}
+
+.row-menu__item {
+  padding: 6px var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-h);
+  font: var(--font-small) / 1.3 var(--sans);
+  text-align: left;
+  cursor: pointer;
+}
+
+.row-menu__item:hover:not(:disabled) {
+  background: var(--control-hover);
+}
+
+.row-menu__item:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.row-menu__item--danger {
+  color: var(--danger);
+}
+
+.empty-state {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+  padding: var(--space-4);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+}
+
+.error-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-3) 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius-md);
+  background: var(--danger-bg);
+  color: var(--danger);
+}

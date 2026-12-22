@@ -30,7 +30,7 @@ export function NotificationsPanel({ userId }: { userId: string }) {
         <span className="text-[12px] text-[var(--hp-muted)]">{summary}</span>
         {unread && (
           <button type="button" disabled={markAllRead.isPending} onClick={() => markAllRead.mutate()}
-            className="ml-auto rounded-[10px] px-3 py-1 text-[12px] text-[var(--hp-accent-text)] transition hover:bg-[var(--hp-card-2)]">
+            className="ml-auto rounded-[10px] px-3 py-1 text-[12px] text-[var(--accent)] transition hover:bg-[var(--hp-card-2)]">
             {t('Mark all read')}
           </button>
         )}
@@ -47,16 +47,16 @@ export function NotificationsPanel({ userId }: { userId: string }) {
             const link = notificationLink(notification)
             return (
               <li key={notification.notificationId} aria-label={notification.title}
-                className={`rounded-[11px] border px-3.5 py-2.5 ${notification.read ? 'border-[var(--hp-line)]' : 'border-[#7c5cff]'}`}>
+                className={`rounded-[11px] border px-3.5 py-2.5 ${notification.read ? 'border-[var(--hp-line)]' : 'border-[var(--accent)]'}`}>
                 <div className="flex flex-wrap items-baseline gap-2">
-                  {!notification.read && <span className="text-[11px] font-semibold text-[var(--hp-accent-text)]">{t('New')}</span>}
+                  {!notification.read && <span className="text-[11px] font-semibold text-[var(--accent)]">{t('New')}</span>}
                   <strong className="text-[13px]">{notification.title}</strong>
                   <span className="ml-auto text-[11px] text-[var(--hp-faint)]">{new Date(notification.createdAt).toLocaleString()}</span>
                 </div>
                 {notification.body && <p className="mt-0.5 text-[12.5px] text-[var(--hp-muted)]">{notification.body}</p>}
                 <div className="mt-1 flex gap-3 text-[12px]">
                   {link && (
-                    <Link to={link} className="text-[var(--hp-accent-text)] hover:underline"
+                    <Link to={link} className="text-[var(--accent)] hover:underline"
                       onClick={() => { if (!notification.read) markRead.mutate(notification.notificationId) }}>
                       {t('Open')}
                     </Link>

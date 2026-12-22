@@ -40,7 +40,7 @@ export function StartFromDescription({ ownerId }: { ownerId: string | undefined 
         className="w-full rounded-lg bg-[var(--hp-card-2)] px-3 py-2 text-[13px] text-[var(--hp-text)] ring-1 ring-[var(--hp-line)]" />
       <div className="mt-2 flex gap-2">
         <button type="button" disabled={!description.trim() || draft.isPending} onClick={() => draft.mutate(description.trim())}
-          className="rounded-lg bg-[#7c5cff] px-3.5 py-2 text-[13px] font-semibold text-white disabled:opacity-50">
+          className="rounded-lg bg-[var(--accent-strong)] px-3.5 py-2 text-[13px] font-semibold text-white disabled:opacity-50">
           {draft.isPending ? '초안을 만드는 중…' : '초안 만들기'}
         </button>
       </div>
@@ -59,7 +59,7 @@ export function StartFromDescription({ ownerId }: { ownerId: string | undefined 
             ))}
           </ol>
           <button type="button" disabled={!ownerId || build.isPending} onClick={() => ownerId && build.mutate({ value: draft.data!, owner: ownerId })}
-            className="mt-2 rounded-lg bg-[var(--hp-card-2)] px-3.5 py-2 text-[13px] text-[var(--hp-text)] ring-1 ring-[var(--hp-line)] hover:ring-[#7c5cff] disabled:opacity-50">
+            className="mt-2 rounded-lg bg-[var(--hp-card-2)] px-3.5 py-2 text-[13px] text-[var(--hp-text)] ring-1 ring-[var(--hp-line)] hover:ring-[var(--accent)] disabled:opacity-50">
             {build.isPending ? '만드는 중…' : '이 초안으로 만들기'}
           </button>
           {build.isError && <p role="alert" className="mt-2 text-[var(--hp-danger)]">초안을 만들다 멈췄습니다: {errorMessage(build.error)}</p>}
