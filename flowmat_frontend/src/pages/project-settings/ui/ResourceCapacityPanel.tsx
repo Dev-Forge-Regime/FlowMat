@@ -38,12 +38,12 @@ export function ResourceCapacityPanel({ projectId }: { projectId: string }) {
     }
   }
 
-  return <section aria-label={t('Resource limits')} style={{ border: '1px solid var(--border)', borderRadius: 16, padding: 24, minWidth: 0 }}>
+  return <section aria-label={t('Resource limits')} className="ps-panel">
     <h2>{t('Resource limits')}</h2>
     <p>{t('How much energy or water the factory can draw. A plan whose average use is above a limit shows it among its limits. Use the unit the flows count it in.')}</p>
     {query.error && <p role="alert">{errorMessage(query.error, t('Resource limits could not be loaded.'))}</p>}
     {rows.length === 0 && query.data && <p>{t('No limits set.')}</p>}
-    {rows.length > 0 && <table style={{ borderCollapse: 'collapse' }}>
+    {rows.length > 0 && <table>
       <thead><tr><th align="left">{t('Resource')}</th><th align="left">{t('Amount')}</th><th align="left">{t('Unit')}</th><th align="left">{t('Per')}</th><th /></tr></thead>
       <tbody>
         {rows.map((row, index) => <tr key={index} aria-label={`Limit ${index + 1}`}>
@@ -60,7 +60,7 @@ export function ResourceCapacityPanel({ projectId }: { projectId: string }) {
         </tr>)}
       </tbody>
     </table>}
-    {owner && <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
+    {owner && <div className="ui-control-row ui-follow">
       <button type="button" onClick={() => setDraft([...rows, { resourceType: 'energy', unit: 'kWh', amount: '', per: 'hour' }])}>{t('Add limit')}</button>
       <button type="button" disabled={save.isPending || draft === null} onClick={() => void submit()}>{save.isPending ? t('Saving...') : t('Save limits')}</button>
     </div>}

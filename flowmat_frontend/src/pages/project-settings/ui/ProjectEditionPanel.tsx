@@ -24,12 +24,12 @@ export function ProjectEditionPanel({ projectId }: { projectId: string }) {
     { key: 'mes', label: t('MES'), hint: t('Work orders, production runs, workers and equipment') },
     { key: 'flow', label: t('Process flows'), hint: t('The flow editor, runs, templates and rules') },
   ]
-  return <section aria-label={t('Edition')} style={{ border: '1px solid var(--border)', borderRadius: 16, padding: 24, minWidth: 0 }}>
+  return <section aria-label={t('Edition')} className="ps-panel">
     <h2>{t('Edition')}</h2>
     <p>{t('Choose what this project uses. Menus follow it, and the server refuses the rest. Items, stock and BOMs are always on.')}</p>
     {query.isError && <p role="alert">{errorMessage(query.error)}</p>}
-    {shown && <div style={{ display: 'grid', gap: 6 }}>
-      {modules.map((one) => <label key={one.key} style={{ display: 'flex', gap: 6, alignItems: 'baseline' }}>
+    {shown && <div className="ui-stack--snug">
+      {modules.map((one) => <label key={one.key} className="ui-tools ui-wrap-row--baseline">
         <input type="checkbox" checked={shown[one.key]} disabled={!owner || save.isPending}
           onChange={(event) => setDraft({ ...shown, [one.key]: event.target.checked })} />
         <span><strong>{one.label}</strong> · {one.hint}</span>
