@@ -18,7 +18,16 @@ public interface RunUnitCostQuery {
      */
     Map<String, RunUnitCost> unitCosts(String projectId, Collection<String> productionRunIds);
 
-    record RunUnitCost(String productionRunId, BigDecimal materialCost, BigDecimal laborCost, BigDecimal equipmentCost,
-                       BigDecimal outputQuantity, BigDecimal perUnit) {
+    /**
+     * {@code mainItemId} is the run's main product, the item {@code outputQuantity} and {@code perUnit} are about; null when the run
+     * names none. {@code perUnit} is not the cost of a by-product or of any other item the run gave out.
+     */
+    record RunUnitCost(String productionRunId, String mainItemId, BigDecimal materialCost, BigDecimal laborCost,
+                       BigDecimal equipmentCost, BigDecimal outputQuantity, BigDecimal perUnit) {
+
+        /** Whether {@code perUnit} is about this item. A run that names no main product cannot say otherwise. */
+        public boolean costs(String itemId) {
+            return mainItemId == null || mainItemId.equals(itemId);
+        }
     }
 }

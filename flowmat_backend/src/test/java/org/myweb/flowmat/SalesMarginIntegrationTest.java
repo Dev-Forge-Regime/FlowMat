@@ -1,6 +1,7 @@
 package org.myweb.flowmat;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -107,6 +108,81 @@ class SalesMarginIntegrationTest extends IntegrationTestSupport {
         call(DEMO_OWNER, get("/sales-margins").param("projectId", project).param("from", today.toString())
             .param("to", today.minusDays(1).toString()), null, 400);
         call(member(project), get("/sales-margins").param("projectId", project), null, 403);
+    }
+
+    @Test
+    void byProductLotsCostTheirItemPriceNotTheRunsMainProduct() throws Exception {
+        String tag = UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        String project = call(DEMO_OWNER, post("/projects"), Map.of("projectName", "By-product " + tag, "ownerId", DEMO_OWNER), 200)
+            .path("projectId").asText();
+        LocalDate today = calendar.today(project);
+        String flour = call(DEMO_OWNER, post("/items"), Map.of("projectId", project, "itemCode", "FL-" + tag, "itemName", "flour",
+            "itemType", "raw_material", "unitId", "unit_ea", "lotManageYn", "N", "unitCost", 200), 200).path("itemId").asText();
+        String bread = call(DEMO_OWNER, post("/items"), Map.of("projectId", project, "itemCode", "BR-" + tag, "itemName", "bread",
+            "itemType", "finished_good", "unitId", "unit_ea", "lotManageYn", "Y", "unitCost", 300), 200).path("itemId").asText();
+        String bran = call(DEMO_OWNER, post("/items"), Map.of("projectId", project, "itemCode", "BN-" + tag, "itemName", "bran",
+            "itemType", "finished_good", "unitId", "unit_ea", "lotManageYn", "Y", "unitCost", 50), 200).path("itemId").asText();
+        String husk = call(DEMO_OWNER, post("/items"), Map.of("projectId", project, "itemCode", "HU-" + tag, "itemName", "husk",
+            "itemType", "finished_good", "unitId", "unit_ea", "lotManageYn", "Y"), 200).path("itemId").asText();
+        String flourShelf = call(DEMO_OWNER, post("/inventories"), Map.of("projectId", project, "itemId", flour, "quantity", 100,
+            "location", "R1"), 200).path("inventoryId").asText();
+        String bom = call(DEMO_OWNER, post("/boms"), Map.of("projectId", project, "targetItemId", bread, "bomName", "Bread " + tag,
+            "baseQuantity", 4, "baseUnit", "ea"), 200).path("bomId").asText();
+        call(DEMO_OWNER, post("/boms/" + bom + "/lines"), Map.of("childItemId", flour, "quantity", 10, "unit", "ea"), 200);
+        for (String output : List.of(bran, husk)) {
+            call(DEMO_OWNER, post("/boms/" + bom + "/lines"), Map.of("childItemId", output, "quantity", 2, "unit", "ea",
+                "lineType", "by_product"), 200);
+        }
+        call(DEMO_OWNER, post("/boms/" + bom + "/submit"), null, 200);
+        call(DEMO_OWNER, post("/boms/" + bom + "/approve"), null, 200);
+        String workflow = call(DEMO_OWNER, post("/workflows"), Map.of("projectId", project, "workflowName", "Bake " + tag), 200)
+            .path("workflowId").asText();
+        String run = call(DEMO_OWNER, post("/production-runs/start"), Map.of("projectId", project, "workflowId", workflow,
+            "targetItemId", bread, "plannedOutputQty", 4, "bomId", bom), 200).path("productionRunId").asText();
+        call(DEMO_OWNER, post("/production-runs/" + run + "/items"), Map.of("itemId", flour, "inventoryId", flourShelf,
+            "direction", "input", "unit", "ea", "plannedQty", 10, "actualQty", 10), 200);
+
+        // 밀가루 10(2,000)으로 빵 4(하나에 500)와 부산물 두 가지가 나온다.
+        Map<String, String> shelves = new HashMap<>();
+        for (String item : List.of(bread, bran, husk)) {
+            String lot = call(DEMO_OWNER, post("/lots"), Map.of("projectId", project, "itemId", item, "lotNo", "L-" + item), 200)
+                .path("lotId").asText();
+            String shelf = call(DEMO_OWNER, post("/inventories"), Map.of("projectId", project, "itemId", item, "quantity", 1,
+                "location", "B-" + shelves.size(), "lotId", lot), 200).path("inventoryId").asText();
+            call(DEMO_OWNER, post("/production-runs/" + run + "/items"), Map.of("itemId", item, "inventoryId", shelf, "lotId", lot,
+                "direction", "output", "unit", "ea", "plannedQty", 2, "actualQty", 2), 200);
+            assertEquals(run, jdbc.queryForObject("select production_run_id from lot_master where lot_id = ?", String.class, lot));
+            shelves.put(item, shelf);
+        }
+        call(DEMO_OWNER, post("/production-runs/" + run + "/finish"), Map.of("actualOutputQty", 4), 200);
+
+        String buyer = call(DEMO_OWNER, post("/partners"), Map.of("projectId", project, "partnerName", "Buyer " + tag,
+            "customer", true), 200).path("partnerId").asText();
+        JsonNode order = call(DEMO_OWNER, post("/sales-orders"), Map.of("projectId", project, "partnerId", buyer,
+            "orderDate", today.toString(), "lines", List.of(Map.of("itemId", bread, "quantity", 1, "unitPrice", 1000),
+                Map.of("itemId", bran, "quantity", 2, "unitPrice", 100), Map.of("itemId", husk, "quantity", 1, "unitPrice", 100))), 200);
+        String orderId = order.path("salesOrderId").asText();
+        call(DEMO_OWNER, post("/sales-orders/" + orderId + "/confirm"), Map.of("expectedVersion", 0), 200);
+        call(DEMO_OWNER, post("/sales-shipments"), Map.of("salesOrderId", orderId, "shippedOn", today.toString(),
+            "requestId", UUID.randomUUID().toString(), "lines", List.of(
+                Map.of("orderLineId", order.path("lines").get(0).path("lineId").asText(), "inventoryId", shelves.get(bread), "quantity", 1),
+                Map.of("orderLineId", order.path("lines").get(1).path("lineId").asText(), "inventoryId", shelves.get(bran), "quantity", 2),
+                Map.of("orderLineId", order.path("lines").get(2).path("lineId").asText(), "inventoryId", shelves.get(husk), "quantity", 1))),
+            200);
+
+        JsonNode margin = only(margins(project, null, null));
+        JsonNode breadLine = margin.path("lines").get(0);
+        assertDecimal("500", breadLine.path("cost"));
+        assertEquals("production", breadLine.path("basis").asText());
+        JsonNode branLine = margin.path("lines").get(1);
+        assertDecimal("100", branLine.path("cost"));   // 2 × 품목 단가 50
+        assertEquals("unit_cost", branLine.path("basis").asText());
+        assertTrue(branLine.path("costComplete").asBoolean());
+        JsonNode huskLine = margin.path("lines").get(2);   // 품목 단가가 없으면 모른다.
+        assertEquals("unknown", huskLine.path("basis").asText());
+        assertFalse(huskLine.path("costComplete").asBoolean());
+        assertDecimal("600", margin.path("cost"));
+        assertFalse(margin.path("costComplete").asBoolean());
     }
 
     private JsonNode margins(String project, String from, String to) throws Exception {
