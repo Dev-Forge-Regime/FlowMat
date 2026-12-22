@@ -1,5 +1,6 @@
 package org.myweb.flowmat.domain.workflow.editor.application;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.EntityManager;
@@ -82,6 +83,7 @@ public class WorkflowEditorDocumentService {
         document.setUnits(units == null ? null : units.textValue());
         document.setDrawingScale(drawingScale == null ? null : drawingScale.doubleValue());
         document.setLayersJson(layers == null ? null : layers.toString());
+        document.setBlocksJson(blocksJson(EditorFields.present(request.blocks())));
         document.setExtraJson(extraJson(request.extra()));
         document.setCameraJson(toJsonOrDefault(request.camera()));
         document.setNextElementSeq(request.nextElementSeq() == null ? request.elements().size() + 1 : request.nextElementSeq());
@@ -310,7 +312,8 @@ public class WorkflowEditorDocumentService {
      */
     private void settle(WorkflowEditorDocument document, Collection<WorkflowEditorElement> elements) {
         boolean drafting = document.getUnits() != null || document.getDrawingScale() != null
-            || (document.getLayersJson() != null && !readJson(document.getLayersJson()).isEmpty());
+            || (document.getLayersJson() != null && !readJson(document.getLayersJson()).isEmpty())
+            || (document.getBlocksJson() != null && !readJson(document.getBlocksJson()).isEmpty());
         long carried = bytes(document.getLayersJson()) + bytes(document.getExtraJson());
         for (WorkflowEditorElement element : elements) {
             drafting |= EditorElementRules.isDrafting(element.getElementType())
@@ -327,6 +330,14 @@ public class WorkflowEditorDocumentService {
 
     private static int bytes(String value) {
         return value == null ? 0 : value.getBytes(StandardCharsets.UTF_8).length;
+    }
+
+    private static String blocksJson(JsonNode blocks) {
+        String json = blocks == null ? null : blocks.toString();
+        if (bytes(json) > EditorBlocks.MAX_BYTES) {
+            throw EditorFields.bad("blocks take " + bytes(json) + " bytes; the limit is " + EditorBlocks.MAX_BYTES + ".");
+        }
+        return json;
     }
 
     private String extraJson(Map<String, JsonNode> extra) {
@@ -372,6 +383,10 @@ public class WorkflowEditorDocumentService {
         if (layers != null) {
             EditorFields.layers(layers);
         }
+        JsonNode blocks = EditorFields.present(request.blocks());
+        if (blocks != null) {
+            EditorBlocks.check(blocks, element -> validateElement(readElement(element)));
+        }
 
         Map<String, Boolean> ids = new LinkedHashMap<>();
         for (EditorElementRequest element : request.elements()) {
@@ -380,6 +395,14 @@ public class WorkflowEditorDocumentService {
             if (ids.put(id, Boolean.TRUE) != null) {
                 throw new BusinessException(ErrorCode.BAD_REQUEST, "Duplicate editor element id.");
             }
+        }
+    }
+
+    private EditorElementRequest readElement(JsonNode element) {
+        try {
+            return objectMapper.treeToValue(element, EditorElementRequest.class);
+        } catch (JsonProcessingException ex) {
+            throw EditorFields.bad("is not an element.");
         }
     }
 
@@ -463,6 +486,7 @@ public class WorkflowEditorDocumentService {
             document.getUnits(),
             document.getDrawingScale(),
             document.getLayersJson() == null ? null : readJson(document.getLayersJson()),
+            document.getBlocksJson() == null ? null : readJson(document.getBlocksJson()),
             readExtra(document.getExtraJson())
         );
     }
