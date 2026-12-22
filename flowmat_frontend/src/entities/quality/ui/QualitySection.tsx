@@ -87,19 +87,19 @@ export function QualitySection({
   async function raiseFromDefects(event: FormEvent) {
     event.preventDefault()
     const defectLogIds = chosen.map((defect) => defect.defectLogId)
-    const count = (n: number) => `${n} defect${n === 1 ? '' : 's'}`
+    const count = (n: number) => t(n === 1 ? '{count} defect' : '{count} defects', { count: n })
     if (defectLogIds.length === 0) return
     if (addTo) {
       await addDefects.mutateAsync({ id: addTo.nonconformityId, defectLogIds })
       setGathered([])
-      setRaised(`Added ${count(defectLogIds.length)} to ${addTo.ncrNo}.`)
+      setRaised(t('Added {defects} to {ncr}.', { defects: count(defectLogIds.length), ncr: addTo.ncrNo }))
       return
     }
     if (!title.trim()) return
     const ncr = await raiseNcr.mutateAsync({ title: title.trim(), description: null, severity: null, defectLogIds })
     setGathered([])
     setNcrTitleInput(null)
-    setRaised(`Raised ${ncr.ncrNo} from ${count(ncr.defects.length)}.`)
+    setRaised(t('Raised {ncr} from {defects}.', { ncr: ncr.ncrNo, defects: count(ncr.defects.length) }))
   }
 
   function subjectOf(record: { itemId: string | null; itemCode: string | null; lotNo: string | null }) {
@@ -114,23 +114,23 @@ export function QualitySection({
   }
 
   const saveError = recordMutation.isError
-    ? errorMessage(recordMutation.error, 'The inspection could not be saved.')
+    ? errorMessage(recordMutation.error, t('The inspection could not be saved.'))
     : logMutation.isError
-      ? errorMessage(logMutation.error, 'The defect could not be saved.')
+      ? errorMessage(logMutation.error, t('The defect could not be saved.'))
       : null
 
   return (
     <>
       {intro}
-      <h4 style={{ margin: '8px 0 4px' }}>{t('Inspections')}</h4>
+      <h4 className="q-heading">{t('Inspections')}</h4>
       {inspectionsQuery.isError && (
-        <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(inspectionsQuery.error, 'Failed to load inspections.')}</p>
+        <p className="ui-danger ui-caption">{errorMessage(inspectionsQuery.error, t('Failed to load inspections.'))}</p>
       )}
       {inspections.length === 0 && !inspectionsQuery.isLoading && <p className="inspector-hint">{t('No inspections yet.')}</p>}
       <InspectionList inspections={inspections} subjectOf={subjectOf} onLogDefect={(inspection) => openForm({ defectFrom: inspection })} />
 
-      <h4 style={{ margin: '12px 0 4px' }}>{t('Defects')}</h4>
-      {defectsQuery.isError && <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(defectsQuery.error, 'Failed to load defects.')}</p>}
+      <h4 className="q-heading q-heading--next">{t('Defects')}</h4>
+      {defectsQuery.isError && <p className="ui-danger ui-caption">{errorMessage(defectsQuery.error, t('Failed to load defects.'))}</p>}
       {defects.length === 0 && !defectsQuery.isLoading && <p className="inspector-hint">{t('No defects logged.')}</p>}
       <DefectList
         defects={defects}
@@ -147,8 +147,8 @@ export function QualitySection({
       />
       {chosen.length > 0 && (
         <form aria-label={t('Raise NCR from defects')} onSubmit={(event) => void raiseFromDefects(event).catch(() => undefined)}
-          style={{ display: 'flex', gap: 8, alignItems: 'end', flexWrap: 'wrap', fontSize: 12, marginTop: 8 }}>
-          <label style={{ display: 'grid', gap: 2 }}>
+          className="ui-toolbar-end ui-caption ui-follow">
+          <label className="ui-stack--close">
             <span>{t('Add to')}</span>
             <select value={addTo?.nonconformityId ?? ''} onChange={(event) => setTarget(event.target.value)}>
               <option value="">{t('New NCR')}</option>
@@ -156,41 +156,41 @@ export function QualitySection({
             </select>
           </label>
           {!addTo && (
-            <label style={{ display: 'grid', gap: 2, flex: '1 1 240px' }}>
+            <label className="ui-stack--close q-title-field">
               <span>{t('NCR title *')}</span>
               <input value={title} maxLength={200} required onChange={(event) => setNcrTitleInput(event.target.value)} />
             </label>
           )}
           <button type="submit" disabled={ncrPending || (!addTo && !title.trim())}>
-            {ncrPending ? 'Saving...' : addTo
-              ? `Add ${chosen.length} defect${chosen.length === 1 ? '' : 's'} to ${addTo.ncrNo}`
-              : `Raise NCR from ${chosen.length} defect${chosen.length === 1 ? '' : 's'}`}
+            {ncrPending ? t('Saving...') : addTo
+              ? t(chosen.length === 1 ? 'Add {count} defect to {ncr}' : 'Add {count} defects to {ncr}', { count: chosen.length, ncr: addTo.ncrNo })
+              : t(chosen.length === 1 ? 'Raise NCR from {count} defect' : 'Raise NCR from {count} defects', { count: chosen.length })}
           </button>
           <button type="button" onClick={() => { setGathered([]); setNcrTitleInput(null) }}>{t('Clear')}</button>
-          <span className="inspector-hint" style={{ flexBasis: '100%' }}>
-            Severity is the highest of the defects; cause, disposition and actions are recorded on the Quality tab.
+          <span className="inspector-hint ui-full-row">
+            {t('Severity is the highest of the defects; cause, disposition and actions are recorded on the Quality tab.')}
           </span>
         </form>
       )}
-      {raised && <p role="status" style={{ fontSize: 12, margin: '4px 0' }}>{raised}</p>}
+      {raised && <p role="status" className="ui-caption ui-tight">{raised}</p>}
       {ncrError && (
-        <p role="alert" style={{ color: 'var(--danger)', fontSize: 12 }}>
-          {errorMessage(ncrError, 'The nonconformity could not be saved.')}
+        <p role="alert" className="ui-danger ui-caption">
+          {errorMessage(ncrError, t('The nonconformity could not be saved.'))}
         </p>
       )}
       {resolveMutation.isError && (
-        <p role="alert" style={{ color: 'var(--danger)', fontSize: 12 }}>
-          {errorMessage(resolveMutation.error, 'The defect could not be resolved.')}
+        <p role="alert" className="ui-danger ui-caption">
+          {errorMessage(resolveMutation.error, t('The defect could not be resolved.'))}
         </p>
       )}
 
       {open === null && (
-        <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
+        <div className="q-actions">
           <button type="button" disabled={targets.length === 0} onClick={() => openForm('inspection')}>
-            Record inspection
+            {t('Record inspection')}
           </button>
           <button type="button" disabled={targets.length === 0} onClick={() => openForm({ defectFrom: null })}>
-            Log defect
+            {t('Log defect')}
           </button>
           {targets.length === 0 && <span className="inspector-hint">{emptyHint}</span>}
         </div>
@@ -227,7 +227,7 @@ export function QualitySection({
         />
       )}
       {saveError && (
-        <p role="alert" style={{ color: 'var(--danger)', fontSize: 12 }}>
+        <p role="alert" className="ui-danger ui-caption">
           {saveError}
         </p>
       )}

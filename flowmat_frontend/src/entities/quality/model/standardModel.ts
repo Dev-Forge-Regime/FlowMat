@@ -6,6 +6,7 @@ import type {
   RunQualityChecklistDto,
 } from '../api/useInspectionStandards'
 import type { QualityInspectionDto } from '../../../shared/types/api'
+import { nameOf, t } from '../../../shared/i18n/t'
 
 export const STAGES: InspectionStage[] = ['production', 'receipt', 'any']
 
@@ -21,7 +22,7 @@ export function limitsText(min: number | null, max: number | null, unit: string 
   if (min !== null && max !== null) return `${min}–${max}${suffix}`
   if (max !== null) return `≤ ${max}${suffix}`
   if (min !== null) return `≥ ${min}${suffix}`
-  return 'pass/fail'
+  return t('pass/fail')
 }
 
 /** The active standards an inspection of this item can follow, by check name. */
@@ -34,7 +35,7 @@ export function usableStandards(standards: InspectionStandardDto[], itemId: stri
 
 /** e.g. "Moisture · 10–12 %", with the stage when it is not a production check. */
 export function standardLabel(standard: InspectionStandardDto): string {
-  const stage = standard.stage === 'production' ? '' : ` (${STAGE_LABELS[standard.stage].toLowerCase()})`
+  const stage = standard.stage === 'production' ? '' : ` (${nameOf('stage', STAGE_LABELS[standard.stage].toLowerCase())})`
   return `${standard.inspectionType} · ${limitsText(standard.standardMin, standard.standardMax, standard.unit)}${stage}`
 }
 
@@ -84,16 +85,16 @@ function number(text: string): number | null | undefined {
 export function standardPayload(
   form: StandardForm,
 ): { input: InspectionStandardInput; error: null } | { input: null; error: string } {
-  if (!form.itemId) return { input: null, error: 'Pick the item.' }
+  if (!form.itemId) return { input: null, error: t('Pick the item.') }
   const check = form.inspectionType.trim()
-  if (!check) return { input: null, error: 'Say what is checked.' }
-  if (check.length > 50) return { input: null, error: 'The check name is longer than 50 characters.' }
-  if (form.unit.trim().length > 20) return { input: null, error: 'The unit is longer than 20 characters.' }
-  if (form.note.trim().length > 500) return { input: null, error: 'The note is longer than 500 characters.' }
+  if (!check) return { input: null, error: t('Say what is checked.') }
+  if (check.length > 50) return { input: null, error: t('The check name is longer than 50 characters.') }
+  if (form.unit.trim().length > 20) return { input: null, error: t('The unit is longer than 20 characters.') }
+  if (form.note.trim().length > 500) return { input: null, error: t('The note is longer than 500 characters.') }
   const min = number(form.standardMin)
   const max = number(form.standardMax)
-  if (min === undefined || max === undefined) return { input: null, error: 'Limits must be numbers.' }
-  if (min !== null && max !== null && min > max) return { input: null, error: 'The lower limit is above the upper limit.' }
+  if (min === undefined || max === undefined) return { input: null, error: t('Limits must be numbers.') }
+  if (min !== null && max !== null && min > max) return { input: null, error: t('The lower limit is above the upper limit.') }
   return {
     input: {
       itemId: form.itemId,
@@ -121,10 +122,10 @@ export function finishQualityWarning(checklist: RunQualityChecklistDto | undefin
   const failed = checklist.lines.filter((line) => line.status === 'fail').map(name)
   const parts: string[] = []
   if (missing.length > 0) {
-    parts.push(`${missing.length} required ${missing.length === 1 ? 'check is' : 'checks are'} not recorded (${missing.join(', ')})`)
+    parts.push(t(missing.length === 1 ? '{count} required check is not recorded ({names})' : '{count} required checks are not recorded ({names})', { count: missing.length, names: missing.join(', ') }))
   }
-  if (failed.length > 0) parts.push(`${failed.length} ${failed.length === 1 ? 'check' : 'checks'} failed (${failed.join(', ')})`)
-  return parts.length === 0 ? null : `Quality: ${parts.join('; ')}.`
+  if (failed.length > 0) parts.push(t(failed.length === 1 ? '{count} check failed ({names})' : '{count} checks failed ({names})', { count: failed.length, names: failed.join(', ') }))
+  return parts.length === 0 ? null : t('Quality: {details}.', { details: parts.join('; ') })
 }
 
 /** The counts the run checklist comes with, worked out from lines (for checklists built here, such as a LOT's). */
@@ -182,11 +183,11 @@ export function checklistSummary(
   if (!checklist || checklist.lines.length === 0) return ''
   const parts = [
     checklist.required === 0
-      ? 'No required checks'
-      : `${checklist.requiredPassed} of ${checklist.required} required ${checklist.required === 1 ? 'check' : 'checks'} passed`,
+      ? t('No required checks')
+      : t(checklist.required === 1 ? '{passed} of {required} required check passed' : '{passed} of {required} required checks passed', { passed: checklist.requiredPassed, required: checklist.required }),
   ]
-  if (checklist.requiredMissing > 0) parts.push(`${checklist.requiredMissing} missing`)
-  if (checklist.failed > 0) parts.push(`${checklist.failed} failed`)
+  if (checklist.requiredMissing > 0) parts.push(t('{count} missing', { count: checklist.requiredMissing }))
+  if (checklist.failed > 0) parts.push(t('{count} failed', { count: checklist.failed }))
   return parts.join(' · ')
 }
 
@@ -228,7 +229,7 @@ export function receiptCheckCounts(
 /** "1 required check missing · 1 failed". */
 export function receiptCheckText(counts: ReceiptCheckCounts): string {
   const parts: string[] = []
-  if (counts.missing > 0) parts.push(`${counts.missing} required ${counts.missing === 1 ? 'check' : 'checks'} missing`)
-  if (counts.failed > 0) parts.push(`${counts.failed} failed`)
+  if (counts.missing > 0) parts.push(t(counts.missing === 1 ? '{count} required check missing' : '{count} required checks missing', { count: counts.missing }))
+  if (counts.failed > 0) parts.push(t('{count} failed', { count: counts.failed }))
   return parts.join(' · ')
 }

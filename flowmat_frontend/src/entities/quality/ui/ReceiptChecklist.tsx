@@ -22,23 +22,23 @@ export function ReceiptChecklist({ projectId, lotId, itemId }: { projectId: stri
   const counts = checklistCounts(lines)
   const attention = counts.requiredMissing > 0 || counts.failed > 0
   return (
-    <section aria-label={t('Receipt checklist')} style={{ marginBottom: 12 }}>
-      <h4 style={{ margin: '0 0 4px' }}>{t('Receipt checks')}</h4>
-      <p role="status" style={{ margin: '0 0 6px', fontSize: 13, color: attention ? 'var(--warning)' : '#166534' }}>
+    <section aria-label={t('Receipt checklist')} className="q-checklist">
+      <h4 className="ui-mb4">{t('Receipt checks')}</h4>
+      <p role="status" className="ui-mb6 ui-small" style={{ color: attention ? 'var(--warning)' : '#166534' }}>
         {checklistSummary(counts)}
       </p>
-      <table aria-label={t('Receipt checks for this LOT')} style={{ width: '100%', fontSize: 12, borderCollapse: 'collapse' }}>
+      <table aria-label={t('Receipt checks for this LOT')} data-width="full" data-size="caption">
         <thead>
-          <tr style={{ textAlign: 'left' }}><th>{t('Check')}</th><th>{t('Limits')}</th><th>{t('Required')}</th><th>{t('Result')}</th></tr>
+          <tr className="ui-left"><th>{t('Check')}</th><th>{t('Limits')}</th><th>{t('Required')}</th><th>{t('Result')}</th></tr>
         </thead>
         <tbody>
           {lines.map((line) => (
             <tr key={line.standardId}>
-              <td>{line.inspectionType}{line.stage === 'any' ? ' (any stage)' : ''}</td>
+              <td>{line.inspectionType}{line.stage === 'any' ? ` (${t('any stage')})` : ''}</td>
               <td>{limitsText(line.standardMin, line.standardMax, line.unit)}</td>
-              <td>{line.required ? 'yes' : 'no'}</td>
+              <td>{line.required ? t('yes') : t('no')}</td>
               <td style={{ color: STATUS[line.status].color }}>
-                {STATUS[line.status].label}
+                {t(STATUS[line.status].label)}
                 {line.measuredValue !== null && ` (${line.measuredValue}${line.unit ? ` ${line.unit}` : ''})`}
               </td>
             </tr>
