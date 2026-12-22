@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
-import { getViewportForBounds, useReactFlow, useStore, type ReactFlowState } from '@xyflow/react'
+import { getViewportForBounds, useNodesStore, useReactFlow, useViewportStore } from '@xyflow/react'
 import type { CanvasNodeViewModel } from '../../../entities/workflow/model/types'
 import { t } from '../../../shared/i18n/t'
+import { roomAround } from '../model/fitRoom'
 
 /**
  * archify's Semantic Radar (adapted from archify template.source.html and viewer.css, Apache-2.0): a small overview of the
@@ -30,11 +31,6 @@ const EDGE_GAP = 8
 /** archify's radar centres the camera at 150% of the whole-map zoom or closer, so a click lands somewhere readable. */
 const NAVIGATION_SCALE = 1.5
 
-const selectNodes = (state: ReactFlowState) => state.nodes
-const selectTransform = (state: ReactFlowState) => state.transform
-const selectWidth = (state: ReactFlowState) => state.width
-const selectHeight = (state: ReactFlowState) => state.height
-
 function union(a: Rect, b: Rect): Rect {
   const x = Math.min(a.x, b.x)
   const y = Math.min(a.y, b.y)
@@ -58,10 +54,10 @@ export function SemanticRadar({ open, activeIds, onFocus, onClose }: {
   onFocus(processId: string): void
   onClose(): void
 }) {
-  const nodes = useStore(selectNodes)
-  const [tx, ty, zoom] = useStore(selectTransform)
-  const width = useStore(selectWidth)
-  const height = useStore(selectHeight)
+  const nodes = useNodesStore((state) => state.nodes)
+  const [tx, ty, zoom] = useViewportStore((state) => state.transform)
+  const width = useViewportStore((state) => state.width)
+  const height = useViewportStore((state) => state.height)
   const { setCenter } = useReactFlow()
   const panelRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<SVGSVGElement>(null)
@@ -121,7 +117,7 @@ export function SemanticRadar({ open, activeIds, onFocus, onClose }: {
   function centerAt(x: number, y: number) {
     let target = zoom
     if (nodesBounds && measured) {
-      const whole = getViewportForBounds(nodesBounds, width, height, 0.1, 3, 0.15).zoom
+      const whole = getViewportForBounds(nodesBounds, width, height, 0.1, 3, roomAround(0.15)).zoom
       target = Math.max(zoom, Math.min(3, whole * NAVIGATION_SCALE))
     }
     void setCenter(x, y, { zoom: target, duration: 0 })

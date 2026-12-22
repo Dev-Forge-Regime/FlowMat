@@ -5,8 +5,6 @@ import {
   BackgroundVariant,
   reconnectEdge,
   ViewportPortal,
-  type NodeChange,
-  type EdgeChange,
   type Connection,
   type OnConnectStart,
   type OnConnectEnd,
@@ -15,8 +13,8 @@ import {
   type ReactFlowInstance,
   type Node,
   type Edge,
-  applyNodeChanges,
-  applyEdgeChanges,
+  NodeChangeset,
+  EdgeChangeset,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import type {
@@ -40,6 +38,7 @@ import { CanvasEdge } from './CanvasEdge'
 import { PALETTE_DRAG_MIME } from './canvasConstants'
 import { canvasNodePosition } from '../model/canvasNodePosition'
 import { lockDrag } from '../model/axisLock'
+import { roomAround } from '../model/fitRoom'
 import { reuseUnchangedNodes } from '../model/reuseUnchangedNodes'
 import { useWorkspaceStore } from '../model/workspaceStore'
 import { useCanvasInteractionStore } from '../model/canvasInteractionStore'
@@ -297,7 +296,7 @@ export function CanvasViewport({
   useEffect(() => {
     if (reactFlowInstance) {
       // Fitting a small graph would zoom in up to the canvas maximum (300%), pushing the ports off screen; stop at 100%.
-      onFitViewReady?.(() => reactFlowInstance.fitView({ padding: 0.15, maxZoom: 1, duration: motionStill() ? 0 : 300 }))
+      onFitViewReady?.(() => reactFlowInstance.fitView({ padding: roomAround(0.15), maxZoom: 1, duration: motionStill() ? 0 : 300 }))
       onSelectAllReady?.(() => {
         setLocalNodes((nds) => {
           if (nds.every((n) => n.selected)) return nds
@@ -418,20 +417,20 @@ export function CanvasViewport({
   }, [])
 
   const handleNodesChange = useCallback(
-    (incoming: NodeChange[]) => {
+    (incoming: NodeChangeset) => {
       // With Shift held, a drag keeps to the axis it has moved further along, every dragged process alike.
       let changes = incoming
       if (shiftRef.current && dragStartsRef.current.size > 0) {
-        const moving = incoming.flatMap((change) => (change.type === 'position' && change.position
+        const moving = incoming.getByType('position').flatMap((change) => (change.position
           ? [{ id: change.id, position: change.position }] : []))
         const locked = lockDrag(dragStartsRef.current, moving)
         if (locked.size > 0) {
-          changes = incoming.map((change) => (change.type === 'position' && locked.has(change.id)
-            ? { ...change, position: locked.get(change.id)! } : change))
+          changes = new NodeChangeset(incoming.toArray().map((change) => (change.type === 'position' && locked.has(change.id)
+            ? { ...change, position: locked.get(change.id)! } : change)))
         }
       }
       setLocalNodes((nds) => {
-        const updated = applyNodeChanges(changes, nds as unknown as Node[]) as unknown as RfNode[]
+        const updated = changes.applyTo(nds as unknown as Node[]) as unknown as RfNode[]
         localNodesRef.current = updated
         return updated
       })
@@ -448,8 +447,8 @@ export function CanvasViewport({
     [onNodeDragEnd, onNodeResize]
   )
 
-  const handleEdgesChange = useCallback((changes: EdgeChange[]) => {
-    setLocalEdges((eds) => applyEdgeChanges(changes, eds as unknown as Edge[]) as unknown as RfEdge[])
+  const handleEdgesChange = useCallback((changes: EdgeChangeset) => {
+    setLocalEdges((eds) => changes.applyTo(eds as unknown as Edge[]) as unknown as RfEdge[])
   }, [])
 
   const handleNodeDrag = useCallback((_event: unknown, node: Node) => {
@@ -714,7 +713,8 @@ export function CanvasViewport({
         onEdgeMouseEnter={handleEdgeMouseEnter}
         onEdgeMouseLeave={handleEdgeMouseLeave}
         connectionLineComponent={CustomConnectionLine}
-        colorMode={resolvedTheme}
+        forceColorMode={resolvedTheme}
+        elevateEdgesOnSelect={false}
         isValidConnection={handleIsValidConnection}
         onBeforeDelete={handleBeforeDelete}
         onDelete={(payload) => {
@@ -725,10 +725,10 @@ export function CanvasViewport({
         }}
         onlyRenderVisibleElements={localNodes.length > 50}
         {...(initialReading
-          ? { fitView: true, fitViewOptions: { nodes: initialReading.map((id) => ({ id })), padding: 0.2, maxZoom: 1 } }
+          ? { fitView: true, fitViewOptions: { nodes: initialReading.map((id) => ({ id })), padding: roomAround(0.2), maxZoom: 1 } }
           : savedViewport
             ? { defaultViewport: savedViewport }
-            : { fitView: true, fitViewOptions: { padding: 0.15, maxZoom: 1 } }
+            : { fitView: true, fitViewOptions: { padding: roomAround(0.15), maxZoom: 1 } }
         )}
         minZoom={0.1}
         maxZoom={3}
