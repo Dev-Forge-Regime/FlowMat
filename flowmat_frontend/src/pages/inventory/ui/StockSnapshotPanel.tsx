@@ -4,6 +4,7 @@ import { useStockSnapshotQuery } from '../../../entities/inventory/api/useStockS
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
 import { endOfDay, snapshotCsv, totalsByItem, totalsByItemGroup, totalsByLocation } from '../model/snapshotModel'
+import { t } from '../../../shared/i18n/t'
 
 const cell = { padding: '6px 6px' } as const
 const num = { ...cell, textAlign: 'right', whiteSpace: 'nowrap' } as const
@@ -43,48 +44,50 @@ export function StockSnapshotPanel({ projectId }: { projectId: string }) {
   }
 
   return (
-    <section aria-label="Stock on a date" className="ui-stack--12">
+    <section aria-label={t('Stock on a date')} className="ui-stack--12">
       <div className="ui-toolbar-end ui-toolbar-end--roomy ui-caption">
         <label className="ui-field">
-          <span>Stock at the end of</span>
+          <span>{t('Stock at the end of')}</span>
           <input type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} />
         </label>
         <label className="ui-field">
-          <span>Group by</span>
+          <span>{t('Group by')}</span>
           <select value={group} onChange={(e) => setGroup(e.target.value as typeof group)}>
-            <option value="item">item</option>
-            <option value="itemGroup">item group</option>
-            <option value="location">location</option>
-            <option value="record">record</option>
+            <option value="item">{t('item')}</option>
+            <option value="itemGroup">{t('item group')}</option>
+            <option value="location">{t('location')}</option>
+            <option value="record">{t('record')}</option>
           </select>
         </label>
         <button type="button" disabled={!snapshot || snapshot.rows.length === 0} onClick={download}>
-          Download CSV
+          {t('Download CSV')}
         </button>
-        <span className="inspector-hint">Rebuilt from the stock ledger; values use today&apos;s unit costs.</span>
+        <span className="inspector-hint">{t('Rebuilt from the stock ledger; values use today\'s unit costs.')}</span>
       </div>
 
       {snapshotQuery.isError && (
         <p className="ui-danger ui-caption">{errorMessage(snapshotQuery.error, 'Failed to rebuild the stock.')}</p>
       )}
       {snapshot && (
-        <p aria-label="Stock on a date summary" className="ui-flush ui-small">
-          {snapshot.rows.length} record{snapshot.rows.length === 1 ? '' : 's'} of {totals.length} item
-          {totals.length === 1 ? '' : 's'} · value <strong>{formatQty(snapshot.totalValue)}</strong>
-          {snapshot.valueComplete ? '' : ' (items without a unit cost left out)'}
+        <p aria-label={t('Stock on a date summary')} className="ui-flush ui-small">
+          {t('{records} of {items}', {
+            records: t(snapshot.rows.length === 1 ? '{count} record' : '{count} records', { count: snapshot.rows.length }),
+            items: t(totals.length === 1 ? '{count} item' : '{count} items', { count: totals.length }),
+          })} · {t('value')} <strong>{formatQty(snapshot.totalValue)}</strong>
+          {snapshot.valueComplete ? '' : ` ${t('(items without a unit cost left out)')}`}
         </p>
       )}
-      {snapshot && snapshot.rows.length === 0 && <p className="inspector-hint">There was no stock at that time.</p>}
+      {snapshot && snapshot.rows.length === 0 && <p className="inspector-hint">{t('There was no stock at that time.')}</p>}
 
       {snapshot && snapshot.rows.length > 0 && group === 'item' && (
-        <table aria-label="Stock per item" data-width="full">
+        <table aria-label={t('Stock per item')} data-width="full">
           <thead>
             <tr>
-              <th style={head}>Item</th>
-              <th style={headNum}>Records</th>
-              <th style={headNum}>On hand</th>
-              <th style={headNum}>Reserved</th>
-              <th style={headNum}>Value</th>
+              <th style={head}>{t('Item')}</th>
+              <th style={headNum}>{t('Records')}</th>
+              <th style={headNum}>{t('On hand')}</th>
+              <th style={headNum}>{t('Reserved')}</th>
+              <th style={headNum}>{t('Value')}</th>
             </tr>
           </thead>
           <tbody>
@@ -99,7 +102,7 @@ export function StockSnapshotPanel({ projectId }: { projectId: string }) {
                 </td>
                 <td style={num}>{total.reservedQuantity ? formatQty(total.reservedQuantity) : '-'}</td>
                 <td style={{ ...num, opacity: total.value === null ? 0.5 : 1 }}>
-                  {total.value === null ? 'no cost' : formatQty(total.value)}
+                  {total.value === null ? t('no cost') : formatQty(total.value)}
                 </td>
               </tr>
             ))}
@@ -108,24 +111,24 @@ export function StockSnapshotPanel({ projectId }: { projectId: string }) {
       )}
 
       {snapshot && snapshot.rows.length > 0 && group === 'itemGroup' && (
-        <table aria-label="Stock per item group" data-width="full">
+        <table aria-label={t('Stock per item group')} data-width="full">
           <thead>
             <tr>
-              <th style={head}>Item group</th>
-              <th style={headNum}>Records</th>
-              <th style={headNum}>Items</th>
-              <th style={headNum}>Value</th>
+              <th style={head}>{t('Item group')}</th>
+              <th style={headNum}>{t('Records')}</th>
+              <th style={headNum}>{t('Items')}</th>
+              <th style={headNum}>{t('Value')}</th>
             </tr>
           </thead>
           <tbody>
             {totalsByItemGroup(snapshot.rows, groupOf).map((total) => (
               <tr key={total.group ?? ''} className="ui-row">
-                <td style={cell}>{total.group ?? <span className="ui-meta--faint">no group</span>}</td>
+                <td style={cell}>{total.group ?? <span className="ui-meta--faint">{t('no group')}</span>}</td>
                 <td style={num}>{total.records}</td>
                 <td style={num}>{total.items}</td>
                 <td style={num} title={total.uncosted ? `${total.uncosted} record(s) without a unit cost left out` : undefined}>
                   {formatQty(total.value)}
-                  {total.uncosted > 0 && <span className="ui-meta--faint"> +{total.uncosted} no cost</span>}
+                  {total.uncosted > 0 && <span className="ui-meta--faint"> +{total.uncosted} {t('no cost')}</span>}
                 </td>
               </tr>
             ))}
@@ -134,24 +137,24 @@ export function StockSnapshotPanel({ projectId }: { projectId: string }) {
       )}
 
       {snapshot && snapshot.rows.length > 0 && group === 'location' && (
-        <table aria-label="Stock per location" data-width="full">
+        <table aria-label={t('Stock per location')} data-width="full">
           <thead>
             <tr>
-              <th style={head}>Location</th>
-              <th style={headNum}>Records</th>
-              <th style={headNum}>Items</th>
-              <th style={headNum}>Value</th>
+              <th style={head}>{t('Location')}</th>
+              <th style={headNum}>{t('Records')}</th>
+              <th style={headNum}>{t('Items')}</th>
+              <th style={headNum}>{t('Value')}</th>
             </tr>
           </thead>
           <tbody>
             {totalsByLocation(snapshot.rows).map((total) => (
               <tr key={total.location ?? ''} className="ui-row">
-                <td style={cell}>{total.location ?? <span className="ui-meta--faint">no location</span>}</td>
+                <td style={cell}>{total.location ?? <span className="ui-meta--faint">{t('no location')}</span>}</td>
                 <td style={num}>{total.records}</td>
                 <td style={num}>{total.items}</td>
                 <td style={num} title={total.uncosted ? `${total.uncosted} record(s) without a unit cost left out` : undefined}>
                   {formatQty(total.value)}
-                  {total.uncosted > 0 && <span className="ui-meta--faint"> +{total.uncosted} no cost</span>}
+                  {total.uncosted > 0 && <span className="ui-meta--faint"> +{total.uncosted} {t('no cost')}</span>}
                 </td>
               </tr>
             ))}
@@ -160,15 +163,15 @@ export function StockSnapshotPanel({ projectId }: { projectId: string }) {
       )}
 
       {snapshot && snapshot.rows.length > 0 && group === 'record' && (
-        <table aria-label="Stock per record" data-width="full">
+        <table aria-label={t('Stock per record')} data-width="full">
           <thead>
             <tr>
-              <th style={head}>Item</th>
-              <th style={head}>Location</th>
-              <th style={head}>LOT</th>
-              <th style={headNum}>On hand</th>
-              <th style={headNum}>Reserved</th>
-              <th style={headNum}>Value</th>
+              <th style={head}>{t('Item')}</th>
+              <th style={head}>{t('Location')}</th>
+              <th style={head}>{t('LOT')}</th>
+              <th style={headNum}>{t('On hand')}</th>
+              <th style={headNum}>{t('Reserved')}</th>
+              <th style={headNum}>{t('Value')}</th>
             </tr>
           </thead>
           <tbody>
@@ -179,12 +182,12 @@ export function StockSnapshotPanel({ projectId }: { projectId: string }) {
                 </td>
                 <td style={cell}>{row.location ?? '-'}</td>
                 <td style={cell}>{row.lotNo ?? '-'}</td>
-                <td style={num} title={row.fromLedger ? undefined : 'Never moved: the quantity it was created with'}>
+                <td style={num} title={row.fromLedger ? undefined : t('Never moved: the quantity it was created with')}>
                   {formatQty(row.quantity)} {row.unit ?? ''}
                 </td>
                 <td style={num}>{row.reservedQuantity ? formatQty(row.reservedQuantity) : '-'}</td>
                 <td style={{ ...num, opacity: row.value === null ? 0.5 : 1 }}>
-                  {row.value === null ? 'no cost' : formatQty(row.value)}
+                  {row.value === null ? t('no cost') : formatQty(row.value)}
                 </td>
               </tr>
             ))}

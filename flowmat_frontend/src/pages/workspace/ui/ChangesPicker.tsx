@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { WorkflowRevisionDto } from '../../../shared/types/api'
 import type { RevisionChanges } from '../model/revisionChanges'
+import { t } from '../../../shared/i18n/t'
 
 /**
  * Chooses the published revision the draft is compared with (archify's delta): added processes and connections carry a +,
@@ -29,7 +30,7 @@ export function ChangesPicker({ revisions, loading, shownId, changes, nameOf, on
   return (
     <div
       role="dialog"
-      aria-label="Compare with a revision"
+      aria-label={t('Compare with a revision')}
       className="canvas-reading-popup"
       onKeyDown={(event) => {
         if (event.key === 'Escape') {
@@ -39,9 +40,9 @@ export function ChangesPicker({ revisions, loading, shownId, changes, nameOf, on
         }
       }}
     >
-      <h3>Compare with a revision</h3>
-      <p className="canvas-reading-chip__hint">The draft against a published revision: + added, Δ changed. Moving a process is not a change.</p>
-      <div role="group" aria-label="Revisions" className="canvas-reading-kinds">
+      <h3>{t('Compare with a revision')}</h3>
+      <p className="canvas-reading-chip__hint">{t('The draft against a published revision: + added, Δ changed. Moving a process is not a change.')}</p>
+      <div role="group" aria-label={t('Revisions')} className="canvas-reading-kinds">
         {revisions.map((revision, index) => (
           <button key={revision.workflowRevisionId} ref={index === 0 ? firstRef : undefined} type="button"
             aria-pressed={revision.workflowRevisionId === shownId} onClick={() => onShow(revision.workflowRevisionId)}>
@@ -49,12 +50,12 @@ export function ChangesPicker({ revisions, loading, shownId, changes, nameOf, on
           </button>
         ))}
       </div>
-      {loading && <p className="canvas-reading-chip__hint">Reading the revisions…</p>}
-      {!loading && revisions.length === 0 && <p className="canvas-reading-chip__hint">This workflow has no published revision yet.</p>}
+      {loading && <p className="canvas-reading-chip__hint">{t('Reading the revisions…')}</p>}
+      {!loading && revisions.length === 0 && <p className="canvas-reading-chip__hint">{t('This workflow has no published revision yet.')}</p>}
       {changes && (
-        <section aria-label="What changed" className="canvas-changes">
+        <section aria-label={t('What changed')} className="canvas-changes">
           {processes.length > 0 && (
-            <ul aria-label="Changed processes">
+            <ul aria-label={t('Changed processes')}>
               {processes.map(([processId, mark]) => (
                 <li key={processId}>
                   <button type="button" onClick={() => onReveal(processId)}>
@@ -68,15 +69,15 @@ export function ChangesPicker({ revisions, loading, shownId, changes, nameOf, on
             </ul>
           )}
           {(changes.removedProcesses.length > 0 || changes.removedConnections.length > 0) && (
-            <ul aria-label="Removed">
+            <ul aria-label={t('Removed')}>
               {changes.removedProcesses.map((removed) => <li key={removed.processId}>− {removed.name}</li>)}
               {changes.removedConnections.map((removed) => <li key={removed.connectionId}>− {removed.text}</li>)}
             </ul>
           )}
         </section>
       )}
-      {shownId && <button type="button" onClick={() => onShow(null)}>Hide changes</button>}
-      <button ref={closeRef} type="button" onClick={onClose}>Close</button>
+      {shownId && <button type="button" onClick={() => onShow(null)}>{t('Hide changes')}</button>}
+      <button ref={closeRef} type="button" onClick={onClose}>{t('Close')}</button>
     </div>
   )
 }

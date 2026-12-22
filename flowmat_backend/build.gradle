@@ -1,9 +1,9 @@
 plugins {
 	id 'java'
-	id 'org.springframework.boot' version '4.2.0'
+	id 'org.springframework.boot' version '4.2.1'
 	id 'io.spring.dependency-management' version '1.1.7'
 	id 'jacoco'
-	id 'org.owasp.dependencycheck' version '13.0.0'
+	id 'org.owasp.dependencycheck' version '13.1.0'
 }
 
 // The bounded-context modules (settings.gradle). Each declares its dependencies on the others in its own
@@ -73,7 +73,7 @@ configure([rootProject] + contextModules) {
 		implementation 'org.springframework.boot:spring-boot-starter-websocket'
 		implementation 'io.micrometer:micrometer-registry-prometheus'
 
-		implementation platform('software.amazon.awssdk:bom:2.60.4')
+		implementation platform('software.amazon.awssdk:bom:2.61.3')
 		implementation('software.amazon.awssdk:s3') {
 			exclude group: 'software.amazon.awssdk', module: 'apache5-client'
 			exclude group: 'software.amazon.awssdk', module: 'netty-nio-client'
@@ -81,7 +81,7 @@ configure([rootProject] + contextModules) {
 		implementation 'software.amazon.awssdk:url-connection-client'
 
 		// API Documentation
-		implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.1'
+		implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.3.0'
 		// springdoc 3.1.1 brings Swagger UI 5.32.14, whose DOMPurify OWASP flags (CVE-2026-116803/116804); 5.35.1 is clean (run 249); 5.36.0 since Dependabot #219.
 		// springdoc.swagger-ui.version in application.yml must name the same version, or the page is not found.
 		implementation 'org.webjars:swagger-ui:5.36.0'
@@ -112,7 +112,7 @@ dependencies {
 	testImplementation 'org.springframework.boot:spring-boot-micrometer-metrics-test'
 	testImplementation 'org.springframework.security:spring-security-test'
 	// The process draft's request is built in a test without the network (ADR-047); same version as modules/workflow.
-	testImplementation 'com.anthropic:anthropic-java:3.21.0'
+	testImplementation 'com.anthropic:anthropic-java:3.24.0'
 	testImplementation 'org.springframework.boot:spring-boot-testcontainers'
 	testImplementation 'org.testcontainers:testcontainers-junit-jupiter'
 	testImplementation 'org.testcontainers:testcontainers-postgresql'

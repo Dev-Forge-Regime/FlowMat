@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { getWorkflowNodeDefinition } from '../../../entities/workflow/model/nodeCatalog'
 import type { CanvasNodeViewModel } from '../../../entities/workflow/model/types'
 import { findProcesses } from '../model/graphReading'
+import { t } from '../../../shared/i18n/t'
 
 /** What the finder looks for: any process, or while a route is picked its possible starts or ends, each with a badge. */
 export type FinderContext =
@@ -71,12 +72,12 @@ export function ProcessFinder({ nodes, context, linksOf, onPick, onClose }: {
       }}>
       <div className="node-finder-head">
         <strong id="node-finder-title">{copy.title}</strong>
-        <button type="button" className="node-finder-close" aria-label="Close process finder" onClick={close}>&#215;</button>
+        <button type="button" className="node-finder-close" aria-label={t('Close process finder')} onClick={close}>&#215;</button>
       </div>
       <div className="node-finder-search">
         <span aria-hidden="true">&#8981;</span>
         <input className="node-finder-input" type="search" autoFocus autoComplete="off" spellCheck={false}
-          placeholder={copy.placeholder} aria-label="Search processes" aria-describedby="node-finder-status" value={query}
+          placeholder={copy.placeholder} aria-label={t('Search processes')} aria-describedby="node-finder-status" value={query}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={(event) => {
             if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return

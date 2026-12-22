@@ -26,8 +26,8 @@ export function ShipmentNoteRoute() {
   if (query.isError || !shipment) return <p role="alert" className="sales-route">{errorMessage(query.error, t('Could not load the shipment.'))}</p>
 
   return <div className="sales-route shipment-note">
-    <div className="no-print" style={{ display: 'flex', gap: 12, marginBottom: 12 }}>
-      <Link to={`/projects/${encodeURIComponent(projectId)}/sales`} style={{ fontSize: 13, color: 'var(--accent)' }}>{t('Back to sales orders')}</Link>
+    <div className="no-print ui-print-bar">
+      <Link to={`/projects/${encodeURIComponent(projectId)}/sales`} className="ui-back-link">{t('Back to sales orders')}</Link>
       <button type="button" onClick={() => window.print()}>{t('Print')}</button>
     </div>
     <h1>{t('Delivery note')}</h1>
@@ -45,7 +45,7 @@ export function ShipmentNoteRoute() {
       <dt>{t('Representative')}</dt><dd>{customer?.representative ?? '—'}</dd>
       <dt>{t('Address')}</dt><dd>{customer?.address ?? '—'}</dd>
     </dl>
-    <table aria-label={t('Delivery note lines')} style={{ width: '100%', textAlign: 'left', borderCollapse: 'collapse' }}>
+    <table aria-label={t('Delivery note lines')} data-width="full" data-align="left">
       <thead><tr>
         <th>#</th><th>{t('Item')}</th><th>{t('Quantity')}</th><th>{t('Unit')}</th><th>{t('Unit price')}</th><th>{t('Value')}</th><th>LOT</th>
       </tr></thead>

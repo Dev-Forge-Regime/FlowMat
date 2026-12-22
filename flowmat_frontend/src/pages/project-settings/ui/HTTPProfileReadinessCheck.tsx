@@ -1,4 +1,5 @@
 import { useHttpProfileReadiness } from '../../../entities/connector/api/useHttpProfileReadiness'
+import { t } from '../../../shared/i18n/t'
 
 export function HTTPProfileReadinessCheck({ projectId, profileVersionId, profileName, disabled }: {
   projectId: string; profileVersionId: string; profileName: string; disabled: boolean
@@ -14,15 +15,15 @@ export function HTTPProfileReadinessCheck({ projectId, profileVersionId, profile
     <button type="button" disabled={disabled || check.isPending} onClick={() => { check.mutate() }}>
       {check.isPending ? 'Checking execution configuration...' : 'Check execution configuration'}
     </button>
-    <small>Credential values have not been checked, and no connection has been tested. This check does not send an HTTP request.</small>
-    {check.isError && <p role="alert">Could not check execution configuration. Try again.</p>}
-    {result && !sameVersion && <p role="alert">The profile changed while checking. Check the current revision again.</p>}
-    {result && sameVersion && !valid && <p role="alert">Execution configuration could not be verified. Check again.</p>}
-    {ready && <p role="status">Configuration ready</p>}
+    <small>{t('Credential values have not been checked, and no connection has been tested. This check does not send an HTTP request.')}</small>
+    {check.isError && <p role="alert">{t('Could not check execution configuration. Try again.')}</p>}
+    {result && !sameVersion && <p role="alert">{t('The profile changed while checking. Check the current revision again.')}</p>}
+    {result && sameVersion && !valid && <p role="alert">{t('Execution configuration could not be verified. Check again.')}</p>}
+    {ready && <p role="status">{t('Configuration ready')}</p>}
     {valid && !ready && <div>
-      <p role="status">Configuration is not ready.</p>
+      <p role="status">{t('Configuration is not ready.')}</p>
       {messages.length ? <ul style={{ margin: 0, paddingLeft: 20 }}>{messages.map((message) => <li key={message}>{message}</li>)}</ul>
-        : <p>Execution configuration could not be verified. Check again.</p>}
+        : <p>{t('Execution configuration could not be verified. Check again.')}</p>}
     </div>}
   </section>
 }

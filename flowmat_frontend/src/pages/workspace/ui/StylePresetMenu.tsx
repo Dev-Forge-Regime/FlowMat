@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { t } from '../../../shared/i18n/t'
 
 /**
  * archify's visual style try-on (adapted from archify template.source.html and viewer.css, Apache-2.0): one workflow, four
@@ -55,7 +56,7 @@ export function StylePresetMenu({ preset, onChoose, onClose }: {
   }
 
   return (
-    <div ref={menuRef} className="preset-menu" role="menu" aria-label="Visual style"
+    <div ref={menuRef} className="preset-menu" role="menu" aria-label={t('Visual style')}
       onKeyDown={(event) => {
         const items = [...(menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]') ?? [])]
         const at = items.indexOf(document.activeElement as HTMLButtonElement)
@@ -72,7 +73,7 @@ export function StylePresetMenu({ preset, onChoose, onClose }: {
           items[event.key === 'Home' ? 0 : items.length - 1]?.focus()
         }
       }}>
-      <span className="preset-menu-title" aria-hidden="true">Visual style <kbd>S</kbd> to cycle</span>
+      <span className="preset-menu-title" aria-hidden="true">{t('Visual style')} <kbd>S</kbd> to cycle</span>
       {CANVAS_PRESETS.map((entry) => (
         <button key={entry.id} type="button" role="menuitemradio" className="preset-option" data-preset-value={entry.id}
           aria-checked={entry.id === preset}
