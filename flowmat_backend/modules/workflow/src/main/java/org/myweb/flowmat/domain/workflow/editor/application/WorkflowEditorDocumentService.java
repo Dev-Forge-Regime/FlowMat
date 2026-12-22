@@ -314,7 +314,8 @@ public class WorkflowEditorDocumentService {
         long carried = bytes(document.getLayersJson()) + bytes(document.getExtraJson());
         for (WorkflowEditorElement element : elements) {
             drafting |= EditorElementRules.isDrafting(element.getElementType())
-                || element.getLayerId() != null || element.getByLayerJson() != null;
+                || element.getLayerId() != null || element.getByLayerJson() != null
+                || readJson(element.getStyleJson()).has("hatch");
             carried += bytes(element.getLayerId()) + bytes(element.getByLayerJson()) + bytes(element.getExtraJson());
         }
         if (carried > MAX_CARRIED_BYTES) {

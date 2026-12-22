@@ -64,7 +64,7 @@ class EditorCadContentIntegrationTest extends IntegrationTestSupport {
             "byLayer", Map.of("color", true, "lineType", false));
         // A locked layer is drawing information, not a permission: the element on it is still saved.
         JsonNode saved = save(0, Map.of("schemaVersion", 2, "units", "mm", "drawingScale", 50, "layers", List.of(layer)),
-            onLayer, dimension("dim-1"), polyline("poly-1"), radius("dim-2"), angular("dim-3"));
+            onLayer, dimension("dim-1"), polyline("poly-1"), radius("dim-2"), angular("dim-3"), hatched("shape-2"));
 
         assertThat(saved.path("schemaVersion").asInt()).isEqualTo(2);
         assertThat(saved.path("units").asText()).isEqualTo("mm");
@@ -81,6 +81,7 @@ class EditorCadContentIntegrationTest extends IntegrationTestSupport {
             assertThat(read.path("geometry")).isEqualTo(json(sent.get("geometry")));
             assertThat(read.path("style")).isEqualTo(json(sent.get("style")));
         }
+        assertThat(saved.path("elements").get(5).path("style")).isEqualTo(json(hatched("shape-2").get("style")));
         assertThat(document()).isEqualTo(saved);
     }
 
@@ -88,7 +89,7 @@ class EditorCadContentIntegrationTest extends IntegrationTestSupport {
     void elementChangesMoveTheDocumentBetweenVersions() throws Exception {
         assertThat(save(0, Map.of(), rectangle("shape-1")).path("schemaVersion").asInt()).isEqualTo(1);
         List<Map<String, Object>> drafting = List.of(dimension("new"), polyline("new"),
-            with(rectangle("new"), "layerId", "walls"), with(rectangle("new"), "byLayer", Map.of()));
+            with(rectangle("new"), "layerId", "walls"), with(rectangle("new"), "byLayer", Map.of()), hatched("new"));
         for (int index = 0; index < drafting.size(); index++) {
             Map<String, Object> element = with(drafting.get(index), "id", "new-" + index);
             JsonNode added = data(DEMO_OWNER, patch(path() + "/elements"), Map.of("changes", List.of(Map.of("element", element))));
@@ -172,6 +173,14 @@ class EditorCadContentIntegrationTest extends IntegrationTestSupport {
         for (String field : List.of("fill", "stroke", "strokeWidth", "strokeStyle", "opacity")) {
             refusedElement(inside(polyline("e"), "style", field, -2), "style." + field);
         }
+        refusedElement(inside(rectangle("e"), "style", "hatch", "lines"), "style.hatch must be a JSON object.");
+        Map<String, Object> hatch = Map.of("pattern", "lines", "angle", 45, "spacing", 8);
+        for (Map.Entry<String, Object> wrong : Map.<String, Object>of("pattern", "dots", "angle", "45", "spacing", 0,
+            "color", "").entrySet()) {
+            refusedElement(inside(rectangle("e"), "style", "hatch", with(hatch, wrong.getKey(), wrong.getValue())),
+                "style.hatch." + wrong.getKey());
+        }
+        refusedElement(with(rectangle("e"), "type", "insert"), "Unsupported editor element type.");
         assertThat(document().path("elements")).isEmpty();
     }
 
@@ -283,6 +292,10 @@ class EditorCadContentIntegrationTest extends IntegrationTestSupport {
 
     private static Map<String, Object> rectangle(String id) {
         return element(id, "rectangle", Map.of("cornerRadius", 0), Map.of("fill", "#ffffff"));
+    }
+
+    private static Map<String, Object> hatched(String id) {
+        return inside(rectangle(id), "style", "hatch", Map.of("pattern", "cross", "angle", 45, "spacing", 8, "color", "#64748b"));
     }
 
     private static Map<String, Object> dimension(String id) {

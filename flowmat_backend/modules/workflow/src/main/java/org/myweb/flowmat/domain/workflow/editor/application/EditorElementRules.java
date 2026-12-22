@@ -52,6 +52,26 @@ final class EditorElementRules {
 
     static void check(String type, EditorElementRequest element) {
         TYPES.get(type).rule().check(element.geometry(), element.style());
+        JsonNode hatch = at(element.style(), "hatch");
+        if (hatch != null) {
+            hatch(hatch);
+        }
+    }
+
+    /** The fill pattern of a closed shape; a style that has one makes the document version 2. */
+    private static void hatch(JsonNode hatch) {
+        if (!hatch.isObject()) {
+            throw bad("style.hatch must be a JSON object.");
+        }
+        EditorFields.oneOf(hatch.get("pattern"), "style.hatch.pattern", "lines", "cross");
+        EditorFields.number(hatch.get("angle"), "style.hatch.angle");
+        if (EditorFields.number(hatch.get("spacing"), "style.hatch.spacing") <= 0) {
+            throw bad("style.hatch.spacing must be greater than 0.");
+        }
+        if (hatch.has("color")) {
+            EditorFields.text(hatch.get("color"), "style.hatch.color");
+        }
+        EditorFields.storable(hatch, "style.hatch");
     }
 
     private static void dimension(JsonNode geometry, JsonNode style) {
