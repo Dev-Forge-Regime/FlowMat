@@ -64,8 +64,10 @@ test('LOT-tracked stock, quarantine, BOM approval and a run planned from the BOM
   await page.getByRole('button', { name: 'Add' }).click()
   const stockRow = page.getByRole('row', { name: new RegExp(LOT) })
   await expect(stockRow).toContainText('100')
+  await stockRow.getByRole('button', { name: /^More actions for / }).click()
   await stockRow.getByRole('button', { name: 'Quarantine' }).click()
   await expect(stockRow).toContainText('quarantined')
+  await stockRow.getByRole('button', { name: /^More actions for / }).click()
   await stockRow.getByRole('button', { name: 'Release' }).click()
   await expect(stockRow).toContainText('available')
 

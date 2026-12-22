@@ -31,7 +31,8 @@ import { finishByProductNote, finishOutput } from '../../inventory/model/bomLine
 import { ChecklistFinishNote, RunInstructionChecklist } from './RunInstructionChecklist'
 import { RunStepsPanel } from './RunStepsPanel'
 import { RunStepTiming } from './RunStepTiming'
-import { RunStatusBadge, formatQty, isRunOpen } from './runDisplay'
+import { formatQty, isRunOpen } from './runDisplay'
+import { StatusBadge } from '../../../shared/ui/StatusBadge'
 import './runs.css'
 import { ItemScanInput } from '../../inventory/ui/ItemScanInput'
 import { stagingPlacesFor } from '../../inventory/model/warehouseTaskModel'
@@ -207,7 +208,7 @@ export function RunDetailRoute() {
         <>
           <h1 className="ui-flex-12--center">
             <code>{run.runNumber}</code>
-            <RunStatusBadge status={run.runStatus} />
+            <StatusBadge kind="run" status={run.runStatus.toLowerCase()} />
           </h1>
 
           <dl className="run-figures">

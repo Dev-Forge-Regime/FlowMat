@@ -1,0 +1,15 @@
+// CI only: each workflow that runs Gradle copies this into ~/.gradle/init.d. Libraries come from Google's mirror of
+// Maven Central first, and from Maven Central itself when the mirror does not have one yet. Central turned hosted
+// runners away with 429 (too many requests), so checks failed before a test ran. Local builds do not use this.
+def mirror = { handler -> handler.maven {
+	name = 'MavenCentralMirror'
+	url = 'https://maven-central.storage-download.googleapis.com/maven2/'
+} }
+
+// Both run before the build's own files add their repositories, so these come first. A plugin that is only on the
+// plugin portal is asked for there before Maven Central, which would answer 429 instead of "not here".
+beforeSettings { settings ->
+	mirror(settings.pluginManagement.repositories)
+	settings.pluginManagement.repositories.gradlePluginPortal()
+}
+allprojects { project -> mirror(project.repositories) }

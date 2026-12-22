@@ -9,12 +9,24 @@ type EventStep = { stepId: string; nodeId: string; sequenceNo: number }
 type EventNode = { processId: string; processName: string }
 type EventConnection = { connectionId: string; label: string }
 
+/** Why a connection was filtered, as routing recorded it (docs/domain/process-port-connection-contract.md). */
+function filteredReason(reason: unknown): string {
+  switch (reason) {
+    case 'loop_limit': return t('loop limit reached')
+    case 'exclusive_not_chosen': return t('another route was taken')
+    case 'default_not_needed': return t('default route not needed')
+    case 'split_empty': return t('its share is 0')
+    case 'loss_empty': return t('all lost on the way')
+    default: return t('condition false')
+  }
+}
+
 function filteredConnectionDetail(event: FlowRunEvent, connections: readonly EventConnection[]): string {
   if (event.eventType !== 'connection_filtered' || !event.payload
     || typeof event.payload !== 'object' || !('connectionId' in event.payload)
     || typeof event.payload.connectionId !== 'string') return ''
   const id = event.payload.connectionId
-  return ` · ${connections.find((connection) => connection.connectionId === id)?.label ?? id.slice(0, 8)} (condition false)`
+  return ` · ${connections.find((connection) => connection.connectionId === id)?.label ?? id.slice(0, 8)} (${filteredReason('reason' in event.payload ? event.payload.reason : undefined)})`
 }
 
 function FlowRunEventPayload({ event }: { event: FlowRunEvent }) {

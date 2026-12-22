@@ -13,7 +13,8 @@ import { runnableWorkOrders } from '../model/workOrderActions'
 import { useBomsQuery } from '../../../entities/bom/api/useBoms'
 import { approvedRevision, zoneDay } from '../../inventory/model/bomModel'
 import { useProjectTimeZone } from '../../../entities/project/api/useProjectTimeZone'
-import { RunStatusBadge, formatQty } from './runDisplay'
+import { formatQty } from './runDisplay'
+import { StatusBadge } from '../../../shared/ui/StatusBadge'
 import { WorkOrdersPanel } from './WorkOrdersPanel'
 import { FlowRunsPanel } from './FlowRunsPanel'
 import { HttpExecutionAttentionPanel } from './HttpExecutionAttentionPanel'
@@ -228,7 +229,7 @@ export function RunsRoute() {
                             ? `v${revisionNumberById.get(run.workflowRevisionId) ?? '?'}`
                             : t('Legacy draft')}
                         </td>
-                        <td><RunStatusBadge status={run.runStatus} /></td>
+                        <td><StatusBadge kind="run" status={run.runStatus.toLowerCase()} /></td>
                         <td className="ui-dim">{run.runType ? nameOf('runType', run.runType) : '-'}</td>
                         <td className="ui-dim">
                           {run.targetItemId ? itemLabel.get(run.targetItemId) ?? run.targetItemId : '-'}

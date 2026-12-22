@@ -31,6 +31,9 @@ test('steps on a loop say their pass, and a run at the loop limit says where', a
       if (pathname === '/api/flow-runs') return ok(route, [run('run-limit', ['bake']), run('run-left', [])])
       if (pathname === '/api/flow-runs/run-limit/steps') return ok(route, steps(['in', 'bake', 'gate', 'bake', 'gate']))
       if (pathname === '/api/flow-runs/run-left/steps') return ok(route, steps(['in', 'bake', 'gate', 'out']))
+      if (pathname === '/api/flow-runs/run-limit/events') return ok(route, [{ eventId: 'e1', flowRunId: 'run-limit', stepId: 'step-5',
+        eventType: 'connection_filtered', occurredAt: now, payload: { connectionId: 'c3', targetNodeId: 'bake', reason: 'loop_limit', quantity: 8 },
+        payloadJson: '{"connectionId":"c3","targetNodeId":"bake","reason":"loop_limit","quantity":8}' }])
       if (/\/result$/.test(pathname)) return ok(route, { format: 'flowmat.run-result', formatVersion: 1, failure: null })
       return ok(route, [])
     }
@@ -45,6 +48,9 @@ test('steps on a loop say their pass, and a run at the loop limit says where', a
   await expect(page.getByRole('group', { name: 'Flow step 2', exact: true })).toContainText('Pass 1/2')
   await expect(page.getByRole('group', { name: 'Flow step 4', exact: true })).toContainText('Pass 2/2')
   await expect(page.getByRole('group', { name: 'Flow step 1', exact: true })).not.toContainText('Pass')
+
+  // Its event says the limit stopped the connection, not its condition.
+  await expect(page.getByRole('listitem').filter({ hasText: 'connection_filtered' })).toContainText('c3 (loop limit reached)')
 
   // A run that left its loop has its passes and no notice.
   await page.goto('/projects/prj-l/runs?view=flow-runs&flowRunId=run-left')
