@@ -22,10 +22,6 @@ import { defectsCsv, inspectionsCsv } from '../model/qualityExportModel'
 import { QUALITY_PERIODS, formatRate, qualityTargets, windowStart } from '../model/qualityOverviewModel'
 import { t } from '../../../shared/i18n/t'
 
-const cell = { padding: '6px 6px' } as const
-const num = { ...cell, textAlign: 'right' } as const
-const head = { ...cell, borderBottom: '1px solid var(--border)', fontWeight: 600 } as const
-
 /**
  * The project's quality at a glance (docs/domain/quality-inspection.md, summary): how many inspections passed, which
  * checks fail and which defects come up, over a chosen window. Open defects are listed below from any time, so they can
@@ -175,17 +171,17 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
                 <table data-width="full">
                   <thead>
                     <tr>
-                      <th style={head}>{t('Check')}</th>
-                      <th style={head} className="ui-right">{t('Failed')}</th>
-                      <th style={head} className="ui-right">{t('Of')}</th>
+                      <th className="ui-cell inv-col-rule">{t('Check')}</th>
+                      <th className="ui-cell inv-col-rule ui-right">{t('Failed')}</th>
+                      <th className="ui-cell inv-col-rule ui-right">{t('Of')}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {summary.failuresByCheck.map((check) => (
                       <tr key={check.inspectionType}>
-                        <td style={cell}>{check.inspectionType}</td>
-                        <td style={num}>{check.failed}</td>
-                        <td style={num}>{check.inspections}</td>
+                        <td className="ui-cell">{check.inspectionType}</td>
+                        <td className="ui-cell ui-right">{check.failed}</td>
+                        <td className="ui-cell ui-right">{check.inspections}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -200,17 +196,17 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
                 <table data-width="full">
                   <thead>
                     <tr>
-                      <th style={head}>{t('Type')}</th>
-                      <th style={head} className="ui-right">{t('Logged')}</th>
-                      <th style={head} className="ui-right">{t('Open')}</th>
+                      <th className="ui-cell inv-col-rule">{t('Type')}</th>
+                      <th className="ui-cell inv-col-rule ui-right">{t('Logged')}</th>
+                      <th className="ui-cell inv-col-rule ui-right">{t('Open')}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {summary.defectsByType.map((type) => (
                       <tr key={type.defectType}>
-                        <td style={cell}>{type.defectType}</td>
-                        <td style={num}>{type.count}</td>
-                        <td style={num}>{type.open}</td>
+                        <td className="ui-cell">{type.defectType}</td>
+                        <td className="ui-cell ui-right">{type.count}</td>
+                        <td className="ui-cell ui-right">{type.open}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -224,23 +220,23 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
               <table data-width="full">
                 <thead>
                   <tr>
-                    <th style={head}>{t('Item')}</th>
-                    <th style={head} className="ui-right">{t('Failed checks')}</th>
-                    <th style={head} className="ui-right">{t('Defects')}</th>
-                    <th style={head} className="ui-right">{t('Open')}</th>
-                    <th style={head} className="ui-right">{t('Defective qty')}</th>
+                    <th className="ui-cell inv-col-rule">{t('Item')}</th>
+                    <th className="ui-cell inv-col-rule ui-right">{t('Failed checks')}</th>
+                    <th className="ui-cell inv-col-rule ui-right">{t('Defects')}</th>
+                    <th className="ui-cell inv-col-rule ui-right">{t('Open')}</th>
+                    <th className="ui-cell inv-col-rule ui-right">{t('Defective qty')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {(summary.byItem ?? []).map((line) => (
                     <tr key={line.itemId}>
-                      <td style={cell}>{line.itemCode ? `${line.itemCode} · ${line.itemName ?? ''}` : line.itemId}</td>
-                      <td style={num}>
+                      <td className="ui-cell">{line.itemCode ? `${line.itemCode} · ${line.itemName ?? ''}` : line.itemId}</td>
+                      <td className="ui-cell ui-right">
                         {line.failed} <span className="ui-meta--faint">{t('of {count}', { count: line.inspections })}</span>
                       </td>
-                      <td style={num}>{line.defects}</td>
-                      <td style={{ ...num, color: line.openDefects > 0 ? 'var(--warning)' : undefined }}>{line.openDefects}</td>
-                      <td style={num}>
+                      <td className="ui-cell ui-right">{line.defects}</td>
+                      <td className="ui-cell ui-right" style={{ color: line.openDefects > 0 ? 'var(--warning)' : undefined }}>{line.openDefects}</td>
+                      <td className="ui-cell ui-right">
                         {line.defects > 0 ? `${formatQty(line.defectQuantity)} ${line.unit ?? ''}` : '-'}
                       </td>
                     </tr>

@@ -7,7 +7,6 @@ import { expiryOutlook } from '../model/expiryOutlookModel'
 import { t } from '../../../shared/i18n/t'
 
 const WEEKS = 8
-const cell = { padding: '3px 6px', verticalAlign: 'top' } as const
 
 /**
  * When LOTs that still hold stock run out (docs/domain/lot-expiry.md "만료 전망"): already expired, then week by week for
@@ -53,18 +52,18 @@ export function ExpiryOutlook({
         <tbody>
           {outlook.expired.length > 0 && (
             <tr className="ui-row">
-              <td style={cell} className="ui-danger ui-nowrap-text">{t('expired')}</td>
-              <td style={cell}>{outlook.expired.map(lotButton)}</td>
+              <td className="inv-cell-dense inv-cell-top ui-danger ui-nowrap-text">{t('expired')}</td>
+              <td className="inv-cell-dense inv-cell-top">{outlook.expired.map(lotButton)}</td>
             </tr>
           )}
           {outlook.weeks
             .filter((week) => week.lots.length > 0)
             .map((week) => (
               <tr key={week.from} className="ui-row">
-                <td style={cell} className="ui-nowrap-text ui-dim8">
+                <td className="inv-cell-dense inv-cell-top ui-nowrap-text ui-dim8">
                   {week.from} – {week.to}
                 </td>
-                <td style={cell}>{week.lots.map(lotButton)}</td>
+                <td className="inv-cell-dense inv-cell-top">{week.lots.map(lotButton)}</td>
               </tr>
             ))}
         </tbody>

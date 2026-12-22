@@ -17,10 +17,6 @@ import { itemInfoLines } from '../model/itemInfoModel'
 import { coverLabel, idleLabel } from '../model/stockAnalysisModel'
 import { t } from '../../../shared/i18n/t'
 
-const cell = { padding: '3px 6px' } as const
-const num = { ...cell, textAlign: 'right', whiteSpace: 'nowrap' } as const
-const block = { borderTop: '1px solid var(--border)', paddingTop: 8 } as const
-
 /**
  * One item at a glance: its master data, where its stock is, its LOTs, the BOMs that make it or use it, the last 30
  * days of use and its latest movements. Everything comes from the lists the other tabs use.
@@ -112,7 +108,7 @@ export function ItemDetail({
       <ItemDisposalCostPanel itemId={item.itemId} unit={unit} />
 
       {costHistory.length > 0 && (
-        <div aria-label={t('Unit cost history')} style={block}>
+        <div aria-label={t('Unit cost history')} className="ui-ruled">
           <strong>{t('Unit cost history')}</strong>
           <ul className="ui-list ui-under">
             {costHistory.slice(0, 5).map((change, index) => (
@@ -125,7 +121,7 @@ export function ItemDetail({
         </div>
       )}
 
-      <div aria-label={t('Item stock')} style={block}>
+      <div aria-label={t('Item stock')} className="ui-ruled">
         <strong>{t('Stock')}</strong>{' '}
         {stock.records === 0 ? (
           <span className="inspector-hint">{t('no stock records')}</span>
@@ -145,10 +141,10 @@ export function ItemDetail({
             <tbody>
               {records.map((row) => (
                 <tr key={row.inventoryId}>
-                  <td style={cell}>{row.location ?? 'no location'}</td>
-                  <td style={cell}>{row.lotNo ? `LOT ${row.lotNo}` : ''}</td>
-                  <td style={num}>{formatQty(row.quantity)}</td>
-                  <td style={cell} className="ui-dim">{row.inventoryStatus}</td>
+                  <td className="inv-cell-dense">{row.location ?? 'no location'}</td>
+                  <td className="inv-cell-dense">{row.lotNo ? `LOT ${row.lotNo}` : ''}</td>
+                  <td className="inv-cell-dense ui-right ui-nowrap-text">{formatQty(row.quantity)}</td>
+                  <td className="inv-cell-dense ui-dim">{row.inventoryStatus}</td>
                 </tr>
               ))}
             </tbody>
@@ -157,7 +153,7 @@ export function ItemDetail({
       </div>
 
       {item.lotManageYn === 'Y' && (
-        <div aria-label={t('Item LOTs')} style={block}>
+        <div aria-label={t('Item LOTs')} className="ui-ruled">
           <strong>{t('LOTs')}</strong> {lots.length === 0 && <span className="inspector-hint">{t('none registered')}</span>}
           {lots.slice(0, 8).map((lot) => (
             <span key={lot.lotId} style={{ marginLeft: 8, color: lot.expired ? 'var(--danger)' : undefined }}>
@@ -169,7 +165,7 @@ export function ItemDetail({
         </div>
       )}
 
-      <div aria-label={t('Item BOMs')} style={block}>
+      <div aria-label={t('Item BOMs')} className="ui-ruled">
         <strong>{t('BOMs')}</strong>{' '}
         {makes.length === 0 && usedIn.length === 0 && <span className="inspector-hint">{t('not in any BOM')}</span>}
         {makes.length > 0 && (
@@ -192,7 +188,7 @@ export function ItemDetail({
         )}
       </div>
 
-      <div aria-label={t('Item use')} style={block}>
+      <div aria-label={t('Item use')} className="ui-ruled">
         <strong>{t('Last 30 days')}</strong>{' '}
         {use ? (
           <span>
@@ -215,7 +211,7 @@ export function ItemDetail({
         )}
       </div>
 
-      <div aria-label={t('Item quality')} style={block}>
+      <div aria-label={t('Item quality')} className="ui-ruled">
         <strong>{t('Quality')}</strong>{' '}
         {inspections.length === 0 && defects.length === 0 ? (
           <span className="inspector-hint">{t('no inspections or defects')}</span>
@@ -231,22 +227,22 @@ export function ItemDetail({
         )}
       </div>
 
-      <div aria-label={t('Item movements')} style={block}>
+      <div aria-label={t('Item movements')} className="ui-ruled">
         <strong>{t('Latest movements')}</strong> {movements.length === 0 && <span className="inspector-hint">{t('none yet')}</span>}
         {movements.length > 0 && (
           <table data-size="caption" data-gap="above-tight">
             <tbody>
               {movements.map((movement) => (
                 <tr key={movement.inventoryTransactionId}>
-                  <td style={cell} className="ui-dim ui-nowrap-text">
+                  <td className="inv-cell-dense ui-dim ui-nowrap-text">
                     {movement.createdAt ? new Date(movement.createdAt).toLocaleString() : ''}
                   </td>
-                  <td style={cell}>{movement.transactionType}</td>
-                  <td style={{ ...num, color: movement.quantityDelta < 0 ? 'var(--danger)' : movement.quantityDelta > 0 ? 'var(--success)' : undefined }}>
+                  <td className="inv-cell-dense">{movement.transactionType}</td>
+                  <td className="inv-cell-dense ui-right ui-nowrap-text" style={{ color: movement.quantityDelta < 0 ? 'var(--danger)' : movement.quantityDelta > 0 ? 'var(--success)' : undefined }}>
                     {movement.quantityDelta > 0 ? '+' : ''}
                     {formatQty(movement.quantityDelta)}
                   </td>
-                  <td style={num} className="ui-dim">→ {formatQty(movement.quantityAfter)}</td>
+                  <td className="inv-cell-dense ui-right ui-nowrap-text ui-dim">→ {formatQty(movement.quantityAfter)}</td>
                 </tr>
               ))}
             </tbody>

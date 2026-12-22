@@ -5,10 +5,6 @@ import { formatQty } from '../../../shared/lib/formatQty'
 import { defaultPeriod, movementSummaryCsv, periodBounds } from '../model/movementSummaryModel'
 import { t } from '../../../shared/i18n/t'
 
-const cell = { padding: '6px 6px' } as const
-const num = { ...cell, textAlign: 'right', whiteSpace: 'nowrap' } as const
-const head = { ...cell, borderBottom: '1px solid var(--border)', fontWeight: 600 } as const
-
 /** A number, or a dash for zero so the movements that happened stand out. */
 function qty(value: number): string {
   return value === 0 ? '-' : formatQty(value)
@@ -64,32 +60,32 @@ export function StockMovementSummaryPanel({ projectId }: { projectId: string }) 
         <table aria-label={t('Stock summary')} data-width="full">
           <thead>
             <tr>
-              <th style={head}>{t('Item')}</th>
-              <th style={head} className="ui-right">{t('Opening')}</th>
-              <th style={head} className="ui-right">{t('Received')}</th>
-              <th style={head} className="ui-right">{t('Produced')}</th>
-              <th style={head} className="ui-right">{t('Issued')}</th>
-              <th style={head} className="ui-right">{t('Used')}</th>
-              <th style={head} className="ui-right" title={t('Transfers in less transfers out')}>{t('Moved')}</th>
-              <th style={head} className="ui-right" title={t('Adjustments and reversals')}>{t('Corrected')}</th>
-              <th style={head} className="ui-right">{t('Closing')}</th>
+              <th className="ui-cell inv-col-rule">{t('Item')}</th>
+              <th className="ui-cell inv-col-rule ui-right">{t('Opening')}</th>
+              <th className="ui-cell inv-col-rule ui-right">{t('Received')}</th>
+              <th className="ui-cell inv-col-rule ui-right">{t('Produced')}</th>
+              <th className="ui-cell inv-col-rule ui-right">{t('Issued')}</th>
+              <th className="ui-cell inv-col-rule ui-right">{t('Used')}</th>
+              <th className="ui-cell inv-col-rule ui-right" title={t('Transfers in less transfers out')}>{t('Moved')}</th>
+              <th className="ui-cell inv-col-rule ui-right" title={t('Adjustments and reversals')}>{t('Corrected')}</th>
+              <th className="ui-cell inv-col-rule ui-right">{t('Closing')}</th>
             </tr>
           </thead>
           <tbody>
             {lines.map((line) => (
               <tr key={line.itemId} className="ui-row">
-                <td style={cell}>
+                <td className="ui-cell">
                   <code>{line.itemCode}</code> {line.itemName}
                   {line.unit && <span className="ui-meta--faint"> ({line.unit})</span>}
                 </td>
-                <td style={num}>{qty(line.opening)}</td>
-                <td style={{ ...num, color: line.received ? 'var(--success)' : undefined }}>{qty(line.received)}</td>
-                <td style={{ ...num, color: line.produced ? 'var(--success)' : undefined }}>{qty(line.produced)}</td>
-                <td style={{ ...num, color: line.issued ? 'var(--danger)' : undefined }}>{qty(line.issued)}</td>
-                <td style={{ ...num, color: line.consumed ? 'var(--danger)' : undefined }}>{qty(line.consumed)}</td>
-                <td style={num}>{qty(line.transferred)}</td>
-                <td style={num}>{qty(line.corrected)}</td>
-                <td style={num} className="ui-strong" title={line.unexplained ? `Does not add up by ${formatQty(line.unexplained)}` : undefined}>
+                <td className="ui-cell ui-right ui-nowrap-text">{qty(line.opening)}</td>
+                <td className="ui-cell ui-right ui-nowrap-text" style={{ color: line.received ? 'var(--success)' : undefined }}>{qty(line.received)}</td>
+                <td className="ui-cell ui-right ui-nowrap-text" style={{ color: line.produced ? 'var(--success)' : undefined }}>{qty(line.produced)}</td>
+                <td className="ui-cell ui-right ui-nowrap-text" style={{ color: line.issued ? 'var(--danger)' : undefined }}>{qty(line.issued)}</td>
+                <td className="ui-cell ui-right ui-nowrap-text" style={{ color: line.consumed ? 'var(--danger)' : undefined }}>{qty(line.consumed)}</td>
+                <td className="ui-cell ui-right ui-nowrap-text">{qty(line.transferred)}</td>
+                <td className="ui-cell ui-right ui-nowrap-text">{qty(line.corrected)}</td>
+                <td className="ui-cell ui-right ui-nowrap-text ui-strong" title={line.unexplained ? `Does not add up by ${formatQty(line.unexplained)}` : undefined}>
                   {formatQty(line.closing)}
                   {line.unexplained !== 0 && <span className="ui-warning"> *</span>}
                 </td>

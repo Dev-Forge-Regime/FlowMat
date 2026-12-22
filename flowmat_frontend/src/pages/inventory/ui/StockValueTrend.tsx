@@ -5,8 +5,6 @@ import { trendMoments, withChanges } from '../model/valueTrendModel'
 import { t } from '../../../shared/i18n/t'
 
 const MONTHS = 6
-const cell = { padding: '4px 6px' } as const
-const num = { ...cell, textAlign: 'right', whiteSpace: 'nowrap' } as const
 
 /**
  * Stock value at the end of each of the last six months and today, rebuilt from the ledger like "Stock on a date".
@@ -30,10 +28,10 @@ export function StockValueTrend({ projectId }: { projectId: string }) {
         <table data-size="caption" data-gap="above-snug">
           <thead>
             <tr className="ui-row">
-              <th style={cell}>{t('End of')}</th>
-              <th style={num}>{t('Value')}</th>
-              <th style={num}>{t('Change')}</th>
-              <th style={num}>{t('Records')}</th>
+              <th className="ui-cell--snug">{t('End of')}</th>
+              <th className="ui-cell--snug ui-right ui-nowrap-text">{t('Value')}</th>
+              <th className="ui-cell--snug ui-right ui-nowrap-text">{t('Change')}</th>
+              <th className="ui-cell--snug ui-right ui-nowrap-text">{t('Records')}</th>
             </tr>
           </thead>
           <tbody>
@@ -43,12 +41,12 @@ export function StockValueTrend({ projectId }: { projectId: string }) {
               const change = rows[index]?.change ?? null
               return (
                 <tr key={moment.at} className="ui-row">
-                  <td style={cell}>{moment.label}</td>
-                  <td style={num}>{query?.isError ? 'failed' : value === null ? '…' : formatQty(value)}</td>
-                  <td style={{ ...num, color: change === null || change === 0 ? undefined : change < 0 ? 'var(--danger)' : 'var(--success)' }}>
+                  <td className="ui-cell--snug">{moment.label}</td>
+                  <td className="ui-cell--snug ui-right ui-nowrap-text">{query?.isError ? 'failed' : value === null ? '…' : formatQty(value)}</td>
+                  <td className="ui-cell--snug ui-right ui-nowrap-text" style={{ color: change === null || change === 0 ? undefined : change < 0 ? 'var(--danger)' : 'var(--success)' }}>
                     {change === null ? '' : `${change > 0 ? '+' : ''}${formatQty(change)}`}
                   </td>
-                  <td style={num}>{query?.data ? query.data.rows.length : ''}</td>
+                  <td className="ui-cell--snug ui-right ui-nowrap-text">{query?.data ? query.data.rows.length : ''}</td>
                 </tr>
               )
             })}

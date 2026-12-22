@@ -4859,6 +4859,29 @@ table[data-density='load'] > :is(thead, tbody) > tr > :is(th, td) {
   vertical-align: top;
 }
 
+/* S-3, 18th pass: inventory constants. Table cell paddings that .ui-cell (6px) and .ui-cell--snug (4px 6px) do not cover. */
+.inv-cell-dense {
+  padding: 3px 6px;
+}
+
+.inv-cost-cell {
+  padding: 5px 6px;
+}
+
+.inv-cell-roomy {
+  padding: var(--space-2) 6px;
+}
+
+.inv-cell-top {
+  vertical-align: top;
+}
+
+/* A column heading ruled off from the figures under it. */
+.inv-col-rule {
+  border-bottom: 1px solid var(--border);
+  font-weight: 600;
+}
+
 /* S-3, 19th pass: invite, oauth, dormant, quality */
 /* A page that holds one card in its middle: invitation, sign-in and account pages. */
 .auth-shell {

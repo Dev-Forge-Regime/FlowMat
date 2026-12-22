@@ -31,9 +31,6 @@ const STATUS_COLORS: Record<LotStatus, string> = {
   closed: '#6b7280',
 }
 
-const cell = { padding: '6px 6px' } as const
-const num = { ...cell, textAlign: 'right' } as const
-
 export function LotPanel({ projectId, items }: { projectId: string; items: ItemDto[] }) {
   const lotsQuery = useLotsQuery(projectId)
   // The same list from render to render until the query changes, so what is worked out from it is not redone each time.
@@ -129,12 +126,12 @@ export function LotPanel({ projectId, items }: { projectId: string; items: ItemD
           <table aria-label={t('LOTs')} data-width="full">
             <thead>
               <tr className="ui-thead-row">
-                <th style={cell}>{t('LOT')}</th>
-                <th style={cell}>{t('Item')}</th>
-                <th style={num}>{t('On hand')}</th>
-                <th style={num}>{t('Reserved')}</th>
-                <th style={cell}>{t('Expiry')}</th>
-                <th style={cell}>{t('Status')}</th>
+                <th className="ui-cell">{t('LOT')}</th>
+                <th className="ui-cell">{t('Item')}</th>
+                <th className="ui-cell ui-right">{t('On hand')}</th>
+                <th className="ui-cell ui-right">{t('Reserved')}</th>
+                <th className="ui-cell">{t('Expiry')}</th>
+                <th className="ui-cell">{t('Status')}</th>
               </tr>
             </thead>
             <tbody>
@@ -145,7 +142,7 @@ export function LotPanel({ projectId, items }: { projectId: string; items: ItemD
                   className="ui-row ui-click"
                   style={{ background: lot.lotId === selectedId ? 'var(--accent-bg)' : undefined }}
                 >
-                  <td style={cell}>
+                  <td className="ui-cell">
                     <code>{lot.lotNo}</code>
                     {receiptCounts?.has(lot.lotId) && (
                       <div className="ui-tiny ui-caution">
@@ -153,14 +150,14 @@ export function LotPanel({ projectId, items }: { projectId: string; items: ItemD
                       </div>
                     )}
                   </td>
-                  <td style={cell}>{itemLabel.get(lot.itemId) ?? lot.itemId}</td>
-                  <td style={num}>{formatQty(lot.quantityOnHand)}</td>
-                  <td style={num}>{formatQty(lot.quantityReserved)}</td>
-                  <td style={{ ...cell, color: lot.expired ? 'var(--danger)' : undefined }}>
+                  <td className="ui-cell">{itemLabel.get(lot.itemId) ?? lot.itemId}</td>
+                  <td className="ui-cell ui-right">{formatQty(lot.quantityOnHand)}</td>
+                  <td className="ui-cell ui-right">{formatQty(lot.quantityReserved)}</td>
+                  <td className="ui-cell" style={{ color: lot.expired ? 'var(--danger)' : undefined }}>
                     {lot.expiryDate ?? '-'}
                     {lot.expired && <strong className="ui-chip--text">{t('expired')}</strong>}
                   </td>
-                  <td style={{ ...cell, color: STATUS_COLORS[lot.lotStatus] }} className="ui-strong">{lot.lotStatus}</td>
+                  <td style={{ color: STATUS_COLORS[lot.lotStatus] }} className="ui-cell ui-strong">{lot.lotStatus}</td>
                 </tr>
               ))}
             </tbody>
