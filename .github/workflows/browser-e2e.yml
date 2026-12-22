@@ -154,6 +154,9 @@ jobs:
           java-version: '21'
           distribution: temurin
           cache: gradle
+      - name: Use a mirror of Maven Central
+        working-directory: ${{ github.workspace }}
+        run: install -D -m 644 .github/gradle/maven-central-mirror.gradle ~/.gradle/init.d/maven-central-mirror.gradle
 
       - name: Set up Node.js 22.22.3
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0

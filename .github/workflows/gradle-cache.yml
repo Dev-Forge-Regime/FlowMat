@@ -10,8 +10,9 @@ on:
     paths:
       - 'flowmat_backend/**/*.gradle'
       - 'flowmat_backend/gradle/wrapper/gradle-wrapper.properties'
+      - '.github/gradle/**'
       - '.github/workflows/gradle-cache.yml'
-  # Fills it again if it has expired: choose dev as the branch.
+  # Fills it again if it has expired: choose dev as the branch. GitHub offers this once the file is on main too.
   workflow_dispatch:
 
 concurrency:
@@ -37,6 +38,9 @@ jobs:
         java-version: '21'
         distribution: 'temurin'
         cache: gradle
+    - name: Use a mirror of Maven Central
+      working-directory: ${{ github.workspace }}
+      run: install -D -m 644 .github/gradle/maven-central-mirror.gradle ~/.gradle/init.d/maven-central-mirror.gradle
 
     # Building the application, one test without a database and its coverage report ask for every library the other
     # workflows use. This checks nothing, so a failed download is simply tried again.
