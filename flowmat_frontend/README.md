@@ -1,7 +1,7 @@
 # FlowMat Frontend
 
 React 19 + TypeScript + Vite client for FlowMat. Product vision, API contracts, and module rules live in
-[`CLAUDE.md`](./CLAUDE.md); the editor engine's current state is in [`../docs/editor/`](../docs/editor/).
+[`CLAUDE.md`](https://github.com/SeolJhin/.rules/blob/main/AiAgent/FlowMat/flowmat_frontend/CLAUDE.md); the editor engine's current state is in [`../docs/editor/`](../docs/editor/).
 
 ## Requirements
 
