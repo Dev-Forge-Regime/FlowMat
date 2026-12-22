@@ -24,6 +24,7 @@ public record EditorDocumentSaveRequest(
     @Schema(type = "string", allowableValues = {"mm", "cm", "m", "in", "ft"}) JsonNode units,
     @Schema(implementation = Double.class) JsonNode drawingScale,
     JsonNode layers,
+    JsonNode blocks,
     @Schema(hidden = true) @JsonAnySetter Map<String, JsonNode> extra
 ) {
     public EditorDocumentSaveRequest(
@@ -33,7 +34,7 @@ public record EditorDocumentSaveRequest(
         Integer nextElementSeq,
         List<EditorElementRequest> elements
     ) {
-        this(expectedVersion, schemaVersion, camera, nextElementSeq, elements, null, null, null, null);
+        this(expectedVersion, schemaVersion, camera, nextElementSeq, elements, null, null, null, null, null);
     }
 
     public EditorDocumentSaveRequest(

@@ -36,13 +36,14 @@
 
 ## CAD 내용 (2026-12-22)
 
-편집기 패키지(flowmat-editor `docs/cad-roadmap.md` "FlowMat에서 함께 해야 하는 일")의 단위, 축척, 도면층, 치수, 폴리라인을 서버가 저장한다. V170은 칸을 더하고 `element_type` CHECK에 `dimension`, `polyline`, `insert`를 더한다. `insert`(블록 삽입)는 다음에 들어올 종류라 마이그레이션을 한 번 줄이려고 DB만 먼저 넓혔고, 서버는 아직 400으로 거절한다. 화면과 편집기 패키지 버전은 바꾸지 않았다.
+편집기 패키지(flowmat-editor `docs/cad-roadmap.md` "FlowMat에서 함께 해야 하는 일")의 단위, 축척, 도면층, 치수, 폴리라인을 서버가 저장한다. V170은 칸을 더하고 `element_type` CHECK에 `dimension`, `polyline`, `insert`를 더한다. 블록 정의는 V171이 더한 `blocks_json`에 둔다. 화면과 편집기 패키지 버전은 바꾸지 않았다.
 
 - **필드.** 문서: `units`(`mm`·`cm`·`m`·`in`·`ft`), `drawingScale`(0보다 큼), `layers`. 요소: `layerId`, `byLayer`. 종류: `dimension`(`kind`는 `linear`·`aligned`·`radius`·`angular`, `axis`는 `linear`만, `vertex`는 `angular`만. `kind`는 애플리케이션만 검사한다), `polyline`(점의 `bulge`). 해치는 종류가 아니라 닫힌 도형의 `style.hatch`(`pattern` `lines`·`cross`, `angle`, `spacing` 0보다 큼, `color?`)다. 선이 있는 종류의 `style`은 `lineWeight`(mm, 0 이상)를 가질 수 있고, 선 종류는 `solid`·`dashed`·`dotted`·`dashdot`(일점쇄선)이다. 치수와 폴리라인의 고유 필드는 다른 종류처럼 `geometry`와 `style`에 둔다. 틀린 값은 필드 이름을 담은 400이다. 종류별 검사는 `EditorElementRules` 한 곳에 있다.
-- **판은 서버가 내용으로 정한다.** `units`, `drawingScale`, 비어 있지 않은 `layers`, `layerId`, `byLayer`, `dimension`, `polyline`, `style.hatch`, `style.lineWeight`, 선 종류 `dashdot` 중 하나라도 있으면 2, 없으면 1이다. 전체 저장과 요소 변경 모두 그렇다. 요청의 `schemaVersion`은 1과 2만 받고 저장값을 정하지 않는다.
+- **블록.** 문서의 `blocks`는 `{id, name, base: {x, y}, elements}` 목록이고, `elements`는 API의 요소와 같은 모양(`geometry`, `style`)이다. 정의는 보낸 그대로 저장하므로 회전, 불투명도, 순서, 잠금, 숨김까지 있어야 한다. 요소 종류 `insert`가 블록을 놓는다: `geometry`의 `blockId`, `scale`(0보다 큼), `mirrored?`, `attributes?`(이름별 문자열, 빈 문자열 허용). 없는 블록을 가리키는 `insert`는 받는다(편집기가 자리 표시를 그린다). 자기를 품는 블록과 16단을 넘는 겹침은 400이다. 정의는 합쳐 2MiB까지다. 검사는 `EditorBlocks`에 있다.
+- **판은 서버가 내용으로 정한다.** `units`, `drawingScale`, 비어 있지 않은 `layers`와 `blocks`, `layerId`, `byLayer`, `dimension`, `polyline`, `insert`, `style.hatch`, `style.lineWeight`, 선 종류 `dashdot` 중 하나라도 있으면 2, 없으면 1이다. 전체 저장과 요소 변경 모두 그렇다. 요청의 `schemaVersion`은 1과 2만 받고 저장값을 정하지 않는다.
 - **옛 문서의 답은 같다.** 새 항목이 없으면 응답과 발행 스냅숏에 그 키가 없다. `layerId: null`은 층 없음이고 답에서 빠진다.
 - **모르는 필드는 남긴다.** 문서와 요소의 모르는 필드를 저장했다가 같은 자리에 돌려준다. 응답이 더한 `version`·`versionNonce`와 편집기의 `selectedIds`는 남기지 않는다. 도면층, `byLayer`, `layerId`, 모르는 필드를 합쳐 256KiB까지다.
-- **전체 저장은 바꿔 쓴다.** `PUT`에 없는 문서 항목은 지워진다. 요소 변경은 문서 항목(`units`, `drawingScale`, `layers`)을 건드리지 않고, 바꾸는 요소는 보낸 그대로가 된다.
+- **전체 저장은 바꿔 쓴다.** `PUT`에 없는 문서 항목은 지워진다. 요소 변경은 문서 항목(`units`, `drawingScale`, `layers`, `blocks`)을 건드리지 않고, 바꾸는 요소는 보낸 그대로가 된다.
 - **도면층은 권한이 아니다.** 잠긴 층의 요소도 저장한다.
 - **복원.** 서버에 복원 API는 없다. 발행 판의 `editorDocument`를 `PUT`으로 다시 보내면 같은 내용이 된다(`EditorCadContentIntegrationTest`가 발행, 비교, 다시 넣기를 본다).
 
