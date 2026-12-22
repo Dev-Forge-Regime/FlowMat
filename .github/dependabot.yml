@@ -17,6 +17,10 @@ updates:
     commit-message:
       prefix: "chore(deps)"
       include: "scope"
+    groups:
+      # React 19는 react와 react-dom의 판이 정확히 같아야 한다.
+      react:
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
 
   # Backend dependencies
   - package-ecosystem: "gradle"
