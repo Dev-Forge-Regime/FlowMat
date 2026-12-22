@@ -17,12 +17,12 @@ export function WorkerLaborPremiums({ projectId, userId }: { projectId: string; 
   const own = data?.current && !data.current.followProject ? data.current : null
 
   return (
-    <details onToggle={(event) => setOpen(event.currentTarget.open)} style={{ marginTop: 8 }}>
+    <details onToggle={(event) => setOpen(event.currentTarget.open)} className="ui-follow">
       <summary>{t('Own pay premiums')}</summary>
       {query.isError && <p role="alert">{errorMessage(query.error, "Could not load the worker's pay premiums.")}</p>}
       {data && <p aria-label={t('Worker pay premiums')}>{own ? premiumRuleText(own) : `${userId} follows the project's pay premiums.`}</p>}
       {data && data.lines.length > 0 && (
-        <ul aria-label={t('Worker pay premium history')} style={{ margin: '4px 0', paddingLeft: 18 }}>
+        <ul aria-label={t('Worker pay premium history')} className="ui-tight ui-indented">
           {data.lines.map((line) => (
             <li key={line.ruleId}>
               {premiumRuleText(line)}

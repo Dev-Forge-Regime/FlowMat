@@ -5,8 +5,6 @@ import { dateInputValue, parseDateInput, shiftWeeks, weekRange, weekStart } from
 import { overlapText, workerLoadLabel, workerLoadTone, workerOrderLine, type WorkerLoadTone } from '../model/workerLoadModel'
 import { t } from '../../../shared/i18n/t'
 
-const cell = { padding: '4px 6px', verticalAlign: 'top' } as const
-
 const TONE: Record<WorkerLoadTone, string> = { over: 'var(--danger)', high: 'var(--warning)', ok: 'var(--success)', idle: 'var(--border)' }
 
 function hours(value: number): string {
@@ -24,8 +22,8 @@ export function WorkerLoadBoard({ projectId }: { projectId: string }) {
   const rows = Array.isArray(query.data?.workers) ? query.data.workers : []
 
   return (
-    <section aria-label={t('Worker load')} style={{ display: 'grid', gap: 8, fontSize: 12 }}>
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+    <section aria-label={t('Worker load')} className="ui-grid ui-caption">
+      <div className="ui-wrap-row">
         <button type="button" onClick={() => setStart(shiftWeeks(start, -1))}>{t('Previous week')}</button>
         <label>{t('Week of')} <input type="date" value={dateInputValue(start)} onChange={(event) => {
           const picked = parseDateInput(event.target.value)
@@ -37,26 +35,26 @@ export function WorkerLoadBoard({ projectId }: { projectId: string }) {
           {query.isFetching ? 'Loading...' : 'Refresh'}</button>
       </div>
       {query.isError && <p role="alert">{errorMessage(query.error, 'Failed to load the worker load.')}</p>}
-      {rows.length > 0 && <table aria-label={t('Load by worker')} style={{ borderCollapse: 'collapse', width: '100%', textAlign: 'left' }}>
-        <thead><tr><th style={cell}>{t('Worker')}</th><th style={cell}>{t('Shifts')}</th><th style={cell}>{t('Planned')}</th>
-          <th style={cell}>{t('Drafts')}</th><th style={cell}>{t('Load')}</th><th style={cell}>{t('Orders')}</th></tr></thead>
+      {rows.length > 0 && <table aria-label={t('Load by worker')} data-width="full" data-align="left" data-density="load">
+        <thead><tr><th>{t('Worker')}</th><th>{t('Shifts')}</th><th>{t('Planned')}</th>
+          <th>{t('Drafts')}</th><th>{t('Load')}</th><th>{t('Orders')}</th></tr></thead>
         <tbody>{rows.map((row) => {
           const tone = workerLoadTone(row)
-          return <tr key={row.userId} style={{ borderTop: '1px solid var(--border)' }}>
-            <td style={cell}>{row.userId}{row.owner ? ' (owner)' : ''}</td>
-            <td style={cell}>{row.calendarSet ? hours(row.shiftHours) : '—'}</td>
-            <td style={cell}>{row.calendarSet ? hours(row.plannedHours) : '—'}</td>
-            <td style={cell}>{row.calendarSet && row.draftHours > 0 ? hours(row.draftHours) : '—'}</td>
-            <td style={{ ...cell, minWidth: 110 }}>
-              <div style={{ height: 6, borderRadius: 3, background: 'var(--border)' }}>
-                <div style={{ width: `${Math.min(100, row.loadPercent ?? 0)}%`, height: '100%', borderRadius: 3, background: TONE[tone] }} />
+          return <tr key={row.userId} className="ui-row--top">
+            <td>{row.userId}{row.owner ? ' (owner)' : ''}</td>
+            <td>{row.calendarSet ? hours(row.shiftHours) : '—'}</td>
+            <td>{row.calendarSet ? hours(row.plannedHours) : '—'}</td>
+            <td>{row.calendarSet && row.draftHours > 0 ? hours(row.draftHours) : '—'}</td>
+            <td className="ui-td--min110">
+              <div className="ui-bar ui-bar--flush">
+                <div style={{ width: `${Math.min(100, row.loadPercent ?? 0)}%`, background: TONE[tone] }} />
               </div>
               <span style={{ color: tone === 'over' ? TONE.over : undefined }}>{workerLoadLabel(row)}{row.overloaded && ' · Overloaded'}</span>
             </td>
-            <td style={cell}>
+            <td>
               {row.orders.map((order) => <div key={order.workOrderId}>{workerOrderLine(order, row.calendarSet)}</div>)}
               {row.overlaps.map((overlap) => (
-                <div key={`${overlap.firstWorkOrderNumber}-${overlap.secondWorkOrderNumber}`} style={{ color: TONE.high }}>
+                <div key={`${overlap.firstWorkOrderNumber}-${overlap.secondWorkOrderNumber}`} className="ui-warning">
                   {overlapText(overlap, row.calendarSet)}
                 </div>
               ))}

@@ -44,13 +44,13 @@ export function WorkerCalendarsPanel({ projectId }: { projectId: string }) {
   const [loadOpen, setLoadOpen] = useState(false)
 
   return (
-    <section aria-label={t('Workers')} style={{ border: '1px solid var(--border)', borderRadius: 12, padding: 18, minWidth: 0 }}>
-      <h2 style={{ margin: 0 }}>{t('Workers')}</h2>
+    <section aria-label={t('Workers')} className="ui-section ui-field--shrink">
+      <h2 className="ui-flush">{t('Workers')}</h2>
       <p className="inspector-hint">{t('When each person in this project works. Project holidays apply to everyone.')}</p>
       {query.isError && <p role="alert">{errorMessage(query.error, t('Failed to load the workers.'))}</p>}
       {workers.map((worker) => (
-        <details key={worker.userId} aria-label={t('Worker {userId}', { userId: worker.userId })} style={{ borderTop: '1px solid var(--border)', padding: '6px 0' }}>
-          <summary style={{ cursor: 'pointer', fontSize: 13 }}>
+        <details key={worker.userId} aria-label={t('Worker {userId}', { userId: worker.userId })} className="ps-worker">
+          <summary className="ui-click ui-small">
             {worker.userId}{worker.owner ? t(' (owner)') : ''} · {weeklyText(worker)}
             {worker.daysOff.length > 0 && (worker.daysOff.length === 1 ? t(' · 1 day off listed') : t(' · {count} days off listed', { count: worker.daysOff.length }))}
           </summary>
@@ -59,7 +59,7 @@ export function WorkerCalendarsPanel({ projectId }: { projectId: string }) {
             ratesVisible={iAmOwner} />
         </details>
       ))}
-      <details style={{ marginTop: 12 }} onToggle={(event) => setLoadOpen(event.currentTarget.open)}>
+      <details className="ui-subsection" onToggle={(event) => setLoadOpen(event.currentTarget.open)}>
         <summary>{t('Load by week')}</summary>
         {loadOpen && <WorkerLoadBoard projectId={projectId} />}
       </details>
@@ -142,7 +142,7 @@ function WorkerCalendarEditor({ projectId, worker, today, editable, copyTargets,
 
   if (!editable) {
     return (
-      <div style={{ fontSize: 12, padding: '4px 0 4px 12px' }}>
+      <div className="ps-worker__body">
         {worker.shifts.length === 0
           ? <p>{t('No shifts set.')}</p>
           : <ul>{worker.shifts.map((shift) => <li key={shift.shiftId}>{rotaShiftText(shift, worker.rota)}</li>)}</ul>}
@@ -157,8 +157,8 @@ function WorkerCalendarEditor({ projectId, worker, today, editable, copyTargets,
     )
   }
   return (
-    <div style={{ fontSize: 12, padding: '4px 0 4px 12px', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', minWidth: 0, gap: 8 }}>
-      <div role="group" aria-label={t('Rota')} style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+    <div className="ps-worker__body ps-worker__body--form">
+      <div role="group" aria-label={t('Rota')} className="ui-entry-row">
         <label>{t('Repeats every')} <select aria-label={t('Rota weeks')} value={rotaWeeks} onChange={(event) => chooseWeeks(Number(event.target.value))}>
           {ROTA_WEEKS.map((weeks) => <option key={weeks} value={weeks}>{weeks === 1 ? '1 week' : `${weeks} weeks`}</option>)}
         </select></label>
@@ -167,7 +167,7 @@ function WorkerCalendarEditor({ projectId, worker, today, editable, copyTargets,
         {worker.rota && <span className="inspector-hint">{rotaText(worker.rota)}</span>}
       </div>
       {rows.map((row, index) => (
-        <div key={index} role="group" aria-label={t('Shift {v1}', { v1: index + 1 })} style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+        <div key={index} role="group" aria-label={t('Shift {v1}', { v1: index + 1 })} className="ui-entry-row">
           {rotaWeeks > 1 && <select aria-label={t('Shift {v1} week', { v1: index + 1 })} value={row.rotaWeek}
             onChange={(event) => update(index, { rotaWeek: Number(event.target.value) })}>
             {ROTA_WEEKS.slice(0, Math.max(rotaWeeks, row.rotaWeek)).map((week) => <option key={week} value={week}>{t('Week {week}', { week })}</option>)}
@@ -186,7 +186,7 @@ function WorkerCalendarEditor({ projectId, worker, today, editable, copyTargets,
           <button type="button" onClick={() => setRows((current) => current.filter((_, one) => one !== index))}>{t('Remove shift')}</button>
         </div>
       ))}
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+      <div className="ui-control-row">
         <button type="button"
           onClick={() => setRows((current) => [...current,
             { shiftStart: '09:00', shiftEnd: '17:00', workDays: [1, 2, 3, 4, 5], rotaWeek: current[current.length - 1]?.rotaWeek ?? 1 }])}>
@@ -213,7 +213,7 @@ function WorkerCalendarEditor({ projectId, worker, today, editable, copyTargets,
       <div>
         <strong>{t('Days off')}</strong>
         {worker.daysOff.length === 0 && <p className="inspector-hint">{t('None listed.')}</p>}
-        <ul style={{ margin: '4px 0', paddingLeft: 18 }}>
+        <ul className="ui-tight ui-indented">
           {worker.daysOff.map((off) => (
             <li key={off.dayOffId}>
               {dayOffText(off)}{' '}
@@ -222,7 +222,7 @@ function WorkerCalendarEditor({ projectId, worker, today, editable, copyTargets,
             </li>
           ))}
         </ul>
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+        <div className="ui-entry-row">
           <input aria-label={t('First day off')} type="date" value={firstDay} onChange={(event) => setDayOff(current => ({ ...current, firstDay: event.target.value }))} />
           <input aria-label={t('Last day off')} type="date" value={lastDay} onChange={(event) => setDayOff(current => ({ ...current, lastDay: event.target.value }))} />
           <input aria-label={t('Day off reason')} maxLength={200} placeholder={t('Reason')} value={reason}
@@ -277,7 +277,7 @@ function WorkerShiftCopy({ projectId, worker, today, targets }: { projectId: str
   }
 
   return (
-    <div role="group" aria-label={t('Copy shifts to other workers')} style={{ display: 'grid', gap: 4 }}>
+    <div role="group" aria-label={t('Copy shifts to other workers')} className="ui-stack--tight">
       <strong>{t('Copy shifts to other workers')}</strong>
       <span className="inspector-hint">
         {weeks > 1
@@ -285,7 +285,7 @@ function WorkerShiftCopy({ projectId, worker, today, targets }: { projectId: str
           : t('The saved weekly shifts. Their own weekly shifts are replaced; their day changes and days off stay.')}
       </span>
       {targets.map((userId) => (
-        <div key={userId} style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+        <div key={userId} className="ui-entry-row">
           <label>
             <input type="checkbox" aria-label={t('Copy to {userId}', { userId })} checked={userId in chosen}
               onChange={(event) => toggle(userId, event.target.checked)} /> {userId}
@@ -296,7 +296,7 @@ function WorkerShiftCopy({ projectId, worker, today, targets }: { projectId: str
           </select> {t('when {userId} works week 1', { userId: worker.userId })}</label>}
         </div>
       ))}
-      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+      <div className="ui-entry-row">
         <label>{t('Starting')} <input aria-label={t('Copies start on')} type="date" min={today} value={copyFrom}
           onChange={(event) => setCopyFrom(event.target.value)} /></label>
         <button type="button" onClick={send} disabled={picked.length === 0 || copy.isPending}>
@@ -322,7 +322,7 @@ function ScheduleVersions({ projectId, worker, today, onEdit }: {
   return (
     <div role="group" aria-label={t('Shift versions')}>
       <strong>{t('Shift versions')}</strong>
-      <ul style={{ margin: '4px 0', paddingLeft: 18 }}>
+      <ul className="ui-tight ui-indented">
         {lines.map((line) => (
           <li key={line.scheduleId}>
             {scheduleText(line, today)}{line.reason ? ` · ${line.reason}` : ''}
@@ -356,7 +356,7 @@ function ScheduleHistory({ projectId, userId }: { projectId: string; userId: str
       {open && history.isSuccess && entries.length === 0 && <p className="inspector-hint">{t('No saves recorded yet.')}</p>}
       {entries.length > 1 && <HistoryComparison kind="worker" entries={entries} />}
       {entries.length > 0 && (
-        <ul aria-label={t('Version history')} style={{ margin: '4px 0', paddingLeft: 18 }}>
+        <ul aria-label={t('Version history')} className="ui-tight ui-indented">
           {entries.map((entry) => <li key={entry.historyId}>{workerHistoryText(entry)}</li>)}
         </ul>
       )}
@@ -381,7 +381,7 @@ function DayHistory({ projectId, userId }: { projectId: string; userId: string }
       {history.isError && <p role="alert">{errorMessage(history.error, t('Could not load the date history.'))}</p>}
       {open && history.isSuccess && entries.length === 0 && <p className="inspector-hint">{t('No changes recorded yet.')}</p>}
       {entries.length > 0 && (
-        <ul aria-label={t('Date and day-off history')} style={{ margin: '4px 0', paddingLeft: 18 }}>
+        <ul aria-label={t('Date and day-off history')} className="ui-tight ui-indented">
           {entries.map((entry) => <li key={entry.historyId}>{workerDayHistoryText(entry)}</li>)}
         </ul>
       )}
@@ -435,7 +435,7 @@ function WorkerDayChanges({ projectId, worker, copyTargets }: { projectId: strin
       <strong>{t('Day changes')}</strong>
       {!worker.calendarSet && <p className="inspector-hint">{t('Set weekly shifts first; a date\'s shifts take their place.')}</p>}
       {days.length === 0 && <p className="inspector-hint">{t('No day changes.')}</p>}
-      <ul style={{ margin: '4px 0', paddingLeft: 18 }}>
+      <ul className="ui-tight ui-indented">
         {days.map((day) => (
           <li key={day.date}>
             {workerDayText(day)}{' '}
@@ -444,7 +444,7 @@ function WorkerDayChanges({ projectId, worker, copyTargets }: { projectId: strin
           </li>
         ))}
       </ul>
-      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+      <div className="ui-entry-row">
         <input aria-label={t('Changed day')} type="date" value={form.date}
           onChange={(event) => setForm((current) => ({ ...current, date: event.target.value }))} />
         <input aria-label={t('Changed through')} type="date" value={form.through}
@@ -454,7 +454,7 @@ function WorkerDayChanges({ projectId, worker, copyTargets }: { projectId: strin
             onChange={(event) => setForm((current) => ({ ...current, closed: event.target.checked }))} /> Off that day
         </label>
         {!form.closed && form.shifts.map((shift, index) => (
-          <span key={index} style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
+          <span key={index} className="ui-inline-flex ui-choice--tight">
             <input aria-label={t('Day shift {v1} start', { v1: index + 1 })} type="time" value={shift.shiftStart}
               onChange={(event) => updateShift(index, { shiftStart: event.target.value })} />
             <span>{t('to')}</span>
@@ -479,7 +479,7 @@ function WorkerDayChanges({ projectId, worker, copyTargets }: { projectId: strin
       {setDay.isError && <p role="alert">{errorMessage(setDay.error, t('Failed to save the day.'))}</p>}
       {removeDay.isError && <p role="alert">{errorMessage(removeDay.error, t('Failed to remove the day change.'))}</p>}
       {copyTargets.length > 0 && days.length > 0 && (
-        <div role="group" aria-label={t('Copy to another worker')} style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+        <div role="group" aria-label={t('Copy to another worker')} className="ui-entry-row">
           <label>{t('Copy to')} <select aria-label={t('Copy day changes to')} value={copyTo} onChange={(event) => setCopyTo(event.target.value)}>
             <option value="">{t('Choose a person')}</option>
             {copyTargets.map((userId) => <option key={userId} value={userId}>{userId}</option>)}
@@ -487,8 +487,8 @@ function WorkerDayChanges({ projectId, worker, copyTargets }: { projectId: strin
           <button type="button" onClick={copy} disabled={!copyTo || upcoming === 0 || copyDays.isPending}>
             {copyDays.isPending ? t('Copying...') : (upcoming === 1 ? t('Copy 1 day change') : t('Copy {count} day changes', { count: upcoming }))}</button>
           <span className="inspector-hint">{t('From today on; the same dates of theirs are replaced, their other dates stay.')}</span>
-          {copied && <p role="status" style={{ flexBasis: '100%', margin: 0 }}>{copied}</p>}
-          {copyDays.isError && <p role="alert" style={{ flexBasis: '100%', margin: 0 }}>
+          {copied && <p role="status" className="ui-full-row ui-flush">{copied}</p>}
+          {copyDays.isError && <p role="alert" className="ui-full-row ui-flush">
             {errorMessage(copyDays.error, t('Failed to copy the day changes.'))}</p>}
         </div>
       )}
