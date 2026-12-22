@@ -75,8 +75,8 @@
 
 **결과(2026-12-05)**
 
-- flowmat-compute#1: CI(두 크레이트, 편집기 모듈, 작성자 표기) 모두 통과. 이력을 지키려고 squash가 아닌 병합 커밋으로 merge했다(`7da4b96`, main 커밋 19개).
-- `v0.1.0` 태그는 만들지 못했다. 이 작업 환경의 git 프록시가 태그 push를 403으로 거절했다(브랜치 push는 됨). 사람이 `7da4b96`에 `v0.1.0`을 달아야 한다(`git tag -a v0.1.0 7da4b96 && git push origin v0.1.0`, 또는 GitHub 릴리스).
+- flowmat-compute#1: CI(두 크레이트, 편집기 모듈, 작성자 표기) 모두 통과. 이력을 지키려고 squash가 아닌 병합 커밋으로 merge했다(`a5d444c`, main 커밋 19개).
+- `v0.1.0` 태그는 만들지 못했다. 이 작업 환경의 git 프록시가 태그 push를 403으로 거절했다(브랜치 push는 됨). 사람이 `a5d444c`에 `v0.1.0`을 달아야 한다(`git tag -a v0.1.0 a5d444c && git push origin v0.1.0`, 또는 GitHub 릴리스).
 - FlowMat PR #243의 백엔드 CI에서 테스트 클래스 514개가 모두 돌았다(`modules.yml`이 바뀌어 건너뛴 것 0). `ModuleCatalogDataTest` 포함.
 
 **다음**: 태그와 접근(위 "남은 문제")이 정해지면 FlowMat 쪽 2단계 PR.
@@ -85,7 +85,7 @@
 
 **2단계: FlowMat이 판을 고정해 쓰기(2026-12-06)**
 
-- `compute/COMPUTE_VERSION`: flowmat-compute `7da4b96`(옮긴 첫 판). 태그 `v0.1.0`이 생기면 이 커밋에 단다.
+- `compute/COMPUTE_VERSION`: flowmat-compute `a5d444c`(옮긴 첫 판). 태그 `v0.1.0`이 생기면 이 커밋에 단다.
 - `scripts/compute/checkout.sh`: 그 판을 받고 FlowMat의 고정 입력을 그 위에 덮는다. `compute.yml`과 `scripts/perf/condition-bench.sh`가 쓴다.
 - `compute.yml`: 두 크레이트를 FlowMat의 고정 입력으로 `cargo test`와 WASM 대조, 그 판으로 편집기 모듈을 빌드해 커밋된 모듈과 바이트 비교, 편집기 모듈로 조건식 고정 입력 대조. `fmt`·`clippy`는 소스가 있는 flowmat-compute의 CI가 본다.
 - FlowMat에서 지운 것: `compute/Cargo.toml`·`Cargo.lock`·`.gitignore`, 두 크레이트의 소스·테스트·예제·WASM 스크립트·툴체인 파일. 남긴 것: `compute/*/fixtures`(Java가 답을 씀), `compute/sequence-optimizer`, 편집기 모듈.
@@ -96,7 +96,7 @@
 
 **측정값**: 판을 받아 release WASM을 처음 빌드하는 데 약 41초(의존성 포함, 로컬).
 
-**결과(2026-12-06)**: FlowMat #244 squash merge `4e79a2b`. 검사 15개 모두 통과. 백엔드 3/3 조각은 처음에 Spring Boot 4.2.0 Gradle 플러그인을 내려받지 못해 테스트 전에 멈췄고(빌드 9초), 다시 돌려 통과했다. 테스트가 아니라 CI의 플러그인 저장소 접근이 불안정했던 것으로 기록한다. flowmat-compute#2(`401d334`)로 `FIXTURES_SOURCE`를 이력 재작성 뒤 SHA(`813e5e3`)로 고쳤다.
+**결과(2026-12-06)**: FlowMat #244 squash merge `dce419d`. 검사 15개 모두 통과. 백엔드 3/3 조각은 처음에 Spring Boot 4.2.0 Gradle 플러그인을 내려받지 못해 테스트 전에 멈췄고(빌드 9초), 다시 돌려 통과했다. 테스트가 아니라 CI의 플러그인 저장소 접근이 불안정했던 것으로 기록한다. flowmat-compute#2(`49544e7`)로 `FIXTURES_SOURCE`를 이력 재작성 뒤 SHA(`1acbd8a`)로 고쳤다.
 
 ## A2. 편집기 패키지 스코프와 소비 구조
 
@@ -104,7 +104,7 @@
 
 **바뀐 것**
 
-- flowmat-editor#5(`b40ccde`): 이름·저장소 주소·`publishConfig`(npmjs, public, provenance), 판 0.1.1, Publish 워크플로를 npmjs로(`NPM_TOKEN`, `id-token: write`), README의 설치 안내. 소스는 0.1.0(`942d8f0`)과 같다.
+- flowmat-editor#5(`4baaa32`): 이름·저장소 주소·`publishConfig`(npmjs, public, provenance), 판 0.1.1, Publish 워크플로를 npmjs로(`NPM_TOKEN`, `id-token: write`), README의 설치 안내. 소스는 0.1.0(`24041f8`)과 같다.
 - 발행: Publish 워크플로(main, run 47626218413). 첫 두 시도는 거절됐다. 토큰에 2FA 우회가 없었고(403), 그다음은 npm 조직이 아직 없었다(404 Scope not found). 조직을 만들고 토큰을 바꾼 뒤 세 번째에 발행됐고, 워크플로가 `v0.1.1` 태그를 달았다.
 - FlowMat: `flowmat_frontend/package.json`에 `"@dev-forge-regime/flowmat-editor": "0.1.1"`(정확한 판). import 20곳을 패키지 진입점(`.`, `./react`)으로 바꾸고 `src/lib/flowmat-editor` 사본(45파일)과 `flowmatEditorCopy.test.ts`를 지웠다. `flowmatEditorPackage.test.ts`가 고정한 판, 설치된 판, 사본 없음, 진입점 두 개로만 쓰는지를 본다. `modules.yml`의 `editor`는 `independent`.
 
@@ -130,7 +130,7 @@
 - **첫 이벤트와 받는 쪽.** 수주 확정이 `erp.sales.order.confirmed` v1을 같은 트랜잭션에 적는다. 계획 제안(`OrderConfirmedPlanNotice`)이 받아, 더 계획할 줄이 있으면 확정한 사람에게 알림을 한 번 보낸다. MES를 끈 프로젝트에는 보내지 않는다.
 - **확인.** `OutboxIntegrationTest`(실제 Postgres) 3건: 확정 → 이벤트 → 알림 한 번(다시 전달해도 하나), 거절된 확정은 이벤트 없음, MES 꺼짐은 알림 없음 / 실패 다섯 번 → `failed` → 재처리 / 같은 집합체 순서. 모듈 경계·카탈로그 테스트 통과.
 - **남은 것.** 브로커 선택과 프로세스 밖 전달, 오래된 기록 정리, 실패 이벤트 화면, 정합성 대조(ADR-080 "결정하지 않은 것").
-- **끝(2026-12-06).** PR #245, `main` `0503009`. 모든 CI 통과.
+- **끝(2026-12-06).** PR #245, `main` `ed32d1b`. 모든 CI 통과.
 
 ## C2. 데이터 소유 확정 (계획)
 

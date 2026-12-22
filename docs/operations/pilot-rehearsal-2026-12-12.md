@@ -6,7 +6,7 @@
 
 | 단계 | 문서 | 결과 |
 |---|---|---|
-| 묶음 만들기 | [배포 절차](pilot-deployment.md) §2 | `main`의 `cb0b408` 깨끗한 작업 사본에서 `package.sh` → `flowmat-pilot-cb0b408464bb.tar.gz`(132 MB), sha256 확인 |
+| 묶음 만들기 | [배포 절차](pilot-deployment.md) §2 | `main`의 `136c56e` 깨끗한 작업 사본에서 `package.sh` → `flowmat-pilot-136c56e3c0f3.tar.gz`(132 MB), sha256 확인 |
 | 풀기·설정 | §3의 7·8 | 풀고, `env.example`을 복사해 600으로, `uploads`를 1000:1000으로. `FLOWMAT_DOMAIN=localhost`, 비밀번호·`JWT_SECRET`은 임의 값 |
 | 처음 띄우기 | §4 | `docker compose up -d`에서 `app` healthy까지 32초. 마이그레이션 166개, 앱 기동 13초 |
 | 첫 계정 가입 | §4 마지막 줄 | 화면에서 가입: 이메일 코드 받기 → 확인 → 계정 만들기 → 자동 로그인 |
