@@ -39,7 +39,7 @@ final class EditorFields {
     }
 
     static void lineType(JsonNode value, String field) {
-        oneOf(value, field, "solid", "dashed", "dotted");
+        oneOf(value, field, "solid", "dashed", "dotted", "dashdot");
     }
 
     static double number(JsonNode value, String field) {
