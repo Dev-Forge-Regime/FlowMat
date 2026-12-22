@@ -58,6 +58,8 @@
 
 **라이브러리 캐시.** PR은 base 브랜치와 기본 브랜치의 캐시만 읽는다. `main`의 캐시는 밤 실행이 채우고, `dev`의 캐시는 `gradle-cache.yml`이 `dev`의 빌드 파일이 바뀔 때 채운다. 캐시가 만료됐으면 이 워크플로를 `dev`에서 손으로 돌린다. 빌드 파일을 바꾸는 PR은 키가 달라 처음 한 번은 모두 내려받는다.
 
+**라이브러리를 받는 곳.** Maven Central이 GitHub 실행기를 429(너무 많은 요청)로 거절해 테스트가 시작되기 전에 검사가 실패하는 일이 이어졌다(2026-12). CI는 Google의 Maven Central 거울에서 먼저 받고, 플러그인만 Gradle 플러그인 저장소에서도 찾은 뒤, 거기에 없는 것만 Maven Central에서 받는다(`.github/gradle/maven-central-mirror.gradle`). 로컬 빌드는 쓰지 않는다.
+
 **컨텍스트 순서.**
 
 - 테스트 클래스는 Spring 컨텍스트가 같은 것끼리 이어서 돈다(`SpringContextClassOrder`, `src/test/resources/junit-platform.properties`).
