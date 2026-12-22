@@ -12,8 +12,10 @@ import type { CSSProperties } from 'react'
 import type { CanvasEdgeViewModel } from '../../../entities/workflow/model/types'
 import { useCanvasInteractionStore } from '../model/canvasInteractionStore'
 import { issueMarkLabel, useIssueMarksStore } from '../model/issueMarks'
+import { useLoopMarksStore } from '../model/loopMarks'
 import { useTryFlowStore } from '../model/tryFlow'
 import { t } from '../../../shared/i18n/t'
+import { EdgeLoopMark } from './LoopMark'
 
 type CanvasEdgeComponentProps = Omit<EdgeProps, 'data'> & {
   data: CanvasEdgeViewModel
@@ -102,6 +104,7 @@ export function CanvasEdge({
   const openNodePicker = useCanvasInteractionStore((s) => s.openNodePicker)
   const requestDeleteEdge = useCanvasInteractionStore((s) => s.requestDeleteEdge)
   const issueMark = useIssueMarksStore((s) => s.marks.connections[edge.connectionId])
+  const onLoop = useLoopMarksStore((s) => s.marks.connections[edge.connectionId] === true)
   const tried = useTryFlowStore((s) => s.flows[edge.connectionId])
 
   const arrowColor = selected ? '#6366f1' : typeStyle.stroke
@@ -176,6 +179,12 @@ export function CanvasEdge({
               +
             </button>
           </div>
+        </EdgeLabelRenderer>
+      )}
+
+      {onLoop && (
+        <EdgeLabelRenderer>
+          <EdgeLoopMark x={labelX} y={labelY} />
         </EdgeLabelRenderer>
       )}
 
