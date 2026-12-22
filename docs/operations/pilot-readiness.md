@@ -74,7 +74,7 @@
 
 ## 4. 다음 일
 
-빈칸마다 일 하나다. 위험은 [AGENTS.md](https://github.com/Dev-Forge-Regime/.rules/blob/main/AiAgent/FlowMat/AGENTS.md)의 등급이다. 번호는 이 문서 안의 이름이다. 로드맵에 올리는 것은 사람이 정한다.
+빈칸마다 일 하나다. 위험은 `.rules`의 위험 등급이다. 번호는 이 문서 안의 이름이다. 로드맵에 올리는 것은 사람이 정한다.
 
 | 일 | 무엇 | 끝난 기준 | 위험 |
 |---|---|---|---|

@@ -14,7 +14,7 @@
 | 2 | 프런트 정적 검사와 단위 테스트 | `frontend.yml` | `npm run lint`, `tsc`(앱·e2e), `npm test`, `npm run build`. 로그인 E2E 2개(`auth`, `session-cache-isolation`)는 3번 `mock-e2e.yml`에서 돈다 |
 | 3 | 모의 API 브라우저 테스트 | `mock-e2e.yml` | 세 조각 모두 실패 0(재시도로 통과한 것은 원인을 적는다) |
 | 4 | 실 API 브라우저 테스트 | `browser-e2e.yml` | 모든 단계 통과. 세 여정의 `purchase-warehouse-live`, `production-quality-live`, `melon-milk-journey-real-api`가 들어 있다. 이 워크플로는 스펙을 하나씩 적으므로, 새 실 API 스펙은 단계를 더해야 돈다. `labor-premium-cost-real-api`만 빠져 있다: 일회용 환경 전용 표시(`FLOWMAT_*_E2E_DISPOSABLE`)가 있어야 도는 스펙이다 |
-| 5 | 작성자 표기 | `commit-attribution.yml` | 통과([AGENTS.md](https://github.com/Dev-Forge-Regime/.rules/blob/main/AiAgent/FlowMat/AGENTS.md)) |
+| 5 | 작성자 표기 | `commit-attribution.yml` | 통과(규칙은 `.rules`) |
 | 6 | 의존성 감사 | `security.yml` | `npm audit --audit-level=moderate` 0건. OWASP 요약(List findings)에 새 높음·치명 항목 없음. 남기는 항목은 이유를 적는다. OWASP가 `Vulnerability data unavailable`로 실패하면 발견이 아니라 돌지 못한 것이다: 칸에 "미실행(NVD)"을 적고 후보 태그는 단다. 배포 결정 전에는 키(`NVD_API_KEY`, 활성화한 API 키)나 NVD를 고쳐 돌린 결과가 있어야 한다. 키가 없으면 첫 동기화가 오래 걸린다(그다음은 캐시) |
 
 ## 2. 세 여정
