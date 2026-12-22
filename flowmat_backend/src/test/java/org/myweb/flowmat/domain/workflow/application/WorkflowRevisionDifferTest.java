@@ -34,6 +34,17 @@ class WorkflowRevisionDifferTest {
         assertEquals(originalAfter, after);
     }
 
+    /** The loop limit is one value, not a collection (ADR-086 decision 5). */
+    @Test
+    void showsAChangedLoopLimit() throws Exception {
+        var changed = WorkflowRevisionDiffer.compare(json("{\"loopPasses\":10}"), json("{\"loopPasses\":5}"), 0, 100).changes();
+        assertEquals(1, changed.size());
+        assertEquals("loopPasses", changed.get(0).section());
+        assertEquals("modified", changed.get(0).kind());
+        assertEquals("added", WorkflowRevisionDiffer.compare(json("{}"), json("{\"loopPasses\":10}"), 0, 100)
+            .changes().get(0).kind());
+    }
+
     @ParameterizedTest
     @CsvSource({"processes,processId", "processIos,processIoId", "connections,connectionId", "annotations,annotationId", "nodePolicies,processId"})
     void matchesEveryKnownCollectionByIdAndShowsAddedRemovedAndModified(String section, String key) throws Exception {

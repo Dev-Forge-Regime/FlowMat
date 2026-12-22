@@ -10,6 +10,7 @@ import org.myweb.flowmat.domain.flowrun.application.publicapi.FlowDemand.Connect
 import org.myweb.flowmat.domain.flowrun.application.publicapi.FlowDemand.ExecutionRequirement;
 import org.myweb.flowmat.domain.flowrun.application.publicapi.FlowDemand.Node;
 import org.myweb.flowmat.domain.flowrun.application.publicapi.FlowDemand.Port;
+import org.myweb.flowmat.domain.workflow.application.publicapi.LoopPasses;
 
 /**
  * A published revision's snapshot as {@link FlowDemand} reads it (ADR-043 decision 2): processes, ports and connections as
@@ -51,7 +52,7 @@ public final class FlowDemandGraphs {
                 priority.isIntegralNumber() && priority.canConvertToInt() ? priority.intValue() : 0,
                 connection.path("defaultRoute").asBoolean(false)));
         }
-        return new FlowDemand.Graph(nodes, ports, connections);
+        return new FlowDemand.Graph(nodes, ports, connections, LoopPasses.of(snapshot));
     }
 
     private static String text(JsonNode node, String field) {

@@ -8446,6 +8446,15 @@
           "inputPayloadJson" : {
             "type" : "string"
           },
+          "loopLimitNodeIds" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "loopLimitReached" : {
+            "type" : "boolean"
+          },
           "outputPayload" : {
             "$ref" : "#/components/schemas/JsonNode"
           },

@@ -749,7 +749,7 @@ final class FlowDemandPlanner {
                     through.put(node, step(x, node, "loop", flow.value(), flow.unit()));
                 }
             }
-            int rounds = FlowShares.LOOP_PASSES;
+            int rounds = request.graph().loopPasses();
             assumptions.putIfAbsent(id + "/loop", new Assumption(id, "loop", plain(half(share.multiply(HUNDRED, MC)))
                 + "% of what passes comes back by " + by + ", for up to " + rounds + " rounds"));
             BigDecimal fresh = x.value().multiply(BigDecimal.ONE.subtract(share), MC)
@@ -1061,14 +1061,14 @@ final class FlowDemandPlanner {
 
     /**
      * What the starts' amounts deliver to the target, routed as a run routes them ({@link FlowShares}). With loops, round after
-     * round: what comes back passes the entry again with what waits at input ports, up to {@link FlowShares#LOOP_PASSES} rounds
+     * round: what comes back passes the entry again with what waits at input ports, up to the graph's {@code loopPasses} rounds
      * (ADR-048 decision 3).
      */
     private BigDecimal deliver(Map<String, Flow> supply) {
         Forward forward = new Forward(true, false, supply);
         for (String id : order) forward.evaluate(id, null);
         BigDecimal delivered = delivered(forward);
-        for (int round = 2; round <= FlowShares.LOOP_PASSES && !loops.isEmpty(); round++) {
+        for (int round = 2; round <= request.graph().loopPasses() && !loops.isEmpty(); round++) {
             Map<String, Flow> returned = forward.returns();
             if (returned.isEmpty()) break;
             forward = new Forward(true, false, Map.of(), returned, forward.held());

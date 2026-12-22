@@ -20,6 +20,7 @@ import org.myweb.flowmat.domain.workflow.api.dto.response.ProcessRequirementResp
 import org.myweb.flowmat.domain.workflow.api.dto.response.WorkflowRevisionSnapshot;
 import org.myweb.flowmat.domain.workflow.api.dto.response.WorkflowRevisionSummaryResponse;
 import org.myweb.flowmat.domain.workflow.api.dto.response.WorkflowValidationResponse;
+import org.myweb.flowmat.domain.workflow.application.publicapi.LoopPasses;
 import org.myweb.flowmat.domain.workflow.domain.entity.Process;
 import org.myweb.flowmat.domain.workflow.domain.entity.ProcessConnection;
 import org.myweb.flowmat.domain.workflow.domain.entity.ProcessIo;
@@ -117,7 +118,8 @@ public class WorkflowRevisionService {
             processIds.isEmpty() ? List.of() : requirementRepository.findAllByProcessIdInOrderByProcessIdAscSortOrderAsc(processIds)
                 .stream().map(ProcessRequirementResponse::from).toList(),
             executorService.snapshotExecutors(processes),
-            packService.snapshotPacks(processes)
+            packService.snapshotPacks(processes),
+            WorkflowValidationService.hasLoop(processes, connections) ? LoopPasses.CURRENT : null
         );
 
         WorkflowRevision revision = new WorkflowRevision();

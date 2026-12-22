@@ -67,7 +67,7 @@ class FlowRunRouter {
         JsonNode output, String actorId, boolean rejectTransfer) {
         for (FlowRunGraph.Decision decision : decisions) {
             if (decision.willRoute() && graph.onLoop(decision.targetNodeId())
-                && stepRepository.countByFlowRunIdAndNodeId(runId, decision.targetNodeId()) >= FlowRunGraph.MAX_PASSES) {
+                && stepRepository.countByFlowRunIdAndNodeId(runId, decision.targetNodeId()) >= graph.loopPasses()) {
                 // The loop's pass limit (ADR-045 decision 3): nothing goes on, and what would have is kept on record.
                 ObjectNode limited = objectMapper.createObjectNode()
                     .put("connectionId", decision.connectionId())

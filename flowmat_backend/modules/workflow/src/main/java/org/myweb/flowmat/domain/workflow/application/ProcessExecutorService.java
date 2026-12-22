@@ -10,18 +10,21 @@ import jakarta.persistence.LockModeType;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayDeque;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.project.application.publicapi.ProjectAccess;
 import org.myweb.flowmat.domain.workflow.api.dto.request.ProcessExecutorRequest;
 import org.myweb.flowmat.domain.workflow.api.dto.response.NodeExecutorDescriptorResponse;
 import org.myweb.flowmat.domain.workflow.api.dto.response.NodeExecutorPinResponse;
 import org.myweb.flowmat.domain.workflow.api.dto.response.ProcessExecutorResponse;
+import org.myweb.flowmat.domain.workflow.application.publicapi.executor.ExecutorDescriptor;
 import org.myweb.flowmat.domain.workflow.application.publicapi.executor.NodeExecutor;
 import org.myweb.flowmat.domain.workflow.application.publicapi.executor.NodeExecutors;
 import org.myweb.flowmat.domain.workflow.domain.entity.Process;
@@ -119,6 +122,15 @@ public class ProcessExecutorService {
     /** True when the node has an executor; an HTTP binding is refused on such a node. */
     public boolean hasExecutor(String processId) {
         return executors.existsById(processId);
+    }
+
+    /** Those of the processes whose executor may change another system (sideEffects EXTERNAL, ADR-082 decision 2). */
+    Set<String> externalProcessIds(Collection<String> processIds) {
+        if (processIds.isEmpty()) return Set.of();
+        return executors.findAllByProcessIdIn(processIds).stream()
+            .filter(row -> registry.find(row.getExecutorId())
+                .filter(executor -> executor.descriptor().sideEffects() == ExecutorDescriptor.SideEffects.EXTERNAL).isPresent())
+            .map(ProcessExecutor::getProcessId).collect(Collectors.toSet());
     }
 
     /**
