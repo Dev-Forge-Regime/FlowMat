@@ -3733,4 +3733,11 @@ export const ko: Record<string, string> = {
   'workOrderStatus:completed': '완료',
   'workOrderStatus:cancelled': '취소됨',
   'any workflow': '모든 공정도',
+
+  // Purchase orders
+  'purchaseOrderStatus:draft': '작성 중',
+  'purchaseOrderStatus:ordered': '발주',
+  'purchaseOrderStatus:received': '입고 완료',
+  'purchaseOrderStatus:closed': '닫음',
+  'purchaseOrderStatus:cancelled': '취소됨',
 }

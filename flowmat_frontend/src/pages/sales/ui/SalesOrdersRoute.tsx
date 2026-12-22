@@ -34,6 +34,8 @@ import {
   type SalesOrderForm,
 } from '../model/salesOrderModel'
 import './sales.css'
+import { StatusMark } from '../../../shared/ui/StatusBadge'
+import { statusTone } from '../../../shared/ui/statusTone'
 
 /**
  * Quotes and sales orders (docs/architecture/adr/ADR-053-sales-orders.md). A quote is written for an active customer and changed
@@ -134,16 +136,16 @@ export function SalesOrdersRoute() {
         {orders.length > 0 && <table aria-label={t('Sales orders')} data-width="full" data-align="left">
           <thead><tr>
             <th>{t('Number')}</th><th>{t('Customer')}</th><th>{t('Status')}</th><th>{t('Order date')}</th><th>{t('Due date')}</th>
-            <th>{t('Value')}</th><th />
+            <th className="num">{t('Value')}</th><th />
           </tr></thead>
-          <tbody>{orders.map((order) => <tr key={order.salesOrderId} style={{ color: order.status === 'cancelled' ? '#6b7280' : undefined }}>
+          <tbody>{orders.map((order) => <tr key={order.salesOrderId} className={order.status === 'cancelled' ? 'is-off' : undefined}>
             <td>{order.orderNumber}</td>
             <td>{order.partnerName}</td>
-            <td>{statusText(order.status)}{(order.status === 'confirmed' || order.status === 'closed') && order.shipping !== 'none'
-              ? ` · ${order.shipping === 'full' ? t('shipped') : t('partly shipped')}` : ''}</td>
+            <td><StatusMark tone={statusTone(order.status)}>{statusText(order.status)}{(order.status === 'confirmed' || order.status === 'closed') && order.shipping !== 'none'
+              ? ` · ${order.shipping === 'full' ? t('shipped') : t('partly shipped')}` : ''}</StatusMark></td>
             <td>{order.orderDate}</td>
             <td>{order.dueDate ?? '—'}</td>
-            <td>{formatQty(order.orderValue)}</td>
+            <td className="num">{formatQty(order.orderValue)}</td>
             <td><button type="button" aria-label={t('Open {number}', { number: order.orderNumber })} onClick={() => start(order)}>{t('Open')}</button></td>
           </tr>)}</tbody>
         </table>}

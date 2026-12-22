@@ -16,6 +16,7 @@ import {
   type PaymentDraft,
   type PaymentForm,
 } from '../model/paymentModel'
+import { StatusMark } from '../../../shared/ui/StatusBadge'
 
 export function newRequestId(prefix: string): string {
   return typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${prefix}-${Date.now()}-${Math.random()}`
@@ -153,11 +154,11 @@ export function PaymentTable({ partyLabel, dateLabel, rows, isPending, error, ap
     {rows && rows.length > 0 && <table aria-label={t('Payment list')} data-width="full" data-align="left">
       <thead><tr><th>{t('Number')}</th><th>{partyLabel}</th><th>{dateLabel}</th><th>{t('Amount')}</th><th>{t('On invoices')}</th>
         <th>{t('On no invoice')}</th><th>{t('Method')}</th><th>{t('Status')}</th><th /></tr></thead>
-      <tbody>{rows.map((one) => <tr key={one.paymentId} style={{ color: one.status === 'cancelled' ? '#6b7280' : undefined }}>
+      <tbody>{rows.map((one) => <tr key={one.paymentId} className={one.status === 'cancelled' ? 'is-off' : undefined}>
         <td>{one.paymentNumber}</td><td>{one.partnerName}</td><td>{one.date}</td><td>{won(one.amount)}</td>
         <td>{one.allocations.filter((row) => row.live).map((row) => `${row.invoiceNumber ?? '—'} ${won(row.amount)}`).join(', ') || '—'}</td>
         <td>{won(one.unapplied)}</td><td>{methodText(one.method as never)}{one.reference ? ` · ${one.reference}` : ''}</td>
-        <td>{one.status === 'recorded' ? t('Recorded') : t('Cancelled')}</td>
+        <td><StatusMark tone={one.status === 'recorded' ? 'good' : 'off'}>{one.status === 'recorded' ? t('Recorded') : t('Cancelled')}</StatusMark></td>
         <td className="ui-cluster">
           {one.status === 'recorded' && one.unapplied > 0 && <button type="button" disabled={applying} onClick={() => {
             applyIds.current[one.paymentId] ??= newRequestId('apply')

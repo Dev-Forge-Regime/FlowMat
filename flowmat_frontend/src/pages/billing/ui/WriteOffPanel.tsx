@@ -5,6 +5,7 @@ import { t } from '../../../shared/i18n/t'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { localToday } from '../../../shared/lib/localDate'
 import { won } from '../model/billingModel'
+import { StatusMark } from '../../../shared/ui/StatusBadge'
 
 function newRequestId(): string {
   return typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `write-off-${Date.now()}-${Math.random()}`
@@ -63,9 +64,9 @@ export function WriteOffPanel({ projectId, invoice, onClose }: { projectId: stri
     {shown && <p role="alert">{shown}</p>}
     {mine.length > 0 && <table aria-label={t('Write-offs')} data-width="full" data-align="left">
       <thead><tr><th>{t('Number')}</th><th>{t('Written off on')}</th><th>{t('Amount')}</th><th>{t('Reason')}</th><th>{t('Status')}</th><th /></tr></thead>
-      <tbody>{mine.map((one) => <tr key={one.writeOffId} style={{ color: one.status === 'cancelled' ? '#6b7280' : undefined }}>
+      <tbody>{mine.map((one) => <tr key={one.writeOffId} className={one.status === 'cancelled' ? 'is-off' : undefined}>
         <td>{one.writeOffNumber}</td><td>{one.writtenOffOn}</td><td>{won(one.amount)}</td><td>{one.reason}</td>
-        <td>{one.status === 'issued' ? t('Written off') : t('Cancelled')}</td>
+        <td><StatusMark tone={one.status === 'issued' ? 'good' : 'off'}>{one.status === 'issued' ? t('Written off') : t('Cancelled')}</StatusMark></td>
         <td>{one.status === 'issued' && <span className="ui-cluster">
           <input aria-label={t('Reason to cancel {number}', { number: one.writeOffNumber })} value={reasons[one.writeOffId] ?? ''}
             maxLength={500} data-width="reason" onChange={(event) => setReasons({ ...reasons, [one.writeOffId]: event.target.value })} />

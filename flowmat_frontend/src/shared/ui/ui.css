@@ -131,3 +131,14 @@
   background: var(--danger-bg);
   color: var(--danger);
 }
+
+/* A row that was cancelled or is switched off: quieter, still readable. */
+tr.is-off > td {
+  color: var(--text);
+}
+
+/* Money and counts line up by their last digit. */
+:is(th, td).num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

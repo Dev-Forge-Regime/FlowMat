@@ -7,6 +7,7 @@ import { localToday } from '../../../shared/lib/localDate'
 import { won } from '../model/billingModel'
 import { methodText } from '../model/paymentModel'
 import { newRequestId } from './PaymentParts'
+import { StatusMark } from '../../../shared/ui/StatusBadge'
 
 const METHODS: RefundMethod[] = ['bank_transfer', 'cash', 'other']
 
@@ -80,9 +81,9 @@ export function RefundPanel({ projectId, payments }: { projectId: string; paymen
     {refunds.length > 0 && <table aria-label={t('Refunds')} data-width="full" data-align="left">
       <thead><tr><th>{t('Number')}</th><th>{t('Payment')}</th><th>{t('Customer')}</th><th>{t('Refunded on')}</th><th>{t('Amount')}</th>
         <th>{t('Reason')}</th><th>{t('Status')}</th><th /></tr></thead>
-      <tbody>{refunds.map((one) => <tr key={one.refundId} style={{ color: one.status === 'cancelled' ? '#6b7280' : undefined }}>
+      <tbody>{refunds.map((one) => <tr key={one.refundId} className={one.status === 'cancelled' ? 'is-off' : undefined}>
         <td>{one.refundNumber}</td><td>{one.paymentNumber}</td><td>{one.partnerName}</td><td>{one.refundedOn}</td><td>{won(one.amount)}</td>
-        <td>{one.reason}</td><td>{one.status === 'issued' ? t('Refunded') : t('Cancelled')}</td>
+        <td>{one.reason}</td><td><StatusMark tone={one.status === 'issued' ? 'good' : 'off'}>{one.status === 'issued' ? t('Refunded') : t('Cancelled')}</StatusMark></td>
         <td>{one.status === 'issued' && <span className="ui-cluster">
           <input aria-label={t('Reason to cancel {number}', { number: one.refundNumber })} value={reasons[one.refundId] ?? ''}
             maxLength={500} data-width="reason" onChange={(event) => setReasons({ ...reasons, [one.refundId]: event.target.value })} />
