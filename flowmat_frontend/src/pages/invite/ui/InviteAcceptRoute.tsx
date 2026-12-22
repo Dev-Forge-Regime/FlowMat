@@ -43,31 +43,13 @@ export function InviteAcceptRoute() {
     }
   }
 
-  const containerStyle: React.CSSProperties = {
-    minHeight: '100svh',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-  }
-
-  const cardStyle: React.CSSProperties = {
-    width: 360,
-    padding: 32,
-    border: '1px solid var(--border)',
-    borderRadius: 16,
-    display: 'grid',
-    gap: 16,
-    background: 'var(--bg)',
-    textAlign: 'center',
-  }
-
   if (phase === 'no-token') {
     return (
-      <div style={containerStyle}>
-        <div style={cardStyle}>
+      <div className="auth-shell">
+        <div className="auth-card auth-card--invite">
           <h2>{t('Invalid Link')}</h2>
-          <p style={{ color: 'var(--text)', opacity: 0.7 }}>{t('This invitation link is missing a token.')}</p>
-          <Link to="/" style={{ color: 'var(--accent)' }}>{t('Go to home')}</Link>
+          <p className="ui-dim">{t('This invitation link is missing a token.')}</p>
+          <Link to="/" className="ui-accent">{t('Go to home')}</Link>
         </div>
       </div>
     )
@@ -75,13 +57,13 @@ export function InviteAcceptRoute() {
 
   if (phase === 'not-logged-in') {
     return (
-      <div style={containerStyle}>
-        <div style={cardStyle}>
+      <div className="auth-shell">
+        <div className="auth-card auth-card--invite">
           <h2>{t('Sign in to accept')}</h2>
-          <p style={{ color: 'var(--text)', opacity: 0.7 }}>
-            You need to be signed in to accept this invitation. After logging in, come back to this link.
+          <p className="ui-dim">
+            {t('You need to be signed in to accept this invitation. After logging in, come back to this link.')}
           </p>
-          <Link to="/" style={{ color: 'var(--accent)' }}>{t('Go to login')}</Link>
+          <Link to="/" className="ui-accent">{t('Go to login')}</Link>
         </div>
       </div>
     )
@@ -89,11 +71,11 @@ export function InviteAcceptRoute() {
 
   if (phase === 'success') {
     return (
-      <div style={containerStyle}>
-        <div style={cardStyle}>
+      <div className="auth-shell">
+        <div className="auth-card auth-card--invite">
           <h2>{t('Invitation accepted')}</h2>
-          <p style={{ color: 'var(--text)', opacity: 0.7 }}>{t('You have joined the project successfully.')}</p>
-          <Link to="/" style={{ color: 'var(--accent)' }}>{t('Go to home')}</Link>
+          <p className="ui-dim">{t('You have joined the project successfully.')}</p>
+          <Link to="/" className="ui-accent">{t('Go to home')}</Link>
         </div>
       </div>
     )
@@ -101,11 +83,11 @@ export function InviteAcceptRoute() {
 
   if (phase === 'error') {
     return (
-      <div style={containerStyle}>
-        <div style={cardStyle}>
+      <div className="auth-shell">
+        <div className="auth-card auth-card--invite">
           <h2>{t('Could not accept')}</h2>
-          <p style={{ color: 'var(--danger)', fontSize: 14 }}>{errorMessage}</p>
-          <Link to="/" style={{ color: 'var(--accent)' }}>{t('Go to home')}</Link>
+          <p className="ui-danger auth-error">{errorMessage}</p>
+          <Link to="/" className="ui-accent">{t('Go to home')}</Link>
         </div>
       </div>
     )
@@ -115,41 +97,42 @@ export function InviteAcceptRoute() {
   const canAccept = Boolean(preview) && !blockedReason && phase !== 'accepting'
 
   return (
-    <div style={containerStyle}>
-      <div style={cardStyle}>
+    <div className="auth-shell">
+      <div className="auth-card auth-card--invite">
         <h2>{t('Project Invitation')}</h2>
-        {previewQuery.isLoading && <p style={{ opacity: 0.7 }}>{t('Loading invitation…')}</p>}
+        {previewQuery.isLoading && <p className="ui-dim">{t('Loading invitation…')}</p>}
         {previewQuery.isError && (
-          <p style={{ color: 'var(--danger)', fontSize: 14 }}>
-            {toErrorMessage(previewQuery.error, 'This invitation could not be found.')}
+          <p className="ui-danger auth-error">
+            {toErrorMessage(previewQuery.error, t('This invitation could not be found.'))}
           </p>
         )}
         {preview && (
-          <dl style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '6px 12px', textAlign: 'left', margin: 0, fontSize: 14 }}>
-            <dt style={{ opacity: 0.6 }}>{t('Project')}</dt>
-            <dd style={{ margin: 0, fontWeight: 600 }}>{preview.projectName}</dd>
-            <dt style={{ opacity: 0.6 }}>{t('Role')}</dt>
-            <dd style={{ margin: 0 }}>{preview.projectRole}</dd>
-            <dt style={{ opacity: 0.6 }}>{t('Invited by')}</dt>
-            <dd style={{ margin: 0 }}>{preview.inviterName ?? 'Unknown'}</dd>
+          <dl className="auth-facts">
+            <dt>{t('Project')}</dt>
+            <dd className="ui-strong">{preview.projectName}</dd>
+            <dt>{t('Role')}</dt>
+            <dd>{preview.projectRole}</dd>
+            <dt>{t('Invited by')}</dt>
+            <dd>{preview.inviterName ?? t('Unknown')}</dd>
             {preview.expiredAt && (
               <>
-                <dt style={{ opacity: 0.6 }}>{t('Expires')}</dt>
-                <dd style={{ margin: 0 }}>{new Date(preview.expiredAt).toLocaleString()}</dd>
+                <dt>{t('Expires')}</dt>
+                <dd>{new Date(preview.expiredAt).toLocaleString()}</dd>
               </>
             )}
           </dl>
         )}
-        {blockedReason && <p style={{ color: 'var(--warning)', fontSize: 13, margin: 0 }}>{blockedReason}</p>}
+        {blockedReason && <p className="ui-warning ui-small ui-flush">{blockedReason}</p>}
         <button
           type="button"
           onClick={() => void handleAccept()}
           disabled={!canAccept}
-          style={{ padding: '10px 20px', borderRadius: 8, background: 'var(--accent)', color: '#fff', border: 'none', cursor: canAccept ? 'pointer' : 'not-allowed', opacity: canAccept ? 1 : 0.5, fontSize: 15 }}
+          data-act="accept-invite"
+          style={{ cursor: canAccept ? 'pointer' : 'not-allowed', opacity: canAccept ? 1 : 0.5 }}
         >
           {phase === 'accepting' ? t('Accepting…') : t('Accept Invitation')}
         </button>
-        <Link to="/" style={{ fontSize: 13, color: 'var(--text)', opacity: 0.6 }}>{t('Cancel')}</Link>
+        <Link to="/" className="auth-quiet-link">{t('Cancel')}</Link>
       </div>
     </div>
   )

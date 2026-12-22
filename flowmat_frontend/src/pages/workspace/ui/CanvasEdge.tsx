@@ -132,7 +132,8 @@ export function CanvasEdge({
         }}
       />
 
-      <EdgeToolbar edgeId={id} x={labelX} y={labelY} isVisible={controlsVisible} alignY="top">
+      {/* Above the processes, so the delete button stays in reach where a line runs under one. */}
+      <EdgeToolbar edgeId={id} x={labelX} y={labelY} isVisible={controlsVisible} alignY="top" style={{ zIndex: 1 }}>
         <div className="edge-toolbar__group nodrag nopan">
           <button
             type="button"

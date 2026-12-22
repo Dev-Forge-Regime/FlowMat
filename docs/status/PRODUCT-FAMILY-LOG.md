@@ -134,7 +134,7 @@
 
 ## C2. 데이터 소유 확정 (계획)
 
-- 이전 계획은 [ADR-081](../architecture/adr/ADR-081-data-ownership-migration-plan.md)이다. **Proposed**이고 승인은 사람이 한다. 코드·마이그레이션은 아직 없다.
+- 이전 계획은 [ADR-081](../architecture/adr/ADR-081-data-ownership-migration-plan.md)이다. 2026-12-22에 승인됐다(Accepted). 코드는 C2a(모듈 나누기, 마이그레이션 없음)부터 단계마다 따로 한다.
 - 2026-12-06 `main`(V164)을 버리는 Postgres에 적용해 모듈 사이 외래 키를 셌다: 21개(`project`·`platform` 제외). ADR-081 배경의 표가 그 목록이다.
 - 제안한 순서: C2a 모듈 나누기(코드만) → C2b 설비(바꿀 것 없음) → C2c Routing과 두 외래 키 → C2d 품목 사본 → C2e 재고·LOT(원장, 별도 계획 ADR) → C2f 같은 제품 안은 그대로.
 

@@ -1,5 +1,6 @@
 import type { DefectDto } from '../../../shared/types/api'
 import type { NcrDefectLinkDto, NonconformityDto } from '../api/useNonconformities'
+import { nameOf } from '../../../shared/i18n/t'
 
 /** The nonconformity holding each defect, by defect id. */
 export function ncrByDefect(links: NcrDefectLinkDto[]): Map<string, NcrDefectLinkDto> {
@@ -8,7 +9,7 @@ export function ncrByDefect(links: NcrDefectLinkDto[]): Map<string, NcrDefectLin
 
 /** "NCR-0003", or "NCR-0003 · closed". */
 export function ncrBadge(link: NcrDefectLinkDto): string {
-  return link.status === 'open' ? link.ncrNo : `${link.ncrNo} · ${link.status}`
+  return link.status === 'open' ? link.ncrNo : `${link.ncrNo} · ${nameOf('ncrStatus', link.status)}`
 }
 
 /** Open defects that no nonconformity holds yet; a defect can be on one only (docs/domain/nonconformity.md N1). */

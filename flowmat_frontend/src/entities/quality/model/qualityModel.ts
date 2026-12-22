@@ -8,6 +8,7 @@ import type {
   QualityInspectionCreateRequest,
   QualityInspectionDto,
 } from '../../../shared/types/api'
+import { t } from '../../../shared/i18n/t'
 
 /** Something of this run that can be inspected: one LOT, or an item recorded without a LOT. */
 export interface InspectionTarget {
@@ -90,19 +91,19 @@ export function buildInspectionRequest(
   productionRunId: string | null,
 ): BuildResult<Omit<QualityInspectionCreateRequest, 'projectId'>> {
   const target = targets.find((t) => t.key === draft.targetKey)
-  if (!target) return { ok: false, error: 'Pick what was inspected.' }
-  if (!draft.inspectionType.trim()) return { ok: false, error: 'Say what was checked.' }
+  if (!target) return { ok: false, error: t('Pick what was inspected.') }
+  if (!draft.inspectionType.trim()) return { ok: false, error: t('Say what was checked.') }
   const value = parse(draft.measuredValue)
   const min = parse(draft.standardMin)
   const max = parse(draft.standardMax)
-  if (!value.ok || !min.ok || !max.ok) return { ok: false, error: 'Measured value and limits must be numbers.' }
+  if (!value.ok || !min.ok || !max.ok) return { ok: false, error: t('Measured value and limits must be numbers.') }
   if (min.value !== null && max.value !== null && min.value > max.value) {
-    return { ok: false, error: 'The lower limit is above the upper limit.' }
+    return { ok: false, error: t('The lower limit is above the upper limit.') }
   }
   const result = measuredResult(draft) ?? (draft.result || null)
-  if (!result) return { ok: false, error: 'Give the result, or a measured value with a limit.' }
+  if (!result) return { ok: false, error: t('Give the result, or a measured value with a limit.') }
   if (draft.quarantineLot && (result !== 'fail' || !target.lotId)) {
-    return { ok: false, error: 'Only a failed inspection of a LOT can quarantine it.' }
+    return { ok: false, error: t('Only a failed inspection of a LOT can quarantine it.') }
   }
   return {
     ok: true,
@@ -149,13 +150,13 @@ export function buildDefectRequest(
 ): BuildResult<Omit<DefectCreateRequest, 'projectId'>> {
   const quantity = Number(draft.quantity)
   if (!draft.quantity.trim() || !Number.isFinite(quantity) || quantity <= 0) {
-    return { ok: false, error: 'The defective quantity must be more than 0.' }
+    return { ok: false, error: t('The defective quantity must be more than 0.') }
   }
-  if (!draft.defectType.trim()) return { ok: false, error: 'Say what the defect is.' }
+  if (!draft.defectType.trim()) return { ok: false, error: t('Say what the defect is.') }
   const common = { quantity, defectType: draft.defectType.trim(), severity: draft.severity, reason: draft.reason.trim() || null }
   if (draft.inspectionId) return { ok: true, body: { inspectionId: draft.inspectionId, ...common } }
   const target = targets.find((t) => t.key === draft.targetKey)
-  if (!target) return { ok: false, error: 'Pick where the defect was found.' }
+  if (!target) return { ok: false, error: t('Pick where the defect was found.') }
   return {
     ok: true,
     body: { productionRunId, lotId: target.lotId, itemId: target.lotId ? null : target.itemId, ...common },
@@ -176,11 +177,11 @@ export function buildResolution(draft: { actionTaken: string; scrapFrom: string;
   scrapQuantity?: number
 }> {
   const actionTaken = draft.actionTaken.trim()
-  if (!actionTaken) return { ok: false, error: 'Say what was done about the defect.' }
+  if (!actionTaken) return { ok: false, error: t('Say what was done about the defect.') }
   if (!draft.scrapFrom) return { ok: true, body: { actionTaken } }
   const quantity = Number(draft.scrapQuantity)
   if (!draft.scrapQuantity.trim() || !Number.isFinite(quantity) || quantity <= 0) {
-    return { ok: false, error: 'Give how much to scrap (more than 0).' }
+    return { ok: false, error: t('Give how much to scrap (more than 0).') }
   }
   return { ok: true, body: { actionTaken, scrapInventoryId: draft.scrapFrom, scrapQuantity: quantity } }
 }
@@ -195,11 +196,11 @@ export function describeMeasurement(
   const { standardMin: min, standardMax: max } = inspection
   const limits =
     min !== null && max !== null
-      ? ` (limits ${format(min)}–${format(max)})`
+      ? ` (${t('limits {min}–{max}', { min: format(min), max: format(max) })})`
       : min !== null
-        ? ` (at least ${format(min)})`
+        ? ` (${t('at least {value}', { value: format(min) })})`
         : max !== null
-          ? ` (at most ${format(max)})`
+          ? ` (${t('at most {value}', { value: format(max) })})`
           : ''
   return `${format(inspection.measuredValue)}${unit}${limits}`
 }

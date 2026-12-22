@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import type { ReactFlowInstance } from '@xyflow/react'
 import { nextZoomStep } from '../model/cameraSteps'
+import { roomAround } from '../model/fitRoom'
 import type { LayoutLine, LayoutSnapshot } from '../model/layoutChecks'
 import { motionStill } from '../model/motion'
 
@@ -29,7 +30,7 @@ export function useCanvasViewHandles(instance: ReactFlowInstance | null,
     onRevealReady?.((processIds) => {
       if (processIds.length === 0) return
       const lone = processIds.length === 1
-      void instance.fitView({ nodes: processIds.map((id) => ({ id })), padding: lone ? 0.8 : 0.2,
+      void instance.fitView({ nodes: processIds.map((id) => ({ id })), padding: roomAround(lone ? 0.8 : 0.2),
         maxZoom: lone ? 1.25 : 1, duration: motionStill() ? 0 : 300 })
     })
   }, [onRevealReady, instance])
@@ -42,7 +43,7 @@ export function useCanvasViewHandles(instance: ReactFlowInstance | null,
         void instance.zoomTo(nextZoomStep(instance.getZoom(), direction), { duration: motionStill() ? 0 : 200 })
       },
       reset() {
-        void instance.fitView({ padding: 0.15, maxZoom: 1, duration: motionStill() ? 0 : 300 })
+        void instance.fitView({ padding: roomAround(0.15), maxZoom: 1, duration: motionStill() ? 0 : 300 })
       },
     })
   }, [onCameraReady, instance])
