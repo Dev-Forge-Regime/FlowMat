@@ -3,7 +3,7 @@
 > **현행 작업 계획** · 2026-10-02 확인 · Step 1~5 완료, Step 3 리뷰와 Step 6(`workspace-topbar` 버튼 영역 제거) 남음. 현재 화면 구조는 [current-state.md](current-state.md) §6이 기준이다.
 > 아래에서 같이 보라고 한 2026-08 계획 문서(annotation 실행 계획, 자유 캔버스 계획)는 보관(레거시)이다. 근거로만 읽고, 현재 구조와 다르면 current-state.md를 따른다. 코드 주석(`Ribbon.tsx`)이 이 파일 경로를 가리키므로 옮기지 않는다.
 
-> AI(Claude Code)가 여러 세션에 걸쳐 이 작업을 일관되게 이어갈 수 있도록 만든 지침서.
+> 여러 번에 걸쳐 이 작업을 일관되게 이어갈 수 있도록 만든 지침서.
 > 팀원 문서 `docs/archive/2026-08-editor/flowmat_annotation_execution_plan.md`와 겹치는 영역이 있으므로,
 > 작업 전 반드시 그 문서와 `docs/archive/2026-08-editor/flowmat_freeform_canvas_plan.md`를 같이 확인할 것.
 
@@ -282,7 +282,7 @@ types.ts             — RibbonTabDefinition / RibbonGroupDefinition / RibbonBut
 
 ### 6-2. 순서 — "분석/설계 문서 → 실행계획 문서 → 코드" 3단계
 
-이 프로젝트에서 지금까지 실제로 써온 패턴(repo_analysis → CLAUDE.md/실행계획 → 코드)을
+이 프로젝트에서 지금까지 실제로 써온 패턴(repo_analysis → 개발 지침/실행계획 → 코드)을
 백엔드가 필요한 새 기능에도 동일하게 적용한다. 순서를 건너뛰지 않는다.
 
 1. **설계 문서 작성** — `docs/editor/`(백엔드 계약이면 `docs/domain/`) 또는 팀원과 합의된 위치에

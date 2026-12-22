@@ -3,4 +3,4 @@
 # compute.yml checks this version against those fixtures and checks that it builds the editor's committed module
 # (flowmat_frontend/src/shared/wasm/flowmat_flow_kernel.wasm) byte for byte. Change it together with the module.
 repository=https://github.com/Dev-Forge-Regime/flowmat-compute
-commit=298045c28bbed6786dfe51d0becba4e12a1c7052
+commit=b8415f9ea2b54a24af863a4eb4e86156392b92c3

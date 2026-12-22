@@ -23,7 +23,7 @@
 | 2026-11-16, `main` `5d0e3f3`(PR #96–#108, V135) | PR마다 원격 CI가 통과했다: 백엔드 테스트·커버리지·빌드, 프런트 lint·타입 검사·Vitest·빌드, 모의 E2E 3조각, 실 API 브라우저 E2E(두 여정의 `purchase-warehouse-live`·`production-quality-live`와 `workflow-validation` 포함, #105부터), 작성자 표기. 로컬: 전체 백엔드 455클래스 3,320건 실패 0(#105의 `7e3e71f`), Vitest 153파일 1,073건(#108). 복원 리허설 통과(지문 동일, 마이그레이션 적용 0). 업그레이드 리허설 V134 → V135 통과(빈 표 12개 삭제, 남은 표 124개의 행과 프로젝트 20개의 합계 유지). 성능 중앙값: BOM 전개 43ms(SQL 40개), 간이 MRP 59ms(SQL 65개). 개발 DB 5434에는 V133–V135를 아직 적용하지 않았다(사용자 PC). 자세히는 [WORKBOARD](WORKBOARD.md) §1, [RELEASE-CHECKLIST](RELEASE-CHECKLIST.md) |
 | 2026-11-02, 다음 push 상태(작업 트리 전체: D1–D4, 리드의 CI·전수조사 오류 수정 포함) | 백엔드 437클래스 3,233건 실패 0·커버리지 기준·빌드 통과. 프런트 npm audit 0·lint 오류 0·타입 검사·Vitest 957·빌드, 모의 E2E 3조각 397 통과·41 실 API 전용 제외·실패 0. 실 API 단계 13–43 빈 DB에서 통과. 개발 DB 5434는 Docker 데이터 초기화 뒤 2026-11-01 백업에서 V132로 복구. 자세히는 [WORKBOARD](WORKBOARD.md) §1 |
 | 2026-11-01, `bc85104` 원격 CI(사용자 제공 결과) | 백엔드 테스트·빌드, npm audit, 실 API 브라우저 E2E, 모의 E2E 2/3 실패. 로컬 재현: 백엔드는 B0, npm audit는 B9, 실 API는 Flow Run 정확한 값 표시로 낡은 스펙 2곳(그 둘을 고치면 실 API 단계 13–43 통과), 모의 2/3은 `project-membership-access-regression.spec.ts` 두 테스트의 불안정. 고칠 것은 [WORKBOARD](WORKBOARD.md) §1 "`bc85104` CI 빨강 4건" |
-| 2026-11-01, 개발 DB 5434 V101 → V132 | 백업(`flowmat_v101_20261101.dump`) 뒤 복제본(5444)에서 `bc85104` jar(dev, Hibernate validate)로 리허설: 마이그레이션 31개 적용·실패 0, 기존 표 110개의 행 수와 내용(원래 열 기준) 동일, 새 표 24개 빈 채, 재시작 up to date, GET 79개 중 5xx 0·ERROR 로그 0. 5434에서 같은 결과. 자료 `E:\claude-data\flowmat-work\dbcheck` |
+| 2026-11-01, 개발 DB 5434 V101 → V132 | 백업(`flowmat_v101_20261101.dump`) 뒤 복제본(5444)에서 `bc85104` jar(dev, Hibernate validate)로 리허설: 마이그레이션 31개 적용·실패 0, 기존 표 110개의 행 수와 내용(원래 열 기준) 동일, 새 표 24개 빈 채, 재시작 up to date, GET 79개 중 5xx 0·ERROR 로그 0. 5434에서 같은 결과. 자료 `<작업 폴더>\flowmat-work\dbcheck` |
 | 2026-11-01, `bc85104`(리드 전수조사, `git archive` 깨끗한 사본) | 백엔드 426클래스 3,191건 중 1건 실패(`FlowRunHttpProcessRestartIntegrationTest`: 자식 앱이 커밋되지 않는 로컬 `application-dev.yml`의 기본값에 기대어 깨끗한 체크아웃에서만 실패, 2026-11-01 작업 트리에서 오류 담당이 고침, 재확인 대기). 프런트 타입 검사 오류 0, lint 오류 0·경고 4, Vitest 136파일 957건, 빌드 통과. 모의 브라우저 E2E 395 통과·41 실 API 전용 제외·1 부하 때만 실패(단독 3회 통과). `npm audit --omit=dev` 0건. 실 API E2E·OWASP 검사·원격 CI는 미확인. 2026-10-08 이후 전체 실행 기록은 이 표에 없다(각 기능의 WORKBOARD·도메인 문서에 있음). 고칠 것은 [WORKBOARD](WORKBOARD.md) §1 "전수조사 수정 요청" |
 | 2026-10-08, `0a38981` 및 2bq–2bw | 원격 CI 4개 성공. 최종 격리 백엔드 1,165건, 실패·오류·제외 0, 라인 81.89%·분기 68.70%, 커버리지 기준·빌드 통과. 프런트 572건·타입·기존 JS/JSX lint·빌드 통과. 기본 모의 브라우저 110통과/16의도적 제외. 설비 원가·전환 추정, 다차원 setup 속성 규칙·저장 규칙 미리보기, revision 새로고침 복구 포함. V56/V57은 개발 DB 미적용 |
 | 2026-10-03 기록, `6c383d4` | GitHub Actions 4개 통과: 백엔드 테스트·빌드, 프런트 테스트·린트, 백엔드 포함 브라우저 E2E, 의존성 보안 검사 |
@@ -117,7 +117,7 @@
 - 아키텍처 작업의 순서와 진행 상황은 [결정 인계](../architecture/decision-handoff.md) §6에 있다. 아직 정하면 안 되는 것은 같은 문서 §3에 있다.
 - 기능 쪽 남은 일은 위 표의 "남은 범위"와 아래 "원래 백로그 대비 현황"이다.
 - 적용된 마이그레이션은 수정하지 않고 새 버전으로만 바꾼다.
-- 2026-09의 순서 계획(revision → 단계 → 시도·이벤트 → 포트 계약)은 모두 끝났다. 원문은 [2026-09-24 위임 지시서](https://github.com/SeolJhin/.rules/blob/main/AiAgent/FlowMat/docs/archive/2026-09-handoff/2026-09-24-agent-brief.md)(보관) §6에 있다.
+- 2026-09의 순서 계획(revision → 단계 → 시도·이벤트 → 포트 계약)은 모두 끝났다. 원문은 [2026-09-24 위임 지시서](https://github.com/Dev-Forge-Regime/.rules/blob/main/AiAgent/FlowMat/docs/archive/2026-09-handoff/2026-09-24-agent-brief.md)(보관) §6에 있다.
 
 ## 원래 백로그 대비 현황 (2026-10-02)
 

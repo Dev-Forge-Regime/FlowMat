@@ -1,6 +1,6 @@
 # LOT 검사 대기·해제·재개
 
-상태: **구현(2026-10-09, 세션 1 리드) — 로컬 격리 검증만.** 근거 결정은 [DECISIONS-2026-10-05](../status/DECISIONS-2026-10-05.md) §6("새 LOT는 검사/Release가 필요 없는 품목이면 AVAILABLE, 필요하면 QUARANTINE / INSPECTION_PENDING. 호환 기본값 AVAILABLE", "LOT 종료·재개는 Project owner만")이다. 결정은 사용자가 승인했고, 아래 R1–R6은 그 결정을 코드로 옮긴 리드의 구현 선택이다. 새 마이그레이션 **V60**(`item.lot_release_required_yn`). 개발 DB(5434)에는 적용하지 않았다.
+상태: **구현(2026-10-09, 리드) — 로컬 격리 검증만.** 근거 결정은 [DECISIONS-2026-10-05](../status/DECISIONS-2026-10-05.md) §6("새 LOT는 검사/Release가 필요 없는 품목이면 AVAILABLE, 필요하면 QUARANTINE / INSPECTION_PENDING. 호환 기본값 AVAILABLE", "LOT 종료·재개는 Project owner만")이다. 결정은 사용자가 승인했고, 아래 R1–R6은 그 결정을 코드로 옮긴 리드의 구현 선택이다. 새 마이그레이션 **V60**(`item.lot_release_required_yn`). 개발 DB(5434)에는 적용하지 않았다.
 
 ## 규칙
 
@@ -47,7 +47,7 @@ quality `LotReleaseService` → inventory 공개 API `LotQuery`(LOT 읽기)·`Lo
 ## 남은 것
 
 - 개발 DB(5434)는 V51에 멈춰 있다. V52–V60 적용은 사용자 승인 뒤.
-- 실 API 브라우저 E2E, 보안 검토(오류·보안 담당 Agent), 원격 CI.
+- 실 API 브라우저 E2E, 보안 검토(오류·보안 담당자), 원격 CI.
 - ~~필수 기준이 없는 대상 품목의 해제 안내~~ → R7(2cx). 해제는 그대로 바로 된다.
 - ~~해제·재격리 이력을 LOT 상세에~~ → R8(2cx). ~~LOT 종료·재개 자체의 이력(원장 행이 없는 경우)~~ → R9–R10(2dn V77).
 - 재개 규칙은 **현재** 품목 설정을 따른다. 종료 직전 상태는 이제 R9 사건(`from_status`)에 남지만 재개 규칙에는 쓰지 않는다.
