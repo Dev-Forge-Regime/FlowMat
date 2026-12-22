@@ -56,6 +56,15 @@ final class EditorElementRules {
         if (hatch != null) {
             hatch(hatch);
         }
+        if (at(element.style(), "lineWeight") != null) {
+            EditorFields.nonNegative(at(element.style(), "lineWeight"), "style.lineWeight");
+        }
+    }
+
+    /** Whether a style of any type holds something that makes the document version 2, as the editor package decides it. */
+    static boolean isDraftingStyle(JsonNode style) {
+        return at(style, "hatch") != null || at(style, "lineWeight") != null
+            || "dashdot".equals(style.path("strokeStyle").textValue());
     }
 
     /** The fill pattern of a closed shape; a style that has one makes the document version 2. */
