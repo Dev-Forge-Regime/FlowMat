@@ -42,6 +42,7 @@ class FlowKernelFixtureTest {
     /** Every issue code the check can report. */
     private static final Set<String> CODES = Set.of("CONNECTION_INCOMPATIBLE", "CONNECTION_ORPHAN", "CYCLE",
         "DEFAULT_ROUTE_CONDITION_IGNORED", "DEFAULT_ROUTE_OUTSIDE_GATEWAY", "DELAY_RANGE", "EXPRESSION_INVALID",
+        "EXTERNAL_ON_LOOP",
         "GATEWAY_DEFAULTS", "GATEWAY_PRIORITY_TIE", "GATEWAY_SINGLE_ROUTE", "GATEWAY_WITHOUT_INPUT", "JOIN_SINGLE_INPUT",
         "JOIN_WITHOUT_INPUT", "LOSS_RATE_RANGE", "PORT_INVALID", "PORT_SCHEMA_INVALID", "PROCESS_ISOLATED",
         "REQUIRED_INPUT_UNCONNECTED", "RESOURCE_TYPE_UNKNOWN", "SCHEMA_UNVERIFIED", "SPLIT_CONDITION", "SPLIT_NO_REST",
@@ -93,7 +94,16 @@ class FlowKernelFixtureTest {
     /** What the server's check says of a graph given as the kernel takes it, in the server's response shape. */
     static WorkflowValidationResponse answer(JsonNode graph) {
         Stored stored = storedGraph(graph);
-        return WorkflowValidationService.check(stored.processes(), stored.ports(), stored.connections(), UNITS);
+        return WorkflowValidationService.check(stored.processes(), stored.ports(), stored.connections(), UNITS, external(graph));
+    }
+
+    /** The processes whose executor has an external effect, as the server reads them from the executors it carries. */
+    static Set<String> external(JsonNode graph) {
+        Set<String> external = new TreeSet<>();
+        for (JsonNode executor : graph.path("nodeExecutors")) {
+            if ("EXTERNAL".equals(executor.path("sideEffects").asText())) external.add(executor.path("processId").asText());
+        }
+        return external;
     }
 
     static Stored storedGraph(JsonNode graph) {

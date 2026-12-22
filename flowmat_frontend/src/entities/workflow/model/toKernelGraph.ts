@@ -6,9 +6,10 @@ import type { WorkflowCanvasViewModel } from './types'
  * The canvas as the flow kernel takes it (docs/architecture/adr/ADR-040-flow-kernel.md decision 3): processes, ports and
  * connections under the server's field names, so the kernel checks what is drawn as the server checks what is saved.
  * Ports come node by node (inputs, then outputs), not in the order they were created, so issues about different ports
- * may be listed in another order than the server's; each issue itself is the same.
+ * may be listed in another order than the server's; each issue itself is the same. {@code external} are the processes whose
+ * executor may change another system.
  */
-export function toKernelGraph(canvas: Pick<WorkflowCanvasViewModel, 'nodes' | 'edges'>): KernelGraph {
+export function toKernelGraph(canvas: Pick<WorkflowCanvasViewModel, 'nodes' | 'edges'>, external: readonly string[] = []): KernelGraph {
   return {
     processes: canvas.nodes.map((node) => ({
       processId: node.processId,
@@ -49,6 +50,7 @@ export function toKernelGraph(canvas: Pick<WorkflowCanvasViewModel, 'nodes' | 'e
       splitKind: edge.splitKind ?? null,
       splitValue: edge.splitValue ?? null,
     })),
+    ...(external.length > 0 ? { nodeExecutors: external.map((processId) => ({ processId, sideEffects: 'EXTERNAL' as const })) } : {}),
   }
 }
 

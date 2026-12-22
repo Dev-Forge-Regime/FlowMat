@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { httpClient } from '../../../shared/api/httpClient'
 import { unwrapApiResponse } from '../../../shared/api/unwrapApiResponse'
 import type { ApiEnvelope } from '../../../shared/types/api'
@@ -27,9 +27,10 @@ export interface ProcessExecutor {
 const executorKey = (processId: string) => ['process-executor', processId] as const
 const executorPath = (processId: string) => `/processes/${encodeURIComponent(processId)}/executor`
 
-export function useNodeExecutors() {
+export function useNodeExecutors(enabled = true) {
   return useQuery({
     queryKey: ['node-executors'],
+    enabled,
     queryFn: async () => unwrapApiResponse(await httpClient.get<ApiEnvelope<NodeExecutorDescriptor[]>>('/node-executors')),
   })
 }
@@ -40,6 +41,18 @@ export function useProcessExecutor(processId: string) {
     enabled: Boolean(processId),
     queryFn: async () => unwrapApiResponse(await httpClient.get<ApiEnvelope<ProcessExecutor>>(executorPath(processId))),
   })
+}
+
+/** Those of the processes whose executor may change another system, once the server has said; empty until then. */
+export function useExternalExecutors(processIds: string[]): string[] {
+  const descriptors = useNodeExecutors(processIds.length > 0)
+  const chosen = useQueries({ queries: processIds.map((processId) => ({
+    queryKey: executorKey(processId),
+    queryFn: async () => unwrapApiResponse(await httpClient.get<ApiEnvelope<ProcessExecutor>>(executorPath(processId))),
+  })) })
+  const external = new Set((descriptors.data ?? [])
+    .filter((descriptor) => descriptor.sideEffects.toLowerCase() === 'external').map((descriptor) => descriptor.executorId))
+  return processIds.filter((_, index) => external.has(chosen[index].data?.executorId ?? ''))
 }
 
 export interface SaveProcessExecutorInput {

@@ -16,8 +16,10 @@ import {
 import { useWorkspaceStore } from '../model/workspaceStore'
 import { useCanvasInteractionStore } from '../model/canvasInteractionStore'
 import { issueMarkLabel, useIssueMarksStore } from '../model/issueMarks'
+import { useLoopMarksStore } from '../model/loopMarks'
 import { portStackHeight } from '../model/nodeHeight'
 import { t } from '../../../shared/i18n/t'
+import { NodeLoopMark } from './LoopMark'
 
 const COLOR_MAP: Record<string, string> = {
   sky: '#0ea5e9',
@@ -172,6 +174,7 @@ export function CanvasNode({ data: node, selected }: CanvasNodeComponentProps) {
   const requestColorChange = useCanvasInteractionStore((s) => s.requestColorChange)
   const requestDuplicateNode = useCanvasInteractionStore((s) => s.requestDuplicateNode)
   const issueMark = useIssueMarksStore((s) => s.marks.processes[node.processId])
+  const loopPasses = useLoopMarksStore((s) => s.marks.processes[node.processId])
   const isColorPickerOpen = activeColorPickerNodeId === node.id
   const editing = inlineEditingNodeId === node.id
   const [draftName, setDraftName] = useState(node.name)
@@ -201,6 +204,7 @@ export function CanvasNode({ data: node, selected }: CanvasNodeComponentProps) {
         {issueMark.errors > 0 ? issueMark.errors : issueMark.warnings}
       </span>
     )}
+    {loopPasses !== undefined && <NodeLoopMark passes={loopPasses} />}
     <div
       className={`canvas-node ${selected ? 'canvas-node--selected' : ''} ${editing ? 'canvas-node--editing' : ''}`}
       style={getWorkflowNodeStyle(node.nodeType) as CSSProperties}

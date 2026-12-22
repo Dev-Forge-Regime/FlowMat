@@ -11,6 +11,10 @@ export interface KernelGraph {
   processes: Record<string, unknown>[]
   ports: Record<string, unknown>[]
   connections: Record<string, unknown>[]
+  /** The nodes with an executor and whether it may change another system (ADR-086 decision 8). */
+  nodeExecutors?: { processId: string; sideEffects: 'NONE' | 'EXTERNAL' }[]
+  /** How many passes a loop makes, as a revision pinned it; 10 without it. */
+  loopPasses?: number
 }
 
 export interface KernelIssue {

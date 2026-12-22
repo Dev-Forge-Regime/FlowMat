@@ -9,6 +9,7 @@ import {
 import { useLiveValidation } from '../../../entities/workflow/api/useLiveValidation'
 import { useUpdateProcessIoMutation } from '../../../entities/workflow/api/useUpdateProcessIoMutation'
 import { issueMarks, NO_MARKS, useIssueMarksStore } from '../model/issueMarks'
+import { loopMarks, NO_LOOPS, useLoopMarksStore } from '../model/loopMarks'
 import { layoutWarnings, type LayoutSnapshot, type LayoutWarning } from '../model/layoutChecks'
 import { validationSelection } from '../model/validationPanelModel'
 import { useWorkspaceStore } from '../model/workspaceStore'
@@ -59,6 +60,10 @@ export function WorkspaceChecks({ canvas, editable, measureLayout, nameOf, revea
     useIssueMarksStore.getState().setMarks(issueMarks(liveValidation))
   }, [liveValidation])
   useEffect(() => () => useIssueMarksStore.getState().setMarks(NO_MARKS), [])
+  useEffect(() => {
+    useLoopMarksStore.getState().setMarks(loopMarks(canvas, liveValidation))
+  }, [canvas, liveValidation])
+  useEffect(() => () => useLoopMarksStore.getState().setMarks(NO_LOOPS), [])
 
   /** An issue's button selects what it is about, from the server's check or the check as drawn. */
   const selectIssue = useCallback((issue: WorkflowValidationIssue) => {
