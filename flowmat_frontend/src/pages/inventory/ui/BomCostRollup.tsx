@@ -8,9 +8,6 @@ import { costGapPercent } from '../model/bomExplosionModel'
 import { AsOfInput } from './AsOfInput'
 import { t } from '../../../shared/i18n/t'
 
-const cell = { padding: '5px 6px' } as const
-const num = { ...cell, textAlign: 'right', whiteSpace: 'nowrap' } as const
-
 /**
  * Material cost per unit of every made item, rolled up through approved BOMs (docs/domain/multi-level-bom.md "반제품 원가
  * 누적"), beside the unit cost the item has now. "Use" writes a complete roll-up as the item's unit cost, which the
@@ -55,11 +52,11 @@ export function BomCostRollup({ projectId, onOpen }: { projectId: string; onOpen
       <table data-width="full">
         <thead>
           <tr className="ui-thead-row">
-            <th style={cell}>{t('Item')}</th>
-            <th style={num}>{t('Levels')}</th>
-            <th style={num}>{t('Rolled-up cost')}</th>
-            <th style={num}>{t('Unit cost now')}</th>
-            <th style={cell} />
+            <th className="inv-cost-cell">{t('Item')}</th>
+            <th className="inv-cost-cell ui-right ui-nowrap-text">{t('Levels')}</th>
+            <th className="inv-cost-cell ui-right ui-nowrap-text">{t('Rolled-up cost')}</th>
+            <th className="inv-cost-cell ui-right ui-nowrap-text">{t('Unit cost now')}</th>
+            <th className="inv-cost-cell" />
           </tr>
         </thead>
         <tbody>
@@ -68,7 +65,7 @@ export function BomCostRollup({ projectId, onOpen }: { projectId: string; onOpen
             const same = line.currentUnitCost === Number(line.rolledUpCost)
             return (
               <tr key={line.itemId} className="ui-row">
-                <td style={cell}>
+                <td className="inv-cost-cell">
                   <button type="button" onClick={() => onOpen(line.bomId)} data-tone="link">
                     {line.itemCode}
                     {line.itemName ? ` · ${line.itemName}` : ''} <code>v{line.bomVersion}</code>
@@ -80,12 +77,12 @@ export function BomCostRollup({ projectId, onOpen }: { projectId: string; onOpen
                     </span>
                   )}
                 </td>
-                <td style={num}>{line.levels}</td>
-                <td style={{ ...num, opacity: line.complete ? 1 : 0.7 }}>
+                <td className="inv-cost-cell ui-right ui-nowrap-text">{line.levels}</td>
+                <td className="inv-cost-cell ui-right ui-nowrap-text" style={{ opacity: line.complete ? 1 : 0.7 }}>
                   {line.complete ? '' : '≥ '}
                   {formatQty(line.rolledUpCost)} / {line.unit ?? 'unit'}
                 </td>
-                <td style={num}>
+                <td className="inv-cost-cell ui-right ui-nowrap-text">
                   {line.currentUnitCost == null ? '-' : formatQty(line.currentUnitCost)}
                   {gap != null && gap !== 0 && (
                     <span className="ui-block ui-tiny" style={{ color: Math.abs(gap) >= 10 ? 'var(--warning)' : undefined }}>
@@ -94,7 +91,7 @@ export function BomCostRollup({ projectId, onOpen }: { projectId: string; onOpen
                     </span>
                   )}
                 </td>
-                <td style={cell} className="ui-cell--shrink">
+                <td className="inv-cost-cell ui-cell--shrink">
                   {line.complete && !same && (
                     <button
                       type="button"

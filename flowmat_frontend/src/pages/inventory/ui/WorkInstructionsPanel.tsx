@@ -25,8 +25,6 @@ import {
 } from '../model/workInstructionModel'
 import { t } from '../../../shared/i18n/t'
 
-const cell = { padding: '6px 6px' } as const
-
 /**
  * Work instructions per product (docs/domain/work-instruction.md): write a draft revision with numbered steps, release it,
  * and start the next revision from it. Runs of the product work through the released steps.
@@ -66,9 +64,9 @@ export function WorkInstructionsPanel({ projectId, items }: { projectId: string;
             <tbody>{[...byItem.entries()].map(([id, list]) => (
               <tr key={id} onClick={() => setItemId(id)}
                 style={{ borderBottom: '1px solid var(--border)', cursor: 'pointer', background: id === itemId ? 'var(--accent-bg)' : undefined }}>
-                <td style={cell}>{label.get(id) ?? list[0].itemCode ?? id}</td>
-                <td style={cell}>{list[0].title}</td>
-                <td style={cell}>{instructionStatus(list)}</td>
+                <td className="ui-cell">{label.get(id) ?? list[0].itemCode ?? id}</td>
+                <td className="ui-cell">{list[0].title}</td>
+                <td className="ui-cell">{instructionStatus(list)}</td>
               </tr>
             ))}</tbody>
           </table>}

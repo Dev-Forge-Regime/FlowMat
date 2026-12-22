@@ -55,8 +55,6 @@ import { EquipmentSetupChangeoversPanel } from './EquipmentSetupChangeoversPanel
 import { EquipmentHourlyCostPanel } from './EquipmentHourlyCostPanel'
 import { t } from '../../../shared/i18n/t'
 
-const cell = { padding: '4px 6px' } as const
-
 function withShift(form: CalendarForm, index: number, change: Partial<ShiftForm>): CalendarForm {
   return { shifts: form.shifts.map((shift, one) => (one === index ? { ...shift, ...change } : shift)) }
 }
@@ -281,11 +279,11 @@ export function EquipmentSchedulePanel({ equipment, others = [], onClose }: {
             {dayProblem && <p role="alert" className="ui-full-row ui-flush">{dayProblem}</p>}
           </form>
           {schedule.days.length > 0 && <table aria-label={t('Day changes')} data-width="full">
-            <thead><tr><th style={cell}>{t('Day')}</th><th style={cell}>{t('Shifts')}</th><th style={cell}>{t('Note')}</th><th style={cell}>{t('Actions')}</th></tr></thead>
+            <thead><tr><th className="ui-cell--snug">{t('Day')}</th><th className="ui-cell--snug">{t('Shifts')}</th><th className="ui-cell--snug">{t('Note')}</th><th className="ui-cell--snug">{t('Actions')}</th></tr></thead>
             <tbody>{schedule.days.map((day) => <tr key={day.date}
               style={{ borderTop: '1px solid var(--border)', opacity: day.date < today ? 0.6 : 1 }}>
-              <td style={cell}>{dayLabel(day.date)}</td><td style={cell}>{daySummary(day)}</td><td style={cell}>{day.reason ?? '—'}</td>
-              <td style={cell}><button type="button" disabled={clearDay.isPending} onClick={() => clearDay.mutate(day.date)}>{t('Remove')}</button></td>
+              <td className="ui-cell--snug">{dayLabel(day.date)}</td><td className="ui-cell--snug">{daySummary(day)}</td><td className="ui-cell--snug">{day.reason ?? '—'}</td>
+              <td className="ui-cell--snug"><button type="button" disabled={clearDay.isPending} onClick={() => clearDay.mutate(day.date)}>{t('Remove')}</button></td>
             </tr>)}</tbody>
           </table>}
           {schedule.days.length > 1 && <form aria-label={t('Clear days')} onSubmit={(event) => {
@@ -334,13 +332,13 @@ export function EquipmentSchedulePanel({ equipment, others = [], onClose }: {
         {current.length + past.length === 0
           ? <p className="inspector-hint">{t('No downtime recorded.')}</p>
           : <table aria-label={t('Downtime list')} data-width="full">
-            <thead><tr><th style={cell}>{t('Type')}</th><th style={cell}>{t('Starts')}</th><th style={cell}>{t('Ends')}</th>
-              <th style={cell} className="ui-right">{t('Hours')}</th><th style={cell}>{t('Reason')}</th><th style={cell}>{t('Actions')}</th></tr></thead>
+            <thead><tr><th className="ui-cell--snug">{t('Type')}</th><th className="ui-cell--snug">{t('Starts')}</th><th className="ui-cell--snug">{t('Ends')}</th>
+              <th className="ui-cell--snug ui-right">{t('Hours')}</th><th className="ui-cell--snug">{t('Reason')}</th><th className="ui-cell--snug">{t('Actions')}</th></tr></thead>
             <tbody>{[...current, ...past].map((one) => <tr key={one.downtimeId}
               style={{ borderTop: '1px solid var(--border)', opacity: past.includes(one) ? 0.6 : 1 }}>
-              <td style={cell}>{one.downtimeType}</td><td style={cell}>{when(one.startsAt)}</td><td style={cell}>{when(one.endsAt)}</td>
-              <td style={cell} className="ui-right">{formatHours(one.hours)}</td><td style={cell}>{one.reason ?? '—'}</td>
-              <td style={cell}><button type="button" disabled={removeDowntime.isPending} onClick={() => {
+              <td className="ui-cell--snug">{one.downtimeType}</td><td className="ui-cell--snug">{when(one.startsAt)}</td><td className="ui-cell--snug">{when(one.endsAt)}</td>
+              <td className="ui-cell--snug ui-right">{formatHours(one.hours)}</td><td className="ui-cell--snug">{one.reason ?? '—'}</td>
+              <td className="ui-cell--snug"><button type="button" disabled={removeDowntime.isPending} onClick={() => {
                 if (window.confirm(`Remove this ${one.downtimeType} downtime?`)) removeDowntime.mutate(one.downtimeId)
               }}>{t('Remove')}</button></td>
             </tr>)}</tbody>

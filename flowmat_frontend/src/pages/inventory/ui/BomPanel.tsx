@@ -38,8 +38,6 @@ const STATUS_COLORS: Record<BomDto['bomStatus'], string> = {
   retired: '#9ca3af',
 }
 
-const cell = { padding: '6px 6px' } as const
-
 /** What an approved BOM could make from usable stock now; empty for other revisions. */
 function BuildableCell({ entry, itemLabel }: { entry: BuildableQuantityDto | undefined; itemLabel: Map<string, string> }) {
   if (!entry) return null
@@ -95,21 +93,21 @@ export function BomPanel({ projectId, items, units }: { projectId: string; items
                     className="ui-row ui-click"
                     style={{ background: bom.bomId === selectedId ? 'var(--accent-bg)' : undefined }}
                   >
-                    <td style={cell}>
+                    <td className="ui-cell">
                       <code>v{bom.bomVersion}</code>
                       {(bom.effectiveFrom || bom.effectiveTo) && (
                         <span className="ui-tiny-dim"> {periodLabel(bom)}</span>
                       )}
                     </td>
-                    <td style={cell}>{bom.bomName}</td>
-                    <td style={cell}>
+                    <td className="ui-cell">{bom.bomName}</td>
+                    <td className="ui-cell">
                       {formatQty(bom.baseQuantity)} {bom.baseUnit}
                     </td>
-                    <td style={cell}>{lineSummary(bom.lines)}</td>
+                    <td className="ui-cell">{lineSummary(bom.lines)}</td>
                     <td className="ui-cell ui-caption">
                       <BuildableCell entry={buildableById.get(bom.bomId)} itemLabel={itemLabel} />
                     </td>
-                    <td style={{ ...cell, color: STATUS_COLORS[bom.bomStatus] }} className="ui-strong">
+                    <td style={{ color: STATUS_COLORS[bom.bomStatus] }} className="ui-cell ui-strong">
                       {bom.bomStatus.replace('_', ' ')}
                     </td>
                   </tr>
@@ -370,7 +368,7 @@ function BomDetail({
           )}
           {bom.lines.map((l) => (
             <tr key={l.bomLineId} className="ui-row">
-              <td style={cell}>
+              <td className="ui-cell">
                 {itemLabel.get(l.childItemId) ?? l.childItemId}
                 {subAssemblies.has(l.childItemId) && !l.phantom && <span className="inspector-hint"> {t('· has its own BOM')}</span>}
                 {l.phantom && <span className="inspector-hint"> {t('· phantom: its own BOM\'s materials are used')}</span>}
@@ -562,7 +560,7 @@ function BomDetail({
                   const short = shortBy(r.requiredItemQuantity, have)
                   return (
                     <tr key={r.bomLineId} className="ui-row">
-                      <td style={cell}>
+                      <td className="ui-cell">
                         {itemLabel.get(r.childItemId) ?? r.childItemId}
                         {r.viaItemId && <span className="inspector-hint"> · {t('via {item}', { item: itemLabel.get(r.viaItemId) ?? r.viaItemId })}</span>}
                         {scrapLabel(r.scrapRate) && <span className="inspector-hint"> · {t('incl. {scrap}', { scrap: scrapLabel(r.scrapRate) })}</span>}
@@ -586,16 +584,16 @@ function BomDetail({
                           </span>
                         )}
                       </td>
-                      <td style={{ ...cell, textAlign: 'right', opacity: r.lineCost == null ? 0.5 : 1 }}>
+                      <td className="ui-cell ui-right" style={{ opacity: r.lineCost == null ? 0.5 : 1 }}>
                         {r.lineCost == null ? t('no cost') : formatQty(r.lineCost)}
                       </td>
                     </tr>
                   )
                 })}
                 <tr>
-                  <td style={cell}><strong>{t('Material cost')}</strong></td>
-                  <td style={cell} />
-                  <td style={cell} />
+                  <td className="ui-cell"><strong>{t('Material cost')}</strong></td>
+                  <td className="ui-cell" />
+                  <td className="ui-cell" />
                   <td className="ui-cell ui-right">
                     <strong>{formatQty(requirementsQuery.data.materialCost ?? 0)}</strong>
                     {requirementsQuery.data.costComplete === false && (
@@ -611,7 +609,7 @@ function BomDetail({
               <tbody>
                 {(requirementsQuery.data?.optionals ?? []).map((optional) => (
                   <tr key={optional.bomLineId} className="ui-row">
-                    <td style={cell}>
+                    <td className="ui-cell">
                       {label(optional.childItemId)}
                       <span className="inspector-hint"> {t('· optional, only for work orders that pick it')}</span>
                     </td>
@@ -629,7 +627,7 @@ function BomDetail({
               <tbody>
                 {(requirementsQuery.data?.outputs ?? []).map((output) => (
                   <tr key={output.bomLineId} className="ui-row">
-                    <td style={cell}>
+                    <td className="ui-cell">
                       {itemLabel.get(output.itemId) ?? output.itemId}
                       <span className="inspector-hint"> · {lineTypeTag(output.lineType)}</span>
                     </td>

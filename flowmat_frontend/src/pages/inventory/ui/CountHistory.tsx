@@ -3,9 +3,6 @@ import { errorMessage } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
 import { t } from '../../../shared/i18n/t'
 
-const cell = { padding: '4px 6px' } as const
-const num = { ...cell, textAlign: 'right', whiteSpace: 'nowrap' } as const
-
 function signed(value: number): string {
   return value > 0 ? `+${formatQty(value)}` : formatQty(value)
 }
@@ -51,12 +48,12 @@ export function CountHistory({ projectId }: { projectId: string }) {
             <tbody>
               {count.lines.map((line) => (
                 <tr key={line.inventoryId} className="ui-row">
-                  <td style={cell}>
+                  <td className="ui-cell--snug">
                     <code>{line.itemCode}</code> {line.itemName}
                   </td>
-                  <td style={cell}>{line.location ?? '-'}</td>
-                  <td style={cell}>{line.lotNo ?? '-'}</td>
-                  <td style={{ ...num, color: line.difference < 0 ? 'var(--danger)' : 'var(--success)' }}>
+                  <td className="ui-cell--snug">{line.location ?? '-'}</td>
+                  <td className="ui-cell--snug">{line.lotNo ?? '-'}</td>
+                  <td className="ui-cell--snug ui-right ui-nowrap-text" style={{ color: line.difference < 0 ? 'var(--danger)' : 'var(--success)' }}>
                     {signed(line.difference)} {line.unit ?? ''}
                   </td>
                 </tr>

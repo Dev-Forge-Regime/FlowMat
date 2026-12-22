@@ -11,9 +11,6 @@ import { countSheetCsv, entriesFromSheet } from '../model/countSheetModel'
 import { codesWithin } from '../model/locationModel'
 import { t } from '../../../shared/i18n/t'
 
-const cell = { padding: '6px 6px' } as const
-const num = { ...cell, textAlign: 'right' } as const
-
 /**
  * Stock count (docs/domain/stock-count.md): type what is physically there for the records counted, then apply them all
  * at once. Blank records are left alone. If a record moved while counting, the whole count is refused and nothing
@@ -213,14 +210,14 @@ export function CountPanel({ projectId, items }: { projectId: string; items: Ite
       <table data-width="full">
         <thead>
           <tr className="ui-thead-row">
-            <th style={cell}>{t('Item')}</th>
-            <th style={cell}>{t('LOT')}</th>
-            <th style={cell}>{t('Location')}</th>
-            <th style={num}>{t('On hand')}</th>
-            <th style={num}>{t('Reserved')}</th>
-            <th style={num}>{t('Counted')}</th>
-            <th style={num}>{t('Difference')}</th>
-            <th style={cell}>{t('Last counted')}</th>
+            <th className="ui-cell">{t('Item')}</th>
+            <th className="ui-cell">{t('LOT')}</th>
+            <th className="ui-cell">{t('Location')}</th>
+            <th className="ui-cell ui-right">{t('On hand')}</th>
+            <th className="ui-cell ui-right">{t('Reserved')}</th>
+            <th className="ui-cell ui-right">{t('Counted')}</th>
+            <th className="ui-cell ui-right">{t('Difference')}</th>
+            <th className="ui-cell">{t('Last counted')}</th>
           </tr>
         </thead>
         <tbody>
@@ -228,12 +225,12 @@ export function CountPanel({ projectId, items }: { projectId: string; items: Ite
             const difference = countDifference(entries[row.inventoryId], expectedQuantities[row.inventoryId] ?? row.quantity)
             return (
               <tr key={row.inventoryId} className="ui-row">
-                <td style={cell}>{itemLabel(row.itemId)}</td>
-                <td style={cell}>{row.lotNo ?? '-'}</td>
-                <td style={cell}>{row.location ?? '-'}</td>
-                <td style={num}>{formatQty(row.quantity)}</td>
-                <td style={num}>{formatQty(row.reservedQuantity)}</td>
-                <td style={num}>
+                <td className="ui-cell">{itemLabel(row.itemId)}</td>
+                <td className="ui-cell">{row.lotNo ?? '-'}</td>
+                <td className="ui-cell">{row.location ?? '-'}</td>
+                <td className="ui-cell ui-right">{formatQty(row.quantity)}</td>
+                <td className="ui-cell ui-right">{formatQty(row.reservedQuantity)}</td>
+                <td className="ui-cell ui-right">
                   <input
                     aria-label={`Counted ${itemLabel(row.itemId)} at ${row.location ?? 'no location'}${row.lotNo ? ` LOT ${row.lotNo}` : ''}`}
                     inputMode="decimal"
@@ -249,10 +246,7 @@ export function CountPanel({ projectId, items }: { projectId: string; items: Ite
                   )}
                 </td>
                 <td
-                  style={{
-                    ...num,
-                    color: difference === null || difference === 0 ? undefined : difference < 0 ? 'var(--danger)' : 'var(--success)',
-                  }}
+                  className="ui-cell ui-right" style={{ color: difference === null || difference === 0 ? undefined : difference < 0 ? 'var(--danger)' : 'var(--success)' }}
                 >
                   {difference === null ? '' : difference === 0 ? '0' : difference > 0 ? `+${formatQty(difference)}` : formatQty(difference)}
                   {expectedQuantities[row.inventoryId] !== undefined && expectedQuantities[row.inventoryId] !== row.quantity && (
@@ -260,7 +254,7 @@ export function CountPanel({ projectId, items }: { projectId: string; items: Ite
                   )}
                 </td>
                 <td
-                  style={{ ...cell, whiteSpace: 'nowrap', opacity: row.lastCheckedAt ? 0.75 : 0.5 }}
+                  className="ui-cell ui-nowrap-text" style={{ opacity: row.lastCheckedAt ? 0.75 : 0.5 }}
                   title={`${row.lastCheckedBy ? `by ${row.lastCheckedBy}; ` : ''}counted every ${intervalOf(row.itemId)} days${
                     abcByItem.get(row.itemId) ? ` (class ${abcByItem.get(row.itemId)})` : ''
                   }`}

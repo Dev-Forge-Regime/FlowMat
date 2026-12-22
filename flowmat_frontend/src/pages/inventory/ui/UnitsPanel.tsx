@@ -11,9 +11,6 @@ import type { UnitDto } from '../../../shared/types/api'
 import { UNIT_TYPES } from '../model/itemOptions'
 import { t } from '../../../shared/i18n/t'
 
-
-const cell = { padding: '8px 6px' } as const
-
 const EMPTY_FORM = { unitCode: '', unitName: '', unitType: 'count', baseUnitCode: '', conversionRate: '' }
 
 /** Global unit master. Everyone can read; editing needs the master_data:manage permission. */
@@ -101,11 +98,11 @@ export function UnitsPanel({ canManage }: { canManage: boolean }) {
           <table data-width="full">
             <thead>
               <tr className="ui-thead-row">
-                <th style={cell}>{t('Code')}</th>
-                <th style={cell}>{t('Name')}</th>
-                <th style={cell}>{t('Type')}</th>
-                <th style={cell}>{t('Converts to')}</th>
-                {canManage && <th style={cell}></th>}
+                <th className="inv-cell-roomy">{t('Code')}</th>
+                <th className="inv-cell-roomy">{t('Name')}</th>
+                <th className="inv-cell-roomy">{t('Type')}</th>
+                <th className="inv-cell-roomy">{t('Converts to')}</th>
+                {canManage && <th className="inv-cell-roomy"></th>}
               </tr>
             </thead>
             <tbody>
@@ -118,14 +115,14 @@ export function UnitsPanel({ canManage }: { canManage: boolean }) {
                     background: editing?.unitId === unit.unitId ? 'var(--accent-bg)' : undefined,
                   }}
                 >
-                  <td style={cell}><code>{unit.unitCode}</code></td>
-                  <td style={cell}>{unit.unitName}</td>
-                  <td style={cell} className="ui-dim">{unit.unitType}</td>
-                  <td style={cell} className="ui-dim">
+                  <td className="inv-cell-roomy"><code>{unit.unitCode}</code></td>
+                  <td className="inv-cell-roomy">{unit.unitName}</td>
+                  <td className="inv-cell-roomy ui-dim">{unit.unitType}</td>
+                  <td className="inv-cell-roomy ui-dim">
                     {unit.baseUnitCode ? `1 ${unit.unitCode} = ${formatQty(unit.conversionRate)} ${unit.baseUnitCode}` : t('base unit')}
                   </td>
                   {canManage && (
-                    <td style={cell} className="ui-nowrap">
+                    <td className="inv-cell-roomy ui-nowrap">
                       <button type="button" onClick={() => startEdit(unit)}>
                         {t('Edit')}
                       </button>

@@ -5,8 +5,6 @@ import { placeTraffic, routeItemsText, routeText } from '../model/transferAnalys
 import { t } from '../../../shared/i18n/t'
 
 const PERIODS = [30, 90, 365] as const
-const cell = { padding: '4px 6px' } as const
-const num = { ...cell, textAlign: 'right', whiteSpace: 'nowrap' } as const
 
 /**
  * Stock moved between places in the last days (docs/domain/stock-analysis.md "위치 간 이동"), per route with the items
@@ -44,17 +42,17 @@ export function StockTransfersPanel({ projectId }: { projectId: string }) {
             <table aria-label={t('Moves by route')} data-width="full" data-size="caption" data-gap="above-snug">
               <thead>
                 <tr className="ui-row">
-                  <th style={cell}>{t('Route')}</th>
-                  <th style={num}>{t('Moves')}</th>
-                  <th style={cell}>{t('Items')}</th>
+                  <th className="ui-cell--snug">{t('Route')}</th>
+                  <th className="ui-cell--snug ui-right ui-nowrap-text">{t('Moves')}</th>
+                  <th className="ui-cell--snug">{t('Items')}</th>
                 </tr>
               </thead>
               <tbody>
                 {transfers.routes.map((route) => (
                   <tr key={routeText(route)} className="ui-row">
-                    <td style={cell}>{routeText(route)}</td>
-                    <td style={num}>{route.moves}</td>
-                    <td style={cell} className="ui-secondary">{routeItemsText(route)}</td>
+                    <td className="ui-cell--snug">{routeText(route)}</td>
+                    <td className="ui-cell--snug ui-right ui-nowrap-text">{route.moves}</td>
+                    <td className="ui-cell--snug ui-secondary">{routeItemsText(route)}</td>
                   </tr>
                 ))}
               </tbody>

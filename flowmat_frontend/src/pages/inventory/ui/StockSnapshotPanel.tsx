@@ -6,11 +6,6 @@ import { formatQty } from '../../../shared/lib/formatQty'
 import { endOfDay, snapshotCsv, totalsByItem, totalsByItemGroup, totalsByLocation } from '../model/snapshotModel'
 import { t } from '../../../shared/i18n/t'
 
-const cell = { padding: '6px 6px' } as const
-const num = { ...cell, textAlign: 'right', whiteSpace: 'nowrap' } as const
-const head = { ...cell, textAlign: 'left', borderBottom: '1px solid var(--border)', fontWeight: 600 } as const
-const headNum = { ...head, textAlign: 'right' } as const
-
 function today(): string {
   const now = new Date()
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
@@ -83,25 +78,25 @@ export function StockSnapshotPanel({ projectId }: { projectId: string }) {
         <table aria-label={t('Stock per item')} data-width="full">
           <thead>
             <tr>
-              <th style={head}>{t('Item')}</th>
-              <th style={headNum}>{t('Records')}</th>
-              <th style={headNum}>{t('On hand')}</th>
-              <th style={headNum}>{t('Reserved')}</th>
-              <th style={headNum}>{t('Value')}</th>
+              <th className="ui-cell inv-col-rule ui-left">{t('Item')}</th>
+              <th className="ui-cell inv-col-rule ui-right">{t('Records')}</th>
+              <th className="ui-cell inv-col-rule ui-right">{t('On hand')}</th>
+              <th className="ui-cell inv-col-rule ui-right">{t('Reserved')}</th>
+              <th className="ui-cell inv-col-rule ui-right">{t('Value')}</th>
             </tr>
           </thead>
           <tbody>
             {totals.map((total) => (
               <tr key={total.itemId} className="ui-row">
-                <td style={cell}>
+                <td className="ui-cell">
                   <code>{total.itemCode}</code> {total.itemName}
                 </td>
-                <td style={num}>{total.records}</td>
-                <td style={num}>
+                <td className="ui-cell ui-right ui-nowrap-text">{total.records}</td>
+                <td className="ui-cell ui-right ui-nowrap-text">
                   {formatQty(total.quantity)} {total.unit ?? ''}
                 </td>
-                <td style={num}>{total.reservedQuantity ? formatQty(total.reservedQuantity) : '-'}</td>
-                <td style={{ ...num, opacity: total.value === null ? 0.5 : 1 }}>
+                <td className="ui-cell ui-right ui-nowrap-text">{total.reservedQuantity ? formatQty(total.reservedQuantity) : '-'}</td>
+                <td className="ui-cell ui-right ui-nowrap-text" style={{ opacity: total.value === null ? 0.5 : 1 }}>
                   {total.value === null ? t('no cost') : formatQty(total.value)}
                 </td>
               </tr>
@@ -114,19 +109,19 @@ export function StockSnapshotPanel({ projectId }: { projectId: string }) {
         <table aria-label={t('Stock per item group')} data-width="full">
           <thead>
             <tr>
-              <th style={head}>{t('Item group')}</th>
-              <th style={headNum}>{t('Records')}</th>
-              <th style={headNum}>{t('Items')}</th>
-              <th style={headNum}>{t('Value')}</th>
+              <th className="ui-cell inv-col-rule ui-left">{t('Item group')}</th>
+              <th className="ui-cell inv-col-rule ui-right">{t('Records')}</th>
+              <th className="ui-cell inv-col-rule ui-right">{t('Items')}</th>
+              <th className="ui-cell inv-col-rule ui-right">{t('Value')}</th>
             </tr>
           </thead>
           <tbody>
             {totalsByItemGroup(snapshot.rows, groupOf).map((total) => (
               <tr key={total.group ?? ''} className="ui-row">
-                <td style={cell}>{total.group ?? <span className="ui-meta--faint">{t('no group')}</span>}</td>
-                <td style={num}>{total.records}</td>
-                <td style={num}>{total.items}</td>
-                <td style={num} title={total.uncosted ? `${total.uncosted} record(s) without a unit cost left out` : undefined}>
+                <td className="ui-cell">{total.group ?? <span className="ui-meta--faint">{t('no group')}</span>}</td>
+                <td className="ui-cell ui-right ui-nowrap-text">{total.records}</td>
+                <td className="ui-cell ui-right ui-nowrap-text">{total.items}</td>
+                <td className="ui-cell ui-right ui-nowrap-text" title={total.uncosted ? `${total.uncosted} record(s) without a unit cost left out` : undefined}>
                   {formatQty(total.value)}
                   {total.uncosted > 0 && <span className="ui-meta--faint"> +{total.uncosted} {t('no cost')}</span>}
                 </td>
@@ -140,19 +135,19 @@ export function StockSnapshotPanel({ projectId }: { projectId: string }) {
         <table aria-label={t('Stock per location')} data-width="full">
           <thead>
             <tr>
-              <th style={head}>{t('Location')}</th>
-              <th style={headNum}>{t('Records')}</th>
-              <th style={headNum}>{t('Items')}</th>
-              <th style={headNum}>{t('Value')}</th>
+              <th className="ui-cell inv-col-rule ui-left">{t('Location')}</th>
+              <th className="ui-cell inv-col-rule ui-right">{t('Records')}</th>
+              <th className="ui-cell inv-col-rule ui-right">{t('Items')}</th>
+              <th className="ui-cell inv-col-rule ui-right">{t('Value')}</th>
             </tr>
           </thead>
           <tbody>
             {totalsByLocation(snapshot.rows).map((total) => (
               <tr key={total.location ?? ''} className="ui-row">
-                <td style={cell}>{total.location ?? <span className="ui-meta--faint">{t('no location')}</span>}</td>
-                <td style={num}>{total.records}</td>
-                <td style={num}>{total.items}</td>
-                <td style={num} title={total.uncosted ? `${total.uncosted} record(s) without a unit cost left out` : undefined}>
+                <td className="ui-cell">{total.location ?? <span className="ui-meta--faint">{t('no location')}</span>}</td>
+                <td className="ui-cell ui-right ui-nowrap-text">{total.records}</td>
+                <td className="ui-cell ui-right ui-nowrap-text">{total.items}</td>
+                <td className="ui-cell ui-right ui-nowrap-text" title={total.uncosted ? `${total.uncosted} record(s) without a unit cost left out` : undefined}>
                   {formatQty(total.value)}
                   {total.uncosted > 0 && <span className="ui-meta--faint"> +{total.uncosted} {t('no cost')}</span>}
                 </td>
@@ -166,27 +161,27 @@ export function StockSnapshotPanel({ projectId }: { projectId: string }) {
         <table aria-label={t('Stock per record')} data-width="full">
           <thead>
             <tr>
-              <th style={head}>{t('Item')}</th>
-              <th style={head}>{t('Location')}</th>
-              <th style={head}>{t('LOT')}</th>
-              <th style={headNum}>{t('On hand')}</th>
-              <th style={headNum}>{t('Reserved')}</th>
-              <th style={headNum}>{t('Value')}</th>
+              <th className="ui-cell inv-col-rule ui-left">{t('Item')}</th>
+              <th className="ui-cell inv-col-rule ui-left">{t('Location')}</th>
+              <th className="ui-cell inv-col-rule ui-left">{t('LOT')}</th>
+              <th className="ui-cell inv-col-rule ui-right">{t('On hand')}</th>
+              <th className="ui-cell inv-col-rule ui-right">{t('Reserved')}</th>
+              <th className="ui-cell inv-col-rule ui-right">{t('Value')}</th>
             </tr>
           </thead>
           <tbody>
             {snapshot.rows.map((row) => (
               <tr key={row.inventoryId} className="ui-row">
-                <td style={cell}>
+                <td className="ui-cell">
                   <code>{row.itemCode}</code> {row.itemName}
                 </td>
-                <td style={cell}>{row.location ?? '-'}</td>
-                <td style={cell}>{row.lotNo ?? '-'}</td>
-                <td style={num} title={row.fromLedger ? undefined : t('Never moved: the quantity it was created with')}>
+                <td className="ui-cell">{row.location ?? '-'}</td>
+                <td className="ui-cell">{row.lotNo ?? '-'}</td>
+                <td className="ui-cell ui-right ui-nowrap-text" title={row.fromLedger ? undefined : t('Never moved: the quantity it was created with')}>
                   {formatQty(row.quantity)} {row.unit ?? ''}
                 </td>
-                <td style={num}>{row.reservedQuantity ? formatQty(row.reservedQuantity) : '-'}</td>
-                <td style={{ ...num, opacity: row.value === null ? 0.5 : 1 }}>
+                <td className="ui-cell ui-right ui-nowrap-text">{row.reservedQuantity ? formatQty(row.reservedQuantity) : '-'}</td>
+                <td className="ui-cell ui-right ui-nowrap-text" style={{ opacity: row.value === null ? 0.5 : 1 }}>
                   {row.value === null ? t('no cost') : formatQty(row.value)}
                 </td>
               </tr>
