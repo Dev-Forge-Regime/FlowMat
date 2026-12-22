@@ -3,6 +3,7 @@ import { useLaborPremiumMutations, useLaborPremiumsQuery } from '../../../entiti
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { premiumRuleText } from '../model/premiumModel'
 import { PremiumRuleForm } from './PremiumRuleForm'
+import { t } from '../../../shared/i18n/t'
 
 /**
  * A worker's own pay premiums over the project's, for the project owner only (docs/architecture/adr/ADR-028-pay-premiums.md
@@ -17,16 +18,16 @@ export function WorkerLaborPremiums({ projectId, userId }: { projectId: string; 
 
   return (
     <details onToggle={(event) => setOpen(event.currentTarget.open)} style={{ marginTop: 8 }}>
-      <summary>Own pay premiums</summary>
+      <summary>{t('Own pay premiums')}</summary>
       {query.isError && <p role="alert">{errorMessage(query.error, "Could not load the worker's pay premiums.")}</p>}
-      {data && <p aria-label="Worker pay premiums">{own ? premiumRuleText(own) : `${userId} follows the project's pay premiums.`}</p>}
+      {data && <p aria-label={t('Worker pay premiums')}>{own ? premiumRuleText(own) : `${userId} follows the project's pay premiums.`}</p>}
       {data && data.lines.length > 0 && (
-        <ul aria-label="Worker pay premium history" style={{ margin: '4px 0', paddingLeft: 18 }}>
+        <ul aria-label={t('Worker pay premium history')} style={{ margin: '4px 0', paddingLeft: 18 }}>
           {data.lines.map((line) => (
             <li key={line.ruleId}>
               {premiumRuleText(line)}
               {line.state === 'upcoming' && <>{' '}<button type="button" aria-label={`Remove ${userId}'s premiums from ${line.effectiveFrom}`}
-                disabled={remove.isPending} onClick={() => remove.mutate(line.ruleId)}>Remove</button></>}
+                disabled={remove.isPending} onClick={() => remove.mutate(line.ruleId)}>{t('Remove')}</button></>}
             </li>
           ))}
         </ul>

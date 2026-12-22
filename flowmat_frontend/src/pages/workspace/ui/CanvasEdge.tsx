@@ -13,6 +13,7 @@ import type { CanvasEdgeViewModel } from '../../../entities/workflow/model/types
 import { useCanvasInteractionStore } from '../model/canvasInteractionStore'
 import { issueMarkLabel, useIssueMarksStore } from '../model/issueMarks'
 import { useTryFlowStore } from '../model/tryFlow'
+import { t } from '../../../shared/i18n/t'
 
 type CanvasEdgeComponentProps = Omit<EdgeProps, 'data'> & {
   data: CanvasEdgeViewModel
@@ -133,8 +134,8 @@ export function CanvasEdge({
           <button
             type="button"
             className="edge-delete-button"
-            title="Delete connection (Delete)"
-            aria-label="Delete connection"
+            title={t('Delete connection (Delete)')}
+            aria-label={t('Delete connection')}
             onClick={(event) => {
               event.stopPropagation()
               requestDeleteEdge(id)
@@ -160,8 +161,8 @@ export function CanvasEdge({
             <button
               type="button"
               className="edge-insert-button"
-              title="Insert node into connection"
-              aria-label="Insert node into connection"
+              title={t('Insert node into connection')}
+              aria-label={t('Insert node into connection')}
               onClick={(event) => {
                 event.stopPropagation()
                 openNodePicker({

@@ -31,6 +31,7 @@ import {
 } from '../model/warehouseTaskModel'
 import { LOCATION_OPTIONS_ID, LocationOptions } from './LocationOptions'
 import { TaskScan } from './TaskScan'
+import { t } from '../../../shared/i18n/t'
 
 const STATUS_FILTERS: { value: WarehouseTaskStatus | ''; label: string }[] = [
   { value: 'open', label: 'Open' },
@@ -110,22 +111,22 @@ export function WarehouseTasksPanel({ projectId, items }: { projectId: string; i
   if (scanner) {
     const mine = scannerTasks(openTasks, me)
     return (
-      <section aria-label="Scanner view" className="ui-scanner">
+      <section aria-label={t('Scanner view')} className="ui-scanner">
         <div className="ui-inline">
-          <h2 className="ui-flush">Tasks</h2>
-          <button type="button" data-act="touch-end" onClick={() => showScanner(false)}>Full view</button>
+          <h2 className="ui-flush">{t('Tasks')}</h2>
+          <button type="button" data-act="touch-end" onClick={() => showScanner(false)}>{t('Full view')}</button>
         </div>
         <TaskScan large tasks={openTasks} items={items} me={me} complete={(input) => complete.mutateAsync(input)} />
         {openQuery.isError && <p role="alert">{errorMessage(openQuery.error)}</p>}
-        <h3>My open tasks ({mine.length})</h3>
+        <h3>{t('My open tasks ({count})', { count: mine.length })}</h3>
         {mine.length === 0 ? (
-          <p className="inspector-hint ui-flush">No open task is given to you or to nobody.</p>
+          <p className="inspector-hint ui-flush">{t('No open task is given to you or to nobody.')}</p>
         ) : (
-          <ul aria-label="My open tasks" className="ui-nav-list">
+          <ul aria-label={t('My open tasks')} className="ui-nav-list">
             {mine.map((task) => (
               <li key={task.taskId} className="ui-scanner__task">
-                <strong>{task.taskNo}</strong> · {task.taskType}{task.assignedTo ? '' : ' · not assigned'}
-                <div>{formatQty(task.quantity)} {task.itemCode ?? task.itemId}{task.lotNo ? ` · LOT ${task.lotNo}` : ''}{task.allocationId && <div className="inspector-hint">Reserved for work order</div>}</div>
+                <strong>{task.taskNo}</strong> · {task.taskType}{task.assignedTo ? '' : ' ' + t('· not assigned')}
+                <div>{formatQty(task.quantity)} {task.itemCode ?? task.itemId}{task.lotNo ? ` · LOT ${task.lotNo}` : ''}{task.allocationId && <div className="inspector-hint">{t('Reserved for work order')}</div>}</div>
                 <div>{task.fromLocation ?? '-'} → <strong>{task.toLocation}</strong></div>
               </li>
             ))}
@@ -138,35 +139,35 @@ export function WarehouseTasksPanel({ projectId, items }: { projectId: string; i
   return (
     <div className="ui-sections">
       <LocationOptions projectId={projectId} />
-      <section aria-label="Warehouse tasks">
-        <h2 className="ui-heading--tight">Tasks</h2>
+      <section aria-label={t('Warehouse tasks')}>
+        <h2 className="ui-heading--tight">{t('Tasks')}</h2>
         <p className="inspector-hint ui-mt0">
-          Plan putaways and picks, then do them one by one; doing a task moves the stock like Move to another place.
+          {t('Plan putaways and picks, then do them one by one; doing a task moves the stock like Move to another place.')}
         </p>
-        <select aria-label="Task status" value={status} onChange={(event) => setStatus(event.target.value as WarehouseTaskStatus | '')}
+        <select aria-label={t('Task status')} value={status} onChange={(event) => setStatus(event.target.value as WarehouseTaskStatus | '')}
           data-size="caption" data-gap="below-tight">
           {STATUS_FILTERS.map((filter) => <option key={filter.label} value={filter.value}>{filter.label}</option>)}
         </select>{' '}
-        <select aria-label="Assigned to" value={assignee} onChange={(event) => setAssignee(event.target.value as AssigneeFilter)}
+        <select aria-label={t('Assigned to')} value={assignee} onChange={(event) => setAssignee(event.target.value as AssigneeFilter)}
           data-size="caption" data-gap="below-tight">
-          <option value="anyone">Anyone&apos;s</option>
-          <option value="me">Mine</option>
-          <option value="nobody">Not assigned</option>
+          <option value="anyone">{t('Anyone\'s')}</option>
+          <option value="me">{t('Mine')}</option>
+          <option value="nobody">{t('Not assigned')}</option>
         </select>{' '}
-        <button type="button" data-act="end" data-gap="below-tight" onClick={() => showScanner(true)}>Scanner view</button>
+        <button type="button" data-act="end" data-gap="below-tight" onClick={() => showScanner(true)}>{t('Scanner view')}</button>
         <TaskScan tasks={openTasks} items={items} me={me} complete={(input) => complete.mutateAsync(input)} />
         {tasksQuery.isError && <p role="alert">{errorMessage(tasksQuery.error)}</p>}
         {rowError && <p role="alert" className="ui-danger">{rowError}</p>}
-        {tasks.length === 0 && !tasksQuery.isPending && <p className="inspector-hint">No tasks{status ? ` ${status}` : ''}.</p>}
+        {tasks.length === 0 && !tasksQuery.isPending && <p className="inspector-hint">{t('No tasks')}{status ? ` ${status}` : ''}.</p>}
         {tasks.length > 0 && (
-          <table aria-label="Task list" data-width="full">
-            <thead><tr><th>No.</th><th>Kind</th><th>Item</th><th>Qty</th><th>From</th><th>To</th><th>Work order</th><th>Assigned</th><th>Status</th><th /></tr></thead>
+          <table aria-label={t('Task list')} data-width="full">
+            <thead><tr><th>{t('No.')}</th><th>{t('Kind')}</th><th>{t('Item')}</th><th>{t('Qty')}</th><th>{t('From')}</th><th>{t('To')}</th><th>{t('Work order')}</th><th>{t('Assigned')}</th><th>{t('Status')}</th><th /></tr></thead>
             <tbody>{tasks.map((task) => (
               <tr key={task.taskId}>
                 <td>{task.taskNo}</td>
                 <td>{task.taskType}</td>
-                <td>{task.itemCode ?? itemLabel(task.itemId)}{task.lotNo && <div className="inspector-hint">LOT {task.lotNo}</div>}</td>
-                <td>{formatQty(task.quantity)}{task.allocationId && <div className="inspector-hint">Reserved for work order</div>}</td>
+                <td>{task.itemCode ?? itemLabel(task.itemId)}{task.lotNo && <div className="inspector-hint">{t('LOT {lot}', { lot: task.lotNo })}</div>}</td>
+                <td>{formatQty(task.quantity)}{task.allocationId && <div className="inspector-hint">{t('Reserved for work order')}</div>}</td>
                 <td>{task.fromLocation ?? '-'}</td>
                 <td>{task.toLocation}</td>
                 <td>{task.workOrderNumber ?? '-'}</td>
@@ -187,9 +188,9 @@ export function WarehouseTasksPanel({ projectId, items }: { projectId: string; i
                 <td className="ui-nowrap-text">
                   {task.status === 'open' && cancelling !== task.taskId && parting?.taskId !== task.taskId && (
                     <>
-                      <button type="button" disabled={complete.isPending} onClick={() => complete.mutate(taskCompletionInput(task))}>Done</button>{' '}
-                      <button type="button" onClick={() => { setParting(taskCompletionInput(task)); setPartText(''); setPartError(null) }}>Part…</button>{' '}
-                      <button type="button" onClick={() => { setCancelling(task.taskId); setReason('') }}>Cancel</button>
+                      <button type="button" disabled={complete.isPending} onClick={() => complete.mutate(taskCompletionInput(task))}>{t('Done')}</button>{' '}
+                      <button type="button" onClick={() => { setParting(taskCompletionInput(task)); setPartText(''); setPartError(null) }}>{t('Part…')}</button>{' '}
+                      <button type="button" onClick={() => { setCancelling(task.taskId); setReason('') }}>{t('Cancel')}</button>
                     </>
                   )}
                   {parting?.taskId === task.taskId && (
@@ -204,14 +205,14 @@ export function WarehouseTasksPanel({ projectId, items }: { projectId: string; i
                         })
                       }
                     }}>
-                      <input aria-label="Quantity moved" type="number" min="0" step="any" value={partText} data-width="tiny"
+                      <input aria-label={t('Quantity moved')} type="number" min="0" step="any" value={partText} data-width="tiny"
                         onChange={(event) => {
                           setPartText(event.target.value)
                           // A newer draft keeps the same confirmation, but must survive an older response.
                           setParting((current) => current ? { ...current } : null)
                         }} />
-                      <button type="submit" disabled={complete.isPending}>Move</button>
-                      <button type="button" onClick={() => setParting(null)}>Back</button>
+                      <button type="submit" disabled={complete.isPending}>{t('Move')}</button>
+                      <button type="button" onClick={() => setParting(null)}>{t('Back')}</button>
                       {partError && <span role="alert" className="ui-danger">{partError}</span>}
                     </form>
                   )}
@@ -220,9 +221,9 @@ export function WarehouseTasksPanel({ projectId, items }: { projectId: string; i
                       event.preventDefault()
                       cancel.mutate({ taskId: task.taskId, reason }, { onSuccess: () => setCancelling(null) })
                     }}>
-                      <input aria-label="Why cancel" value={reason} maxLength={500} placeholder="why" onChange={(event) => setReason(event.target.value)} />
-                      <button type="submit" disabled={!reason.trim() || cancel.isPending}>Cancel task</button>
-                      <button type="button" onClick={() => setCancelling(null)}>Back</button>
+                      <input aria-label={t('Why cancel')} value={reason} maxLength={500} placeholder={t('why')} onChange={(event) => setReason(event.target.value)} />
+                      <button type="submit" disabled={!reason.trim() || cancel.isPending}>{t('Cancel task')}</button>
+                      <button type="button" onClick={() => setCancelling(null)}>{t('Back')}</button>
                     </form>
                   )}
                 </td>
@@ -233,45 +234,45 @@ export function WarehouseTasksPanel({ projectId, items }: { projectId: string; i
       </section>
 
       <div className="ui-form-grid">
-        <form aria-label="New putaway" onSubmit={submitPutaway} className="ui-grid ui-small">
-          <h3 className="ui-flush">Putaway</h3>
-          <label className="ui-field">Stock record
+        <form aria-label={t('New putaway')} onSubmit={submitPutaway} className="ui-grid ui-small">
+          <h3 className="ui-flush">{t('Putaway')}</h3>
+          <label className="ui-field">{t('Stock record')}
             <select value={putaway.inventoryId} onChange={(event) => setPutaway({ ...putaway, inventoryId: event.target.value })}>
-              <option value="">Choose...</option>
+              <option value="">{t('Choose...')}</option>
               {records.map((record) => (
                 <option key={record.inventoryId} value={record.inventoryId}>
-                  {itemLabel(record.itemId)}{record.lotNo ? ` · LOT ${record.lotNo}` : ''} · {record.location ?? 'no location'} · {formatQty(freeToMove(record, openTasks))} free
+                  {itemLabel(record.itemId)}{record.lotNo ? ` · ${t('LOT {lot}', { lot: record.lotNo })}` : ''} · {record.location ?? t('no location')} · {t('{quantity} free', { quantity: formatQty(freeToMove(record, openTasks)) })}
                 </option>
               ))}
             </select>
           </label>
-          <label className="ui-field">Quantity
+          <label className="ui-field">{t('Quantity')}
             <input inputMode="decimal" value={putaway.quantity} onChange={(event) => setPutaway({ ...putaway, quantity: event.target.value })} />
           </label>
-          <label className="ui-field">To
+          <label className="ui-field">{t('To')}
             <input list={LOCATION_OPTIONS_ID} maxLength={100} value={putaway.toLocation}
               onChange={(event) => setPutaway({ ...putaway, toLocation: event.target.value })} />
           </label>
-          <label className="ui-field">Note
+          <label className="ui-field">{t('Note')}
             <input maxLength={500} value={putaway.note} onChange={(event) => setPutaway({ ...putaway, note: event.target.value })} />
           </label>
           {(putawayError ?? (create.isError ? errorMessage(create.error) : null)) && (
             <p role="alert" className="ui-danger ui-flush">{putawayError ?? errorMessage(create.error)}</p>
           )}
-          <button type="submit" disabled={create.isPending}>{create.isPending ? 'Saving...' : 'Plan putaway'}</button>
+          <button type="submit" disabled={create.isPending}>{create.isPending ? t('Saving...') : t('Plan putaway')}</button>
         </form>
 
-        <form aria-label="Pick list" onSubmit={submitPick} className="ui-grid ui-small">
-          <h3 className="ui-flush">Pick list</h3>
-          <div role="radiogroup" aria-label="Pick for" className="ui-flex-12">
-            <label><input type="radio" checked={pick.mode === 'order'} onChange={() => setPick({ ...pick, mode: 'order' })} /> A work order</label>
-            <label><input type="radio" checked={pick.mode === 'items'} onChange={() => setPick({ ...pick, mode: 'items' })} /> Items</label>
+        <form aria-label={t('Pick list')} onSubmit={submitPick} className="ui-grid ui-small">
+          <h3 className="ui-flush">{t('Pick list')}</h3>
+          <div role="radiogroup" aria-label={t('Pick for')} className="ui-flex-12">
+            <label><input type="radio" checked={pick.mode === 'order'} onChange={() => setPick({ ...pick, mode: 'order' })} /> {t('A work order')}</label>
+            <label><input type="radio" checked={pick.mode === 'items'} onChange={() => setPick({ ...pick, mode: 'items' })} /> {t('Items')}</label>
           </div>
           {pick.mode === 'order' ? (
             <>
-              <label className="ui-field">Work order
+              <label className="ui-field">{t('Work order')}
                 <select value={pick.workOrderId} onChange={(event) => setPick({ ...pick, workOrderId: event.target.value })}>
-                  <option value="">Choose...</option>
+                  <option value="">{t('Choose...')}</option>
                   {orders.map((order) => (
                     <option key={order.workOrderId} value={order.workOrderId}>
                       {order.workOrderNumber} · {order.workOrderTitle} · {formatQty(order.targetQuantity ?? 0)}
@@ -279,19 +280,19 @@ export function WarehouseTasksPanel({ projectId, items }: { projectId: string; i
                   ))}
                 </select>
               </label>
-              <label className="ui-field">Quantity to pick for (empty: the whole order)
+              <label className="ui-field">{t('Quantity to pick for (empty: the whole order)')}
                 <input inputMode="decimal" value={pick.quantity} onChange={(event) => setPick({ ...pick, quantity: event.target.value })} />
               </label>
             </>
           ) : (
             <fieldset className="ui-fieldset ui-grid">
-              <legend className="ui-caption">Items, in each item's stock unit</legend>
+              <legend className="ui-caption">{t('Items, in each item\'s stock unit')}</legend>
               {pick.lines.map((line, index) => (
                 <div key={index} className="ui-pair ui-pair--fit">
                   <select aria-label={`Item ${index + 1}`} value={line.itemId} onChange={(event) => setPick({
                     ...pick, lines: pick.lines.map((one, at) => (at === index ? { ...one, itemId: event.target.value } : one)),
                   })}>
-                    <option value="">Choose...</option>
+                    <option value="">{t('Choose...')}</option>
                     {items.map((item) => <option key={item.itemId} value={item.itemId}>{item.itemCode} · {item.itemName}</option>)}
                   </select>
                   <input aria-label={`Quantity ${index + 1}`} inputMode="decimal" value={line.quantity} onChange={(event) => setPick({
@@ -299,25 +300,25 @@ export function WarehouseTasksPanel({ projectId, items }: { projectId: string; i
                   })} />
                 </div>
               ))}
-              <button type="button" onClick={() => setPick({ ...pick, lines: [...pick.lines, { itemId: '', quantity: '' }] })}>Add item</button>
+              <button type="button" onClick={() => setPick({ ...pick, lines: [...pick.lines, { itemId: '', quantity: '' }] })}>{t('Add item')}</button>
             </fieldset>
           )}
-          <label className="ui-field">Pick to
+          <label className="ui-field">{t('Pick to')}
             <input list={LOCATION_OPTIONS_ID} maxLength={100} value={pick.stagingLocation}
               onChange={(event) => setPick({ ...pick, stagingLocation: event.target.value })} />
           </label>
           {(pickError ?? (pickList.isError ? errorMessage(pickList.error) : null)) && (
             <p role="alert" className="ui-danger ui-flush">{pickError ?? errorMessage(pickList.error)}</p>
           )}
-          <button type="submit" disabled={pickList.isPending}>{pickList.isPending ? 'Planning...' : 'Plan picks'}</button>
+          <button type="submit" disabled={pickList.isPending}>{pickList.isPending ? t('Planning...') : t('Plan picks')}</button>
           {pickList.data && (
             <div role="status">
               <p className="ui-tight">
-                {pickList.data.tasks.length} {pickList.data.tasks.length === 1 ? 'pick' : 'picks'} planned.
+                {t(pickList.data.tasks.length === 1 ? '{count} pick planned.' : '{count} picks planned.', { count: pickList.data.tasks.length })}
                 {shortageText(pickList.data.lines) && <span className="ui-warning"> {shortageText(pickList.data.lines)}</span>}
               </p>
-              <table aria-label="Pick plan" data-width="full" data-size="caption">
-                <thead><tr><th>Item</th><th>Needed</th><th>At place</th><th>Planned before</th><th>Planned now</th><th>Short</th></tr></thead>
+              <table aria-label={t('Pick plan')} data-width="full" data-size="caption">
+                <thead><tr><th>{t('Item')}</th><th>{t('Needed')}</th><th>{t('At place')}</th><th>{t('Planned before')}</th><th>{t('Planned now')}</th><th>{t('Short')}</th></tr></thead>
                 <tbody>{pickList.data.lines.map((line) => (
                   <tr key={line.itemId}>
                     <td>{line.itemCode}</td><td>{formatQty(line.required)}</td><td>{formatQty(line.atStaging)}</td>

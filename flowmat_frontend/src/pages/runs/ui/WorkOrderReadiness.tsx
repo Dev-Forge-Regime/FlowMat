@@ -3,6 +3,7 @@ import { errorMessage } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
 import type { ReadinessCheckStatus, WorkOrderReadinessDto } from '../../../shared/types/api'
 import { orderedChecks, readinessHeadline, subAssemblyToMake } from '../model/readinessModel'
+import { t } from '../../../shared/i18n/t'
 
 type Material = WorkOrderReadinessDto['materials'][number]
 
@@ -40,7 +41,7 @@ export function WorkOrderReadiness({ workOrderId, makeable, planned, onMake }: {
     if (quantity <= 0) return <span className="inspector-hint">open work orders make {formatQty(already)}</span>
     return (
       <>
-        <button type="button" style={{ fontSize: 11 }} aria-label={`Make ${material.itemCode} with a work order`}
+        <button type="button" data-act="tiny" aria-label={`Make ${material.itemCode} with a work order`}
           onClick={() => onMake?.(material, quantity)}>
           Make {formatQty(quantity)}
         </button>
@@ -49,23 +50,23 @@ export function WorkOrderReadiness({ workOrderId, makeable, planned, onMake }: {
     )
   }
 
-  if (query.isLoading) return <p className="inspector-hint">Checking...</p>
+  if (query.isLoading) return <p className="inspector-hint">{t('Checking...')}</p>
   if (query.isError) {
-    return <p style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(query.error, 'Readiness could not be checked.')}</p>
+    return <p className="ui-danger ui-caption">{errorMessage(query.error, 'Readiness could not be checked.')}</p>
   }
   if (!readiness) return null
 
   return (
-    <div aria-label="Readiness" style={{ display: 'grid', gap: 8, fontSize: 12 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+    <div aria-label={t('Readiness')} className="ui-grid ui-caption">
+      <div className="ui-inline">
         <strong style={{ color: readiness.ready ? 'var(--success)' : 'var(--danger)' }}>{readinessHeadline(readiness)}</strong>
-        <button type="button" onClick={() => void query.refetch()} disabled={query.isFetching} style={{ fontSize: 11 }}>
+        <button type="button" onClick={() => void query.refetch()} disabled={query.isFetching} data-act="tiny">
           {query.isFetching ? 'Checking...' : 'Check again'}
         </button>
       </div>
-      <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 2 }}>
+      <ul className="ui-line-list ui-line-list--close">
         {orderedChecks(readiness).map((check) => (
-          <li key={check.code} style={{ display: 'flex', gap: 6 }}>
+          <li key={check.code} className="ui-tools">
             <span aria-label={MARK[check.status].label} style={{ color: MARK[check.status].color, width: 12 }}>
               {MARK[check.status].symbol}
             </span>
@@ -74,26 +75,26 @@ export function WorkOrderReadiness({ workOrderId, makeable, planned, onMake }: {
         ))}
       </ul>
       {readiness.materials.length > 0 && (
-        <table style={{ borderCollapse: 'collapse', width: '100%' }}>
+        <table data-width="full">
           <thead>
-            <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border)' }}>
-              <th style={cell}>Material</th>
-              <th style={{ ...cell, textAlign: 'right' }}>Needed</th>
-              <th style={{ ...cell, textAlign: 'right' }}>Available</th>
-              <th style={{ ...cell, textAlign: 'right' }}>Short</th>
-              <th style={cell}>LOTs</th>
-              {making && <th style={cell}>Sub-assembly</th>}
+            <tr className="ui-row ui-left">
+              <th style={cell}>{t('Material')}</th>
+              <th className="ui-cell--snug ui-right">{t('Needed')}</th>
+              <th className="ui-cell--snug ui-right">{t('Available')}</th>
+              <th className="ui-cell--snug ui-right">{t('Short')}</th>
+              <th style={cell}>{t('LOTs')}</th>
+              {making && <th style={cell}>{t('Sub-assembly')}</th>}
             </tr>
           </thead>
           <tbody>
             {readiness.materials.map((material) => (
-              <tr key={material.itemId} style={{ borderBottom: '1px solid var(--border)' }}>
+              <tr key={material.itemId} className="ui-row">
                 <td style={cell}>
                   {material.itemCode}
                   {material.itemName ? ` · ${material.itemName}` : ''}
                 </td>
-                <td style={{ ...cell, textAlign: 'right' }}>{formatQty(material.requiredQuantity)} {material.unit}</td>
-                <td style={{ ...cell, textAlign: 'right' }}>{formatQty(material.availableQuantity)}</td>
+                <td className="ui-cell--snug ui-right">{formatQty(material.requiredQuantity)} {material.unit}</td>
+                <td className="ui-cell--snug ui-right">{formatQty(material.availableQuantity)}</td>
                 <td style={{ ...cell, textAlign: 'right', color: material.shortageQuantity > 0 ? 'var(--danger)' : undefined }}>
                   {material.shortageQuantity > 0 ? formatQty(material.shortageQuantity) : '-'}
                 </td>

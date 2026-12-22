@@ -3,6 +3,7 @@ import { useSetupChangeovers, type SetupChangeoverDto } from '../../../entities/
 import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
 import { attributeRows, attributesInput, type AttributeRow } from '../model/setupAttributesModel'
 import { SetupAttributeFields } from './SetupAttributeFields'
+import { t } from '../../../shared/i18n/t'
 interface Draft { id: string; version: number; from: AttributeRow[]; to: AttributeRow[]; priority: string; minutes: string; note: string }
 const fresh = (): Draft => ({ id: crypto.randomUUID(), version: 0, from: [], to: [], priority: '', minutes: '', note: '' })
 function description(values: Record<string, string>) { return Object.entries(values).map(([key, value]) => `${key}=${value}`).join(', ') || 'Any item' }
@@ -34,33 +35,33 @@ export function EquipmentSetupChangeoversPanel({ equipmentId, projectId }: { equ
       setDraft(fresh())
     } catch { /* A failed acknowledgement keeps identity, predicates and loaded version. */ }
   }
-  return <section aria-label="Setup attribute rules" className="ui-grid ui-detail">
-    <strong>Setup attribute rules</strong>
-    <p className="inspector-hint ui-flush">Exact item pairs apply first, then attribute rules in ascending priority, then item wildcards and the default. Every named attribute must match. A blank side matches any item.</p>
+  return <section aria-label={t('Setup attribute rules')} className="ui-grid ui-detail">
+    <strong>{t('Setup attribute rules')}</strong>
+    <p className="inspector-hint ui-flush">{t('Exact item pairs apply first, then attribute rules in ascending priority, then item wildcards and the default. Every named attribute must match. A blank side matches any item.')}</p>
     {query.data?.map((value) => <div key={value.changeoverId} className="ui-entry-row">
-      <span className="ui-long-text">Priority {value.priority}: {description(value.fromAttributes)} → {description(value.toAttributes)} · {value.minutes} min {value.note && `· ${value.note}`}</span>
-      <button type="button" disabled={locked} onClick={() => edit(value)} aria-label={`Edit setup rule ${value.priority}`}>Edit</button>
+      <span className="ui-long-text">{t('Priority {n}:', { n: value.priority })} {description(value.fromAttributes)} → {description(value.toAttributes)} · {t('{count} min', { count: value.minutes })} {value.note && `· ${value.note}`}</span>
+      <button type="button" disabled={locked} onClick={() => edit(value)} aria-label={`Edit setup rule ${value.priority}`}>{t('Edit')}</button>
       <button type="button" disabled={locked} aria-label={`Delete setup rule ${value.priority}`} onClick={() => {
         if (window.confirm(`Delete setup rule ${value.priority}?`)) remove.mutate(value, { onSuccess: () => { if (draft.id === value.changeoverId) setDraft(fresh()) } })
-      }}>Delete</button>
+      }}>{t('Delete')}</button>
     </div>)}
-    {query.data?.length === 0 && <p className="inspector-hint ui-flush">No attribute rules set.</p>}
-    <form aria-label="Setup rule editor" onSubmit={(event) => void submit(event)} className="ui-grid">
-      <SetupAttributeFields label="From attribute" rows={draft.from} disabled={locked} onChange={(from) => change({ from })} />
-      <SetupAttributeFields label="To attribute" rows={draft.to} disabled={locked} onChange={(to) => change({ to })} />
+    {query.data?.length === 0 && <p className="inspector-hint ui-flush">{t('No attribute rules set.')}</p>}
+    <form aria-label={t('Setup rule editor')} onSubmit={(event) => void submit(event)} className="ui-grid">
+      <SetupAttributeFields label={t('From attribute')} rows={draft.from} disabled={locked} onChange={(from) => change({ from })} />
+      <SetupAttributeFields label={t('To attribute')} rows={draft.to} disabled={locked} onChange={(to) => change({ to })} />
       <div className="ui-toolbar-end">
-        <label>Rule priority<input type="number" min="1" max="100000" step="1" required disabled={locked} value={draft.priority} onChange={(event) => change({ priority: event.target.value })} /></label>
-        <label>Rule minutes<input type="number" min="1" max="10080" step="1" required disabled={locked} value={draft.minutes} onChange={(event) => change({ minutes: event.target.value })} /></label>
-        <label>Rule note<input maxLength={500} disabled={locked} value={draft.note} onChange={(event) => change({ note: event.target.value })} /></label>
-        <button type="submit" disabled={!query.data || query.isError || query.isFetching || busy}>{draft.version ? 'Save setup rule' : 'Add setup rule'}</button>
-        <button type="button" disabled={locked} onClick={() => { setDraft(fresh()); setInputError(null); save.reset(); remove.reset() }}>New setup rule</button>
+        <label>{t('Rule priority')}<input type="number" min="1" max="100000" step="1" required disabled={locked} value={draft.priority} onChange={(event) => change({ priority: event.target.value })} /></label>
+        <label>{t('Rule minutes')}<input type="number" min="1" max="10080" step="1" required disabled={locked} value={draft.minutes} onChange={(event) => change({ minutes: event.target.value })} /></label>
+        <label>{t('Rule note')}<input maxLength={500} disabled={locked} value={draft.note} onChange={(event) => change({ note: event.target.value })} /></label>
+        <button type="submit" disabled={!query.data || query.isError || query.isFetching || busy}>{draft.version ? t('Save setup rule') : t('Add setup rule')}</button>
+        <button type="button" disabled={locked} onClick={() => { setDraft(fresh()); setInputError(null); save.reset(); remove.reset() }}>{t('New setup rule')}</button>
         <button type="button" disabled={busy || query.isFetching} onClick={() => {
           setDraft(fresh()); setInputError(null); save.reset(); remove.reset(); void query.refetch()
-        }}>Reload current rules</button>
+        }}>{t('Reload current rules')}</button>
       </div>
     </form>
     {(inputError || save.error || remove.error || query.isError) && <p role="alert">{inputError ?? errorMessage(save.error ?? remove.error ?? query.error)}</p>}
-    {unconfirmed && <p role="status">Rule save is unconfirmed. Retry these values to recover the same rule.</p>}
-    <p className="inspector-hint ui-flush">Lower priority wins among attribute rules. Each active rule has a different priority. Reload discards unsaved edits.</p>
+    {unconfirmed && <p role="status">{t('Rule save is unconfirmed. Retry these values to recover the same rule.')}</p>}
+    <p className="inspector-hint ui-flush">{t('Lower priority wins among attribute rules. Each active rule has a different priority. Reload discards unsaved edits.')}</p>
   </section>
 }

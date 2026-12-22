@@ -3,6 +3,7 @@ import { receiptChecklist } from '../../../entities/quality/model/standardModel'
 import { QualitySection } from '../../../entities/quality/ui/QualitySection'
 import { ReceiptChecklist } from '../../../entities/quality/ui/ReceiptChecklist'
 import type { InventoryDto } from '../../../shared/types/api'
+import { t } from '../../../shared/i18n/t'
 
 /**
  * Right after stock comes in for a LOT, its receipt checks and the form to record them (docs/domain/inspection-standard.md),
@@ -26,10 +27,10 @@ export function ReceivedLotChecks({
   if (receiptChecklist(standards, lot.itemId, []).length === 0) return null
   return (
     <section aria-label={`Receipt checks for LOT ${lot.lotNo}`}
-      style={{ marginTop: 16, borderTop: '1px solid var(--border)', paddingTop: 12 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
-        <h4 style={{ margin: '0 0 6px' }}>Received LOT <code>{lot.lotNo}</code></h4>
-        <button type="button" onClick={onClose} style={{ fontSize: 11 }}>Done</button>
+      className="ui-section--divided">
+      <div className="ui-title-row">
+        <h4 className="ui-mb6">{t('Received LOT')} <code>{lot.lotNo}</code></h4>
+        <button type="button" onClick={onClose} data-act="tiny">{t('Done')}</button>
       </div>
       <ReceiptChecklist projectId={projectId} lotId={lot.lotId} itemId={lot.itemId} />
       <QualitySection

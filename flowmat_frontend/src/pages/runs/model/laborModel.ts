@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t'
 import type { RunLabor, RunLaborPerson, RunLaborStep } from '../../../entities/production/api/useRunLabor'
 import type { StepPlanStep, WorkOrderLaborComparisonDto } from '../../../entities/production/api/useWorkOrderLaborComparison'
 import type { ProcessDto } from '../../../shared/types/api'
@@ -39,7 +40,7 @@ export function suggestionHint(person: RunLaborPerson | undefined): string | nul
 /** "75 min: kim 45, demo-owner 30", or "No worked time yet". */
 export function laborSummary(labor: Pick<RunLabor, 'workedMinutes' | 'people'>): string {
   const counted = labor.people.filter((person) => person.workedMinutes > 0)
-  if (counted.length === 0) return 'No worked time yet'
+  if (counted.length === 0) return t('No worked time yet')
   return `${labor.workedMinutes} min: ${counted.map((person) => `${person.userId} ${person.workedMinutes}`).join(', ')}`
 }
 

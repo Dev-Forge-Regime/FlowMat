@@ -6,6 +6,8 @@ import io.swagger.v3.oas.models.info.Contact;
 import io.swagger.v3.oas.models.info.License;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
+import io.swagger.v3.oas.models.media.Schema;
+import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -46,5 +48,20 @@ public class OpenApiConfig {
                                         .scheme("bearer")
                                         .bearerFormat("JWT")
                                         .description("Enter JWT token")));
+    }
+
+    /**
+     * Since springdoc 3.2 (#259) Jackson's JsonNode is drawn as an object with one boolean property per getter
+     * (isArray, isBigDecimal, nodeType ...). A JsonNode field takes any JSON value, so keep the component but
+     * publish it as the empty schema, "any value", as before.
+     */
+    @Bean
+    public OpenApiCustomizer jsonNodeIsAnyValue() {
+        return openApi -> {
+            if (openApi.getComponents() != null && openApi.getComponents().getSchemas() != null
+                    && openApi.getComponents().getSchemas().containsKey("JsonNode")) {
+                openApi.getComponents().getSchemas().put("JsonNode", new Schema<>());
+            }
+        };
     }
 }

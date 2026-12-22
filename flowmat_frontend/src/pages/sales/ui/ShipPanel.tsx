@@ -62,51 +62,51 @@ export function ShipPanel({ projectId, order }: { projectId: string; order: Sale
     })
   }
 
-  return <section aria-label={t('Shipping')} style={{ display: 'grid', gap: 8, marginTop: 12 }}>
-    <h3 style={{ margin: 0 }}>{t('Shipping')}</h3>
+  return <section aria-label={t('Shipping')} className="ui-grid ui-subsection">
+    <h3 className="ui-flush">{t('Shipping')}</h3>
     {options.isPending && <p>{t('Loading stock...')}</p>}
     {options.isError && <p role="alert">{errorMessage(options.error)}</p>}
     {options.isSuccess && open.length === 0 && <p className="inspector-hint">{t('Everything on this order has shipped.')}</p>}
     {open.map((line) => <fieldset key={line.orderLineId} aria-label={t('Ship line {n}', { n: line.lineNo })}
-      style={{ display: 'grid', gap: 4 }}>
+      className="ui-field">
       <legend>{t('Line {n}: {item} — {left} of {ordered} left', { n: line.lineNo, item: `${line.itemCode} · ${line.itemName}`,
         left: formatQty(line.remainingQuantity), ordered: formatQty(line.orderedQuantity) })}</legend>
       {line.stock.length === 0 && <p className="inspector-hint">{t('No stock of this item can be shipped now.')}</p>}
-      {(picks[line.orderLineId] ?? []).map((pick, at) => <div key={at} style={{ display: 'flex', gap: 4 }}>
-        <select aria-label={t('Line {n} stock {m}', { n: line.lineNo, m: at + 1 })} value={pick.inventoryId} style={{ maxWidth: 260 }}
+      {(picks[line.orderLineId] ?? []).map((pick, at) => <div key={at} className="ui-cluster">
+        <select aria-label={t('Line {n} stock {m}', { n: line.lineNo, m: at + 1 })} value={pick.inventoryId} data-width="stock"
           onChange={(event) => setPick(line.orderLineId, at, { inventoryId: event.target.value })}>
           <option value="">{t('Choose stock')}</option>
           {line.stock.map((stock) => <option key={stock.inventoryId} value={stock.inventoryId}>{stockLabel(stock)}</option>)}
         </select>
         <input aria-label={t('Line {n} quantity {m}', { n: line.lineNo, m: at + 1 })} inputMode="decimal" value={pick.quantity}
-          style={{ width: 70 }} onChange={(event) => setPick(line.orderLineId, at, { quantity: event.target.value })} />
+          data-width="tiny" onChange={(event) => setPick(line.orderLineId, at, { quantity: event.target.value })} />
         <button type="button" aria-label={t('Remove stock {m} of line {n}', { n: line.lineNo, m: at + 1 })}
           onClick={() => setPicks({ ...picks, [line.orderLineId]: (picks[line.orderLineId] ?? []).filter((_, i) => i !== at) })}>×</button>
       </div>)}
-      {line.stock.length > 0 && <button type="button" style={{ justifySelf: 'start' }}
+      {line.stock.length > 0 && <button type="button" data-align="start"
         onClick={() => setPicks({ ...picks, [line.orderLineId]: [...(picks[line.orderLineId] ?? []), { inventoryId: '', quantity: '' }] })}>
         {t('Add stock')}</button>}
     </fieldset>)}
     {open.length > 0 && <>
-      <div style={{ display: 'flex', gap: 8 }}>
+      <div className="ui-flex-row">
         <label>{t('Shipped on')}<input type="date" value={shippedOn} onChange={(event) => setShippedOn(event.target.value)} /></label>
-        <label style={{ flex: 1 }}>{t('Note')}<input value={note} maxLength={500} onChange={(event) => setNote(event.target.value)} /></label>
+        <label className="ui-field--rest">{t('Note')}<input value={note} maxLength={500} onChange={(event) => setNote(event.target.value)} /></label>
       </div>
       <button type="button" disabled={ship.isPending} onClick={() => submit()}>{t('Ship')}</button>
     </>}
     {(formError ?? (ship.isError ? errorMessage(ship.error) : null)) &&
       <p role="alert">{formError ?? errorMessage(ship.error)}</p>}
-    {credit && <div role="group" aria-label={t('Credit limit')} className="inspector-hint" style={{ display: 'grid', gap: 6 }}>
-      <p style={{ margin: 0 }}>{t('{customer} owes {total} won with its open orders, over its credit limit of {limit} won.', {
+    {credit && <div role="group" aria-label={t('Credit limit')} className="inspector-hint ui-stack--snug">
+      <p className="ui-flush">{t('{customer} owes {total} won with its open orders, over its credit limit of {limit} won.', {
         customer: order.partnerName, total: won(credit.total), limit: won(credit.creditLimit ?? 0) })}</p>
-      <div style={{ display: 'flex', gap: 6, alignItems: 'end' }}>
-        <label style={{ flex: 1 }}>{t('Reason to ship anyway')}<input value={creditReason} maxLength={500}
+      <div className="ui-reason">
+        <label>{t('Reason to ship anyway')}<input value={creditReason} maxLength={500}
           onChange={(event) => setCreditReason(event.target.value)} /></label>
         <button type="button" disabled={ship.isPending || !creditReason.trim()} onClick={() => submit(true)}>
           {t('Ship over the limit')}</button>
       </div>
     </div>}
-    {(shipments.data ?? []).length > 0 && <table aria-label={t('Shipments')} style={{ width: '100%', textAlign: 'left' }}>
+    {(shipments.data ?? []).length > 0 && <table aria-label={t('Shipments')} data-width="full" data-align="left">
       <thead><tr><th>{t('Number')}</th><th>{t('Shipped on')}</th><th>{t('Status')}</th><th>{t('Value')}</th><th /></tr></thead>
       <tbody>{(shipments.data ?? []).map((one) => <tr key={one.shipmentId} style={{ color: one.status === 'cancelled' ? '#6b7280' : undefined }}>
         <td>{one.shipmentNumber}</td>
@@ -114,11 +114,11 @@ export function ShipPanel({ projectId, order }: { projectId: string; order: Sale
         <td title={one.creditOverrideReason ?? undefined}>{one.status === 'shipped' ? t('Shipped') : t('Cancelled')}
           {one.creditOverrideReason ? ` · ${t('over the credit limit')}` : ''}</td>
         <td>{formatQty(one.shipmentValue)}</td>
-        <td style={{ display: 'flex', gap: 4 }}>
+        <td className="ui-cluster">
           <Link to={`/projects/${encodeURIComponent(projectId)}/sales/shipments/${encodeURIComponent(one.shipmentId)}`}>{t('Delivery note')}</Link>
           {one.status === 'shipped' && <>
             <input aria-label={t('Reason to cancel {number}', { number: one.shipmentNumber })} value={reasons[one.shipmentId] ?? ''}
-              maxLength={500} style={{ width: 110 }} onChange={(event) => setReasons({ ...reasons, [one.shipmentId]: event.target.value })} />
+              maxLength={500} data-width="reason" onChange={(event) => setReasons({ ...reasons, [one.shipmentId]: event.target.value })} />
             <button type="button" disabled={cancel.isPending || !(reasons[one.shipmentId] ?? '').trim()}
               onClick={() => cancel.mutate({ shipmentId: one.shipmentId, reason: (reasons[one.shipmentId] ?? '').trim() })}>
               {t('Cancel shipment')}</button>

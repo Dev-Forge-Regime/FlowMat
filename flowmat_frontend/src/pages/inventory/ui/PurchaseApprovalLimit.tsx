@@ -4,6 +4,7 @@ import { useProjectMembersQuery } from '../../../entities/project/api/useProject
 import { usePurchaseSettingsQuery, useSavePurchaseSettingsMutation } from '../../../entities/purchasing/api/usePurchaseSettings'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { approvalRulesText, approvalStepsPayload, typedPrice, type ApprovalStepRow } from '../model/purchaseOrderModel'
+import { t } from '../../../shared/i18n/t'
 
 const MAX_STEPS = 5
 
@@ -51,43 +52,43 @@ export function PurchaseApprovalLimit({ projectId }: { projectId: string }) {
     save.mutate({ approvalLimit: value, expectedVersion: limitVersion }, { onSuccess: () => setTyped(null) })
   }
 
-  return <div role="group" aria-label="Purchase approval" className="ui-setting">
+  return <div role="group" aria-label={t('Purchase approval')} className="ui-setting">
     <span className="inspector-hint">{approvalRulesText(limit, steps)}</span>
     {owner && typed === null && <button type="button" data-act="inline"
-      onClick={() => { setTyped(limit === null ? '' : String(limit)); setLimitVersion(query.data?.version ?? null); save.reset() }}>Change approval limit</button>}
+      onClick={() => { setTyped(limit === null ? '' : String(limit)); setLimitVersion(query.data?.version ?? null); save.reset() }}>{t('Change approval limit')}</button>}
     {owner && rows === null && typed === null && <button type="button" data-act="inline"
       onClick={() => {
         setRows(steps.map((step) => ({ fromValue: String(step.fromValue), approverId: step.approverId })))
         setStepsVersion(query.data?.version ?? null)
         setStepsError(null)
         save.reset()
-      }}>Change approval steps</button>}
-    {owner && rows !== null && <form aria-label="Approval steps" onSubmit={submitSteps} className="ui-steps">
+      }}>{t('Change approval steps')}</button>}
+    {owner && rows !== null && <form aria-label={t('Approval steps')} onSubmit={submitSteps} className="ui-steps">
       {rows.map((row, index) => <div key={index}>
         <input aria-label={`Step ${index + 1} from`} type="number" min="0" step="any" value={row.fromValue} data-width="amount"
           onChange={(event) => setRow(index, { fromValue: event.target.value })} />
         <select aria-label={`Step ${index + 1} approver`} value={row.approverId} onChange={(event) => setRow(index, { approverId: event.target.value })}>
-          <option value="">Choose who approves</option>
+          <option value="">{t('Choose who approves')}</option>
           {editors.map((member) => <option key={member.userId} value={member.userId}>{member.userId}</option>)}
           {row.approverId && !editors.some((member) => member.userId === row.approverId)
-            && <option value={row.approverId}>{row.approverId} (cannot approve now)</option>}
+            && <option value={row.approverId}>{row.approverId} {t('(cannot approve now)')}</option>}
         </select>
         <button type="button" aria-label={`Remove step ${index + 1}`}
-          onClick={() => setRows(rows.filter((_, at) => at !== index))}>Remove</button>
+          onClick={() => setRows(rows.filter((_, at) => at !== index))}>{t('Remove')}</button>
       </div>)}
       <div>
-        <button type="button" disabled={rows.length >= MAX_STEPS} onClick={() => setRows([...rows, { fromValue: '', approverId: '' }])}>Add step</button>
-        <button type="submit" disabled={save.isPending}>Save steps</button>
-        <button type="button" onClick={() => { setRows(null); setStepsError(null) }}>Cancel steps</button>
+        <button type="button" disabled={rows.length >= MAX_STEPS} onClick={() => setRows([...rows, { fromValue: '', approverId: '' }])}>{t('Add step')}</button>
+        <button type="submit" disabled={save.isPending}>{t('Save steps')}</button>
+        <button type="button" onClick={() => { setRows(null); setStepsError(null) }}>{t('Cancel steps')}</button>
       </div>
-      <p className="inspector-hint ui-flush">Editors approve orders worth their value or more, lowest value first; the owner approves from the limit.</p>
+      <p className="inspector-hint ui-flush">{t('Editors approve orders worth their value or more, lowest value first; the owner approves from the limit.')}</p>
     </form>}
     {stepsError && <p role="alert">{stepsError}</p>}
-    {owner && typed !== null && <form aria-label="Approval limit" onSubmit={submit} className="ui-inline-form">
-      <input aria-label="Limit" type="number" min="0" step="any" placeholder="no approval" value={typed} data-width="amount"
+    {owner && typed !== null && <form aria-label={t('Approval limit')} onSubmit={submit} className="ui-inline-form">
+      <input aria-label={t('Limit')} type="number" min="0" step="any" placeholder={t('no approval')} value={typed} data-width="amount"
         onChange={(event) => setTyped(event.target.value)} />
-      <button type="submit" disabled={save.isPending}>Save limit</button>
-      <button type="button" onClick={() => { setTyped(null); setError(null) }}>Cancel</button>
+      <button type="submit" disabled={save.isPending}>{t('Save limit')}</button>
+      <button type="button" onClick={() => { setTyped(null); setError(null) }}>{t('Cancel')}</button>
     </form>}
     {error && <p role="alert">{error}</p>}
     {save.isError && <p role="alert">{errorMessage(save.error, 'The approval limit was not saved.')}</p>}
