@@ -1148,14 +1148,6 @@ code {
   right: -6px !important;
 }
 
-.react-flow__node {
-  cursor: grab;
-}
-
-.react-flow__node:active {
-  cursor: grabbing;
-}
-
 .react-flow__node.selected > * {
   outline: none;
 }
