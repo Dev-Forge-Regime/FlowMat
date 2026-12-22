@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { httpClient } from '../../../shared/api/httpClient'
 import { unwrapApiResponse } from '../../../shared/api/unwrapApiResponse'
 import { errorMessage } from '../../../shared/lib/errorMessage'
+import { revisionLoops, stepPasses } from '../../../entities/workflow/model/flowLoops'
 import { delayText, heldText } from '../model/delayText'
 import { flowRunNumberDisplay, rawFlowRunJsonBody } from '../model/flowRunJson'
 import type { FlowRunEvent } from '../model/flowRunEventsJson'
@@ -30,6 +31,9 @@ type FlowRun = {
   outputPayloadJson?: string | null
   startedAt: string
   endedAt: string | null
+  /** A loop stopped at its pass limit, and the nodes it kept from another pass (ADR-086 decision 2); absent before it. */
+  loopLimitReached?: boolean
+  loopLimitNodeIds?: string[]
 }
 
 type FlowRunStep = {
@@ -287,6 +291,9 @@ export function FlowRunsPanel({
     [stepsQuery.isError, stepsQuery.data])
   const events = useMemo(() => !eventsQuery.isError ? eventsQuery.data ?? [] : [],
     [eventsQuery.isError, eventsQuery.data])
+  const loops = useMemo(() => revisionLoops(!revisionQuery.isError ? revisionQuery.data?.snapshot : undefined),
+    [revisionQuery.isError, revisionQuery.data?.snapshot])
+  const passes = useMemo(() => stepPasses(steps, loops.onLoop), [steps, loops])
   const transferSummaries = useMemo(() => new Map(steps.map((step) =>
     [step.stepId, receivedLine(step, connections, events)] as const)), [steps, connections, events])
   const outputForStep = (stepId: string) => outputJsonByStep[`${selectedRunId}:${stepId}`] ?? '{}'
@@ -548,6 +555,10 @@ export function FlowRunsPanel({
               <> · <Link to={`/projects/${projectId}/runs/${selectedRun.productionRunId}`}>{t('Open production run')}</Link></>
             )}
           </div>
+          {selectedRun.loopLimitReached && <p role="note" className="ui-warning-note">
+            {t('Loop limit reached at {nodes}', { nodes: (selectedRun.loopLimitNodeIds ?? [])
+              .map((id) => nodes.find((node) => node.processId === id)?.processName ?? id).join(', ') })}
+          </p>}
           <FlowRunJsonValue label={t('Run input')} json={selectedRun.inputPayloadJson} value={selectedRun.inputPayload} />
           <FlowRunJsonValue label={t('Final run output')} json={selectedRun.outputPayloadJson} value={selectedRun.outputPayload} />
           {!selectedRun.productionRunId && <FlowRunResultPanel runId={selectedRunId} runStatus={selectedRun.status}
@@ -608,6 +619,7 @@ export function FlowRunsPanel({
               <div className="ui-wrap-row">
                 <strong>#{step.sequenceNo} {nodes.find((node) => node.processId === step.nodeId)?.processName ?? step.nodeId}</strong>
                 <span>{step.status}</span>
+                {passes.has(step.stepId) && <span>{t('Pass {pass}/{passes}', { pass: passes.get(step.stepId) ?? 1, passes: loops.passes })}</span>}
                 {/* A planned step that keeps its last failure waits to retry (docs/domain/flow-run-execution-policy.md EP10). */}
                 {step.status === 'planned' && step.errorCode && <span>{t('waiting to retry')}</span>}
                 {step.scheduledAt && <span>Scheduled: {new Date(step.scheduledAt).toLocaleString()}{delayLine(step, events)}</span>}

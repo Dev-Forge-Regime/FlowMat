@@ -402,6 +402,7 @@ export const ko: Record<string, string> = {
   'issue:DEFAULT_ROUTE_OUTSIDE_GATEWAY': '기본 연결은 Exclusive에서만 쓸 수 있음',
   'issue:DELAY_RANGE': '지연 시간이 범위를 벗어남',
   'issue:EXPRESSION_INVALID': '조건식이 잘못됨',
+  'issue:EXTERNAL_ON_LOOP': '바퀴마다 외부에 영향을 주는 공정이 고리 위에 있음',
   'issue:GATEWAY_DEFAULTS': '기본 연결이 둘 이상',
   'issue:GATEWAY_PRIORITY_TIE': '우선순위가 같은 연결이 둘 이상',
   'issue:GATEWAY_SINGLE_ROUTE': '고를 길이 둘보다 적음',
@@ -3581,6 +3582,12 @@ export const ko: Record<string, string> = {
   '· not assigned': '· 미배정',
   '· resolved': '· 해결됨',
   '· yours': '· 내 것',
+  'On a loop': '고리 위에 있음',
+  'Loop: up to {passes} passes': '고리: 최대 {passes}바퀴',
+  'up to {passes} passes': '최대 {passes}바퀴',
+  'Connection on a loop': '고리 위의 연결',
+  'Loop limit reached at {nodes}': '고리가 바퀴 한도에 걸림: {nodes}',
+  'Pass {pass}/{passes}': '{pass}/{passes}바퀴',
 
   // Invitation, sign-in, dormant account and quality screens
   'You need to be signed in to accept this invitation. After logging in, come back to this link.': '초대를 수락하려면 로그인해야 합니다. 로그인한 뒤 이 링크로 다시 오세요.',
@@ -3669,6 +3676,19 @@ export const ko: Record<string, string> = {
   '{count} required checks missing': '필수 검사 {count}건 없음',
   'ncrStatus:closed': '닫음',
   'ncrStatus:cancelled': '취소됨',
+
+  // The main menu
+  'Start page': '시작 화면',
+  'Selling': '판매',
+  'Buying and stock': '구매·재고',
+  'Current project': '지금 프로젝트',
+  'Main menu': '주 메뉴',
+  'Menu': '메뉴',
+  'Open menu': '메뉴 열기',
+  'Close menu': '메뉴 닫기',
+  'Hide menu': '메뉴 접기',
+  'Keep menu open': '메뉴 고정',
+  'Account': '계정',
 
   // Inventory tabs, row actions and statuses
   'Master data': '기준 정보',

@@ -14,18 +14,19 @@ const LANGUAGES: Array<{ language: Language; label: string }> = [
   { language: 'ko', label: '한국어' },
 ]
 
-/** The theme and the language, in one pill at the corner of every screen. */
-export function ThemeModeControl() {
+/** The theme and the language: a pill at the corner of the screen, or a block inside the account menu. */
+export function ThemeModeControl({ className = 'theme-switcher' }: { className?: string }) {
   const { mode, setMode } = useTheme()
   const language = currentLanguage()
 
   return (
-    <div className="theme-switcher">
+    <div className={className}>
       <span role="group" aria-label="Theme mode" className="theme-switcher__group">
         {OPTIONS.map((option) => (
           <button
             key={option.mode}
             type="button"
+            aria-pressed={mode === option.mode}
             className={`theme-switcher__button ${mode === option.mode ? 'theme-switcher__button--active' : ''}`}
             onClick={() => setMode(option.mode)}
           >

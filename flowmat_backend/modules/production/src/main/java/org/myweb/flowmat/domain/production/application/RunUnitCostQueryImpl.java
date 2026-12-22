@@ -57,7 +57,8 @@ public class RunUnitCostQueryImpl implements RunUnitCostQuery {
             BigDecimal output = run.getActualOutputQty();
             BigDecimal perUnit = inputs.costComplete() && worked.complete() && machineKnown && output != null && output.signum() > 0
                 ? inputs.materialCost().add(worked.cost()).add(equipment).divide(output, SCALE, RoundingMode.HALF_UP) : null;
-            found.put(id, new RunUnitCost(id, inputs.materialCost(), worked.cost(), equipment, output, perUnit));
+            found.put(id, new RunUnitCost(id, run.getTargetItemId(), inputs.materialCost(), worked.cost(), equipment, output,
+                perUnit));
         }
         return found;
     }

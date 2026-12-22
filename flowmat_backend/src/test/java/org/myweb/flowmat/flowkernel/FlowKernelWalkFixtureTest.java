@@ -67,11 +67,16 @@ class FlowKernelWalkFixtureTest extends IntegrationTestSupport {
     void theServersRunsAreTheFixtures() throws Exception {
         Map<String, ObjectNode> cases = new LinkedHashMap<>();
         if (FlowKernelFixtures.UPDATE) {
+            Map<String, JsonNode> handInputs = new HashMap<>();
+            FlowKernelFixtures.read("cases.json").get("cases").forEach(entry -> {
+                if (entry.has("input")) handInputs.put(entry.get("id").asText(), entry.get("input"));
+            });
             for (Map.Entry<String, JsonNode> named : candidates().entrySet()) {
                 Random random = new Random(SEED ^ named.getKey().hashCode());
                 ObjectNode entry = MAPPER.createObjectNode();
                 entry.set("graph", withoutDelays(named.getValue()));
-                entry.set("input", MAPPER.readTree(INPUTS[random.nextInt(INPUTS.length)]));
+                JsonNode made = MAPPER.readTree(INPUTS[random.nextInt(INPUTS.length)]);
+                entry.set("input", handInputs.getOrDefault(named.getKey(), made));
                 cases.put(named.getKey(), entry);
             }
         } else {
@@ -135,6 +140,7 @@ class FlowKernelWalkFixtureTest extends IntegrationTestSupport {
         snapshot.set("processes", graph.get("processes"));
         snapshot.set("processIos", graph.get("ports"));
         snapshot.set("connections", graph.get("connections"));
+        if (graph.has("loopPasses")) snapshot.set("loopPasses", graph.get("loopPasses"));
         jdbcTemplate.update("insert into workflow_revision (workflow_revision_id, workflow_id, revision_no, status,"
                 + " schema_version, snapshot_json, published_by, published_at) values (?, ?, 1, 'published', 3, ?::jsonb, ?, ?)",
             revisionId, workflowId, MAPPER.writeValueAsString(snapshot), DEMO_OWNER, OffsetDateTime.now(ZoneOffset.UTC));

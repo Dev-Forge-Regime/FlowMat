@@ -302,9 +302,11 @@ body {
   color: var(--text-h);
 }
 
-.theme-switcher__button--active {
-  background: var(--accent);
-  color: #fff;
+.theme-switcher__button--active,
+.theme-switcher__button--active:hover {
+  background: var(--control-hover);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  color: var(--text-h);
 }
 
 /* Theme and language share the pill; a thin divider sits before the language buttons. */
@@ -1818,8 +1820,35 @@ code {
   pointer-events: all;
 }
 
-.workspace-canvas-viewport.reading-exporting .canvas-issue-mark {
+.workspace-canvas-viewport.reading-exporting .canvas-issue-mark,
+.workspace-canvas-viewport.reading-exporting .canvas-loop-mark {
   display: none;
+}
+
+/* What is on a loop, and how many passes it makes where it is entered (LoopMark.tsx). */
+.canvas-loop-mark {
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  border-radius: 999px;
+  padding: 3px 5px;
+  color: #3730a3;
+  background: #e0e7ff;
+}
+
+.canvas-loop-mark--edge {
+  position: absolute;
+  pointer-events: all;
+}
+
+/* On a process, the corner across from its issues. */
+.canvas-loop-mark--node {
+  position: absolute;
+  top: -8px;
+  left: -8px;
+  z-index: 2;
+  box-shadow: 0 0 0 2px var(--bg);
 }
 
 /* The row of checks above the canvas (WorkspaceChecks.tsx): Check workflow, Publish revision, Try it and Plan look like
@@ -4708,6 +4737,8 @@ input[data-gap='before-tight'] {
 }
 
 /* The webhook section: why it cannot run, and a checkbox whose text runs over several lines. */
+/* Something to know before going on, not an error. */
+.ui-warning-note,
 .ws-webhook-notice {
   padding: var(--space-2);
   border: 1px solid #fcd34d;
