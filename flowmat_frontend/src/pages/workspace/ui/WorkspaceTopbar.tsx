@@ -34,9 +34,9 @@ export function WorkspaceTopbar({ workflow, activeTool, paletteDefinitions, edit
 
   return (
     <header className="workspace-topbar">
-      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+      <div className="ws-topbar-title">
         <Link to="/" className="topbar-home-link" title={t('Back to home')}><span aria-hidden="true">← </span>{t('Home')}</Link>
-        <div style={{ display: 'grid', gap: '4px' }}>
+        <div className="ui-field">
           {editing ? (
             <input
               ref={inputRef}
@@ -70,9 +70,9 @@ export function WorkspaceTopbar({ workflow, activeTool, paletteDefinitions, edit
         </div>
         {/* The workflow switcher, save status and presence are on the ribbon's Collaborate tab. */}
       </div>
-      <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+      <div className="ws-topbar-tool">
         {/* Pointer and annotation tools, undo, redo, layout and export are on the ribbon (Home and Annotate tabs). */}
-        <span style={{ fontSize: '13px', opacity: 0.8 }}>
+        <span className="ui-small ui-dim8">
           {t('Current tool: {tool}.', { tool: t(getToolLabel(activeTool, paletteDefinitions)) })}{' '}
           {t(toolHint(activeTool))}
         </span>

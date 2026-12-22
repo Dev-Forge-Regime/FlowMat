@@ -402,14 +402,7 @@ export function WorkflowCanvasPage({ canvas, projectId: _projectId }: Props) {
 
       {workspaceMessage && (
         <div
-          style={{
-            margin: '12px 16px 0',
-            padding: '10px 12px',
-            border: '1px solid var(--danger-border)',
-            borderRadius: '10px',
-            color: 'var(--danger)',
-            background: 'var(--danger-bg)',
-          }}
+          className="ws-alert"
         >
           {workspaceMessage}
         </div>
