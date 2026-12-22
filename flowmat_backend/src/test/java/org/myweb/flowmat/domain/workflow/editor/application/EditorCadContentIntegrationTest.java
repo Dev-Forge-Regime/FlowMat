@@ -1,0 +1,348 @@
+package org.myweb.flowmat.domain.workflow.editor.application;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.myweb.flowmat.IntegrationTestSupport;
+import org.myweb.flowmat.global.security.JwtProvider;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+/**
+ * CAD content of the drawing layer (docs/architecture/adr/ADR-042-drawing-layer-element-changes.md, CAD content): units, scale,
+ * layers, dimensions and polylines are stored and read back, the document's version follows its content, fields this server does
+ * not know are kept, and a document without any of it reads as before.
+ */
+@AutoConfigureMockMvc
+class EditorCadContentIntegrationTest extends IntegrationTestSupport {
+    @Autowired private MockMvc mockMvc;
+    @Autowired private JwtProvider jwtProvider;
+    @Autowired private ObjectMapper mapper;
+    @Autowired private JdbcTemplate jdbc;
+
+    private String workflowId;
+
+    @BeforeEach
+    void workflow() throws Exception {
+        workflowId = data(DEMO_OWNER, post("/workflows"), Map.of("projectId", DEMO_PROJECT,
+            "workflowName", "CAD " + UUID.randomUUID())).path("workflowId").asText();
+    }
+
+    @Test
+    void aDocumentWithoutCadContentReadsAsBefore() throws Exception {
+        JsonNode saved = save(0, Map.of("schemaVersion", 1), rectangle("shape-1"));
+        assertThat(names(saved)).containsExactly("schemaVersion", "camera", "nextElementSeq", "version", "versionNonce", "elements");
+        assertThat(names(saved.path("elements").get(0))).containsExactly("id", "type", "x", "y", "width", "height", "rotation",
+            "opacity", "parentId", "locked", "hidden", "order", "geometry", "style", "version", "versionNonce");
+        assertThat(saved.path("schemaVersion").asInt()).isEqualTo(1);
+        assertThat(document()).isEqualTo(saved);
+    }
+
+    @Test
+    void cadContentIsStoredAndReadBack() throws Exception {
+        Map<String, Object> layer = Map.of("id", "walls", "name", "Walls", "visible", true, "locked", true, "color", "#ff0000",
+            "lineType", "dashed", "lineWeight", 0.35);
+        Map<String, Object> onLayer = with(rectangle("shape-1"), "layerId", "walls",
+            "byLayer", Map.of("color", true, "lineType", false));
+        // A locked layer is drawing information, not a permission: the element on it is still saved.
+        JsonNode saved = save(0, Map.of("schemaVersion", 2, "units", "mm", "drawingScale", 50, "layers", List.of(layer)),
+            onLayer, dimension("dim-1"), polyline("poly-1"), radius("dim-2"), angular("dim-3"), hatched("shape-2"));
+
+        assertThat(saved.path("schemaVersion").asInt()).isEqualTo(2);
+        assertThat(saved.path("units").asText()).isEqualTo("mm");
+        assertThat(saved.path("drawingScale").asDouble()).isEqualTo(50);
+        assertThat(saved.path("layers")).isEqualTo(json(List.of(layer)));
+        JsonNode first = saved.path("elements").get(0);
+        assertThat(first.path("layerId").asText()).isEqualTo("walls");
+        assertThat(first.path("byLayer")).isEqualTo(json(Map.of("color", true, "lineType", false)));
+        List<Map<String, Object>> drafting = List.of(dimension("dim-1"), polyline("poly-1"), radius("dim-2"), angular("dim-3"));
+        for (int index = 1; index <= drafting.size(); index++) {
+            Map<String, Object> sent = drafting.get(index - 1);
+            JsonNode read = saved.path("elements").get(index);
+            assertThat(read.path("type").asText()).isEqualTo(sent.get("type"));
+            assertThat(read.path("geometry")).isEqualTo(json(sent.get("geometry")));
+            assertThat(read.path("style")).isEqualTo(json(sent.get("style")));
+        }
+        assertThat(saved.path("elements").get(5).path("style")).isEqualTo(json(hatched("shape-2").get("style")));
+        assertThat(document()).isEqualTo(saved);
+    }
+
+    @Test
+    void elementChangesMoveTheDocumentBetweenVersions() throws Exception {
+        assertThat(save(0, Map.of(), rectangle("shape-1")).path("schemaVersion").asInt()).isEqualTo(1);
+        List<Map<String, Object>> drafting = List.of(dimension("new"), polyline("new"),
+            with(rectangle("new"), "layerId", "walls"), with(rectangle("new"), "byLayer", Map.of()), hatched("new"));
+        for (int index = 0; index < drafting.size(); index++) {
+            Map<String, Object> element = with(drafting.get(index), "id", "new-" + index);
+            JsonNode added = data(DEMO_OWNER, patch(path() + "/elements"), Map.of("changes", List.of(Map.of("element", element))));
+            assertThat(added.path("schemaVersion").asInt()).isEqualTo(2);
+            JsonNode removed = data(DEMO_OWNER, patch(path() + "/elements"),
+                Map.of("changes", List.of(Map.of("deleteId", "new-" + index, "baseVersion", 1))));
+            assertThat(removed.path("schemaVersion").asInt()).isEqualTo(1);
+            assertThat(document()).isEqualTo(removed);
+        }
+        // Document content keeps version 2 whatever happens to the elements, until a whole save drops it.
+        JsonNode withUnits = save(document().path("version").asInt(), Map.of("units", "m"), rectangle("shape-1"));
+        assertThat(withUnits.path("schemaVersion").asInt()).isEqualTo(2);
+        JsonNode changed = data(DEMO_OWNER, patch(path() + "/elements"), Map.of("changes", List.of(
+            Map.of("element", rectangle("shape-2")))));
+        assertThat(changed.path("schemaVersion").asInt()).isEqualTo(2);
+        assertThat(changed.path("units").asText()).isEqualTo("m");
+        JsonNode plain = save(changed.path("version").asInt(), Map.of("schemaVersion", 2, "layers", List.of()), rectangle("shape-1"));
+        assertThat(plain.path("schemaVersion").asInt()).isEqualTo(1);
+    }
+
+    @Test
+    void fieldsThisServerDoesNotKnowAreKept() throws Exception {
+        Map<String, Object> element = with(rectangle("shape-1"), "hatch", Map.of("pattern", "ansi31"), "note", "keep me");
+        JsonNode saved = save(0, Map.of("blocks", List.of(Map.of("id", "pump")), "selectedIds", List.of("shape-1")), element);
+        assertThat(saved.path("blocks")).isEqualTo(json(List.of(Map.of("id", "pump"))));
+        assertThat(saved.has("selectedIds")).isFalse();
+        assertThat(saved.path("elements").get(0).path("hatch")).isEqualTo(json(Map.of("pattern", "ansi31")));
+        assertThat(saved.path("elements").get(0).path("note").asText()).isEqualTo("keep me");
+        assertThat(document()).isEqualTo(saved);
+
+        // Another element's change leaves them; sending back what was read keeps them and nothing the response added.
+        JsonNode patched = data(DEMO_OWNER, patch(path() + "/elements"), Map.of("changes", List.of(
+            Map.of("element", rectangle("shape-2")))));
+        assertThat(patched.path("blocks")).isEqualTo(saved.path("blocks"));
+        assertThat(patched.path("elements").get(0).path("note").asText()).isEqualTo("keep me");
+        JsonNode again = putBack(patched, patched.path("version").asInt());
+        assertThat(content(again)).isEqualTo(content(patched));
+        assertThat(jdbc.queryForObject("select extra_json::text from workflow_editor_document where workflow_id = ?", String.class,
+            workflowId)).doesNotContain("versionNonce", "selectedIds");
+
+        String big = "x".repeat(WorkflowEditorDocumentService.MAX_CARRIED_BYTES);
+        refused(Map.of("changes", List.of(Map.of("element", with(rectangle("shape-3"), "note", big)))), "the limit is");
+        assertThat(document()).isEqualTo(again);
+    }
+
+    @Test
+    void wrongValuesAreRefusedByName() throws Exception {
+        refusedSave(Map.of("schemaVersion", 3), "Unsupported editor document schemaVersion.");
+        refusedSave(Map.of("units", "km"), "units must be one of");
+        refusedSave(Map.of("units", 1), "units must be one of");
+        refusedSave(Map.of("drawingScale", 0), "drawingScale must be greater than 0.");
+        refusedSave(Map.of("drawingScale", "50"), "drawingScale must be a finite number.");
+        refusedSave(Map.of("layers", "walls"), "layers must be a list.");
+        Map<String, Object> layer = Map.of("id", "a", "name", "A", "visible", true, "locked", false);
+        refusedSave(Map.of("layers", List.of(layer, layer)), "layers[1].id is used by another layer.");
+        for (Map.Entry<String, Object> wrong : Map.<String, Object>of("id", " ", "name", "", "visible", "yes", "locked", 0,
+            "color", 5, "lineType", "wavy", "lineWeight", -1).entrySet()) {
+            refusedSave(Map.of("layers", List.of(with(layer, wrong.getKey(), wrong.getValue()))), "layers[0]." + wrong.getKey());
+        }
+        refusedSave(Map.of("note", "a\u0000b"), "cannot store");
+
+        refusedElement(with(rectangle("e"), "layerId", 3), "layerId must be a non-empty string.");
+        refusedElement(with(rectangle("e"), "byLayer", true), "byLayer must be a JSON object.");
+        refusedElement(with(rectangle("e"), "byLayer", Map.of("color", "yes")), "byLayer.color must be true or false.");
+        refusedElement(inside(dimension("e"), "geometry", "kind", "radial"), "geometry.kind");
+        refusedElement(inside(dimension("e"), "geometry", "kind", "angular"), "geometry.vertex");
+        refusedElement(inside(angular("e"), "geometry", "vertex", Map.of("y", 0)), "geometry.vertex.x");
+        refusedElement(inside(dimension("e"), "geometry", "axis", "diagonal"), "geometry.axis");
+        refusedElement(inside(dimension("e"), "geometry", "from", Map.of("x", 1)), "geometry.from.y");
+        refusedElement(inside(dimension("e"), "geometry", "to", 4), "geometry.to");
+        refusedElement(inside(dimension("e"), "geometry", "offset", "1"), "geometry.offset");
+        refusedElement(inside(dimension("e"), "geometry", "text", ""), "geometry.text");
+        refusedElement(inside(dimension("e"), "geometry", "precision", -1), "geometry.precision");
+        for (String field : List.of("stroke", "color", "fontFamily", "strokeWidth", "fontSize", "strokeStyle", "opacity")) {
+            refusedElement(inside(dimension("e"), "style", field, -2), "style." + field);
+        }
+        refusedElement(inside(polyline("e"), "geometry", "points", List.of(Map.of("x", 0, "y", 0))), "geometry.points");
+        refusedElement(inside(polyline("e"), "geometry", "points",
+            List.of(Map.of("x", 0, "y", 0, "bulge", "1"), Map.of("x", 1, "y", 0))), "geometry.points[0].bulge");
+        refusedElement(inside(polyline("e"), "geometry", "closed", "no"), "geometry.closed");
+        for (String field : List.of("fill", "stroke", "strokeWidth", "strokeStyle", "opacity")) {
+            refusedElement(inside(polyline("e"), "style", field, -2), "style." + field);
+        }
+        refusedElement(inside(rectangle("e"), "style", "hatch", "lines"), "style.hatch must be a JSON object.");
+        Map<String, Object> hatch = Map.of("pattern", "lines", "angle", 45, "spacing", 8);
+        for (Map.Entry<String, Object> wrong : Map.<String, Object>of("pattern", "dots", "angle", "45", "spacing", 0,
+            "color", "").entrySet()) {
+            refusedElement(inside(rectangle("e"), "style", "hatch", with(hatch, wrong.getKey(), wrong.getValue())),
+                "style.hatch." + wrong.getKey());
+        }
+        refusedElement(with(rectangle("e"), "type", "insert"), "Unsupported editor element type.");
+        assertThat(document().path("elements")).isEmpty();
+    }
+
+    @Test
+    void aPublishedRevisionKeepsCadContentAndCanBePutBack() throws Exception {
+        data(DEMO_OWNER, post("/processes"), Map.of("workflowId", workflowId, "processName", "Node"));
+        JsonNode saved = save(0, Map.of("units", "mm", "blocks", List.of("pump"),
+            "layers", List.of(Map.of("id", "a", "name", "A", "visible", true, "locked", false))),
+            with(dimension("dim-1"), "layerId", "a", "note", "keep me"), polyline("poly-1"));
+        JsonNode first = data(DEMO_OWNER, post("/workflows/" + workflowId + "/revisions"), null);
+        JsonNode frozen = first.path("snapshot").path("editorDocument");
+        assertThat(content(frozen)).isEqualTo(content(saved));
+
+        JsonNode plain = save(saved.path("version").asInt(), Map.of(), rectangle("shape-1"));
+        JsonNode second = data(DEMO_OWNER, post("/workflows/" + workflowId + "/revisions"), null);
+        assertThat(names(second.path("snapshot").path("editorDocument")))
+            .containsExactly("schemaVersion", "camera", "nextElementSeq", "version", "versionNonce", "elements");
+        JsonNode compared = data(DEMO_OWNER, get("/workflows/" + workflowId + "/revisions/compare")
+            .param("fromRevisionId", first.path("workflowRevisionId").asText())
+            .param("toRevisionId", second.path("workflowRevisionId").asText()), null);
+        List<String> paths = new ArrayList<>();
+        compared.path("changes").forEach(change -> paths.add(change.path("path").asText()));
+        assertThat(paths).contains("/units", "/layers", "/blocks");
+
+        // There is no restore call of its own: a client puts the revision's document back with a whole save.
+        JsonNode restored = putBack(frozen, plain.path("version").asInt());
+        assertThat(content(restored)).isEqualTo(content(saved));
+        assertThat(restored.path("schemaVersion").asInt()).isEqualTo(2);
+    }
+
+    private String path() {
+        return "/workflows/" + workflowId + "/editor-document";
+    }
+
+    private JsonNode document() throws Exception {
+        return data(DEMO_OWNER, get(path()), null);
+    }
+
+    @SafeVarargs
+    private JsonNode save(int expectedVersion, Map<String, Object> fields, Map<String, Object>... elements) throws Exception {
+        Map<String, Object> body = new HashMap<>(fields);
+        body.put("expectedVersion", expectedVersion);
+        body.put("elements", List.of(elements));
+        return data(DEMO_OWNER, put(path()), body);
+    }
+
+    private JsonNode putBack(JsonNode document, int expectedVersion) throws Exception {
+        Map<String, Object> body = new HashMap<>();
+        document.fields().forEachRemaining(field -> body.put(field.getKey(), field.getValue()));
+        body.put("expectedVersion", expectedVersion);
+        return data(DEMO_OWNER, put(path()), body);
+    }
+
+    /** The document without the versions that rise with each save. */
+    private static JsonNode content(JsonNode document) {
+        var copy = (com.fasterxml.jackson.databind.node.ObjectNode) document.deepCopy();
+        copy.remove(List.of("version", "versionNonce"));
+        copy.path("elements").forEach(element ->
+            ((com.fasterxml.jackson.databind.node.ObjectNode) element).remove(List.of("version", "versionNonce")));
+        return copy;
+    }
+
+    private void refused(Map<String, Object> changes, String message) throws Exception {
+        assertRefused(call(DEMO_OWNER, patch(path() + "/elements"), changes), message);
+    }
+
+    private void refusedElement(Map<String, Object> element, String message) throws Exception {
+        refused(Map.of("changes", List.of(Map.of("element", element))), message);
+    }
+
+    private void refusedSave(Map<String, Object> fields, String message) throws Exception {
+        Map<String, Object> body = new HashMap<>(fields);
+        body.put("expectedVersion", 0);
+        body.put("elements", List.of());
+        assertRefused(call(DEMO_OWNER, put(path()), body), message);
+    }
+
+    private void assertRefused(ResultActions result, String message) throws Exception {
+        var response = result.andExpect(status().isBadRequest()).andReturn().getResponse();
+        assertThat(mapper.readTree(response.getContentAsString()).path("message").asText()).contains(message);
+    }
+
+    private JsonNode json(Object value) throws Exception {
+        return mapper.readTree(mapper.writeValueAsString(value));
+    }
+
+    private static List<String> names(JsonNode node) {
+        List<String> names = new ArrayList<>();
+        node.fieldNames().forEachRemaining(names::add);
+        return names;
+    }
+
+    private static Map<String, Object> with(Map<String, Object> map, Object... pairs) {
+        Map<String, Object> copy = new HashMap<>(map);
+        for (int index = 0; index < pairs.length; index += 2) {
+            copy.put((String) pairs[index], pairs[index + 1]);
+        }
+        return copy;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> inside(Map<String, Object> element, String part, String key, Object value) {
+        return with(element, part, with((Map<String, Object>) element.get(part), key, value));
+    }
+
+    private static Map<String, Object> element(String id, String type, Map<String, Object> geometry, Map<String, Object> style) {
+        return Map.of("id", id, "type", type, "x", 0, "y", 0, "width", 100, "height", 60, "geometry", geometry, "style", style);
+    }
+
+    private static Map<String, Object> rectangle(String id) {
+        return element(id, "rectangle", Map.of("cornerRadius", 0), Map.of("fill", "#ffffff"));
+    }
+
+    private static Map<String, Object> hatched(String id) {
+        return inside(rectangle(id), "style", "hatch", Map.of("pattern", "cross", "angle", 45, "spacing", 8, "color", "#64748b"));
+    }
+
+    private static Map<String, Object> dimension(String id) {
+        return element(id, "dimension",
+            Map.of("kind", "linear", "axis", "horizontal", "from", Map.of("x", 0, "y", 0), "to", Map.of("x", 100, "y", 0),
+                "offset", -20, "text", "100", "precision", 1),
+            Map.of("stroke", "#111827", "strokeWidth", 1, "strokeStyle", "solid", "color", "#111827", "fontFamily", "Inter",
+                "fontSize", 14, "opacity", 1));
+    }
+
+    private static Map<String, Object> radius(String id) {
+        return with(inside(dimension(id), "geometry", "kind", "radius"), "geometry", Map.of("kind", "radius",
+            "from", Map.of("x", 50, "y", 30), "to", Map.of("x", 80, "y", 30), "offset", 0));
+    }
+
+    private static Map<String, Object> angular(String id) {
+        return with(dimension(id), "geometry", Map.of("kind", "angular", "vertex", Map.of("x", 0, "y", 0),
+            "from", Map.of("x", 100, "y", 0), "to", Map.of("x", 0, "y", 100), "offset", 40));
+    }
+
+    private static Map<String, Object> polyline(String id) {
+        return element(id, "polyline",
+            Map.of("points", List.of(Map.of("x", 0, "y", 0, "bulge", 0.5), Map.of("x", 100, "y", 0)), "closed", false),
+            Map.of("fill", "#ffffff", "stroke", "#111827", "strokeWidth", 1, "strokeStyle", "solid", "opacity", 1));
+    }
+
+    /** A new member of the demo project with the given role. */
+    private String member(String role) {
+        String id = UUID.randomUUID().toString();
+        jdbc.update("insert into users(user_id,user_name,user_email,user_pwd,user_birth,user_tel) "
+            + "select ?,user_name,?,user_pwd,user_birth,user_tel from users where user_id=?", id, id + "@test.local", DEMO_OWNER);
+        jdbc.update("insert into project_member(project_member_id,project_id,user_id,project_role) values(?,?,?,?)",
+            UUID.randomUUID().toString(), DEMO_PROJECT, id, role);
+        return id;
+    }
+
+    private ResultActions call(String userId, MockHttpServletRequestBuilder request, Object body) throws Exception {
+        if (body != null) {
+            request.contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(body));
+        }
+        return mockMvc.perform(request.header("Authorization", "Bearer " + jwtProvider.generateAccessToken(userId)));
+    }
+
+    private JsonNode data(String userId, MockHttpServletRequestBuilder request, Object body) throws Exception {
+        var response = call(userId, request, body).andReturn().getResponse();
+        JsonNode parsed = mapper.readTree(response.getContentAsString());
+        assertThat(response.getStatus()).as(parsed.path("message").asText()).isEqualTo(200);
+        return parsed.path("data");
+    }
+}
