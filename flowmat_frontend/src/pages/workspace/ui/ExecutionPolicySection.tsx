@@ -65,16 +65,16 @@ export function ExecutionPolicySection({ processId }: { processId: string }) {
       )}
       {form && (
         <form aria-label={t('Edit execution policy')} onSubmit={submit} className="ui-grid">
-          <label className="ui-field ui-field--shrink"><span>{t('Time limit (s)')}</span>
+          <label className="ui-field"><span>{t('Time limit (s)')}</span>
             <input inputMode="numeric" value={form.timeoutSeconds} placeholder={t('none')} onChange={(event) => set({ timeoutSeconds: event.target.value })} />
           </label>
-          <label className="ui-field ui-field--shrink"><span>{t('Retries')}</span>
+          <label className="ui-field"><span>{t('Retries')}</span>
             <input inputMode="numeric" value={form.retryLimit} placeholder="3" onChange={(event) => set({ retryLimit: event.target.value })} />
           </label>
-          <label className="ui-field ui-field--shrink"><span>{t('Retry delay (s)')}</span>
+          <label className="ui-field"><span>{t('Retry delay (s)')}</span>
             <input inputMode="numeric" value={form.retryDelaySeconds} placeholder="0" onChange={(event) => set({ retryDelaySeconds: event.target.value })} />
           </label>
-          <label className="ui-field ui-field--shrink"><span>{t('Delay growth')}</span>
+          <label className="ui-field"><span>{t('Delay growth')}</span>
             <select value={form.retryBackoff} onChange={(event) => set({
               retryBackoff: event.target.value as PolicyForm['retryBackoff'],
               ...(event.target.value === 'exponential' ? {} : { maxRetryDelaySeconds: '' }),
@@ -85,12 +85,12 @@ export function ExecutionPolicySection({ processId }: { processId: string }) {
             </select>
           </label>
           {form.retryBackoff === 'exponential' && (
-            <label className="ui-field ui-field--shrink"><span>{t('Delay cap (s)')}</span>
+            <label className="ui-field"><span>{t('Delay cap (s)')}</span>
               <input inputMode="numeric" value={form.maxRetryDelaySeconds} placeholder={t('none')}
                 onChange={(event) => set({ maxRetryDelaySeconds: event.target.value })} />
             </label>
           )}
-          <label className="ui-field ui-field--shrink"><span>{t('At most at once')}</span>
+          <label className="ui-field"><span>{t('At most at once')}</span>
             <input inputMode="numeric" value={form.concurrencyLimit} placeholder={t('no limit')} onChange={(event) => set({ concurrencyLimit: event.target.value })} />
           </label>
           <p className="inspector-hint ui-flush">
