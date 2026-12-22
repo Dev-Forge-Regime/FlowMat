@@ -1,5 +1,6 @@
 package org.myweb.flowmat.domain.sales.api.dto.response;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -12,9 +13,11 @@ public record SalesMarginResponse(String salesOrderId, String orderNumber, Strin
 
     /**
      * One order line. basis is production (from the runs that made the LOTs shipped), unit_cost (the item's price on the ship
-     * day), mixed (both) or unknown (no cost for any of it).
+     * day), mixed (both) or unknown (no cost for any of it). unknownCostLots are the LOT numbers that left some of it without a
+     * cost: for a made LOT the input LOTs at the bottom of the chain, else the shipped LOT; left out when there are none.
      */
     public record Line(String orderLineId, int lineNo, String itemCode, String itemName, String unitCode, BigDecimal quantity,
-                       BigDecimal revenue, BigDecimal cost, boolean costComplete, String basis) {
+                       BigDecimal revenue, BigDecimal cost, boolean costComplete, String basis,
+                       @JsonInclude(JsonInclude.Include.NON_EMPTY) List<String> unknownCostLots) {
     }
 }

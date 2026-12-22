@@ -47,12 +47,21 @@ public class RunCostService {
 
     /** The same cost without an access check, for a caller that has checked the project itself (RunUnitCostQuery). */
     RunCostResponse costOf(ProductionRun run) {
-        String productionRunId = run.getProductionRunId();
+        return costOf(run, inputs(productionRunItemRepository.findAllByProductionRunIdOrderByProductionRunItemIdAsc(
+            run.getProductionRunId())), unitConverter::toItemUnit);
+    }
+
+    /** The recordings that count as inputs: not cancelled, with an actual quantity. */
+    static List<ProductionRunItem> inputs(List<ProductionRunItem> recordings) {
+        return recordings.stream()
+            .filter(row -> "input".equals(row.getDirection()) && !row.isCancelled() && row.getActualQty() != null).toList();
+    }
+
+    /** The cost of some of the run's inputs at their item prices, on the run's price basis. */
+    RunCostResponse costOf(ProductionRun run, List<ProductionRunItem> recordings, UnitConversion.Table table) {
         boolean finished = "finished".equalsIgnoreCase(run.getRunStatus());
         OffsetDateTime basisAt = finished ? run.getActualEndAt() : null;
         CostBasis basis = !finished ? CostBasis.CURRENT : basisAt == null ? CostBasis.ESTIMATED : CostBasis.HISTORICAL;
-        List<ProductionRunItem> recordings = productionRunItemRepository.findAllByProductionRunIdOrderByProductionRunItemIdAsc(productionRunId)
-            .stream().filter(row -> "input".equals(row.getDirection()) && !row.isCancelled() && row.getActualQty() != null).toList();
         List<String> ids = recordings.stream().map(ProductionRunItem::getItemId).distinct().toList();
         Map<String, CatalogItemView> items = catalogQuery.findItems(ids);
         Map<String, CatalogUnitCostView> prices = unitCosts.findUnitCostsAt(run.getProjectId(), ids, basisAt);
@@ -67,7 +76,7 @@ public class RunCostService {
                 continue; // Invalid historical references stay incomplete and reveal no other project's metadata.
             }
             try {
-                BigDecimal quantity = unitConverter.toItemUnit(recording.getActualQty(), recording.getUnit(), item.unitId()).quantity();
+                BigDecimal quantity = table.toItemUnit(recording.getActualQty(), recording.getUnit(), item.unitId()).quantity();
                 quantities.merge(id, quantity, BigDecimal::add);
             } catch (BusinessException exception) { convertible.put(id, false); }
         }
