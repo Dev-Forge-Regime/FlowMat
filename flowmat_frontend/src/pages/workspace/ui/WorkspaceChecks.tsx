@@ -81,14 +81,14 @@ export function WorkspaceChecks({ canvas, editable, measureLayout, nameOf, revea
 
   return (
     <>
-      <section aria-label={t('Workflow validation')} className="workspace-checks" style={{ margin: '12px 16px 0' }}>
+      <section aria-label={t('Workflow validation')} className="workspace-checks ws-checks-row">
         <button type="button" onClick={check}>{t('Check workflow')}</button>
         <EditorPublish workflowId={workflowId} projectId={canvas.workflow.projectId} editable={editable} onRefused={check} />
         <LiveValidationButton report={liveValidation} open={liveOpen} onToggle={() => setLiveOpen((open) => !open)} />
         <button type="button" aria-expanded={tryOpen} onClick={() => setTryOpen((open) => !open)}>{t('Try it')}</button>
         <button type="button" aria-expanded={planOpen} onClick={() => setPlanOpen((open) => !open)}>{t('Plan')}</button>
         {showValidation && (
-          <div role="status" style={{ marginTop: 8 }}>
+          <div role="status" className="ws-check-result">
             {validationQuery.isPending && <p>{t('Checking workflow...')}</p>}
             {validationQuery.isError && <p role="alert">{validationQuery.error.message}</p>}
             {updatePort.isError && <p role="alert">{updatePort.error.message}</p>}

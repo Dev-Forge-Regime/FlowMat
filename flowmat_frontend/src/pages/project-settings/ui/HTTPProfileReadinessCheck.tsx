@@ -11,7 +11,7 @@ export function HTTPProfileReadinessCheck({ projectId, profileVersionId, profile
     && result.credentialValuesChecked === false && result.connectionTested === false
   const ready = valid && result.configurationReady && result.blockers.length === 0
   const messages = valid ? [...new Set(result.blockers.map(blockerMessage))] : []
-  return <section aria-label={`Execution configuration for ${profileName}`} style={{ display: 'grid', gap: 6, minWidth: 0 }}>
+  return <section aria-label={`Execution configuration for ${profileName}`} className="ui-stack--snug ui-field--shrink">
     <button type="button" disabled={disabled || check.isPending} onClick={() => { check.mutate() }}>
       {check.isPending ? 'Checking execution configuration...' : 'Check execution configuration'}
     </button>
@@ -22,7 +22,7 @@ export function HTTPProfileReadinessCheck({ projectId, profileVersionId, profile
     {ready && <p role="status">{t('Configuration ready')}</p>}
     {valid && !ready && <div>
       <p role="status">{t('Configuration is not ready.')}</p>
-      {messages.length ? <ul style={{ margin: 0, paddingLeft: 20 }}>{messages.map((message) => <li key={message}>{message}</li>)}</ul>
+      {messages.length ? <ul className="ui-flush ui-numbered">{messages.map((message) => <li key={message}>{message}</li>)}</ul>
         : <p>{t('Execution configuration could not be verified. Check again.')}</p>}
     </div>}
   </section>

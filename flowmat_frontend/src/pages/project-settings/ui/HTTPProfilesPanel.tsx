@@ -8,8 +8,6 @@ import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
 import { HTTPProfileReadinessCheck } from './HTTPProfileReadinessCheck'
 import { t } from '../../../shared/i18n/t'
 
-const field = { display: 'grid', gap: 4 } as const
-
 export function HTTPProfilesPanel({ projectId }: { projectId: string }) {
   const owner = useIsProjectOwner(projectId)
   const query = useHttpProfiles(projectId)
@@ -42,10 +40,9 @@ export function HTTPProfilesPanel({ projectId }: { projectId: string }) {
     } catch (error) { setProblem(errorMessage(error, t('Could not save the HTTP profile.'))) }
   }
 
-  return <section aria-label={t('HTTP profiles')} style={{ border: '1px solid var(--border)', borderRadius: 16, padding: 24,
-    display: 'grid', gap: 12, minWidth: 0 }}>
-    <h2 style={{ margin: 0 }}>{t('HTTP profiles')}</h2>
-    <p style={{ margin: 0 }}>Choose approved destinations and operations for workflow steps. Profile edits create a new revision;
+  return <section aria-label={t('HTTP profiles')} className="ps-panel ui-stack--12">
+    <h2 className="ui-flush">{t('HTTP profiles')}</h2>
+    <p className="ui-flush">Choose approved destinations and operations for workflow steps. Profile edits create a new revision;
       published workflows keep the revision they selected.</p>
     {!accessDenied && (owner ? <button type="button" disabled={pending || Boolean(form)} onClick={() => {
       setForm(emptyProfileForm()); setProblem(null)
@@ -59,16 +56,15 @@ export function HTTPProfilesPanel({ projectId }: { projectId: string }) {
       }}>{t('Refresh HTTP profiles')}</button>
     </>}
     {!query.isPending && !query.isError && profiles.length === 0 && <p>{t('No HTTP profiles yet.')}</p>}
-    {profiles.map((profile) => <article key={profile.profileId} style={{ borderTop: '1px solid var(--border)', paddingTop: 12,
-      display: 'grid', gap: 6, minWidth: 0 }}>
+    {profiles.map((profile) => <article key={profile.profileId} className="ps-entry">
       <strong>{profile.name}</strong>
       <span>{profile.enabled ? t('Enabled') : t('Disabled')} · {t('revision {revision}', { revision: profile.currentRevision })}</span>
-      <span style={{ overflowWrap: 'anywhere' }}>{profile.baseOrigin}</span>
+      <span className="ui-long-text">{profile.baseOrigin}</span>
       <span>{t('Credential alias: {alias}', { alias: profile.credentialAlias ?? t('none') })}</span>
-      <ul style={{ margin: 0, paddingLeft: 20 }}>{profile.operations.map((operation) => <li key={operation.operationId}
-        style={{ overflowWrap: 'anywhere' }}>{operation.operationId}: {operation.method} {operation.relativePath}
+      <ul className="ui-flush ui-numbered">{profile.operations.map((operation) => <li key={operation.operationId}
+        className="ui-long-text">{operation.operationId}: {operation.method} {operation.relativePath}
         {' · '}{t('accepts {statuses}', { statuses: operation.successStatuses.join(', ') })}</li>)}</ul>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+      <div className="ui-control-row">
         <button type="button" onClick={() => setHistoryId(historyId === profile.profileId ? '' : profile.profileId)}>
           {t(historyId === profile.profileId ? 'Hide revisions for {name}' : 'View revisions for {name}', { name: profile.name })}
         </button>
@@ -99,20 +95,20 @@ export function HTTPProfilesPanel({ projectId }: { projectId: string }) {
       </div>}
     </article>)}
     {form && owner && !accessDenied && <form aria-label={t('Edit HTTP profile')} onSubmit={submit}>
-      <fieldset disabled={pending} style={{ display: 'grid', gap: 10, minWidth: 0, margin: 0, padding: 0, border: 0 }}>
+      <fieldset disabled={pending} className="ui-bare-group ui-bare-group--spaced ui-field--shrink">
         <legend>{form.profileId ? t('Edit profile') : t('New profile')}</legend>
-        <label style={field}>{t('Profile name')}<input required maxLength={120} value={form.name} onChange={(event) => set({ name: event.target.value })} /></label>
-        <label style={field}>{t('Base origin')}<input required type="url" placeholder="https://api.example.com" value={form.baseOrigin}
+        <label className="ui-field">{t('Profile name')}<input required maxLength={120} value={form.name} onChange={(event) => set({ name: event.target.value })} /></label>
+        <label className="ui-field">{t('Base origin')}<input required type="url" placeholder="https://api.example.com" value={form.baseOrigin}
           onChange={(event) => set({ baseOrigin: event.target.value })} /></label>
         <small>{t('The origin must be approved in the server configuration. Use a scheme and host, without a path or query.')}</small>
-        <label style={field}>{t('Registered credential alias')}<input maxLength={100} value={form.credentialAlias}
+        <label className="ui-field">{t('Registered credential alias')}<input maxLength={100} value={form.credentialAlias}
           onChange={(event) => set({ credentialAlias: event.target.value })} /></label>
         <small>{t('Use an alias registered for this project by the server administrator. Leave empty for no authentication. Do not enter a password or token.')}</small>
         <label><input type="checkbox" checked={form.enabled} onChange={(event) => set({ enabled: event.target.checked })} /> {t('Enabled')}</label>
-        <label style={field}>{t('Approved operations (JSON)')}<textarea rows={7} spellCheck={false} value={form.operations}
-          onChange={(event) => set({ operations: event.target.value })} style={{ width: '100%', boxSizing: 'border-box' }} /></label>
+        <label className="ui-field">{t('Approved operations (JSON)')}<textarea rows={7} spellCheck={false} value={form.operations}
+          onChange={(event) => set({ operations: event.target.value })} data-width="full" /></label>
         <small>{t('Each operation needs operationId, method, relativePath and successStatuses (200–299). Paths are fixed and cannot contain a query.')}</small>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <div className="ui-control-row">
           <button type="submit">{save.isPending ? t('Saving...') : t('Save profile')}</button>
           <button type="button" onClick={() => { setForm(null); setProblem(null) }}>{t('Cancel profile edit')}</button>
         </div>
@@ -133,12 +129,12 @@ function ProfileRevisionComparison({ profileId, currentVersionId, versions }: {
   const comparison = from && to ? compareHttpProfileVersions(from, to) : null
   const labels = { baseOrigin: t('Base origin'), credentialAlias: t('Credential alias') }
   const operationLabels = { method: t('Method'), relativePath: t('Path'), successStatuses: t('Accepted statuses') }
-  return <section aria-label={t('Revision comparison')} style={{ display: 'grid', gap: 10, minWidth: 0 }}>
-    <h3 style={{ margin: 0 }}>{t('Compare revisions')}</h3>
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, minWidth: 0 }}>
-      {(['fromVersionId', 'toVersionId'] as const).map((side) => <label key={side} style={{ ...field, flex: '1 1 140px', minWidth: 0 }}>
+  return <section aria-label={t('Revision comparison')} className="ui-stack ui-field--shrink">
+    <h3 className="ui-flush">{t('Compare revisions')}</h3>
+    <div className="ps-revision-picks">
+      {(['fromVersionId', 'toVersionId'] as const).map((side) => <label key={side} className="ui-field">
         {side === 'fromVersionId' ? t('From revision') : t('To revision')}
-        <select value={selection[side]} style={{ minWidth: 0, width: '100%' }} aria-invalid={Boolean(selection[side]
+        <select value={selection[side]} aria-invalid={Boolean(selection[side]
           && !ordered.some((version) => version.profileVersionId === selection[side]))}
           onChange={(event) => setSelection((current) => ({ ...current, [side]: event.target.value }))}>
           <option value="">{t('Choose a revision')}</option>
@@ -149,19 +145,19 @@ function ProfileRevisionComparison({ profileId, currentVersionId, versions }: {
       </label>)}
     </div>
     {!comparison && <p role="status">{t('Choose two available revisions to compare. A previous selection may no longer be in the loaded history.')}</p>}
-    {comparison && <div style={{ display: 'grid', gap: 10, minWidth: 0 }}>
+    {comparison && <div className="ui-stack ui-field--shrink">
       <strong>{t('Revision {from} → revision {to}', { from: from!.revision, to: to!.revision })}</strong>
       {!comparison.fields.length && !comparison.operations.length
         && <p role="status">{t('No configuration changes between these revisions.')}</p>}
-      {comparison.fields.map((change) => <div key={change.field} style={{ display: 'grid', gap: 4, overflowWrap: 'anywhere', minWidth: 0 }}>
+      {comparison.fields.map((change) => <div key={change.field} className="ps-change">
         <strong>{labels[change.field]}</strong>
         <span>Before: {change.before ?? 'none'}</span>
         <span>After: {change.after ?? 'none'}</span>
       </div>)}
       {comparison.operations.map((change) => <article key={change.operationId} aria-label={t('Operation {operationId} {kind}', { operationId: change.operationId, kind: change.kind })}
-        style={{ borderTop: '1px solid var(--border)', paddingTop: 8, display: 'grid', gap: 4, overflowWrap: 'anywhere', minWidth: 0 }}>
+        className="ui-ruled ps-change">
         <strong>{change.operationId}: {change.kind === 'added' ? t('Added') : change.kind === 'removed' ? t('Removed') : t('Changed')}</strong>
-        {change.kind === 'changed' ? change.changedFields.map((name) => <div key={name} style={{ display: 'grid', gap: 2 }}>
+        {change.kind === 'changed' ? change.changedFields.map((name) => <div key={name} className="ui-stack--close">
           <strong>{operationLabels[name]}</strong>
           <span>Before: {operationValue(change.before!, name)}</span>
           <span>After: {operationValue(change.after!, name)}</span>

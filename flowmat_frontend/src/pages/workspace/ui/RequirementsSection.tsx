@@ -68,14 +68,14 @@ export function RequirementsSection({ processId, projectId }: { processId: strin
     setRows((current) => current?.map((row, at) => at === index ? { ...row, ...patch } : row) ?? null)
 
   return (
-    <section aria-label={t('Requirements')} className="inspector__section" style={{ marginTop: '16px' }}>
-      <h4 style={{ marginTop: 0 }}>{t('Requirements')}</h4>
+    <section aria-label={t('Requirements')} className="inspector__section ui-detail">
+      <h4 className="ui-bar--flush">{t('Requirements')}</h4>
       {query.isPending && <p>{t('Loading...')}</p>}
       {query.data && !rows && (
         <>
           {query.data.length === 0
-            ? <p className="inspector-hint" style={{ margin: '0 0 8px' }}>{t('Nothing yet: add the equipment, people and time a run takes.')}</p>
-            : <ul style={{ margin: '0 0 8px', paddingLeft: '18px' }}>{query.data.map((one) =>
+            ? <p className="inspector-hint ui-para">{t('Nothing yet: add the equipment, people and time a run takes.')}</p>
+            : <ul className="ui-list ui-para">{query.data.map((one) =>
               <li key={one.processRequirementId}>{describe(one)}</li>)}</ul>}
           <button type="button" onClick={() => {
             setRows(query.data.map((one) => ({ kind: one.kind, ref: one.ref ?? '', amount: String(one.amount),
@@ -86,11 +86,11 @@ export function RequirementsSection({ processId, projectId }: { processId: strin
           }}>{t('Edit requirements')}</button>
         </>
       )}
-      {saved && !rows && <p className="inspector-hint" style={{ margin: '8px 0 0' }}>{t('Saved. Plans use them once a revision is published.')}</p>}
+      {saved && !rows && <p className="inspector-hint ui-follow">{t('Saved. Plans use them once a revision is published.')}</p>}
       {rows && (
-        <form aria-label={t('Edit requirements')} onSubmit={submit} style={{ display: 'grid', gap: '8px' }}>
+        <form aria-label={t('Edit requirements')} onSubmit={submit} className="ui-grid">
           {rows.map((row, index) => (
-            <fieldset key={index} aria-label={`Requirement ${index + 1}`} style={{ display: 'grid', gap: '4px', border: '1px solid #e2e8f0', padding: '6px' }}>
+            <fieldset key={index} aria-label={`Requirement ${index + 1}`} className="ws-requirement">
               <select aria-label={t('Kind')} value={row.kind} onChange={(event) => {
                 const kind = event.target.value as RequirementKind
                 set(index, { kind, ref: '', unit: kind === 'time' ? 'min' : '' })
@@ -132,13 +132,13 @@ export function RequirementsSection({ processId, projectId }: { processId: strin
           <button type="button" disabled={rows.length >= 20} onClick={() => setRows((current) => [...(current ?? []), emptyRow()])}>
             Add requirement
           </button>
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <div className="ui-control-row">
             <button type="submit" disabled={save.isPending}>{save.isPending ? 'Saving...' : 'Save requirements'}</button>
             <button type="button" onClick={() => { setRows(null); setProblem(null) }}>{t('Cancel')}</button>
           </div>
         </form>
       )}
-      {failure && <p role="alert" style={{ color: 'var(--danger)', margin: '8px 0 0' }}>{failure}</p>}
+      {failure && <p role="alert" className="ui-danger ui-follow">{failure}</p>}
     </section>
   )
 }

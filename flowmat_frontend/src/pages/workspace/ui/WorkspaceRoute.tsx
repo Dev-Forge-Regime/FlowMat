@@ -21,9 +21,9 @@ export function WorkspaceRoute() {
   if (view === 'error' || !canvas) {
     const msg = error instanceof Error ? error.message : 'Failed to load canvas.'
     return (
-      <div className="workspace-error" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div className="workspace-error ws-load-error">
         <span>{msg}</span>
-        <Link to="/" style={{ fontSize: 13, color: 'var(--accent)' }}>
+        <Link to="/" className="ui-back-link">
           Back to home
         </Link>
       </div>
