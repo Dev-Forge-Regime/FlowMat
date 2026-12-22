@@ -3676,4 +3676,17 @@ export const ko: Record<string, string> = {
   '{count} required checks missing': '필수 검사 {count}건 없음',
   'ncrStatus:closed': '닫음',
   'ncrStatus:cancelled': '취소됨',
+
+  // The main menu
+  'Start page': '시작 화면',
+  'Selling': '판매',
+  'Buying and stock': '구매·재고',
+  'Current project': '지금 프로젝트',
+  'Main menu': '주 메뉴',
+  'Menu': '메뉴',
+  'Open menu': '메뉴 열기',
+  'Close menu': '메뉴 닫기',
+  'Hide menu': '메뉴 접기',
+  'Keep menu open': '메뉴 고정',
+  'Account': '계정',
 }
