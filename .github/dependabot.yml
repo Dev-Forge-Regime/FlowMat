@@ -2,6 +2,7 @@ version: 2
 updates:
   # Frontend dependencies
   - package-ecosystem: "npm"
+    target-branch: dev
     directory: "/flowmat_frontend"
     schedule:
       interval: "weekly"
@@ -19,6 +20,7 @@ updates:
 
   # Backend dependencies
   - package-ecosystem: "gradle"
+    target-branch: dev
     directory: "/flowmat_backend"
     schedule:
       interval: "weekly"
@@ -36,6 +38,7 @@ updates:
 
   # GitHub Actions
   - package-ecosystem: "github-actions"
+    target-branch: dev
     directory: "/"
     schedule:
       interval: "weekly"

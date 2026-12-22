@@ -4,7 +4,7 @@ name: Sequence optimizer (Python)
 # SequenceFixtureTest, in backend.yml, checks that fixtures/baselines.json is what the backend computes.
 on:
   pull_request:
-    branches: [ main, develop ]
+    branches: [ main, dev ]
     paths:
       - 'compute/sequence-optimizer/**'
       - '.github/workflows/sequence-optimizer.yml'

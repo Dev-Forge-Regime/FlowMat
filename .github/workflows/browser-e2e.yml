@@ -16,7 +16,7 @@ on:
       - 'scripts/**'
       - '.github/workflows/browser-e2e.yml'
   pull_request:
-    branches: [ main, develop ]
+    branches: [ main, dev ]
     paths:
       - 'flowmat_backend/**'
       - 'flowmat_frontend/**'
