@@ -115,13 +115,13 @@ export function WorkerAttendance({ projectId, userId }: { projectId: string; use
           <button type="button" disabled={record.isPending}
             onClick={() => record.mutate({ requestId: newRequestId(), clockIn: new Date().toISOString() })}>{t('Clock in now')}</button></p>)}
       {days.length > 0 && (
-        <ul aria-label={t('Attendance against worked time')} style={{ margin: '4px 0', paddingLeft: 18 }}>
+        <ul aria-label={t('Attendance against worked time')} className="ui-tight ui-indented">
           {days.map((day) => <li key={day.date}>{comparisonDayText(day)}</li>)}
         </ul>
       )}
       {data && days.length === 0 && comparison.isSuccess && <p className="inspector-hint">{t('No attendance or worked time in the last 7 days.')}</p>}
       {data && data.lines.length > 0 && (
-        <ul aria-label={t('Attendance records')} style={{ margin: '4px 0', paddingLeft: 18 }}>
+        <ul aria-label={t('Attendance records')} className="ui-tight ui-indented">
           {data.lines.map((line) => (
             <li key={line.attendanceId} style={{ opacity: line.cancelled ? 0.6 : 1 }}>
               {attendanceLineText(line)}
@@ -140,14 +140,14 @@ export function WorkerAttendance({ projectId, userId }: { projectId: string; use
         </ul>
       )}
       {data && (
-        <form aria-label={t('Record attendance')} onSubmit={submit} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end' }}>
-          <label style={{ display: 'grid', gap: 4 }}>Clock in
+        <form aria-label={t('Record attendance')} onSubmit={submit} className="ui-toolbar-end">
+          <label className="ui-field">Clock in
             <input type="datetime-local" aria-label={t('Clock in')} value={clockIn} onChange={(event) => editDraft({ clockIn: event.target.value })} />
           </label>
-          <label style={{ display: 'grid', gap: 4 }}>Clock out
+          <label className="ui-field">Clock out
             <input type="datetime-local" aria-label={t('Clock out')} value={clockOutAt} onChange={(event) => editDraft({ clockOutAt: event.target.value })} />
           </label>
-          <label style={{ display: 'grid', gap: 4 }}>Note
+          <label className="ui-field">Note
             <input aria-label={t('Attendance note')} maxLength={200} value={note} onChange={(event) => editDraft({ note: event.target.value })} />
           </label>
           <button type="submit" disabled={record.isPending}>{t('Save attendance')}</button>
@@ -157,15 +157,15 @@ export function WorkerAttendance({ projectId, userId }: { projectId: string; use
       {failure && <p role="alert">{errorMessage(failure, t('Failed to save the attendance.'))}</p>}
       {data && (
         <form aria-label={t('Attendance CSV')} onSubmit={(event) => void downloadCsv(event)}
-          style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end', marginTop: 6 }}>
-          <label style={{ display: 'grid', gap: 4 }}>From
+          className="ui-toolbar-end ui-follow--snug">
+          <label className="ui-field">From
             <input type="date" aria-label={t('Download from')} value={exportFrom ?? data.from} onChange={(event) => setExportFrom(event.target.value)} />
           </label>
-          <label style={{ display: 'grid', gap: 4 }}>To
+          <label className="ui-field">To
             <input type="date" aria-label={t('Download to')} value={exportTo ?? data.today} onChange={(event) => setExportTo(event.target.value)} />
           </label>
           <button type="submit" disabled={exporting}>{exporting ? t('Reading...') : t('Download CSV')}</button>
-          {exportError && <p role="alert" style={{ margin: 0 }}>{exportError}</p>}
+          {exportError && <p role="alert" className="ui-flush">{exportError}</p>}
         </form>
       )}
       <p className="inspector-hint">{t('Only the worker and the project owner see this. Worked time counts on the day it was recorded.')}</p>

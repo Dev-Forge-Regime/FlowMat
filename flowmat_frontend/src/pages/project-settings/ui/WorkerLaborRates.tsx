@@ -42,7 +42,7 @@ export function WorkerLaborRates({ projectId, userId }: { projectId: string; use
       {query.isError && <p role="alert">{errorMessage(query.error, t('Could not load the labor rates.'))}</p>}
       {data && <p aria-label={t('Current labor rate')}>{data.current ? rateLineText(data.current) : t('No rate yet: worked time has no cost.')}</p>}
       {data && data.lines.length > 0 && (
-        <ul aria-label={t('Labor rate history')} style={{ margin: '4px 0', paddingLeft: 18 }}>
+        <ul aria-label={t('Labor rate history')} className="ui-tight ui-indented">
           {data.lines.map((line) => (
             <li key={line.rateId}>
               {rateLineText(line)}
@@ -53,22 +53,22 @@ export function WorkerLaborRates({ projectId, userId }: { projectId: string; use
         </ul>
       )}
       {data && (
-        <form aria-label={t('Set labor rate')} onSubmit={submit} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end' }}>
-          <label style={{ display: 'grid', gap: 4 }}>Per hour
+        <form aria-label={t('Set labor rate')} onSubmit={submit} className="ui-toolbar-end">
+          <label className="ui-field">Per hour
             <input aria-label={t('Hourly rate')} inputMode="decimal" placeholder={t('unknown')} value={rate}
               onChange={(event) => setRate(event.target.value)} />
           </label>
-          <label style={{ display: 'grid', gap: 4 }}>Applies from
+          <label className="ui-field">Applies from
             <input aria-label={t('Rate applies from')} type="date" min={data.today} value={from} disabled={first && fromStart}
               onChange={(event) => setFrom(event.target.value)} />
           </label>
           {first && (
-            <label style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+            <label className="ui-choice ui-choice--tight">
               <input type="checkbox" checked={fromStart} onChange={(event) => setFromStart(event.target.checked)} />
               {t('From the start (worked time already recorded gets this rate)')}
             </label>
           )}
-          <label style={{ display: 'grid', gap: 4 }}>Reason
+          <label className="ui-field">Reason
             <input aria-label={t('Rate reason')} maxLength={200} value={reason} onChange={(event) => setReason(event.target.value)} />
           </label>
           <button type="submit" disabled={set.isPending}>{t('Save rate')}</button>

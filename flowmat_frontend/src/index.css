@@ -4746,3 +4746,115 @@ input[data-gap='before-tight'] {
 .ws-canvas-overlay--front {
   z-index: 7;
 }
+
+/* S-3, 17th pass: project settings */
+.ps-page {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.ps-panel {
+  min-width: 0;
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+
+.ps-entry {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-3);
+}
+
+.ps-revision-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ps-revision-picks > label {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
+.ps-revision-picks > label > select {
+  width: 100%;
+  min-width: 0;
+}
+
+.ps-change {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ps-schedule-field {
+  flex: 1 1 180px;
+}
+
+.ps-run > button {
+  justify-self: start;
+  text-align: left;
+}
+
+.ps-worker {
+  border-top: 1px solid var(--border);
+  padding: 6px 0;
+}
+
+.ps-worker__body {
+  padding: var(--space-1) 0 var(--space-1) var(--space-3);
+  font-size: var(--font-caption);
+}
+
+.ps-worker__body--form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+button[data-chip='member'],
+button[data-chip='member-remove'] {
+  padding: 3px 10px;
+  font-size: var(--font-caption);
+  cursor: pointer;
+}
+
+button[data-chip='member-remove'] {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+button[data-size='field'] {
+  height: 36px;
+}
+
+:is(input, textarea)[data-width='full'] {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+input[data-width='full'] {
+  display: block;
+}
+
+input[data-width='email'] {
+  width: 220px;
+}
+
+input[data-width='days'] {
+  width: 60px;
+}
+
+table[data-layout='run-items'] {
+  min-width: 360px;
+}
+
+table[data-density='load'] > :is(thead, tbody) > tr > :is(th, td) {
+  padding: 4px 6px;
+  vertical-align: top;
+}

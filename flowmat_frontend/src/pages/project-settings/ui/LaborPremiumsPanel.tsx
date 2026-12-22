@@ -20,14 +20,14 @@ export function LaborPremiumsPanel({ projectId }: { projectId: string }) {
   const data = !query.isError && query.data && Array.isArray(query.data.lines) ? query.data : undefined
 
   return (
-    <section aria-label={t('Pay premiums')} style={{ border: '1px solid var(--border)', borderRadius: 16, padding: 24, minWidth: 0 }}>
+    <section aria-label={t('Pay premiums')} className="ps-panel">
       <h2>{t('Pay premiums')}</h2>
       <p>{t('Overtime, night and holiday work paid above the hourly rate, worked out from attendance.')}</p>
       {!owner && <p>{t('Only the project owner sees and sets pay premiums.')}</p>}
       {owner && query.isError && <p role="alert">{errorMessage(query.error, 'Could not load the pay premiums.')}</p>}
       {data && <p aria-label={t('Current pay premiums')}>{data.current ? premiumRuleText(data.current) : 'No premiums: attendance is paid at the hourly rate.'}</p>}
       {data && data.lines.length > 0 && (
-        <ul aria-label={t('Pay premium history')} style={{ margin: '4px 0', paddingLeft: 18 }}>
+        <ul aria-label={t('Pay premium history')} className="ui-tight ui-indented">
           {data.lines.map((line) => (
             <li key={line.ruleId}>
               {premiumRuleText(line)}

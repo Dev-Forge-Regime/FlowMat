@@ -29,51 +29,51 @@ export function PremiumRuleForm({ label, today, pending, onSave }: {
 
   return (
     <>
-      <form aria-label={label} noValidate onSubmit={submit} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end' }}>
-        <label style={{ display: 'grid', gap: 4 }}>Overtime after (h)
+      <form aria-label={label} noValidate onSubmit={submit} className="ui-toolbar-end">
+        <label className="ui-field">Overtime after (h)
           <input aria-label={t('Overtime after hours')} inputMode="decimal" placeholder="8" {...field('overtimeAfterHours')} />
         </label>
-        <label style={{ display: 'grid', gap: 4 }}>Overtime +%
+        <label className="ui-field">Overtime +%
           <input aria-label={t('Overtime percent')} inputMode="numeric" placeholder="50" {...field('overtimePercent')} />
         </label>
-        <label style={{ display: 'grid', gap: 4 }}>Week over (h)
+        <label className="ui-field">Week over (h)
           <input aria-label={t('Weekly hours before overtime')} inputMode="decimal" placeholder="40" {...field('weeklyOvertimeAfterHours')} />
         </label>
-        <label style={{ display: 'grid', gap: 4 }}>Week +%
+        <label className="ui-field">Week +%
           <input aria-label={t('Percent past the weekly hours')} inputMode="numeric" placeholder="50" {...field('weeklyOvertimePercent')} />
         </label>
-        <label style={{ display: 'grid', gap: 4 }}>Week starts
+        <label className="ui-field">Week starts
           <select aria-label={t('Week starts on')} {...field('weekStartsOn')}>
             {WEEKDAYS.map((name, index) => <option key={name} value={String(index + 1)}>{name}</option>)}
           </select>
         </label>
-        <label style={{ display: 'grid', gap: 4 }}>Night from
+        <label className="ui-field">Night from
           <input aria-label={t('Night start')} type="time" {...field('nightStart')} />
         </label>
-        <label style={{ display: 'grid', gap: 4 }}>Night to
+        <label className="ui-field">Night to
           <input aria-label={t('Night end')} type="time" {...field('nightEnd')} />
         </label>
-        <label style={{ display: 'grid', gap: 4 }}>Night +%
+        <label className="ui-field">Night +%
           <input aria-label={t('Night percent')} inputMode="numeric" placeholder="50" {...field('nightPercent')} />
         </label>
-        <label style={{ display: 'grid', gap: 4 }}>Holidays +%
+        <label className="ui-field">Holidays +%
           <input aria-label={t('Holiday percent')} inputMode="numeric" placeholder="50" {...field('holidayPercent')} />
         </label>
-        <label style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+        <label className="ui-choice ui-choice--tight">
           <input type="checkbox" aria-label={t('Rest days as holidays')} checked={form.restDaysAsHolidays}
             onChange={(event) => setForm((current) => ({ ...current, restDaysAsHolidays: event.target.checked }))} />
           Rest days count as holidays
         </label>
-        <label style={{ display: 'grid', gap: 4 }}>Holiday over (h)
+        <label className="ui-field">Holiday over (h)
           <input aria-label={t('Holiday hours before more')} inputMode="decimal" placeholder="8" {...field('holidayOvertimeAfterHours')} />
         </label>
-        <label style={{ display: 'grid', gap: 4 }}>Holiday over +%
+        <label className="ui-field">Holiday over +%
           <input aria-label={t('Percent past the holiday hours')} inputMode="numeric" placeholder="50" {...field('holidayOvertimePercent')} />
         </label>
-        <label style={{ display: 'grid', gap: 4 }}>Applies from
+        <label className="ui-field">Applies from
           <input aria-label={t('Premiums apply from')} type="date" min={today} {...field('effectiveFrom')} />
         </label>
-        <label style={{ display: 'grid', gap: 4 }}>Reason
+        <label className="ui-field">Reason
           <input aria-label={t('Premiums reason')} maxLength={200} {...field('reason')} />
         </label>
         <button type="submit" disabled={pending}>{t('Save premiums')}</button>

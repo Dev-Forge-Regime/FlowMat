@@ -29,18 +29,18 @@ export function ProjectTimeZonePanel({ projectId }: { projectId: string }) {
     const result = await query.refetch()
     if (result.data && !result.isError) { setDraft(null); setPending(null); setMessage(null) }
   }
-  return <section aria-label={t('Project time zone')} style={{ border: '1px solid var(--border)', borderRadius: 16, padding: 24, minWidth: 0 }}>
+  return <section aria-label={t('Project time zone')} className="ps-panel">
     <h2>{t('Project time zone')}</h2>
     <p>{t('Calendar dates, LOT expiry and due dates use this zone. Stored timestamps stay in UTC.')}</p>
     {query.isLoading && <p>{t('Loading time zone…')}</p>}
     {query.error && <p role="alert">{errorMessage(query.error, t('Time zone could not be loaded.'))}</p>}
     {query.data && <p>{t('Current zone:')} <strong>{query.data.timeZone}</strong></p>}
-    {owner && query.data && <div style={{ display: 'grid', gap: 12 }}>
+    {owner && query.data && <div className="ui-stack--12">
       <label>{t('IANA time zone')} <input value={draft?.timeZone ?? query.data.timeZone} maxLength={100} disabled={locked} placeholder="Asia/Seoul"
-        style={{ display: 'block', width: '100%', boxSizing: 'border-box' }}
+        data-width="full"
         onChange={(event) => setDraft({ timeZone: event.target.value, expectedVersion: draft?.expectedVersion ?? query.data!.version })} /></label>
-      <p style={{ margin: 0 }}>{t('Changing the zone changes future date-based calculations. Existing dates and timestamps are retained.')}</p>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+      <p className="ui-flush">{t('Changing the zone changes future date-based calculations. Existing dates and timestamps are retained.')}</p>
+      <div className="ui-control-row">
         <button type="button" disabled={save.isPending || !(draft?.timeZone ?? query.data.timeZone)} onClick={() => void submit()}>{pending ? t('Retry time zone save') : t('Save time zone')}</button>
         <button type="button" disabled={locked || query.isFetching} onClick={() => void reload()}>{t('Reload time zone')}</button>
       </div>
