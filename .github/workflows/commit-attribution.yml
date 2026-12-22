@@ -7,7 +7,7 @@ name: Commit Attribution
 on:
   pull_request:
   push:
-    branches: [ main, develop, 'release-validation/**' ]
+    branches: [ main, dev, 'release-validation/**' ]
 
 permissions:
   contents: read

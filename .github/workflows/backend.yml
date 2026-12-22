@@ -18,7 +18,7 @@ on:
       - 'docs/api/openapi.json'
       - '.github/workflows/backend.yml'
   pull_request:
-    branches: [ main, develop ]
+    branches: [ main, dev ]
     paths:
       - 'flowmat_backend/**'
       - 'modules.yml'
