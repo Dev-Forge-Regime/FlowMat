@@ -1,0 +1,130 @@
+package org.myweb.flowmat.domain.workflow.editor.application;
+
+import static org.myweb.flowmat.domain.workflow.editor.application.EditorFields.bad;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import java.util.Map;
+import org.myweb.flowmat.domain.workflow.editor.api.dto.request.EditorElementRequest;
+
+/**
+ * The element types of the drawing layer and what each needs beyond the fields all elements have. A new type is added here
+ * (and to the database's {@code element_type} check).
+ */
+final class EditorElementRules {
+
+    private record Type(boolean drafting, Rule rule) {
+    }
+
+    @FunctionalInterface
+    private interface Rule {
+        void check(JsonNode geometry, JsonNode style);
+    }
+
+    private static final Rule NOTHING = (geometry, style) -> {
+    };
+
+    /** {@code drafting} types make a document version 2: editors before them cannot read it. */
+    private static final Map<String, Type> TYPES = Map.of(
+        "rectangle", new Type(false, NOTHING),
+        "ellipse", new Type(false, NOTHING),
+        "text", new Type(false, NOTHING),
+        "polygon", new Type(false, (geometry, style) -> requireArray(geometry, "points", "polygon requires geometry.points.")),
+        "freehand", new Type(false, (geometry, style) -> requireArray(geometry, "points", "freehand requires geometry.points.")),
+        "line", new Type(false, (geometry, style) -> {
+            requireObject(geometry, "start", "line requires geometry.start.");
+            requireObject(geometry, "end", "line requires geometry.end.");
+        }),
+        "group", new Type(false, (geometry, style) -> requireArray(geometry, "childIds", "group requires geometry.childIds.")),
+        "dimension", new Type(true, EditorElementRules::dimension),
+        "polyline", new Type(true, EditorElementRules::polyline)
+    );
+
+    private EditorElementRules() {
+    }
+
+    static boolean supports(String type) {
+        return TYPES.containsKey(type);
+    }
+
+    static boolean isDrafting(String type) {
+        return TYPES.get(type).drafting();
+    }
+
+    static void check(String type, EditorElementRequest element) {
+        TYPES.get(type).rule().check(element.geometry(), element.style());
+    }
+
+    private static void dimension(JsonNode geometry, JsonNode style) {
+        String kind = EditorFields.oneOf(at(geometry, "kind"), "geometry.kind", "linear", "aligned");
+        if ("linear".equals(kind)) {
+            EditorFields.oneOf(at(geometry, "axis"), "geometry.axis", "horizontal", "vertical");
+        }
+        point(at(geometry, "from"), "geometry.from");
+        point(at(geometry, "to"), "geometry.to");
+        EditorFields.number(at(geometry, "offset"), "geometry.offset");
+        if (at(geometry, "text") != null) {
+            EditorFields.text(at(geometry, "text"), "geometry.text");
+        }
+        if (at(geometry, "precision") != null) {
+            EditorFields.nonNegative(at(geometry, "precision"), "geometry.precision");
+        }
+        EditorFields.text(at(style, "stroke"), "style.stroke");
+        EditorFields.text(at(style, "color"), "style.color");
+        EditorFields.text(at(style, "fontFamily"), "style.fontFamily");
+        EditorFields.nonNegative(at(style, "fontSize"), "style.fontSize");
+        stroke(style);
+    }
+
+    private static void polyline(JsonNode geometry, JsonNode style) {
+        JsonNode points = at(geometry, "points");
+        if (points == null || !points.isArray() || points.size() < 2) {
+            throw bad("geometry.points must be a list of at least 2 points.");
+        }
+        for (int index = 0; index < points.size(); index++) {
+            String field = "geometry.points[" + index + "]";
+            point(points.get(index), field);
+            if (points.get(index).has("bulge")) {
+                EditorFields.number(points.get(index).get("bulge"), field + ".bulge");
+            }
+        }
+        EditorFields.bool(at(geometry, "closed"), "geometry.closed");
+        EditorFields.text(at(style, "fill"), "style.fill");
+        EditorFields.text(at(style, "stroke"), "style.stroke");
+        stroke(style);
+    }
+
+    private static void stroke(JsonNode style) {
+        EditorFields.nonNegative(at(style, "strokeWidth"), "style.strokeWidth");
+        EditorFields.lineType(at(style, "strokeStyle"), "style.strokeStyle");
+        double opacity = EditorFields.number(at(style, "opacity"), "style.opacity");
+        if (opacity < 0 || opacity > 1) {
+            throw bad("style.opacity must be between 0 and 1.");
+        }
+    }
+
+    private static void point(JsonNode value, String field) {
+        if (value == null || !value.isObject()) {
+            throw bad(field + " must be a point {x, y}.");
+        }
+        EditorFields.number(value.get("x"), field + ".x");
+        EditorFields.number(value.get("y"), field + ".y");
+    }
+
+    private static JsonNode at(JsonNode node, String key) {
+        return node == null ? null : node.get(key);
+    }
+
+    private static void requireArray(JsonNode geometry, String key, String message) {
+        JsonNode value = at(geometry, key);
+        if (value == null || !value.isArray()) {
+            throw bad(message);
+        }
+    }
+
+    private static void requireObject(JsonNode geometry, String key, String message) {
+        JsonNode value = at(geometry, key);
+        if (value == null || !value.isObject()) {
+            throw bad(message);
+        }
+    }
+}

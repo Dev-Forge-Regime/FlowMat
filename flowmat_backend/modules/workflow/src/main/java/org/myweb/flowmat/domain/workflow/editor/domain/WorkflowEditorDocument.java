@@ -37,4 +37,15 @@ public class WorkflowEditorDocument extends CreatedUpdatedAuditEntity {
 
     @Column(name = "version_nonce")
     private long versionNonce = 1L;
+
+    private String units;
+    private Double drawingScale;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "layers_json", columnDefinition = "jsonb")
+    private String layersJson;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "extra_json", columnDefinition = "jsonb")
+    private String extraJson;
 }
