@@ -123,7 +123,7 @@ function PaletteCard({ tool, label, description, active, draggable, onClick }: {
       }}
     >
       <strong>{t(label)}</strong>
-      {description && <span style={{ fontSize: '12px', opacity: 0.75 }}>{t(description)}</span>}
+      {description && <span className="ws-palette-note">{t(description)}</span>}
     </button>
   )
 }
@@ -222,8 +222,8 @@ export function NodePaletteSidebar({ paletteDefinitions, activeTool, setActiveTo
               ))}
             </div>
           ) : (
-            <div style={{ display: 'grid', gap: '10px', padding: '0 10px 10px' }}>
-              <p className="panel-placeholder" style={{ margin: 0 }}>
+            <div className="ws-palette-list">
+              <p className="panel-placeholder ui-flush">
                 {t('Pick a workflow node, then click any empty canvas area.')}
               </p>
               {definitions.map((definition) => (

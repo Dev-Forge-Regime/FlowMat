@@ -1921,7 +1921,7 @@ code {
 }
 
 /* Inspector buttons (node, port, connection, requirements). The base layer strips button chrome, so Create Port and
-   Add Input read as plain text without this. Port rows keep their own look; inline colors (Delete) still win. */
+   Add Input read as plain text without this. Port rows keep their own look; Delete keeps its danger colors (S-3, 16th pass). */
 .inspector button:not(.inspector__port-row) {
   border: 1px solid #cbd5e1;
   border-radius: 8px;
@@ -2651,7 +2651,7 @@ code {
   }
 
   .workspace-topbar > div:last-child {
-    display: none !important; /* its own inline style sets display */
+    display: none !important; /* .ws-topbar-tool below sets display */
   }
 }
 
@@ -4565,4 +4565,184 @@ input[data-gap='before'] {
 
 input[data-gap='before-tight'] {
   margin-left: var(--space-1);
+}
+
+/* S-3, 16th pass: workspace */
+/* The top bar: home link and workflow name, then the current tool's hint. */
+.ws-topbar-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ws-topbar-tool {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+/* The canvas could not be loaded: the message over the way back. */
+.ws-load-error {
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* What went wrong, on its own line above the canvas. */
+.ws-alert {
+  margin: var(--space-3) var(--space-4) 0;
+  padding: 10px var(--space-3);
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius-lg);
+  color: var(--danger);
+  background: var(--danger-bg);
+}
+
+/* The checks above the canvas: the row of buttons, publishing, the check's result and the check as drawn. */
+.ws-checks-row {
+  margin: var(--space-3) var(--space-4) 0;
+}
+
+.ws-publish {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: var(--space-2);
+}
+
+/* As specific as `.workspace-checks > [role='status']`, whose margin it replaces. */
+.workspace-checks > .ws-check-result {
+  margin-top: var(--space-2);
+}
+
+.ws-live-panel {
+  margin: var(--space-2) var(--space-4) 0;
+}
+
+/* The plan panel, its needs table, and the confirmed plans compared with what was made. */
+.ws-plan {
+  margin: var(--space-3) var(--space-4) 0;
+  padding: 10px;
+  border: 1px solid #e2e8f0;
+}
+
+.ws-plan__result > table,
+.ws-plan__comparison > table + table {
+  margin-top: 6px;
+}
+
+.ws-confirmed-plans {
+  margin-top: 10px;
+  padding-top: var(--space-2);
+  border-top: 1px solid #e2e8f0;
+}
+
+/* The list of first steps in the empty inspector. */
+.ws-start-guide {
+  margin-top: var(--space-3);
+  padding: 6px 10px;
+  border: 1px solid #e2e8f0;
+}
+
+/* The palette's nodes, each with a note under its name. */
+.ws-palette-list {
+  display: grid;
+  gap: 10px;
+  padding: 0 10px 10px;
+}
+
+.ws-palette-note {
+  font-size: var(--font-caption);
+  opacity: 0.75;
+}
+
+/* Inspector forms: two or three short fields on one line, a process id as stored, the ports heading with its buttons. */
+.ws-field-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.ws-field-trio {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 10px;
+}
+
+.ws-raw-id {
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
+.ws-ports-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.inspector__port-row {
+  text-align: left;
+}
+
+/* Delete keeps its danger colors over the inspector's button look, in the dark theme and under the pointer too: the :is()
+   lifts it above those rules. */
+:is(:root, :root[data-theme='dark']) .inspector button[data-tone='danger']:not(.inspector__port-row) {
+  border: 1px solid var(--danger-border);
+  background: var(--danger-bg);
+}
+
+/* One requirement of a process. */
+.ws-requirement {
+  display: grid;
+  gap: var(--space-1);
+  padding: 6px;
+  border: 1px solid #e2e8f0;
+}
+
+/* The HTTP binding's fields fill the panel, however long a profile's name is. */
+.ws-binding-form {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ws-binding-form > .ui-field > :is(select, textarea) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+
+/* The webhook section: why it cannot run, and a checkbox whose text runs over several lines. */
+.ws-webhook-notice {
+  padding: var(--space-2);
+  border: 1px solid #fcd34d;
+  border-radius: var(--radius-md);
+  background: #fffbeb;
+  color: var(--warning);
+}
+
+.ws-long-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+/* A drawing over the canvas that lets the pointer through: links being drawn, and collaborators' strokes above them. */
+.ws-canvas-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.ws-canvas-overlay--front {
+  z-index: 7;
 }

@@ -31,7 +31,7 @@ export function LiveValidation({ report, nameOf, placeOf, onSelect, onTakeFromSt
 }) {
   if (!report) return null
   return (
-    <section aria-label={t('Check as drawn')} style={{ margin: '8px 16px 0' }}>
+    <section aria-label={t('Check as drawn')} className="ws-live-panel">
       {report.issues.length === 0
         ? <p>{t('Nothing to fix as drawn.')}</p>
         : <ValidationIssueList issues={report.issues} nameOf={nameOf} placeOf={placeOf} onSelect={onSelect} onTakeFromStock={onTakeFromStock} />}

@@ -27,7 +27,7 @@ export function EditorPublish({ workflowId, projectId, editable, onRefused }: {
   const latest = latestPublished(revisionsQuery.data ?? [])
 
   return (
-    <span style={{ display: 'inline-flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginLeft: 8 }}>
+    <span className="ws-publish">
       <button type="button" disabled={!editable || publish.isPending}
         title={editable ? t('Publish what is saved as a new revision; runs start from published revisions') : t('Viewers cannot publish')}
         onClick={() => {
@@ -36,17 +36,17 @@ export function EditorPublish({ workflowId, projectId, editable, onRefused }: {
         }}>
         {publish.isPending ? t('Publishing...') : t('Publish revision')}
       </button>
-      <span className="inspector-hint" style={{ fontSize: 12 }}>
+      <span className="inspector-hint">
         {latest ? t('Latest: v{no} {line}', { no: latest.revisionNo, line: revisionLine(latest) }) : t('Not published yet')}
       </span>
       {published && (
-        <span role="status" style={{ fontSize: 12, color: 'var(--success)' }}>
+        <span role="status" className="ui-caption ui-success">
           {t('Published v{no}.', { no: published.revisionNo })}{' '}
           <Link to={`/projects/${encodeURIComponent(projectId)}/runs?workflowId=${encodeURIComponent(workflowId)}`}>{t('Start a run')}</Link>
         </span>
       )}
       {publish.isError && (
-        <span role="alert" style={{ fontSize: 12, color: 'var(--danger)', flexBasis: '100%' }}>{errorMessage(publish.error)}</span>
+        <span role="alert" className="ui-hint--full ui-danger">{errorMessage(publish.error)}</span>
       )}
     </span>
   )

@@ -37,9 +37,9 @@ export function FirstRunGuide({ canvas }: Props) {
   if (done === steps.length) return null
 
   return (
-    <details aria-label={t('Start here')} open={done < 2} style={{ marginTop: '12px', border: '1px solid #e2e8f0', padding: '6px 10px' }}>
+    <details aria-label={t('Start here')} open={done < 2} className="ws-start-guide">
       <summary>{t('Start here · {done} of {total} done', { done, total: steps.length + 1 })}</summary>
-      <ol style={{ margin: '6px 0 0', paddingLeft: '20px' }}>
+      <ol className="ui-list ui-numbered ui-follow--snug">
         {steps.map((step) => (
           <li key={step.label} style={{ opacity: step.done ? 0.6 : 1 }}>
             {step.done ? '✓ ' : ''}{step.label}{step.link ? <> · {step.link}</> : null}

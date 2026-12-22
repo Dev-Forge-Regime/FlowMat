@@ -184,14 +184,14 @@ export function NodeInspector({
 
       <form
         onSubmit={handleNodeSubmit}
-        style={{ display: 'grid', gap: '10px', marginTop: '16px', marginBottom: '16px' }}
+        className="ui-stack ui-detail ui-group"
       >
-        <label style={{ display: 'grid', gap: '4px' }}>
+        <label className="ui-field">
           <span>{t('Name')}</span>
           <input value={processName} onChange={(event) => setProcessName(event.target.value)} />
         </label>
 
-        <label style={{ display: 'grid', gap: '4px' }}>
+        <label className="ui-field">
           <span>{t('Node Type')}</span>
           <select value={nodeType} onChange={(event) => setNodeType(event.target.value)}>
             {paletteDefinitions.map((definition) => (
@@ -202,7 +202,7 @@ export function NodeInspector({
           </select>
         </label>
 
-        <label style={{ display: 'grid', gap: '4px' }}>
+        <label className="ui-field">
           <span>{t('Color')}</span>
           <select value={colorScheme} onChange={(event) => setColorScheme(event.target.value)}>
             {COLOR_OPTIONS.map((option) => (
@@ -213,7 +213,7 @@ export function NodeInspector({
           </select>
         </label>
 
-        <label style={{ display: 'grid', gap: '4px' }}>
+        <label className="ui-field">
           <span>{t('Description')}</span>
           <textarea
             rows={4}
@@ -222,16 +222,12 @@ export function NodeInspector({
           />
         </label>
 
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+        <div className="ui-control-row">
           <button type="submit">{t('Save Node')}</button>
           <button
             type="button"
             onClick={() => void onNodeDelete(node.id)}
-            style={{
-              border: '1px solid var(--danger-border)',
-              color: 'var(--danger)',
-              background: 'var(--danger-bg)',
-            }}
+            data-tone="danger"
           >
             {t('Delete Node')}
           </button>
@@ -239,9 +235,9 @@ export function NodeInspector({
       </form>
 
       <section className="inspector__section">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <h4 style={{ margin: 0 }}>{t('Ports')}</h4>
-          <div style={{ display: 'flex', gap: '8px' }}>
+        <div className="ws-ports-head">
+          <h4 className="ui-flush">{t('Ports')}</h4>
+          <div className="ui-flex-row">
             <button type="button" onClick={() => startNewPort('input')}>
               {t('Add Input')}
             </button>
@@ -252,18 +248,17 @@ export function NodeInspector({
         </div>
 
         {allPorts.length === 0 ? (
-          <p className="panel-placeholder" style={{ marginTop: '10px' }}>
+          <p className="panel-placeholder ui-fold-more">
             {t('No ports yet. Add one to create explicit connection handles.')}
           </p>
         ) : (
-          <div style={{ display: 'grid', gap: '8px', marginTop: '10px' }}>
+          <div className="ui-grid ui-fold-more">
             {allPorts.map((port) => (
               <button
                 key={port.id}
                 type="button"
                 onClick={() => selectPortForEdit(port)}
                 className={`inspector__port-row ${editingPortId === port.processIoId ? 'inspector__port-row--selected' : ''}`}
-                style={{ textAlign: 'left' }}
               >
                 <span className="inspector__port-name">{port.name}</span>
                 <span className="inspector__port-unit">{t(port.direction)}</span>
@@ -275,13 +270,13 @@ export function NodeInspector({
         )}
       </section>
 
-      <section className="inspector__section" style={{ marginTop: '16px' }}>
-        <h4 style={{ marginTop: 0 }}>{editingPortId ? t('Edit Port') : t('Create Port')}</h4>
+      <section className="inspector__section ui-detail">
+        <h4 className="ui-bar--flush">{editingPortId ? t('Edit Port') : t('Create Port')}</h4>
         {itemsQuery.isLoading ? (
           <p className="panel-placeholder">{t('Loading project items...')}</p>
         ) : (
-          <form onSubmit={handlePortSubmit} style={{ display: 'grid', gap: '10px' }}>
-            <label style={{ display: 'grid', gap: '4px' }}>
+          <form onSubmit={handlePortSubmit} className="ui-stack">
+            <label className="ui-field">
               <span>{t('Direction')}</span>
               <select
                 value={portForm.direction}
@@ -305,7 +300,7 @@ export function NodeInspector({
               </select>
             </label>
 
-            <label style={{ display: 'grid', gap: '4px' }}>
+            <label className="ui-field">
               <span>{t('Item')}</span>
               <select value={portForm.itemId} onChange={(event) => handleItemChange(event.target.value)}>
                 <option value="">{t('No item (data, file, API…)')}</option>
@@ -320,13 +315,13 @@ export function NodeInspector({
               )}
             </label>
 
-            <label style={{ display: 'grid', gap: '4px' }}>
+            <label className="ui-field">
               <span>{t('Port Name')}</span>
               <input maxLength={100} value={portForm.ioName} onChange={(event) => setPortForm((current) => ({ ...current, ioName: event.target.value }))} />
             </label>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-              <label style={{ display: 'grid', gap: '4px' }}>
+            <div className="ws-field-pair">
+              <label className="ui-field">
                 <span>{t('Quantity')}</span>
                 <input
                   type="number"
@@ -338,7 +333,7 @@ export function NodeInspector({
                 />
               </label>
 
-              <label style={{ display: 'grid', gap: '4px' }}>
+              <label className="ui-field">
                 <span>{t('Unit')}</span>
                 <input maxLength={20} required={portNeedsMeasure(portForm)} value={portForm.unit} onChange={(event) => setPortForm((current) => ({ ...current, unit: event.target.value }))} />
               </label>
@@ -350,7 +345,7 @@ export function NodeInspector({
                 : t('Quantity and unit are optional for this resource type; a quantity needs a unit.')}
             </small>
 
-            <label style={{ display: 'grid', gap: '4px' }}>
+            <label className="ui-field">
               <span>{t('Required')}</span>
               <select value={portForm.requiredYn} onChange={(event) => setPortForm((current) => ({ ...current, requiredYn: event.target.value as 'Y' | 'N' }))}>
                 <option value="Y">{t('Y — must be connected')}</option>
@@ -362,8 +357,8 @@ export function NodeInspector({
             <details className="inspector__more" open={morePortFields || needsMorePortFields(portForm)}
               onToggle={(event) => setMorePortFields(event.currentTarget.open)}>
               <summary>{t('More settings')}</summary>
-              <div style={{ display: 'grid', gap: '10px', marginTop: '10px' }}>
-                <label style={{ display: 'grid', gap: '4px' }}>
+              <div className="ui-stack ui-fold-more">
+                <label className="ui-field">
                   <span>{t('I/O Type')}</span>
                   <select value={portForm.ioType} onChange={(event) => setPortForm((current) => ({
                     ...current,
@@ -378,36 +373,36 @@ export function NodeInspector({
                   </select>
                 </label>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                  <label style={{ display: 'grid', gap: '4px' }}>
+                <div className="ws-field-pair">
+                  <label className="ui-field">
                     <span>{t('Role')}</span>
                     <input maxLength={50} value={portForm.role} onChange={(event) => setPortForm((current) => ({ ...current, role: event.target.value }))} placeholder={t('feed, product...')} />
                   </label>
-                  <label style={{ display: 'grid', gap: '4px' }}>
+                  <label className="ui-field">
                     <span>{t('Resource Type')}</span>
                     <input maxLength={50} value={portForm.resourceType} onChange={(event) => setPortForm((current) => ({ ...current, resourceType: event.target.value }))} />
                   </label>
                 </div>
 
-                <label style={{ display: 'grid', gap: '4px' }}>
+                <label className="ui-field">
                   <span>{t('Formula')}</span>
                   <input value={portForm.formula} onChange={(event) => setPortForm((current) => ({ ...current, formula: event.target.value }))} />
                 </label>
 
-                <label style={{ display: 'grid', gap: '4px' }}>
+                <label className="ui-field">
                   <span>{t('Data schema (JSON object contract)')}</span>
                   <textarea value={portForm.schemaJson} onChange={(event) => setPortForm((current) => ({ ...current, schemaJson: event.target.value }))} rows={4} aria-invalid={!isValidSchemaJson(portForm.schemaJson)} />
                   {!isValidSchemaJson(portForm.schemaJson) && <small role="alert">{t('Enter an object schema with valid properties and required names.')}</small>}
                 </label>
 
-                <label style={{ display: 'grid', gap: '4px' }}>
+                <label className="ui-field">
                   <span>{t('Validation rule')}</span>
                   <input maxLength={2000} value={portForm.validationRule} onChange={(event) => setPortForm((current) => ({ ...current, validationRule: event.target.value }))}
                     aria-invalid={conditionProblem(ruleReport) ? true : undefined} aria-describedby="port-rule-check" />
                   <ConditionCheckNote id="port-rule-check" report={ruleReport} />
                 </label>
 
-                <label style={{ display: 'grid', gap: '4px' }}>
+                <label className="ui-field">
                   <span>{t('Color')}</span>
                   <select value={portForm.colorScheme} onChange={(event) => setPortForm((current) => ({ ...current, colorScheme: event.target.value }))}>
                     {COLOR_OPTIONS.map((option) => (
@@ -418,7 +413,7 @@ export function NodeInspector({
                   </select>
                 </label>
 
-                <label style={{ display: 'grid', gap: '4px' }}>
+                <label className="ui-field">
                   <span>{t('Allow Shortage')}</span>
                   <select value={portForm.allowShortageYn} onChange={(event) => setPortForm((current) => ({ ...current, allowShortageYn: event.target.value as 'Y' | 'N' }))}>
                     <option value="N">N</option>
@@ -428,8 +423,8 @@ export function NodeInspector({
               </div>
             </details>
 
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-              {portError && <p role="alert" style={{ color: 'var(--danger)' }}>{portError}</p>}
+            <div className="ui-control-row">
+              {portError && <p role="alert" className="ui-danger">{portError}</p>}
               <button type="submit" disabled={!hasValidPortSelection(portForm)}>
                 {editingPortId ? t('Save Port') : t('Create Port')}
               </button>
@@ -437,11 +432,7 @@ export function NodeInspector({
                 <button
                   type="button"
                   onClick={() => void handlePortDelete()}
-                  style={{
-                    border: '1px solid var(--danger-border)',
-                    color: 'var(--danger)',
-                    background: 'var(--danger-bg)',
-                  }}
+                  data-tone="danger"
                 >
                   {t('Delete Port')}
                 </button>
