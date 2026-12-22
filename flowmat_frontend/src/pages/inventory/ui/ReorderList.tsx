@@ -30,8 +30,6 @@ import {
 import { useUsualSupplierDrafts } from './useUsualSupplierDrafts'
 import { t } from '../../../shared/i18n/t'
 
-const cell = { padding: '4px 6px' } as const
-const num = { ...cell, textAlign: 'right' } as const
 /** The use rate the cover and the suggestion are worked out from. */
 const USE_DAYS = 30
 
@@ -143,19 +141,19 @@ export function ReorderList({ projectId }: { projectId: string }) {
         <table data-width="full" data-size="caption" data-gap="above-snug">
           <thead>
             <tr className="ui-row">
-              <th style={cell}>{t('Item')}</th>
-              <th style={num}>{t('Usable')}</th>
-              <th style={num}>{t('Safety stock')}</th>
-              <th style={num}>{t('Short')}</th>
-              <th style={num}>{t('Lead time')}</th>
-              <th style={num} title={`At the last ${USE_DAYS} days' use`}>
+              <th className="ui-cell--snug">{t('Item')}</th>
+              <th className="ui-cell--snug ui-right">{t('Usable')}</th>
+              <th className="ui-cell--snug ui-right">{t('Safety stock')}</th>
+              <th className="ui-cell--snug ui-right">{t('Short')}</th>
+              <th className="ui-cell--snug ui-right">{t('Lead time')}</th>
+              <th className="ui-cell--snug ui-right" title={`At the last ${USE_DAYS} days' use`}>
                 {t('Lasts')}
               </th>
-              <th style={num} title={t('Shortfall plus what is used during the lead time')}>
+              <th className="ui-cell--snug ui-right" title={t('Shortfall plus what is used during the lead time')}>
                 {t('Suggested order')}
               </th>
-              <th style={num} title={t('Ordered from suppliers and not received yet')}>{t('On order')}</th>
-              <th style={num} title={t('What is ordered (whole purchase units when the item has one) at the item\'s unit cost')}>
+              <th className="ui-cell--snug ui-right" title={t('Ordered from suppliers and not received yet')}>{t('On order')}</th>
+              <th className="ui-cell--snug ui-right" title={t('What is ordered (whole purchase units when the item has one) at the item\'s unit cost')}>
                 {t('Order value')}
               </th>
             </tr>
@@ -165,19 +163,19 @@ export function ReorderList({ projectId }: { projectId: string }) {
               const usage = use.get(line.itemId)
               return (
                 <tr key={line.itemId} className="ui-row">
-                  <td style={cell}>
+                  <td className="ui-cell--snug">
                     {line.itemCode} · {line.itemName}
                   </td>
-                  <td style={num}>
+                  <td className="ui-cell--snug ui-right">
                     {formatQty(line.availableQuantity)} {line.unit ?? ''}
                   </td>
-                  <td style={num}>{formatQty(line.safetyStockQty)}</td>
-                  <td style={num} className="ui-danger ui-strong">{formatQty(line.shortageQuantity)}</td>
-                  <td style={num}>{line.leadTimeDays != null ? `${line.leadTimeDays} d` : '-'}</td>
-                  <td style={{ ...num, color: usage?.coverBelowLeadTime ? 'var(--warning)' : undefined }}>
+                  <td className="ui-cell--snug ui-right">{formatQty(line.safetyStockQty)}</td>
+                  <td className="ui-cell--snug ui-right ui-danger ui-strong">{formatQty(line.shortageQuantity)}</td>
+                  <td className="ui-cell--snug ui-right">{line.leadTimeDays != null ? `${line.leadTimeDays} d` : '-'}</td>
+                  <td className="ui-cell--snug ui-right" style={{ color: usage?.coverBelowLeadTime ? 'var(--warning)' : undefined }}>
                     {usage ? coverLabel(usage) : '-'}
                   </td>
-                  <td style={num} className="ui-strong">
+                  <td className="ui-cell--snug ui-right ui-strong">
                     {formatQty(rows[index].suggested)} {line.unit ?? ''}
                     {rows[index].purchaseUnit && (
                       <div className="inspector-hint ui-figure-note">
@@ -186,8 +184,8 @@ export function ReorderList({ projectId }: { projectId: string }) {
                       </div>
                     )}
                   </td>
-                  <td style={num}>{onOrder.get(line.itemId) ? formatQty(onOrder.get(line.itemId)) : '-'}</td>
-                  <td style={num}>{formatQty(values[index])}</td>
+                  <td className="ui-cell--snug ui-right">{onOrder.get(line.itemId) ? formatQty(onOrder.get(line.itemId)) : '-'}</td>
+                  <td className="ui-cell--snug ui-right">{formatQty(values[index])}</td>
                 </tr>
               )
             })}

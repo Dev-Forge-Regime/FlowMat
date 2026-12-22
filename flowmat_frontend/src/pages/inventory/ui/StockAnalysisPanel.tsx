@@ -16,9 +16,6 @@ import {
 import { t } from '../../../shared/i18n/t'
 
 const IDLE_FILTERS = [0, 30, 60, 90] as const
-const cell = { padding: '6px 6px' } as const
-const num = { ...cell, textAlign: 'right', whiteSpace: 'nowrap' } as const
-const head = { ...cell, borderBottom: '1px solid var(--border)', fontWeight: 600 } as const
 
 /**
  * How stock moves (docs/domain/stock-analysis.md): what each item used over a window, how long its usable stock lasts
@@ -113,15 +110,15 @@ export function StockAnalysisPanel({ projectId }: { projectId: string }) {
         <table aria-label={t('Stock analysis')} data-width="full">
           <thead>
             <tr>
-              <th style={head}>{t('Item')}</th>
-              <th style={head} className="ui-right">{t('On hand')}</th>
-              <th style={head} className="ui-right">{t('Usable')}</th>
-              <th style={head} className="ui-right">{t('Used ({days} d)', { days })}</th>
-              <th style={head} className="ui-right">{t('Per day')}</th>
-              <th style={head} className="ui-right">{t('Lasts')}</th>
-              <th style={head} className="ui-right">{t('Idle')}</th>
-              <th style={head} className="ui-right">{t('Value')}</th>
-              <th style={head} className="ui-center" title={t('By value used in the period: A makes up the first 80%, B the next 15%, C the rest')}>
+              <th className="ui-cell inv-col-rule">{t('Item')}</th>
+              <th className="ui-cell inv-col-rule ui-right">{t('On hand')}</th>
+              <th className="ui-cell inv-col-rule ui-right">{t('Usable')}</th>
+              <th className="ui-cell inv-col-rule ui-right">{t('Used ({days} d)', { days })}</th>
+              <th className="ui-cell inv-col-rule ui-right">{t('Per day')}</th>
+              <th className="ui-cell inv-col-rule ui-right">{t('Lasts')}</th>
+              <th className="ui-cell inv-col-rule ui-right">{t('Idle')}</th>
+              <th className="ui-cell inv-col-rule ui-right">{t('Value')}</th>
+              <th className="ui-cell inv-col-rule ui-center" title={t('By value used in the period: A makes up the first 80%, B the next 15%, C the rest')}>
                 {t('Class')}
               </th>
             </tr>
@@ -131,16 +128,16 @@ export function StockAnalysisPanel({ projectId }: { projectId: string }) {
               const unit = line.unit ? ` ${line.unit}` : ''
               return (
                 <tr key={line.itemId} className="ui-row">
-                  <td style={cell}>
+                  <td className="ui-cell">
                     <code>{line.itemCode}</code>
                     {line.itemName ? ` ${line.itemName}` : ''}
                   </td>
-                  <td style={num}>{formatQty(line.onHandQuantity)}{unit}</td>
-                  <td style={num}>{formatQty(line.usableQuantity)}{unit}</td>
-                  <td style={num}>{formatQty(line.consumedQuantity)}{unit}</td>
-                  <td style={num}>{line.consumedQuantity > 0 ? `${formatQty(line.averageDailyConsumption)}${unit}` : '-'}</td>
+                  <td className="ui-cell ui-right ui-nowrap-text">{formatQty(line.onHandQuantity)}{unit}</td>
+                  <td className="ui-cell ui-right ui-nowrap-text">{formatQty(line.usableQuantity)}{unit}</td>
+                  <td className="ui-cell ui-right ui-nowrap-text">{formatQty(line.consumedQuantity)}{unit}</td>
+                  <td className="ui-cell ui-right ui-nowrap-text">{line.consumedQuantity > 0 ? `${formatQty(line.averageDailyConsumption)}${unit}` : '-'}</td>
                   <td
-                    style={{ ...num, color: line.coverBelowLeadTime ? 'var(--warning)' : undefined, fontWeight: line.coverBelowLeadTime ? 600 : 400 }}
+                    className="ui-cell ui-right ui-nowrap-text" style={{ color: line.coverBelowLeadTime ? 'var(--warning)' : undefined, fontWeight: line.coverBelowLeadTime ? 600 : 400 }}
                     title={
                       line.coverBelowLeadTime
                         ? `Runs out before a new order would arrive (lead time ${line.leadTimeDays} days).`
@@ -150,7 +147,7 @@ export function StockAnalysisPanel({ projectId }: { projectId: string }) {
                     {coverLabel(line)}
                   </td>
                   <td
-                    style={num}
+                    className="ui-cell ui-right ui-nowrap-text"
                     title={
                       line.lastConsumedAt
                         ? `Last used ${new Date(line.lastConsumedAt).toLocaleString()}`
@@ -161,11 +158,11 @@ export function StockAnalysisPanel({ projectId }: { projectId: string }) {
                   >
                     {idleLabel(line.idleDays)}
                   </td>
-                  <td style={{ ...num, opacity: line.stockValue === null ? 0.5 : 1 }}>
+                  <td className="ui-cell ui-right ui-nowrap-text" style={{ opacity: line.stockValue === null ? 0.5 : 1 }}>
                     {line.stockValue === null ? t('no cost') : formatQty(line.stockValue)}
                   </td>
                   <td
-                    style={{ ...cell, textAlign: 'center', fontWeight: line.abcClass === 'A' ? 700 : 400 }}
+                    className="ui-cell ui-center" style={{ fontWeight: line.abcClass === 'A' ? 700 : 400 }}
                     title={line.consumedValue === null ? t('No unit cost') : `Value used: ${formatQty(line.consumedValue)}`}
                   >
                     {line.abcClass ?? '-'}

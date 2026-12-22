@@ -5,8 +5,6 @@ import type { BomDto } from '../../../shared/types/api'
 import { compareBoms, costChange, scrapLabel, type BomLineChange, type BomLineSide } from '../model/bomModel'
 import { t } from '../../../shared/i18n/t'
 
-const cell = { padding: '4px 6px' } as const
-
 /**
  * "2 kg", with "· 5% scrap" when the material plans scrap (ADR-031) and "· substitute for X" when it stands in for another
  * (ADR-032); "-" when the revision has no such line.
@@ -88,23 +86,23 @@ export function BomRevisionCompare({
           <table data-width="full" data-size="caption">
             <thead>
               <tr className="ui-dim">
-                <th style={cell} className="ui-col-head">{t('Material')}</th>
-                <th style={cell} className="ui-col-head ui-right">v{older.bomVersion}</th>
-                <th style={cell} className="ui-col-head ui-right">v{newer.bomVersion}</th>
-                <th style={cell} />
+                <th className="ui-cell--snug ui-col-head">{t('Material')}</th>
+                <th className="ui-cell--snug ui-col-head ui-right">v{older.bomVersion}</th>
+                <th className="ui-cell--snug ui-col-head ui-right">v{newer.bomVersion}</th>
+                <th className="ui-cell--snug" />
               </tr>
             </thead>
             <tbody>
               {comparison.lines.map((line) => (
                 <tr key={`${line.childItemId}-${line.before?.unit ?? ''}-${line.after?.unit ?? ''}`} className="ui-row">
-                  <td style={cell}>{itemLabel.get(line.childItemId) ?? line.childItemId}</td>
-                  <td style={cell} className="ui-right ui-nowrap-text">
+                  <td className="ui-cell--snug">{itemLabel.get(line.childItemId) ?? line.childItemId}</td>
+                  <td className="ui-cell--snug ui-right ui-nowrap-text">
                     {sideText(line.before, itemLabel)}
                   </td>
-                  <td style={cell} className="ui-right ui-nowrap-text">
+                  <td className="ui-cell--snug ui-right ui-nowrap-text">
                     {sideText(line.after, itemLabel)}
                   </td>
-                  <td style={{ ...cell, color: CHANGE_STYLE[line.change].color }} className="ui-strong">{CHANGE_STYLE[line.change].label}</td>
+                  <td style={{ color: CHANGE_STYLE[line.change].color }} className="ui-cell--snug ui-strong">{CHANGE_STYLE[line.change].label}</td>
                 </tr>
               ))}
             </tbody>

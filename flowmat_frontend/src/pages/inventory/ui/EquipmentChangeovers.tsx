@@ -17,8 +17,6 @@ import {
 import { pickableItems } from '../model/itemStatusModel'
 import { t } from '../../../shared/i18n/t'
 
-const cell = { padding: '4px 6px' } as const
-
 /**
  * How long the equipment takes to switch from making one item to another (docs/domain/equipment-changeover.md). Work
  * order readiness adds the time when the order planned before on the same equipment makes something else.
@@ -74,19 +72,19 @@ export function EquipmentChangeovers({ equipment }: { equipment: EquipmentDto })
       {rules.length === 0
         ? <p className="inspector-hint">{t('No changeover times set for item pairs or the default.')}</p>
         : <table aria-label={t('Changeover list')} data-width="full">
-          <thead><tr><th style={cell}>{t('From')}</th><th style={cell}>{t('To')}</th><th style={cell}>{t('Time')}</th><th style={cell}>{t('Note')}</th>
-            <th style={cell}>{t('Actions')}</th></tr></thead>
+          <thead><tr><th className="ui-cell--snug">{t('From')}</th><th className="ui-cell--snug">{t('To')}</th><th className="ui-cell--snug">{t('Time')}</th><th className="ui-cell--snug">{t('Note')}</th>
+            <th className="ui-cell--snug">{t('Actions')}</th></tr></thead>
           <tbody>{rules.map((rule) => {
             const isEditing = editing?.changeoverId === rule.changeoverId
             return <tr key={rule.changeoverId} className="ui-row--top">
-              <td style={cell}>{changeoverSide(rule.fromItemCode, rule.fromItemName)}</td>
-              <td style={cell}>{changeoverSide(rule.toItemCode, rule.toItemName)}</td>
-              <td style={cell}>{isEditing
+              <td className="ui-cell--snug">{changeoverSide(rule.fromItemCode, rule.fromItemName)}</td>
+              <td className="ui-cell--snug">{changeoverSide(rule.toItemCode, rule.toItemName)}</td>
+              <td className="ui-cell--snug">{isEditing
                 ? <input type="number" aria-label={t('New minutes')} min={1} max={LONGEST_CHANGEOVER_MINUTES} step={1} value={editing.minutes}
                   data-width="compact" onChange={(event) => setEditing({ ...editing, minutes: event.target.value })} />
                 : formatMinutes(rule.minutes)}</td>
-              <td style={cell}>{rule.note ?? '—'}</td>
-              <td style={cell} className="ui-nowrap-text">{isEditing
+              <td className="ui-cell--snug">{rule.note ?? '—'}</td>
+              <td className="ui-cell--snug ui-nowrap-text">{isEditing
                 ? <>
                   <button type="button" disabled={update.isPending || parseMinutes(editing.minutes) === null} onClick={saveEdit}>{t('Save')}</button>{' '}
                   <button type="button" onClick={() => setEditing(null)}>{t('Cancel')}</button>

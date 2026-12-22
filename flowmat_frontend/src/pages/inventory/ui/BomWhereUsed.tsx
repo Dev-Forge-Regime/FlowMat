@@ -7,8 +7,6 @@ import { lineTypeTag } from '../model/bomLineTypeModel'
 import type { ItemDto } from '../../../shared/types/api'
 import { t } from '../../../shared/i18n/t'
 
-const cell = { padding: '6px 6px' } as const
-
 /**
  * Where an item is used: every BOM revision that has it as a line, approved first. Answers "what does changing or
  * dropping this material affect?". Clicking a row opens that BOM.
@@ -56,10 +54,10 @@ export function BomWhereUsed({
         <table data-width="full" data-gap="above">
           <thead>
             <tr className="ui-thead-row">
-              <th style={cell}>{t('Product')}</th>
-              <th style={cell}>{t('BOM')}</th>
-              <th style={cell}>{t('Status')}</th>
-              <th style={cell} className="ui-right">{t('Uses')}</th>
+              <th className="ui-cell">{t('Product')}</th>
+              <th className="ui-cell">{t('BOM')}</th>
+              <th className="ui-cell">{t('Status')}</th>
+              <th className="ui-cell ui-right">{t('Uses')}</th>
             </tr>
           </thead>
           <tbody>
@@ -69,15 +67,15 @@ export function BomWhereUsed({
                 onClick={() => onOpen(row.bomId)}
                 style={{ borderBottom: '1px solid var(--border)', cursor: 'pointer', opacity: row.bomStatus === 'retired' ? 0.6 : 1 }}
               >
-                <td style={cell}>
+                <td className="ui-cell">
                   {row.targetItemCode ?? row.targetItemId}
                   {row.targetItemName ? ` · ${row.targetItemName}` : ''}
                 </td>
-                <td style={cell}>
+                <td className="ui-cell">
                   <code>v{row.bomVersion}</code> {row.bomName}
                 </td>
-                <td style={cell}>{row.bomStatus.replace('_', ' ')}</td>
-                <td style={cell} className="ui-right">
+                <td className="ui-cell">{row.bomStatus.replace('_', ' ')}</td>
+                <td className="ui-cell ui-right">
                   {lineTypeTag(row.lineType) ? t('gives off') + ' ' : ''}
                   {t('{line} per {base}', { line: `${formatQty(row.lineQuantity)} ${row.lineUnit}`, base: `${formatQty(row.baseQuantity)} ${row.baseUnit}` })}
                   {lineTypeTag(row.lineType) && <span className="inspector-hint"> ({lineTypeTag(row.lineType)})</span>}
@@ -133,9 +131,9 @@ function WhereUsedTree({ projectId, itemId, on, onOpen }: {
       <table data-width="full">
         <thead>
           <tr className="ui-thead-row">
-            <th style={cell}>{t('Used in')}</th>
-            <th style={cell} className="ui-right">{t('BOM line')}</th>
-            <th style={cell} className="ui-right">{t('{item} per product', { item: tree.itemCode })}</th>
+            <th className="ui-cell">{t('Used in')}</th>
+            <th className="ui-cell ui-right">{t('BOM line')}</th>
+            <th className="ui-cell ui-right">{t('{item} per product', { item: tree.itemCode })}</th>
           </tr>
         </thead>
         <tbody>
@@ -146,17 +144,17 @@ function WhereUsedTree({ projectId, itemId, on, onOpen }: {
               title={use.path.join(' → ')}
               className="ui-row ui-click"
             >
-              <td style={{ ...cell, paddingLeft: 6 + (use.level - 1) * 18 }}>
+              <td className="ui-cell" style={{ paddingLeft: 6 + (use.level - 1) * 18 }}>
                 {use.level > 1 && <span className="ui-faint">↳ </span>}
                 {use.productItemCode}
                 {use.productItemName ? ` · ${use.productItemName}` : ''} <code>v{use.bomVersion}</code>
                 {use.topLevel && <span className="inspector-hint"> {t('· top')}</span>}
               </td>
-              <td style={cell} className="ui-right">
+              <td className="ui-cell ui-right">
                 {use.level > 1 ? `${use.materialItemCode} ` : ''}
                 {t('{line} per {base}', { line: `${formatQty(use.lineQuantity)} ${use.lineUnit}`, base: `${formatQty(use.baseQuantity)} ${use.baseUnit}` })}
               </td>
-              <td style={cell} className="ui-right">
+              <td className="ui-cell ui-right">
                 {use.perProductUnit == null ? '?' : `${formatQty(use.perProductUnit)} ${unit}`}
                 {use.productUnit ? ` / ${use.productUnit}` : ''}
               </td>
