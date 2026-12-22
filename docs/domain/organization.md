@@ -1,6 +1,6 @@
 # 조직(Organization) Phase 1–3 구현 설계
 
-상태: **구현(2026-10-10, 세션 1 리드, §2 2cj) — 로컬 격리 검증만.** 새 마이그레이션 **V64**(테이블·NULL 허용 `project.organization_id`)·**V65**(개인 조직 backfill), 개발 DB(5434) 미적용. 근거: [ADR-001](../architecture/adr/ADR-001-organization-project-boundary.md)(Accepted 2026-10-05)와 [DECISIONS-2026-10-05](../status/DECISIONS-2026-10-05.md) §7. 아래 OR1–OR10은 ADR의 Phase 1–3을 코드·마이그레이션·검증으로 옮긴 리드의 구현 계약이다. 새 프로젝트의 기본 조직(OR6)은 ADR이 "Phase 1 구현 때 제안하고 사용자 확인을 받는다"고 남긴 항목이며, **2026-10-10 사용자가 리드 제안(만든 사람의 개인 조직)을 확인했다.**
+상태: **구현(2026-10-10, 리드, §2 2cj) — 로컬 격리 검증만.** 새 마이그레이션 **V64**(테이블·NULL 허용 `project.organization_id`)·**V65**(개인 조직 backfill), 개발 DB(5434) 미적용. 근거: [ADR-001](../architecture/adr/ADR-001-organization-project-boundary.md)(Accepted 2026-10-05)와 [DECISIONS-2026-10-05](../status/DECISIONS-2026-10-05.md) §7. 아래 OR1–OR10은 ADR의 Phase 1–3을 코드·마이그레이션·검증으로 옮긴 리드의 구현 계약이다. 새 프로젝트의 기본 조직(OR6)은 ADR이 "Phase 1 구현 때 제안하고 사용자 확인을 받는다"고 남긴 항목이며, **2026-10-10 사용자가 리드 제안(만든 사람의 개인 조직)을 확인했다.**
 
 ## 바뀌지 않는 것 (불변식)
 
@@ -42,5 +42,5 @@
 ## 작업 나눔
 
 - 리드: OR1–OR8 구현(사용자가 OR6를 확인한 뒤 시작), 문서.
-- 오류·보안 담당 Agent: 호환성 회귀 표 테스트와 권한 경계(OR3·OR4) 보안 검토.
+- 오류·보안 담당자: 호환성 회귀 표 테스트와 권한 경계(OR3·OR4) 보안 검토.
 - 인증 구역(로그인·사용자) 코드는 건드리지 않는다. 사용자 조회는 기존 공개 경로로 한다.

@@ -14,7 +14,7 @@
 
 ## 2. 지금 읽을 것
 
-작업을 시작할 때는 아래 순서로 읽는다. 세션 1 구역(재고·BOM·LOT·생산·품질·설비)은 [인계 문서](https://github.com/SeolJhin/.rules/blob/main/AiAgent/FlowMat/docs/status/AGENT_HANDOFF.md)에서 담당 범위와 작업 규칙을 먼저 확인한다.
+작업을 시작할 때는 아래 순서로 읽는다. 재고·BOM·LOT·생산·품질·설비는 [작업 규칙 문서](https://github.com/Dev-Forge-Regime/.rules/blob/main/AiAgent/FlowMat/docs/status/AGENT_HANDOFF.md)에서 담당 범위와 작업 규칙을 먼저 확인한다.
 
 1. [status/ROADMAP-2026-11-23.md](status/ROADMAP-2026-11-23.md) — 1년 계획과 지금 달의 일. 무엇을 하고 무엇을 하지 않는지가 여기서 정해진다.
 1. [status/WORKBOARD.md](status/WORKBOARD.md) — 지금 하는 일, 다음 일, 결정 대기.
@@ -27,7 +27,7 @@
 
 | 폴더 | 내용 | 시작 문서 |
 |---|---|---|
-| [status/](status/) | 1년 계획, 작업 현황판, 기능 기준선, Agent 인계 | [ROADMAP](status/ROADMAP-2026-11-23.md), [WORKBOARD](status/WORKBOARD.md), [CURRENT_CAPABILITIES](status/CURRENT_CAPABILITIES.md), [AGENT_HANDOFF](https://github.com/SeolJhin/.rules/blob/main/AiAgent/FlowMat/docs/status/AGENT_HANDOFF.md) |
+| [status/](status/) | 1년 계획, 작업 현황판, 기능 기준선, 작업 인계 | [ROADMAP](status/ROADMAP-2026-11-23.md), [WORKBOARD](status/WORKBOARD.md), [CURRENT_CAPABILITIES](status/CURRENT_CAPABILITIES.md), [AGENT_HANDOFF](https://github.com/Dev-Forge-Regime/.rules/blob/main/AiAgent/FlowMat/docs/status/AGENT_HANDOFF.md) |
 | [architecture/](architecture/README.md) | 결정 인계, ADR, 도메인 지도, 실행 모델 | [README](architecture/README.md) |
 | [domain/](domain/README.md) | 기능별 계약·설계(재고·BOM·LOT·생산·품질·설비·공정 포트·revision·Flow Run). **파일을 옮기거나 이름을 바꾸지 않는다.** 코드 주석이 `docs/domain/*.md` 경로를 가리킨다 | [README](domain/README.md) |
 | [editor/](editor/README.md) | 캔버스·도형 편집 엔진·리본 | [current-state](editor/current-state.md) |
@@ -78,6 +78,6 @@
 for f in $(find docs -name '*.md'); do git ls-files --error-unmatch "$f" >/dev/null 2>&1 || echo "git 밖: $f"; done
 ```
 
-2026-10-02 사용자 결정: `.gitignore`는 바꾸지 않는다. Agent는 `.gitignore`를 고치지 않고, git 밖 문서를 지우지 않는다(git 이력이 없어 되돌릴 수 없다). 이미 추적 중인 파일을 옮길 때는 `git mv`를 쓴다.
+2026-10-02 사용자 결정: `.gitignore`는 바꾸지 않는다. 작업자는 `.gitignore`를 고치지 않고, git 밖 문서를 지우지 않는다(git 이력이 없어 되돌릴 수 없다). 이미 추적 중인 파일을 옮길 때는 `git mv`를 쓴다.
 
 2026-11-01 사용자 결정(D1): 재생성 가능한 빌드·테스트 산출물은 git에서 추적하지 않는다. 루트 `.gitignore`에 `/flowmat_backend/build-*/`, `/flowmat_frontend/*-results/`, `/flowmat_frontend/coverage/`, `*.tsbuildinfo`를 더했고, 커밋돼 있던 `flowmat_backend/build-0927`·`flowmat_frontend/bom-effectivity-e2e-results`·`flowmat_frontend/tsconfig.tsbuildinfo`는 `git rm --cached`로 색인에서만 뺐다(파일은 디스크에 남음). Flyway 마이그레이션, 픽스처, 소스 역할의 생성 파일은 대상이 아니다. 이 밖의 `.gitignore` 변경은 여전히 사용자 결정으로만 한다.

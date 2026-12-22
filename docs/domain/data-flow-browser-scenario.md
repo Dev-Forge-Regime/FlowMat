@@ -1,6 +1,6 @@
 # Data Flow 실제 API 브라우저 전체 흐름 — 수용 시나리오
 
-상태: **설계(2026-10-10, 세션 1 리드). 스펙은 아직 없다.** [결정](../status/DECISIONS-2026-10-05.md) §8 "Generic Data Flow Product는 PARTIALLY VALIDATED. 실제 API 브라우저에서 생성 → 포트 → Publish → 실행 → 각 Step 처리 → output 확인 전체가 통과한 뒤 vertical slice를 VALIDATED로 올린다"와 §9 구현 순서 10의 수용 기준을 단계로 풀었다. 스펙 작성·실행은 오류·테스트 담당 Agent가, 시나리오·판정 기준은 리드가 맡는다. 백엔드 수준 증거는 [`DataFlowRunIntegrationTest`](../../flowmat_backend/src/test/java/org/myweb/flowmat/DataFlowRunIntegrationTest.java)(File → Transform → Data, 제조 행 0)에 이미 있다.
+상태: **설계(2026-10-10, 리드). 스펙은 아직 없다.** [결정](../status/DECISIONS-2026-10-05.md) §8 "Generic Data Flow Product는 PARTIALLY VALIDATED. 실제 API 브라우저에서 생성 → 포트 → Publish → 실행 → 각 Step 처리 → output 확인 전체가 통과한 뒤 vertical slice를 VALIDATED로 올린다"와 §9 구현 순서 10의 수용 기준을 단계로 풀었다. 스펙 작성·실행은 오류·테스트 담당자가, 시나리오·판정 기준은 리드가 맡는다. 백엔드 수준 증거는 [`DataFlowRunIntegrationTest`](../../flowmat_backend/src/test/java/org/myweb/flowmat/DataFlowRunIntegrationTest.java)(File → Transform → Data, 제조 행 0)에 이미 있다.
 
 ## 원칙
 
@@ -36,6 +36,6 @@
 
 ## 담당
 
-- 스펙 `e2e/data-flow-browser.spec.ts`(REAL_API_E2E 전용) 작성·CI 연결·불안정성 조사: 오류·테스트 담당 Agent.
+- 스펙 `e2e/data-flow-browser.spec.ts`(REAL_API_E2E 전용) 작성·CI 연결·불안정성 조사: 오류·테스트 담당자.
 - 단계·판정 기준 변경, 화면 공백의 기능 작업: 리드.
 - flow-run·workspace 코드는 해당 구역 소유자가 있다. 스펙이 드러낸 결함은 재현 테스트와 함께 리드에게 보고하고, 리드가 구역 소유자와 정리한다.

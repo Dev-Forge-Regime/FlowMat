@@ -71,7 +71,7 @@
 - [x] 고른 작업지시의 준비 점검·간이 MRP·자동 할당·실행 계획 투입이 선택 자재를 넣는다(결정 6): 첫 테스트. 피킹은 같은 소요량 호출에 선택을 넘긴다(`WorkOrderView.optionalItemIds`).
 - [x] 사용량 차이의 `optional` 표시(결정 8): 첫 테스트.
 - [x] 화면: BOM 줄 Optional, 작업지시 폼 선택, CSV 선택 열 거절: `bomModel.test.ts` 새 4건, [`e2e/bom-optional.spec.ts`](../../../flowmat_frontend/e2e/bom-optional.spec.ts) 2건.
-- [x] 백엔드 전체·프론트엔드 검사가 통과한다: 격리 사본 `E:\claude-data\flowmat-work\scrap-2hv`에서 백엔드 전체 442개 클래스 3,246건 실패 0(2hy 포함). 프런트 단위 972건, 타입 검사, lint(오류 0), 빌드, 모의 브라우저(BOM·작업지시·실행 원가) 통과.
+- [x] 백엔드 전체·프론트엔드 검사가 통과한다: 격리 사본 `<작업 폴더>\flowmat-work\scrap-2hv`에서 백엔드 전체 442개 클래스 3,246건 실패 0(2hy 포함). 프런트 단위 972건, 타입 검사, lint(오류 0), 빌드, 모의 브라우저(BOM·작업지시·실행 원가) 통과.
 
 ## 결과
 

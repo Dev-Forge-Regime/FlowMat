@@ -168,7 +168,7 @@
 |---|---|
 | NVD API 키 | [무료 발급](https://nvd.nist.gov/developers/request-an-api-key) 뒤 FlowMat 저장소 secret `NVD_API_KEY`로 등록. 없어도 돌지만 첫 검사가 오래 걸린다 |
 | `main` 브랜치 보호 | Settings → Branches에서 `main` 규칙, 필수 검사는 `check` 하나 |
-| 커널을 서버에서 쓸지 | 4주차의 숫자로 에이전트가 정한다(기준은 위 4주차 1번). 반대면 지금 말씀 |
+| 커널을 서버에서 쓸지 | 4주차의 숫자로 작업자가 정한다(기준은 위 4주차 1번). 반대면 지금 말씀 |
 
 ## 위험
 
