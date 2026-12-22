@@ -27,13 +27,13 @@ export function WorkerAttendancePay({ projectId, userId }: { projectId: string; 
   }
 
   return (
-    <section aria-label={t('Pay with premiums')} style={{ display: 'grid', gap: 4, marginTop: 8 }}>
+    <section aria-label={t('Pay with premiums')} className="ui-stack--tight ui-follow">
       <strong>{t('Pay with premiums')}</strong>
-      <form aria-label={t('Pay period')} noValidate onSubmit={submit} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end' }}>
-        <label style={{ display: 'grid', gap: 4 }}>From
+      <form aria-label={t('Pay period')} noValidate onSubmit={submit} className="ui-toolbar-end">
+        <label className="ui-field">From
           <input aria-label={t('Pay from')} type="date" value={shownFrom} onChange={(event) => setFrom(event.target.value)} />
         </label>
-        <label style={{ display: 'grid', gap: 4 }}>To
+        <label className="ui-field">To
           <input aria-label={t('Pay to')} type="date" value={shownTo} onChange={(event) => setTo(event.target.value)} />
         </label>
         <button type="submit">{t('Show pay')}</button>
@@ -41,7 +41,7 @@ export function WorkerAttendancePay({ projectId, userId }: { projectId: string; 
       {problem && <p role="alert">{problem}</p>}
       {query.isError && <p role="alert">{errorMessage(query.error, 'Could not load the pay.')}</p>}
       {data && data.days.length > 0 && (
-        <ul aria-label={t('Pay by day')} style={{ margin: '4px 0', paddingLeft: 18 }}>
+        <ul aria-label={t('Pay by day')} className="ui-tight ui-indented">
           {data.days.map((day) => <li key={day.workDate}>{payDayText(day)}</li>)}
         </ul>
       )}

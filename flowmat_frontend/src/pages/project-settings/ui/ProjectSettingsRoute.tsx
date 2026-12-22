@@ -22,37 +22,6 @@ import { t } from '../../../shared/i18n/t'
 
 const ROLES = ['viewer', 'editor'] as const
 
-const sectionStyle: React.CSSProperties = {
-  border: '1px solid var(--border)',
-  borderRadius: 16,
-  padding: 24,
-  display: 'grid',
-  gap: 16,
-}
-
-const tableStyle: React.CSSProperties = {
-  width: '100%',
-  borderCollapse: 'collapse',
-  fontSize: 14,
-}
-
-const thStyle: React.CSSProperties = {
-  textAlign: 'left',
-  padding: '6px 10px',
-  borderBottom: '1px solid var(--border)',
-  fontWeight: 600,
-  fontSize: 12,
-  opacity: 0.7,
-  textTransform: 'uppercase',
-  letterSpacing: '0.04em',
-}
-
-const tdStyle: React.CSSProperties = {
-  padding: '8px 10px',
-  borderBottom: '1px solid var(--border)',
-  verticalAlign: 'middle',
-}
-
 function RoleBadge({ role }: { role: string }) {
   const colors: Record<string, string> = {
     owner: '#8b5cf6',
@@ -61,12 +30,8 @@ function RoleBadge({ role }: { role: string }) {
   }
   return (
     <span
+      className="ui-badge"
       style={{
-        display: 'inline-block',
-        padding: '2px 8px',
-        borderRadius: 999,
-        fontSize: 12,
-        fontWeight: 600,
         background: `${colors[role] ?? '#64748b'}22`,
         color: colors[role] ?? '#64748b',
       }}
@@ -109,27 +74,27 @@ function MembersPanel({ projectId, owner }: { projectId: string; owner: boolean 
   }
 
   return (
-    <div style={sectionStyle}>
-      <h2 style={{ margin: 0 }}>{t('Members')}</h2>
-      {actionError && <p style={{ color: 'var(--danger)', fontSize: 13, margin: 0 }}>{actionError}</p>}
-      {isLoading && <p style={{ opacity: 0.5 }}>{t('Loading members…')}</p>}
+    <div className="ui-card">
+      <h2 className="ui-flush">{t('Members')}</h2>
+      {actionError && <p className="ui-danger ui-small ui-flush">{actionError}</p>}
+      {isLoading && <p className="ui-faint">{t('Loading members…')}</p>}
       {query.isError && <p role="alert">{errorMessage(query.error, t('Failed to load members.'))}</p>}
-      {!isLoading && !query.isError && members.length === 0 && <p style={{ opacity: 0.5 }}>{t('No members found.')}</p>}
+      {!isLoading && !query.isError && members.length === 0 && <p className="ui-faint">{t('No members found.')}</p>}
       {members.length > 0 && (
-        <table style={tableStyle}>
+        <table data-width="full" data-size="body" data-density="roomy">
           <thead>
             <tr>
-              <th style={thStyle}>{t('User')}</th>
-              <th style={thStyle}>{t('Role')}</th>
-              <th style={thStyle}>{t('Joined')}</th>
-              <th style={thStyle}>{t('Actions')}</th>
+              <th>{t('User')}</th>
+              <th>{t('Role')}</th>
+              <th>{t('Joined')}</th>
+              <th>{t('Actions')}</th>
             </tr>
           </thead>
           <tbody>
             {members.map((m) => (
               <tr key={m.projectMemberId}>
-                <td style={tdStyle}>{m.userId}</td>
-                <td style={tdStyle}>
+                <td>{m.userId}</td>
+                <td>
                   {!owner || m.projectRole === 'owner' ? (
                     <RoleBadge role={m.projectRole} />
                   ) : (
@@ -138,7 +103,6 @@ function MembersPanel({ projectId, owner }: { projectId: string; owner: boolean 
                       onChange={(e) =>
                         setRoleSelections((prev) => ({ ...prev, [m.projectMemberId]: e.target.value }))
                       }
-                      style={{ fontSize: 13, borderRadius: 6 }}
                     >
                       {ROLES.map((r) => (
                         <option key={r} value={r}>{r}</option>
@@ -146,17 +110,17 @@ function MembersPanel({ projectId, owner }: { projectId: string; owner: boolean 
                     </select>
                   )}
                 </td>
-                <td style={tdStyle}>
+                <td>
                   {m.joinedAt ? new Date(m.joinedAt).toLocaleDateString() : '—'}
                 </td>
-                <td style={tdStyle}>
+                <td>
                   {owner && m.projectRole !== 'owner' && (
-                    <div style={{ display: 'flex', gap: 8 }}>
+                    <div className="ui-flex-row">
                       <button
                         type="button"
                         onClick={() => void handleRoleChange(m)}
                         disabled={updateRoleMutation.isPending}
-                        style={{ fontSize: 12, padding: '3px 10px', borderRadius: 6, cursor: 'pointer' }}
+                        data-chip="member"
                       >
                         {t('Save')}
                       </button>
@@ -164,7 +128,7 @@ function MembersPanel({ projectId, owner }: { projectId: string; owner: boolean 
                         type="button"
                         onClick={() => void handleRemove(m)}
                         disabled={removeMutation.isPending}
-                        style={{ fontSize: 12, padding: '3px 10px', borderRadius: 6, cursor: 'pointer', color: 'var(--danger)', borderColor: 'var(--danger)' }}
+                        data-chip="member-remove"
                       >
                         {t('Remove')}
                       </button>
@@ -217,69 +181,69 @@ function InvitesPanel({ projectId }: { projectId: string }) {
   const pending = invites.filter((i) => i.inviteStatus === 'pending')
 
   return (
-    <div style={sectionStyle}>
-      <h2 style={{ margin: 0 }}>{t('Invitations')}</h2>
+    <div className="ui-card">
+      <h2 className="ui-flush">{t('Invitations')}</h2>
 
       {!accessDenied && <form
         onSubmit={(e) => void handleInvite(e)}
-        style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap' }}
+        className="ui-toolbar-end"
       >
-        <div style={{ display: 'grid', gap: 4 }}>
-          <label style={{ fontSize: 12, opacity: 0.7 }}>{t('Email')}</label>
+        <div className="ui-field">
+          <label className="ui-meta">{t('Email')}</label>
           <input
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="invitee@example.com"
             required
-            style={{ width: 220 }}
+            data-width="email"
           />
         </div>
-        <div style={{ display: 'grid', gap: 4 }}>
-          <label style={{ fontSize: 12, opacity: 0.7 }}>{t('Role')}</label>
-          <select value={role} onChange={(e) => setRole(e.target.value as 'viewer' | 'editor')} style={{ borderRadius: 6 }}>
+        <div className="ui-field">
+          <label className="ui-meta">{t('Role')}</label>
+          <select value={role} onChange={(e) => setRole(e.target.value as 'viewer' | 'editor')}>
             {ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
           </select>
         </div>
         <button
           type="submit"
           disabled={createMutation.isPending}
-          style={{ padding: '6px 16px', borderRadius: 8, cursor: 'pointer', height: 36 }}
+          data-chip="search" data-size="field"
         >
           {createMutation.isPending ? t('Sending…') : t('Send Invite')}
         </button>
       </form>}
 
-      {formError && <p style={{ color: 'var(--danger)', fontSize: 13, margin: 0 }}>{formError}</p>}
-      {actionError && <p style={{ color: 'var(--danger)', fontSize: 13, margin: 0 }}>{actionError}</p>}
+      {formError && <p className="ui-danger ui-small ui-flush">{formError}</p>}
+      {actionError && <p className="ui-danger ui-small ui-flush">{actionError}</p>}
 
-      {isLoading && <p style={{ opacity: 0.5 }}>{t('Loading invitations…')}</p>}
+      {isLoading && <p className="ui-faint">{t('Loading invitations…')}</p>}
       {query.isError && <p role="alert">{errorMessage(query.error, t('Failed to load invitations.'))}</p>}
-      {!isLoading && !query.isError && pending.length === 0 && <p style={{ opacity: 0.5 }}>{t('No pending invitations.')}</p>}
+      {!isLoading && !query.isError && pending.length === 0 && <p className="ui-faint">{t('No pending invitations.')}</p>}
       {pending.length > 0 && (
-        <table style={tableStyle}>
+        <table data-width="full" data-size="body" data-density="roomy">
           <thead>
             <tr>
-              <th style={thStyle}>{t('Email')}</th>
-              <th style={thStyle}>{t('Role')}</th>
-              <th style={thStyle}>{t('Expires')}</th>
-              <th style={thStyle}>{t('Actions')}</th>
+              <th>{t('Email')}</th>
+              <th>{t('Role')}</th>
+              <th>{t('Expires')}</th>
+              <th>{t('Actions')}</th>
             </tr>
           </thead>
           <tbody>
             {pending.map((inv) => (
               <tr key={inv.inviteId}>
-                <td style={tdStyle}>{inv.invitedEmail}</td>
-                <td style={tdStyle}><RoleBadge role={inv.projectRole} /></td>
-                <td style={tdStyle}>
+                <td>{inv.invitedEmail}</td>
+                <td><RoleBadge role={inv.projectRole} /></td>
+                <td>
                   {inv.expiredAt ? new Date(inv.expiredAt).toLocaleDateString() : '—'}
                 </td>
-                <td style={tdStyle}>
+                <td>
                   <button
                     type="button"
                     onClick={() => void handleCancel(inv)}
                     disabled={cancelMutation.isPending}
-                    style={{ fontSize: 12, padding: '3px 10px', borderRadius: 6, cursor: 'pointer', color: 'var(--danger)', borderColor: 'var(--danger)' }}
+                    data-chip="member-remove"
                   >
                     {t('Cancel')}
                   </button>
@@ -304,20 +268,11 @@ export function ProjectSettingsRoute() {
   if (!projectId) return null
 
   return (
-    <div
-      className="app-page"
-      style={{
-        minHeight: '100svh',
-        maxWidth: 900,
-        display: 'grid',
-        gridTemplateColumns: 'minmax(0, 1fr)',
-        gap: 24,
-      }}
-    >
-      <header style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-        <Link to="/" style={{ fontSize: 13, color: 'var(--accent)', textDecoration: 'none' }}>{t('← Home')}</Link>
-        <h1 style={{ margin: 0 }}>{t('Project Settings')}</h1>
-        <span style={{ fontSize: 12, opacity: 0.5 }}>{projectId}</span>
+    <div className="app-page ui-page--narrow ui-page--screen ps-page">
+      <header className="ui-head--page">
+        <Link to="/" className="ui-back-link ui-back-link--plain">{t('← Home')}</Link>
+        <h1 className="ui-flush">{t('Project Settings')}</h1>
+        <span className="ui-caption ui-faint">{projectId}</span>
       </header>
 
       <ProjectEditionPanel key={`edition-${projectId}`} projectId={projectId} />

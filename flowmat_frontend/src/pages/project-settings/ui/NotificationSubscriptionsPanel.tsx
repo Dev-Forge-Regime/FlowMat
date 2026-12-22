@@ -45,8 +45,8 @@ export function NotificationSubscriptionsPanel({ projectId }: { projectId: strin
   }
 
   return (
-    <section aria-label={t('Notifications')} style={{ border: '1px solid var(--border)', borderRadius: 12, padding: 18 }}>
-      <h2 style={{ margin: 0 }}>{t('Notifications')}</h2>
+    <section aria-label={t('Notifications')} className="ui-section">
+      <h2 className="ui-flush">{t('Notifications')}</h2>
       <p className="inspector-hint">
         Choose what else you hear about in this project, on Home. Work given to you and approvals always come.
       </p>
@@ -55,7 +55,7 @@ export function NotificationSubscriptionsPanel({ projectId }: { projectId: strin
         const row = rows.find((one) => one.topic === topic)
         const checked = saving?.topic === topic ? saving.subscribed : row?.subscribed ?? false
         return (
-          <div key={topic} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', margin: '8px 0' }}>
+          <div key={topic} className="ui-wrap-row ui-loose">
             <label>
               <input type="checkbox" checked={checked} disabled={!row || set.isPending}
                 onChange={(event) => choose(topic, event.target.checked)} />{' '}
@@ -63,10 +63,10 @@ export function NotificationSubscriptionsPanel({ projectId }: { projectId: strin
             </label>
             <span className="inspector-hint">{hint}</span>
             {topic === 'work_order_due' && (
-              <label style={{ fontSize: 12 }}>
+              <label className="ui-caption">
                 Days before the planned end{' '}
                 <input aria-label={t('Days before the planned end')} type="number" min={0} max={30} step={1} value={shownDays}
-                  style={{ width: 60 }} onChange={(event) => setDays(event.target.value)} onBlur={saveDays} />
+                  data-width="days" onChange={(event) => setDays(event.target.value)} onBlur={saveDays} />
               </label>
             )}
           </div>
