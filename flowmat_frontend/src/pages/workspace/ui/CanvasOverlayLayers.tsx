@@ -53,15 +53,7 @@ export function SnapGuideLayer({ guides }: { guides: SnapGuide[] }) {
 
   return (
     <svg
-      style={{
-        position: 'absolute',
-        inset: 0,
-        width: '100%',
-        height: '100%',
-        pointerEvents: 'none',
-        zIndex: 5,
-        overflow: 'visible',
-      }}
+      className="ws-canvas-overlay"
     >
       {guides.map((guide, i) =>
         guide.type === 'vertical' ? (
@@ -126,15 +118,7 @@ export function AnnotationPreviewLayer({
 
   return (
     <svg
-      style={{
-        position: 'absolute',
-        inset: 0,
-        width: '100%',
-        height: '100%',
-        pointerEvents: 'none',
-        zIndex: 7,
-        overflow: 'visible',
-      }}
+      className="ws-canvas-overlay ws-canvas-overlay--front"
     >
       {remoteFreehands.map((preview, index) => (
         <path

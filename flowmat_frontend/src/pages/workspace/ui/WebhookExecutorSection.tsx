@@ -8,7 +8,6 @@ import { translateServerMessage } from '../../../shared/i18n/serverMessages'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 
 const WEBHOOK = 'webhook.post'
-const field = { display: 'grid', gap: 4, minWidth: 0 } as const
 
 interface WebhookForm { profileVersionId: string; operationId: string; idempotent: boolean }
 
@@ -74,13 +73,13 @@ export function WebhookExecutorSection({ processId, projectId }: { processId: st
     }
   }
 
-  return <section aria-label={t('Webhook')} className="inspector__section" style={{ marginTop: 16 }}>
-    <h4 style={{ marginTop: 0 }}>{t('Webhook')}</h4>
-    <p style={{ fontSize: 12, opacity: 0.8 }}>
+  return <section aria-label={t('Webhook')} className="inspector__section ui-detail">
+    <h4 className="ui-bar--flush">{t('Webhook')}</h4>
+    <p className="ui-caption ui-dim8">
       {t('Sends this step\'s input to another system through an approved POST operation of the project\'s HTTP profile.')}
     </p>
     {webhook?.unavailableReason && <p role="note" aria-label={t('Webhook unavailable')}
-      style={{ border: '1px solid #fcd34d', background: '#fffbeb', color: 'var(--warning)', borderRadius: 6, padding: 8 }}>
+      className="ws-webhook-notice">
       {translateServerMessage(webhook.unavailableReason)}
     </p>}
     {(current.isPending || profiles.isPending) && <p>{t('Loading...')}</p>}
@@ -93,17 +92,17 @@ export function WebhookExecutorSection({ processId, projectId }: { processId: st
           profile: boundProfile?.name ?? String(config.profileVersionId ?? ''),
           idempotent: config.idempotent === true ? ` · ${t('receiver is idempotent')}` : '' })
         : t('No webhook.')}</p>
-      {mayEdit && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+      {mayEdit && <div className="ui-control-row">
         <button type="button" onClick={edit}>{config ? t('Change webhook') : t('Send a webhook')}</button>
         {config && <button type="button" onClick={() => { void remove() }} disabled={save.isPending}>{t('Remove webhook')}</button>}
       </div>}
     </>}
-    {form && <form aria-label={t('Webhook settings')} onSubmit={submit} style={{ display: 'grid', gap: 8 }}>
+    {form && <form aria-label={t('Webhook settings')} onSubmit={submit} className="ui-grid">
       {enabledProfiles.length === 0 && <p>
         {t('This project has no enabled HTTP profile.')}{' '}
         <Link to={`/projects/${encodeURIComponent(projectId)}/settings`}>{t('Add one in project settings')}</Link>
       </p>}
-      <label style={field}>{t('HTTP profile')}
+      <label className="ui-field ui-field--shrink">{t('HTTP profile')}
         <select value={form.profileVersionId} onChange={(event) =>
           setForm({ ...form, profileVersionId: event.target.value, operationId: '' })}>
           <option value="">{t('Choose a profile')}</option>
@@ -111,7 +110,7 @@ export function WebhookExecutorSection({ processId, projectId }: { processId: st
             {profile.name} · {profile.baseOrigin}</option>)}
         </select>
       </label>
-      <label style={field}>{t('POST operation')}
+      <label className="ui-field ui-field--shrink">{t('POST operation')}
         <select value={form.operationId} disabled={!chosenProfile} onChange={(event) =>
           setForm({ ...form, operationId: event.target.value })}>
           <option value="">{t('Choose an operation')}</option>
@@ -119,11 +118,11 @@ export function WebhookExecutorSection({ processId, projectId }: { processId: st
             {operation.operationId} · {operation.relativePath}</option>)}
         </select>
       </label>
-      <label style={{ display: 'flex', gap: 6, alignItems: 'flex-start' }}>
+      <label className="ws-long-choice">
         <input type="checkbox" checked={form.idempotent} onChange={(event) => setForm({ ...form, idempotent: event.target.checked })} />
         <span>{t('The receiver ignores a repeated Idempotency-Key, so a call whose result is unknown may be sent again')}</span>
       </label>
-      <div style={{ display: 'flex', gap: 8 }}>
+      <div className="ui-flex-row">
         <button type="submit" disabled={save.isPending}>{t('Save webhook')}</button>
         <button type="button" onClick={() => { setForm(null); setProblem(null) }}>{t('Cancel')}</button>
       </div>

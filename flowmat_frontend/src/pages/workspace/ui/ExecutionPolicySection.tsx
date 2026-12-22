@@ -10,7 +10,6 @@ import {
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { t } from '../../../shared/i18n/t'
 
-const field = { display: 'grid', gap: '4px' } as const
 type PolicyDraft = PolicyForm & { expectedVersion: number }
 
 /**
@@ -47,12 +46,12 @@ export function ExecutionPolicySection({ processId }: { processId: string }) {
   const set = (patch: Partial<PolicyForm>) => setForm((current) => current ? { ...current, ...patch } : null)
 
   return (
-    <section aria-label={t('Execution policy')} className="inspector__section" style={{ marginTop: '16px' }}>
-      <h4 style={{ marginTop: 0 }}>{t('Execution policy')}</h4>
+    <section aria-label={t('Execution policy')} className="inspector__section ui-detail">
+      <h4 className="ui-bar--flush">{t('Execution policy')}</h4>
       {query.isPending && <p>{t('Loading...')}</p>}
       {policy && !form && (
         <>
-          <p role="status" style={{ margin: '0 0 8px' }}>{policySummary(policy)}</p>
+          <p role="status" className="ui-para">{policySummary(policy)}</p>
           <button type="button" onClick={() => {
             setForm({ ...policyForm(policy), expectedVersion: policy.version })
             setProblem(null)
@@ -62,20 +61,20 @@ export function ExecutionPolicySection({ processId }: { processId: string }) {
         </>
       )}
       {saved && !form && (
-        <p className="inspector-hint" style={{ margin: '8px 0 0' }}>{t('Saved. New runs follow it once a revision is published.')}</p>
+        <p className="inspector-hint ui-follow">{t('Saved. New runs follow it once a revision is published.')}</p>
       )}
       {form && (
-        <form aria-label={t('Edit execution policy')} onSubmit={submit} style={{ display: 'grid', gap: '8px' }}>
-          <label style={field}><span>{t('Time limit (s)')}</span>
+        <form aria-label={t('Edit execution policy')} onSubmit={submit} className="ui-grid">
+          <label className="ui-field"><span>{t('Time limit (s)')}</span>
             <input inputMode="numeric" value={form.timeoutSeconds} placeholder={t('none')} onChange={(event) => set({ timeoutSeconds: event.target.value })} />
           </label>
-          <label style={field}><span>{t('Retries')}</span>
+          <label className="ui-field"><span>{t('Retries')}</span>
             <input inputMode="numeric" value={form.retryLimit} placeholder="3" onChange={(event) => set({ retryLimit: event.target.value })} />
           </label>
-          <label style={field}><span>{t('Retry delay (s)')}</span>
+          <label className="ui-field"><span>{t('Retry delay (s)')}</span>
             <input inputMode="numeric" value={form.retryDelaySeconds} placeholder="0" onChange={(event) => set({ retryDelaySeconds: event.target.value })} />
           </label>
-          <label style={field}><span>{t('Delay growth')}</span>
+          <label className="ui-field"><span>{t('Delay growth')}</span>
             <select value={form.retryBackoff} onChange={(event) => set({
               retryBackoff: event.target.value as PolicyForm['retryBackoff'],
               ...(event.target.value === 'exponential' ? {} : { maxRetryDelaySeconds: '' }),
@@ -86,25 +85,25 @@ export function ExecutionPolicySection({ processId }: { processId: string }) {
             </select>
           </label>
           {form.retryBackoff === 'exponential' && (
-            <label style={field}><span>{t('Delay cap (s)')}</span>
+            <label className="ui-field"><span>{t('Delay cap (s)')}</span>
               <input inputMode="numeric" value={form.maxRetryDelaySeconds} placeholder={t('none')}
                 onChange={(event) => set({ maxRetryDelaySeconds: event.target.value })} />
             </label>
           )}
-          <label style={field}><span>{t('At most at once')}</span>
+          <label className="ui-field"><span>{t('At most at once')}</span>
             <input inputMode="numeric" value={form.concurrencyLimit} placeholder={t('no limit')} onChange={(event) => set({ concurrencyLimit: event.target.value })} />
           </label>
-          <p className="inspector-hint" style={{ margin: 0 }}>
+          <p className="inspector-hint ui-flush">
             Empty uses the default. Manual runs and production runs do not follow it; new runs follow it once a revision is published.
           </p>
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <div className="ui-control-row">
             <button type="submit" disabled={save.isPending}>{save.isPending ? 'Saving...' : 'Save policy'}</button>
             <button type="button" disabled={save.isPending} onClick={() => send(DEFAULT_POLICY_FORM)}>{t('Use defaults')}</button>
             <button type="button" onClick={() => { setForm(null); setProblem(null) }}>{t('Cancel')}</button>
           </div>
         </form>
       )}
-      {failure && <p role="alert" style={{ color: 'var(--danger)', margin: '8px 0 0' }}>{failure}</p>}
+      {failure && <p role="alert" className="ui-danger ui-follow">{failure}</p>}
     </section>
   )
 }

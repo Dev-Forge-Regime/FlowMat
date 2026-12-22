@@ -29,9 +29,9 @@ export function PlanActuals({ workflowId, nameOf }: Props) {
   if (rows.length === 0) return null
 
   return (
-    <div role="group" aria-label={t('Confirmed plans')} style={{ marginTop: '10px', borderTop: '1px solid #e2e8f0', paddingTop: '8px' }}>
+    <div role="group" aria-label={t('Confirmed plans')} className="ws-confirmed-plans">
       <strong>{t('Confirmed plans')}</strong>
-      <ul style={{ margin: '4px 0 0', paddingLeft: '18px' }}>
+      <ul className="ui-list ui-under">
         {rows.map((row) => (
           <li key={row.requestId}>
             {amount(row.targetQuantity)} on {day(row.confirmedAt)}{' '}
@@ -41,7 +41,7 @@ export function PlanActuals({ workflowId, nameOf }: Props) {
           </li>
         ))}
       </ul>
-      {actual.isError && <p role="alert" style={{ color: 'var(--danger)' }}>{errorMessage(actual.error)}</p>}
+      {actual.isError && <p role="alert" className="ui-danger">{errorMessage(actual.error)}</p>}
       {actual.data && <Comparison data={actual.data} nameOf={nameOf} />}
     </div>
   )
@@ -49,12 +49,12 @@ export function PlanActuals({ workflowId, nameOf }: Props) {
 
 function Comparison({ data, nameOf }: { data: PlanActual; nameOf(processId: string): string }) {
   return (
-    <div role="group" aria-label={t('Plan vs actual')} style={{ marginTop: '6px' }}>
-      <p style={{ margin: '4px 0' }}>
+    <div role="group" aria-label={t('Plan vs actual')} className="ws-plan__comparison ui-follow--snug">
+      <p className="ui-tight">
         Made {amount(data.output)} of {amount(data.target)} {data.targetUnit ?? ''} in {data.finishedRuns} finished run(s).
         {' '}Targets: material within {data.materialTolerancePercent}%, time within {data.timeTolerancePercent}%.
       </p>
-      <table style={{ borderCollapse: 'collapse' }}>
+      <table>
         <thead><tr><th align="left">{t('Material')}</th><th align="right">{t('Planned')}</th><th align="right">{t('Used')}</th><th align="right">{t('Difference')}</th></tr></thead>
         <tbody>
           {data.materials.map((row) => (
@@ -68,7 +68,7 @@ function Comparison({ data, nameOf }: { data: PlanActual; nameOf(processId: stri
         </tbody>
       </table>
       {data.steps.length > 0 && (
-        <table style={{ borderCollapse: 'collapse', marginTop: '6px' }}>
+        <table>
           <thead><tr><th align="left">{t('Step')}</th><th align="right">{t('Planned min')}</th><th align="right">{t('Actual min')}</th><th align="right">{t('Difference')}</th></tr></thead>
           <tbody>
             {data.steps.map((row) => (
@@ -84,7 +84,7 @@ function Comparison({ data, nameOf }: { data: PlanActual; nameOf(processId: stri
         </table>
       )}
       {data.notes.length > 0 && (
-        <ul aria-label={t('Notes')} style={{ margin: '6px 0 0', paddingLeft: '18px' }}>
+        <ul aria-label={t('Notes')} className="ui-list ui-follow--snug">
           {data.notes.map((note) => <li key={note}>{note}</li>)}
         </ul>
       )}

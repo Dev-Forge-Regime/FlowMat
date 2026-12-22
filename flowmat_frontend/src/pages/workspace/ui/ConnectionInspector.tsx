@@ -154,14 +154,14 @@ export function ConnectionInspector({
       <h3 className="inspector__title">{currentEdge.label || 'Connection'}</h3>
       <dl className="inspector__fields">
         <dt>{t('From')}</dt>
-        <dd style={{ fontFamily: 'var(--mono)', fontSize: 11 }}>{currentEdge.fromProcessId}</dd>
+        <dd className="ws-raw-id">{currentEdge.fromProcessId}</dd>
         <dt>{t('To')}</dt>
-        <dd style={{ fontFamily: 'var(--mono)', fontSize: 11 }}>{currentEdge.toProcessId}</dd>
+        <dd className="ws-raw-id">{currentEdge.toProcessId}</dd>
       </dl>
 
       <form onSubmit={handleSubmit} onChangeCapture={() => { draftChangedRef.current = true }}
-        aria-busy={isSaving} style={{ display: 'grid', gap: '10px', marginTop: '16px' }}>
-        <label style={{ display: 'grid', gap: '4px' }}>
+        aria-busy={isSaving} className="ui-stack ui-detail">
+        <label className="ui-field">
           <span>{t('Label')}</span>
           <input
             ref={labelRef}
@@ -171,7 +171,7 @@ export function ConnectionInspector({
           />
         </label>
 
-        <label style={{ display: 'grid', gap: '4px' }}>
+        <label className="ui-field">
           <span>{t('Connection Type')}</span>
           <select value={connectionType} onChange={(e) => setConnectionType(e.target.value)}>
             {CONNECTION_TYPE_OPTIONS.map((option) => (
@@ -182,8 +182,8 @@ export function ConnectionInspector({
           </select>
         </label>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-          <label style={{ display: 'grid', gap: '4px' }}>
+        <div className="ws-field-pair">
+          <label className="ui-field">
             <span>{t('Flow Rate')}</span>
             <input
               type="number"
@@ -193,7 +193,7 @@ export function ConnectionInspector({
               placeholder={t('optional')}
             />
           </label>
-          <label style={{ display: 'grid', gap: '4px' }}>
+          <label className="ui-field">
             <span>{t('Unit')}</span>
             <input
               value={unit}
@@ -203,8 +203,8 @@ export function ConnectionInspector({
           </label>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px' }}>
-          <label style={{ display: 'grid', gap: '4px' }}>
+        <div className="ws-field-trio">
+          <label className="ui-field">
             <span>{t('Delay (s)')}</span>
             <input
               type="number"
@@ -214,7 +214,7 @@ export function ConnectionInspector({
               placeholder="0"
             />
           </label>
-          <label style={{ display: 'grid', gap: '4px' }}>
+          <label className="ui-field">
             <span>{t('Loss %')}</span>
             <input
               type="number"
@@ -225,7 +225,7 @@ export function ConnectionInspector({
               placeholder="0"
             />
           </label>
-          <label style={{ display: 'grid', gap: '4px' }}>
+          <label className="ui-field">
             <span>{t('Priority')}</span>
             <input
               type="number"
@@ -237,7 +237,7 @@ export function ConnectionInspector({
           </label>
         </div>
 
-        <label style={{ display: 'grid', gap: '4px' }}>
+        <label className="ui-field">
           <span>{t('Delay counts')}</span>
           <select aria-label={t('Delay counts')} value={delayBasis} onChange={(e) => setDelayBasis(e.target.value as DelayBasis)}>
             <option value="elapsed">{t('All time')}</option>
@@ -248,19 +248,19 @@ export function ConnectionInspector({
           )}
         </label>
 
-        <label style={{ display: 'grid', gap: '4px' }}>
+        <label className="ui-field">
           <span>{t('Condition expression')}</span>
           <input value={conditionExpr} onChange={(e) => setConditionExpr(e.target.value)}
             aria-invalid={conditionProblem(conditionReport) ? true : undefined} aria-describedby="connection-condition-check" />
           <ConditionCheckNote id="connection-condition-check" report={conditionReport} />
         </label>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-          <label style={{ display: 'grid', gap: '4px' }}>
+        <div className="ws-field-pair">
+          <label className="ui-field">
             <span>{t('Capacity')}</span>
             <input type="number" min="0" step="0.01" value={capacity} onChange={(e) => setCapacity(e.target.value)} placeholder={t('optional')} />
           </label>
-          <label style={{ display: 'grid', gap: '4px' }}>
+          <label className="ui-field">
             <span>{t('Failure policy (metadata)')}</span>
             <select value={failurePolicy} onChange={(e) => setFailurePolicy(e.target.value as 'stop' | 'skip' | 'retry')}>
               <option value="stop">{t('stop')}</option>
@@ -271,7 +271,7 @@ export function ConnectionInspector({
         </div>
 
         {sourceIsExclusive && (
-          <div style={{ display: 'grid', gap: '4px' }}>
+          <div className="ui-field">
             <label>
               <input type="checkbox" checked={defaultRoute} onChange={(e) => setDefaultRoute(e.target.checked)} /> Default route
             </label>
@@ -283,8 +283,8 @@ export function ConnectionInspector({
         )}
 
         {sourceIsSplit && (
-          <div style={{ display: 'grid', gap: '4px' }}>
-            <label style={{ display: 'grid', gap: '4px' }}>
+          <div className="ui-field">
+            <label className="ui-field">
               <span>{t('Share')}</span>
               <select aria-label={t('Split share')} value={splitKind} onChange={(e) => setSplitKind(e.target.value as SplitKind | '')}>
                 <option value="">{t('(none)')}</option>
@@ -294,7 +294,7 @@ export function ConnectionInspector({
               </select>
             </label>
             {(splitKind === 'share' || splitKind === 'fixed') && (
-              <label style={{ display: 'grid', gap: '4px' }}>
+              <label className="ui-field">
                 <span>{splitKind === 'share' ? 'Percent' : 'Quantity'}</span>
                 <input aria-label={t('Split value')} type="number" min="0" step="any" value={splitValue}
                   onChange={(e) => setSplitValue(e.target.value)} />
@@ -307,14 +307,14 @@ export function ConnectionInspector({
           </div>
         )}
 
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-          {saveError && <p role="alert" style={{ color: 'var(--danger)' }}>{saveError}</p>}
+        <div className="ui-control-row">
+          {saveError && <p role="alert" className="ui-danger">{saveError}</p>}
           <button type="submit" disabled={isSaving}>{t('Save Connection')}</button>
           <button
             type="button"
             disabled={isSaving}
             onClick={() => void onDelete(currentEdge.id)}
-            style={{ border: '1px solid var(--danger-border)', color: 'var(--danger)', background: 'var(--danger-bg)' }}
+            data-tone="danger"
           >
             Delete Connection
           </button>
