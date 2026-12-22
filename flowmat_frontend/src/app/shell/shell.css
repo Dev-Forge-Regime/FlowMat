@@ -1,0 +1,243 @@
+/* The frame of the signed-in screens (docs/design/ui-direction.md). Colors are the shared tokens of index.css. */
+.app-shell {
+  display: flex;
+  flex: 1 0 auto;
+  min-height: 100dvh;
+}
+
+.app-shell--narrow {
+  flex-direction: column;
+}
+
+/* The editor fills the window and scrolls inside itself. */
+.app-shell--editor {
+  flex: 0 0 100dvh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.shell-page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.shell-side {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex: 0 0 216px;
+  flex-direction: column;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  height: 100dvh;
+  padding: var(--space-3) var(--space-2);
+  border-right: 1px solid var(--border);
+  background: var(--muted-bg);
+  font-size: var(--font-small);
+  line-height: 1.4;
+  letter-spacing: normal;
+}
+
+.shell-side--drawer {
+  width: min(264px, 85vw);
+  background: var(--bg);
+}
+
+.shell-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1300;
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.shell-strip {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  flex: 0 0 44px;
+  align-self: flex-start;
+  box-sizing: border-box;
+  height: 100dvh;
+  padding: var(--space-2) 6px;
+  border-right: 1px solid var(--border);
+  background: var(--muted-bg);
+}
+
+.app-shell--narrow > .shell-strip {
+  flex-basis: auto;
+  align-self: stretch;
+  height: auto;
+  border-right: 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.shell-button {
+  min-width: 30px;
+  min-height: 30px;
+  padding: 2px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--control-bg);
+  color: var(--text-h);
+  font: 500 var(--font-caption) / 1.3 var(--sans);
+  cursor: pointer;
+}
+
+.shell-strip > .shell-button {
+  font-size: 16px;
+}
+
+.shell-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
+  color: var(--text-h);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.shell-brand > span {
+  margin-right: auto;
+}
+
+.shell-project {
+  display: grid;
+  gap: 2px;
+  padding: 0 var(--space-2);
+  font-size: var(--font-caption);
+}
+
+.shell-project__select {
+  width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  padding: 4px 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--control-bg);
+  color: var(--text-h);
+  font: var(--font-small) / 1.35 var(--sans);
+}
+
+.shell-nav {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.shell-nav ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shell-group + .shell-group {
+  margin-top: var(--space-3);
+}
+
+.shell-group__label {
+  padding: 0 var(--space-2) 2px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.shell-link {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 5px var(--space-2);
+  border: 0;
+  border-left: 3px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-h);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.shell-link:hover {
+  background: var(--control-hover);
+}
+
+/* The current place: a bar and weight as well as color. */
+.shell-link[aria-current='page'] {
+  border-left-color: var(--accent-strong);
+  background: var(--accent-bg);
+  font-weight: 700;
+}
+
+.shell-account {
+  position: relative;
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-2);
+}
+
+.shell-account__toggle {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 34px;
+  padding: 4px var(--space-2);
+  border: 0;
+  background: transparent;
+  color: var(--text-h);
+  font: 600 var(--font-small) / 1.4 var(--sans);
+  cursor: pointer;
+}
+
+.shell-account__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shell-account__panel {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+  display: grid;
+  gap: 2px;
+  padding: var(--space-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  box-shadow: var(--shadow);
+}
+
+.shell-account__choices {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: start;
+  margin-bottom: var(--space-1);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--border);
+}
+
+/* Screens inside the menu have their own theme and language choices; the editor keeps the floating ones. */
+:root[data-shell-menu] .theme-switcher {
+  display: none;
+}
+
+/* A printed page is the screen alone. */
+@media print {
+  .shell-side,
+  .shell-strip,
+  .shell-overlay {
+    display: none;
+  }
+}
+
+/* Stacked in the menu, the language choice needs no divider beside it. */
+.shell-account__choices > .theme-switcher__group--language {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}

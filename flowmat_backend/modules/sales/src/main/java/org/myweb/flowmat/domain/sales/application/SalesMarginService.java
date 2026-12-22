@@ -41,7 +41,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 수주 손익(docs/architecture/adr/ADR-077-sales-margins.md): 기간 안에 보낸 출하마다 되돌아온 것을 뺀 수량의 매출(출하 단가)과
- * 원가. 만든 LOT는 그 실행의 단위 원가(투입 + 인건비 ÷ 산출), 산 LOT와 LOT 없는 재고는 출하일의 품목 단가다. 읽을 때 계산하고
+ * 원가. 실행의 주 제품 LOT는 그 실행의 단위 원가((투입 + 인건비 + 설비비) ÷ 산출), 부산물처럼 주 제품이 아닌 LOT, 산 LOT,
+ * LOT 없는 재고는 출하일의 품목 단가다. 읽을 때 계산하고
  * 저장하지 않는다. 인건비가 들어가므로 프로젝트 소유자만 본다.
  */
 @Service
@@ -103,8 +104,9 @@ public class SalesMarginService {
             LotView lot = line.getLotId() == null ? null : lotOf.get(line.getLotId());
             BigDecimal perUnit;
             String basis;
-            if (lot != null && lot.productionRunId() != null) {
-                RunUnitCost run = runOf.get(lot.productionRunId());
+            RunUnitCost run = lot == null || lot.productionRunId() == null ? null : runOf.get(lot.productionRunId());
+            // A by-product LOT names the run too, but that run's unit cost is its main product's.
+            if (lot != null && lot.productionRunId() != null && (run == null || run.costs(line.getItemId()))) {
                 perUnit = run == null ? null : run.perUnit();
                 basis = PRODUCTION;
             } else {
