@@ -31,26 +31,26 @@ export function RunInstructionChecklist({ projectId, runId }: { projectId: strin
   const failure = check.isError ? check.error : uncheck.isError ? uncheck.error : raiseNcr.isError ? raiseNcr.error : null
 
   return (
-    <section aria-label={t('Work instruction')} style={{ marginTop: 16, border: '1px solid var(--border)', borderRadius: 12, padding: 14 }}>
-      <h4 style={{ margin: '0 0 4px' }}>{t('Work instruction')} · {instruction.title} <code>v{instruction.revisionNo}</code></h4>
-      <p role="status" style={{ margin: '0 0 6px', fontSize: 13, color: checklist.complete ? 'var(--success)' : 'var(--warning)' }}>
+    <section aria-label={t('Work instruction')} className="ui-panel ui-panel--snug ui-detail">
+      <h4 className="ui-mb4">{t('Work instruction')} · {instruction.title} <code>v{instruction.revisionNo}</code></h4>
+      <p role="status" className="ui-mb6 ui-small" style={{ color: checklist.complete ? 'var(--success)' : 'var(--warning)' }}>
         {progressText(checklist)}
       </p>
-      {instruction.documentUrl && <a href={instruction.documentUrl} target="_blank" rel="noreferrer" style={{ fontSize: 13 }}>{t('Open document')}</a>}
-      {instruction.body && <p style={{ whiteSpace: 'pre-wrap', fontSize: 13 }}>{instruction.body}</p>}
+      {instruction.documentUrl && <a href={instruction.documentUrl} target="_blank" rel="noreferrer" className="ui-small">{t('Open document')}</a>}
+      {instruction.body && <p className="ui-preserve ui-small">{instruction.body}</p>}
       <InstructionAttachmentsPanel key={instruction.instructionId} projectId={projectId} instructionId={instruction.instructionId} />
-      <ol aria-label={t('Instruction steps')} style={{ margin: 0, paddingLeft: 20, display: 'grid', gap: 6, fontSize: 13 }}>
+      <ol aria-label={t('Instruction steps')} className="ui-numbered ui-flush ui-stack--snug ui-small">
         {instruction.steps.map((step) => {
           const confirmed = done.get(step.stepId)
           return (
             <li key={step.stepId}>
               <span style={{ textDecoration: confirmed ? 'line-through' : undefined }}>{step.text}</span>
-              {!step.required && <span className="inspector-hint"> (optional)</span>}
+              {!step.required && <span className="inspector-hint"> {t('(optional)')}</span>}
               {step.processName && <span className="inspector-hint"> · at {step.processName}</span>}
               {confirmed ? (
-                <span style={{ marginLeft: 6, color: 'var(--success)' }}>
+                <span className="ui-aside ui-success">
                   ✓ {confirmed.value && `${step.valueLabel ?? 'value'} ${confirmed.value} `}
-                  {confirmed.outOfLimits && <span style={{ color: 'var(--danger)', fontWeight: 600 }}>({t('outside {limit}', { limit: limitText(step) })}) </span>}
+                  {confirmed.outOfLimits && <span className="ui-danger ui-strong">({t('outside {limit}', { limit: limitText(step) })}) </span>}
                   {inspectionText(confirmed) && (
                     <span style={{ color: confirmed.inspectionResult === 'fail' ? 'var(--danger)' : undefined }}>{inspectionText(confirmed)} </span>
                   )}
@@ -59,9 +59,9 @@ export function RunInstructionChecklist({ projectId, runId }: { projectId: strin
                     if (!title) return null
                     const raised = ncrForValue(ncrsQuery.data ?? [], runId, title)
                     return raised ? (
-                      <span style={{ color: 'var(--danger)' }}>{raised.ncrNo} </span>
+                      <span className="ui-danger">{raised.ncrNo} </span>
                     ) : (
-                      <button type="button" style={{ marginRight: 6, fontSize: 11 }} disabled={raiseNcr.isPending || !ncrsQuery.isSuccess}
+                      <button type="button" data-act="lead" disabled={raiseNcr.isPending || !ncrsQuery.isSuccess}
                         onClick={() => raiseNcr.mutate({
                           title, description: outOfLimitsNcrDescription(instruction, step, confirmed), severity: null, defectLogIds: [],
                           itemId: instruction.itemId, productionRunId: runId,
@@ -71,26 +71,26 @@ export function RunInstructionChecklist({ projectId, runId }: { projectId: strin
                   {confirmed.value && '· '}{confirmed.checkedBy} ·{' '}
                   {new Date(confirmed.checkedAt).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' })}
                   {checklist.open && (
-                    <button type="button" style={{ marginLeft: 6, fontSize: 11 }} disabled={uncheck.isPending}
+                    <button type="button" data-act="inline" disabled={uncheck.isPending}
                       onClick={() => uncheck.mutate(step.stepId)}>{t('Undo')}</button>
                   )}
                 </span>
               ) : checklist.open && (
-                <span style={{ marginLeft: 6 }}>
+                <span className="ui-aside">
                   {step.recordsValue && (
                     <input aria-label={step.valueLabel ?? t('Value for step {stepNo}', { stepNo: step.stepNo })} value={values[step.stepId] ?? ''} maxLength={200}
-                      style={{ width: 90, marginRight: 4 }} onChange={(event) => setValues({ ...values, [step.stepId]: event.target.value })} />
+                      data-width="short" data-gap="after" onChange={(event) => setValues({ ...values, [step.stepId]: event.target.value })} />
                   )}
-                  {limitText(step) && <span className="inspector-hint" style={{ marginRight: 4 }}>{limitText(step)}</span>}
+                  {limitText(step) && <span className="inspector-hint ui-gap-after">{limitText(step)}</span>}
                   {personDecides(step) && (
-                    <select aria-label={t('Result for step {stepNo}', { stepNo: step.stepNo })} value={results[step.stepId] ?? ''} style={{ marginRight: 4 }}
+                    <select aria-label={t('Result for step {stepNo}', { stepNo: step.stepNo })} value={results[step.stepId] ?? ''} data-gap="after"
                       onChange={(event) => setResults({ ...results, [step.stepId]: event.target.value as 'pass' | 'fail' | '' })}>
                       <option value="">{step.standardName ?? t('Result')}…</option>
                       <option value="pass">{t('Pass')}</option>
                       <option value="fail">{t('Fail')}</option>
                     </select>
                   )}
-                  <button type="button" style={{ fontSize: 11 }} disabled={check.isPending || (personDecides(step) && !results[step.stepId])}
+                  <button type="button" data-act="tiny" disabled={check.isPending || (personDecides(step) && !results[step.stepId])}
                     onClick={() => check.mutate({
                       stepId: step.stepId, value: values[step.stepId]?.trim() || null, note: null, result: results[step.stepId] || null,
                     })}>{t('Done')}</button>
@@ -101,14 +101,14 @@ export function RunInstructionChecklist({ projectId, runId }: { projectId: strin
         })}
       </ol>
       {checklist.undone.length > 0 && (
-        <details style={{ marginTop: 6, fontSize: 12 }}>
+        <details className="ui-follow--snug ui-caption">
           <summary>{t('Undone confirmations')} ({checklist.undone.length})</summary>
-          <ul aria-label={t('Undone confirmations')} style={{ margin: '4px 0 0', paddingLeft: 18 }}>
+          <ul aria-label={t('Undone confirmations')} className="ui-list ui-under">
             {checklist.undone.map((entry) => <li key={`${entry.stepId}-${entry.undoneAt}`}>{undoneLine(entry)}</li>)}
           </ul>
         </details>
       )}
-      {failure && <p role="alert" style={{ color: 'var(--danger)', fontSize: 12 }}>{errorMessage(failure)}</p>}
+      {failure && <p role="alert" className="ui-danger ui-caption">{errorMessage(failure)}</p>}
     </section>
   )
 }
@@ -118,5 +118,5 @@ export function ChecklistFinishNote({ runId }: { runId: string }) {
   const checklist = useRunInstructionQuery(runId).data
   const note = checklist ? finishNote(checklist) : null
   if (!note) return null
-  return <p role="note" style={{ color: checklist?.instruction?.blocksFinish ? 'var(--danger)' : 'var(--warning)', fontSize: 12, margin: 0 }}>{note}</p>
+  return <p role="note" className="ui-caption ui-flush" style={{ color: checklist?.instruction?.blocksFinish ? 'var(--danger)' : 'var(--warning)' }}>{note}</p>
 }

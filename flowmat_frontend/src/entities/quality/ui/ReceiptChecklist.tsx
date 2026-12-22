@@ -1,6 +1,7 @@
 import { useInspectionStandardsQuery } from '../api/useInspectionStandards'
 import { useQualityInspectionsQuery } from '../api/useQuality'
 import { checklistCounts, checklistSummary, limitsText, receiptChecklist } from '../model/standardModel'
+import { t } from '../../../shared/i18n/t'
 
 const STATUS = {
   missing: { label: 'Not checked', color: 'var(--warning)' },
@@ -21,14 +22,14 @@ export function ReceiptChecklist({ projectId, lotId, itemId }: { projectId: stri
   const counts = checklistCounts(lines)
   const attention = counts.requiredMissing > 0 || counts.failed > 0
   return (
-    <section aria-label="Receipt checklist" style={{ marginBottom: 12 }}>
-      <h4 style={{ margin: '0 0 4px' }}>Receipt checks</h4>
+    <section aria-label={t('Receipt checklist')} style={{ marginBottom: 12 }}>
+      <h4 style={{ margin: '0 0 4px' }}>{t('Receipt checks')}</h4>
       <p role="status" style={{ margin: '0 0 6px', fontSize: 13, color: attention ? 'var(--warning)' : '#166534' }}>
         {checklistSummary(counts)}
       </p>
-      <table aria-label="Receipt checks for this LOT" style={{ width: '100%', fontSize: 12, borderCollapse: 'collapse' }}>
+      <table aria-label={t('Receipt checks for this LOT')} style={{ width: '100%', fontSize: 12, borderCollapse: 'collapse' }}>
         <thead>
-          <tr style={{ textAlign: 'left' }}><th>Check</th><th>Limits</th><th>Required</th><th>Result</th></tr>
+          <tr style={{ textAlign: 'left' }}><th>{t('Check')}</th><th>{t('Limits')}</th><th>{t('Required')}</th><th>{t('Result')}</th></tr>
         </thead>
         <tbody>
           {lines.map((line) => (

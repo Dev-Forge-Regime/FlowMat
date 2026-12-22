@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CanvasNodeViewModel } from '../../../entities/workflow/model/types'
 import { getWorkflowNodeDefinition, getWorkflowPaletteDefinitions } from '../../../entities/workflow/model/nodeCatalog'
+import { t } from '../../../shared/i18n/t'
 
 /**
  * archify's node index (adapted from archify viewer/node-outline.js, Apache-2.0): every process in one list beside the
@@ -75,7 +76,7 @@ export function ProcessIndex({ nodes, currentId, previewId, onPreview, onChoose,
   }, [previewId])
 
   return (
-    <section className="process-index" role="region" aria-label="Process index"
+    <section className="process-index" role="region" aria-label={t('Process index')}
       onKeyDown={(event) => {
         if (renaming) return
         if (event.key === 'F2' && onRename) {
@@ -99,17 +100,17 @@ export function ProcessIndex({ nodes, currentId, previewId, onPreview, onChoose,
         }
       }}>
       <header className="process-index-head">
-        <strong>Process index</strong>
+        <strong>{t('Process index')}</strong>
         <small>{nodes.length} {nodes.length === 1 ? 'process' : 'processes'}</small>
         {onRename && ordered.length > 0 && (
-          <button type="button" className="process-index-rename" title="Rename each process in turn: Enter goes on, Esc stops (F2 on one)"
-            onClick={() => startRename(ordered[0].id)}>Rename in order</button>
+          <button type="button" className="process-index-rename" title={t('Rename each process in turn: Enter goes on, Esc stops (F2 on one)')}
+            onClick={() => startRename(ordered[0].id)}>{t('Rename in order')}</button>
         )}
-        <button type="button" className="process-index-close" aria-label="Close process index" title="Close (Esc)"
+        <button type="button" className="process-index-close" aria-label={t('Close process index')} title={t('Close (Esc)')}
           onClick={onClose}>&#215;</button>
       </header>
       <div ref={listRef} className="process-index-list">
-        {nodes.length === 0 && <p className="process-index-empty">No processes on the canvas yet.</p>}
+        {nodes.length === 0 && <p className="process-index-empty">{t('No processes on the canvas yet.')}</p>}
         {groups.map((group) => (
           <div key={group.kind} className="process-index-group" role="group" aria-label={`${group.label}, ${group.nodes.length}`}>
             {groups.length > 1 && (

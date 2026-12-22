@@ -3,6 +3,7 @@ import { useItemSetupAttributes } from '../../../entities/catalog/api/useSetupAt
 import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
 import { attributeRows, attributesInput, type AttributeRow } from '../model/setupAttributesModel'
 import { SetupAttributeFields } from './SetupAttributeFields'
+import { t } from '../../../shared/i18n/t'
 export function ItemSetupAttributesPanel({ itemId, projectId }: { itemId: string; projectId: string }) {
   const { query, save } = useItemSetupAttributes(itemId, projectId)
   const [draft, setDraft] = useState<{ rows: AttributeRow[]; version: number } | null>(null)
@@ -18,21 +19,21 @@ export function ItemSetupAttributesPanel({ itemId, projectId }: { itemId: string
     setDraft({ rows, version })
     try { await save.mutateAsync({ attributes: parsed.attributes, expectedVersion: version }); setDraft(null) } catch { /* Keep retry snapshot. */ }
   }
-  return <section aria-label="Item setup attributes" style={{ borderTop: '1px solid var(--border)', paddingTop: 8 }}>
-    <strong>Setup attributes</strong>
-    <p className="inspector-hint">Describe setup dimensions such as color and mold. Equipment rules match all named values exactly; names and values are case sensitive.</p>
-    <form onSubmit={(event) => void submit(event)} style={{ display: 'grid', gap: 6 }}>
-      <SetupAttributeFields label="Attribute" rows={rows} disabled={!current || query.isError || save.isPending || unconfirmed}
+  return <section aria-label={t('Item setup attributes')} className="ui-ruled">
+    <strong>{t('Setup attributes')}</strong>
+    <p className="inspector-hint">{t('Describe setup dimensions such as color and mold. Equipment rules match all named values exactly; names and values are case sensitive.')}</p>
+    <form onSubmit={(event) => void submit(event)} className="ui-stack--snug">
+      <SetupAttributeFields label={t('Attribute')} rows={rows} disabled={!current || query.isError || save.isPending || unconfirmed}
         onChange={(next) => { setDraft({ rows: next, version: draft?.version ?? current!.version }); setInputError(null) }} />
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-        <button type="submit" disabled={!current || query.isError || query.isFetching || save.isPending}>Save setup attributes</button>
+      <div className="ui-action-row">
+        <button type="submit" disabled={!current || query.isError || query.isFetching || save.isPending}>{t('Save setup attributes')}</button>
         <button type="button" disabled={save.isPending || query.isFetching} onClick={() => {
           setDraft(null); setInputError(null); save.reset(); void query.refetch()
-        }}>Reload current attributes</button>
+        }}>{t('Reload current attributes')}</button>
       </div>
     </form>
     {(inputError || save.error || query.isError) && <p role="alert">{inputError ?? errorMessage(save.error ?? query.error)}</p>}
-    {unconfirmed && <p role="status">Attributes save is unconfirmed. Retry these values to recover the saved attributes.</p>}
-    <p className="inspector-hint">Remove every attribute to clear them. Reload discards unsaved edits.</p>
+    {unconfirmed && <p role="status">{t('Attributes save is unconfirmed. Retry these values to recover the saved attributes.')}</p>}
+    <p className="inspector-hint">{t('Remove every attribute to clear them. Reload discards unsaved edits.')}</p>
   </section>
 }

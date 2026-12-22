@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { useHolidayMutations, useHolidaysQuery } from '../../../entities/catalog/api/useEquipment'
 import { errorMessage } from '../../../shared/lib/errorMessage'
+import { t } from '../../../shared/i18n/t'
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
@@ -41,30 +42,29 @@ export function HolidaysPanel({ projectId }: { projectId: string }) {
 
   const error = add.error ?? remove.error
   return (
-    <details aria-label="Holidays" className="ui-detail">
+    <details aria-label={t('Holidays')} className="ui-detail">
       <summary>
-        Holidays <span className="inspector-hint">{upcoming} upcoming</span>
+        {t('Holidays')} <span className="inspector-hint">{t('{count} upcoming', { count: upcoming })}</span>
       </summary>
       <p className="inspector-hint ui-mb6 ui-follow--snug">
-        No calendar shift starts on these dates. A night shift that starts the evening before still runs. Equipment without a
-        calendar is not affected.
+        {t('No calendar shift starts on these dates. A night shift that starts the evening before still runs. Equipment without a calendar is not affected.')}
       </p>
       <form onSubmit={submit} className="ui-toolbar-end ui-caption">
         <label className="ui-field">
-          <span>Date</span>
+          <span>{t('Date')}</span>
           <input type="date" value={date} onChange={(e) => { inputRevision.current += 1; setDate(e.target.value) }} required />
         </label>
         <label className="ui-field ui-field--fill-tight">
-          <span>Name</span>
-          <input value={name} maxLength={100} onChange={(e) => { inputRevision.current += 1; setName(e.target.value) }} placeholder="e.g. Founding day" />
+          <span>{t('Name')}</span>
+          <input value={name} maxLength={100} onChange={(e) => { inputRevision.current += 1; setName(e.target.value) }} placeholder={t('e.g. Founding day')} />
         </label>
         <button type="submit" disabled={add.isPending || !date}>
-          Add holiday
+          {t('Add holiday')}
         </button>
       </form>
       {error && <p className="ui-danger ui-caption ui-flush ui-follow--snug">{errorMessage(error, 'The holiday change failed.')}</p>}
       {holidays.length === 0 ? (
-        <p className="inspector-hint">No holidays yet.</p>
+        <p className="inspector-hint">{t('No holidays yet.')}</p>
       ) : (
         <table data-width="full" data-gap="above">
           <tbody>
@@ -76,7 +76,7 @@ export function HolidaysPanel({ projectId }: { projectId: string }) {
                 <td className="ui-cell--snug ui-cell--grow">{holiday.name ?? ''}</td>
                 <td className="ui-cell--snug">
                   <button type="button" disabled={remove.isPending} onClick={() => remove.mutate(holiday.holidayId)} data-act="tiny">
-                    Remove
+                    {t('Remove')}
                   </button>
                 </td>
               </tr>

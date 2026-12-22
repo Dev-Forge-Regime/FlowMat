@@ -52,11 +52,11 @@ export function MonthlyChart({ months }: { months: MonthTotal[] }) {
   const barWidth = Math.min(28, (slot * 0.6 - BAR_GAP) / 2)
   const scale = (value: number) => (value / max) * plot
   const last = months.length - 1
-  return <figure ref={ref} className="overview-chart" style={{ margin: 0 }}>
+  return <figure ref={ref} className="overview-chart ui-flush">
     <figcaption><strong>{t('Sales and purchases by month')}</strong> · {t('supply amount, won')}</figcaption>
     <ul className="overview-legend" aria-label={t('Legend')}>
-      <li><span style={{ background: 'var(--ov-series-1)' }} />{t('Sales')}</li>
-      <li><span style={{ background: 'var(--ov-series-2)' }} />{t('Purchases')}</li>
+      <li><span data-series="sales" />{t('Sales')}</li>
+      <li><span data-series="purchases" />{t('Purchases')}</li>
     </ul>
     <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} width={WIDTH} height={HEIGHT} role="img" aria-label={t('Sales and purchases by month')}>
       {(max > 1 ? [0.5, 1] : []).map((share) => <g key={share}>

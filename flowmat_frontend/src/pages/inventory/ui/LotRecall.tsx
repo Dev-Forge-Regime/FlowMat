@@ -4,6 +4,7 @@ import { errorMessage } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
 import type { LotDto } from '../../../shared/types/api'
 import { recallCsv, recallTotals } from '../model/recallModel'
+import { t } from '../../../shared/i18n/t'
 
 const cell = { padding: '3px 6px' } as const
 const num = { ...cell, textAlign: 'right', whiteSpace: 'nowrap' } as const
@@ -31,24 +32,24 @@ export function LotRecall({ projectId, lot }: { projectId: string; lot: LotDto }
   }
 
   return (
-    <section aria-label="LOT recall" className="ui-section--divided ui-small">
+    <section aria-label={t('LOT recall')} className="ui-section--divided ui-small">
       {!open ? (
         <button type="button" onClick={() => setOpen(true)}>
-          Recall report
+          {t('Recall report')}
         </button>
       ) : (
         <>
-          <h4 className="ui-mb4">Recall from {lot.lotNo}</h4>
+          <h4 className="ui-mb4">{t('Recall from {lot}', { lot: lot.lotNo })}</h4>
           {recallQuery.isError && <p className="ui-danger ui-caption">{errorMessage(recallQuery.error, 'Failed to trace the LOT.')}</p>}
           {recallQuery.data && (
-            <p aria-label="Recall summary" className="ui-mb6 ui-caption">
-              {totals.lots} LOT{totals.lots === 1 ? '' : 's'} · {totals.holding} still holding stock ·{' '}
-              <span style={{ color: totals.shipped ? 'var(--danger)' : undefined }}>{totals.shipped} already sent some out</span> ·{' '}
-              {totals.quarantined} quarantined
+            <p aria-label={t('Recall summary')} className="ui-mb6 ui-caption">
+              {t(totals.lots === 1 ? '{count} LOT' : '{count} LOTs', { count: totals.lots })} · {t('{count} still holding stock', { count: totals.holding })} ·{' '}
+              <span style={{ color: totals.shipped ? 'var(--danger)' : undefined }}>{t('{count} already sent some out', { count: totals.shipped })}</span> ·{' '}
+              {t('{count} quarantined', { count: totals.quarantined })}
             </p>
           )}
           {lines.length > 0 && (
-            <table aria-label="Recall list" data-width="full" data-size="caption">
+            <table aria-label={t('Recall list')} data-width="full" data-size="caption">
               <tbody>
                 {lines.map((line) => (
                   <tr key={line.lotId} className="ui-row">
@@ -59,7 +60,7 @@ export function LotRecall({ projectId, lot }: { projectId: string; lot: LotDto }
                     <td style={num} title={line.places.join(', ')}>
                       {formatQty(line.onHand)} {line.unit ?? ''}
                     </td>
-                    <td style={{ ...num, color: line.issued ? 'var(--danger)' : undefined }} title="Issued, not reversed">
+                    <td style={{ ...num, color: line.issued ? 'var(--danger)' : undefined }} title={t('Issued, not reversed')}>
                       {line.issued ? `out ${formatQty(line.issued)}` : ''}
                     </td>
                   </tr>
@@ -70,7 +71,7 @@ export function LotRecall({ projectId, lot }: { projectId: string; lot: LotDto }
           {recallQuery.data && (
             <div className="ui-stack--snug ui-follow">
               <div className="ui-action-row">
-                <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="reason, e.g. supplier recall" aria-label="Recall reason" />
+                <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t('reason, e.g. supplier recall')} aria-label={t('Recall reason')} />
                 <button
                   type="button"
                   disabled={toHold === 0 || !reason.trim() || quarantineMutation.isPending}
@@ -80,10 +81,10 @@ export function LotRecall({ projectId, lot }: { projectId: string; lot: LotDto }
                     }
                   }}
                 >
-                  Quarantine all ({toHold})
+                  {t('Quarantine all ({count})', { count: toHold })}
                 </button>
                 <button type="button" disabled={lines.length === 0} onClick={download}>
-                  Download CSV
+                  {t('Download CSV')}
                 </button>
               </div>
               {quarantineMutation.isError && (
@@ -93,9 +94,9 @@ export function LotRecall({ projectId, lot }: { projectId: string; lot: LotDto }
               )}
               {quarantineMutation.data && (
                 <p role="status" className="ui-success ui-caption ui-flush">
-                  Quarantined {quarantineMutation.data.quarantined.length}
+                  {t('Quarantined {count}', { count: quarantineMutation.data.quarantined.length })}
                   {quarantineMutation.data.skipped.length > 0 &&
-                    `; left ${quarantineMutation.data.skipped.map((skip) => `${skip.lotNo} (${skip.reason})`).join(', ')}`}
+                    `; ${t('left')} ${quarantineMutation.data.skipped.map((skip) => `${skip.lotNo} (${skip.reason})`).join(', ')}`}
                   .
                 </p>
               )}

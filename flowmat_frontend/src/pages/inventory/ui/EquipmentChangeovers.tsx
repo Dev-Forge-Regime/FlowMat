@@ -15,6 +15,7 @@ import {
   parseMinutes,
 } from '../model/changeoverModel'
 import { pickableItems } from '../model/itemStatusModel'
+import { t } from '../../../shared/i18n/t'
 
 const cell = { padding: '4px 6px' } as const
 
@@ -47,57 +48,56 @@ export function EquipmentChangeovers({ equipment }: { equipment: EquipmentDto })
   }
 
   return (
-    <div role="group" aria-label="Changeovers" className="ui-grid">
-      <h4 className="ui-flush">Changeovers</h4>
+    <div role="group" aria-label={t('Changeovers')} className="ui-grid">
+      <h4 className="ui-flush">{t('Changeovers')}</h4>
       <span className="inspector-hint">
-        Time to switch from making one item to the next. Exact item pairs apply before attribute rules, item wildcards and the default; making the same item again needs none
-        unless that pair is set.
+        {t('Time to switch from making one item to the next. Exact item pairs apply before attribute rules, item wildcards and the default; making the same item again needs none unless that pair is set.')}
       </span>
       {rulesQuery.isError && <p role="alert">{errorMessage(rulesQuery.error)}</p>}
-      <form aria-label="Add changeover" onSubmit={submit} className="ui-toolbar-end">
-        <label>From<select value={form.fromItemId} onChange={(event) => setForm({ ...form, fromItemId: event.target.value })}>
-          <option value="">Any item</option>
+      <form aria-label={t('Add changeover')} onSubmit={submit} className="ui-toolbar-end">
+        <label>{t('From')}<select value={form.fromItemId} onChange={(event) => setForm({ ...form, fromItemId: event.target.value })}>
+          <option value="">{t('Any item')}</option>
           {items.map((item) => <option key={item.itemId} value={item.itemId}>{changeoverSide(item.itemCode, item.itemName)}</option>)}
         </select></label>
-        <label>To<select value={form.toItemId} onChange={(event) => setForm({ ...form, toItemId: event.target.value })}>
-          <option value="">Any item</option>
+        <label>{t('To')}<select value={form.toItemId} onChange={(event) => setForm({ ...form, toItemId: event.target.value })}>
+          <option value="">{t('Any item')}</option>
           {items.map((item) => <option key={item.itemId} value={item.itemId}>{changeoverSide(item.itemCode, item.itemName)}</option>)}
         </select></label>
-        <label>Minutes<input type="number" min={1} max={LONGEST_CHANGEOVER_MINUTES} step={1} value={form.minutes} required
+        <label>{t('Minutes')}<input type="number" min={1} max={LONGEST_CHANGEOVER_MINUTES} step={1} value={form.minutes} required
           data-width="compact" onChange={(event) => setForm({ ...form, minutes: event.target.value })} /></label>
-        <label>Note<input value={form.note} maxLength={500} onChange={(event) => setForm({ ...form, note: event.target.value })} /></label>
-        <button type="submit" disabled={add.isPending}>{add.isPending ? 'Adding...' : 'Add changeover'}</button>
+        <label>{t('Note')}<input value={form.note} maxLength={500} onChange={(event) => setForm({ ...form, note: event.target.value })} /></label>
+        <button type="submit" disabled={add.isPending}>{add.isPending ? t('Adding...') : t('Add changeover')}</button>
         {problem && <p role="alert" className="ui-full-row ui-flush">{problem}</p>}
       </form>
       {update.isError && <p role="alert">{errorMessage(update.error)}</p>}
       {remove.isError && <p role="alert">{errorMessage(remove.error)}</p>}
       {rules.length === 0
-        ? <p className="inspector-hint">No changeover times set for item pairs or the default.</p>
-        : <table aria-label="Changeover list" data-width="full">
-          <thead><tr><th style={cell}>From</th><th style={cell}>To</th><th style={cell}>Time</th><th style={cell}>Note</th>
-            <th style={cell}>Actions</th></tr></thead>
+        ? <p className="inspector-hint">{t('No changeover times set for item pairs or the default.')}</p>
+        : <table aria-label={t('Changeover list')} data-width="full">
+          <thead><tr><th style={cell}>{t('From')}</th><th style={cell}>{t('To')}</th><th style={cell}>{t('Time')}</th><th style={cell}>{t('Note')}</th>
+            <th style={cell}>{t('Actions')}</th></tr></thead>
           <tbody>{rules.map((rule) => {
             const isEditing = editing?.changeoverId === rule.changeoverId
             return <tr key={rule.changeoverId} className="ui-row--top">
               <td style={cell}>{changeoverSide(rule.fromItemCode, rule.fromItemName)}</td>
               <td style={cell}>{changeoverSide(rule.toItemCode, rule.toItemName)}</td>
               <td style={cell}>{isEditing
-                ? <input type="number" aria-label="New minutes" min={1} max={LONGEST_CHANGEOVER_MINUTES} step={1} value={editing.minutes}
+                ? <input type="number" aria-label={t('New minutes')} min={1} max={LONGEST_CHANGEOVER_MINUTES} step={1} value={editing.minutes}
                   data-width="compact" onChange={(event) => setEditing({ ...editing, minutes: event.target.value })} />
                 : formatMinutes(rule.minutes)}</td>
               <td style={cell}>{rule.note ?? '—'}</td>
               <td style={cell} className="ui-nowrap-text">{isEditing
                 ? <>
-                  <button type="button" disabled={update.isPending || parseMinutes(editing.minutes) === null} onClick={saveEdit}>Save</button>{' '}
-                  <button type="button" onClick={() => setEditing(null)}>Cancel</button>
+                  <button type="button" disabled={update.isPending || parseMinutes(editing.minutes) === null} onClick={saveEdit}>{t('Save')}</button>{' '}
+                  <button type="button" onClick={() => setEditing(null)}>{t('Cancel')}</button>
                 </>
                 : <>
                   <button type="button"
                     onClick={() => setEditing({ changeoverId: rule.changeoverId, minutes: String(rule.minutes), note: rule.note })}>
-                    Change time</button>{' '}
+                    {t('Change time')}</button>{' '}
                   <button type="button" disabled={remove.isPending} onClick={() => {
                     if (window.confirm('Remove this changeover?')) remove.mutate(rule.changeoverId)
-                  }}>Remove</button>
+                  }}>{t('Remove')}</button>
                 </>}</td>
             </tr>
           })}</tbody>

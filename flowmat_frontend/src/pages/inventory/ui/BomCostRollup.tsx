@@ -6,6 +6,7 @@ import { errorMessage } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
 import { costGapPercent } from '../model/bomExplosionModel'
 import { AsOfInput } from './AsOfInput'
+import { t } from '../../../shared/i18n/t'
 
 const cell = { padding: '5px 6px' } as const
 const num = { ...cell, textAlign: 'right', whiteSpace: 'nowrap' } as const
@@ -38,27 +39,26 @@ export function BomCostRollup({ projectId, onOpen }: { projectId: string; onOpen
   }
 
   return (
-    <details aria-label="Cost roll-up" className="ui-section--divided ui-follow">
+    <details aria-label={t('Cost roll-up')} className="ui-section--divided ui-follow">
       <summary className="ui-click">
-        <strong>Cost roll-up</strong>{' '}
+        <strong>{t('Cost roll-up')}</strong>{' '}
         <span className="inspector-hint">
-          material cost per unit of {lines.length} made item{lines.length === 1 ? '' : 's'}
-          {differing > 0 ? ` · ${differing} differ from their unit cost` : ''}
+          {t(lines.length === 1 ? 'material cost per unit of {count} made item' : 'material cost per unit of {count} made items', { count: lines.length })}
+          {differing > 0 ? ` · ${t('{count} differ from their unit cost', { count: differing })}` : ''}
         </span>
       </summary>
       <p className="inspector-hint ui-mb6 ui-follow--snug">
-        Bought materials&apos; unit costs, through every approved BOM level. A sub-assembly counts at its own roll-up, not its
-        stored unit cost. By-products earn no credit.
+        {t('Bought materials\' unit costs, through every approved BOM level. A sub-assembly counts at its own roll-up, not its stored unit cost. By-products earn no credit.')}
       </p>
       <AsOfInput label="Cost roll-up as of" value={on} onChange={setOn} />
-      {on && lines.length === 0 && rollupQuery.isSuccess && <p className="inspector-hint">No approved BOM is effective on {on}.</p>}
+      {on && lines.length === 0 && rollupQuery.isSuccess && <p className="inspector-hint">{t('No approved BOM is effective on {day}.', { day: on })}</p>}
       <table data-width="full">
         <thead>
           <tr className="ui-thead-row">
-            <th style={cell}>Item</th>
-            <th style={num}>Levels</th>
-            <th style={num}>Rolled-up cost</th>
-            <th style={num}>Unit cost now</th>
+            <th style={cell}>{t('Item')}</th>
+            <th style={num}>{t('Levels')}</th>
+            <th style={num}>{t('Rolled-up cost')}</th>
+            <th style={num}>{t('Unit cost now')}</th>
             <th style={cell} />
           </tr>
         </thead>
@@ -100,10 +100,10 @@ export function BomCostRollup({ projectId, onOpen }: { projectId: string; onOpen
                       type="button"
                       disabled={updateItem.isPending || Boolean(on)}
                       onClick={() => void use(line.itemId, Number(line.rolledUpCost))}
-                      title={on ? "Clear the day to set unit costs from today's roll-up" : "Set the item's unit cost to the rolled-up cost"}
+                      title={on ? t('Clear the day to set unit costs from today\'s roll-up') : t('Set the item\'s unit cost to the rolled-up cost')}
                       data-act="tiny"
                     >
-                      Use
+                      {t('Use')}
                     </button>
                   )}
                 </td>

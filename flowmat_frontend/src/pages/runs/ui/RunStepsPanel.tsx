@@ -16,9 +16,9 @@ export function RunStepsPanel({ runId, open }: { runId: string; open: boolean })
   if (steps.length === 0) return null
   const failure = [actions.start, actions.complete].find((mutation) => mutation.isError)
   return (
-    <section aria-label={t('Process steps')} style={{ marginTop: 16, border: '1px solid var(--border)', borderRadius: 12, padding: 18 }}>
-      <h3 style={{ marginTop: 0 }}>{t('Process steps')}</h3>
-      <ol style={{ margin: 0, paddingLeft: 20, display: 'grid', gap: 6, fontSize: 13 }}>
+    <section aria-label={t('Process steps')} className="ui-panel ui-detail">
+      <h3>{t('Process steps')}</h3>
+      <ol className="ui-numbered ui-flush ui-stack--snug ui-small">
         {steps.map((step) => {
           const name = step.nodeName ?? step.nodeId
           const quantity = stepQuantityText(step)
@@ -37,11 +37,11 @@ export function RunStepsPanel({ runId, open }: { runId: string; open: boolean })
               {step.instructionRequired > 0 && <span className="inspector-hint">
                 {' '}· {t('{done} of {total} instruction steps confirmed', { done: step.instructionDone, total: step.instructionRequired })}</span>}
               {open && !step.gateway && step.status === 'planned' && (
-                <button type="button" style={{ marginLeft: 8 }} aria-label={t('Start {name}', { name })} disabled={actions.start.isPending}
+                <button type="button" data-act="beside" aria-label={t('Start {name}', { name })} disabled={actions.start.isPending}
                   onClick={() => actions.start.mutate(step.stepId)}>{t('Start')}</button>
               )}
               {open && step.status === 'running' && (
-                <button type="button" style={{ marginLeft: 8 }} aria-label={t('Complete {name}', { name })} disabled={actions.complete.isPending}
+                <button type="button" data-act="beside" aria-label={t('Complete {name}', { name })} disabled={actions.complete.isPending}
                   onClick={() => actions.complete.mutate(step.stepId)}>{t('Complete')}</button>
               )}
             </li>
@@ -49,7 +49,7 @@ export function RunStepsPanel({ runId, open }: { runId: string; open: boolean })
         })}
       </ol>
       {failure && <p role="alert">{errorMessage(failure.error)}</p>}
-      <p className="inspector-hint" style={{ marginBottom: 0 }}>{t('Complete takes what was recorded for the process as its output.')}</p>
+      <p className="inspector-hint ui-mb0">{t('Complete takes what was recorded for the process as its output.')}</p>
     </section>
   )
 }

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useStockSnapshotsQuery } from '../../../entities/inventory/api/useStockSnapshot'
 import { formatQty } from '../../../shared/lib/formatQty'
 import { trendMoments, withChanges } from '../model/valueTrendModel'
+import { t } from '../../../shared/i18n/t'
 
 const MONTHS = 6
 const cell = { padding: '4px 6px' } as const
@@ -20,19 +21,19 @@ export function StockValueTrend({ projectId }: { projectId: string }) {
 
   return (
     <details
-      aria-label="Stock value trend"
+      aria-label={t('Stock value trend')}
       className="ui-group ui-small"
       onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}
     >
-      <summary className="ui-click">Stock value by month</summary>
+      <summary className="ui-click">{t('Stock value by month')}</summary>
       {open && (
         <table data-size="caption" data-gap="above-snug">
           <thead>
             <tr className="ui-row">
-              <th style={cell}>End of</th>
-              <th style={num}>Value</th>
-              <th style={num}>Change</th>
-              <th style={num}>Records</th>
+              <th style={cell}>{t('End of')}</th>
+              <th style={num}>{t('Value')}</th>
+              <th style={num}>{t('Change')}</th>
+              <th style={num}>{t('Records')}</th>
             </tr>
           </thead>
           <tbody>
@@ -56,7 +57,7 @@ export function StockValueTrend({ projectId }: { projectId: string }) {
       )}
       {open && (
         <p className="inspector-hint ui-under">
-          At today&apos;s unit costs{incomplete ? '; items without a unit cost are left out' : ''}.
+          {t('At today\'s unit costs')}{incomplete ? `; ${t('items without a unit cost are left out')}` : ''}.
         </p>
       )}
     </details>

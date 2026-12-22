@@ -6,6 +6,7 @@ import { formatQty } from '../../../shared/lib/formatQty'
 import type { StockAlertDto } from '../../../shared/types/api'
 import { codesWithin } from '../model/locationModel'
 import { alertsWithin, describeAlert, orderAlerts } from '../model/stockAlertModel'
+import { t } from '../../../shared/i18n/t'
 
 const SEVERITY_STYLE: Record<StockAlertDto['severity'], { fg: string; bg: string }> = {
   critical: { fg: 'var(--danger)', bg: '#fee2e2' },
@@ -38,13 +39,13 @@ export function StockAlerts({ projectId, onShowRow }: { projectId: string; onSho
       : `${alerts.length} stock alert${alerts.length === 1 ? '' : 's'}${at}`
 
   return (
-    <section aria-label="Stock alerts" className="ui-callout">
+    <section aria-label={t('Stock alerts')} className="ui-callout">
       <div className="ui-title-row">
         <strong className="ui-small" style={{ opacity: !history && alerts.length === 0 ? 0.6 : 1 }}>{title}</strong>
         <span className="ui-tools">
           {locations.length > 0 && (
-            <select aria-label="Alerts at place" value={place} onChange={(e) => setPlace(e.target.value)} data-size="tiny">
-              <option value="">all places</option>
+            <select aria-label={t('Alerts at place')} value={place} onChange={(e) => setPlace(e.target.value)} data-size="tiny">
+              <option value="">{t('all places')}</option>
               {locations.map((one) => (
                 <option key={one.locationId} value={one.locationId}>
                   {one.path}
@@ -53,11 +54,11 @@ export function StockAlerts({ projectId, onShowRow }: { projectId: string; onSho
             </select>
           )}
           <button type="button" data-act="tiny" aria-pressed={history} onClick={() => setHistory((h) => !h)}>
-            {history ? 'Open only' : 'History'}
+            {history ? t('Open only') : t('History')}
           </button>
         </span>
       </div>
-      {history && alerts.length === 0 && <p className="inspector-hint">No alerts yet.</p>}
+      {history && alerts.length === 0 && <p className="inspector-hint">{t('No alerts yet.')}</p>}
       <ul className="ui-alert-list">
         {alerts.map((alert) => {
           const style = SEVERITY_STYLE[alert.severity] ?? SEVERITY_STYLE.warning
@@ -74,7 +75,7 @@ export function StockAlerts({ projectId, onShowRow }: { projectId: string; onSho
               <span className="ui-field--grow">{describeAlert(alert, formatQty)}</span>
               <span className="ui-meta--faint">{new Date(alert.triggeredAt).toLocaleString()}</span>
               <button type="button" data-act="tiny" onClick={() => onShowRow(alert.inventoryId)}>
-                Movements
+                {t('Movements')}
               </button>
             </li>
           )

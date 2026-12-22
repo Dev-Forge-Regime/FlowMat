@@ -29,7 +29,7 @@ export function ProjectTimeZonePanel({ projectId }: { projectId: string }) {
     const result = await query.refetch()
     if (result.data && !result.isError) { setDraft(null); setPending(null); setMessage(null) }
   }
-  return <section aria-label="Project time zone" style={{ border: '1px solid var(--border)', borderRadius: 16, padding: 24, minWidth: 0 }}>
+  return <section aria-label={t('Project time zone')} style={{ border: '1px solid var(--border)', borderRadius: 16, padding: 24, minWidth: 0 }}>
     <h2>{t('Project time zone')}</h2>
     <p>{t('Calendar dates, LOT expiry and due dates use this zone. Stored timestamps stay in UTC.')}</p>
     {query.isLoading && <p>{t('Loading time zone…')}</p>}

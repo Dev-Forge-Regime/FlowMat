@@ -24,6 +24,7 @@ import {
   unlistedPlaces,
   updatePayload,
 } from '../model/locationModel'
+import { t } from '../../../shared/i18n/t'
 
 /**
  * The project's places to keep stock (docs/domain/storage-location.md): sites, warehouses, zones, locations and bins as
@@ -118,41 +119,41 @@ export function LocationsPanel({ projectId }: { projectId: string }) {
 
   return <div className="ui-columns ui-columns--form">
     <section className="ui-scroll-x">
-      <h2>Locations</h2>
+      <h2>{t('Locations')}</h2>
       <p className="inspector-hint">
         {all.length === 0
-          ? 'No places are listed, so stock locations are free text. Once you add a place, new stock, moves and imports can only go to an active place on this list.'
-          : 'New stock, moves and imports can only go to an active place on this list. Places nest as site > warehouse > zone > location > bin.'}
+          ? t('No places are listed, so stock locations are free text. Once you add a place, new stock, moves and imports can only go to an active place on this list.')
+          : t('New stock, moves and imports can only go to an active place on this list. Places nest as site > warehouse > zone > location > bin.')}
       </p>
       {unlisted.length > 0 && <p role="status" className="ui-small">
-        Stock records name {unlisted.length} {unlisted.length === 1 ? 'place' : 'places'} not on the list:{' '}
+        {t(unlisted.length === 1 ? 'Stock records name {count} place not on the list:' : 'Stock records name {count} places not on the list:', { count: unlisted.length })}{' '}
         {unlisted.slice(0, 5).join(', ')}{unlisted.length > 5 ? ', ...' : ''}{' '}
         <button type="button" disabled={adopt.isPending} onClick={() => adopt.mutate()}>
-          {adopt.isPending ? 'Adding...' : 'Add them as locations'}
+          {adopt.isPending ? t('Adding...') : t('Add them as locations')}
         </button>
       </p>}
-      {mismatchCount > 0 && <p role="status" aria-label="Storage condition mismatches" className="ui-small ui-warning">
-        {mismatchCount} stock {mismatchCount === 1 ? 'record is' : 'records are'} kept where the storage condition differs from the item's.
+      {mismatchCount > 0 && <p role="status" aria-label={t('Storage condition mismatches')} className="ui-small ui-warning">
+        {t(mismatchCount === 1 ? '{count} stock record is kept where the storage condition differs from the item\'s.' : '{count} stock records are kept where the storage condition differs from the item\'s.', { count: mismatchCount })}
       </p>}
       {all.length > 0 && <StorageConditionPolicy projectId={projectId} />}
       {adopt.isError && <p role="alert">{errorMessage(adopt.error)}</p>}
-      {locationsQuery.isPending && <p>Loading locations...</p>}
+      {locationsQuery.isPending && <p>{t('Loading locations...')}</p>}
       {locationsQuery.isError && <p role="alert">{errorMessage(locationsQuery.error)}</p>}
       {toggle.isError && <p role="alert">{errorMessage(toggle.error)}</p>}
       {remove.isError && <p role="alert">{errorMessage(remove.error)}</p>}
-      {all.length > 0 && <div role="search" aria-label="Filter locations"
+      {all.length > 0 && <div role="search" aria-label={t('Filter locations')}
         className="ui-wrap-row ui-mb2 ui-caption">
-        <input value={search} onChange={(event) => setSearch(event.target.value)} aria-label="Search locations"
-          placeholder="code, name or path" data-width="search" />
-        <label><input type="checkbox" checked={showInactive} onChange={(event) => setShowInactive(event.target.checked)} /> Show inactive</label>
-        {shown.length !== all.length && <span className="inspector-hint">{shown.length} of {all.length}</span>}
+        <input value={search} onChange={(event) => setSearch(event.target.value)} aria-label={t('Search locations')}
+          placeholder={t('code, name or path')} data-width="search" />
+        <label><input type="checkbox" checked={showInactive} onChange={(event) => setShowInactive(event.target.checked)} /> {t('Show inactive')}</label>
+        {shown.length !== all.length && <span className="inspector-hint">{t('{shown} of {all}', { shown: shown.length, all: all.length })}</span>}
         <button type="button" data-act="push-end" disabled={labelPlaces.length === 0} onClick={printLabels}>
-          Print labels
+          {t('Print labels')}
         </button>
       </div>}
       {labelError && <p role="alert">{labelError}</p>}
-      {all.length > 0 && <table aria-label="Storage locations" data-width="full">
-        <thead><tr><th>Code</th><th>Name</th><th>Kind</th><th>Storage</th><th>Path</th><th>Stock</th><th>Status</th><th>Actions</th></tr></thead>
+      {all.length > 0 && <table aria-label={t('Storage locations')} data-width="full">
+        <thead><tr><th>{t('Code')}</th><th>{t('Name')}</th><th>{t('Kind')}</th><th>{t('Storage')}</th><th>{t('Path')}</th><th>{t('Stock')}</th><th>{t('Status')}</th><th>{t('Actions')}</th></tr></thead>
         <tbody>{shown.map((location) => <tr key={location.locationId} style={{ opacity: location.active ? 1 : 0.6 }}>
           <td style={{ paddingLeft: 6 + location.depth * 16 }}>{location.locationCode}</td>
           <td>{location.locationName ?? '—'}</td>
@@ -168,47 +169,47 @@ export function LocationsPanel({ projectId }: { projectId: string }) {
             </div>}</td>
           <td>{location.active ? 'active' : 'inactive'}</td>
           <td className="ui-nowrap-text">
-            <button type="button" onClick={() => startEdit(location)}>Edit</button>{' '}
+            <button type="button" onClick={() => startEdit(location)}>{t('Edit')}</button>{' '}
             <button type="button" disabled={toggle.isPending}
               onClick={() => toggle.mutate({ locationId: location.locationId, active: !location.active })}>
-              {location.active ? 'Deactivate' : 'Activate'}
+              {location.active ? t('Deactivate') : t('Activate')}
             </button>{' '}
             <button type="button" disabled={remove.isPending} onClick={() => {
               if (window.confirm(`Delete ${location.locationCode}?`)) remove.mutate(location.locationId)
-            }}>Delete</button>
+            }}>{t('Delete')}</button>
           </td>
         </tr>)}</tbody>
       </table>}
     </section>
-    <form onSubmit={submit} aria-label={editing ? 'Edit location' : 'Add location'}
+    <form onSubmit={submit} aria-label={editing ? t('Edit location') : t('Add location')}
       className="ui-stack ui-page--start">
-      <h2>{editing ? `Edit ${editing.locationCode}` : 'Add location'}</h2>
-      <label>Code<input value={form.locationCode} required maxLength={100}
+      <h2>{editing ? `Edit ${editing.locationCode}` : t('Add location')}</h2>
+      <label>{t('Code')}<input value={form.locationCode} required maxLength={100}
         onChange={(event) => setForm({ ...form, locationCode: event.target.value })} /></label>
       {editing && editing.stockRecords > 0 && (
-        <small className="inspector-hint">A new code moves the {editing.stockRecords} stock record(s) and warehouse tasks here along.</small>
+        <small className="inspector-hint">{t('A new code moves the {count} stock record(s) and warehouse tasks here along.', { count: editing.stockRecords })}</small>
       )}
-      <label>Name<input value={form.locationName} maxLength={100}
+      <label>{t('Name')}<input value={form.locationName} maxLength={100}
         onChange={(event) => setForm({ ...form, locationName: event.target.value })} /></label>
-      <label>Kind<select value={form.locationType} onChange={(event) => changeType(event.target.value as StorageLocationType)}>
+      <label>{t('Kind')}<select value={form.locationType} onChange={(event) => changeType(event.target.value as StorageLocationType)}>
         {LOCATION_TYPES.map((type) => <option key={type} value={type}>{LOCATION_TYPE_LABELS[type]}</option>)}
       </select></label>
-      <label>Inside<select value={form.parentLocationId}
+      <label>{t('Inside')}<select value={form.parentLocationId}
         onChange={(event) => setForm({ ...form, parentLocationId: event.target.value })}>
-        <option value="">(top level)</option>
+        <option value="">{t('(top level)')}</option>
         {parents.map((one) => <option key={one.locationId} value={one.locationId}>{one.path}</option>)}
       </select></label>
-      <label>Storage condition<input value={form.storageCondition} maxLength={100} list="storage-condition-options"
-        placeholder="e.g. Chilled 2-8 °C" onChange={(event) => setForm({ ...form, storageCondition: event.target.value })} /></label>
+      <label>{t('Storage condition')}<input value={form.storageCondition} maxLength={100} list="storage-condition-options"
+        placeholder={t('e.g. Chilled 2-8 °C')} onChange={(event) => setForm({ ...form, storageCondition: event.target.value })} /></label>
       <datalist id="storage-condition-options">{conditions.map((one) => <option key={one} value={one} />)}</datalist>
       <small className="inspector-hint">
-        Places inside without their own take this one. Stock is not refused; a record whose item needs another condition is pointed out.
+        {t('Places inside without their own take this one. Stock is not refused; a record whose item needs another condition is pointed out.')}
       </small>
-      <label>Note<input value={form.note} maxLength={500}
+      <label>{t('Note')}<input value={form.note} maxLength={500}
         onChange={(event) => setForm({ ...form, note: event.target.value })} /></label>
       {saveError && <p role="alert">{saveError}</p>}
-      <button type="submit" disabled={saving}>{saving ? 'Saving...' : 'Save'}</button>
-      {editing && <button type="button" onClick={reset}>Cancel</button>}
+      <button type="submit" disabled={saving}>{saving ? t('Saving...') : t('Save')}</button>
+      {editing && <button type="button" onClick={reset}>{t('Cancel')}</button>}
     </form>
   </div>
 }

@@ -7,6 +7,7 @@ import { errorMessage } from '../../../shared/lib/errorMessage'
 import type { WorkOrderDto } from '../../../shared/types/api'
 import { planInput, rescheduleInput } from '../../runs/model/workOrderPlanModel'
 import { localDateTimeInput, movedWindow } from '../model/equipmentLoadModel'
+import { t } from '../../../shared/i18n/t'
 
 /**
  * Moves an order to a new start from the load board, keeping its length (docs/domain/equipment-load.md M1-M4). A draft is
@@ -60,25 +61,25 @@ export function LoadOrderMove({ projectId, order, full, role }: {
 
   if (!open) {
     return <button type="button" aria-label={`Move ${order.workOrderNumber}`} disabled={draft && !full}
-      onClick={() => { setStart(localDateTimeInput(order.plannedStartAt)); setReason(''); setOpen(true) }}>Move</button>
+      onClick={() => { setStart(localDateTimeInput(order.plannedStartAt)); setReason(''); setOpen(true) }}>{t('Move')}</button>
   }
   return (
-    <form aria-label={`Move ${order.workOrderNumber}`} onSubmit={submit} style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'end' }}>
-      <label style={{ display: 'grid', gap: 2 }}>New start
+    <form aria-label={`Move ${order.workOrderNumber}`} onSubmit={submit} className="ui-entry-row ui-entry-row--fields">
+      <label className="ui-field ui-field--snug">{t('New start')}
         <input type="datetime-local" aria-label={`New start of ${order.workOrderNumber}`} value={start}
           onChange={(event) => setStart(event.target.value)} />
       </label>
       {!draft && (
-        <label style={{ display: 'grid', gap: 2 }}>Reason
+        <label className="ui-field ui-field--snug">{t('Reason')}
           <input aria-label={`Reason for moving ${order.workOrderNumber}`} maxLength={1000} value={reason}
             onChange={(event) => setReason(event.target.value)} />
         </label>
       )}
-      <button type="submit" disabled={pending}>{pending ? 'Saving...' : 'Save move'}</button>
-      <button type="button" onClick={close}>Cancel</button>
-      <span className="inspector-hint">Keeps the order&apos;s length; the end moves with the start.</span>
-      {problem && <p role="alert" style={{ flexBasis: '100%', margin: 0 }}>{problem}</p>}
-      {failure && <p role="alert" style={{ flexBasis: '100%', margin: 0 }}>{errorMessage(failure, 'Failed to move the order.')}</p>}
+      <button type="submit" disabled={pending}>{pending ? t('Saving...') : t('Save move')}</button>
+      <button type="button" onClick={close}>{t('Cancel')}</button>
+      <span className="inspector-hint">{t('Keeps the order\'s length; the end moves with the start.')}</span>
+      {problem && <p role="alert" className="ui-full-row ui-flush">{problem}</p>}
+      {failure && <p role="alert" className="ui-full-row ui-flush">{errorMessage(failure, 'Failed to move the order.')}</p>}
     </form>
   )
 }
