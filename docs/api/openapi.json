@@ -287,6 +287,56 @@
         },
         "type" : "object"
       },
+      "Allowance" : {
+        "properties" : {
+          "invoiceLineId" : {
+            "type" : "string"
+          },
+          "supplyAmount" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "AllowanceLineResponse" : {
+        "properties" : {
+          "creditedSupply" : {
+            "type" : "number"
+          },
+          "invoiceLineId" : {
+            "type" : "string"
+          },
+          "itemCode" : {
+            "type" : "string"
+          },
+          "itemName" : {
+            "type" : "string"
+          },
+          "leftSupply" : {
+            "type" : "number"
+          },
+          "lineNo" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "shipmentNumber" : {
+            "type" : "string"
+          },
+          "supplyAmount" : {
+            "type" : "number"
+          },
+          "unitCode" : {
+            "type" : "string"
+          },
+          "unitPrice" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
       "AnnotationPresencePayload" : {
         "properties" : {
           "annotationType" : {
@@ -1265,6 +1315,23 @@
           "data" : {
             "items" : {
               "$ref" : "#/components/schemas/AdminUserActionLogResponse"
+            },
+            "type" : "array"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseListAllowanceLineResponse" : {
+        "properties" : {
+          "data" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AllowanceLineResponse"
             },
             "type" : "array"
           },
@@ -6279,6 +6346,12 @@
       },
       "CreditNoteRequest" : {
         "properties" : {
+          "allowances" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Allowance"
+            },
+            "type" : "array"
+          },
           "invoiceId" : {
             "type" : "string"
           },
@@ -6340,6 +6413,9 @@
           },
           "issueDate" : {
             "format" : "date",
+            "type" : "string"
+          },
+          "kind" : {
             "type" : "string"
           },
           "lines" : {
@@ -6419,6 +6495,12 @@
       },
       "CreditPreviewRequest" : {
         "properties" : {
+          "allowances" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Allowance"
+            },
+            "type" : "array"
+          },
           "invoiceId" : {
             "type" : "string"
           },
@@ -33279,6 +33361,31 @@
           }
         },
         "tags" : [ "billing-controller" ]
+      }
+    },
+    "/sales-invoices/{invoiceId}/allowance-lines" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "invoiceId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListAllowanceLineResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "credit-note-controller" ]
       }
     },
     "/sales-invoices/{invoiceId}/cancel" : {

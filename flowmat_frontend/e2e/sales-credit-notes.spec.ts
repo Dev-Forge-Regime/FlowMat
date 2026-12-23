@@ -57,7 +57,7 @@ test('sales credit notes: take a return off an invoice and cancel the credit not
   await page.goto(`/projects/${projectId}/billing`)
   // The row's less used actions are under More.
   await page.getByRole('button', { name: 'More actions for INV-0001' }).click({ timeout: 15_000 })
-  await page.getByRole('button', { name: 'Credit returns on INV-0001' }).click({ timeout: 15_000 })
+  await page.getByRole('button', { name: 'Credit note on INV-0001' }).click({ timeout: 15_000 })
   const panel = page.getByRole('region', { name: 'Credit notes for INV-0001' })
   const returns = panel.getByRole('group', { name: 'Returns to credit' })
   await returns.getByLabel('RT-0001 · SH-0001 · BREAD · 2 ea · 2,000').check()
@@ -116,7 +116,7 @@ test('sales credit notes: release a payment to credit a paid invoice', async ({ 
   await mockedLogin(page)
   await page.goto(`/projects/${projectId}/billing`)
   await page.getByRole('button', { name: 'More actions for INV-0001' }).click({ timeout: 15_000 })
-  await page.getByRole('button', { name: 'Credit returns on INV-0001' }).click()
+  await page.getByRole('button', { name: 'Credit note on INV-0001' }).click()
   const panel = page.getByRole('region', { name: 'Credit notes for INV-0001' })
   await panel.getByLabel(/^RT-0001/).check()
   const plan = panel.getByRole('group', { name: 'Payments to release' })
