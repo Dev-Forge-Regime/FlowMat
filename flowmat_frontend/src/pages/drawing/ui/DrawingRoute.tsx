@@ -13,6 +13,7 @@ import { errorMessage } from '../../../shared/lib/errorMessage'
 import { t } from '../../../shared/i18n/t'
 import { ErrorState } from '../../../shared/ui/States'
 import type { DrawingApi } from '../model/drawingSaver'
+import { isNewerDrawing } from '../../../entities/editor-document/model/newerDrawing'
 import { DrawingScreen } from './DrawingScreen'
 
 /** `/projects/:projectId/workflows/:workflowId/drawing`: the workflow's drawing. */
@@ -53,8 +54,12 @@ export function DrawingRoute() {
     if (!error) return <div className="workspace-loading">{t('Loading the drawing...')}</div>
     return (
       <div className="app-page">
-        <ErrorState message={errorMessage(error, 'Failed to load the drawing.')}
-          onRetry={() => { void drawing.refetch(); void workflow.refetch() }} />
+        {isNewerDrawing(error)
+          // Asking again with the same screen reads the same thing: the page has to be loaded again.
+          ? <ErrorState message={errorMessage(error, 'Failed to load the drawing.')} action={t('Reload the page')}
+              onRetry={() => window.location.reload()} />
+          : <ErrorState message={errorMessage(error, 'Failed to load the drawing.')}
+              onRetry={() => { void drawing.refetch(); void workflow.refetch() }} />}
         <Link to={back}>{t('Workflow')}</Link>
       </div>
     )

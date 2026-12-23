@@ -19,7 +19,8 @@ public record BankDepositImportRequest(String projectId, Boolean dryRun, List<Ro
      * @param depositor  the name the bank shows for who sent it
      * @param memo       the statement's memo, if any
      * @param partnerId  the customer chosen on the screen; empty to match by the depositor's name
+     * @param allowDuplicate record it although a payment of this amount from this customer on this day is already there
      */
-    public record Row(String receivedOn, String amount, String depositor, String memo, String partnerId) {
+    public record Row(String receivedOn, String amount, String depositor, String memo, String partnerId, Boolean allowDuplicate) {
     }
 }

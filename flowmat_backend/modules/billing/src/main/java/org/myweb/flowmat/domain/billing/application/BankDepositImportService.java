@@ -8,11 +8,15 @@ import java.text.Normalizer;
 import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Set;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +27,7 @@ import org.myweb.flowmat.domain.billing.api.dto.response.BankDepositImportRespon
 import org.myweb.flowmat.domain.billing.api.dto.response.BankDepositImportResponse.RowResult;
 import org.myweb.flowmat.domain.billing.api.dto.response.CustomerPaymentResponse;
 import org.myweb.flowmat.domain.billing.domain.entity.BankDepositorMemory;
+import org.myweb.flowmat.domain.billing.domain.entity.CustomerPayment;
 import org.myweb.flowmat.domain.billing.repository.CustomerPaymentRepository;
 import org.myweb.flowmat.domain.billing.repository.SalesInvoiceRepository;
 import org.myweb.flowmat.domain.partner.application.publicapi.PartnerQuery;
@@ -77,7 +82,34 @@ public class BankDepositImportService {
             invoices.lockKey(BillingLock.of(project));
         }
         Map<String, List<BankDepositorMemory>> remembered = memories.byKey(project);
+        // Money received that was there before this file, on the file's days; a cancelled payment received none.
+        Map<String, List<CustomerPayment>> there = new HashMap<>();
+        List<LocalDate> days = request.rows().stream().map(row -> date(row == null ? null : row.receivedOn()))
+            .filter(Objects::nonNull).sorted().toList();
+        for (CustomerPayment one : days.isEmpty() ? List.<CustomerPayment>of()
+            : recorded.findAllByProjectIdAndReceivedOnBetween(project, days.get(0), days.get(days.size() - 1))) {
+            if (CustomerPayment.RECORDED.equals(one.getStatus())) {
+                there.computeIfAbsent(sameKey(one.getPartnerId(), one.getReceivedOn(), one.getAmount()), unused -> new ArrayList<>())
+                    .add(one);
+            }
+        }
         Map<String, Integer> seen = new HashMap<>();
+        Set<String> fromThisFile = new HashSet<>();
+        List<String> requestIds = new ArrayList<>();
+        for (BankDepositImportRequest.Row row : request.rows()) {
+            LocalDate on = date(row == null ? null : row.receivedOn());
+            BigDecimal amount = Allocations.won(amount(row == null ? null : row.amount()));
+            if (on == null || amount == null) {
+                requestIds.add(null);
+                continue;
+            }
+            String memo = trimmed(row.memo());
+            // The same deposit twice in one file is two deposits; the count keeps their request ids apart.
+            String key = on + "|" + amount.toPlainString() + "|" + normalized(trimmed(row.depositor())) + "|" + (memo == null ? "" : memo);
+            String requestId = "bank-" + digest(project + "|" + key + "|" + seen.merge(key, 1, Integer::sum));
+            requestIds.add(requestId);
+            fromThisFile.add(requestId);
+        }
         List<RowResult> results = new ArrayList<>();
         int matched = 0;
         int done = 0;
@@ -91,22 +123,20 @@ public class BankDepositImportService {
             String memo = trimmed(row == null ? null : row.memo());
             LocalDate on = date(row == null ? null : row.receivedOn());
             BigDecimal amount = Allocations.won(amount(row == null ? null : row.amount()));
-            if (on == null || amount == null) {
+            String requestId = requestIds.get(i);
+            if (requestId == null) {
                 errors++;
                 results.add(new RowResult(number, on, amount, depositor, "error", null, null, List.of(), null,
-                    on == null ? "The date cannot be read; write it like 2041-09-01." : "The amount is whole won, more than 0.", false, false));
+                    on == null ? "The date cannot be read; write it like 2041-09-01." : "The amount is whole won, more than 0.", false, false,
+                    null));
                 continue;
             }
-            // The same deposit twice in one file is two deposits; the count keeps their request ids apart.
-            String key = on + "|" + amount.toPlainString() + "|" + normalized(depositor) + "|" + (memo == null ? "" : memo);
-            int occurrence = seen.merge(key, 1, Integer::sum);
-            String requestId = "bank-" + digest(project + "|" + key + "|" + occurrence);
             var earlier = recorded.findByProjectIdAndRequestId(project, requestId);
             if (earlier.isPresent()) {
                 already++;
                 results.add(new RowResult(number, on, amount, depositor, "already", earlier.get().getPartnerId(),
                     earlier.get().getPartnerName(), List.of(), earlier.get().getPaymentNumber(), "Recorded from an earlier file.",
-                    false, false));
+                    false, false, null));
                 continue;
             }
             String name = normalized(depositor);
@@ -117,21 +147,30 @@ public class BankDepositImportService {
                 : unrecalled(unconfirmed(match(customers, depositor, chosen, List.of())), chosen, memory);
             if (match.error() != null) {
                 errors++;
-                results.add(new RowResult(number, on, amount, depositor, "error", null, null, List.of(), null, match.error(), false, false));
+                results.add(new RowResult(number, on, amount, depositor, "error", null, null, List.of(), null, match.error(), false, false, null));
                 continue;
             }
             if (match.customer() == null) {
                 unmatched++;
                 results.add(new RowResult(number, on, amount, depositor, match.candidates().isEmpty() ? "unmatched" : "ambiguous",
                     null, null, match.candidates(), null, match.candidates().isEmpty()
-                        ? "No customer has this name; choose one." : "More than one customer could be it; choose one.", false, false));
+                        ? "No customer has this name; choose one." : "More than one customer could be it; choose one.", false, false,
+                        null));
                 continue;
             }
             PartnerView customer = match.customer();
+            String duplicate = there.getOrDefault(sameKey(customer.partnerId(), on, amount), List.of()).stream()
+                .filter(one -> !fromThisFile.contains(one.getRequestId()))
+                .map(CustomerPayment::getPaymentNumber).min(Comparator.naturalOrder()).orElse(null);
             if (dryRun) {
                 matched++;
                 results.add(new RowResult(number, on, amount, depositor, "match", customer.partnerId(), customer.partnerName(),
-                    List.of(), null, match.note(), match.remembered(), match.confirm()));
+                    List.of(), null, match.note(), match.remembered(), match.confirm(), duplicate));
+                continue;
+            }
+            if (duplicate != null && !Boolean.TRUE.equals(row.allowDuplicate())) {
+                results.add(new RowResult(number, on, amount, depositor, "duplicate", customer.partnerId(), customer.partnerName(),
+                    List.of(), null, duplicate + " already has this amount from this customer on this day.", false, false, duplicate));
                 continue;
             }
             CustomerPaymentResponse payment = payments.record(new CustomerPaymentRequest(project, customer.partnerId(), on, amount,
@@ -146,7 +185,7 @@ public class BankDepositImportService {
                 }
             }
             results.add(new RowResult(number, on, amount, depositor, "recorded", customer.partnerId(), customer.partnerName(),
-                List.of(), payment.paymentNumber(), match.note(), match.remembered(), match.confirm()));
+                List.of(), payment.paymentNumber(), match.note(), match.remembered(), match.confirm(), duplicate));
         }
         return new BankDepositImportResponse(dryRun, matched, done, already, unmatched, errors, results);
     }
@@ -216,6 +255,10 @@ public class BankDepositImportService {
             return new Match(near.get(0), List.of(), "Matched by part of the name; check it.", null, false, true);
         }
         return new Match(null, near.stream().map(one -> new Candidate(one.partnerId(), one.partnerName())).toList(), null, null);
+    }
+
+    private static String sameKey(String partnerId, LocalDate on, BigDecimal amount) {
+        return partnerId + "|" + on + "|" + amount.stripTrailingZeros().toPlainString();
     }
 
     /** A name to compare: no company marks such as (주) or 주식회사, no spaces or punctuation, lower case. */

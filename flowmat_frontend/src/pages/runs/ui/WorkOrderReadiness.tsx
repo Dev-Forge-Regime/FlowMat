@@ -13,8 +13,6 @@ const MARK: Record<ReadinessCheckStatus, { symbol: string; color: string; label:
   ok: { symbol: '✓', color: 'var(--success)', label: 'ok' },
 }
 
-const cell = { padding: '4px 6px' } as const
-
 /**
  * Whether a work order can run now: status, workflow, BOM and the materials for what is still to produce
  * (docs/domain/work-order-readiness.md). Checking reserves nothing; stock can change before the run starts. A short
@@ -61,7 +59,7 @@ export function WorkOrderReadiness({ workOrderId, makeable, planned, onMake }: {
       <div className="ui-inline">
         <strong style={{ color: readiness.ready ? 'var(--success)' : 'var(--danger)' }}>{readinessHeadline(readiness)}</strong>
         <button type="button" onClick={() => void query.refetch()} disabled={query.isFetching} data-act="tiny">
-          {query.isFetching ? 'Checking...' : 'Check again'}
+          {query.isFetching ? t('Checking...') : t('Check again')}
         </button>
       </div>
       <ul className="ui-line-list ui-line-list--close">
@@ -75,31 +73,31 @@ export function WorkOrderReadiness({ workOrderId, makeable, planned, onMake }: {
         ))}
       </ul>
       {readiness.materials.length > 0 && (
-        <table data-width="full">
-          <thead>
-            <tr className="ui-row ui-left">
-              <th style={cell}>{t('Material')}</th>
-              <th className="ui-cell--snug ui-right">{t('Needed')}</th>
-              <th className="ui-cell--snug ui-right">{t('Available')}</th>
-              <th className="ui-cell--snug ui-right">{t('Short')}</th>
-              <th style={cell}>{t('LOTs')}</th>
-              {making && <th style={cell}>{t('Sub-assembly')}</th>}
+        <table role="table" className="wo-detail" data-width="full">
+          <thead role="rowgroup">
+            <tr role="row" className="ui-row ui-left">
+              <th role="columnheader" className="wo-cell">{t('Material')}</th>
+              <th role="columnheader" className="ui-cell--snug ui-right">{t('Needed')}</th>
+              <th role="columnheader" className="ui-cell--snug ui-right">{t('Available')}</th>
+              <th role="columnheader" className="ui-cell--snug ui-right">{t('Short')}</th>
+              <th role="columnheader" className="wo-cell">{t('LOTs')}</th>
+              {making && <th role="columnheader" className="wo-cell">{t('Sub-assembly')}</th>}
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             {readiness.materials.map((material) => (
-              <tr key={material.itemId} className="ui-row">
-                <td style={cell}>
+              <tr role="row" key={material.itemId} className="ui-row">
+                <td role="cell" className="wo-detail__name wo-cell">
                   {material.itemCode}
                   {material.itemName ? ` · ${material.itemName}` : ''}
                 </td>
-                <td className="ui-cell--snug ui-right">{formatQty(material.requiredQuantity)} {material.unit}</td>
-                <td className="ui-cell--snug ui-right">{formatQty(material.availableQuantity)}</td>
-                <td style={{ ...cell, textAlign: 'right', color: material.shortageQuantity > 0 ? 'var(--danger)' : undefined }}>
+                <td role="cell" className="ui-cell--snug ui-right" data-label={t('Needed')}>{formatQty(material.requiredQuantity)} {material.unit}</td>
+                <td role="cell" className="ui-cell--snug ui-right" data-label={t('Available')}>{formatQty(material.availableQuantity)}</td>
+                <td role="cell" data-label={t('Short')} className="wo-cell num" style={{ color: material.shortageQuantity > 0 ? 'var(--danger)' : undefined }}>
                   {material.shortageQuantity > 0 ? formatQty(material.shortageQuantity) : '-'}
                 </td>
-                <td style={cell}>{material.lotTracked ? `${material.usableLots} usable` : '-'}</td>
-                {making && <td style={cell}>{makeCell(material)}</td>}
+                <td role="cell" className="wo-cell" data-label={t('LOTs')}>{material.lotTracked ? t('{count} usable', { count: material.usableLots }) : '-'}</td>
+                {making && <td role="cell" className="wo-cell" data-label={t('Sub-assembly')}>{makeCell(material)}</td>}
               </tr>
             ))}
           </tbody>

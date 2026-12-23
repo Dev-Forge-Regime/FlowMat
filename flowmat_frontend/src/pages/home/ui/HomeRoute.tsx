@@ -40,7 +40,7 @@ import { importGuidePath } from '../../../features/import-guide/model/importGuid
 import { StartFromSample } from '../../../features/sample-start/ui/StartFromSample'
 import { StartFromDescription } from '../../../features/sample-start/ui/StartFromDescription'
 import { showsDemoLogin } from '../model/demoLogin'
-import { t } from '../../../shared/i18n/t'
+import { t, nameOf } from '../../../shared/i18n/t'
 import { askConfirm } from '../../../shared/ui/ask'
 
 type DashboardProps = {
@@ -537,7 +537,7 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
                     }`}
                   />
                   <span className="text-xs font-medium text-[var(--hp-muted)]">
-                    {project.projectStatus}
+                    {nameOf('projectStatus', project.projectStatus)}
                   </span>
                 </div>
               </button>
@@ -596,7 +596,7 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
                     {workflow.workflowName}
                   </div>
                   <div className="mt-0.5 truncate text-[12.5px] text-[var(--hp-faint)]">
-                    {workflow.workflowStatus} · {workflow.workflowType}
+                    {nameOf('workflowStatus', workflow.workflowStatus)} · {nameOf('workflowType', workflow.workflowType)}
                   </div>
                 </div>
               </div>

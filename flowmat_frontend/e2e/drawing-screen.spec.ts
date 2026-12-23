@@ -190,6 +190,9 @@ test('a failed save keeps the drawing and asks before leaving', async ({ page })
   await staying.answered
   await expect(page).toHaveURL(new RegExp(`${ADDRESS}$`))
 
+  // Until the question just answered is gone from the page, a Back is taken as part of it and not asked about.
+  await expect(page.locator('dialog[data-ask]')).toHaveCount(0)
+
   // The browser's Back asks too, and the question is still there to be answered once the address is put back.
   const stayingAgain = await answerNext(page, 'dismiss')
   await page.evaluate(() => window.history.back())
@@ -490,6 +493,8 @@ test('a dimension snapped to a rectangle follows it, goes back in one undo, and 
     const box = (await surface(page).locator(`[data-element-id="${id}"]`).boundingBox())!
     await tool(page, 'Select').click()
     await page.mouse.click(box.x + 1, box.y + box.height / 2)
+    // The grips are there once the rectangle is selected; a drag begun before that moves nothing.
+    await expect(tool(page, 'Erase')).toBeEnabled()
     await page.mouse.move(box.x + box.width, box.y + box.height)
     await page.mouse.down()
     await page.mouse.move(box.x + box.width * 1.5, box.y + box.height, { steps: 5 })
@@ -510,4 +515,44 @@ test('a dimension snapped to a rectangle follows it, goes back in one undo, and 
   await widen()
   await expect.poll(() => measuredAt(server)!.length).toBeGreaterThan(before)
   expect(measuredAt(server)!.length).toBe(rectangleWidth())
+})
+
+test('a point, a construction line and a spline are drawn, saved and there when opened again', async ({ page }) => {
+  const server = await serve(page)
+  await tool(page, 'Point').click()
+  await press(page, 200, 120)
+  await tool(page, 'Construction line').click()
+  await press(page, 300, 300)
+  await press(page, 420, 340)
+  await page.keyboard.press('Escape')
+  await tool(page, 'Spline').click()
+  await press(page, 500, 300)
+  await press(page, 560, 200)
+  await press(page, 620, 300)
+  await page.keyboard.press('Enter')
+  await expect.poll(() => server.drawing.elements.map((element) => element.type).sort()).toEqual(['point', 'polyline', 'xline'])
+  await expect(saveState(page)).toHaveText('Saved')
+  const spline = () => server.drawing.elements.find((element) => element.type === 'polyline') as unknown as
+    { geometry: { spline?: object } }
+  expect(spline().geometry.spline).toBeTruthy()
+  expect(server.drawing.schemaVersion).toBe(4)
+
+  await page.reload()
+  await expect(shapes(page)).toHaveCount(3)
+  await expect(saveState(page)).toHaveText('Saved')
+  expect(spline().geometry.spline).toBeTruthy()
+})
+
+test('a drawing saved by a newer screen says to load the page again', async ({ page }) => {
+  const server = await serve(page)
+  server.drawing.schemaVersion = 5
+  await page.reload()
+  await expect(page.getByRole('alert')).toContainText('This drawing was saved by a newer screen. Reload the page.')
+  await expect(page.getByRole('button', { name: 'Reload the page' })).toBeVisible()
+  await expect(surface(page)).toHaveCount(0)
+  await page.getByRole('link', { name: 'Workflow' }).click()
+  await expect(page.getByRole('alert').filter({ hasText: 'newer screen' })).toBeVisible()
+  await page.getByRole('tab', { name: 'Annotate' }).click()
+  await expect(page.getByRole('button', { name: 'Rectangle', exact: true }).first()).toBeDisabled()
+  expect(server.writes).toEqual([])
 })

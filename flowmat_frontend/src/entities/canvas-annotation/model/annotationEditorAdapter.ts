@@ -201,6 +201,9 @@ export function editorElementToCreateAnnotationInput(
     case 'polyline':
     case 'insert':
     case 'leader':
+    case 'point':
+    case 'xline':
+    case 'ray':
       return unsupportedElement(element, 'Legacy annotation API has no drawing annotation type.')
   }
 }

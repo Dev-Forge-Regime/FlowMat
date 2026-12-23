@@ -10,6 +10,9 @@ import org.springframework.data.repository.query.Param;
 public interface CustomerPaymentRepository extends JpaRepository<CustomerPayment, String> {
     List<CustomerPayment> findAllByProjectId(String projectId);
 
+    List<CustomerPayment> findAllByProjectIdAndReceivedOnBetween(String projectId, java.time.LocalDate from,
+        java.time.LocalDate to);
+
     long countByProjectId(String projectId);
 
     Optional<CustomerPayment> findByProjectIdAndRequestId(String projectId, String requestId);

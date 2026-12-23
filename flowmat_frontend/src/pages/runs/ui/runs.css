@@ -107,3 +107,47 @@
 .run-side > .ui-panel > :is(h3, h4):first-child {
   margin-top: 0;
 }
+
+/* Work orders: the form moves under the list when there is no room for both, and each order becomes a card in a narrow
+   column so it reads on a phone without scrolling sideways. */
+.wo-orders { min-width: 0; container-type: inline-size; overflow-x: auto; }
+.wo-actions { display: flex; flex-wrap: wrap; gap: var(--space-1); align-items: center; }
+.wo-layout .ui-panel { min-width: 0; }
+.wo-layout .ui-panel :is(input, select, textarea) { box-sizing: border-box; min-width: 0; max-width: 100%; }
+.wo-layout .ui-panel .ui-cols-100 { grid-template-columns: minmax(0, 1fr) minmax(0, 100px); }
+.wo-layout .ui-panel .ui-cols-2 { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.wo-layout .ui-panel .ui-field { grid-template-columns: minmax(0, 1fr); }
+
+@media (max-width: 900px) {
+  .wo-layout.ui-split--side-340 { grid-template-columns: minmax(0, 1fr); }
+}
+
+@container (max-width: 620px) {
+  table.wo-list, .wo-list > tbody, .wo-list > tbody > tr, .wo-list > tbody > tr > td { display: block; width: auto; }
+  .wo-list > thead { display: none; }
+  .wo-list > tbody > tr { margin-bottom: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-lg); }
+  .wo-list > tbody > tr > td { min-width: 0; border: 0; overflow-wrap: anywhere; }
+  .wo-list > tbody > tr > td[data-label]::before { content: attr(data-label); display: block; font-size: var(--font-caption);
+    color: var(--text-muted); }
+  .wo-list > tbody > tr > td.wo-actions { display: flex; }
+  .wo-list button { min-height: 44px; }
+  /* The tables inside an opened order keep their columns and scroll within it. */
+  .wo-list > tbody > tr > td[colspan] { overflow-x: auto; overflow-wrap: normal; }
+}
+
+/* The cells of an opened order's tables; a class, so the stacked layout below can take the padding away. */
+.wo-cell { padding: 4px 6px; }
+.wo-list > thead th { white-space: nowrap; }
+.wo-list table :is(th, td), .wo-list > tbody > tr > td[data-label] { word-break: keep-all; }
+
+/* The tables of an opened order: a material and its figures, stacked the same way in a narrow column. */
+@container (max-width: 620px) {
+  table.wo-detail, .wo-detail > tbody { display: block; width: 100%; }
+  .wo-detail > thead { display: none; }
+  .wo-detail > tbody > tr { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: var(--space-2);
+    padding: var(--space-2) 0; border-bottom: 1px solid var(--border); }
+  .wo-detail > tbody > tr > td { min-width: 0; padding: 0; border: 0; text-align: left; }
+  .wo-detail > tbody > tr > td.wo-detail__name, .wo-detail > tbody > tr > td:last-child:not([data-label]) { grid-column: 1 / -1; }
+  .wo-detail > tbody > tr > td[data-label]::before { content: attr(data-label); display: block; font-size: var(--font-caption);
+    color: var(--text-muted); }
+}
