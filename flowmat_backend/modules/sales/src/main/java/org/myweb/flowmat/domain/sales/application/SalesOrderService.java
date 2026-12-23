@@ -16,6 +16,7 @@ import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogQuery;
 import org.myweb.flowmat.domain.catalog.application.publicapi.ItemStatusRule;
 import org.myweb.flowmat.domain.partner.application.publicapi.PartnerQuery;
 import org.myweb.flowmat.domain.partner.application.publicapi.PartnerView;
+import org.myweb.flowmat.domain.production.application.publicapi.WorkOrderCancellation;
 import org.myweb.flowmat.domain.production.application.publicapi.WorkOrderQuery;
 import org.myweb.flowmat.domain.production.application.publicapi.WorkOrderView;
 import org.myweb.flowmat.domain.project.application.publicapi.ProjectAccess;
@@ -25,6 +26,7 @@ import org.myweb.flowmat.domain.sales.api.dto.request.SalesOrderLineRequest;
 import org.myweb.flowmat.domain.sales.api.dto.request.SalesOrderRequest;
 import org.myweb.flowmat.domain.sales.api.dto.response.CreditCheckResponse;
 import org.myweb.flowmat.domain.sales.api.dto.response.SalesOrderLineResponse;
+import org.myweb.flowmat.domain.sales.api.dto.response.SalesOrderOpenWorkOrder;
 import org.myweb.flowmat.domain.sales.api.dto.response.SalesOrderReservationView;
 import org.myweb.flowmat.domain.sales.api.dto.response.SalesOrderResponse;
 import org.myweb.flowmat.domain.sales.api.dto.response.SalesOrderWorkOrder;
@@ -64,6 +66,7 @@ public class SalesOrderService {
     private final SalesReservations reservations;
     private final CreditLimits credit;
     private final WorkOrderQuery workOrders;
+    private final WorkOrderCancellation workOrderCancellation;
     private final PartnerQuery partners;
     private final CatalogQuery catalog;
     private final ProjectAccess access;
@@ -226,15 +229,16 @@ public class SalesOrderService {
     }
 
     /**
-     * Cancels a quote or an order, saying why; the stock its lines still hold is released (ADR-066 decision 6). Cancelling one that
-     * already is answers it as it is.
+     * Cancels a quote or an order, saying why; the stock its lines still hold is released (ADR-066 decision 6), and
+     * the work orders chosen with it are cancelled in the same transaction (ADR-055 decision 7). Cancelling one that already is
+     * answers it as it is.
      */
     @Transactional
     public SalesOrderResponse cancel(String salesOrderId, SalesOrderActionRequest request) {
         SalesOrder order = lock(salesOrderId);
         access.requireProjectWriteAccess(order.getProjectId());
         if (SalesOrder.CANCELLED.equals(order.getStatus())) {
-            return response(order);
+            return answeredBefore(order, request);
         }
         requireVersion(order, request == null ? null : request.expectedVersion());
         if (shipped.anyShipped(order.getSalesOrderId())) {
@@ -245,6 +249,7 @@ public class SalesOrderService {
             throw bad("Say why the order is cancelled.");
         }
         String actor = access.requireCurrentUserId();
+        cancelWorkOrders(order, request);
         reservations.releaseAll(order.getSalesOrderId(), order.getOrderNumber() + " cancelled: " + reason, actor);
         order.setStatus(SalesOrder.CANCELLED);
         order.setCancelledBy(actor);
@@ -257,14 +262,15 @@ public class SalesOrderService {
 
     /**
      * Closes a confirmed order that will not ship in full, saying why (ADR-067): the rest is given up, so it no longer ships, plans
-     * or holds stock; what it holds is released. Its shipments stay. Closing one that already is answers it as it is.
+     * or holds stock; what it holds is released, and the work orders chosen with it are cancelled (ADR-055 decision 7). Its shipments
+     * stay. Closing one that already is answers it as it is.
      */
     @Transactional
     public SalesOrderResponse close(String salesOrderId, SalesOrderActionRequest request) {
         SalesOrder order = lock(salesOrderId);
         access.requireProjectWriteAccess(order.getProjectId());
         if (SalesOrder.CLOSED.equals(order.getStatus())) {
-            return response(order);
+            return answeredBefore(order, request);
         }
         if (!SalesOrder.CONFIRMED.equals(order.getStatus())) {
             throw new BusinessException(ErrorCode.CONFLICT, order.getOrderNumber() + " is " + order.getStatus()
@@ -276,6 +282,7 @@ public class SalesOrderService {
             throw bad("Say why the order is closed.");
         }
         String actor = access.requireCurrentUserId();
+        cancelWorkOrders(order, request);
         reservations.releaseAll(order.getSalesOrderId(), order.getOrderNumber() + " closed: " + reason, actor);
         order.setStatus(SalesOrder.CLOSED);
         order.setClosedBy(actor);
@@ -306,6 +313,63 @@ public class SalesOrderService {
         touch(order);
         orders.saveAndFlush(order);
         return response(order);
+    }
+
+    /**
+     * The open work orders made for the order's lines, with what each has made and whether the reader can choose it when the
+     * order is cancelled or closed (ADR-055 decision 7). Production says which it cancels; its cancel is the project owner's.
+     */
+    @Transactional(readOnly = true)
+    public List<SalesOrderOpenWorkOrder> openWorkOrders(String salesOrderId) {
+        SalesOrder order = orders.findById(salesOrderId).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+        access.requireProjectReadAccess(order.getProjectId());
+        List<SalesOrderLine> current = lines.findAllBySalesOrderIdOrderByLineNo(salesOrderId);
+        Map<String, List<WorkOrderView>> found = workOrders.findByDemand(order.getProjectId(), SalesPlanDemandSource.TYPE,
+            current.stream().map(SalesOrderLine::getLineId).toList());
+        List<String> open = found.values().stream().flatMap(List::stream)
+            .filter(view -> PlanSuggestionService.OPEN_WORK_ORDERS.contains(view.workOrderStatus())).map(WorkOrderView::workOrderId).toList();
+        Map<String, WorkOrderQuery.WorkOrderOutput> made = workOrders.findOutputs(order.getProjectId(), open);
+        boolean owner = "owner".equalsIgnoreCase(access.resolveCurrentUserRole(order.getProjectId()));
+        return current.stream().flatMap(line -> found.getOrDefault(line.getLineId(), List.of()).stream()
+            .filter(view -> open.contains(view.workOrderId()))
+            .map(view -> new SalesOrderOpenWorkOrder(line.getLineNo(), view.workOrderId(), view.workOrderNumber(), view.workOrderStatus(),
+                line.getItemCode(), line.getItemName(), line.getUnitCode(), view.targetQuantity(),
+                made.containsKey(view.workOrderId()) ? made.get(view.workOrderId()).producedQuantity() : BigDecimal.ZERO,
+                !view.cancellable() ? "started" : owner ? null : "owner_only")))
+            .toList();
+    }
+
+    /** Before the order gives back its stock, so work orders are locked ahead of stock, as production locks them. */
+    private void cancelWorkOrders(SalesOrder order, SalesOrderActionRequest request) {
+        List<String> chosen = chosenWorkOrders(request);
+        if (!chosen.isEmpty()) {
+            workOrderCancellation.cancelForDemands(order.getProjectId(), SalesPlanDemandSource.TYPE,
+                lines.findAllBySalesOrderIdOrderByLineNo(order.getSalesOrderId()).stream().map(SalesOrderLine::getLineId).toList(), chosen);
+        }
+    }
+
+    /**
+     * The answer to a cancel or a close of an order that already is. A repeat after a lost answer finds its work orders cancelled
+     * too; when someone else ended the order first and left them open, it says so instead of passing them over.
+     */
+    private SalesOrderResponse answeredBefore(SalesOrder order, SalesOrderActionRequest request) {
+        SalesOrderResponse answer = response(order);
+        List<String> chosen = chosenWorkOrders(request);
+        List<String> cancelled = answer.lines().stream().flatMap(line -> line.workOrders().stream())
+            .filter(one -> "cancelled".equals(one.status())).map(SalesOrderWorkOrder::workOrderId).toList();
+        if (!cancelled.containsAll(chosen)) {
+            throw new BusinessException(ErrorCode.CONFLICT, order.getOrderNumber() + " is already " + order.getStatus()
+                + ", and the chosen work orders were not cancelled with it; cancel them from the work orders.");
+        }
+        return answer;
+    }
+
+    private static List<String> chosenWorkOrders(SalesOrderActionRequest request) {
+        List<String> chosen = request == null || request.cancelWorkOrderIds() == null ? List.of() : request.cancelWorkOrderIds();
+        if (chosen.stream().anyMatch(id -> id == null || id.isBlank())) {
+            throw bad("cancelWorkOrderIds has an empty id.");
+        }
+        return chosen;
     }
 
     private List<SalesOrderLine> fill(SalesOrder order, SalesOrderRequest request) {

@@ -53,6 +53,47 @@ test('two browsers moving different shapes both keep their moves', async ({ brow
   }
 })
 
+/**
+ * Two people adding shapes at once: each duplicates a different shape, and both copies are given the same id. The second
+ * browser never hears about the first one's copy, so its save is refused; its copy is saved under another id, not lost.
+ */
+test('two browsers adding shapes at once both keep their new shapes', async ({ browser }) => {
+  test.setTimeout(90_000)
+  const first = await signIn(browser)
+  const second = await signIn(browser, { deaf: true })
+  const call = async (method: 'get' | 'post' | 'put' | 'delete', path: string, data?: Record<string, unknown>) => {
+    const response = await first.page.request[method](`/api${path}`, { headers: first.headers, data })
+    expect(response.ok(), `${method} ${path}: ${response.status()} ${await response.text()}`).toBe(true)
+    return (await response.json()).data
+  }
+  const workflow = await call('post', '/workflows', { projectId: 'prj_demo_main', workflowName: `Shapes added ${Date.now()}` })
+  const workflowId = workflow.workflowId as string
+  const widths = async () => ((await call('get', `/workflows/${workflowId}/editor-document`)).elements as { width: number }[])
+    .map((element) => element.width).sort((a, b) => a - b)
+  try {
+    const rectangle = (id: string, x: number, width: number, order: number) => ({ id, type: 'rectangle', x, y: 80, width,
+      height: 80, order, geometry: { cornerRadius: 0 },
+      style: { fill: '#dbeafe', stroke: '#1d4ed8', strokeWidth: 2, strokeStyle: 'solid', opacity: 1 } })
+    await call('put', `/workflows/${workflowId}/editor-document`, { expectedVersion: 0, nextElementSeq: 3,
+      camera: { x: 0, y: 0, zoom: 1 }, elements: [rectangle('shape-1', 80, 100, 1), rectangle('shape-2', 400, 140, 2)] })
+
+    for (const one of [first, second]) await open(one.page, workflowId)
+    const duplicate = async (page: Page, id: string) => {
+      await page.locator(`[data-element-id="${id}"]`).click()
+      await page.keyboard.press('Control+d')
+    }
+    await duplicate(first.page, 'shape-1')
+    await expect.poll(widths).toEqual([100, 100, 140])
+    await duplicate(second.page, 'shape-2')
+    await expect.poll(widths).toEqual([100, 100, 140, 140])
+    await expect(second.page.locator('[data-element-id]')).toHaveCount(4)
+  } finally {
+    await first.page.request.delete(`/api/workflows/${workflowId}`, { headers: first.headers })
+    await first.page.context().close()
+    await second.page.context().close()
+  }
+})
+
 /** A new browser signed in as the demo owner; a deaf one hears no live updates. */
 async function signIn(browser: Browser, { deaf = false } = {}): Promise<{ page: Page; headers: Record<string, string> }> {
   const context = await browser.newContext()

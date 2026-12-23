@@ -3,8 +3,9 @@ package org.myweb.flowmat.domain.production.application;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
+import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -27,6 +28,7 @@ import org.myweb.flowmat.domain.production.domain.entity.WorkOrder;
 import org.myweb.flowmat.domain.production.domain.enums.WorkOrderStatus;
 import org.myweb.flowmat.domain.production.repository.WorkOrderRepository;
 import org.myweb.flowmat.domain.project.application.publicapi.ProjectAccess;
+import org.myweb.flowmat.domain.project.application.publicapi.ProjectCalendarQuery;
 import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
 import org.springframework.stereotype.Service;
@@ -51,6 +53,7 @@ public class SequenceSnapshotService {
     private final EquipmentLoadService loadService;
     private final CatalogQuery catalogQuery;
     private final ProjectAccess access;
+    private final ProjectCalendarQuery calendar;
 
     public SequenceSnapshotResponse snapshot(String projectId, String equipmentId, String from) {
         if (projectId == null || projectId.isBlank()) throw bad("projectId is required.");
@@ -93,6 +96,7 @@ public class SequenceSnapshotService {
         List<WorkOrder> ordered = new ArrayList<>();
         taking.stream().filter(this::running).forEach(ordered::add);
         taking.stream().filter(order -> !running(order)).forEach(ordered::add);
+        ZoneId zone = calendar.zone(projectId);
         List<Job> jobs = new ArrayList<>();
         for (WorkOrder order : ordered) {
             BigDecimal remaining = order.getTargetQuantity().subtract(produced.getOrDefault(order.getWorkOrderId(), BigDecimal.ZERO))
@@ -100,7 +104,9 @@ public class SequenceSnapshotService {
             long seconds = remaining.multiply(BigDecimal.valueOf(3600)).divide(rate, 0, RoundingMode.UP).longValueExact();
             jobs.add(new Job(order.getWorkOrderId(), order.getWorkOrderNumber(), order.getTargetItemId(),
                 WorkOrderServiceImpl.status(order).code(), running(order), remaining, seconds, order.getPlannedStartAt(),
-                order.getPlannedEndAt(), order.getPriority() == null ? "normal" : order.getPriority()));
+                order.getPlannedEndAt(), order.getPriority() == null ? "normal" : order.getPriority(), order.getDueDate(),
+                lateAfter(order.getDueDate(), order.getPlannedEndAt(), zone),
+                order.getDueDate() == null ? SequenceSnapshotResponse.PLANNED_END : SequenceSnapshotResponse.DUE_DATE));
         }
 
         Set<String> takenIds = taking.stream().map(WorkOrder::getWorkOrderId).collect(Collectors.toSet());
@@ -146,6 +152,14 @@ public class SequenceSnapshotService {
         return new SequenceSnapshotResponse(snapshot.schemaVersion(), snapshot.projectId(), snapshot.equipmentId(), snapshot.from(),
             snapshot.to(), snapshot.horizonEnd(), snapshot.itemBefore(), snapshot.available(), snapshot.jobs(), snapshot.changeovers(),
             snapshot.weights(), snapshot.leftOut(), SequenceCost.of(snapshot, planned), SequenceCost.of(snapshot, current));
+    }
+
+    /**
+     * When an order starts to be late: once its due date is over in the project's time zone, as the work order list judges it (an
+     * order that ends any time that day is on time); at its planned end when it has no due date.
+     */
+    static OffsetDateTime lateAfter(LocalDate dueDate, OffsetDateTime plannedEnd, ZoneId zone) {
+        return dueDate == null ? plannedEnd : dueDate.plusDays(1).atStartOfDay(zone).toOffsetDateTime();
     }
 
     private boolean running(WorkOrder order) {
