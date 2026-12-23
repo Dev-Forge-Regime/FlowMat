@@ -9,6 +9,7 @@ import java.util.Set;
 import org.myweb.flowmat.domain.connector.application.publicapi.ConnectorMappingQuery;
 import org.myweb.flowmat.domain.workflow.application.publicapi.executor.ExecutorDescriptor;
 import org.myweb.flowmat.domain.workflow.application.publicapi.executor.ExecutorOutcome;
+import org.myweb.flowmat.domain.workflow.application.publicapi.executor.ExecutorSetting;
 import org.myweb.flowmat.domain.workflow.application.publicapi.executor.ExecutorRequest;
 import org.myweb.flowmat.domain.workflow.application.publicapi.executor.NodeExecutor;
 import org.myweb.flowmat.domain.workflow.domain.contract.PortSchema;
@@ -46,6 +47,14 @@ class DataTransformExecutor implements NodeExecutor {
     @Override
     public ExecutorDescriptor descriptor() {
         return DESCRIPTOR;
+    }
+
+    @Override
+    public java.util.List<ExecutorSetting> settings() {
+        return java.util.List.of(
+            ExecutorSetting.json("inputSchema", "Input schema", false),
+            ExecutorSetting.json("output", "Output mapping", true),
+            ExecutorSetting.json("checks", "Checks", false));
     }
 
     @Override

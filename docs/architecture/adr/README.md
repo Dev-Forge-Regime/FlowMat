@@ -96,6 +96,7 @@
 | [ADR-093](ADR-093-bank-depositor-memory.md) | 입금자 이름 기억 | **Accepted** 2026-12-23 | 사람이 골라 기록한 (이름 → 고객)을 기억해 다음 검사에서 먼저 고른다(V173). 두 고객이면 후보만, 꺼진 고객은 안 고름, 보고 잊기. 기록은 화면이 보낸 것만 |
 | [ADR-094](ADR-094-sales-allowances.md) | 반품 없는 마이너스 전표: 청구한 줄의 값을 깎는다 | **Accepted** 2026-12-23 | V175. 전표 줄마다 원 단위 공급가액, 반품 공제와 더해 청구액 이하. 세액·취소·잠금·분개는 ADR-070과 같고 수주 손익에서 뺀다 |
 | [ADR-095](ADR-095-bank-withdrawals.md) | 통장 출금 가져오기: 고른 출금을 공급처 지급으로 | **Accepted** 2026-12-23 | 마이그레이션 없음. 사람이 고른 줄만 기록, 다시 올려도 한 번, 같은 공급처·날짜·금액의 지급은 알리고 확인해야 기록. 이름 기억은 뒤로 |
+| [ADR-096](ADR-096-executor-settings-form.md) | 실행기 설정을 화면에서 고치기 | **Accepted** 2026-12-23 | 실행기가 설정의 칸(이름·형·범위·고를 값·연산에 따라 쓰는 칸)을 설명하고 화면이 양식을 그린다. 검사는 `validateConfig`. 초안만 바뀌고 발행판·실행은 그대로. 팩 견본 값으로 되돌리기. DB 변경 없음 |
 | [editor ADR-0001](../../editor/adr-0001-flowmat-editor-core-boundary.md) | 에디터 Core 경계 | Accepted 2026-08-12 | 순수 TypeScript editor core를 React Flow와 분리한다 |
 
 ## 규칙

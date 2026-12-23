@@ -262,6 +262,13 @@ jobs:
           REAL_API_E2E: '1'
         run: npm run test:e2e -- e2e/executor-flow-real-api.spec.ts --pass-with-no-tests --workers=1 --retries=0 --trace=off
 
+      - name: Run real executor settings browser acceptance (ADR-096)
+        if: matrix.shard == 1
+        working-directory: flowmat_frontend
+        env:
+          REAL_API_E2E: '1'
+        run: npm run test:e2e -- e2e/executor-settings-real-api.spec.ts --pass-with-no-tests --workers=1 --retries=0 --trace=off
+
       - name: Run real worked time browser acceptance
         if: matrix.shard == 1
         working-directory: flowmat_frontend

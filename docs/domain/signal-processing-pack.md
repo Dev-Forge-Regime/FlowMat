@@ -29,6 +29,10 @@
   - 위로 넘김: `x[i-1] < t ≤ x[i]`. 아래로 넘김: `x[i-1] ≥ t > x[i]`. `both`는 둘 다.
 - 설정 검사: `operation`은 넷 중 하나, 그 연산의 칸만(모르는 칸은 거절), `window`·`factor`는 2~1000의 정수, `threshold`는 수, `direction`은 `rising`·`falling`·`both`.
 
+## 설정 바꾸기([ADR-096](../architecture/adr/ADR-096-executor-settings-form.md))
+
+팩 노드의 설정은 견본 값에서 시작하고, 노드 검사기의 "실행기 설정" 칸에서 고친다(예: 창 5 → 3). 고친 값은 초안에만 있고, 새로 발행한 판의 `nodeExecutors`에 고정된다. 판의 `domainPacks`는 노드가 어느 팩 판의 어느 노드 종류에서 왔는지만 말하며 설정 값을 담지 않는다. "팩 견본 값으로 되돌리기"는 그 판의 견본을 양식에 채우고, 저장해야 바뀐다.
+
 ## ADR-083 형식 v1로 실어 보며 찾은 것
 
 형식은 고치지 않았다(`formatVersion`은 1 그대로).
