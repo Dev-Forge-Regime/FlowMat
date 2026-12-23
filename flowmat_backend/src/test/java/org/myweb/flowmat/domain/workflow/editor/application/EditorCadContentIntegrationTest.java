@@ -188,10 +188,21 @@ class EditorCadContentIntegrationTest extends IntegrationTestSupport {
             refusedElement(inside(construction("e", type), "geometry", "points",
                 List.of(Map.of("x", 0, "y", 0), Map.of("x", 1))), "geometry.points[1].y");
         }
+        refusedElement(with(construction("e", "xline"), "geometry", Map.of()), "geometry.points");
+        refusedElement(inside(construction("e", "xline"), "geometry", "points",
+            List.of(Map.of("x", "0", "y", 0), Map.of("x", 1, "y", 0))), "geometry.points[0].x");
         for (String field : List.of("stroke", "strokeWidth", "strokeStyle", "opacity", "startArrow")) {
             refusedElement(inside(point("e"), "style", field, -2), "style." + field);
             refusedElement(inside(construction("e", "ray"), "style", field, -2), "style." + field);
         }
+    }
+
+    /** The database already allows 'table' (V178); the server takes it only once it can check its cells. */
+    @Test
+    void aTableIsNotTakenYet() throws Exception {
+        refusedElement(with(rectangle("e"), "type", "table"), "Unsupported editor element type.");
+        refusedSave(Map.of("blocks", List.of(block("a", part(with(rectangle("e"), "type", "table"))))), "type is not supported");
+        refusedSave(Map.of("schemaVersion", 5), "Unsupported editor document schemaVersion.");
     }
 
     @Test
