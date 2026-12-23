@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createRectangleElement, toElementId, type EditorElement } from '@dev-forge-regime/flowmat-editor'
+import { createRectangleElement, splinePoints, toElementId, type EditorElement } from '@dev-forge-regime/flowmat-editor'
 import {
   backendDtoToEditorDocument,
   editorDocumentToBackendSaveInput,
@@ -122,8 +122,9 @@ describe('points, construction lines and splines', () => {
     add('point-1', 'point', {})
     add('xline-1', 'xline', { points: [{ x: 0, y: 0 }, { x: 10, y: 6 }] })
     add('ray-1', 'ray', { points: [{ x: 0, y: 0 }, { x: -10, y: 6 }] })
-    add('spline-1', 'polyline', { points: [{ x: 0, y: 0 }, { x: 50, y: 40 }, { x: 100, y: 0 }], closed: false,
-      spline: { degree: 3, fit: [{ x: 0, y: 0 }, { x: 50, y: 40 }, { x: 100, y: 0 }] } })
+    // The points of a spline are those of its curve; the editor lets go of a definition they do not match.
+    const spline = { degree: 3, fit: [{ x: 0, y: 0 }, { x: 50, y: 40 }, { x: 100, y: 0 }] }
+    add('spline-1', 'polyline', { points: splinePoints(spline, false)!, closed: false, spline })
     given.elements[given.elements.length - 1].style = { ...STYLE, fill: 'none' }
     return { ...given, schemaVersion: 4 }
   }
