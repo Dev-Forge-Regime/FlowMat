@@ -95,7 +95,7 @@ export function UnitsPanel({ canManage }: { canManage: boolean }) {
         {unitsQuery.isLoading && <p>{t('Loading units...')}</p>}
         {unitsQuery.isError && <p className="ui-danger">{errorMessage(unitsQuery.error, 'Failed to load units.')}</p>}
         {units.length > 0 && (
-          <table data-width="full">
+          <table aria-label={t('Unit list')} data-width="full">
             <thead>
               <tr className="ui-thead-row">
                 <th className="inv-cell-roomy">{t('Code')}</th>

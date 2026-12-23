@@ -3836,4 +3836,23 @@ export const ko: Record<string, string> = {
   // Opening a money screen's entry form
   'Close the form': '양식 닫기',
   'Record an invoice or payment': '매입 전표·지급 기록',
+
+  // Table names
+  'BOM revisions': 'BOM 판 목록',
+  'BOM materials': 'BOM 자재',
+  'Materials this would take': '이 수량에 드는 자재',
+  'Counted lines': '실사한 줄',
+  'Item list': '품목 목록',
+  'Material needs of open work orders': '열린 작업지시의 자재 소요',
+  'Lines to receive': '받을 줄',
+  'Reorder list': '재발주 목록',
+  'Stock list': '재고 목록',
+  'Stock history': '재고 이력',
+  'Unit list': '단위 목록',
+  'Job runs': '작업 실행 목록',
+  'Material cost lines': '자재 원가 내역',
+  'Run list': '실행 목록',
+  'Materials, plan vs actual': '자재 계획 대비 실적',
+  'Steps, plan vs actual': '단계 계획 대비 실적',
+  'Planned materials': '계획 자재',
 }

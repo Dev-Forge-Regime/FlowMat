@@ -196,7 +196,7 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
           </p>
         )}
         {inventories.length > 0 && (
-          <table data-width="full">
+          <table aria-label={t('Stock list')} data-width="full">
             <thead>
               <tr className="ui-thead-row">
                 <th className="inv-cell-roomy">{t('Item')}</th>
@@ -318,7 +318,7 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
               <p className="inspector-hint">{t('No movements recorded.')}</p>
             )}
             {transactionsQuery.data && transactionsQuery.data.length > 0 && (
-              <table data-width="full" data-size="caption">
+              <table aria-label={t('Stock history')} data-width="full" data-size="caption">
                 <thead>
                   <tr className="ui-thead-row">
                     <th className="inv-cell-roomy">{t('When')}</th>

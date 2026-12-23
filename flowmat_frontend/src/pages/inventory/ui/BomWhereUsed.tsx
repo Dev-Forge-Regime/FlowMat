@@ -51,7 +51,7 @@ export function BomWhereUsed({
         <p className="inspector-hint">{t('No BOM uses this item.')}</p>
       )}
       {!allLevels && rows.length > 0 && (
-        <table data-width="full" data-gap="above">
+        <table aria-label={t('Where is a material used?')} data-width="full" data-gap="above">
           <thead>
             <tr className="ui-thead-row">
               <th className="ui-cell">{t('Product')}</th>

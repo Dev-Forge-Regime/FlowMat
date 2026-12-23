@@ -34,7 +34,7 @@ export function RunCostPanel({ runId }: { runId: string }) {
       {costQuery.isError && <p className="ui-danger ui-caption">{errorMessage(costQuery.error, t('Could not work out the cost.'))}</p>}
       {cost && cost.lines.length === 0 && <p className="inspector-hint">{t('No inputs recorded yet.')}</p>}
       {cost && cost.lines.length > 0 && (
-        <table data-width="full" data-size="caption">
+        <table aria-label={t('Material cost lines')} data-width="full" data-size="caption">
           <tbody>
             {cost.lines.map((line) => (
               <tr key={line.itemId} className="ui-row">

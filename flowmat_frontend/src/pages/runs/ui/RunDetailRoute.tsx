@@ -257,7 +257,7 @@ export function RunDetailRoute() {
                 <p className="inspector-hint">{t('No material movements recorded yet.')}</p>
               )}
               {runItems.length > 0 && (
-                <table data-width="full" data-density="cozy">
+                <div className="ui-scroll-x"><div className="ui-scroll-x"><table aria-label={t('Recorded items')} data-width="full" data-density="cozy">
                   <thead>
                     <tr className="ui-thead-row">
                       <th>{t('Direction')}</th>
@@ -350,7 +350,7 @@ export function RunDetailRoute() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </table></div></div>
               )}
               <RunExpectedOutputs
                 bomId={run.bomId}

@@ -196,7 +196,7 @@ export function RunsRoute() {
                 <p className="inspector-hint">{t('No runs for this workflow yet. Start one from the form on the right.')}</p>
               )}
               {runs.length > 0 && (
-                <table data-width="full" data-density="cozy">
+                <table aria-label={t('Run list')} data-width="full" data-density="cozy">
                   <thead>
                     <tr className="ui-thead-row">
                       <th>{t('Run')}</th>

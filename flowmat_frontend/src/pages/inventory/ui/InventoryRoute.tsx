@@ -350,7 +350,7 @@ export function InventoryRoute() {
             </EmptyState>
           )}
           <div className="ui-scroll-x inv-item-table">
-            <table data-width="full" data-density="cozy">
+            <table aria-label={t('Item list')} data-width="full" data-density="cozy">
               <thead>
                 <tr className="ui-thead-row">
                   <th>{t('Code')}</th>
