@@ -59,6 +59,7 @@
 - 입력했던 행이 없어졌으면 **A counted stock record is no longer available. Clear counts and recount the remaining records.**로 전체 요청을 막습니다. 다른 행도 적용되지 않습니다.
 - **Clear counts**는 입력·기준·이전 오류·결과를 비우며 메모는 남깁니다. 특정 행의 입력만 비워 다시 셀 수도 있습니다. 적용 중에는 수량·메모·파일 불러오기·초기화 입력을 잠급니다.
 - CSV의 기준은 파일을 화면에 불러올 때의 장부 수량입니다. 장기 오프라인 실사 계획은 아래 Proposed 메모의 결정 대기 사항입니다.
+- 센 실사표는 .xlsx나 CP949·UTF-16 CSV로도 불러옵니다(2026-12-23, [ADR-091](../architecture/adr/ADR-091-xlsx-import.md)).
 
 ### 실사 응답 유실 복구(2026-10-05, C13)
 

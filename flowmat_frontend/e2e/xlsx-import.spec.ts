@@ -59,6 +59,18 @@ test('items from a workbook: choose a sheet, title row under a heading, refused 
   await expect(panel.getByRole('alert')).toContainText('is a web page')
   expect(sent).toHaveLength(3)
 
+  // A CSV as Korean Excel saves it (CP949): 0x8141 is a syllable beyond the basic set, 0xC0CC B8A7 is "이름".
+  await input.setInputFiles({ name: 'cp949.csv', mimeType: 'text/csv', buffer: Buffer.concat([Buffer.from('item_code,item_name\nKR,'),
+    Buffer.from([0x81, 0x41, 0xc0, 0xcc, 0xb8, 0xa7, 0x0a])]) })
+  await expect(check).toContainText('cp949.csv')
+  expect(sent[3]).toMatchObject({ dryRun: true, rows: [{ itemCode: 'KR', itemName: '갂이름' }] })
+  // Bytes in no readable encoding are refused, not replaced; one message.
+  await input.setInputFiles({ name: 'broken.csv', mimeType: 'text/csv', buffer: Buffer.concat([Buffer.from('item_code\n'),
+    Buffer.from([0xff, 0xff])]) })
+  await expect(panel.getByRole('alert')).toContainText('cannot be read')
+  await expect(check).toHaveCount(0)
+  expect(sent).toHaveLength(4)
+
   // A CSV is read as before, and the workbook's choices are gone.
   await input.setInputFiles({ name: 'items.csv', mimeType: 'text/csv', buffer: Buffer.from('item_code,item_name\nOATS,Oats\n') })
   await expect(check).toContainText('items.csv')

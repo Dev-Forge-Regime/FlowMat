@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { t } from '../i18n/t'
+import { readText, TextEncodingError } from '../lib/textFile'
 import { XLSX_LIMITS, XlsxError } from '../lib/xlsx/errors'
 import { sheetCsv } from '../lib/xlsx/tableCsv'
 import { openWorkbook, sniff, type Workbook } from '../lib/xlsx/workbook'
 
-/** What an import screen reads: a chosen CSV file as it is, or a workbook's sheet as CSV text. */
+/** What an import screen reads: a chosen CSV file's text, or a workbook's sheet as CSV text. */
 export type TableFile = Pick<File, 'name' | 'text'>
 
 const ACCEPT = '.csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,.xlsm,.xls'
@@ -33,14 +34,16 @@ function problemText(error: unknown): string {
 }
 
 /**
- * The file input of the CSV import screens, which also takes .xlsx (docs/architecture/adr/ADR-091-xlsx-import.md). A CSV file
- * is handed on untouched. A workbook is read here and the chosen sheet is handed on as CSV text, so the screen reads, checks
+ * The file input of the CSV import screens, which also takes .xlsx (docs/architecture/adr/ADR-091-xlsx-import.md). A CSV file's
+ * text is read when the screen asks, in UTF-8 or else CP949 or UTF-16. A workbook is read here and the chosen sheet is handed on as CSV text, so the screen reads, checks
  * and saves it as it does a CSV. {@code accepts} says whether the screen's reader takes a text, to find the title row.
  */
-export function TableFileInput({ label, caption, className, disabled, accepts, onFile }: {
+export function TableFileInput({ label, caption, className, size, disabled, accepts, onFile }: {
   label?: string
   caption?: ReactNode
   className?: string
+  /** The input's data-size. */
+  size?: 'file'
   disabled?: boolean
   accepts: (csv: string) => boolean
   onFile: (file: TableFile | undefined) => void
@@ -70,13 +73,31 @@ export function TableFileInput({ label, caption, className, disabled, accepts, o
     }
   }
 
+  function asText(chosen: File, mine: number): TableFile {
+    return {
+      name: chosen.name,
+      text: async () => {
+        try {
+          return await readText(chosen)
+        } catch (error) {
+          if (error instanceof TextEncodingError && mine === generation.current) {
+            // Takes the file off the screen, so this is the one message about it.
+            handler.current.onFile(undefined)
+            setProblem(t('The letters in this file cannot be read. Save it from Excel as "CSV UTF-8" or .xlsx and choose it again.'))
+          }
+          throw error
+        }
+      },
+    }
+  }
+
   async function choose(chosen: File | undefined) {
     const mine = ++generation.current
     setBook(null)
     setSkipped(0)
     setProblem(null)
     if (!chosen || !SPREADSHEET.test(chosen.name)) {
-      handler.current.onFile(chosen)
+      handler.current.onFile(chosen && asText(chosen, mine))
       return
     }
     // Takes the earlier file off the screen while this one is read.
@@ -87,7 +108,7 @@ export function TableFileInput({ label, caption, className, disabled, accepts, o
       if (mine !== generation.current) return
       // Text saved under a spreadsheet's name is read as the CSV reader reads it.
       if (sniff(bytes) === 'other') {
-        handler.current.onFile(chosen)
+        handler.current.onFile(asText(chosen, mine))
         return
       }
       const workbook = await openWorkbook(bytes)
@@ -103,7 +124,7 @@ export function TableFileInput({ label, caption, className, disabled, accepts, o
     <>
       <label className={className}>
         {caption}
-        <input type="file" accept={ACCEPT} aria-label={label} disabled={disabled} onChange={(event) => {
+        <input type="file" accept={ACCEPT} aria-label={label} data-size={size} disabled={disabled} onChange={(event) => {
           const chosen = event.target.files?.[0]
           event.target.value = ''
           void choose(chosen)

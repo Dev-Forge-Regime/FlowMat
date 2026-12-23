@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { PartnerDto } from '../../../entities/partner/api/usePartners'
 import {
   useBankDepositImport, type BankDepositImportDto, type BankDepositRowInput, type BankDepositStatus,
@@ -32,17 +32,28 @@ export function BankDepositPanel({ projectId, customers }: { projectId: string; 
   const [choices, setChoices] = useState<Record<number, string>>({})
   const [fileError, setFileError] = useState<string | null>(null)
   const [done, setDone] = useState<BankDepositImportDto | null>(null)
+  /** The latest file chosen; a slower read of an earlier one says nothing. */
+  const chosen = useRef(0)
   const active = customers.filter((one) => one.active)
   const shown = done ?? checked
   const toRecord = checked?.rows.filter((one) => one.status !== 'error' && one.status !== 'already' && choices[one.row]).length ?? 0
 
   async function read(file: TableFile | undefined) {
+    const mine = ++chosen.current
     setChecked(null)
     setDone(null)
     setChoices({})
     setFileError(null)
     if (!file) return
-    const parsed = depositRowsFromCsv(await file.text())
+    let text: string
+    try {
+      text = await file.text()
+    } catch {
+      if (mine === chosen.current) setFileError(t('The file could not be read. Choose it again.'))
+      return
+    }
+    if (mine !== chosen.current) return
+    const parsed = depositRowsFromCsv(text)
     if (!parsed.ok) {
       setFileError(parsed.error === 'noColumns' ? t('The file needs date, deposit amount and depositor columns.')
         : parsed.error === 'noRows' ? t('The file has no deposits.') : t('The file is not one that can be read.'))
