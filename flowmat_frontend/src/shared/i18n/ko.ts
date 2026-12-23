@@ -3935,4 +3935,23 @@ export const ko: Record<string, string> = {
   'Delete setup rule {priority}?': '준비 규칙 {priority}을(를) 지울까요?',
   'Remove this {type} downtime?': '이 {type} 비가동을 지울까요?',
   'Release from invoice': '전표에서 풀기',
+
+  // The app's own questions (runs, work orders, settings, organizations)
+  'Revoke role': '역할 회수',
+  'Add text': '글 넣기',
+  'Remove {userId} from this project?': '{userId}을(를) 이 프로젝트에서 내보낼까요?',
+  'Retire v{revision}? New runs can no longer start on it; runs already on it keep it.': 'v{revision}을 퇴역시킬까요? 새 실행은 이 판으로 시작할 수 없고, 이미 쓰는 실행은 그대로입니다.',
+  'Apply correction': '정정 반영',
+  'Reject correction': '정정 반려',
+  'Finish this run with {made} made? Items can no longer be recorded afterwards.': '생산량 {made}(으)로 이 실행을 끝낼까요? 끝내면 품목을 더 기록할 수 없습니다.',
+  'Finish run': '실행 끝내기',
+  'Why is this recording being cancelled? Its stock movement will be reversed.': '이 기록을 취소하는 까닭은 무엇인가요? 재고 이동도 되돌립니다.',
+  'Cancel recording': '기록 취소',
+  'Allocate the returned stock to the work order again?': '돌아온 재고를 작업지시에 다시 할당할까요?',
+  'Keep it for the order': '작업지시에 남기기',
+  'Return it to free stock': '일반 재고로 돌리기',
+  'Give back everything still allocated to this order?': '이 작업지시에 남은 할당을 모두 풀까요?',
+  'Approve work order': '작업지시 승인',
+  'Cancel work order': '작업지시 취소',
+  'Complete work order': '작업지시 완료',
 }

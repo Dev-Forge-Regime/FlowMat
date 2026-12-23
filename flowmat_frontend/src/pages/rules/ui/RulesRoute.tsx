@@ -10,6 +10,7 @@ import { useInventoriesQuery } from '../../../entities/inventory/api/useInventor
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import type { FlowRuleDto } from '../../../shared/types/api'
 import { t } from '../../../shared/i18n/t'
+import { askConfirm } from '../../../shared/ui/ask'
 
 // Mirrors FlowRuleServiceImpl.ALLOWED_TARGET_TYPES on the backend.
 const TARGET_TYPES = [
@@ -151,8 +152,8 @@ export function RulesRoute() {
     updateMutation.mutate({ ruleId: rule.ruleId, enabledYn: rule.enabledYn === 'Y' ? 'N' : 'Y' })
   }
 
-  function handleDelete(ruleId: string) {
-    if (!window.confirm(t('Delete this rule?'))) return
+  async function handleDelete(ruleId: string) {
+    if (!await askConfirm({ message: t('Delete this rule?'), action: t('Delete'), danger: true })) return
     deleteMutation.mutate(ruleId, {
       onSuccess: () => {
         if (editingRule?.ruleId === ruleId) resetForm()

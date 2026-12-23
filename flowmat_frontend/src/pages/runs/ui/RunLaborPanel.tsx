@@ -11,6 +11,7 @@ import {
   firstWorker, laborChoices, laborSpan, laborSummary, laborTimes, laborTimesText, stepHint, stepSuggestion, stepSummary, suggestionHint,
 } from '../model/laborModel'
 import { t } from '../../../shared/i18n/t'
+import { askText } from '../../../shared/ui/ask'
 
 /**
  * Who worked on a run and for how long (docs/domain/worker-calendar.md LB1-LB7). The minutes start from the person's share
@@ -110,8 +111,8 @@ export function RunLaborPanel({ projectId, runId, open }: { projectId: string; r
                     <button
                       type="button"
                       disabled={cancel.isPending}
-                      onClick={() => {
-                        const reason = window.prompt(t('Why does this worked time not count?'))
+                      onClick={async () => {
+                        const reason = await askText({ message: t('Why does this worked time not count?'), action: t('Cancel worked time') })
                         if (reason?.trim()) cancel.mutate({ runLaborId: line.runLaborId, reason: reason.trim() })
                       }}
                     >

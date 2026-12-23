@@ -19,6 +19,7 @@ import { LaborPremiumsPanel } from './LaborPremiumsPanel'
 import { HTTPProfilesPanel } from './HTTPProfilesPanel'
 import { IntegrationJobsPanel } from './IntegrationJobsPanel'
 import { t } from '../../../shared/i18n/t'
+import { askConfirm } from '../../../shared/ui/ask'
 
 const ROLES = ['viewer', 'editor'] as const
 
@@ -64,7 +65,7 @@ function MembersPanel({ projectId, owner }: { projectId: string; owner: boolean 
 
   async function handleRemove(member: ProjectMemberDto) {
     if (!owner) return
-    if (!confirm(`Remove ${member.userId} from this project?`)) return
+    if (!await askConfirm({ message: t('Remove {userId} from this project?', { userId: member.userId }), action: t('Remove'), danger: true })) return
     setActionError(null)
     try {
       await removeMutation.mutateAsync(member.projectMemberId)

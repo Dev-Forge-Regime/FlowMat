@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
+import { onceAsk } from './support/ask'
 
 /**
  * Worked time of an open run (docs/domain/worker-calendar.md LB1-LB7) against a mocked API: the form starts at the crew
@@ -95,7 +96,7 @@ test('worked time starts from the crew and their shifts, and a mistake is cancel
   expect(recorded[0]).toMatchObject({ userId: 'lee', workedMinutes: 120 })
   expect(typeof recorded[0].requestId).toBe('string')
 
-  page.once('dialog', (dialog) => void dialog.accept('Wrong person'))
+  await onceAsk(page, (asked) => void asked.accept('Wrong person'))
   await panel.getByRole('button', { name: 'Cancel worked time' }).click()
   await expect(panel).toContainText('cancelled: Wrong person')
   await expect(panel).toContainText('No worked time yet')

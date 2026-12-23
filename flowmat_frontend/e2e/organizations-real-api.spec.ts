@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Response } from '@playwright/test'
+import { onceAsk } from './support/ask'
 
 test.skip(!process.env.REAL_API_E2E || process.env.FLOWMAT_ORG_E2E_DISPOSABLE !== '1',
   'Requires explicit disposable DB opt-in: FLOWMAT_ORG_E2E_DISPOSABLE=1')
@@ -150,7 +151,7 @@ test('real member management updates owner, admin and member screens without gra
     const stillDenied = await member.request.get('/api/projects/prj_demo_main', { headers: { Authorization: `Bearer ${token}` } })
     expect(stillDenied.status()).toBe(403)
 
-    page.once('dialog', (dialog) => void dialog.accept())
+    await onceAsk(page, (asked) => void asked.accept())
     const removed = response(page, 'POST', `/organizations/${id}/members/${membership.organizationMemberId}/remove`)
     await team.getByRole('button', { name: 'Remove', exact: true }).click()
     await payload(await removed)
@@ -168,7 +169,7 @@ test('real member management updates owner, admin and member screens without gra
     await team.getByRole('button', { name: 'Save role' }).click()
     await payload(await demoted)
     await expect(team.getByRole('form', { name: 'Add organization member' })).toHaveCount(0)
-    page.once('dialog', (dialog) => void dialog.accept())
+    await onceAsk(page, (asked) => void asked.accept())
     const left = page.waitForResponse((reply) => reply.request().method() === 'POST'
       && new URL(reply.url()).pathname.startsWith(`/api/organizations/${id}/members/`)
       && new URL(reply.url()).pathname.endsWith('/leave'))

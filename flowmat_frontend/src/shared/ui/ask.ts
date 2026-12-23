@@ -20,6 +20,17 @@ export function askConfirm(question: Question): Promise<boolean> {
   return open(question, null).then((answer) => answer !== null)
 }
 
+/** The answer of the other button; a typed text cannot hold this character. */
+const OTHER = '\u0000'
+
+/**
+ * A yes that has another answer beside it, not just "go back": true for the action, false for the other one. null when
+ * neither was chosen (Escape or leaving the screen), and then nothing should happen at all.
+ */
+export function askEither(question: Question & { other: string }): Promise<boolean | null> {
+  return open(question, null).then((answer) => (answer === null ? null : answer !== OTHER))
+}
+
 /** What was typed, which may be empty; null when the person went back. */
 export function askText(question: Question & { initial?: string }): Promise<string | null> {
   return open(question, question.initial ?? '')
@@ -27,7 +38,7 @@ export function askText(question: Question & { initial?: string }): Promise<stri
 
 let count = 0
 
-function open({ message, action, danger }: Question, initial: string | null): Promise<string | null> {
+function open({ message, action, danger, other }: Question & { other?: string }, initial: string | null): Promise<string | null> {
   const id = `ask-${++count}`
   const dialog = document.createElement('dialog')
   dialog.className = 'ask'
@@ -57,8 +68,8 @@ function open({ message, action, danger }: Question, initial: string | null): Pr
   const back = document.createElement('button')
   back.type = 'button'
   back.className = 'ask__button'
-  back.textContent = t('Go back')
-  back.addEventListener('click', () => dialog.close(''))
+  back.textContent = other ?? t('Go back')
+  back.addEventListener('click', () => dialog.close(other === undefined ? '' : 'other'))
   const agree = document.createElement('button')
   agree.type = 'submit'
   agree.value = 'yes'
@@ -75,13 +86,15 @@ function open({ message, action, danger }: Question, initial: string | null): Pr
       window.removeEventListener('popstate', leave)
       dialog.remove()
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus()
-      resolve(dialog.returnValue === 'yes' ? input?.value ?? '' : null)
+      resolve(dialog.returnValue === 'yes' ? input?.value ?? '' : dialog.returnValue === 'other' ? OTHER : null)
     })
     // Another screen: the question was about the one left behind.
     window.addEventListener('popstate', leave)
     document.body.append(dialog)
     dialog.showModal()
-    // A question that only asks for a yes starts on the way back, so a stray Enter does nothing.
-    ;(input ?? back).focus()
+    // A question that only asks for a yes starts on the way back, so a stray Enter does nothing. With two real answers
+    // it starts on neither.
+    if (other !== undefined) dialog.tabIndex = -1
+    ;(input ?? (other === undefined ? back : dialog)).focus()
   })
 }

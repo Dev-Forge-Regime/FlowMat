@@ -1,5 +1,6 @@
 import { expect, test, type Route } from '@playwright/test'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
+import { onceAsk } from './support/ask'
 
 /**
  * Finishing a run says which by-products and waste are recorded short of its BOM (docs/domain/bom-by-products.md), against
@@ -79,9 +80,9 @@ test('finishing a run names the by-products recorded short of the BOM', async ({
   await expect(note).toHaveText('Not all that comes out is recorded: BRAN · bran 0.5 of 2 kg, DUST · dust 0 of 0.5 kg.')
 
   let asked = ''
-  page.once('dialog', async (dialog) => {
-    asked = dialog.message()
-    await dialog.dismiss()
+  await onceAsk(page, async (question) => {
+    asked = question.message()
+    await question.dismiss()
   })
   await page.getByRole('button', { name: 'Finish', exact: true }).click()
   await expect.poll(() => asked).toContain('BRAN · bran 0.5 of 2 kg')
@@ -92,9 +93,9 @@ test('finishing a run names the by-products recorded short of the BOM', async ({
   await expect(page.getByLabel('Actual output qty')).toHaveAttribute('placeholder', '16')
   const finishing = page.waitForRequest((request) => request.method() === 'POST'
     && new URL(request.url()).pathname === '/api/production-runs/run-1/finish')
-  page.once('dialog', async (dialog) => {
-    asked = dialog.message()
-    await dialog.accept()
+  await onceAsk(page, async (question) => {
+    asked = question.message()
+    await question.accept()
   })
   await page.getByRole('button', { name: 'Finish', exact: true }).click()
   expect((await finishing).postDataJSON()).toEqual({ actualOutputQty: 16 })

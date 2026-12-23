@@ -9,6 +9,7 @@ import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
 import { newRequestId } from '../../../shared/lib/requestId'
 import { formatQty } from './runDisplay'
 import { t } from '../../../shared/i18n/t'
+import { askText } from '../../../shared/ui/ask'
 
 /**
  * Actual setups of a run at the equipment rate when each was recorded (docs/domain/equipment-setup-cost.md AS1-AS6).
@@ -85,8 +86,8 @@ export function RunSetupPanel({ projectId, runId, open }: { projectId: string; r
                     <button
                       type="button"
                       disabled={cancel.isPending}
-                      onClick={() => {
-                        const reason = window.prompt(t('Why does this setup not count?'))
+                      onClick={async () => {
+                        const reason = await askText({ message: t('Why does this setup not count?'), action: t('Cancel setup') })
                         if (reason?.trim()) cancel.mutate({ runSetupId: line.runSetupId, reason: reason.trim() })
                       }}
                     >

@@ -7,6 +7,7 @@ import { useGrantRoleMutation } from '../../../entities/admin/api/useGrantRoleMu
 import { useRevokeRoleMutation } from '../../../entities/admin/api/useRevokeRoleMutation'
 import type { RoleDto, UserDto, UserRoleDto } from '../../../shared/types/api'
 import { t } from '../../../shared/i18n/t'
+import { askConfirm } from '../../../shared/ui/ask'
 
 function Badge({ name, color }: { name: string; color: string }) {
   return (
@@ -53,7 +54,7 @@ function UserRoleDrawer({ user, roles }: { user: UserDto; roles: RoleDto[] }) {
   }
 
   async function handleRevoke(ur: UserRoleDto) {
-    if (!confirm(t('Revoke "{roleName}" from {userId}?', { roleName: ur.roleName, userId: user.userId }))) return
+    if (!await askConfirm({ message: t('Revoke "{roleName}" from {userId}?', { roleName: ur.roleName, userId: user.userId }), action: t('Revoke role') })) return
     setActionError(null)
     try { await revokeMutation.mutateAsync(ur.userRolesId) }
     catch (err) { setActionError(err instanceof Error ? err.message : t('Failed to revoke role.')) }
