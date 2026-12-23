@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest'
+import { createRectangleElement, toElementId, type EditorElement } from '@dev-forge-regime/flowmat-editor'
+import {
+  backendDtoToEditorDocument,
+  editorDocumentToBackendSaveInput,
+  editorElementChanges,
+} from './editorDocumentBackendAdapter'
+import { asSaved, draftingDrawingDto } from './draftingDrawing.fixture'
+
+/** Units, scale, layers, blocks and the drafting element types (ADR-042, "CAD 내용"). */
+describe('a drawing with drafting content', () => {
+  it('saves the whole of what the server gave: a full save replaces the document, so nothing may be left out', () => {
+    expect(editorDocumentToBackendSaveInput(backendDtoToEditorDocument(draftingDrawingDto())))
+      .toStrictEqual(asSaved(draftingDrawingDto()))
+  })
+
+  it('has the block, insert, dimension and polyline fields on the editor elements', () => {
+    const doc = backendDtoToEditorDocument(draftingDrawingDto())
+    const byId = new Map(doc.elements.map((element) => [String(element.id), element]))
+    expect(doc).toMatchObject({ units: 'mm', drawingScale: 100, extra: { paper: { size: 'A1' } } })
+    expect(doc.blocks?.[0].elements[1]).toMatchObject({ type: 'insert', blockId: 'gone', scale: 1 })
+    expect(byId.get('shape-2')).toMatchObject({ kind: 'linear', axis: 'horizontal', offset: 30, text: 'W' })
+    expect(byId.get('shape-3')).toMatchObject({ points: [{ x: 0, y: 0, bulge: 0.5 }, { x: 100, y: 50 }] })
+    expect(byId.get('insert-4')).toMatchObject({ blockId: 'block-1', scale: 2, mirrored: true })
+    expect(byId.get('shape-1')).toMatchObject({ layerId: 'walls', byLayer: { color: true }, tag: 'A-1' })
+  })
+
+  it('does not take the versions a response adds for fields of the drawing', () => {
+    const doc = backendDtoToEditorDocument(draftingDrawingDto())
+    expect(doc.extra).toEqual({ paper: { size: 'A1' } })
+    for (const element of doc.elements) {
+      expect(element).not.toHaveProperty('version')
+      expect(element).not.toHaveProperty('versionNonce')
+    }
+  })
+
+  it('sends only the element that changed, with its layer and unknown fields', () => {
+    const base = backendDtoToEditorDocument(draftingDrawingDto())
+    const next = {
+      ...base,
+      elements: base.elements.map((element) => (element.id === 'shape-1' ? { ...element, x: 99 } as EditorElement : element)),
+    }
+    const { changes } = editorElementChanges(base, next)
+    expect(changes).toHaveLength(1)
+    expect(changes[0]).toMatchObject({ baseVersion: 1,
+      element: { id: 'shape-1', x: 99, layerId: 'walls', byLayer: { color: true, lineWeight: true }, tag: 'A-1' } })
+  })
+
+  it('has nothing to send for a copy of the same drawing, whatever order the fields are in', () => {
+    const base = backendDtoToEditorDocument(draftingDrawingDto())
+    const reordered = base.elements.map((element) => {
+      const { style, ...rest } = element as EditorElement & { style?: object }
+      return (style ? { style: Object.fromEntries(Object.entries(style).reverse()), ...rest } : rest) as EditorElement
+    })
+    expect(editorElementChanges(base, { ...base, elements: reordered }).changes).toEqual([])
+  })
+
+  it('writes a new plain drawing as before, without any of the drafting fields', () => {
+    const doc = backendDtoToEditorDocument({ schemaVersion: 1, camera: { x: 0, y: 0, zoom: 1 }, nextElementSeq: 1,
+      version: 0, versionNonce: 0, elements: [] })
+    const saved = editorDocumentToBackendSaveInput({ ...doc,
+      elements: [createRectangleElement({ id: toElementId('shape-1'), x: 0, y: 0, width: 10, height: 10 })] })
+    expect(Object.keys(saved).sort()).toEqual(['camera', 'elements', 'expectedVersion', 'nextElementSeq', 'schemaVersion'])
+    expect(saved.schemaVersion).toBe(1)
+    expect(Object.keys(saved.elements[0])).not.toContain('layerId')
+  })
+})
