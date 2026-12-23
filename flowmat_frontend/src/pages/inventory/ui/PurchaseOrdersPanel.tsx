@@ -335,7 +335,7 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
       </label>
       {query.isPending && <LoadingState message={t('Loading purchase orders...')} />}
       {query.isError && <p role="alert">{errorMessage(query.error, 'Could not load the purchase orders.')}</p>}
-      {query.isSuccess && shown.length === 0 && <EmptyState message={`${t('No purchase orders')}${status ? ` ${nameOf('purchaseOrderStatus', status)}` : ''}.`}>
+      {query.isSuccess && shown.length === 0 && <EmptyState message={status ? t('No purchase orders {status}.', { status: nameOf('purchaseOrderStatus', status) }) : t('No purchase orders.')}>
         {status && <button type="button" onClick={() => setStatus('')}>{t('Clear the filter')}</button>}
       </EmptyState>}
       {shown.length > 0 && <table aria-label={t('Purchase orders')} data-width="full">

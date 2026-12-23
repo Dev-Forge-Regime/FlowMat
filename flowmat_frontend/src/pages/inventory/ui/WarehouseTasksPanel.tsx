@@ -158,7 +158,7 @@ export function WarehouseTasksPanel({ projectId, items }: { projectId: string; i
         <TaskScan tasks={openTasks} items={items} me={me} complete={(input) => complete.mutateAsync(input)} />
         {tasksQuery.isError && <p role="alert">{errorMessage(tasksQuery.error)}</p>}
         {rowError && <p role="alert" className="ui-danger">{rowError}</p>}
-        {tasks.length === 0 && !tasksQuery.isPending && <p className="inspector-hint">{t('No tasks')}{status ? ` ${nameOf('warehouseTaskStatus', status)}` : ''}.</p>}
+        {tasks.length === 0 && !tasksQuery.isPending && <p className="inspector-hint">{status ? t('No tasks {status}.', { status: nameOf('warehouseTaskStatus', status) }) : t('No tasks.')}</p>}
         {tasks.length > 0 && (
           <table aria-label={t('Task list')} data-width="full">
             <thead><tr><th>{t('No.')}</th><th>{t('Kind')}</th><th>{t('Item')}</th><th className="num">{t('Qty')}</th><th>{t('From')}</th><th>{t('To')}</th><th>{t('Work order')}</th><th>{t('Assigned')}</th><th>{t('Status')}</th><th /></tr></thead>
