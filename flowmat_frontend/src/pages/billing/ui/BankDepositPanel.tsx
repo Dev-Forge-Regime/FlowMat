@@ -7,6 +7,8 @@ import { t } from '../../../shared/i18n/t'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { TableFileInput, type TableFile } from '../../../shared/ui/TableFileInput'
 import { won } from '../model/billingModel'
+import { forget, pickedCsv, remember, remembered, statementRows, type Picked } from '../model/columnChoice'
+import { ColumnPicker } from './ColumnPicker'
 import { depositRowsFromCsv } from '../model/bankDepositModel'
 
 function statusText(status: BankDepositStatus): string {
@@ -36,6 +38,9 @@ export function BankDepositPanel({ projectId, customers }: { projectId: string; 
   /** Rows the person said to record although a payment like them is there. */
   const [anyway, setAnyway] = useState<ReadonlySet<number>>(new Set())
   const [fileError, setFileError] = useState<string | null>(null)
+  /** The file's rows while its columns wait to be picked, and the columns in use once they are. */
+  const [picking, setPicking] = useState<string[][] | null>(null)
+  const [used, setUsed] = useState<{ rows: string[][]; picked: Picked } | null>(null)
   const [done, setDone] = useState<BankDepositImportDto | null>(null)
   /** The latest file chosen; a slower read of an earlier one says nothing. */
   const chosen = useRef(0)
@@ -58,6 +63,8 @@ export function BankDepositPanel({ projectId, customers }: { projectId: string; 
     setConfirmed(new Set())
     setAnyway(new Set())
     setFileError(null)
+    setPicking(null)
+    setUsed(null)
     if (!file) return
     let text: string
     try {
@@ -67,15 +74,38 @@ export function BankDepositPanel({ projectId, customers }: { projectId: string; 
       return
     }
     if (mine !== chosen.current) return
+    const table = statementRows(text)
     const parsed = depositRowsFromCsv(text)
-    if (!parsed.ok) {
-      setFileError(parsed.error === 'noColumns' ? t('The file needs date, deposit amount and depositor columns.')
-        : parsed.error === 'noRows' ? t('The file has no deposits.') : t('The file is not one that can be read.'))
+    if (parsed.ok) {
+      begin(parsed.rows, mine)
       return
     }
-    setRows(parsed.rows)
-    deposits.mutate({ rows: parsed.rows, dryRun: true }, {
+    if (parsed.error === 'noColumns') {
+      const before = remembered('deposit', table)
+      if (before && take(table, before, mine)) return
+      setPicking(table)
+    }
+    setFileError(parsed.error === 'noColumns' ? t('The file needs date, deposit amount and depositor columns.')
+      : parsed.error === 'noRows' ? t('The file has no deposits.') : t('The file is not one that can be read.'))
+  }
+
+  /** Reads the file by the picked columns; false when nothing is left to read that way. */
+  function take(table: string[][], picked: Picked, mine: number): boolean {
+    const parsed = depositRowsFromCsv(pickedCsv('deposit', table, picked))
+    if (!parsed.ok) return false
+    setPicking(null)
+    setFileError(null)
+    setUsed({ rows: table, picked })
+    begin(parsed.rows, mine)
+    return true
+  }
+
+  function begin(found: typeof rows, mine: number) {
+    setRows(found)
+    deposits.mutate({ rows: found, dryRun: true }, {
       onSuccess: (result) => {
+        // A later file or choice of columns has taken over.
+        if (mine !== chosen.current) return
         setChecked(result)
         setChoices(Object.fromEntries(result.rows.filter((one) => one.partnerId).map((one) => [one.row, one.partnerId as string])))
       },
@@ -116,6 +146,19 @@ export function BankDepositPanel({ projectId, customers }: { projectId: string; 
     <TableFileInput webTables caption={t('Bank statement file')} accepts={(csv) => depositRowsFromCsv(csv).ok}
       onFile={(file) => void read(file)} />
     {fileError && <p role="alert">{fileError}</p>}
+    {picking && <ColumnPicker side="deposit" rows={picking} onPick={(picked) => {
+      if (take(picking, picked, ++chosen.current)) remember('deposit', picking, picked)
+      else setFileError(t('The file has no deposits.'))
+    }} />}
+    {used && <p className="inspector-hint">{t('Read with the columns chosen for a file like this.')}{' '}
+      <button type="button" data-act="tiny" onClick={() => {
+        forget('deposit', used.rows, used.picked)
+        ++chosen.current
+        setUsed(null)
+        setChecked(null)
+        setDone(null)
+        setPicking(used.rows)
+      }}>{t('Choose the columns again')}</button></p>}
     {deposits.isError && <p role="alert">{errorMessage(deposits.error)}</p>}
     {deposits.isPending && <p>{t('Reading the deposits...')}</p>}
     {shown && <>

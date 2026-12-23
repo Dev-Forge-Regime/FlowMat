@@ -10,6 +10,8 @@ import { t } from '../../../shared/i18n/t'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { TableFileInput, type TableFile } from '../../../shared/ui/TableFileInput'
 import { won } from '../model/billingModel'
+import { forget, pickedCsv, remember, remembered, statementRows, type Picked } from '../model/columnChoice'
+import { ColumnPicker } from './ColumnPicker'
 import { planPayments, withdrawalRowsFromCsv, type PlannedPayment } from '../model/bankWithdrawalModel'
 import { openInvoices } from '../model/paymentModel'
 
@@ -43,6 +45,9 @@ export function BankWithdrawalPanel({ projectId, suppliers, invoices }: {
   const [choices, setChoices] = useState<Record<number, string>>({})
   const [picked, setPicked] = useState<ReadonlySet<number>>(new Set())
   const [fileError, setFileError] = useState<string | null>(null)
+  /** The file's rows while its columns wait to be picked, and the columns in use once they are. */
+  const [picking, setPicking] = useState<string[][] | null>(null)
+  const [used, setUsed] = useState<{ rows: string[][]; picked: Picked } | null>(null)
   const [done, setDone] = useState<BankWithdrawalImportDto | null>(null)
   /** The latest file or choice; a slower answer to an earlier one says nothing. */
   const latest = useRef(0)
@@ -65,6 +70,8 @@ export function BankWithdrawalPanel({ projectId, suppliers, invoices }: {
     setChoices({})
     setPicked(new Set())
     setFileError(null)
+    setPicking(null)
+    setUsed(null)
     withdrawals.reset()
     if (!file) return
     let text: string
@@ -75,14 +82,35 @@ export function BankWithdrawalPanel({ projectId, suppliers, invoices }: {
       return
     }
     if (mine !== latest.current) return
+    const table = statementRows(text)
     const parsed = withdrawalRowsFromCsv(text)
-    if (!parsed.ok) {
-      setFileError(parsed.error === 'noColumns' ? t('The file needs date, withdrawal amount and payee columns.')
-        : parsed.error === 'noRows' ? t('The file has no withdrawals.') : t('The file is not one that can be read.'))
+    if (parsed.ok) {
+      begin(parsed.rows, mine)
       return
     }
-    setRows(parsed.rows)
-    check(parsed.rows, mine, (result) => {
+    if (parsed.error === 'noColumns') {
+      const before = remembered('withdrawal', table)
+      if (before && take(table, before, mine)) return
+      setPicking(table)
+    }
+    setFileError(parsed.error === 'noColumns' ? t('The file needs date, withdrawal amount and payee columns.')
+      : parsed.error === 'noRows' ? t('The file has no withdrawals.') : t('The file is not one that can be read.'))
+  }
+
+  /** Reads the file by the picked columns; false when nothing is left to read that way. */
+  function take(table: string[][], picked: Picked, mine: number): boolean {
+    const parsed = withdrawalRowsFromCsv(pickedCsv('withdrawal', table, picked))
+    if (!parsed.ok) return false
+    setPicking(null)
+    setFileError(null)
+    setUsed({ rows: table, picked })
+    begin(parsed.rows, mine)
+    return true
+  }
+
+  function begin(found: typeof rows, mine: number) {
+    setRows(found)
+    check(found, mine, (result) => {
       setChecked(result)
       setPicked(new Set(result.rows.filter(sure).map((one) => one.row)))
     })
@@ -120,6 +148,19 @@ export function BankWithdrawalPanel({ projectId, suppliers, invoices }: {
     <TableFileInput webTables caption={t('Bank statement file for payments')} accepts={(csv) => withdrawalRowsFromCsv(csv).ok}
       onFile={(file) => void read(file)} />
     {fileError && <p role="alert">{fileError}</p>}
+    {picking && <ColumnPicker side="withdrawal" rows={picking} onPick={(picked) => {
+      if (take(picking, picked, ++latest.current)) remember('withdrawal', picking, picked)
+      else setFileError(t('The file has no withdrawals.'))
+    }} />}
+    {used && <p className="inspector-hint">{t('Read with the columns chosen for a file like this.')}{' '}
+      <button type="button" data-act="tiny" onClick={() => {
+        forget('withdrawal', used.rows, used.picked)
+        ++latest.current
+        setUsed(null)
+        setChecked(null)
+        setDone(null)
+        setPicking(used.rows)
+      }}>{t('Choose the columns again')}</button></p>}
     {withdrawals.isError && <p role="alert">{errorMessage(withdrawals.error)}</p>}
     {withdrawals.isPending && <p>{t('Reading the withdrawals...')}</p>}
     {shown && <>
