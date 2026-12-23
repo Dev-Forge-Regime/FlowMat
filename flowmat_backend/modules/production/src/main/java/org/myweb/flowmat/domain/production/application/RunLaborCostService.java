@@ -88,29 +88,40 @@ public class RunLaborCostService {
     }
 
     /**
-     * What the run's worked time cost with the pay premiums, and whether every record had a rate; without an access check, for a
+     * What each run's worked time cost with the pay premiums, and whether every record had a rate; without an access check, for a
      * caller that has checked owner access itself (RunUnitCostQuery).
      */
-    LaborTotal totalOf(ProductionRun run) {
-        Priced priced = price(run.getProjectId(), List.of(run));
-        return new LaborTotal(priced.premiumCost() == null ? priced.cost() : priced.premiumCost(), priced.complete());
+    Map<String, LaborTotal> totalsOf(String projectId, List<ProductionRun> asked) {
+        Map<String, LaborTotal> totals = new HashMap<>();
+        asked.forEach(run -> totals.put(run.getProductionRunId(), new LaborTotal(NONE, true)));
+        if (asked.isEmpty()) {
+            return totals;
+        }
+        // The same pricing as one run's, over all their records at once: attendance and rates are read once per worker.
+        Priced priced = price(projectId, asked);
+        for (RunLaborCostResponse.Line line : priced.lines()) {
+            totals.merge(priced.runOfRecord().get(line.runLaborId()), new LaborTotal(line.premiumCost() == null ? NONE : line.premiumCost(),
+                line.cost() != null), (a, b) -> new LaborTotal(a.cost().add(b.cost()), a.complete() && b.complete()));
+        }
+        return totals;
     }
 
     record LaborTotal(BigDecimal cost, boolean complete) {
     }
 
     private record Priced(int minutes, BigDecimal cost, boolean complete, List<RunLaborCostResponse.Person> people,
-                          List<RunLaborCostResponse.Line> lines, BigDecimal premiumCost, boolean premiumsComplete) {
+                          List<RunLaborCostResponse.Line> lines, BigDecimal premiumCost, boolean premiumsComplete,
+                          Map<String, String> runOfRecord) {
     }
 
     private Priced price(String projectId, List<ProductionRun> priced) {
         if (priced.isEmpty()) {
-            return new Priced(0, NONE, true, List.of(), List.of(), NONE, true);
+            return new Priced(0, NONE, true, List.of(), List.of(), NONE, true, Map.of());
         }
         Map<String, ProductionRun> byId = priced.stream().collect(Collectors.toMap(ProductionRun::getProductionRunId, Function.identity()));
         List<ProductionRunLabor> rows = labor.findAllByProductionRunIdInAndCancelledYnOrderByRecordedAtAscRunLaborIdAsc(byId.keySet(), "N");
         if (rows.isEmpty()) {
-            return new Priced(0, NONE, true, List.of(), List.of(), NONE, true);
+            return new Priced(0, NONE, true, List.of(), List.of(), NONE, true, Map.of());
         }
         Set<String> corrected = correctionLines.findAllByCreatedRunLaborIdIn(rows.stream().map(ProductionRunLabor::getRunLaborId).toList())
             .stream().map(ProductionRunCorrectionLine::getCreatedRunLaborId).collect(Collectors.toSet());
@@ -163,7 +174,8 @@ public class RunLaborCostService {
             people.stream().map(RunLaborCostResponse.Person::cost).reduce(NONE, BigDecimal::add),
             people.stream().allMatch(RunLaborCostResponse.Person::costComplete), people, lines,
             people.stream().map(RunLaborCostResponse.Person::premiumCost).reduce(NONE, BigDecimal::add),
-            people.stream().allMatch(RunLaborCostResponse.Person::premiumsComplete));
+            people.stream().allMatch(RunLaborCostResponse.Person::premiumsComplete),
+            rows.stream().collect(Collectors.toMap(ProductionRunLabor::getRunLaborId, ProductionRunLabor::getProductionRunId)));
     }
 
     /** Each worker's attendance as pay over the days of their records (ADR-028 decision 10). */
