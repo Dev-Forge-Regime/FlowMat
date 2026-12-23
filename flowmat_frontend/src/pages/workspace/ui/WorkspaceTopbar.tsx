@@ -36,6 +36,9 @@ export function WorkspaceTopbar({ workflow, activeTool, paletteDefinitions, edit
     <header className="workspace-topbar">
       <div className="ws-topbar-title">
         <Link to="/" className="topbar-home-link" title={t('Back to home')}><span aria-hidden="true">← </span>{t('Home')}</Link>
+        <Link to="drawing" relative="path" className="topbar-home-link" title={t("Open this workflow's drawing")}>
+          {t('Drawing')}
+        </Link>
         <div className="ui-field">
           {editing ? (
             <input
