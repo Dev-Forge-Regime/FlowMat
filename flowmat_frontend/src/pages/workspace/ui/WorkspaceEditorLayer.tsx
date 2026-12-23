@@ -66,6 +66,7 @@ import {
   addConnector,
   canvasReadOnlyIds,
   patchEditorElement,
+  completeHistory,
   renameHistory,
   restoreCanvasSnapshot,
   readElementRotations,
@@ -216,27 +217,43 @@ export function WorkspaceEditorLayer({
     setSelectedIds((current) => current.map((id) => toElementId(renames.elements.get(id) ?? id)))
     setBackendHistory((current) => renameHistory(current, renames))
   }, [])
+  const completeSnapshot = useCallback((next: EditorDocument) => {
+    setBackendHistory((current) => completeHistory(current, next))
+  }, [])
   const { persistDocument, persistLayerChanges } = useEditorLayerPersistence({ workflowId, annotationByElementId, onError,
-    onRenamed: followRenames, onUpdateAnnotation, onDeleteAnnotations })
+    onRenamed: followRenames, onEdit: completeSnapshot, onUpdateAnnotation, onDeleteAnnotations })
 
-  const pushBackendHistorySnapshot = useCallback((document: EditorDocument, ids: readonly ElementId[] = selectedIds) => {
-    const snapshot = createBackendHistorySnapshot(document, ids)
+  const pushBackendHistorySnapshot = useCallback((document: EditorDocument, ids: readonly ElementId[] = selectedIds,
+    after?: EditorDocument) => {
+    const snapshot = { ...createBackendHistorySnapshot(document, ids), after }
     setBackendHistory((current) => recordHistory(current, snapshot))
   }, [selectedIds])
 
-  /** Undo or redo of the editor document: the snapshot is shown and saved, with its selection, drafts let go. */
-  const stepBackendHistory = useCallback((step: typeof undoHistory) => {
+  /**
+   * Undo or redo of the editor document: what that one edit changed is changed back (or again) and saved, with its
+   * selection, drafts let go.
+   */
+  const stepBackendHistory = useCallback((direction: 'undo' | 'redo') => {
     if (!editable) return
-    const stepped = step(backendHistory, createBackendHistorySnapshot(editableDocument, selectedIds))
+    const step = direction === 'undo' ? backendHistory.past[backendHistory.past.length - 1] : backendHistory.future[0]
+    if (!step?.after) return
+    const document = direction === 'undo'
+      ? restoreCanvasSnapshot(editableDocument, step.after, step.document)
+      : restoreCanvasSnapshot(editableDocument, step.document, step.after)
+    const ids = direction === 'undo' ? step.selectedIds : step.selectedAfter ?? selectedIds
+    // The step goes to the other side, remembering what was selected after it.
+    const stepped = direction === 'undo'
+      ? undoHistory(backendHistory, { ...step, selectedAfter: selectedIds })
+      : redoHistory(backendHistory, step)
     if (!stepped) return
-    const target = { ...stepped.target, document: restoreCanvasSnapshot(editableDocument, stepped.target.document) }
+    const target = { document, selectedIds: ids }
     setBackendHistory(stepped.history)
     setSelectedIds(target.selectedIds)
     releaseDrafts()
     void persistDocument(selectElements(target.document, target.selectedIds))
   }, [backendHistory, editable, editableDocument, persistDocument, selectedIds, releaseDrafts])
-  const undoBackendDocument = useCallback(() => stepBackendHistory(undoHistory), [stepBackendHistory])
-  const redoBackendDocument = useCallback(() => stepBackendHistory(redoHistory), [stepBackendHistory])
+  const undoBackendDocument = useCallback(() => stepBackendHistory('undo'), [stepBackendHistory])
+  const redoBackendDocument = useCallback(() => stepBackendHistory('redo'), [stepBackendHistory])
 
   const resetBackendHistory = useCallback(() => {
     setBackendHistory({ past: [], future: [] })
@@ -499,7 +516,7 @@ export function WorkspaceEditorLayer({
       redo: redoBackendDocument,
       canUndo: () => canUndoBackendDocument,
       canRedo: () => canRedoBackendDocument,
-      recordBackendSnapshot: (document, ids) => pushBackendHistorySnapshot(document, ids),
+      recordBackendSnapshot: (document, ids, after) => pushBackendHistorySnapshot(document, ids, after),
       resetHistory: resetBackendHistory,
     })
     return () => onCommandReady(null)

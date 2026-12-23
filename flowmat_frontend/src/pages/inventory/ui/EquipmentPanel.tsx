@@ -140,7 +140,7 @@ export function EquipmentPanel({ projectId }: { projectId: string }) {
         {shown.length !== all.length && <span className="inspector-hint">{t('{shown} of {all}', { shown: shown.length, all: all.length })}</span>}
         <button type="button" disabled={shown.length === 0} data-act="tiny" onClick={download}>{t('Download CSV')}</button>
       </div>}
-      <table data-width="full">
+      <table aria-label={t('Equipment')} data-width="full">
         <thead><tr><th>{t('Code')}</th><th>{t('Name')}</th><th>{t('Type')}</th><th>{t('Status')}</th><th>{t('Maker / model')}</th><th>{t('Location')}</th>
           <th>{t('Per hour')}</th><th>{t('Actions')}</th></tr></thead>
         <tbody>{shown.map((equipment) => <tr key={equipment.equipmentId}>

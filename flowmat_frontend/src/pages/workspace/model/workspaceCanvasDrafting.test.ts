@@ -92,12 +92,31 @@ describe('the canvas and a drawing with drafting content', () => {
     const snapshot = { ...current, layers: undefined, blocks: undefined, units: undefined,
       elements: current.elements.filter((element) => element.id !== 'shape-2')
         .map((element) => (element.id === 'shape-1' || element.id === 'shape-6' ? { ...element, x: -5 } : element)) }
-    const restored = restoreCanvasSnapshot(current, snapshot)
+    // What the edit left: the same drawing with the rectangle where it is now.
+    const left = { ...snapshot, elements: snapshot.elements
+      .map((element) => current.elements.find((one) => one.id === element.id && element.id === 'shape-1') ?? element) }
+    const restored = restoreCanvasSnapshot(current, left, snapshot)
     expect(editorElementChanges(current, restored).changes).toEqual([
       expect.objectContaining({ element: expect.objectContaining({ id: 'shape-1', x: -5 }) }),
     ])
     expect(restored.layers).toBe(current.layers)
     expect(restored.blocks).toBe(current.blocks)
     expect(restored.units).toBe('mm')
+  })
+
+  it('undoes and redoes my edit only, leaving what someone else added or changed since', () => {
+    const before = load()
+    // My edit moves one rectangle; then someone else adds a shape and moves another.
+    const after = move(before, shape1)
+    const added = { ...before.elements[0], id: toElementId('shape-50'), x: 999 }
+    const now = { ...after, elements: [...after.elements.map((element) =>
+      (element.id === 'shape-7' ? { ...element, x: -30 } : element)), added] }
+    const x = (document: EditorDocument, id: string) => document.elements.find((element) => element.id === id)?.x
+
+    const undone = restoreCanvasSnapshot(now, after, before)
+    expect([x(undone, 'shape-1'), x(undone, 'shape-7'), x(undone, 'shape-50')])
+      .toEqual([x(before, 'shape-1'), -30, 999])
+    const redone = restoreCanvasSnapshot(undone, before, after)
+    expect([x(redone, 'shape-1'), x(redone, 'shape-7'), x(redone, 'shape-50')]).toEqual([x(after, 'shape-1'), -30, 999])
   })
 })

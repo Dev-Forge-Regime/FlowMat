@@ -104,7 +104,7 @@ export function PlanPanel({ canvas, nameOf }: Props) {
           {bottleneck?.processId && <p className="ui-tight">{t('Bottleneck: {name}', { name: nameOf(bottleneck.processId) })}</p>}
           {plan.finishAt && <p className="ui-tight">{t('Finishes {at} if started now', { at: at(plan.finishAt) })}</p>}
           {!plan.feasible && <p role="alert">{t('This graph cannot bring the target as planned.')}</p>}
-          <table>
+          <table aria-label={t('Planned materials')}>
             <thead><tr><th align="left">{t('Material')}</th><th align="right">{t('Needed')}</th><th align="right">{t('In stock')}</th><th align="right">{t('Short')}</th><th align="right">{t('Cost')}</th></tr></thead>
             <tbody>
               {plan.requirements.map((row) => (

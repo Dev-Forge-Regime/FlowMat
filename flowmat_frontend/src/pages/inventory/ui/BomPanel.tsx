@@ -79,7 +79,7 @@ export function BomPanel({ projectId, items, units }: { projectId: string; items
         {[...groups.entries()].map(([targetItemId, revisions]) => (
           <div key={targetItemId} className="ui-group">
             <h4 className="ui-mb6">{itemLabel.get(targetItemId) ?? targetItemId}</h4>
-            <table data-width="full">
+            <table aria-label={t('BOM revisions')} data-width="full">
               <tbody>
                 {revisions.map((bom) => (
                   <tr
@@ -356,7 +356,7 @@ function BomDetail({
       )}
       {bom.note && <p className="ui-para ui-caption ui-dim8 ui-multiline">{bom.note}</p>}
 
-      <table data-width="full" data-gap="below">
+      <table aria-label={t('BOM materials')} data-width="full" data-gap="below">
         <tbody>
           {bom.lines.length === 0 && (
             <tr><td className="ui-cell ui-meta--faint">{t('No materials yet.')}</td></tr>
@@ -548,7 +548,7 @@ function BomDetail({
             <p className="ui-danger ui-caption">{errorMessage(requirementsQuery.error, 'Could not calculate.')}</p>
           )}
           {requirementsQuery.data && (
-            <table data-width="full" data-gap="above">
+            <table aria-label={t('Materials this would take')} data-width="full" data-gap="above">
               <tbody>
                 {requirementsQuery.data.lines.map((r) => {
                   const have = usable.get(r.childItemId)

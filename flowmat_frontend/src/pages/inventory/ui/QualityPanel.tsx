@@ -217,7 +217,7 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
           {(summary.byItem ?? []).length > 0 && (
             <section aria-label={t('Quality by item')}>
               <h4 className="ui-mb4">{t('By item')}</h4>
-              <table data-width="full">
+              <table aria-label={t('By item')} data-width="full">
                 <thead>
                   <tr>
                     <th className="ui-cell inv-col-rule">{t('Item')}</th>

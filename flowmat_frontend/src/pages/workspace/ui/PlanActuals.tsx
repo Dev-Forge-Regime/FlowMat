@@ -54,7 +54,7 @@ function Comparison({ data, nameOf }: { data: PlanActual; nameOf(processId: stri
         Made {amount(data.output)} of {amount(data.target)} {data.targetUnit ?? ''} in {data.finishedRuns} finished run(s).
         {' '}Targets: material within {data.materialTolerancePercent}%, time within {data.timeTolerancePercent}%.
       </p>
-      <table>
+      <table aria-label={t('Materials, plan vs actual')}>
         <thead><tr><th align="left">{t('Material')}</th><th align="right">{t('Planned')}</th><th align="right">{t('Used')}</th><th align="right">{t('Difference')}</th></tr></thead>
         <tbody>
           {data.materials.map((row) => (
@@ -68,7 +68,7 @@ function Comparison({ data, nameOf }: { data: PlanActual; nameOf(processId: stri
         </tbody>
       </table>
       {data.steps.length > 0 && (
-        <table>
+        <table aria-label={t('Steps, plan vs actual')}>
           <thead><tr><th align="left">{t('Step')}</th><th align="right">{t('Planned min')}</th><th align="right">{t('Actual min')}</th><th align="right">{t('Difference')}</th></tr></thead>
           <tbody>
             {data.steps.map((row) => (
