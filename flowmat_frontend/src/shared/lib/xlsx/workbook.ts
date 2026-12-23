@@ -104,11 +104,12 @@ function sheetRows(xml: string, strings: string[], formats: CellFormat[], date19
     if (!cell) return
     const inlineText = inline.take()
     let value = ''
+    // A formula saved without its result (<v></v>, <v/> or none) would read as blank; only a text result may be empty.
+    const unsaved = !cell.stored || (cell.value === '' && cell.type !== 'str')
+    if (cell.formula && unsaved) throw new XlsxError('formulaWithoutValue', cell.reference)
     if (cell.type === 'inlineStr') value = inlineText
-    else if (!cell.stored) {
-      // A formula saved without its result would read as blank.
-      if (cell.formula) throw new XlsxError('formulaWithoutValue', cell.reference)
-    } else if (cell.type === 's') {
+    else if (unsaved) value = ''
+    else if (cell.type === 's') {
       const found = strings[Number(cell.value)]
       if (found === undefined) throw new XlsxError('broken')
       value = found

@@ -71,6 +71,37 @@ describe('the values of a workbook', () => {
     expect(await problemOf(one('<c r="B1"><f>A1*2</f></c>'))).toBe('formulaWithoutValue B1')
   })
 
+  it('refuses a formula whose saved result is empty, and keeps an empty text result', async () => {
+    // openpyxl writes <v></v>; others write <v/>.
+    for (const saved of ['<v></v>', '<v/>']) {
+      expect(await problemOf(one(`<c r="A1"><f>1+1</f>${saved}</c>`))).toBe('formulaWithoutValue A1')
+      expect(await problemOf(one(`<c r="B1" t="b"><f>A1=1</f>${saved}</c>`))).toBe('formulaWithoutValue B1')
+    }
+    expect(await problemOf(one('<c r="C1"><f t="shared" si="0"/><v></v></c>'))).toBe('formulaWithoutValue C1')
+    const cells = '<c r="A1" t="str"><f>""</f><v></v></c><c r="B1" t="str"><f>""</f><v/></c><c r="C1" t="s"><v></v></c><c r="D1"><v/></c><c r="E1"><v>1</v></c>'
+    expect((await one(cells, { strings: '<si><t>not this</t></si>' }))[0]).toEqual(['', '', '', '', '1'])
+  })
+
+  it('shows the leading zeros a number format shows', async () => {
+    const formats = ['0##\\-####\\-####', '000-00-00000', '000\\-00\\-00000', '0##-####-####', '0##', '#,##0', '0', '(00) 0000']
+    const styles = `<numFmts>${formats.map((code, i) => `<numFmt numFmtId="${164 + i}" formatCode="${code}"/>`).join('')}</numFmts>`
+      + `<cellXfs>${formats.map((_, i) => `<xf numFmtId="${164 + i}"/>`).join('')}</cellXfs>`
+    const read = async (style: number, value: number) => (await one(`<c r="A1" s="${style}"><v>${value}</v></c>`, { styles }))[0][0]
+    // The same digits Excel and LibreOffice show: one zero for a Seoul number, not one for every place left.
+    expect(await Promise.all([read(0, 1012345678), read(0, 212345678), read(1, 123456789), read(2, 123456789), read(3, 212345678),
+      read(4, 5), read(4, 1012345678), read(5, 1234), read(6, 7), read(7, 21234)])).toEqual(
+      ['01012345678', '0212345678', '0123456789', '0123456789', '0212345678', '05', '1012345678', '1234', '7', '021234'])
+  })
+
+  it('does not move a day by rounding', async () => {
+    const styles = '<cellXfs><xf numFmtId="0"/><xf numFmtId="22"/><xf numFmtId="14"/></cellXfs>'
+    // 2026-12-01 23:59:59.999, then midnight of the 2nd short by a binary error.
+    const late = 46357 + 86_399.999 / 86_400
+    const midnight = 46358 - 1e-10
+    const cells = `<c r="A1" s="1"><v>${late}</v></c><c r="B1" s="2"><v>${late}</v></c><c r="C1" s="1"><v>${midnight}</v></c>`
+    expect((await one(cells, { styles }))[0]).toEqual(['2026-12-01 23:59:59', '2026-12-01', '2026-12-02 00:00:00'])
+  })
+
   it('keeps empty rows in their places and reads cells without references in order', async () => {
     const bytes = workbook([{ name: 'S', rows: '<row r="2"><c t="inlineStr"><is><t>a</t></is></c><c><v>2</v></c></row><row r="4"><c r="B4"><v>4</v></c></row>' }])
     expect(await rowsOf(bytes)).toEqual([[], ['a', '2'], [], ['', '4']])
@@ -96,6 +127,15 @@ describe('sheets and title rows', () => {
     expect(read.skipped).toBe(3)
     const parsed = depositRowsFromCsv(read.csv)
     expect(parsed.ok && parsed.rows).toEqual([{ receivedOn: '2026-12-01', amount: '1000', depositor: '예시상사', memo: '', partnerId: null }])
+  })
+
+  it('finds the title row of a statement with no deposits, so the screen says there are none', () => {
+    const withdrawals = [['거래내역 조회'], ['거래일자', '입금액', '입금자'], ['2026-12-01', '0', '출금']]
+    for (const rows of [withdrawals, withdrawals.slice(0, 2)]) {
+      const read = sheetCsv(rows, (csv) => depositRowsFromCsv(csv).ok)
+      expect(read.skipped).toBe(1)
+      expect(depositRowsFromCsv(read.csv)).toEqual({ ok: false, error: 'noRows' })
+    }
   })
 
   it('gives the whole sheet when no row is a title row, so the screen says what is missing', () => {

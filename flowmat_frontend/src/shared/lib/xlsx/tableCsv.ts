@@ -9,9 +9,9 @@ export function tableCsv(rows: string[][]): string {
 const HEADING_ROWS = 20
 
 /**
- * The CSV of a sheet from its title row: the first line as it is when the screen's reader takes it, else the first of the
- * next rows from which it does. {@code skipped} counts the rows left above; with none found the whole sheet is given, so
- * the reader says what is missing.
+ * The CSV of a sheet from its title row: the first of the top rows the screen's reader takes as one. Each is tried with a
+ * made-up line under it, so a title row with nothing to import below is still found and the reader says that. {@code skipped}
+ * counts the rows left above; with none found the whole sheet is given, so the reader says what is missing.
  */
 export function sheetCsv(rows: string[][], accepts: (csv: string) => boolean): { csv: string; skipped: number } {
   const written = (row: string[]) => row.some((cell) => cell.trim() !== '')
@@ -20,8 +20,7 @@ export function sheetCsv(rows: string[][], accepts: (csv: string) => boolean): {
     for (let at = first; at < Math.min(rows.length, first + HEADING_ROWS); at++) {
       // The reader skips blank lines, so a blank row would pass for the title row below it.
       if (!written(rows[at])) continue
-      const csv = tableCsv(rows.slice(at))
-      if (accepts(csv)) return { csv, skipped: at - first }
+      if (accepts(tableCsv([rows[at], rows[at].map(() => '1')]))) return { csv: tableCsv(rows.slice(at)), skipped: at - first }
     }
   }
   return { csv: tableCsv(rows), skipped: 0 }

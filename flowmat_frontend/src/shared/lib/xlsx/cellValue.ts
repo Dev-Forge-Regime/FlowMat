@@ -20,31 +20,33 @@ export function numberText(raw: string): string {
 export interface CellFormat {
   date: boolean
   time: boolean
-  /** The width of a zero-padded whole number format such as 00000; 0 when it is not one. */
-  padded: number
+  /** The digit places (0 and #) of a whole number format that shows leading zeros, such as 000-00-00000; else empty. */
+  digits: string
 }
 
-const PLAIN: CellFormat = { date: false, time: false, padded: 0 }
+const PLAIN: CellFormat = { date: false, time: false, digits: '' }
 
 export function cellFormat(id: number, code: string | undefined): CellFormat {
   if (code === undefined) {
     // Built-in formats; 27-36 and 50-58 are the dates of Korean, Japanese and Chinese Excel.
     if ((id >= 14 && id <= 17) || (id >= 27 && id <= 31) || id === 36 || (id >= 50 && id <= 54) || id >= 57 && id <= 58) {
-      return { date: true, time: false, padded: 0 }
+      return { date: true, time: false, digits: '' }
     }
     if ((id >= 18 && id <= 21) || (id >= 32 && id <= 35) || (id >= 45 && id <= 47) || id === 55 || id === 56) {
-      return { date: false, time: true, padded: 0 }
+      return { date: false, time: true, digits: '' }
     }
-    return id === 22 ? { date: true, time: true, padded: 0 } : PLAIN
+    return id === 22 ? { date: true, time: true, digits: '' } : PLAIN
   }
   const section = code.split(';')[0]
   // An elapsed time such as [h]:mm is a length, not a moment.
   if (/\[(h+|m+|s+)\]/i.test(section)) return PLAIN
   const bare = section.replace(/"[^"]*"|\[[^\]]*\]|\\.|_.|\*./g, '')
-  if (/^0{2,}$/.test(bare)) return { date: false, time: false, padded: bare.length }
+  // The dashes, brackets and spaces of a phone or business number stand between the digit places.
+  const places = bare.replace(/[-() ]/g, '')
+  if (/^#*0[0#]*$/.test(places)) return { date: false, time: false, digits: places }
   const time = /[hs]/i.test(bare)
   const date = /[yd]/i.test(bare) || (!time && /m/i.test(bare))
-  return date || time ? { date, time, padded: 0 } : PLAIN
+  return date || time ? { date, time, digits: '' } : PLAIN
 }
 
 const two = (value: number) => String(value).padStart(2, '0')
@@ -52,10 +54,14 @@ const two = (value: number) => String(value).padStart(2, '0')
 /** An Excel day serial as yyyy-mm-dd, with the time when the format shows one. */
 function momentText(serial: number, format: CellFormat, date1904: boolean): string {
   let days = Math.floor(serial)
-  let seconds = Math.round((serial - days) * 86_400)
+  const exact = (serial - days) * 86_400
+  let seconds = Math.round(exact)
   if (seconds === 86_400) {
-    days += 1
-    seconds = 0
+    // Midnight short by the binary error is the next day; a moment written as 23:59:59.999 stays on its own.
+    if (86_400 - exact < 0.0005) {
+      days += 1
+      seconds = 0
+    } else seconds = 86_399
   }
   const clock = `${two(Math.floor(seconds / 3600))}:${two(Math.floor(seconds / 60) % 60)}:${two(seconds % 60)}`
   if (!format.date) return clock
@@ -71,7 +77,13 @@ export function numericCellText(raw: string, format: CellFormat, date1904: boole
     return momentText(value, format, date1904)
   }
   const text = numberText(raw)
-  return format.padded && /^\d+$/.test(text) ? text.padStart(format.padded, '0') : text
+  return format.digits && /^\d+$/.test(text) ? withZeros(text, format.digits) : text
+}
+
+/** The digits with the zeros the format shows before them: a 0 place left over shows one, a # place shows nothing. */
+function withZeros(digits: string, places: string): string {
+  const spare = places.slice(0, Math.max(places.length - digits.length, 0))
+  return spare.replace(/#/g, '') + digits
 }
 
 /** Excel writes characters XML cannot hold as _xHHHH_. */
