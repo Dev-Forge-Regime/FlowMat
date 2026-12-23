@@ -82,10 +82,11 @@ test('bank deposits: check a statement, choose a customer, record', async ({ pag
   expect(pageErrors).toEqual([])
 })
 
-// A name tied to a customer earlier (ADR-093) is picked ahead and marked, and can be forgotten from the list.
+// A name tied to a customer earlier (ADR-093) is suggested, recorded only once confirmed, and can be forgotten from the list.
 test('bank deposits: a remembered depositor is marked and can be forgotten', async ({ page }) => {
   const projectId = 'prj-memory'
   let forgotten: string | null = null
+  const recorded: { partnerId: string | null }[][] = []
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const request = route.request()
     const { pathname, search } = new URL(request.url())
@@ -93,6 +94,10 @@ test('bank deposits: a remembered depositor is marked and can be forgotten', asy
     if (pathname === '/api/notifications/unread-count') return ok(route, { unread: 0 })
     if (pathname === '/api/partners') return ok(route, [{ partnerId: 'bakery', projectId, partnerName: 'Bakery Co', customer: true,
       supplier: false, active: true, version: 0 }])
+    if (pathname === '/api/customer-payments/bank-import' && !(request.postDataJSON() as { dryRun: boolean }).dryRun) {
+      recorded.push((request.postDataJSON() as { rows: { partnerId: string | null }[] }).rows)
+      return ok(route, { dryRun: false, matched: 0, recorded: 1, already: 0, unmatched: 0, errors: 0, rows: [] })
+    }
     if (pathname === '/api/customer-payments/bank-import') return ok(route, { dryRun: true, matched: 1, recorded: 0, already: 0,
       unmatched: 0, errors: 0, rows: [{ row: 1, receivedOn: '2041-09-01', amount: 5000, depositor: '홍길동', status: 'match',
         partnerId: 'bakery', partnerName: 'Bakery Co', candidates: [], paymentNumber: null,
@@ -110,10 +115,17 @@ test('bank deposits: a remembered depositor is marked and can be forgotten', asy
   const panel = page.getByRole('region', { name: 'Bank deposits' })
   await panel.getByLabel('Bank statement file').setInputFiles({ name: 'bank.csv', mimeType: 'text/csv',
     buffer: Buffer.from('date,amount,depositor\n2041-09-01,5000,홍길동\n') })
-  await expect(panel.getByRole('table', { name: 'Deposits' })).toContainText('remembered')
+  await expect(panel.getByRole('table', { name: 'Deposits' })).toContainText('remembered; confirm')
+  // The suggestion alone records nothing.
+  await expect(panel.getByRole('button', { name: 'Record 0 deposits' })).toBeDisabled()
+  await expect(panel).toContainText('1 remembered suggestions are not recorded until you confirm them.')
+  await panel.getByLabel('Confirm the remembered customer of deposit 1').check()
   await panel.getByText('Remembered depositor names', { exact: true }).click()
   const names = panel.getByRole('table', { name: 'Remembered depositor names' })
   await names.getByRole('button', { name: 'Forget 홍길동 for Bakery Co' }).click()
   await expect(panel).toContainText('No name is remembered yet.')
   expect(forgotten).toBe(`?projectId=${projectId}`)
+  await panel.getByRole('button', { name: 'Record 1 deposits' }).click()
+  await expect.poll(() => recorded.length).toBe(1)
+  expect(recorded[0][0].partnerId).toBe('bakery')
 })

@@ -138,6 +138,45 @@ class BankDepositorMemoryIntegrationTest extends IntegrationTestSupport {
         assertEquals("unmatched", deposit(false, cafeName, null).path("status").asText());
     }
 
+    @Test
+    void aRememberedSuggestionIsRecordedOnlyWhenSentBack() throws Exception {
+        deposit(false, NAME, bakery);
+        JsonNode suggested = deposit(true, NAME, null);
+        assertTrue(suggested.path("remembered").asBoolean());
+        long before = payments();
+        // Not confirmed, so sent without a customer: nothing is recorded.
+        assertEquals("unmatched", deposit(false, NAME, null).path("status").asText());
+        assertEquals(before, payments());
+        assertEquals("recorded", deposit(false, NAME, suggested.path("partnerId").asText()).path("status").asText());
+        assertEquals(before + 1, payments());
+    }
+
+    @Test
+    void twoCustomersForOneNameAreNeverPickedByThemselves() throws Exception {
+        // Two customers can bear the same name; a person tells them apart each time.
+        String twin = "Twin " + UUID.randomUUID().toString().substring(0, 8);
+        String first = customer(twin);
+        String second = customer("(주)" + twin);
+        assertEquals("ambiguous", deposit(true, twin, null).path("status").asText());
+        deposit(false, twin, first);
+        // Remembered now, as a suggestion that records nothing by itself.
+        assertTrue(deposit(true, twin, null).path("remembered").asBoolean());
+        assertEquals("unmatched", deposit(false, twin, null).path("status").asText());
+        // Used for both: only candidates, checking or recording.
+        deposit(false, twin, second);
+        long before = payments();
+        for (boolean dryRun : new boolean[] {true, false}) {
+            JsonNode row = deposit(dryRun, twin, null);
+            assertTrue(row.path("partnerId").isNull(), row.toString());
+            assertEquals(2, row.path("candidates").size());
+        }
+        assertEquals(before, payments());
+    }
+
+    private long payments() {
+        return jdbc.queryForObject("select count(*) from customer_payment where project_id = ?", Long.class, project);
+    }
+
     /** One deposit of a new amount, so it is never "already recorded". */
     private JsonNode deposit(boolean dryRun, String depositor, String partnerId) throws Exception {
         Map<String, Object> row = new HashMap<>(Map.of("receivedOn", today.toString(), "amount", String.valueOf(amount++),

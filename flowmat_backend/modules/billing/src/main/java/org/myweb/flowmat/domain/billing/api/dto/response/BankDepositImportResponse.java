@@ -14,7 +14,7 @@ public record BankDepositImportResponse(boolean dryRun, int matched, int recorde
 
     public record RowResult(int row, LocalDate receivedOn, BigDecimal amount, String depositor, String status, String partnerId,
                             String partnerName, List<Candidate> candidates, String paymentNumber, String message,
-                            /** The customer was picked from what was remembered for the depositor's name (ADR-093). */
+                            /** The customer is a suggestion remembered for the depositor's name (ADR-093): it is recorded only if sent back. */
                             boolean remembered) {
     }
 

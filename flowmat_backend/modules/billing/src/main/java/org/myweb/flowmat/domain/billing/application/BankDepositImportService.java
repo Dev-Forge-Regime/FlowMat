@@ -187,7 +187,10 @@ public class BankDepositImportService {
         List<PartnerView> tied = customers.stream()
             .filter(one -> memory.stream().anyMatch(row -> row.getPartnerId().equals(one.partnerId()))).toList();
         if (memory.size() == 1 && tied.size() == 1) {
-            return new Match(tied.get(0), List.of(), "Remembered from an earlier choice.", null, true);
+            // Where the name alone says the same, it is an ordinary match; only what memory adds needs a person's yes.
+            Match byName = match(customers, depositor, null, List.of());
+            return byName.customer() != null && byName.customer().partnerId().equals(tied.get(0).partnerId()) ? byName
+                : new Match(tied.get(0), List.of(), "Remembered from an earlier choice; confirm it.", null, true);
         }
         if (memory.size() > 1 && !tied.isEmpty()) {
             return new Match(null, tied.stream().map(one -> new Candidate(one.partnerId(), one.partnerName())).toList(), null, null);
