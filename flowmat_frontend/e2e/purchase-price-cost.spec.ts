@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
+import { onceAsk } from './support/ask'
 
 /** A received purchase price is taken as the item's unit cost by hand (docs/domain/purchasing.md PO15), mocked. */
 test('a received price can become the item unit cost after a confirmation', async ({ page }) => {
@@ -35,7 +36,7 @@ test('a received price can become the item unit cost after a confirmation', asyn
   await page.getByRole('table', { name: 'Purchase orders' }).getByRole('button', { name: 'PO-0001' }).click({ timeout: 15_000 })
   const detail = page.getByRole('region', { name: 'Purchase order PO-0001' })
   let asked = ''
-  page.once('dialog', (dialog) => { asked = dialog.message(); void dialog.accept() })
+  await onceAsk(page, (dialog) => { asked = dialog.message(); void dialog.accept() })
   await detail.getByRole('button', { name: "Use 1.25 as FLOUR's unit cost" }).click()
   await expect(detail.getByRole('status')).toHaveText("FLOUR's unit cost is now 1.25.")
   expect(asked).toBe("Set FLOUR's unit cost from 1.2 to 1.25? Finished runs keep the costs they had.")

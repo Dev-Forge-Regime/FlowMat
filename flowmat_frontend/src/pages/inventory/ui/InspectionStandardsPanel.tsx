@@ -16,6 +16,7 @@ import {
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import type { ItemDto } from '../../../shared/types/api'
 import { t } from '../../../shared/i18n/t'
+import { askConfirm } from '../../../shared/ui/ask'
 
 /**
  * Per item, the checks to run and their limits (docs/domain/inspection-standard.md). Inspections can follow a standard,
@@ -93,9 +94,10 @@ export function InspectionStandardsPanel({ projectId, items }: { projectId: stri
                       {standard.active ? t('Deactivate') : t('Activate')}
                     </button>{' '}
                     <button type="button" disabled={remove.isPending} onClick={() => {
-                      if (window.confirm(`Delete the ${standard.inspectionType} standard of ${standard.itemCode ?? standard.itemId}?`)) {
-                        remove.mutate(standard.standardId)
-                      }
+                      void askConfirm({
+                        message: t('Delete the {type} standard of {item}?', { type: standard.inspectionType, item: standard.itemCode ?? standard.itemId }),
+                        action: t('Delete'), danger: true,
+                      }).then((yes) => { if (yes) remove.mutate(standard.standardId) })
                     }}>{t('Delete')}</button>
                   </td>
                 </tr>

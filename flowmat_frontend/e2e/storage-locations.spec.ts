@@ -1,5 +1,6 @@
 import { test, expect, type APIRequestContext, type Page } from '@playwright/test'
 import { uniqueSuffix } from './support/uniqueSuffix'
+import { onceAsk } from './support/ask'
 
 test.skip(!process.env.REAL_API_E2E, 'Needs the real backend and demo seed')
 
@@ -130,7 +131,7 @@ test('a project lists its places and new stock only goes to listed ones', async 
     await alerts.getByLabel('Alerts at place').selectOption({ label: LOOSE })
     await expect(alerts).toContainText(`No open stock alerts at ${LOOSE}`)
     await page.goto(`/projects/${project}/inventory?tab=locations`)
-    page.once('dialog', (dialog) => void dialog.accept())
+    await onceAsk(page, (dialog) => void dialog.accept())
     await table.getByRole('row', { name: new RegExp(WAREHOUSE) }).first().getByRole('button', { name: 'Delete' }).click()
     await expect(page.getByRole('alert').filter({ hasText: 'Delete or move the places inside' })).toBeVisible()
 
@@ -139,7 +140,7 @@ test('a project lists its places and new stock only goes to listed ones', async 
     const edit = page.getByRole('form', { name: 'Edit location' })
     await expect(edit).toContainText('A new code moves the 1 stock record(s)')
     await edit.getByLabel('Code').fill(`${BIN}-R`)
-    page.once('dialog', (dialog) => void dialog.accept())
+    await onceAsk(page, (dialog) => void dialog.accept())
     await edit.getByRole('button', { name: 'Save' }).click()
     await expect(table.getByRole('row', { name: new RegExp(`${BIN}-R`) })).toContainText('1 record, 1 item')
     expect((await call('GET', `/inventories?projectId=${project}`)).data

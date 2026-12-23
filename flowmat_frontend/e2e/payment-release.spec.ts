@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
+import { onAsk } from './support/ask'
 
 test.use({ timezoneId: 'UTC', locale: 'en-US' })
 
@@ -12,7 +13,7 @@ for (const side of [
   test(`release a ${side.name} payment from an invoice`, async ({ page }) => {
     const asked: string[] = []
     let agree = false
-    page.on('dialog', (dialog) => {
+    await onAsk(page, (dialog) => {
       asked.push(dialog.message())
       return agree ? dialog.accept() : dialog.dismiss()
     })
@@ -79,6 +80,8 @@ for (const side of [
     // Left empty, all that is still on the invoice.
     await list.getByRole('button', { name }).click()
     await form.getByRole('button', { name: 'Release it' }).click()
+    // While the question is up the screen behind it is inert, so wait for the request itself first.
+    await expect.poll(() => sent.length).toBe(3)
     await expect(list.getByRole('button', { name })).toHaveCount(0)
     expect(sent[2].body.amount).toBe(5800)
     expect(sent[2].body.requestId).not.toBe(sent[1].body.requestId)
