@@ -43,11 +43,11 @@ export function PayablesRoute() {
     <p className="inspector-hint">{t('Record each supplier invoice from what was received, at the order prices, then what was paid. The balance shows how long each is past due.')}</p>
     <div className="billing-layout">
       <div className="ui-column ui-field--shrink">
-        <AgingTable title={t('What is owed to suppliers')} tableLabel={t('Payables')} partyLabel={t('Supplier')} settledLabel={t('Paid')}
+        <AgingTable title={t('What is owed to suppliers')} tableLabel={t('Payables')} partyLabel={t('Supplier')} invoicedLabel={t('Purchased')} settledLabel={t('Paid')}
           emptyText={t('Nothing is owed to suppliers.')} rows={owed.data?.map((row) => ({ ...row, settled: row.paid }))}
           isPending={owed.isPending} error={owed.error} asOf={asOf} onAsOf={setAsOf} />
         <PurchaseInvoiceList projectId={projectId} />
-        <PaymentTable partyLabel={t('Supplier')} dateLabel={t('Paid on')} isPending={payments.isPending} error={payments.error}
+        <PaymentTable side="paid" partyLabel={t('Supplier')} dateLabel={t('Paid on')} isPending={payments.isPending} error={payments.error}
           rows={payments.data?.map((one) => ({ ...one, date: one.paidOn }))} applying={apply.isPending}
           cancelling={cancelPayment.isPending} failure={apply.error ?? cancelPayment.error ?? release.error} releasing={release.isPending}
           onRelease={(input, done) => release.mutate(input, { onSuccess: done })}
@@ -56,7 +56,7 @@ export function PayablesRoute() {
       </div>
       <div ref={form.entry} className="ui-column billing-entry" data-open={form.open || undefined}>
         <NewPurchaseInvoice projectId={projectId} suppliers={suppliers} />
-        <RecordPaymentForm<SupplierPaymentMethod> formLabel={t('Record a payment to a supplier')} partyLabel={t('Supplier')}
+        <RecordPaymentForm<SupplierPaymentMethod> side="paid" formLabel={t('Record a payment to a supplier')} partyLabel={t('Supplier')}
           choosePartyText={t('Choose a supplier')} parties={suppliers} invoices={invoices.data ?? []} methods={SUPPLIER_PAYMENT_METHODS}
           defaultMethod="bank_transfer" dateLabel={t('Paid on')} referenceLabel={t('Payee or memo')}
           noOpenText={t('Nothing recorded from this supplier is left to pay; the money stays on no invoice until one is recorded.')}
@@ -134,12 +134,12 @@ function PurchaseInvoiceList({ projectId }: { projectId: string }) {
   const invoices = query.data ?? []
   return <section aria-label={t('Supplier invoices')} className="ui-scroller">
     <h2 className="ui-flush">{t('Supplier invoices')}</h2>
-    {query.isPending && <p>{t('Loading invoices...')}</p>}
+    {query.isPending && <p>{t('Loading supplier invoices...')}</p>}
     {query.isError && <p role="alert">{errorMessage(query.error)}</p>}
     {query.isSuccess && invoices.length === 0 && <p className="inspector-hint">{t('No supplier invoices yet.')}</p>}
     {invoices.length > 0 && <table aria-label={t('Supplier invoice list')} data-width="full" data-align="left">
       <thead><tr><th>{t('Number')}</th><th>{t('Supplier')}</th><th>{t("Supplier's number")}</th><th>{t('Issue date')}</th>
-        <th>{t('Due date')}</th><th>{t('Total')}</th><th>{t('Paid')}</th><th>{t('Balance')}</th><th>{t('Status')}</th><th /></tr></thead>
+        <th>{t('Payment due')}</th><th>{t('Total')}</th><th>{t('Paid')}</th><th>{t('Balance')}</th><th>{t('Status')}</th><th /></tr></thead>
       <tbody>{invoices.map((one) => <tr key={one.invoiceId} className={one.status === 'cancelled' ? 'is-off' : undefined}>
         <td>{one.invoiceNumber}</td><td>{one.partnerName}</td><td>{one.supplierInvoiceNumber ?? '—'}</td><td>{one.issueDate}</td>
         <td>{one.dueDate}</td><td>{won(one.totalAmount)}</td><td>{won(one.paidAmount)}</td><td>{won(one.balance)}</td>
