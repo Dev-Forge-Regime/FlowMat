@@ -93,8 +93,16 @@
 }
 
 @media print {
-  .no-print {
+  .no-print,
+  .theme-switcher {
     display: none !important;
+  }
+}
+
+/* A phone: the seller above the buyer, so their numbers and addresses are not broken into pieces. */
+@media screen and (max-width: 600px) {
+  .invoice-print .ui-cols-2 {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

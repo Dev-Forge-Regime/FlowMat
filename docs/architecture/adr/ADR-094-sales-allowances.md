@@ -25,6 +25,7 @@
 5. **수주 손익([ADR-077](ADR-077-sales-margins.md))의 매출에서 할인을 뺀다.** 손익은 출하 줄로 계산하므로, 전표 줄의 할인을 그 출하 줄에서 뺀다. sales가 `ShipmentAllowanceSource`를 두고 billing이 구현한다(의존은 billing → sales 그대로). 기간은 전처럼 출하일이다. 할인 전표의 발행일은 보지 않는다. 원가는 바뀌지 않는다.
 6. **API.** `GET /sales-invoices/{id}/allowance-lines`(줄마다 청구·이미 뺀 것·남은 것), `POST /sales-credit-notes`와 `/preview`의 `allowances: [{invoiceLineId, supplyAmount}]`. 응답에는 `kind`(`return`·`allowance`)를 더한다. 할인 줄의 `returnId`·`returnNumber`·`quantity`·`unitPrice`는 비어 있다.
 7. **화면.** 매출 화면의 전표마다 있는 "마이너스 전표"(전의 "반품 공제")에서 "물건은 두고 값만 깎기"를 누르면 줄마다 남은 양이 보이고 금액을 적는다.
+8. **인쇄.** 마이너스 전표 목록의 "인쇄"가 원 전표 번호, 사유, 양쪽 사업자 정보(원 전표를 낼 때의 것), 줄, 뺀 공급가액·세액·합계를 보인다. 반품 공제와 할인 둘 다이고, 취소한 것은 취소 사유와 함께 취소로 보인다. 백엔드는 더하지 않았다.
 
 ## 한계
 
@@ -35,7 +36,7 @@
 ## 결정하지 않은 것
 
 - 전표 전체에 비율로 거는 할인(지금은 줄마다 금액)
-- 마이너스 전표의 인쇄 화면(다음 PR)
+- 마이너스 전표를 메일이나 파일로 보내기
 
 ## 확인
 
