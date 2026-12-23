@@ -9,6 +9,9 @@ import {
 /** The server's limit on a drawing's block definitions together (ADR-042, "CAD 내용"). */
 export const MAX_BLOCK_BYTES = 2 * 1024 * 1024
 export const MAX_CARRIED_BYTES = 256 * 1024
+export const MAX_DRAWING_BYTES = 16 * 1024 * 1024
+/** What an element's fixed fields count for toward the drawing limit. */
+export const ELEMENT_BYTES = 200
 
 /** What belongs to the drawing as a whole. A change here needs a full save; element changes leave it alone. */
 const SETTINGS = ['units', 'drawingScale', 'layers', 'blocks', 'extra'] as const
@@ -253,21 +256,29 @@ export function mergeDrawings(base: EditorDocument, mineAsIs: EditorDocument, th
   return { document, conflicts, renames }
 }
 
+export type SaveLimit = 'blocks-too-large' | 'layers-too-large' | 'drawing-too-large'
+
 /**
- * The limit of the server a drawing is over, or null. Blocks count on their own; layers, layer ids, by-layer marks and
- * fields the server does not know count together (ADR-042).
+ * The limit of the server a drawing is over, or null. Blocks count on their own; layers and fields the server does not
+ * know count together; and everything counts toward the limit of the drawing (ADR-042).
  */
-export function overSaveLimit(document: EditorDocument): 'blocks-too-large' | 'layers-too-large' | null {
+export function overSaveLimit(document: EditorDocument): SaveLimit | null {
   const saved = editorDocumentToBackendSaveInput(document)
   const size = (value: unknown) => value === undefined ? 0 : new TextEncoder().encode(
     typeof value === 'string' ? value : JSON.stringify(value)).length
   if (size(saved.blocks) > MAX_BLOCK_BYTES) return 'blocks-too-large'
   const elementKnown = new Set(['id', 'type', 'x', 'y', 'width', 'height', 'rotation', 'opacity', 'parentId', 'locked',
     'hidden', 'order', 'geometry', 'style', 'layerId', 'byLayer'])
-  const carried = saved.elements.reduce((total, element) => {
-    const extra = Object.entries(element).filter(([key]) => !elementKnown.has(key))
-    return total + size(element.layerId ?? undefined) + size(element.byLayer)
-      + (extra.length ? size(Object.fromEntries(extra)) : 0)
-  }, size(saved.layers) + (document.extra ? size(document.extra) : 0))
-  return carried > MAX_CARRIED_BYTES ? 'layers-too-large' : null
+  const documentExtra = document.extra ? size(document.extra) : 0
+  let carried = size(saved.layers) + documentExtra
+  let total = carried + size(saved.blocks)
+  for (const element of saved.elements) {
+    const unknown = Object.entries(element).filter(([key]) => !elementKnown.has(key))
+    const extra = unknown.length ? size(Object.fromEntries(unknown)) : 0
+    carried += extra
+    total += ELEMENT_BYTES + extra + size(element.geometry) + size(element.style)
+      + size(element.layerId ?? undefined) + size(element.byLayer)
+  }
+  if (carried > MAX_CARRIED_BYTES) return 'layers-too-large'
+  return total > MAX_DRAWING_BYTES ? 'drawing-too-large' : null
 }

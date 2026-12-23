@@ -3862,6 +3862,7 @@ export const ko: Record<string, string> = {
   'This file was not opened.': '파일을 열지 않았습니다.',
   'It cannot be saved: undo, or remove some of it.': '저장할 수 없습니다. 실행을 취소하거나 일부를 지워 주세요.',
   'The blocks of the drawing are larger than the 2 MiB it can hold.': '도면의 블록이 담을 수 있는 2MiB를 넘습니다.',
+  'The drawing is larger than the 16 MiB it can hold.': '도면이 담을 수 있는 16MiB를 넘습니다.',
   'The layers and layer settings of the drawing are larger than the 256 KiB it can hold.': '도면층과 도면층 설정이 담을 수 있는 256KiB를 넘습니다.',
 
   // A screen that failed

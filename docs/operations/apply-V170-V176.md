@@ -1,10 +1,10 @@
-# V170~V175 적용 안내
+# V170~V176 적용 안내
 
-> **현행 문서** · 확인 2026-12-23(`dev` f610e05a, `main`은 V170까지). 운영 DB에는 사람이 적용한다. 절차의 바탕은 [업그레이드 리허설](backup-restore.md) §5와 [새 판 올리기](pilot-deployment.md) §6이다. 이 문서는 V170~V175에만 해당하는 것을 더한다.
+> **현행 문서** · 확인 2026-12-23(`dev` f610e05a, `main`은 V170까지). 운영 DB에는 사람이 적용한다. 절차의 바탕은 [업그레이드 리허설](backup-restore.md) §5와 [새 판 올리기](pilot-deployment.md) §6이다. 이 문서는 V170~V176에만 해당하는 것을 더한다. V176은 확인 시점의 `dev`에 지시선 서버 변경이 함께 들어간 것을 전제한다.
 
 ## 1. 무엇이 더해지나
 
-있는 표·칸·행을 지우거나 고치는 문장은 없다. V170의 종류 검사(CHECK) 하나만 지우고 더 넓게 다시 건다.
+있는 표·칸·행을 지우거나 고치는 문장은 없다. 요소 종류 검사(CHECK) 하나만 V170과 V176에서 지우고 더 넓게 다시 건다.
 
 | 버전 | 더해지는 것 | 잠금(있던 표) | 걸리는 시간이 늘어나는 조건 |
 |---|---|---|---|
@@ -14,6 +14,7 @@
 | V173 | 새 표 `bank_depositor_memory`(기본 키, 유일 제약) | `project`에 `SHARE ROW EXCLUSIVE` | 새 표가 비어 있어 짧다 |
 | V174 | 새 표 `supplier_payment_release`(기본 키, 유일 제약, 색인 1개) | `project`, `supplier_payment`, `purchase_invoice`에 `SHARE ROW EXCLUSIVE`(읽기는 되고 쓰기가 기다린다. 외래 키 때문) | 새 표가 비어 있어 짧다 |
 | V175 | 새 표 `sales_credit_note_allowance`(기본 키, 유일 제약, 색인 2개) | `sales_credit_note`, `sales_invoice_line`에 `SHARE ROW EXCLUSIVE`(읽기는 되고 쓰기가 기다린다. 외래 키 때문) | 새 표가 비어 있어 짧다 |
+| V176 | `element_type` 검사에 `leader`를 더해 다시 건다. 칸과 표는 더하지 않는다 | `workflow_editor_element`에 `ACCESS EXCLUSIVE` | **검사를 다시 걸 때 `workflow_editor_element` 전체를 읽는다** |
 
 잠금은 빈 PostgreSQL 16에 앞 버전까지 올린 뒤 하나씩 적용하며 `pg_locks`에서 읽은 것이다. 빈 DB라서 걸리는 시간은 재지 않았다. 운영 크기의 시간은 §3의 사본 리허설에서 본다.
 
@@ -37,7 +38,7 @@ DB가 V169보다 앞이면 그 사이의 마이그레이션도 함께 적용된�
 DUMP=/path/to/flowmat.dump scripts/ops/upgrade-rehearsal.sh
 ```
 
-기대하는 결과: 실패한 마이그레이션 0, 사본 버전 175, 새 표 4개(`payment_release`, `bank_depositor_memory`, `supplier_payment_release`, `sales_credit_note_allowance`), 사라진 표 없음(`ALLOW_DROPPED` 불필요), 다시 띄우면 적용 0.
+기대하는 결과: 실패한 마이그레이션 0, 사본 버전 176, 새 표 4개(`payment_release`, `bank_depositor_memory`, `supplier_payment_release`, `sales_credit_note_allowance`), 사라진 표 없음(`ALLOW_DROPPED` 불필요), 다시 띄우면 적용 0.
 
 ## 4. 적용 전후 확인(읽기 전용)
 
@@ -50,7 +51,7 @@ DUMP=/path/to/flowmat.dump scripts/ops/upgrade-rehearsal.sh
 SELECT version, success FROM flyway_schema_history ORDER BY installed_rank DESC LIMIT 1;
 -- 적용 뒤와 견줄 값
 SELECT element_type, count(*) FROM workflow_editor_element GROUP BY 1 ORDER BY 1;
--- V170 검사가 다시 읽는 행 수
+-- V170과 V176의 검사가 다시 읽는 행 수
 SELECT count(*) FROM workflow_editor_element;
 -- 열려 있는 트랜잭션. 오래된 것이 있으면 끝난 뒤에 올린다
 SELECT pid, state, now() - xact_start AS xact_age
@@ -62,7 +63,7 @@ SELECT pid, state, now() - xact_start AS xact_age
 적용 후:
 
 ```sql
--- 175, t
+-- 176, t
 SELECT version, success FROM flyway_schema_history ORDER BY installed_rank DESC LIMIT 1;
 -- 8줄, 모두 is_nullable = YES
 SELECT table_name, column_name, data_type, is_nullable FROM information_schema.columns
@@ -73,7 +74,7 @@ SELECT table_name, column_name, data_type, is_nullable FROM information_schema.c
 -- 네 표 이름이 모두 나온다(NULL이 아니다)
 SELECT to_regclass('payment_release'), to_regclass('bank_depositor_memory'), to_regclass('supplier_payment_release'),
        to_regclass('sales_credit_note_allowance');
--- 목록 끝에 dimension, polyline, insert가 있고 convalidated = t
+-- 목록 끝에 dimension, polyline, insert, leader가 있고 convalidated = t
 SELECT pg_get_constraintdef(oid), convalidated FROM pg_constraint
  WHERE conname = 'workflow_editor_element_element_type_check';
 -- 적용 전과 같다(그 사이 사용자가 그리지 않았다면)
@@ -84,9 +85,10 @@ SELECT element_type, count(*) FROM workflow_editor_element GROUP BY 1 ORDER BY 1
 
 정해진 되돌리기는 **3번의 백업을 복원하고 앞 묶음을 다시 푸는 것**이다([새 판 올리기](pilot-deployment.md) §6). 그 사이에 들어온 자료는 잃는다.
 
-DB는 V175에 두고 앱만 되돌리는 것은 코드로 보면 아래와 같다. **앞 판 jar를 V175 DB에 띄워 보지는 않았다.** 쓰려면 사본에서 먼저 띄워 본다.
+DB는 V176에 두고 앱만 되돌리는 것은 아래와 같다. 지시선 항목과 기동은 `dev`(d27d20a2, V175까지) 백엔드를 빈 DB에서 V176까지 올린 곳에 띄워 확인했다. 나머지는 코드로 본 것이고, **V169까지의 앞 판은 띄워 보지 않았다.** 쓰려면 사본에서 먼저 띄워 본다.
 
 - **기동:** Flyway는 기본값으로 자기보다 새 버전이 적용돼 있는 것을 넘긴다(이 저장소는 그 설정을 바꾸지 않는다). Hibernate는 `ddl-auto: none`이라 모르는 표와 칸을 검사하지 않는다.
+- **지시선(V176):** 지시선이 든 도면은 읽기와 발행은 된다. 문서 전체 저장은 400(`Unsupported editor element type.`), **다른 요소의 변경도 500**이다(앞 판은 저장할 때 모든 요소의 종류를 알아야 한다). 화면은 `schemaVersion` 3을 모른다. 도면 화면은 "Unsupported EditorDocument schemaVersion: 3" 오류만 보이고, 작업 캔버스는 그리기 층이 비어 보인다(그 위의 저장은 판이 맞지 않아 409). 지시선을 만드는 화면은 아직 없으므로 API를 직접 부른 경우만 해당한다.
 - **새 칸의 값:** 앞 판은 그 칸을 모르므로 도면을 저장해도 덮어쓰지 않는다.
 - **도면:** 새 판에서 블록을 놓았거나(`insert`, V170까지의 앱이 모른다) 일점쇄선(`dashdot`)을 쓴 도면은 앞 판이 그 요소를 저장할 때 거절한다. 화면이 도면을 어떻게 보이는지는 확인하지 않았다.
 - **입금:** 새 판에서 푼 배분(V172)은 앞 판에서도 맞게 읽힌다. 앞 판은 `released_at`이 빈 줄만 더하고, 푼 뒤 남는 양은 새 줄로 적혀 있다. `payment_release`의 기록은 앞 판 화면에 보이지 않는다.
@@ -98,7 +100,10 @@ DB는 V175에 두고 앱만 되돌리는 것은 코드로 보면 아래와 같�
 
 ```sql
 SELECT count(*) FROM workflow_editor_element
- WHERE deleted_yn = 'N' AND (element_type = 'insert' OR style_json ->> 'strokeStyle' = 'dashdot');
+ WHERE deleted_yn = 'N' AND (element_type IN ('insert', 'leader') OR style_json ->> 'strokeStyle' = 'dashdot');
+-- 블록 안의 지시선
+SELECT count(*) FROM workflow_editor_document
+ WHERE jsonb_path_exists(blocks_json, '$[*].elements[*] ? (@.type == "leader")');
 ```
 
 V170보다 앞선 앱으로 되돌리면 `dimension`, `polyline` 요소가 있는 도면도 같은 식으로 저장이 거절된다.
