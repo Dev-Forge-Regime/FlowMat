@@ -99,13 +99,18 @@ export function CreditNotePanel({ projectId, invoice, onClose }: { projectId: st
       <tbody>{(notes.data ?? []).map((one) => <tr key={one.creditNoteId} className={one.status === 'cancelled' ? 'is-off' : undefined}>
         <td>{one.creditNumber}{one.kind === 'allowance' ? ` · ${t('Price reduction')}` : ''}</td><td>{one.issueDate}</td><td>{won(one.totalAmount)}</td>
         <td><StatusMark tone={one.status === 'issued' ? 'good' : 'off'}>{one.status === 'issued' ? t('Issued') : t('Cancelled')}</StatusMark></td>
-        <td className="ui-cluster">{one.status === 'issued' && <>
+        <td className="ui-cluster">
+          <Link aria-label={t('Print {number}', { number: one.creditNumber })}
+            to={`/projects/${encodeURIComponent(projectId)}/billing/invoices/${encodeURIComponent(invoice.invoiceId)}/credit-notes/${encodeURIComponent(one.creditNoteId)}`}>
+            {t('Print')}</Link>
+          {one.status === 'issued' && <>
           <input aria-label={t('Reason to cancel {number}', { number: one.creditNumber })} value={reasons[one.creditNoteId] ?? ''}
             maxLength={500} data-width="reason" onChange={(event) => setReasons({ ...reasons, [one.creditNoteId]: event.target.value })} />
           <button type="button" disabled={cancel.isPending || !(reasons[one.creditNoteId] ?? '').trim()}
             onClick={() => cancel.mutate({ creditNoteId: one.creditNoteId, reason: (reasons[one.creditNoteId] ?? '').trim() })}>
             {t('Cancel credit note')}</button>
-        </>}</td>
+          </>}
+        </td>
       </tr>)}</tbody>
     </table>}
     {cancel.isError && <p role="alert">{errorMessage(cancel.error)}</p>}
