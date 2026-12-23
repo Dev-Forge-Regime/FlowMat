@@ -41,7 +41,10 @@ final class EditorElementRules {
         entry("dimension", new Type(2, EditorElementRules::dimension)),
         entry("polyline", new Type(2, EditorElementRules::polyline)),
         entry(INSERT, new Type(2, EditorElementRules::insert)),
-        entry("leader", new Type(3, EditorElementRules::leader))
+        entry("leader", new Type(3, EditorElementRules::leader)),
+        entry("point", new Type(4, (geometry, style) -> lineStyle(style))),
+        entry("xline", new Type(4, EditorElementRules::constructionLine)),
+        entry("ray", new Type(4, EditorElementRules::constructionLine))
     );
 
     private EditorElementRules() {
@@ -51,8 +54,13 @@ final class EditorElementRules {
         return TYPES.containsKey(type);
     }
 
+    /** A stored element can have a type this server does not know: the database allows it, or a newer server wrote it. */
     static int version(String type) {
-        return TYPES.get(type).version();
+        Type known = TYPES.get(type);
+        if (known == null) {
+            throw bad("The drawing holds an element of a type this server does not know: " + type + ".");
+        }
+        return known.version();
     }
 
     static boolean isDrafting(String type) {
@@ -124,6 +132,32 @@ final class EditorElementRules {
             EditorFields.oneOf(at(geometry, "arrow"), "geometry.arrow", "arrow", "none");
         }
         annotation(style);
+    }
+
+    /** A line without an end: its base (a ray's start) and another point it goes through. */
+    private static void constructionLine(JsonNode geometry, JsonNode style) {
+        JsonNode points = at(geometry, "points");
+        if (points == null || !points.isArray() || points.size() != 2) {
+            throw bad("geometry.points must be a list of 2 points.");
+        }
+        EditorFields.point(points.get(0), "geometry.points[0]");
+        EditorFields.point(points.get(1), "geometry.points[1]");
+        if (points.get(0).get("x").doubleValue() == points.get(1).get("x").doubleValue()
+            && points.get(0).get("y").doubleValue() == points.get(1).get("y").doubleValue()) {
+            throw bad("geometry.points must be two different points.");
+        }
+        lineStyle(style);
+    }
+
+    /** The style of a line, as points and construction lines have it. */
+    private static void lineStyle(JsonNode style) {
+        EditorFields.text(at(style, "stroke"), "style.stroke");
+        stroke(style);
+        for (String end : new String[] {"startArrow", "endArrow"}) {
+            if (at(style, end) != null) {
+                EditorFields.oneOf(at(style, end), "style." + end, "none", "arrow");
+            }
+        }
     }
 
     /** The style of dimensions and leaders: a line and its text. */
