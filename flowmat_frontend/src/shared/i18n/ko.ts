@@ -4019,4 +4019,5 @@ export const ko: Record<string, string> = {
   'Item: {value}': '품목: {value}',
   'From {date}': '{date}부터',
   'To {date}': '{date}까지',
+  'Ctrl+Enter saves.': 'Ctrl+Enter를 누르면 저장합니다.',
 }

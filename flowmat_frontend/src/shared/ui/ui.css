@@ -166,6 +166,9 @@ tr.is-off > td {
   white-space: pre-line;
 }
 
+.ask__hint { margin: 0 0 var(--space-3); font-size: var(--font-caption); }
+textarea.ask__input { resize: vertical; font: inherit; }
+
 .ask__input {
   box-sizing: border-box;
   width: 100%;
