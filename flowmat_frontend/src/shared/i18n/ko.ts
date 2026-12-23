@@ -840,6 +840,7 @@ export const ko: Record<string, string> = {
   'Export CSV': 'CSV 내보내기',
   'Import Excel or CSV': '엑셀·CSV 가져오기',
   'Sheet': '시트',
+  'The letters in this file cannot be read. Save it from Excel as "CSV UTF-8" or .xlsx and choose it again.': '이 파일의 글자를 읽을 수 없습니다. 엑셀에서 "CSV UTF-8"이나 .xlsx로 저장해 다시 고르세요.',
   '{sheet} (hidden)': '{sheet} (숨김)',
   'Zeros in front of a number cell are not in the file; keep codes and business numbers in text cells.': '숫자 칸의 앞자리 0은 파일에 없습니다. 코드와 사업자번호는 글자(텍스트) 칸으로 저장하세요.',
   'The title row is read from {count} rows down; line numbers below count from it.': '제목 줄을 {count}줄 아래에서 읽었습니다. 아래 줄 번호는 제목 줄부터 셉니다.',

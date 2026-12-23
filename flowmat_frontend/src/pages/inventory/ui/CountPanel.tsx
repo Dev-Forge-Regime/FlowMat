@@ -10,6 +10,7 @@ import { ABC_COUNT_DAYS, COUNT_DUE_DAYS, buildCountLines, countDifference, count
 import { countSheetCsv, entriesFromSheet } from '../model/countSheetModel'
 import { codesWithin } from '../model/locationModel'
 import { t } from '../../../shared/i18n/t'
+import { TableFileInput, type TableFile } from '../../../shared/ui/TableFileInput'
 
 /**
  * Stock count (docs/domain/stock-count.md): type what is physically there for the records counted, then apply them all
@@ -66,7 +67,14 @@ export function CountPanel({ projectId, items }: { projectId: string; items: Ite
     URL.revokeObjectURL(url)
   }
 
-  async function loadSheet(file: File) {
+  /** No file: a file being read is dropped; counts already typed or loaded stay. */
+  async function loadSheet(file: TableFile | undefined) {
+    if (!file) {
+      sheetReadGeneration.current += 1
+      setLoadingSheet(false)
+      setSheetMessage(null)
+      return
+    }
     const generation = ++sheetReadGeneration.current
     setLoadingSheet(true)
     setSheetMessage(null)
@@ -159,20 +167,10 @@ export function CountPanel({ projectId, items }: { projectId: string; items: Ite
             <input type="checkbox" checked={blindSheet} onChange={(e) => setBlindSheet(e.target.checked)} />
             {t('blind')}
           </label>
-          <label className="ui-tiny">
-            {t('Load counted sheet')}{' '}
-            <input
-              type="file"
-              accept=".csv,text/csv" disabled={inputsLocked}
-              aria-label={t('Load counted sheet')}
-              data-size="file"
-              onChange={(e) => {
-                const file = e.target.files?.[0]
-                if (file) void loadSheet(file)
-                e.target.value = ''
-              }}
-            />
-          </label>
+          <TableFileInput className="ui-tiny" caption={<>{t('Load counted sheet')}{' '}</>} label={t('Load counted sheet')}
+            size="file" disabled={inputsLocked}
+            // Made-up line under a title row: the sheet reader takes it when the columns are a count sheet's.
+            accepts={(csv) => entriesFromSheet(csv, new Set(['1'])).ok} onFile={(file) => void loadSheet(file)} />
         </span>
         <button type="button" disabled={countMutation.isPending || (typed === 0 && !loadingSheet)} onClick={() => {
           sheetReadGeneration.current += 1
