@@ -25,7 +25,7 @@ jobs:
 
       - name: Install Playwright browser
         working-directory: flowmat_frontend
-        run: npx playwright install --with-deps chromium
+        run: ../scripts/ci/install-playwright.sh
 
       - name: Run real provider callback smoke
         working-directory: flowmat_frontend
