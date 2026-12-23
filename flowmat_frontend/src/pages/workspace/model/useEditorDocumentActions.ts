@@ -95,7 +95,7 @@ export function useEditorDocumentActions({ workflowId, canEdit, editorCommandApi
         fetch: () => fetchEditorDocument(workflowId),
         patch: (base, document) => patchEditorElements(workflowId, base, document),
       }, editorDocument, nextDocument, editorDocument)
-      editorCommandApiRef.current?.recordBackendSnapshot(editorDocument, [])
+      editorCommandApiRef.current?.recordBackendSnapshot(editorDocument, [], nextDocument)
       queryClient.setQueryData(editorDocumentQueryKey(workflowId), savedDocument)
       markSaved()
       setActiveTool('select')

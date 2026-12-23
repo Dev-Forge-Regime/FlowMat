@@ -2,7 +2,7 @@
 // document it was made on and the one it left; that is merged into the server's drawing (entities/editor-document,
 // drawingMerge), so their new shapes stay, and so do mine when both made a shape with the same id.
 import type { EditorDocument } from '@dev-forge-regime/flowmat-editor'
-import { mergeDrawings, type Renames } from '../../../entities/editor-document/model/drawingMerge'
+import { mergeDrawings, withLanded, type Renames, type SentSave } from '../../../entities/editor-document/model/drawingMerge'
 import type { ServerEditorDocument } from '../../../entities/editor-document/model/editorDocumentBackendAdapter'
 import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
 
@@ -24,24 +24,32 @@ export interface CanvasSaveResult {
 
 const MOST_RETRIES = 3
 
-/** Saves the edit that turned `from` into `to`, against `latest` or a newer server document. */
+/**
+ * Saves the edit that turned `from` into `to`, against `latest` or a newer server document. `sent` holds what earlier
+ * saves of this edit's beginnings sent without an answer; each save sent here is added to it, for the next one should
+ * this one go unanswered too. While it holds any, `latest` is not to be trusted: the server is read first, so that an
+ * edit which goes back to where it began is not taken for no change.
+ */
 export async function saveCanvasEdit(api: CanvasSaveApi, from: EditorDocument, to: EditorDocument,
-  latest: ServerEditorDocument): Promise<CanvasSaveResult> {
-  let base = latest
+  latest: ServerEditorDocument, sent: SentSave[] = []): Promise<CanvasSaveResult> {
+  let base = sent.length > 0 ? await api.fetch() : latest
   let refusal: string | null = null
   for (let attempt = 0; ; attempt += 1) {
-    const { document, conflicts, renames } = mergeDrawings(from, to, base)
+    const { document, conflicts, renames } = mergeDrawings(withLanded(from, sent, base), to, base)
     const theirs = new Set(conflicts)
     const merged = theirs.size === 0 ? document : { ...document, elements: [
       ...document.elements.filter((element) => !theirs.has(element.id)),
       ...base.elements.filter((element) => theirs.has(element.id)),
     ] }
     try {
+      sent.push({ against: base, document: merged })
       const saved = await api.patch(base, merged)
       const notice = conflicts.length === 0 ? null
         : `${refusal ?? errorMessage({ message: `${conflicts.join(', ')} was changed by someone else.` })} Their version is shown.`
       return { saved, renames, overtaken: conflicts, notice }
     } catch (error) {
+      // Refused: nothing of this one reached the server.
+      if (errorStatus(error) === 409) sent.pop()
       if (errorStatus(error) !== 409 || attempt === MOST_RETRIES) throw error
       refusal = errorMessage(error, 'The drawing was changed by someone else.')
       base = await api.fetch()
