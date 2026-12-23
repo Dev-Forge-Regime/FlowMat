@@ -11,6 +11,7 @@ import { useMyPermissionsQuery } from '../../../entities/auth/api/useMyPermissio
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import type { ProcessTemplateDto } from '../../../shared/types/api'
 import { t } from '../../../shared/i18n/t'
+import { askConfirm } from '../../../shared/ui/ask'
 
 // Mirrors the backend NodeType enum.
 const NODE_TYPES = ['process', 'equipment', 'storage', 'input', 'output']
@@ -106,8 +107,9 @@ export function TemplatesRoute() {
     }
   }
 
-  function handleDelete(template: ProcessTemplateDto) {
-    if (!window.confirm(t('Delete template "{templateName}"? Existing nodes keep their data.', { templateName: template.templateName }))) return
+  async function handleDelete(template: ProcessTemplateDto) {
+    if (!await askConfirm({ message: t('Delete template "{templateName}"? Existing nodes keep their data.', { templateName: template.templateName }),
+      action: t('Delete'), danger: true })) return
     deleteMutation.mutate(template.templateId, {
       onSuccess: () => {
         if (editing?.templateId === template.templateId) resetForm()

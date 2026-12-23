@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
+import { onceAsk } from './support/ask'
 
 /**
  * A run's actual setups against a mocked API (docs/domain/equipment-setup-cost.md): the work order's equipment is the
@@ -74,7 +75,7 @@ test('setups are recorded at the recorded rate, retried after a lost reply and c
   expect(requestIds).toHaveLength(2)
   expect(requestIds[1]).toBe(requestIds[0])
 
-  page.once('dialog', (dialog) => void dialog.accept('Counted twice'))
+  await onceAsk(page, (asked) => void asked.accept('Counted twice'))
   await panel.getByRole('button', { name: 'Cancel setup' }).click()
   await expect(panel).toContainText('cancelled: Counted twice')
   await expect(panel).toContainText('0 min · Setup cost: 0')

@@ -3,6 +3,7 @@ import { ExecutionPolicySection } from './ExecutionPolicySection'
 import { RequirementsSection } from './RequirementsSection'
 import { ProcessExecutionBindingSection } from './ProcessExecutionBindingSection'
 import { WebhookExecutorSection } from './WebhookExecutorSection'
+import { ExecutorSettingsSection } from './ExecutorSettingsSection'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { keepEdits } from '../../../shared/lib/keepEdits'
 import { useItemsQuery } from '../../../entities/catalog/api/useItemsQuery'
@@ -476,6 +477,8 @@ export function NodeInspector({
       <ExecutionPolicySection key={node.id} processId={node.id} />
       {!['exclusive', 'join', 'split'].includes(node.nodeType.toLowerCase()) && <ProcessExecutionBindingSection
         key={`http-${node.id}`} processId={node.id} projectId={node.projectId} outputs={node.outputs} />}
+      {!['exclusive', 'join', 'split'].includes(node.nodeType.toLowerCase()) && <ExecutorSettingsSection
+        key={`settings-${node.id}`} processId={node.id} projectId={node.projectId} />}
       {!['exclusive', 'join', 'split'].includes(node.nodeType.toLowerCase()) && <WebhookExecutorSection
         key={`webhook-${node.id}`} processId={node.id} projectId={node.projectId} />}
     </div>

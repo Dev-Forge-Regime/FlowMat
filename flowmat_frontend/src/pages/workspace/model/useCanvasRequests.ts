@@ -4,6 +4,8 @@ import { deleteConfirmation, deletePlan, type DeleteSelection } from './canvasDe
 import { useCanvasInteractionStore } from './canvasInteractionStore'
 import type { useWorkflowCanvasActions } from './useWorkflowCanvasActions'
 import { useWorkspaceStore } from './workspaceStore'
+import { askConfirm } from '../../../shared/ui/ask'
+import { t } from '../../../shared/i18n/t'
 
 type Actions = Pick<ReturnType<typeof useWorkflowCanvasActions>,
   'deleteConnection' | 'deleteElements' | 'deleteNode' | 'duplicateNode' | 'updateNode'>
@@ -29,7 +31,7 @@ export function useCanvasRequests(canvasRef: MutableRefObject<WorkflowCanvasView
 
   const handleBeforeDelete = useCallback(async (selection: DeleteSelection) => {
     const question = deleteConfirmation(selection, canvasRef.current.edges)
-    return question === null || window.confirm(question)
+    return question === null || askConfirm({ message: question, action: t('Delete'), danger: true })
   }, [canvasRef])
 
   const handleDeleteElements = useCallback(async (selection: DeleteSelection) => {

@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
+import { onceAsk } from './support/ask'
 
 test.skip(!process.env.REAL_API_E2E || process.env.FLOWMAT_APPROVAL_E2E_DISPOSABLE !== '1',
   'Needs an explicitly disposable backend and approval notification fixture')
@@ -105,7 +106,7 @@ test('real correction approvals notify both directions and open the run from Hom
   const firstRow = correctionPanel.getByRole('listitem', { name: 'Correction #1', exact: true })
   const rejection = page.waitForResponse(response => response.request().method() === 'POST'
     && new URL(response.url()).pathname === `/api${corrections(run)}/${first.productionRunCorrectionId}/reject`)
-  page.once('dialog', dialog => dialog.accept('Recount first'))
+  await onceAsk(page, asked => asked.accept('Recount first'))
   await firstRow.getByRole('button', { name: 'Reject', exact: true }).click()
   expect((await rejection).status()).toBe(200)
   await expect(firstRow).toContainText('Recount first')
@@ -118,7 +119,7 @@ test('real correction approvals notify both directions and open the run from Hom
   const secondRow = correctionPanel.getByRole('listitem', { name: 'Correction #2', exact: true })
   const approval = page.waitForResponse(response => response.request().method() === 'POST'
     && new URL(response.url()).pathname === `/api${corrections(run)}/${second.productionRunCorrectionId}/approve`)
-  page.once('dialog', dialog => dialog.accept())
+  await onceAsk(page, asked => asked.accept())
   await secondRow.getByRole('button', { name: 'Approve', exact: true }).click()
   expect((await approval).status()).toBe(200)
   await expect(secondRow).toContainText('Approved')

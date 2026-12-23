@@ -359,14 +359,14 @@ modules:
     language: typescript
     responsibility: 도형 편집기 코어와 React 어댑터. 제품 API 형식을 모른다
     path: flowmat_frontend/package.json
-    contract: 패키지 진입점 `.`(코어), `./react`, `./dxf`
+    contract: 패키지 진입점 `.`(코어), `./react`, `./dxf`, `./locales/ko`
     status: independent
     repository: Dev-Forge-Regime/flowmat-editor
     package: "@dev-forge-regime/flowmat-editor"
     extraction_notes:
       - 원본은 flowmat-editor 저장소다. npmjs.com에 공개로 내고(0.1.1부터, provenance), FlowMat은 flowmat_frontend/package.json에서 판 하나를 정확히 고정해 쓴다(ADR-079 A2).
       - 0.2.0이 npm에 나오기 전까지는 flowmat_frontend/vendor의 tgz(만든 커밋과 명령은 vendor/README.md)를 쓴다.
-      - flowmat_frontend/src/lib/flowmatEditorPackage.test.ts가 고정한 판, 사본이 없음, 세 진입점으로만 쓰는지를 본다.
+      - flowmat_frontend/src/lib/flowmatEditorPackage.test.ts가 고정한 판, 사본이 없음, 정해 둔 진입점으로만 쓰는지를 본다.
       - 0.1.0까지는 조직의 옛 이름으로 GitHub Packages(@dev-forge-group/flowmat-editor)에 남는다.
 
   # ── 다른 저장소로 옮긴 것 ────────────────────────────────────────────────

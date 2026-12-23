@@ -181,7 +181,7 @@ const GEOMETRY_KEYS: Record<EditorElementType, readonly string[]> = {
   polygon: ['points', 'closed'],
   line: ['start', 'end', 'startBinding', 'endBinding'],
   freehand: ['points'],
-  text: ['text'],
+  text: ['text', 'wrapWidth', 'lineSpacing', 'align'],
   group: ['childIds'],
   dimension: ['kind', 'axis', 'vertex', 'from', 'to', 'offset', 'text', 'precision'],
   polyline: ['points', 'closed'],

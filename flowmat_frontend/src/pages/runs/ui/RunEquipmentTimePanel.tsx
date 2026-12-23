@@ -9,6 +9,7 @@ import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
 import { newRequestId } from '../../../shared/lib/requestId'
 import { formatQty } from './runDisplay'
 import { t } from '../../../shared/i18n/t'
+import { askText } from '../../../shared/ui/ask'
 
 /**
  * Equipment running time of a run at the equipment rate when each was recorded (docs/domain/equipment-setup-cost.md
@@ -89,8 +90,8 @@ export function RunEquipmentTimePanel({ projectId, runId, open }: { projectId: s
                     <button
                       type="button"
                       disabled={cancel.isPending}
-                      onClick={() => {
-                        const reason = window.prompt(t('Why does this running time not count?'))
+                      onClick={async () => {
+                        const reason = await askText({ message: t('Why does this running time not count?'), action: t('Cancel time') })
                         if (reason?.trim()) cancel.mutate({ runEquipmentTimeId: line.runEquipmentTimeId, reason: reason.trim() })
                       }}
                     >
