@@ -3,7 +3,8 @@
 Each case is one equipment's week, shaped like the backend's /equipment-load/sequence-snapshot answer without its
 baselines: a calendar (one shift, two shifts, round the clock, or a shift with a stop), 2 to 6 items with an asymmetric
 changeover matrix, 4 to 20 jobs in planned order with priorities, and sometimes a running job first. Planned ends are the
-plan's own ends moved earlier or later, so some plans are already late. Run as a module to rewrite fixtures/snapshots.json:
+plan's own ends moved earlier or later, so some plans are already late. By case number, every job has a due date, about half
+of them do, or none does; a due date is the day of the planned end moved by up to three days. Run as a module to rewrite fixtures/snapshots.json:
 
     python -m sequence_optimizer.generate
 """
@@ -25,6 +26,8 @@ CHANGEOVER_MINUTES = [0, 15, 30, 45, 60, 90, 120]
 JOB_COUNTS = [4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 20]
 PRIORITIES = ["urgent"] * 2 + ["high"] * 4 + ["normal"] * 11 + ["low"] * 3
 END_SHIFTS_HOURS = [-6, -3, -1, 0, 0, 2, 8, 24]
+DUE_DATES = ["none", "all", "some"]
+DUE_SHIFTS_DAYS = [-1, -1, 0, 0, 0, 1, 3]
 
 
 def iso(moment: datetime) -> str:
@@ -69,7 +72,7 @@ def case(rng: random.Random, number: int) -> dict:
             "plannedStart": None, "plannedEnd": None, "priority": rng.choice(PRIORITIES),
         })
     snapshot = {
-        "schemaVersion": 1, "projectId": "evaluation", "equipmentId": f"case-{number:02d}", "from": iso(FROM),
+        "schemaVersion": 2, "projectId": "evaluation", "equipmentId": f"case-{number:02d}", "from": iso(FROM),
         "to": iso(FROM + timedelta(days=7)), "horizonEnd": iso(FROM + timedelta(days=HORIZON_DAYS)), "itemBefore": before,
         "available": available, "jobs": jobs, "changeovers": changeovers, "weights": WEIGHTS, "leftOut": [],
         "plan": None, "currentRule": None,
@@ -82,7 +85,23 @@ def case(rng: random.Random, number: int) -> dict:
         end = placement.end or FROM + timedelta(days=7)
         job["plannedStart"] = iso(start)
         job["plannedEnd"] = iso(max(start + timedelta(hours=1), end + timedelta(hours=rng.choice(END_SHIFTS_HOURS))))
-    return {"id": f"case-{number:02d}", "calendar": kind, "snapshot": snapshot}
+    dues = due_dates(number, jobs)
+    return {"id": f"case-{number:02d}", "calendar": kind, "dueDates": dues, "snapshot": snapshot}
+
+
+def due_dates(number: int, jobs: list[dict]) -> str:
+    """Sets each job's due date and what it is late after; drawn apart, so the rest of a case does not depend on it."""
+    rng = random.Random(SEED * 1000 + number)
+    kind = DUE_DATES[number % len(DUE_DATES)]
+    promised = {"none": set(), "all": set(range(len(jobs))), "some": set(rng.sample(range(len(jobs)), len(jobs) // 2))}[kind]
+    for index, job in enumerate(jobs):
+        planned = cost.parse_time(job["plannedEnd"])
+        due = (planned + timedelta(days=rng.choice(DUE_SHIFTS_DAYS))).date() if index in promised else None
+        job["dueDate"] = None if due is None else due.isoformat()
+        # The day after the due date begins; the snapshots' zone, +09:00, has no daylight saving.
+        job["lateAfter"] = job["plannedEnd"] if due is None else iso(datetime.combine(due + timedelta(days=1), datetime.min.time(), FROM.tzinfo))
+        job["lateBasis"] = "planned_end" if due is None else "due_date"
+    return kind
 
 
 def generate(seed: int = SEED, cases: int = CASES) -> list[dict]:

@@ -1,7 +1,9 @@
 """The cost of an order of a snapshot's jobs: a mirror of the backend's SequenceCost.
 
 Jobs run one after another from the window's start, each its changeover from the item before and then its production,
-filling the equipment's available time. A job is late by how far it ends after its planned end, rounded up to the minute.
+filling the equipment's available time. A job is late by how far it ends after its
+`lateAfter`, rounded up to the minute: the end of its due date in the project's time zone, which the backend works out, or its
+planned end when it has none.
 The cost is changeover minutes plus minutes late weighted by priority. The numbers must be the backend's to the second:
 tests/test_cost.py checks them against fixtures/baselines.json, which the backend writes.
 """
@@ -46,6 +48,11 @@ def weight(snapshot: dict, priority: str | None) -> Decimal:
     late = snapshot["weights"]["lateMinute"]
     value = late.get(priority or "normal", late.get("normal", 1))
     return Decimal(str(value))
+
+
+def late_after(job: dict) -> datetime:
+    """The moment minutes late count from. A snapshot saved before schema version 2 has only the planned end."""
+    return parse_time(job.get("lateAfter") or job["plannedEnd"])
 
 
 def slots(snapshot: dict) -> list[tuple[datetime, datetime]]:
@@ -100,7 +107,7 @@ def of(snapshot: dict, order: list[str]) -> Cost:
             placements.append(Placement(number, None, None, minutes, None))
             continue
         cursor = span[1]
-        late = max(0, ceil_minutes(int((span[1] - parse_time(job["plannedEnd"])).total_seconds())))
+        late = max(0, ceil_minutes(int((span[1] - late_after(job)).total_seconds())))
         late_total += late
         weighted += weight(snapshot, job.get("priority")) * late
         placements.append(Placement(number, span[0], span[1], minutes, late))

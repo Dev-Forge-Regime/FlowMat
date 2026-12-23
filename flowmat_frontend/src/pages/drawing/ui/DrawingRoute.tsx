@@ -42,6 +42,9 @@ export function DrawingRoute() {
     }
   }, [queryClient, workflowId])
 
+  const nodes = workflow.data?.nodes
+  const processes = useMemo(() => (nodes ?? []).map((node) => ({ id: node.id, ...node.position, ...node.size })), [nodes])
+
   const back = `/projects/${projectId}/workflows/${workflowId}`
   const error = drawing.error ?? workflow.error
   if (!drawing.data || !workflow.data) {
@@ -58,6 +61,6 @@ export function DrawingRoute() {
   const role = workflow.data.workflow.currentUserRole
   return (
     <DrawingScreen key={workflowId} api={api} loaded={drawing.data} title={workflow.data.workflow.workflowName} back={back}
-      canEdit={role === 'editor' || role === 'owner'} />
+      canEdit={role === 'editor' || role === 'owner'} processes={processes} />
   )
 }

@@ -66,7 +66,7 @@ def evaluate(time_limit: float, cases: list[tuple[dict, dict]] | None = None) ->
             raise AssertionError(f"{entry['id']}: the model's objective {answer.objective} is not the cost {found.objective}")
         rows.append({
             "id": entry["id"], "calendar": case["calendar"], "jobs": len(snapshot["jobs"]),
-            "items": len(snapshot["changeovers"]), "plan": str(plan), "currentRule": str(rule), "best": str(best),
+            "items": len(snapshot["changeovers"]), "dueDates": sum(1 for job in snapshot["jobs"] if job.get("lateBasis") == "due_date"), "plan": str(plan), "currentRule": str(rule), "best": str(best),
             "bestIs": best_name, "planChangeoverMinutes": entry["plan"]["changeoverMinutes"], "planLateMinutes": entry["plan"]["lateMinutes"],
             "solver": str(found.objective), "solverChangeoverMinutes": found.changeover_minutes,
             "solverLateMinutes": found.late_minutes, "ruleChangeoverMinutes": entry["currentRule"]["changeoverMinutes"],
@@ -95,6 +95,7 @@ def markdown(result: dict) -> str:
         "",
         "`python -m sequence_optimizer.evaluate`가 쓴다. 고정 입력은 `fixtures/snapshots.json`(시드 고정), 계획과 지금 규칙(부하표 Q3)의 "
         "비용은 백엔드가 쓴 `fixtures/baselines.json`이다. 비용 = 전환 분 + 늦어진 분 × 우선순위 가중치(urgent 4, high 2, normal 1, low 0.5). "
+        "늦어진 분은 납기가 있는 작업은 납기일이 끝난 때부터, 없는 작업은 계획 끝부터 센다. "
         f"풀이기는 OR-Tools CP-SAT, 한 사례 {result['timeLimitSeconds']:g}초 제한, 지금 규칙의 순서를 시작 해로 준다. 시간 열은 기계마다 다르다.",
         "",
         "## 합계",
@@ -106,7 +107,7 @@ def markdown(result: dict) -> str:
         f"| 오늘의 최선(사례마다 계획과 Q3 중 싼 것) | {totals['best']} | |",
         f"| 풀이기 | {totals['solver']} | {percent(Decimal(totals['best']), Decimal(totals['solver']))} 적음 |",
         "",
-        "Q3는 전환 시간만 보고 계획 끝을 보지 않아, 이 비용으로는 계획 순서보다 크게 나쁠 수 있다. 그래서 풀이기는 Q3가 아니라 "
+        "Q3는 전환 시간만 보고 납기와 계획 끝을 보지 않아, 이 비용으로는 계획 순서보다 크게 나쁠 수 있다. 그래서 풀이기는 Q3가 아니라 "
         "사례마다 계획과 Q3 중 싼 쪽(오늘의 최선)과 비교하고, 그 순서를 시작 해로 준다.",
         "",
         f"넣는 기준(ADR-039 결정 4: 오늘의 최선보다 합이 5% 이상 적고, 나빠진 사례 없음): **{'채움' if result['meetsTheRule'] else '못 채움'}**. "
@@ -114,12 +115,12 @@ def markdown(result: dict) -> str:
         "",
         "## 사례별",
         "",
-        "| 사례 | 달력 | 작업 | 품목 | 계획 (전환/지연 분) | Q3 (전환/지연 분) | 풀이기 (전환/지연 분) | 최선 대비 | 상태 | 초 |",
-        "|---|---|---:|---:|---:|---:|---:|---:|---|---:|",
+        "| 사례 | 달력 | 작업 | 납기 있는 작업 | 품목 | 계획 (전환/지연 분) | Q3 (전환/지연 분) | 풀이기 (전환/지연 분) | 최선 대비 | 상태 | 초 |",
+        "|---|---|---:|---:|---:|---:|---:|---:|---:|---|---:|",
     ]
     for row in result["cases"]:
         lines.append(
-            f"| {row['id']} | {row['calendar']} | {row['jobs']} | {row['items']} | "
+            f"| {row['id']} | {row['calendar']} | {row['jobs']} | {row['dueDates']} | {row['items']} | "
             f"{row['plan']} ({row['planChangeoverMinutes']}/{row['planLateMinutes']}) | "
             f"{row['currentRule']} ({row['ruleChangeoverMinutes']}/{row['ruleLateMinutes']}) | "
             f"{row['solver']} ({row['solverChangeoverMinutes']}/{row['solverLateMinutes']}) | "

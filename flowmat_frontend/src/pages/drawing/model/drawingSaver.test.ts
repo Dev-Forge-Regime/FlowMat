@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
+  createLineElement,
   createRectangleElement,
   toElementId,
   type EditorDocument,
@@ -175,5 +176,67 @@ describe('saving the drawing', () => {
     await saver.edit({ ...document, blocks: [{ ...block, name: 'x'.repeat(MAX_BLOCK_BYTES) }] })
     expect(remote.calls).toEqual([])
     expect(saver.snapshot()).toMatchObject({ status: 'failed', failure: 'blocks-too-large' })
+  })
+})
+
+it('counts layers, layer ids and by-layer marks against their own limit', async () => {
+  const { remote, saver } = await start()
+  const document = saver.snapshot().document
+  const [first] = document.elements
+  const many = Array.from({ length: 6000 }, (_, index) => ({ ...first, id: toElementId(`shape-${100 + index}`), order: 100 + index }))
+  await saver.edit({ ...document, elements: [...document.elements, ...many] })
+  expect(remote.calls).toEqual([])
+  expect(saver.snapshot()).toMatchObject({ status: 'failed', failure: 'layers-too-large' })
+})
+
+describe('two people drawing at once', () => {
+  const shapeAt = (x: number, order: number) => (id: string) =>
+    createRectangleElement({ id: toElementId(id), x, y: 2, width: 3, height: 4, order })
+
+  it('keeps both new shapes that were given the same id, and what refers to mine follows it', async () => {
+    const { remote, saver } = await start()
+    const document = saver.snapshot().document
+    const theirs = shapeAt(700, 40)('shape-20')
+    remote.change((dto) => dto.elements.push(...editorDocumentToBackendSaveInput({ ...document, elements: [theirs] })
+      .elements.map((element) => ({ ...element, version: 1, versionNonce: 1 }))))
+    const mine = shapeAt(900, 41)('shape-20')
+    const line = createLineElement({ id: toElementId('shape-21'), start: { x: 0, y: 0 }, end: { x: 9, y: 9 }, order: 42,
+      startBinding: { elementId: toElementId('shape-20'), anchor: 'left' } })
+
+    await saver.edit({ ...document, nextElementSeq: 22, elements: [...document.elements, mine, line] })
+
+    expect(saver.snapshot().status).toBe('saved')
+    expect(remote.element('shape-20')?.x).toBe(700)
+    expect(remote.element('shape-22')?.x).toBe(900)
+    expect(remote.element('shape-21')?.geometry).toMatchObject({ startBinding: { elementId: 'shape-22' } })
+    expect(saver.snapshot().document.nextElementSeq).toBe(23)
+  })
+
+  it('keeps both new layers and blocks that were given the same id', async () => {
+    const { remote, saver } = await start()
+    const document = saver.snapshot().document
+    const layer = (name: string) => ({ id: 'layer-1', name, visible: true, locked: false })
+    remote.change((dto) => { dto.layers = [...dto.layers!, layer('theirs')] })
+    const shape = { ...shapeAt(900, 41)('shape-30'), layerId: 'layer-1' }
+
+    await saver.edit({ ...document, layers: [...document.layers!, layer('mine')], elements: [...document.elements, shape] })
+
+    expect(saver.snapshot().status).toBe('saved')
+    expect(remote.now().layers?.map((one) => `${one.id} ${one.name}`).slice(-2)).toEqual(['layer-1 theirs', 'layer-2 mine'])
+    expect(remote.element('shape-30')?.layerId).toBe('layer-2')
+  })
+
+  it('hands the merged drawing to the editor before showing it, keeping my own elements as they were', async () => {
+    const { remote, saver } = await start()
+    const merged: EditorDocument[] = []
+    saver.onMerge = (document) => merged.push(document)
+    remote.moveElsewhere('shape-7', 77)
+    const next = moved(saver.snapshot().document, 'shape-1', 500)
+
+    await saver.edit(next)
+
+    expect(merged).toEqual([saver.snapshot().document])
+    const kept = (document: EditorDocument) => document.elements.find((element) => element.id === 'shape-1')
+    expect(kept(saver.snapshot().document)).toBe(kept(next))
   })
 })
