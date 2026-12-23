@@ -182,6 +182,8 @@ function cloneEditorElementSnapshot(element: EditorElement): EditorElement {
       return { ...element, points: element.points.map((point) => ({ ...point })), style: { ...element.style } }
     case 'insert':
       return { ...element, ...(element.attributes ? { attributes: { ...element.attributes } } : null) }
+    case 'leader':
+      return { ...element, points: element.points.map((point) => ({ ...point })), style: { ...element.style } }
   }
 }
 
@@ -314,6 +316,7 @@ function patchElementStyle(element: EditorElement, patch: WorkspaceEditorStylePa
         },
       }
     case 'dimension':
+    case 'leader':
       return {
         ...element,
         opacity: opacity ?? element.opacity,
@@ -339,7 +342,7 @@ const CANVAS_TYPES = new Set<EditorElement['type']>([
 ])
 
 /**
- * Elements the canvas shows but leaves alone: dimensions, polylines and block inserts, elements on a hidden or locked
+ * Elements the canvas shows but leaves alone: dimensions, leaders, polylines and block inserts, elements on a hidden or locked
  * layer, and the whole of a group that holds one of these (moving part of it would break it up).
  */
 export function canvasReadOnlyIds(document: EditorDocument): ReadonlySet<ElementId> {

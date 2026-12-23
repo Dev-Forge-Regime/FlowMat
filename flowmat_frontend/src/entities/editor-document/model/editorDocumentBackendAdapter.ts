@@ -186,6 +186,7 @@ const GEOMETRY_KEYS: Record<EditorElementType, readonly string[]> = {
   dimension: ['kind', 'axis', 'vertex', 'from', 'to', 'offset', 'text', 'precision'],
   polyline: ['points', 'closed'],
   insert: ['blockId', 'scale', 'mirrored', 'attributes'],
+  leader: ['points', 'text', 'arrow'],
 }
 
 const ELEMENT_KEYS = ['id', 'type', 'x', 'y', 'width', 'height', 'rotation', 'opacity', 'parentId', 'locked', 'hidden', 'order'] as const

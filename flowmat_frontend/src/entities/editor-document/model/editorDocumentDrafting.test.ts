@@ -82,3 +82,32 @@ describe('a drawing with drafting content', () => {
     expect(saved.blocks?.[0]).toMatchObject({ attributeDefinitions: [{ tag: 'NUMBER' }] })
   })
 })
+
+/** The drafting drawing with a leader of its own and one inside its block. */
+function withLeaders() {
+  const dto = draftingDrawingDto()
+  const geometry = { points: [{ x: 0, y: 0 }, { x: 60, y: -40 }], text: 'M8\n4 holes', arrow: 'none' }
+  const leader = { ...dto.elements[1], id: 'leader-8', type: 'leader' as const, order: 8, geometry }
+  dto.elements.push(leader)
+  const { version: _version, versionNonce: _nonce, ...part } = leader
+  dto.blocks![0].elements.push({ ...part, id: 'leader-3', order: 3 })
+  return { ...dto, schemaVersion: 3 }
+}
+
+describe('a drawing with leaders', () => {
+  it('reads version 3 and writes back all of it, in the drawing and in a block', () => {
+    const doc = backendDtoToEditorDocument(withLeaders())
+    expect(doc.elements.find((element) => element.id === 'leader-8'))
+      .toMatchObject({ type: 'leader', text: 'M8\n4 holes', arrow: 'none', points: [{ x: 0, y: 0 }, { x: 60, y: -40 }] })
+    expect(editorDocumentToBackendSaveInput(doc)).toStrictEqual(asSaved(withLeaders()))
+    expect(editorElementChanges(doc, doc).changes).toEqual([])
+  })
+
+  it('is version 2 again once the last leader is gone', () => {
+    const doc = backendDtoToEditorDocument(withLeaders())
+    const blocks = doc.blocks!.map((block) => ({ ...block, elements: block.elements.filter((element) => element.type !== 'leader') }))
+    expect(editorDocumentToBackendSaveInput({ ...doc, blocks }).schemaVersion).toBe(3)
+    expect(editorDocumentToBackendSaveInput({ ...doc, blocks,
+      elements: doc.elements.filter((element) => element.type !== 'leader') }).schemaVersion).toBe(2)
+  })
+})

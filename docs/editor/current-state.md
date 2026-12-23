@@ -38,7 +38,7 @@ React Flow에는 공정 노드만 등록돼 있다(`flowmatNode`). 공정 노드
 | 기존 주석(legacy) | `/workflows/{id}/annotations` `GET`·`POST`·`PATCH /{id}`·`DELETE /{id}`·`POST /batch` | `shape`(rectangle·ellipse·diamond), `freehand`, `text` | 새 도형은 여기에 저장하지 않는다. SVG 층에서 편집 문서 요소와 함께 보이고 고칠 수 있다 |
 
 - 같은 id가 양쪽에 있으면 편집 문서 요소를 보여 준다.
-- 작업 캔버스에서 고칠 수 있는 것은 rectangle, ellipse, polygon, line, freehand, text, group이다. 치수·폴리라인·블록 삽입, 숨기거나 잠근 도면층의 요소, 그런 요소가 든 묶음은 고르거나 옮기거나 지울 수 없다(숨긴 층은 그리지 않는다). 실행 취소도 이것들과 단위·축척·도면층·블록은 지금 것을 남긴다(`canvasReadOnlyIds`, `restoreCanvasSnapshot`). 캔버스에서 색이나 선 굵기를 정하면 그 요소는 그 항목을 도면층에서 따르지 않는다.
+- 작업 캔버스에서 고칠 수 있는 것은 rectangle, ellipse, polygon, line, freehand, text, group이다. 치수·지시선·폴리라인·블록 삽입, 숨기거나 잠근 도면층의 요소, 그런 요소가 든 묶음은 고르거나 옮기거나 지울 수 없다(숨긴 층은 그리지 않는다). 실행 취소도 이것들과 단위·축척·도면층·블록은 지금 것을 남긴다(`canvasReadOnlyIds`, `restoreCanvasSnapshot`). 캔버스에서 색이나 선 굵기를 정하면 그 요소는 그 항목을 도면층에서 따르지 않는다.
 - 어댑터(`editorDocumentBackendAdapter`)는 문서 항목, 블록, 모르는 필드를 그대로 옮긴다. 전체 저장(`PUT`)은 빠진 항목을 지우기 때문이다.
 - triangle, line, group은 기존 주석 API에 억지로 넣지 않는다.
 - 커넥터는 편집 문서 요소끼리만 잇는다. 기존 주석 도형에는 잇지 않는다(의도된 제약).
@@ -68,6 +68,7 @@ React Flow에는 공정 노드만 등록돼 있다(`flowmatNode`). 공정 노드
 - 화면 글은 편집기의 한국어 묶음(`locales/ko`)을 쓴다. 한국어가 아니면 편집기의 영어가 나온다.
 - 격자 맞춤은 도면에 저장하지 않고 브라우저에 사용자별로 기억한다. 복사·붙여넣기는 편집기가 처리하고, 붙여서 서버 한도를 넘으면 저장할 때 알린다.
 - 공정 상자는 `references`로 넘겨 윤곽을 보이고 스냅·치수의 대상이 된다. 도면에 저장하지 않는다.
+- 지시선(편집기 75ed4f1): 화살표 끝과 다음 점을 찍고 Enter 뒤에 글을 쓴다. 지시선이 든 도면은 `schemaVersion` 3으로 저장한다. DXF의 LEADER는 지시선으로 연다.
 - 읽기 권한만 있으면 편집기를 `readOnly`로 연다: 보기, 확대·이동, 고르기, 재기, 도면층 보이기, 인쇄, DXF 내보내기.
 - 어두운 테마에서는 `--flowmat-*` 변수를 앱 토큰에 맞춰 어두운 바탕에 밝은 선으로 그린다. 인쇄와 내보내기는 밝다.
 - 1440px 이상에서는 편집기의 보기·파일 묶음을 머리줄에 놓아 나머지 도구가 두 줄에 들어간다. 더 좁으면 도구 막대를 옆으로 민다.

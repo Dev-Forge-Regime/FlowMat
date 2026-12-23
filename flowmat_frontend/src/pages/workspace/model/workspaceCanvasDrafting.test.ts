@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { toElementId, type EditorDocument, type ElementId } from '@dev-forge-regime/flowmat-editor'
+import { createLeaderElement, toElementId, type EditorDocument, type ElementId } from '@dev-forge-regime/flowmat-editor'
 import {
   backendDtoToEditorDocument,
   editorDocumentToBackendSaveInput,
@@ -39,6 +39,17 @@ describe('the canvas and a drawing with drafting content', () => {
 
   it('leaves alone what only the drawing screen can edit, and elements of hidden or locked layers', () => {
     expect([...canvasReadOnlyIds(load())].sort()).toEqual(['insert-4', 'shape-2', 'shape-3', 'shape-5', 'shape-6'])
+  })
+
+  it('leaves a leader alone, and copies it whole where the drawing is copied', () => {
+    const doc = load()
+    const leader = createLeaderElement({ id: toElementId('leader-9'), points: [{ x: 0, y: 0 }, { x: 60, y: -40 }], text: 'M8',
+      order: 9 })
+    const next = { ...doc, elements: [...doc.elements, leader] }
+    expect(canvasReadOnlyIds(next).has(leader.id)).toBe(true)
+    // Undoing my move leaves it as it was.
+    expect(restoreCanvasSnapshot(move(next, shape1), move(next, shape1), next).elements).toContainEqual(leader)
+    expect(move(next, shape1).elements).toContainEqual(leader)
   })
 
   it('leaves alone the whole of a group that holds such an element', () => {
