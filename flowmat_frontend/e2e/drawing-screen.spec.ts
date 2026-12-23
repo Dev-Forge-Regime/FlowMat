@@ -545,7 +545,7 @@ test('a point, a construction line and a spline are drawn, saved and there when 
 
 test('a drawing saved by a newer screen says to load the page again', async ({ page }) => {
   const server = await serve(page)
-  server.drawing.schemaVersion = 5
+  server.drawing.schemaVersion = 6
   await page.reload()
   await expect(page.getByRole('alert')).toContainText('This drawing was saved by a newer screen. Reload the page.')
   await expect(page.getByRole('button', { name: 'Reload the page' })).toBeVisible()
