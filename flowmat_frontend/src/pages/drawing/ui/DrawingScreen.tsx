@@ -9,14 +9,16 @@ import {
   type ReferenceBox,
 } from '@dev-forge-regime/flowmat-editor'
 import { DraftingEditor, type DraftingHistory } from '@dev-forge-regime/flowmat-editor/react'
+import { ko } from '@dev-forge-regime/flowmat-editor/locales/ko'
 import type { DxfImportResult } from '@dev-forge-regime/flowmat-editor/dxf'
 import type { ServerEditorDocument } from '../../../entities/editor-document/model/editorDocumentBackendAdapter'
 import { currentLanguage } from '../../../shared/i18n/language'
 import { t } from '../../../shared/i18n/t'
 import { StatusMark } from '../../../shared/ui/StatusBadge'
-import { overSaveLimit, ownNumberRange, type SaveLimit } from '../../../entities/editor-document/model/drawingMerge'
+import { askConfirm } from '../../../shared/ui/ask'
+import { overSaveLimit, type SaveLimit } from '../../../entities/editor-document/model/drawingMerge'
 import { DrawingSaver, type DrawingApi, type DrawingState, type SaveStatus } from '../model/drawingSaver'
-import { drawingKorean } from '../model/drawingKorean'
+import { drawingPreferences } from '../model/drawingPreferences'
 import { downloadDxf } from '../model/drawingFiles'
 import './drawing.css'
 
@@ -29,6 +31,8 @@ interface Props {
   canEdit: boolean
   /** The workflow's process boxes, outlined in the drawing to draw and dimension to. They are not part of it. */
   processes: readonly ReferenceBox[]
+  /** Whose view settings (grid snap) are kept in this browser. */
+  userId: string
 }
 
 const UNITS: LengthUnit[] = ['mm', 'cm', 'm', 'in', 'ft']
@@ -61,20 +65,24 @@ export function DrawingScreen(props: Props) {
 
   return (
     <div className="drawing-page">
-      <div className="drawing-stage" ref={stage}>
+      <div className={`drawing-stage${props.canEdit ? ' drawing-stage--edit' : ''}`} ref={stage}>
         {size && <Drawing {...props} size={size} />}
       </div>
     </div>
   )
 }
 
-/**
- * The drawing as this screen starts with it: its own range of element numbers, and millimetres for a new drawing, as for a
- * floor plan. Both are stored with the first thing drawn.
- */
+/** A new drawing is in millimetres, as a floor plan is; this is stored with the first thing drawn. */
 function openedDocument(document: ServerEditorDocument): EditorDocument {
-  const units = document.elements.length === 0 && !document.units ? { units: 'mm' as const } : null
-  return { ...document, ...units, nextElementSeq: ownNumberRange(document.nextElementSeq) }
+  return document.elements.length === 0 && !document.units ? { ...document, units: 'mm' } : document
+}
+
+/**
+ * An id for something drawn here. Random, so that two people drawing at once do not make the same one; the `x` keeps it
+ * apart from the canvas's numbered ids. (`crypto.randomUUID` is missing outside secure contexts.)
+ */
+function newElementId(kind: string): string {
+  return `${kind}-x${Array.from(crypto.getRandomValues(new Uint8Array(4)), (byte) => byte.toString(16).padStart(2, '0')).join('')}`
 }
 
 /** All of the drawing, or for an empty one the process boxes, or else the top left at full size. */
@@ -88,14 +96,14 @@ function openingCamera(document: ServerEditorDocument, processes: readonly Refer
     height: Math.max(...processes.map((box) => box.y + box.height)) - y }, width, height)
 }
 
-function Drawing({ api, loaded, title, back, canEdit, processes, size }: Props & { size: { width: number; height: number } }) {
+function Drawing({ api, loaded, title, back, canEdit, processes, userId, size }: Props & { size: { width: number; height: number } }) {
   const [saver] = useState(() => new DrawingSaver(api, loaded, openedDocument(loaded)))
   const editorRef = useRef<HTMLDivElement>(null)
   const history = useRef<DraftingHistory>(null)
   const state = useSyncExternalStore(saver.subscribe, saver.snapshot)
   const [notice, setNotice] = useState<string | null>(null)
   const unsaved = canEdit && state.status !== 'saved'
-  const korean = currentLanguage() === 'ko' ? drawingKorean : undefined
+  const [grid, setGrid] = useState(() => drawingPreferences.grid(userId))
 
   useLeaveWarning(unsaved, saver)
 
@@ -129,7 +137,7 @@ function Drawing({ api, loaded, title, back, canEdit, processes, size }: Props &
    * Asked by the editor before an opened DXF file replaces the drawing. A file nothing could be read from, or one the
    * server would refuse, leaves the drawing as it is.
    */
-  function beforeImport({ document: read, skipped, approximated }: DxfImportResult): boolean {
+  function beforeImport({ document: read, skipped, approximated }: DxfImportResult): boolean | Promise<boolean> {
     setNotice(null)
     const counted = (label: string, counts: Record<string, number>) => {
       const list = Object.entries(counts).map(([type, count]) => `${type} × ${count}`)
@@ -146,7 +154,8 @@ function Drawing({ api, loaded, title, back, canEdit, processes, size }: Props &
       return false
     }
     return saver.snapshot().document.elements.length === 0
-      || window.confirm([t('Opening a DXF file replaces the whole drawing. Continue?'), ...lost].join('\n'))
+      || askConfirm({ message: [t('Opening a DXF file replaces the whole drawing. Continue?'), ...lost].join('\n'),
+        action: t('Replace the drawing'), danger: true })
   }
 
   return (
@@ -185,8 +194,12 @@ function Drawing({ api, loaded, title, back, canEdit, processes, size }: Props &
       <div ref={editorRef} className="drawing-editor">
         <DraftingEditor document={state.document} onChange={edit} width={size.width} height={size.height}
           readOnly={!canEdit} onImport={beforeImport} references={processes} historyRef={history}
-          labels={korean?.labels} prompt={korean?.prompt} layerLabels={korean?.layerLabels}
-          blockLabels={korean?.blockLabels} symbolNames={korean?.symbolNames} />
+          nextId={newElementId} grid={grid} onGridChange={(next) => {
+            setGrid(next)
+            drawingPreferences.keepGrid(userId, next)
+          }}
+          // The editor brings its own Korean; in English it shows its own words.
+          {...(currentLanguage() === 'ko' ? ko.editor : null)} />
       </div>
     </>
   )
@@ -254,10 +267,12 @@ function Attention({ state, saver, onExportDxf }: { state: DrawingState; saver: 
           {' '}({conflictWords(state.conflicts)}){state.failure ? ` ${state.failure}` : ''}
         </p>
         <button type="button" onClick={() => {
-          if (window.confirm(t('Save your drawing over theirs? Their changes are lost.'))) void saver.overwrite()
+          void askConfirm({ message: t('Save your drawing over theirs? Their changes are lost.'), action: t('Save mine over theirs'),
+            danger: true }).then((yes) => { if (yes) void saver.overwrite() })
         }}>{t('Save mine over theirs')}</button>
         <button type="button" onClick={() => {
-          if (window.confirm(t('Show their drawing? Your unsaved changes are lost.'))) void saver.reload()
+          void askConfirm({ message: t('Show their drawing? Your unsaved changes are lost.'), action: t('Discard mine and show theirs'),
+            danger: true }).then((yes) => { if (yes) void saver.reload() })
         }}>{t('Discard mine and show theirs')}</button>
         <button type="button" onClick={onExportDxf}>{t('Export DXF')}</button>
       </div>
@@ -289,6 +304,22 @@ function Attention({ state, saver, onExportDxf }: { state: DrawingState; saver: 
 }
 
 /**
+ * The question of the Back button too. The app's question closes when the address moves, and the router moves it once
+ * itself to put back the Back it is holding: a question closed that way was not answered, so it is asked again.
+ */
+async function askToLeave(still: () => boolean): Promise<boolean> {
+  for (;;) {
+    let moved = false
+    const move = () => { moved = true }
+    window.addEventListener('popstate', move)
+    const leave = await askConfirm({ message: t('The drawing is not saved. Leave anyway?'), action: t('Leave the drawing'),
+      danger: true })
+    window.removeEventListener('popstate', move)
+    if (leave || !moved || !still()) return leave
+  }
+}
+
+/**
  * Asks before leaving with something unsaved. Going to another screen of the app first waits for a save on its way and
  * asks only if it did not succeed; closing the tab asks at once.
  */
@@ -300,11 +331,10 @@ function useLeaveWarning(unsaved: boolean, saver: DrawingSaver) {
     void (async () => {
       if (saver.snapshot().status === 'saving') await saver.save()
       if (!current) return
-      if (saver.snapshot().status === 'saved' || window.confirm(t('The drawing is not saved. Leave anyway?'))) {
-        blocker.proceed()
-      } else {
-        blocker.reset()
-      }
+      const leave = saver.snapshot().status === 'saved' || await askToLeave(() => current)
+      if (!current) return
+      if (leave) blocker.proceed()
+      else blocker.reset()
     })()
     return () => { current = false }
   }, [blocker, saver])

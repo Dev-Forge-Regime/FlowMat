@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
+import { onAsk, onceAsk } from './support/ask'
 
 /**
  * The drawing screen against a mocked API that keeps the drawing as the server would (element versions, 409): drawing
@@ -84,6 +85,17 @@ const tool = (page: Page, name: string) => page.locator('.flowmat-drafting [role
   .getByRole('button', { name, exact: true })
 const saveState = (page: Page) => page.getByRole('status', { name: 'Save state' })
 
+/** Answers the next question; what it returns waits until it was answered, and gives what was asked. */
+async function answerNext(page: Page, how: 'accept' | 'dismiss') {
+  let done: (message: string) => void = () => {}
+  const answered = new Promise<string>((resolve) => { done = resolve })
+  await onceAsk(page, async (asked) => {
+    await asked[how]()
+    done(asked.message())
+  })
+  return { answered }
+}
+
 async function press(page: Page, x: number, y: number) {
   const box = (await surface(page).boundingBox())!
   await page.mouse.click(box.x + x, box.y + y)
@@ -151,8 +163,9 @@ test('someone else\'s change to the same shape stops saving until the person cho
   await expect(saveState(page)).toHaveText('Conflict')
   await expect(shapes(page)).toHaveCount(0)
 
-  page.once('dialog', (dialog) => dialog.accept())
+  const discarding = await answerNext(page, 'accept')
   await page.getByRole('button', { name: 'Discard mine and show theirs' }).click()
+  expect(await discarding.answered).toContain('Your unsaved changes are lost.')
   await expect(shapes(page)).toHaveCount(1)
   await expect(saveState(page)).toHaveText('Saved')
   expect(server.drawing.elements[0]).toMatchObject({ width: 200 })
@@ -160,6 +173,10 @@ test('someone else\'s change to the same shape stops saving until the person cho
 
 test('a failed save keeps the drawing and asks before leaving', async ({ page }) => {
   const server = await serve(page)
+  // By way of the canvas, so the browser's Back has a screen of the app to go to.
+  await page.getByRole('link', { name: 'Workflow' }).click()
+  await page.getByRole('link', { name: 'Drawing' }).click()
+  await expect(surface(page)).toBeVisible()
   await page.route('**/editor-document', (route) => route.request().method() === 'PUT'
     ? route.fulfill({ status: 500, contentType: 'application/json',
       body: JSON.stringify({ success: false, data: null, message: 'Server error' }) })
@@ -168,9 +185,18 @@ test('a failed save keeps the drawing and asks before leaving', async ({ page })
   await expect(saveState(page)).toHaveText('Not saved')
   await expect(shapes(page)).toHaveCount(1)
 
-  page.once('dialog', (dialog) => dialog.dismiss())
+  const staying = await answerNext(page, 'dismiss')
   await page.getByRole('link', { name: 'Workflow' }).click()
+  await staying.answered
   await expect(page).toHaveURL(new RegExp(`${ADDRESS}$`))
+
+  // The browser's Back asks too, and the question is still there to be answered once the address is put back.
+  const stayingAgain = await answerNext(page, 'dismiss')
+  await page.evaluate(() => window.history.back())
+  await stayingAgain.answered
+  await expect(page).toHaveURL(new RegExp(`${ADDRESS}$`))
+  await expect(shapes(page)).toHaveCount(1)
+  await expect(page.locator('dialog[data-ask]')).toHaveCount(0)
 
   await page.unroute('**/editor-document')
   await page.getByRole('button', { name: 'Save again' }).click()
@@ -207,20 +233,17 @@ test('opening a DXF file asks before it replaces a drawing, and can be undone', 
   const dxf = ['0', 'SECTION', '2', 'ENTITIES', '0', 'LINE', '8', '0', '10', '0', '20', '0', '11', '500', '21', '0',
     '0', '3DFACE', '8', '0', '0', 'ENDSEC', '0', 'EOF', '']
 
-  page.once('dialog', (dialog) => dialog.dismiss())
+  const refusing = await answerNext(page, 'dismiss')
   await openDxf(page, dxf)
+  await refusing.answered
   await expect(shapes(page)).toHaveCount(1)
   expect(server.writes).toEqual([])
 
-  let question = ''
-  page.once('dialog', (dialog) => {
-    question = dialog.message()
-    void dialog.accept()
-  })
+  const accepting = await answerNext(page, 'accept')
   await openDxf(page, dxf)
   await expect(page.locator('.flowmat-drafting output')).toContainText('3DFACE × 1')
   await expect.poll(() => server.drawing.elements.map((element) => element.type)).toEqual(['line'])
-  expect(question).toContain('Not read: 3DFACE × 1')
+  expect(await accepting.answered).toContain('Not read: 3DFACE × 1')
   await tool(page, 'Undo').click()
   await expect.poll(() => server.drawing.elements.map((element) => element.type)).toEqual(['rectangle'])
 })
@@ -309,7 +332,7 @@ test('leaving while a save is on its way waits for it instead of asking', async 
     await route.fallback()
   })
   const asked: string[] = []
-  page.on('dialog', (dialog) => { asked.push(dialog.message()); void dialog.dismiss() })
+  await onAsk(page, async (dialog) => { asked.push(dialog.message()); await dialog.dismiss() })
   await drawRectangle(page, 200, 100)
   await expect(saveState(page)).toHaveText('Saving…')
   await page.getByRole('link', { name: 'Workflow' }).click()
@@ -369,4 +392,45 @@ test('the workflow canvas has a Drawing link, and the drawing has a way back', a
   await page.getByRole('link', { name: 'Drawing' }).click()
   await expect(page).toHaveURL(new RegExp(`${ADDRESS}$`))
   await expect(shapes(page)).toHaveCount(1)
+})
+
+test('copy and paste go to the drawing, and the grid choice is remembered', async ({ page }) => {
+  const server = await serve(page, { elements: [rectangle] })
+  const box = (await shapes(page).first().boundingBox())!
+  await page.mouse.click(box.x + 1, box.y + box.height / 2)
+  await page.keyboard.press('Control+c')
+  await page.keyboard.press('Control+v')
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  await expect.poll(() => server.drawing.elements.length).toBe(2)
+  // A new id of its own, which no one else's new shape will have.
+  expect(server.drawing.elements.map((element) => element.id).filter((id) => /^shape-x[0-9a-f]{8}$/.test(id))).toHaveLength(1)
+
+  await page.locator('.flowmat-drafting').getByRole('checkbox', { name: 'Grid snap' }).check()
+  await page.reload()
+  await expect(page.locator('.flowmat-drafting').getByRole('checkbox', { name: 'Grid snap' })).toBeChecked()
+})
+
+test('the screen is in Korean when the app is', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('flowmat.language', 'ko'))
+  await serve(page)
+  await expect(tool(page, '사각형')).toBeVisible()
+  await expect(tool(page, '여러 줄 문자')).toBeVisible()
+})
+
+test('leaving by the Back button with something unsaved is possible after saying so', async ({ page }) => {
+  await serve(page)
+  await page.getByRole('link', { name: 'Workflow' }).click()
+  await page.getByRole('link', { name: 'Drawing' }).click()
+  await expect(surface(page)).toBeVisible()
+  await page.route('**/editor-document', (route) => route.request().method() === 'PUT'
+    ? route.fulfill({ status: 500, contentType: 'application/json',
+      body: JSON.stringify({ success: false, data: null, message: 'Server error' }) })
+    : route.fallback())
+  await drawRectangle(page, 200, 100)
+  await expect(saveState(page)).toHaveText('Not saved')
+
+  const leaving = await answerNext(page, 'accept')
+  await page.evaluate(() => window.history.back())
+  await leaving.answered
+  await expect(page).toHaveURL(/\/workflows\/wf-draw$/)
 })
