@@ -6,6 +6,7 @@ import {
   editorElementChanges,
 } from './editorDocumentBackendAdapter'
 import { asSaved, draftingDrawingDto } from './draftingDrawing.fixture'
+import { NewerDrawingError } from './newerDrawing'
 
 /** Units, scale, layers, blocks and the drafting element types (ADR-042, "CAD 내용"). */
 describe('a drawing with drafting content', () => {
@@ -109,5 +110,37 @@ describe('a drawing with leaders', () => {
     expect(editorDocumentToBackendSaveInput({ ...doc, blocks }).schemaVersion).toBe(3)
     expect(editorDocumentToBackendSaveInput({ ...doc, blocks,
       elements: doc.elements.filter((element) => element.type !== 'leader') }).schemaVersion).toBe(2)
+  })
+})
+
+describe('points, construction lines and splines', () => {
+  const STYLE = { stroke: '#111827', strokeWidth: 1, strokeStyle: 'solid', opacity: 1, startArrow: 'none', endArrow: 'none' }
+  function dto() {
+    const given = draftingDrawingDto()
+    const add = (id: string, type: string, geometry: Record<string, unknown>) => given.elements.push({ ...given.elements[0], id,
+      type: type as never, order: given.elements.length + 1, geometry, style: STYLE, layerId: undefined, byLayer: undefined })
+    add('point-1', 'point', {})
+    add('xline-1', 'xline', { points: [{ x: 0, y: 0 }, { x: 10, y: 6 }] })
+    add('ray-1', 'ray', { points: [{ x: 0, y: 0 }, { x: -10, y: 6 }] })
+    add('spline-1', 'polyline', { points: [{ x: 0, y: 0 }, { x: 50, y: 40 }, { x: 100, y: 0 }], closed: false,
+      spline: { fit: [{ x: 0, y: 0 }, { x: 50, y: 40 }, { x: 100, y: 0 }] } })
+    given.elements[given.elements.length - 1].style = { ...STYLE, fill: 'none' }
+    return { ...given, schemaVersion: 4 }
+  }
+
+  it('reads them and writes them back, a spline still a spline', () => {
+    const doc = backendDtoToEditorDocument(dto())
+    expect(doc.elements.find((element) => element.id === 'spline-1')).toHaveProperty('spline.fit')
+    const saved = editorDocumentToBackendSaveInput(doc)
+    expect(saved.schemaVersion).toBe(4)
+    for (const id of ['point-1', 'xline-1', 'ray-1', 'spline-1']) {
+      expect(saved.elements.find((element) => element.id === id)?.geometry)
+        .toEqual(dto().elements.find((element) => element.id === id)?.geometry)
+    }
+    expect(editorElementChanges(doc, doc).changes).toEqual([])
+  })
+
+  it('refuses a drawing of a later version than it reads, saying to load the page again', () => {
+    expect(() => backendDtoToEditorDocument({ ...dto(), schemaVersion: 5 })).toThrow(NewerDrawingError)
   })
 })

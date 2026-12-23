@@ -14,6 +14,7 @@ import type { DxfImportResult } from '@dev-forge-regime/flowmat-editor/dxf'
 import type { ServerEditorDocument } from '../../../entities/editor-document/model/editorDocumentBackendAdapter'
 import { currentLanguage } from '../../../shared/i18n/language'
 import { t } from '../../../shared/i18n/t'
+import { NewerDrawingError } from '../../../entities/editor-document/model/newerDrawing'
 import { StatusMark } from '../../../shared/ui/StatusBadge'
 import { askConfirm } from '../../../shared/ui/ask'
 import { overSaveLimit, type SaveLimit } from '../../../entities/editor-document/model/drawingMerge'
@@ -121,6 +122,8 @@ function Drawing({ api, loaded, title, back, canEdit, processes, userId, size }:
 
   const edit = useCallback((document: EditorDocument) => { void saver.edit(document) }, [saver])
 
+  // Someone saved it with a newer screen: nothing can be saved from here any more, so nothing more is edited.
+  const outdated = state.failure === new NewerDrawingError().message
   const exportDxf = useCallback(() => {
     const losses = downloadDxf(saver.snapshot().document, title)
     setNotice(losses ? `${t('Not in the DXF file as it was')}: ${losses}` : null)
@@ -193,7 +196,7 @@ function Drawing({ api, loaded, title, back, canEdit, processes, userId, size }:
       {notice && <p className="drawing-notice" role="status">{notice}</p>}
       <div ref={editorRef} className="drawing-editor">
         <DraftingEditor document={state.document} onChange={edit} width={size.width} height={size.height}
-          readOnly={!canEdit} onImport={beforeImport} references={processes} historyRef={history}
+          readOnly={!canEdit || outdated} onImport={beforeImport} references={processes} historyRef={history}
           nextId={newElementId} grid={grid} onGridChange={(next) => {
             setGrid(next)
             drawingPreferences.keepGrid(userId, next)
@@ -274,6 +277,15 @@ function Attention({ state, saver, onExportDxf }: { state: DrawingState; saver: 
           void askConfirm({ message: t('Show their drawing? Your unsaved changes are lost.'), action: t('Discard mine and show theirs'),
             danger: true }).then((yes) => { if (yes) void saver.reload() })
         }}>{t('Discard mine and show theirs')}</button>
+        <button type="button" onClick={onExportDxf}>{t('Export DXF')}</button>
+      </div>
+    )
+  }
+  if (state.status === 'failed' && state.failure === new NewerDrawingError().message) {
+    return (
+      <div className="drawing-alert" role="alert">
+        <p>{state.failure}</p>
+        <button type="button" onClick={() => window.location.reload()}>{t('Reload the page')}</button>
         <button type="button" onClick={onExportDxf}>{t('Export DXF')}</button>
       </div>
     )

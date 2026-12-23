@@ -14,6 +14,7 @@ import {
   type SerializedEditorDocument,
   type SerializedEditorElement,
 } from '@dev-forge-regime/flowmat-editor'
+import { refuseNewerDrawing } from './newerDrawing'
 
 /** The drawing's own settings (docs/architecture/adr/ADR-042-drawing-layer-element-changes.md, "CAD 내용"). */
 export interface BackendEditorDocumentSettings {
@@ -140,6 +141,7 @@ export function editorDocumentToBackendSaveInput(doc: EditorDocument): BackendEd
 }
 
 export function backendDtoToEditorDocument(dto: BackendEditorDocumentDto): ServerEditorDocument {
+  refuseNewerDrawing(dto.schemaVersion)
   const serialized = {
     ...unknownFields(dto, DOCUMENT_KEYS),
     schemaVersion: dto.schemaVersion,
@@ -184,9 +186,13 @@ const GEOMETRY_KEYS: Record<EditorElementType, readonly string[]> = {
   text: ['text', 'wrapWidth', 'lineSpacing', 'align'],
   group: ['childIds'],
   dimension: ['kind', 'axis', 'vertex', 'from', 'to', 'offset', 'text', 'precision', 'anchors'],
-  polyline: ['points', 'closed'],
+  // `spline` is what the points are a curve of: left out, the saved curve would be a plain polyline.
+  polyline: ['points', 'closed', 'spline'],
   insert: ['blockId', 'scale', 'mirrored', 'attributes'],
   leader: ['points', 'text', 'arrow'],
+  point: [],
+  xline: ['points'],
+  ray: ['points'],
 }
 
 const ELEMENT_KEYS = ['id', 'type', 'x', 'y', 'width', 'height', 'rotation', 'opacity', 'parentId', 'locked', 'hidden', 'order'] as const
