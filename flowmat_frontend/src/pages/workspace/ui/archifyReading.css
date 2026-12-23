@@ -1766,3 +1766,17 @@
   .semantic-lens,
   .diagram-guide { animation: none; }
 }
+
+/* A phone: the bar of views spans the canvas and is swiped sideways, each name on one line. */
+@media (max-width: 700px) {
+  .diagram-nav {
+    right: 0.5rem;
+    bottom: 0.5rem;
+    max-width: calc(100% - 1rem);
+  }
+
+  .diagram-nav > * {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+}
