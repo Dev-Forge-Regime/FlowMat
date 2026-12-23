@@ -30,7 +30,7 @@ export function BankDepositPanel({ projectId, customers }: { projectId: string; 
   const [rows, setRows] = useState<BankDepositRowInput[]>([])
   const [checked, setChecked] = useState<BankDepositImportDto | null>(null)
   const [choices, setChoices] = useState<Record<number, string>>({})
-  /** Rows whose remembered suggestion the person said yes to, or chose over (ADR-093). */
+  /** Rows whose suggestion the person said yes to, or chose over (ADR-093). */
   const [confirmed, setConfirmed] = useState<ReadonlySet<number>>(new Set())
   const [fileError, setFileError] = useState<string | null>(null)
   const [done, setDone] = useState<BankDepositImportDto | null>(null)
@@ -38,7 +38,7 @@ export function BankDepositPanel({ projectId, customers }: { projectId: string; 
   const chosen = useRef(0)
   const active = customers.filter((one) => one.active)
   const shown = done ?? checked
-  const waiting = (one: BankDepositImportDto['rows'][number]) => Boolean(one.remembered) && !confirmed.has(one.row)
+  const waiting = (one: BankDepositImportDto['rows'][number]) => Boolean(one.needsConfirmation) && !confirmed.has(one.row)
   const toRecord = checked?.rows.filter((one) => one.status !== 'error' && one.status !== 'already' && choices[one.row]
     && !waiting(one)).length ?? 0
   const unconfirmed = checked?.rows.filter((one) => one.status === 'match' && waiting(one)).length ?? 0
@@ -115,18 +115,18 @@ export function BankDepositPanel({ projectId, customers }: { projectId: string; 
                   ?? one.candidates.find((c) => c.partnerId === id)?.partnerName}</option>)}
             </select>}</td>
           <td title={one.message ?? undefined}>{statusText(one.status)}{one.paymentNumber ? ` · ${one.paymentNumber}` : ''}
-            {!done && one.status === 'match' && one.remembered && choices[one.row] === one.partnerId && <label className="ui-check-tight">
-              <input type="checkbox" aria-label={t('Confirm the remembered customer of deposit {n}', { n: one.row })}
+            {!done && one.status === 'match' && one.needsConfirmation && choices[one.row] === one.partnerId && <label className="ui-check-tight">
+              <input type="checkbox" aria-label={t('Confirm the suggested customer of deposit {n}', { n: one.row })}
                 checked={confirmed.has(one.row)} onChange={(event) => {
                   const next = new Set(confirmed)
                   if (event.target.checked) next.add(one.row)
                   else next.delete(one.row)
                   setConfirmed(next)
                 }} />
-              {t('remembered; confirm')}</label>}</td>
+              {one.remembered ? t('remembered; confirm') : t('part of the name; confirm')}</label>}</td>
         </tr>)}</tbody>
       </table>
-      {!done && unconfirmed > 0 && <p className="inspector-hint">{t('{count} remembered suggestions are not recorded until you confirm them.',
+      {!done && unconfirmed > 0 && <p className="inspector-hint">{t('{count} suggestions are not recorded until you confirm them.',
         { count: unconfirmed })}</p>}
       {!done && <button type="button" disabled={deposits.isPending || toRecord === 0} onClick={record}>
         {t('Record {count} deposits', { count: toRecord })}</button>}
