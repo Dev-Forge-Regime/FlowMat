@@ -26,6 +26,7 @@ import org.myweb.flowmat.domain.production.application.publicapi.RunUnitCostQuer
 import org.myweb.flowmat.domain.project.application.publicapi.ProjectAccess;
 import org.myweb.flowmat.domain.project.application.publicapi.ProjectCalendarQuery;
 import org.myweb.flowmat.domain.sales.api.dto.response.SalesMarginResponse;
+import org.myweb.flowmat.domain.sales.application.publicapi.ShipmentAllowanceSource;
 import org.myweb.flowmat.domain.sales.domain.entity.SalesOrder;
 import org.myweb.flowmat.domain.sales.domain.entity.SalesOrderLine;
 import org.myweb.flowmat.domain.sales.domain.entity.SalesReturn;
@@ -46,7 +47,7 @@ import org.springframework.transaction.annotation.Transactional;
  * 원가. 실행의 주 제품 LOT는 그 실행의 단위 원가((투입 + 인건비 + 설비비) ÷ 산출, 투입이 만든 LOT면 만든 실행을 따라간다),
  * 부산물처럼 주 제품이 아닌 LOT, 산 LOT,
  * LOT 없는 재고는 출하일의 품목 단가다. 읽을 때 계산하고
- * 저장하지 않는다. 인건비가 들어가므로 프로젝트 소유자만 본다.
+ * 저장하지 않는다. 매출에서는 그 출하 줄의 할인 공제(ADR-094)를 뺀다. 인건비가 들어가므로 프로젝트 소유자만 본다.
  */
 @Service
 @RequiredArgsConstructor
@@ -65,6 +66,7 @@ public class SalesMarginService {
     private final RunUnitCostQuery runCosts;
     private final CatalogUnitCostQuery unitCosts;
     private final ProjectCalendarQuery calendar;
+    private final ShipmentAllowanceSource allowances;
     private final ProjectAccess access;
 
     /** The project's orders with something shipped between from and to (either may be left out), newest order first. */
@@ -90,6 +92,7 @@ public class SalesMarginService {
             .filter(SalesReturn::live)
             .collect(Collectors.groupingBy(SalesReturn::getShipmentLineId,
                 Collectors.reducing(BigDecimal.ZERO, SalesReturn::getQuantity, BigDecimal::add)));
+        Map<String, BigDecimal> reduced = allowances.allowances(project, sent.stream().map(SalesShipmentLine::getLineId).toList());
         Map<String, LotView> lotOf = lots.findLots(sent.stream().map(SalesShipmentLine::getLotId).filter(Objects::nonNull).distinct().toList());
         Map<String, RunUnitCost> runOf = runCosts.unitCosts(project, lotOf.values().stream().map(LotView::productionRunId)
             .filter(Objects::nonNull).distinct().toList());
@@ -103,7 +106,8 @@ public class SalesMarginService {
             }
             Line row = byOrderLine.computeIfAbsent(line.getOrderLineId(), id -> new Line());
             row.quantity = row.quantity.add(quantity);
-            row.revenue = row.revenue.add(won(quantity.multiply(line.getUnitPrice())));
+            row.revenue = row.revenue.add(won(quantity.multiply(line.getUnitPrice()))
+                .subtract(reduced.getOrDefault(line.getLineId(), BigDecimal.ZERO)));
             LotView lot = line.getLotId() == null ? null : lotOf.get(line.getLotId());
             BigDecimal perUnit;
             String basis;

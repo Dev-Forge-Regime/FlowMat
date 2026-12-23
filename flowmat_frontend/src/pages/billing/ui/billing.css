@@ -114,3 +114,27 @@
     flex-wrap: wrap;
   }
 }
+
+/* A panel under a wide list stays as wide as the screen, not as wide as the list it scrolls with. */
+@media (max-width: 600px) {
+  .billing-panel {
+    position: sticky;
+    left: 0;
+    box-sizing: border-box;
+    max-width: calc(100vw - 2 * clamp(12px, 4vw, 32px));
+  }
+
+  .billing-panel fieldset {
+    min-width: 0;
+    margin: 0;
+  }
+
+  .billing-panel :is(.ui-flex-row, .ui-choice) {
+    flex-wrap: wrap;
+  }
+
+  .billing-panel input:not([type='checkbox']) {
+    max-width: 100%;
+    min-width: 0;
+  }
+}
