@@ -123,6 +123,9 @@ class SalesAllowanceIntegrationTest extends IntegrationTestSupport {
         // 2 more back would be 2,000 with only 1,000 left.
         String two = back(s, "2");
         call(post("/sales-credit-notes"), returns(s, two), 409);
+        // It says which credit note to cancel.
+        String refusal = text(post("/sales-credit-notes"), returns(s, two), 409);
+        assertTrue(refusal.contains("has a price reduction on CN-0002"), refusal);
         call(post("/sales-credit-notes/preview"), Map.of("invoiceId", s.invoice(), "returnIds", List.of(two)), 409);
         assertDecimal("1000", lines(s).get(0).path("leftSupply"));
     }
@@ -195,6 +198,14 @@ class SalesAllowanceIntegrationTest extends IntegrationTestSupport {
     private String text(MockHttpServletRequestBuilder request) throws Exception {
         var response = mvc.perform(request.header("Authorization", "Bearer " + jwt.generateAccessToken(DEMO_OWNER))).andReturn().getResponse();
         assertEquals(200, response.getStatus());
+        return response.getContentAsString(StandardCharsets.UTF_8);
+    }
+
+    private String text(MockHttpServletRequestBuilder request, Object body, int expected) throws Exception {
+        request.header("Authorization", "Bearer " + jwt.generateAccessToken(DEMO_OWNER))
+            .contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsBytes(body));
+        var response = mvc.perform(request).andReturn().getResponse();
+        assertEquals(expected, response.getStatus());
         return response.getContentAsString(StandardCharsets.UTF_8);
     }
 

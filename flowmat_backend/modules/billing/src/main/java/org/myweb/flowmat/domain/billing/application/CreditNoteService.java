@@ -419,9 +419,19 @@ public class CreditNoteService implements ReturnCancelGuard, ShipmentAllowanceSo
             SalesInvoiceLine line = lineOf.get(shipmentLineId);
             if (already.allowed().signum() > 0 && already.total().add(amount).compareTo(line.getSupplyAmount()) > 0) {
                 throw new BusinessException(ErrorCode.CONFLICT, "Line " + line.getLineNo() + " of " + invoice.getInvoiceNumber()
-                    + " has a price reduction; these returns would take off more than it billed. Cancel that credit note first.");
+                    + " has a price reduction on " + reducedBy(invoice.getInvoiceId(), shipmentLineId)
+                    + "; these returns would take off more than it billed. Cancel that credit note first.");
             }
         });
+    }
+
+    /** The numbers of the issued credit notes that reduce the price of this shipped line. */
+    private String reducedBy(String invoiceId, String shipmentLineId) {
+        Set<String> notes = allowanceLines.findAllByShipmentLineIdIn(List.of(shipmentLineId)).stream()
+            .map(SalesCreditNoteAllowance::getCreditNoteId).collect(Collectors.toSet());
+        return creditNotes.findAllByInvoiceIdIn(List.of(invoiceId)).stream()
+            .filter(one -> one.issued() && notes.contains(one.getCreditNoteId()))
+            .map(SalesCreditNote::getCreditNumber).sorted().collect(Collectors.joining(", "));
     }
 
     /** Cancels a credit note, saying why; its returns can be credited again and the invoice is owed again. A repeat answers it. */
