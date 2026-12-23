@@ -84,7 +84,7 @@ export function BankDepositPanel({ projectId, customers }: { projectId: string; 
   return <section aria-label={t('Bank deposits')} className="ui-grid">
     <h2 className="ui-flush">{t('Bank deposits')}</h2>
     <p className="inspector-hint">{t('Choose a bank statement, as Excel (.xlsx) or CSV. Each deposit is matched to a customer by the depositor; check them, then record. It pays the invoices that fall due first.')}</p>
-    <TableFileInput caption={t('Bank statement file')} accepts={(csv) => depositRowsFromCsv(csv).ok}
+    <TableFileInput webTables caption={t('Bank statement file')} accepts={(csv) => depositRowsFromCsv(csv).ok}
       onFile={(file) => void read(file)} />
     {fileError && <p role="alert">{fileError}</p>}
     {deposits.isError && <p role="alert">{errorMessage(deposits.error)}</p>}

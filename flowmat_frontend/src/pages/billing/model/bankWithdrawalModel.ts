@@ -1,18 +1,39 @@
 import type { BankWithdrawalRowInput } from '../../../entities/billing/api/useBankWithdrawals'
 import { CsvParseError, parseCsv } from '../../inventory/model/itemCsvModel'
 import { suggestAllocations, type OpenInvoiceLike } from './paymentModel'
+import {
+  directionOf, findColumns, findTitle, isNotATransaction, isNothing, squash, unsigned, type FieldNames,
+} from './statementTable'
 
 /**
  * The columns read from a bank statement for money that went out (docs/architecture/adr/ADR-095-bank-withdrawals.md), by the
  * header names Korean banks use; case, spaces, `_` and `-` are ignored. Where a file has several names for the payee, the first
  * of this list with something in it is taken. A line with no withdrawal amount (a deposit) is left out.
  */
-const DATE = ['paidOn', 'date', '거래일', '거래일자', '거래일시', '거래날짜', '출금일', '출금일자', '일자']
-const AMOUNT = ['withdrawal', '출금액', '출금', '출금금액', '출금액(원)', '찾으신금액', '찾으신금액(원)', '지급금액']
-const PAYEE = ['payee', '받는분', '받는사람', '수취인', '수취인명', '받는분통장표시', '상대계좌예금주', '예금주', '기재내용', '거래내용', '내용']
-const MEMO = ['memo', '메모', '적요', '비고', '거래메모']
+type Field = 'paidOn' | 'amount' | 'payee' | 'memo' | 'single' | 'kind'
 
-const squash = (header: string) => header.trim().toLowerCase().replace(/[\s_-]+/g, '')
+const COLUMNS: FieldNames<Field>[] = [
+  { field: 'paidOn', known: ['paidOn', 'date', '거래일', '거래일자', '거래일시', '거래날짜', '출금일', '출금일자', '일자'],
+    also: ['거래일시간', '거래년월일'] },
+  { field: 'amount', known: ['withdrawal', '출금액', '출금', '출금금액', '출금액(원)', '찾으신금액', '찾으신금액(원)', '지급금액'],
+    also: ['지급'] },
+  { field: 'payee', known: ['payee', '받는분', '받는사람', '수취인', '수취인명', '받는분통장표시', '상대계좌예금주', '예금주', '기재내용',
+    '거래내용', '내용'], also: ['의뢰인/수취인', '보낸분/받는분', '상대계좌예금주명', '거래기록사항'] },
+  { field: 'memo', known: ['memo', '메모', '적요', '비고', '거래메모'], also: ['송금메모'] },
+  { field: 'single', known: [], also: ['거래금액'] },
+  { field: 'kind', known: [], also: ['구분', '입출금구분', '거래구분'] },
+]
+
+/** The payee's columns in the order of the known names, so the first with something in it is the best one. */
+function payeeColumns(header: string[], found: number[]): number[] {
+  const order = COLUMNS[2].known.map(squash)
+  return [...found].sort((a, b) => order.indexOf(squash(header[a])) - order.indexOf(squash(header[b])))
+}
+
+const usable = (header: string[]) => {
+  const at = findColumns(header, COLUMNS)
+  return at.paidOn.length > 0 && at.payee.length > 0 && (at.amount.length > 0 || at.single.length > 0)
+}
 
 export type WithdrawalCsvRead =
   | { ok: true; rows: BankWithdrawalRowInput[] }
@@ -27,19 +48,27 @@ export function withdrawalRowsFromCsv(text: string): WithdrawalCsvRead {
     if (error instanceof CsvParseError) return { ok: false, error: 'quoting', detail: error.message }
     throw error
   }
-  const [header, ...data] = parsed
-  if (!header) return { ok: false, error: 'empty' }
-  const names = header.map(squash)
-  const columns = (aliases: string[]) => aliases.map((alias) => names.indexOf(squash(alias))).filter((index) => index >= 0)
-  const [dates, amounts, payees, memos] = [DATE, AMOUNT, PAYEE, MEMO].map(columns)
-  if (!dates.length || !amounts.length || !payees.length) return { ok: false, error: 'noColumns' }
-  const first = (cells: string[], at: number[]) => at.map((index) => (cells[index] ?? '').trim()).find(Boolean) ?? ''
+  if (parsed.length === 0) return { ok: false, error: 'empty' }
+  const table = findTitle(parsed, usable)
+  if (!table) return { ok: false, error: 'noColumns' }
+  const at = findColumns(table.header, COLUMNS)
+  const oneColumn = at.amount.length === 0
+  const signed = oneColumn && table.data.some((cells) => /^\s*[-−]/.test(cells[at.single[0]] ?? ''))
+  if (oneColumn && !signed && at.kind.length === 0) return { ok: false, error: 'noColumns' }
+  const first = (cells: string[], columns: number[]) => columns.map((one) => (cells[one] ?? '').trim()).find(Boolean) ?? ''
+  const payees = payeeColumns(table.header, at.payee)
   const rows: BankWithdrawalRowInput[] = []
-  for (const cells of data) {
-    const amount = first(cells, amounts)
-    if (!amount || /^[0,.\s원]*$/.test(amount)) continue
-    rows.push({ paidOn: first(cells, dates), amount, payee: first(cells, payees), memo: first(cells, memos), partnerId: null,
-      allowDuplicate: false })
+  for (const cells of table.data) {
+    const paidOn = first(cells, at.paidOn)
+    if (isNotATransaction(cells, paidOn)) continue
+    let amount = first(cells, oneColumn ? at.single : at.amount)
+    if (isNothing(amount)) continue
+    if (oneColumn) {
+      const way = directionOf(amount, first(cells, at.kind), signed)
+      if (way === 'in') continue
+      amount = way === 'out' ? unsigned(amount) : `? ${amount}`
+    }
+    rows.push({ paidOn, amount, payee: first(cells, payees), memo: first(cells, at.memo), partnerId: null, allowDuplicate: false })
   }
   if (rows.length === 0) return { ok: false, error: 'noRows' }
   return { ok: true, rows }
