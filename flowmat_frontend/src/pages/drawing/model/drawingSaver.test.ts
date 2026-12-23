@@ -240,3 +240,34 @@ describe('two people drawing at once', () => {
     expect(kept(saver.snapshot().document)).toBe(kept(next))
   })
 })
+
+it('takes what reached the server without an answer for its own, and makes no second copy', async () => {
+  const { remote, saver } = await start()
+  const patch = remote.api.patch.bind(remote.api)
+  // The first save is stored, and its answer lost.
+  vi.spyOn(remote.api, 'patch').mockImplementationOnce(async (base, document) => {
+    await patch(base, document)
+    throw new Error('The connection was lost.')
+  })
+  await saver.edit(added(saver.snapshot().document, 'shape-30'))
+  expect(saver.snapshot().status).toBe('failed')
+
+  await saver.edit(moved(saver.snapshot().document, 'shape-30', 500))
+
+  expect(saver.snapshot()).toMatchObject({ status: 'saved', conflicts: [] })
+  expect(remote.now().elements.filter((element) => element.type === 'rectangle' && element.x === 500)).toHaveLength(1)
+  expect(saver.snapshot().document.elements.filter((element) => element.width === 3)).toHaveLength(1)
+})
+
+it('saves a change of settings again after its answer was lost', async () => {
+  const { remote, saver } = await start()
+  const put = remote.api.put.bind(remote.api)
+  vi.spyOn(remote.api, 'put').mockImplementationOnce(async (document) => {
+    await put(document)
+    throw new Error('The connection was lost.')
+  })
+  await saver.edit({ ...saver.snapshot().document, drawingScale: 20 })
+  await saver.edit({ ...saver.snapshot().document, drawingScale: 30 })
+  expect(saver.snapshot()).toMatchObject({ status: 'saved', conflicts: [] })
+  expect(remote.now().drawingScale).toBe(30)
+})

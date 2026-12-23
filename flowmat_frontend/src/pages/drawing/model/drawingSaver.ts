@@ -8,7 +8,7 @@ import {
   type ServerEditorDocument,
 } from '../../../entities/editor-document/model/editorDocumentBackendAdapter'
 import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
-import { mergeDrawings, overSaveLimit, sameDrawing, settingsChanged } from '../../../entities/editor-document/model/drawingMerge'
+import { mergeDrawings, withLanded, overSaveLimit, sameDrawing, settingsChanged } from '../../../entities/editor-document/model/drawingMerge'
 
 export interface DrawingApi {
   fetch(): Promise<ServerEditorDocument>
@@ -38,6 +38,8 @@ export class DrawingSaver {
   private base: ServerEditorDocument
   private state: DrawingState
   private running: Promise<void> | null = null
+  /** What was sent without an answer, in case it arrived. */
+  private sent: EditorDocument[] = []
   /** Told the document on screen is about to take in someone else's change, before it is shown. */
   onMerge: ((document: EditorDocument) => void) | null = null
   private readonly api: DrawingApi
@@ -85,6 +87,7 @@ export class DrawingSaver {
     try {
       const latest = await this.api.fetch()
       this.base = latest
+      this.sent = []
       const { camera, nextElementSeq } = this.state.document
       this.set({ document: { ...latest, camera, nextElementSeq: Math.max(nextElementSeq, latest.nextElementSeq) },
         status: 'saved', failure: null, conflicts: [] })
@@ -124,6 +127,7 @@ export class DrawingSaver {
           return
         }
         this.set({ status: 'saving', failure: null })
+        this.sent.push(sent)
         const answer = settingsChanged(this.base, sent)
           ? await this.api.put({ ...sent, version: this.base.version, camera: this.base.camera })
           : editorElementChanges(this.base, sent).changes.length > 0
@@ -131,10 +135,13 @@ export class DrawingSaver {
             : this.base
         if (sameDrawing(answer, sent)) {
           this.base = answer
+          this.sent = []
         } else if (!this.rebase(sent, answer)) {
           return
         }
       } catch (error) {
+        // Refused: nothing of it reached the server.
+        if (errorStatus(error) === 409) this.sent.pop()
         if (errorStatus(error) !== 409) {
           this.set({ status: 'failed', failure: errorMessage(error, 'Failed to save the drawing.') })
           return
@@ -159,12 +166,13 @@ export class DrawingSaver {
    * thing: the screen is left as it is and the status says so.
    */
   private rebase(from: EditorDocument, theirs: ServerEditorDocument): boolean {
-    const { document, conflicts } = mergeDrawings(from, this.state.document, theirs)
+    const { document, conflicts } = mergeDrawings(withLanded(from, this.sent, theirs), this.state.document, theirs)
     if (conflicts.length > 0) {
       this.set({ status: 'conflict', conflicts })
       return false
     }
     this.base = theirs
+    this.sent = []
     if (!sameDrawing(document, this.state.document)) {
       this.onMerge?.(document)
       this.set({ document, merged: this.state.merged + 1 })

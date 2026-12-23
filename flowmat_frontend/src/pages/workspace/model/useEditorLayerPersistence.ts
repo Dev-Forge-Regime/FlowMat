@@ -25,6 +25,8 @@ interface Options {
   onError?(message: string): void
   /** New elements of an edit were given other ids, someone else having taken theirs: whoever holds the old ones. */
   onRenamed?(renames: Renames): void
+  /** An edit is about to be shown and saved: what it leaves. */
+  onEdit?(next: EditorDocument): void
   onUpdateAnnotation(annotationId: string, input: PatchCanvasAnnotationInput): Promise<void>
   onDeleteAnnotations(annotationIds: string[]): Promise<void>
 }
@@ -46,18 +48,21 @@ export interface LayerChanges {
  * someone changed the same element first, theirs is shown; a refusal shows the server's version again. Annotations are
  * patched one by one from their elements, and deleted by id.
  */
-export function useEditorLayerPersistence({ workflowId, annotationByElementId, onError, onRenamed, onUpdateAnnotation,
+export function useEditorLayerPersistence({ workflowId, annotationByElementId, onError, onRenamed, onEdit, onUpdateAnnotation,
   onDeleteAnnotations }: Options) {
   const queryClient = useQueryClient()
   /** The document the server last gave: what the next save's changes are worked out against. */
   const serverRef = useRef<ServerEditorDocument | null>(null)
   /** The document the oldest edit that is not saved yet was made on. */
   const unsavedRef = useRef<EditorDocument | null>(null)
+  /** What was sent without an answer, in case it arrived. */
+  const sentRef = useRef<EditorDocument[]>([])
   /** Every renaming so far, for edits that were waiting with the old ids. */
   const renamesRef = useRef<Renames[]>([])
   const savingRef = useRef<Promise<void>>(Promise.resolve())
 
   const persistDocument = useCallback((nextDocument: EditorDocument) => {
+    onEdit?.(nextDocument)
     const key = editorDocumentQueryKey(workflowId)
     const cached = queryClient.getQueryData<EditorDocument>(key)
     if (isServerEditorDocument(cached)) serverRef.current = cached
@@ -86,8 +91,9 @@ export function useEditorLayerPersistence({ workflowId, annotationByElementId, o
           patch: (against: ServerEditorDocument, document: EditorDocument) =>
             patchEditorElements(workflowId, against, document),
         }
-        const { saved, renames, notice } = await saveCanvasEdit(api, from ?? base, next, base)
+        const { saved, renames, notice } = await saveCanvasEdit(api, from ?? base, next, base, sentRef.current)
         unsavedRef.current = null
+        sentRef.current = []
         serverRef.current = saved
         queryClient.setQueryData(key, saved)
         if (renames.elements.size > 0) {
@@ -105,6 +111,7 @@ export function useEditorLayerPersistence({ workflowId, annotationByElementId, o
         } else {
           // The change was refused, or kept being overtaken: the server's version is the one to show.
           unsavedRef.current = null
+          sentRef.current = []
           void queryClient.invalidateQueries({ queryKey: key })
           onError?.(status === 409 ? `${message} Their version is shown.` : message)
         }
@@ -112,7 +119,7 @@ export function useEditorLayerPersistence({ workflowId, annotationByElementId, o
     }
     savingRef.current = savingRef.current.then(save)
     return savingRef.current
-  }, [onError, onRenamed, queryClient, workflowId])
+  }, [onEdit, onError, onRenamed, queryClient, workflowId])
 
   const persistAnnotationDocument = useCallback(async (nextDocument: EditorDocument, annotationIds: readonly ElementId[],
     zIndexById?: ReadonlyMap<ElementId, string>) => {

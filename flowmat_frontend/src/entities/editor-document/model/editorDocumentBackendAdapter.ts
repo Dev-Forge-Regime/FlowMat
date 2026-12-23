@@ -166,6 +166,14 @@ export function backendDtoToEditorDocument(dto: BackendEditorDocumentDto): Serve
   return document
 }
 
+/** The document with its elements as they read after a save and a load, so two of them compare by what they hold. */
+export function asStored(document: EditorDocument): EditorDocument {
+  const elements = toSerializedEditorDocument({ ...document, selectedIds: [] }).elements
+    .map(serializedElementToBackendInput)
+    .map((element) => backendElementToSerialized(element.layerId === null ? { ...element, layerId: undefined } : element))
+  return { ...document, elements: elements as unknown as EditorElement[] }
+}
+
 /** The fields an element of each type keeps in the API's `geometry`; the editor has them on the element itself. */
 const GEOMETRY_KEYS: Record<EditorElementType, readonly string[]> = {
   rectangle: ['cornerRadius'],

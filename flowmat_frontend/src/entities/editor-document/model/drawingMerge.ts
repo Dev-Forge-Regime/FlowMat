@@ -163,6 +163,38 @@ function mergeById<T extends { id: string }>(base: Keys, my: Keys, their: Keys, 
   return { items, conflicts }
 }
 
+/**
+ * `from` with what of mine has reached the server after all: a save whose answer was lost. Where the server holds an
+ * element, layer, block or setting just as I sent it, it is mine and no one else's change, so what I did to it since
+ * counts from there.
+ */
+export function withLanded(from: EditorDocument, sent: readonly EditorDocument[], theirs: ServerEditorDocument):
+  EditorDocument {
+  if (sent.length === 0) return from
+  const landed = <T extends { id: string }>(keys: (document: EditorDocument) => Keys, items: readonly T[],
+    held: readonly T[]) => {
+    const mine = sent.map(keys)
+    const server = keys(theirs)
+    const byId = new Map(items.map((item) => [item.id, item]))
+    for (const item of held) {
+      if (mine.some((document) => document.get(item.id) === server.get(item.id))) byId.set(item.id, item)
+    }
+    return [...byId.values()]
+  }
+  const next: EditorDocument = { ...from, elements: landed<EditorElement>(elementKeys, from.elements, theirs.elements) }
+  for (const part of ['layers', 'blocks'] as const) {
+    const items = landed<{ id: string }>((document) => partKeys(document, part), from[part] ?? [], theirs[part] ?? [])
+    if (items.length > 0) Object.assign(next, { [part]: items })
+  }
+  for (const setting of ['units', 'drawingScale'] as const) {
+    if (sent.some((document) => settingKey(document, setting) === settingKey(theirs, setting))) {
+      if (theirs[setting] === undefined) delete next[setting]
+      else Object.assign(next, { [setting]: theirs[setting] })
+    }
+  }
+  return next
+}
+
 export interface MergedDrawing {
   document: EditorDocument
   /** What both sides changed differently: element ids and setting names. Empty when the merge is safe. */
