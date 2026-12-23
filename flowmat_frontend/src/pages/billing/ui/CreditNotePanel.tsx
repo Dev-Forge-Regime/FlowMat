@@ -7,6 +7,7 @@ import { formatQty } from '../../../shared/lib/formatQty'
 import { localToday } from '../../../shared/lib/localDate'
 import { won } from '../model/billingModel'
 import { creditNotePayload, creditTotals } from '../model/creditNoteModel'
+import { StatusMark } from '../../../shared/ui/StatusBadge'
 
 function newRequestId(): string {
   return typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `credit-${Date.now()}-${Math.random()}`
@@ -64,9 +65,9 @@ export function CreditNotePanel({ projectId, invoice, onClose }: { projectId: st
     {shown && <p role="alert">{shown}</p>}
     {(notes.data ?? []).length > 0 && <table aria-label={t('Credit notes')} data-width="full" data-align="left">
       <thead><tr><th>{t('Number')}</th><th>{t('Issue date')}</th><th>{t('Total')}</th><th>{t('Status')}</th><th /></tr></thead>
-      <tbody>{(notes.data ?? []).map((one) => <tr key={one.creditNoteId} style={{ color: one.status === 'cancelled' ? '#6b7280' : undefined }}>
+      <tbody>{(notes.data ?? []).map((one) => <tr key={one.creditNoteId} className={one.status === 'cancelled' ? 'is-off' : undefined}>
         <td>{one.creditNumber}</td><td>{one.issueDate}</td><td>{won(one.totalAmount)}</td>
-        <td>{one.status === 'issued' ? t('Issued') : t('Cancelled')}</td>
+        <td><StatusMark tone={one.status === 'issued' ? 'good' : 'off'}>{one.status === 'issued' ? t('Issued') : t('Cancelled')}</StatusMark></td>
         <td className="ui-cluster">{one.status === 'issued' && <>
           <input aria-label={t('Reason to cancel {number}', { number: one.creditNumber })} value={reasons[one.creditNoteId] ?? ''}
             maxLength={500} data-width="reason" onChange={(event) => setReasons({ ...reasons, [one.creditNoteId]: event.target.value })} />
