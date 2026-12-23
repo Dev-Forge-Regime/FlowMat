@@ -1,0 +1,199 @@
+/* The drawing screen (docs/design/ui-direction.md). The editor's buttons and fields have no class, so they take the
+   app's control styles; this places them and keeps the drawing the larger part of the screen. */
+.drawing-page {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  color: var(--text-h);
+  font-size: var(--font-small);
+  line-height: 1.4;
+  letter-spacing: normal;
+}
+
+.drawing-stage {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: var(--space-2);
+  gap: var(--space-2);
+}
+
+.drawing-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+
+.drawing-head h1 {
+  margin: 0;
+  font-size: var(--font-body);
+  letter-spacing: normal;
+}
+
+.drawing-head__back {
+  color: var(--accent);
+}
+
+.drawing-head__settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.drawing-head__settings input:not([type="file"]) {
+  width: 72px;
+}
+
+.drawing-head__note {
+  color: var(--text);
+}
+
+.drawing-alert,
+.drawing-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+}
+
+.drawing-alert {
+  border-color: var(--warning-border);
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+
+.drawing-alert p {
+  margin: 0;
+}
+
+.drawing-editor,
+.drawing-viewer {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  gap: var(--space-1);
+}
+
+/* The tools: each group fills two rows and the bar scrolls sideways, so it is never taller than two rows. */
+.drawing-page .flowmat-drafting [role="toolbar"] {
+  flex: none;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: var(--space-2);
+  overflow-x: auto;
+  padding: 3px;
+}
+
+.drawing-page .flowmat-drafting-group {
+  display: grid;
+  flex: none;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(2, auto);
+  gap: 2px;
+  align-items: center;
+}
+
+.drawing-page .flowmat-drafting button:not([class]),
+.drawing-viewer button:not([class]) {
+  min-height: 28px;
+  padding: 2px 6px;
+  font-size: var(--font-caption);
+  white-space: nowrap;
+}
+
+.drawing-page .flowmat-drafting button[aria-pressed="true"] {
+  border-color: var(--accent-strong);
+  background: var(--accent-bg);
+  text-decoration: none;
+}
+
+.drawing-page label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--font-caption);
+  white-space: nowrap;
+}
+
+/* The editor's own Open DXF replaces the drawing without asking; the screen's one in the head is used instead. */
+.drawing-page .flowmat-drafting-group--file label {
+  display: none;
+}
+
+/* Open DXF looks like the other buttons: the browser's own file field lies over it, unseen. */
+.drawing-page .drawing-file {
+  position: relative;
+  justify-content: center;
+  min-height: 28px;
+  padding: 2px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--control-bg);
+  overflow: hidden;
+}
+
+.drawing-page .drawing-file:hover {
+  border-color: var(--accent-border);
+  background: var(--control-hover);
+}
+
+.drawing-page .drawing-file:focus-within {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.drawing-page .drawing-file input[type="file"]:not([class]) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.drawing-page .flowmat-drafting-options,
+.drawing-viewer .drawing-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+
+.drawing-page .flowmat-drafting fieldset {
+  flex: none;
+  max-height: 30%;
+  margin: 0;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+/* The paper stays white in both themes: the colours stored in a drawing are chosen for paper. */
+.drawing-page .flowmat-drafting-canvas {
+  --surface: var(--on-accent);
+  flex: 1;
+  min-height: 240px;
+  overflow: hidden;
+  touch-action: none;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+}
+
+.drawing-page .flowmat-drafting output {
+  color: var(--text);
+}
+
+.drawing-page .flowmat-drafting form input:not([class]) {
+  width: min(360px, 100%);
+}

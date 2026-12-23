@@ -1,0 +1,240 @@
+import { readFile } from 'node:fs/promises'
+import { expect, test, type Page } from '@playwright/test'
+import { answerAuth, mockedLogin, ok } from './support/mockApi'
+
+/**
+ * The drawing screen against a mocked API that keeps the drawing as the server would (element versions, 409): drawing
+ * and opening it again, hiding a layer, placing a symbol, someone else's change to the same shape, and reading only.
+ */
+const workflow = { workflowId: 'wf-draw', projectId: 'prj-e2e', workflowName: 'Press line', workflowDesc: null,
+  workflowType: 'standard', workflowStatus: 'draft' }
+const ADDRESS = '/projects/prj-e2e/workflows/wf-draw/drawing'
+
+test.use({ viewport: { width: 1440, height: 900 } })
+
+type Element = Record<string, unknown> & { id: string; type: string; version: number }
+interface Drawing { version: number; elements: Element[]; units?: string; layers?: Array<Record<string, unknown>>
+  blocks?: Array<{ name: string }>; [key: string]: unknown }
+
+const rectangle: Element = { id: 'shape-1', type: 'rectangle', x: 200, y: 120, width: 160, height: 100, rotation: 0,
+  opacity: 1, parentId: null, locked: false, hidden: false, order: 1, geometry: { cornerRadius: 0 },
+  style: { fill: 'none', stroke: '#111827', strokeWidth: 2, strokeStyle: 'solid', opacity: 1 }, version: 1, versionNonce: 1 }
+
+async function serve(page: Page, { elements = [] as Element[], role = 'owner' } = {}) {
+  const server = {
+    drawing: { schemaVersion: 1, camera: { x: 0, y: 0, zoom: 1 }, nextElementSeq: elements.length + 1, version: 1,
+      versionNonce: 1, elements: structuredClone(elements) } as Drawing,
+    writes: [] as string[],
+  }
+  await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
+    const request = route.request()
+    const { pathname } = new URL(request.url())
+    const method = request.method()
+    if (await answerAuth(route, pathname)) return
+    const refuse = (status: number, message: string) => route.fulfill({ status, contentType: 'application/json',
+      body: JSON.stringify({ success: false, data: null, message }) })
+    const base = '/api/workflows/wf-draw/editor-document'
+    if (pathname === base && method === 'GET') return ok(route, server.drawing)
+    if (pathname === base && method === 'PUT') {
+      server.writes.push('PUT')
+      const { expectedVersion, elements: sent, ...rest } = request.postDataJSON()
+      if (expectedVersion !== server.drawing.version) return refuse(409, 'The drawing was changed by someone else.')
+      server.drawing = { ...rest, version: server.drawing.version + 1, versionNonce: 1,
+        elements: (sent as Element[]).map((element) => ({ ...element,
+          version: (server.drawing.elements.find((one) => one.id === element.id)?.version ?? 0) + 1, versionNonce: 1 })) }
+      return ok(route, server.drawing)
+    }
+    if (pathname === `${base}/elements` && method === 'PATCH') {
+      server.writes.push('PATCH')
+      const changes = request.postDataJSON().changes as Array<{ element?: Element; deleteId?: string; baseVersion?: number }>
+      for (const change of changes) {
+        const id = change.element?.id ?? change.deleteId
+        const now = server.drawing.elements.find((element) => element.id === id)
+        if (change.deleteId ? now && now.version !== change.baseVersion : now?.version !== change.baseVersion) {
+          return refuse(409, `${id} was changed by someone else.`)
+        }
+      }
+      for (const change of changes) {
+        const id = change.element?.id ?? change.deleteId
+        const version = server.drawing.elements.find((element) => element.id === id)?.version ?? 0
+        const rest = server.drawing.elements.filter((element) => element.id !== id)
+        server.drawing = { ...server.drawing, elements: change.element
+          ? [...rest, { ...change.element, version: version + 1, versionNonce: 1 }] : rest }
+      }
+      server.drawing.version += 1
+      return ok(route, server.drawing)
+    }
+    if (method !== 'GET') return refuse(404, `Unmocked ${method} ${pathname}`)
+    if (pathname === '/api/workflows/wf-draw/canvas') {
+      return ok(route, { workflow, graphSeq: 0, processes: [], processIos: [], connections: [], annotations: [],
+        currentUserRole: role })
+    }
+    if (pathname === '/api/workflows') return ok(route, [workflow])
+    return ok(route, [])
+  })
+  await mockedLogin(page)
+  await page.goto(ADDRESS)
+  await expect(surface(page)).toBeVisible({ timeout: 15_000 })
+  return server
+}
+
+const surface = (page: Page) => page.locator('.drawing-page .flowmat-editor-surface')
+const shapes = (page: Page) => surface(page).locator('[data-element-id]')
+const tool = (page: Page, name: string) => page.locator('.flowmat-drafting [role="toolbar"]')
+  .getByRole('button', { name, exact: true })
+const saveState = (page: Page) => page.getByRole('status', { name: 'Save state' })
+
+async function press(page: Page, x: number, y: number) {
+  const box = (await surface(page).boundingBox())!
+  await page.mouse.click(box.x + x, box.y + y)
+}
+
+async function drawRectangle(page: Page, x: number, y: number) {
+  await tool(page, 'Rectangle').click()
+  await press(page, x, y)
+  await press(page, x + 140, y + 90)
+}
+
+test('what is drawn is saved and is there when the drawing is opened again', async ({ page }) => {
+  const server = await serve(page)
+  await drawRectangle(page, 200, 100)
+  await expect(shapes(page)).toHaveCount(1)
+  await expect(saveState(page)).toHaveText('Saved')
+  await expect.poll(() => server.drawing.elements.length).toBe(1)
+  // A new drawing is in millimetres, stored with the first shape.
+  expect(server.drawing.units).toBe('mm')
+
+  await drawRectangle(page, 420, 100)
+  await expect.poll(() => server.drawing.elements.length).toBe(2)
+  expect(server.writes).toEqual(['PUT', 'PATCH'])
+
+  await page.reload()
+  await expect(shapes(page)).toHaveCount(2)
+  await expect(saveState(page)).toHaveText('Saved')
+})
+
+test('a hidden layer is not drawn, and stays hidden', async ({ page }) => {
+  const server = await serve(page)
+  await tool(page, 'Layers').click()
+  await page.getByRole('button', { name: 'Add layer' }).click()
+  await drawRectangle(page, 200, 140)
+  await expect(shapes(page)).toHaveCount(1)
+  await page.getByRole('checkbox', { name: 'Visible: Layer 1' }).uncheck()
+  await expect(shapes(page)).toHaveCount(0)
+  await expect.poll(() => server.drawing.layers?.[0]?.visible).toBe(false)
+  await expect(saveState(page)).toHaveText('Saved')
+  await page.reload()
+  await expect(surface(page)).toBeVisible()
+  await expect(shapes(page)).toHaveCount(0)
+})
+
+test('a built-in symbol is placed as a block', async ({ page }) => {
+  const server = await serve(page)
+  await tool(page, 'Insert block').click()
+  await press(page, 300, 200)
+  await expect.poll(() => server.drawing.blocks?.map((block) => block.name)).toEqual(['tank'])
+  expect(server.drawing.elements[0]).toMatchObject({ type: 'insert' })
+  await expect(shapes(page).first()).toBeVisible()
+})
+
+test('someone else\'s change to the same shape stops saving until the person chooses', async ({ page }) => {
+  const server = await serve(page, { elements: [rectangle] })
+  server.drawing.elements[0] = { ...server.drawing.elements[0], width: 200, version: 2 }
+  server.drawing.version = 2
+
+  // The fitted view centres the one shape: press its outline, on the left.
+  const box = (await shapes(page).first().boundingBox())!
+  await page.mouse.click(box.x + 1, box.y + box.height / 2)
+  await tool(page, 'Erase').click()
+  await expect(page.getByRole('alert')).toContainText('Someone else changed the same part of this drawing.')
+  await expect(page.getByRole('alert')).toContainText('shape-1')
+  await expect(saveState(page)).toHaveText('Conflict')
+  await expect(shapes(page)).toHaveCount(0)
+
+  page.once('dialog', (dialog) => dialog.accept())
+  await page.getByRole('button', { name: 'Discard mine and show theirs' }).click()
+  await expect(shapes(page)).toHaveCount(1)
+  await expect(saveState(page)).toHaveText('Saved')
+  expect(server.drawing.elements[0]).toMatchObject({ width: 200 })
+})
+
+test('a failed save keeps the drawing and asks before leaving', async ({ page }) => {
+  const server = await serve(page)
+  await page.route('**/editor-document', (route) => route.request().method() === 'PUT'
+    ? route.fulfill({ status: 500, contentType: 'application/json',
+      body: JSON.stringify({ success: false, data: null, message: 'Server error' }) })
+    : route.fallback())
+  await drawRectangle(page, 200, 100)
+  await expect(saveState(page)).toHaveText('Not saved')
+  await expect(shapes(page)).toHaveCount(1)
+
+  page.once('dialog', (dialog) => dialog.dismiss())
+  await page.getByRole('link', { name: 'Workflow' }).click()
+  await expect(page).toHaveURL(new RegExp(`${ADDRESS}$`))
+
+  await page.unroute('**/editor-document')
+  await page.getByRole('button', { name: 'Save again' }).click()
+  await expect(saveState(page)).toHaveText('Saved')
+  expect(server.drawing.elements).toHaveLength(1)
+})
+
+test('someone who may only read can look, zoom and export, and changes nothing', async ({ page }) => {
+  const server = await serve(page, { elements: [rectangle], role: 'viewer' })
+  await expect(page.getByText('You can view, print and export this drawing.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Rectangle' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Print or save as PDF' })).toBeVisible()
+  const width = async () => (await shapes(page).first().boundingBox())!.width
+  const before = await width()
+  await page.getByRole('button', { name: 'Zoom out' }).click()
+  await expect.poll(width).toBeLessThan(before)
+
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Export DXF' }).click()
+  const file = await download
+  expect(file.suggestedFilename()).toBe('Press line.dxf')
+  expect(await readFile(await file.path(), 'utf8')).toContain('ENTITIES')
+  expect(server.writes).toEqual([])
+})
+
+test('opening a DXF file asks before it replaces a drawing', async ({ page }) => {
+  const server = await serve(page, { elements: [rectangle] })
+  const dxf = ['0', 'SECTION', '2', 'ENTITIES', '0', 'LINE', '8', '0', '10', '0', '20', '0', '11', '500', '21', '0',
+    '0', 'SPLINE', '8', '0', '0', 'ENDSEC', '0', 'EOF', ''].join('\n')
+  const open = () => page.locator('.drawing-head').getByLabel('Open DXF').setInputFiles({ name: 'plan.dxf', mimeType: 'application/dxf',
+    buffer: Buffer.from(dxf) })
+
+  // The editor's own button, which would replace the drawing without asking, is not offered.
+  await expect(page.locator('.flowmat-drafting-group--file').getByText('Open DXF')).toBeHidden()
+
+  page.once('dialog', (dialog) => dialog.dismiss())
+  await open()
+  await expect(shapes(page)).toHaveCount(1)
+  expect(server.writes).toEqual([])
+
+  page.once('dialog', (dialog) => dialog.accept())
+  await open()
+  await expect(page.locator('.drawing-notice')).toContainText('SPLINE × 1')
+  await expect.poll(() => server.drawing.elements.map((element) => element.type)).toEqual(['line'])
+})
+
+test('the workflow canvas has a Drawing link, and the drawing has a way back', async ({ page }) => {
+  await serve(page, { elements: [rectangle] })
+  await page.getByRole('link', { name: 'Workflow' }).click()
+  await expect(page).toHaveURL(/\/workflows\/wf-draw$/)
+  await page.getByRole('link', { name: 'Drawing' }).click()
+  await expect(page).toHaveURL(new RegExp(`${ADDRESS}$`))
+  await expect(shapes(page)).toHaveCount(1)
+})
+
+test('a DXF file whose blocks are over the limit is not opened', async ({ page }) => {
+  const server = await serve(page, { elements: [rectangle] })
+  const lines = Array.from({ length: 12_000 }, (_, index) =>
+    ['0', 'LINE', '8', '0', '10', String(index), '20', '0', '11', String(index), '21', '100'])
+  const dxf = ['0', 'SECTION', '2', 'BLOCKS', '0', 'BLOCK', '2', 'BIG', '10', '0', '20', '0', ...lines.flat(), '0', 'ENDBLK',
+    '0', 'ENDSEC', '0', 'SECTION', '2', 'ENTITIES', '0', 'INSERT', '2', 'BIG', '8', '0', '10', '0', '20', '0', '0', 'ENDSEC',
+    '0', 'EOF', ''].join('\n')
+  await page.locator('.drawing-head').getByLabel('Open DXF').setInputFiles({ name: 'big.dxf', mimeType: 'application/dxf', buffer: Buffer.from(dxf) })
+  await expect(page.locator('.drawing-notice')).toContainText('larger than the 2 MiB')
+  await expect(shapes(page)).toHaveCount(1)
+  expect(server.writes).toEqual([])
+})

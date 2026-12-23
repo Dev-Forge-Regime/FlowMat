@@ -146,7 +146,10 @@ function MainMenu({ urlProjectId, onGo }: { urlProjectId: string; onGo: () => vo
  */
 export function AppShell() {
   const { pathname, search } = useLocation()
-  const editor = useMatch('/projects/:projectId/workflows/:workflowId')
+  // The flow editor and the drawing screen take the window's width: the menu starts closed there.
+  const flow = useMatch('/projects/:projectId/workflows/:workflowId')
+  const drawingScreen = useMatch('/projects/:projectId/workflows/:workflowId/drawing')
+  const editor = flow ?? drawingScreen
   const urlProjectId = /^\/projects\/([^/]+)/.exec(pathname)?.[1] ?? ''
   const wide = useMedia('(min-width: 1200px)')
   const narrow = useMedia('(max-width: 899px)')
@@ -171,12 +174,12 @@ export function AppShell() {
     if (drawn && !drawer.current?.open) drawer.current?.showModal()
   }, [drawn])
 
-  // Where the menu has its own theme and language choices, the floating ones are not drawn. The editor keeps them.
+  // Where the menu has its own theme and language choices, the floating ones are not drawn. The flow editor keeps them.
   useEffect(() => {
-    if (editor) return
+    if (flow) return
     document.documentElement.dataset.shellMenu = 'true'
     return () => { delete document.documentElement.dataset.shellMenu }
-  }, [editor])
+  }, [flow])
 
   function closeDrawer() {
     setOpen(false)

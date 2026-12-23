@@ -53,6 +53,9 @@ const ProjectSettingsRoute = lazy(() =>
 const WorkspaceRoute = lazy(() =>
   preloadWorkspaceRoute().then((m) => ({ default: m.WorkspaceRoute }))
 )
+const DrawingRoute = lazy(() =>
+  import('../../pages/drawing/ui/DrawingRoute').then((m) => ({ default: m.DrawingRoute }))
+)
 const InventoryRoute = lazy(() =>
   preloadInventoryRoute().then((m) => ({ default: m.InventoryRoute }))
 )
@@ -143,6 +146,7 @@ export const router = createBrowserRouter([{ errorElement: <RouteError />, child
               { path: '/organizations/:organizationId', element: withSuspense(<OrganizationsRoute />) },
               { path: '/projects/:projectId/settings', element: withSuspense(<ProjectSettingsRoute />) },
               { path: '/projects/:projectId/workflows/:workflowId', element: withSuspense(<WorkspaceRoute />) },
+              { path: '/projects/:projectId/workflows/:workflowId/drawing', element: withSuspense(<DrawingRoute />) },
               { path: '/projects/:projectId/inventory', element: withSuspense(<InventoryRoute />) },
               { path: '/projects/:projectId/start', element: withSuspense(<ImportGuideRoute />) },
               { path: '/projects/:projectId/partners', element: withSuspense(<PartnersRoute />) },
