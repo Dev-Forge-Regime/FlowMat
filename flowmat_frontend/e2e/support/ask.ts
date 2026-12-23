@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { Dialog, Page } from '@playwright/test'
 
 /**
  * Answers the app's own question (src/shared/ui/ask.ts) the way a test used to answer window.confirm and
@@ -36,6 +36,37 @@ const watch = () => {
   else document.addEventListener('DOMContentLoaded', start)
 }
 
+/** The entries that answer this question; the once ones are used up by it. */
+function take(entries: Entry[]) {
+  const current = [...entries]
+  for (const one of current) if (one.once) entries.splice(entries.indexOf(one), 1)
+  return current
+}
+
+/**
+ * Screens that still ask with window.confirm or window.prompt reach the same handlers, so one flow can pass both kinds.
+ * Remove this once every screen asks in the app.
+ */
+function listenNative(page: Page, entries: Entry[]) {
+  page.on('dialog', async (dialog: Dialog) => {
+    const type = dialog.type()
+    const current = type === 'confirm' || type === 'prompt' ? take(entries) : []
+    if (current.length === 0) {
+      // Listening turns Playwright's own answer off; give it here unless the spec listens for itself.
+      if ((page as unknown as { listenerCount(event: 'dialog'): number }).listenerCount('dialog') === 1) await (type === 'beforeunload' ? dialog.accept() : dialog.dismiss())
+      return
+    }
+    const asked: Asked = {
+      type: () => type as 'confirm' | 'prompt',
+      message: () => dialog.message(),
+      action: () => '',
+      accept: (text) => dialog.accept(text),
+      dismiss: () => dialog.dismiss(),
+    }
+    for (const one of current) await one.handler(asked)
+  })
+}
+
 async function listen(page: Page, entry: Entry) {
   const known = pages.get(page)
   if (known) {
@@ -44,10 +75,10 @@ async function listen(page: Page, entry: Entry) {
   }
   const entries = [entry]
   pages.set(page, entries)
+  listenNative(page, entries)
   await page.exposeFunction('answerAsk', async (type: 'confirm' | 'prompt', message: string, action: string) => {
     const dialog = page.locator('dialog[data-ask]')
-    const current = [...entries]
-    for (const one of current) if (one.once) entries.splice(entries.indexOf(one), 1)
+    const current = take(entries)
     const asked: Asked = {
       type: () => type,
       message: () => message,
