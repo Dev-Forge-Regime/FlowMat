@@ -511,3 +511,43 @@ test('a dimension snapped to a rectangle follows it, goes back in one undo, and 
   await expect.poll(() => measuredAt(server)!.length).toBeGreaterThan(before)
   expect(measuredAt(server)!.length).toBe(rectangleWidth())
 })
+
+test('a point, a construction line and a spline are drawn, saved and there when opened again', async ({ page }) => {
+  const server = await serve(page)
+  await tool(page, 'Point').click()
+  await press(page, 200, 120)
+  await tool(page, 'Construction line').click()
+  await press(page, 300, 300)
+  await press(page, 420, 340)
+  await page.keyboard.press('Escape')
+  await tool(page, 'Spline').click()
+  await press(page, 500, 300)
+  await press(page, 560, 200)
+  await press(page, 620, 300)
+  await page.keyboard.press('Enter')
+  await expect.poll(() => server.drawing.elements.map((element) => element.type).sort()).toEqual(['point', 'polyline', 'xline'])
+  await expect(saveState(page)).toHaveText('Saved')
+  const spline = () => server.drawing.elements.find((element) => element.type === 'polyline') as unknown as
+    { geometry: { spline?: object } }
+  expect(spline().geometry.spline).toBeTruthy()
+  expect(server.drawing.schemaVersion).toBe(4)
+
+  await page.reload()
+  await expect(shapes(page)).toHaveCount(3)
+  await expect(saveState(page)).toHaveText('Saved')
+  expect(spline().geometry.spline).toBeTruthy()
+})
+
+test('a drawing saved by a newer screen says to load the page again', async ({ page }) => {
+  const server = await serve(page)
+  server.drawing.schemaVersion = 5
+  await page.reload()
+  await expect(page.getByRole('alert')).toContainText('This drawing was saved by a newer screen. Reload the page.')
+  await expect(page.getByRole('button', { name: 'Reload the page' })).toBeVisible()
+  await expect(surface(page)).toHaveCount(0)
+  await page.getByRole('link', { name: 'Workflow' }).click()
+  await expect(page.getByRole('alert').filter({ hasText: 'newer screen' })).toBeVisible()
+  await page.getByRole('tab', { name: 'Annotate' }).click()
+  await expect(page.getByRole('button', { name: 'Rectangle', exact: true }).first()).toBeDisabled()
+  expect(server.writes).toEqual([])
+})
