@@ -123,7 +123,7 @@ describe('points, construction lines and splines', () => {
     add('xline-1', 'xline', { points: [{ x: 0, y: 0 }, { x: 10, y: 6 }] })
     add('ray-1', 'ray', { points: [{ x: 0, y: 0 }, { x: -10, y: 6 }] })
     add('spline-1', 'polyline', { points: [{ x: 0, y: 0 }, { x: 50, y: 40 }, { x: 100, y: 0 }], closed: false,
-      spline: { fit: [{ x: 0, y: 0 }, { x: 50, y: 40 }, { x: 100, y: 0 }] } })
+      spline: { degree: 3, fit: [{ x: 0, y: 0 }, { x: 50, y: 40 }, { x: 100, y: 0 }] } })
     given.elements[given.elements.length - 1].style = { ...STYLE, fill: 'none' }
     return { ...given, schemaVersion: 4 }
   }
