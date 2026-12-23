@@ -35,7 +35,7 @@ export function PayablesRoute() {
   const invoices = usePurchaseInvoicesQuery(projectId)
   const payments = useSupplierPaymentsQuery(projectId)
   const mutations = usePurchaseMutations(projectId)
-  const { pay, apply, cancelPayment } = mutations
+  const { pay, apply, cancelPayment, release } = mutations
   const form = useEntryForm(t('Record an invoice or payment'))
   return <div className="billing-route app-page">
     <Link to={`/projects/${encodeURIComponent(projectId)}/billing`} className="ui-back-link">{t('Back to invoices')}</Link>
@@ -49,7 +49,8 @@ export function PayablesRoute() {
         <PurchaseInvoiceList projectId={projectId} />
         <PaymentTable partyLabel={t('Supplier')} dateLabel={t('Paid on')} isPending={payments.isPending} error={payments.error}
           rows={payments.data?.map((one) => ({ ...one, date: one.paidOn }))} applying={apply.isPending}
-          cancelling={cancelPayment.isPending} failure={apply.error ?? cancelPayment.error}
+          cancelling={cancelPayment.isPending} failure={apply.error ?? cancelPayment.error ?? release.error} releasing={release.isPending}
+          onRelease={(input, done) => release.mutate(input, { onSuccess: done })}
           onApply={(paymentId, requestId, done) => apply.mutate({ paymentId, requestId }, { onSettled: done })}
           onCancel={(paymentId, reason) => cancelPayment.mutate({ paymentId, reason })} />
       </div>

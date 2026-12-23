@@ -17,7 +17,8 @@ import org.myweb.flowmat.domain.production.api.dto.response.SequenceSnapshotResp
  * What an order of one equipment's jobs costs (docs/architecture/adr/ADR-039-work-order-sequence-optimizer.md decision 1):
  * changeover minutes plus minutes late, each priority's minutes weighted. Jobs run one after another from the window's
  * start, each its changeover from the item before and then its production, filling the equipment's available time; a job
- * is late by how far it ends after its planned end, rounded up to the minute. A pure calculation over a snapshot, so the
+ * is late by how far it ends after its {@code lateAfter} (the end of its due date, or its planned end without one), rounded up
+ * to the minute. A pure calculation over a snapshot, so the
  * same numbers come from the snapshot API, the fixture tests and any solver that mirrors it.
  */
 public final class SequenceCost {
@@ -59,21 +60,21 @@ public final class SequenceCost {
             changeoverMinutes += changeover;
             if (cursor == null) {
                 unplaced++;
-                placements.add(new Placement(number, null, null, changeover, null));
+                placements.add(new Placement(number, null, null, changeover, null, job.lateBasis()));
                 continue;
             }
             OffsetDateTime[] span = fill(slots, cursor, changeover * 60L + job.productionSeconds());
             if (span == null) {
                 unplaced++;
                 cursor = null;
-                placements.add(new Placement(number, null, null, changeover, null));
+                placements.add(new Placement(number, null, null, changeover, null, job.lateBasis()));
                 continue;
             }
             cursor = span[1];
-            long late = Math.max(0, ceilMinutes(Duration.between(job.plannedEnd(), span[1]).getSeconds()));
+            long late = Math.max(0, ceilMinutes(Duration.between(job.lateAfter(), span[1]).getSeconds()));
             lateMinutes += late;
             weightedLate = weightedLate.add(weight(snapshot, job.priority()).multiply(BigDecimal.valueOf(late)));
-            placements.add(new Placement(number, span[0], span[1], changeover, late));
+            placements.add(new Placement(number, span[0], span[1], changeover, late, job.lateBasis()));
         }
         BigDecimal objective = unplaced > 0 ? null
             : snapshot.weights().changeoverMinute().multiply(BigDecimal.valueOf(changeoverMinutes)).add(weightedLate);

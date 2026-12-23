@@ -1,6 +1,7 @@
 package org.myweb.flowmat.domain.production.api.dto.response;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
@@ -21,14 +22,23 @@ public record SequenceSnapshotResponse(int schemaVersion, String projectId, Stri
                                        List<Job> jobs, Map<String, Map<String, Integer>> changeovers, Weights weights,
                                        List<LeftOut> leftOut, Baseline plan, Baseline currentRule) {
 
-    public static final int SCHEMA_VERSION = 1;
+    public static final int SCHEMA_VERSION = 2;
+
+    /** Minutes late count from the end of the due date, in the project's time zone. */
+    public static final String DUE_DATE = "due_date";
+    /** Minutes late count from the planned end: the work order has no due date. */
+    public static final String PLANNED_END = "planned_end";
 
     public record Slot(OffsetDateTime start, OffsetDateTime end) {
     }
 
-    /** {@code productionSeconds} is what is left at the equipment's real output, rounded up to the second. */
+    /**
+     * {@code productionSeconds} is what is left at the equipment's real output, rounded up to the second. {@code lateAfter} is
+     * the moment minutes late count from and {@code lateBasis} says what set it: {@link #DUE_DATE} or {@link #PLANNED_END}.
+     */
     public record Job(String workOrderId, String workOrderNumber, String item, String status, boolean fixed, BigDecimal remaining,
-                      long productionSeconds, OffsetDateTime plannedStart, OffsetDateTime plannedEnd, String priority) {
+                      long productionSeconds, OffsetDateTime plannedStart, OffsetDateTime plannedEnd, String priority,
+                      LocalDate dueDate, OffsetDateTime lateAfter, String lateBasis) {
     }
 
     /** What a changeover minute and a minute late of each priority cost. */
@@ -46,8 +56,8 @@ public record SequenceSnapshotResponse(int schemaVersion, String projectId, Stri
                            BigDecimal objective, int unplaced, List<Placement> placements) {
     }
 
-    /** {@code start} and {@code end} are null for a job that does not fit. */
+    /** {@code start} and {@code end} are null for a job that does not fit; {@code lateBasis} is its job's. */
     public record Placement(String workOrderNumber, OffsetDateTime start, OffsetDateTime end, int changeoverMinutes,
-                            Long lateMinutes) {
+                            Long lateMinutes, String lateBasis) {
     }
 }
