@@ -9,7 +9,7 @@ import { validBomPeriod } from '../model/bomEffectivity'
 import { BomEffectivePreview } from './BomEffectivePreview'
 import { t, nameOf } from '../../../shared/i18n/t'
 
-const showPeriod = (from: string | null, to: string | null) => `${from ?? 'No start limit'} → ${to ?? 'No end limit'}`
+const showPeriod = (from: string | null, to: string | null) => `${from ?? t('No start limit')} → ${to ?? t('No end limit')}`
 export function BomPeriodsPanel({ projectId, boms }: { projectId: string; boms: BomDto[] }) {
   const [bomId, setBomId] = useState('')
   const current = useBomEffectivityQuery(projectId, bomId)
