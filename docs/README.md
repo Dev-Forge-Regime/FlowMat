@@ -31,7 +31,7 @@
 | [architecture/](architecture/README.md) | 결정 인계, ADR, 도메인 지도, 실행 모델 | [README](architecture/README.md) |
 | [domain/](domain/README.md) | 기능별 계약·설계(재고·BOM·LOT·생산·품질·설비·공정 포트·revision·Flow Run). **파일을 옮기거나 이름을 바꾸지 않는다.** 코드 주석이 `docs/domain/*.md` 경로를 가리킨다 | [README](domain/README.md) |
 | [editor/](editor/README.md) | 캔버스·도형 편집 엔진·리본 | [current-state](editor/current-state.md) |
-| [operations/](operations/backup-restore.md) | 백업·복원 리허설, 성능 기준선 | [backup-restore](operations/backup-restore.md), [performance-baseline](operations/performance-baseline.md), [apply-V170-V173](operations/apply-V170-V173.md) |
+| [operations/](operations/backup-restore.md) | 백업·복원 리허설, 성능 기준선 | [backup-restore](operations/backup-restore.md), [performance-baseline](operations/performance-baseline.md), [apply-V170-V174](operations/apply-V170-V174.md) |
 | [design/](design/ui-direction.md) | 화면 디자인 방향: 메뉴, 색·글자, 표·상태·버튼 규칙 | [ui-direction](design/ui-direction.md) |
 | [local-development.md](local-development.md) | 로컬 실행 | |
 

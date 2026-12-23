@@ -7,10 +7,11 @@ import { usePartnersQuery } from '../../../entities/partner/api/usePartners'
 import { useSalesPricesQuery } from '../../../entities/sales/api/useSalesPrices'
 import { editionAllows, useProjectEditionQuery } from '../../../entities/project/api/useProjectEdition'
 import {
-  fetchCreditCheck, useSalesOrderMutations, useSalesOrdersQuery, type CreditCheckDto, type SalesOrderDto,
+  fetchCreditCheck, useOpenWorkOrdersQuery, useSalesOrderMutations, useSalesOrdersQuery, type CreditCheckDto, type SalesOrderDto,
 } from '../../../entities/sales/api/useSalesOrders'
 import { t } from '../../../shared/i18n/t'
 import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
+import { OpenWorkOrdersChoice } from './OpenWorkOrdersChoice'
 import { OrderPlanPanel } from './OrderPlanPanel'
 import { PlanSuggestionsPanel } from './PlanSuggestionsPanel'
 import { SalesMarginPanel } from './SalesMarginPanel'
@@ -33,6 +34,7 @@ import {
   type SalesLineForm,
   type SalesOrderForm,
 } from '../model/salesOrderModel'
+import { hasOpenWorkOrders, stillChosen } from '../model/openWorkOrders'
 import './sales.css'
 import { StatusMark } from '../../../shared/ui/StatusBadge'
 import { statusTone } from '../../../shared/ui/statusTone'
@@ -68,7 +70,15 @@ export function SalesOrdersRoute() {
   // A confirm refused for the customer's credit limit (ADR-071): the numbers, and why it is confirmed anyway.
   const [credit, setCredit] = useState<CreditCheckDto | null>(null)
   const [creditReason, setCreditReason] = useState('')
+  // The work orders to cancel with the order (ADR-055 decision 7), none to begin with, and the ones that were.
+  const [chosen, setChosen] = useState<string[]>([])
+  const [cancelledWith, setCancelledWith] = useState<string[]>([])
   const orders = query.data ?? []
+  const current = open ? orders.find((one) => one.salesOrderId === open.salesOrderId) ?? open : null
+  const asksWorkOrders = Boolean(current && (open?.status === 'confirmed' || open?.status === 'closed') && editionAllows(edition.data, 'mes')
+    && hasOpenWorkOrders(current))
+  const openWorkOrders = useOpenWorkOrdersQuery(projectId, open?.salesOrderId ?? '', asksWorkOrders)
+  const toCancel = asksWorkOrders ? stillChosen(openWorkOrders.data ?? [], chosen) : []
   const editable = !open || open.status === 'quote'
   // The customer's own prices (ADR-072): a line's item fills its price when the price is still empty.
   const prices = useSalesPricesQuery(projectId, editable ? form.partnerId : '').data ?? []
@@ -86,7 +96,20 @@ export function SalesOrdersRoute() {
     setCloseReason('')
     setCredit(null)
     setCreditReason('')
+    setChosen([])
+    setCancelledWith([])
     mutations.forEach((one) => one.reset())
+  }
+
+  /** Cancels or closes the open order, with the work orders chosen. */
+  function end(how: typeof cancel, why: string) {
+    if (!open) return
+    const numbers = toCancel.map((one) => one.workOrderNumber ?? one.workOrderId)
+    how.mutate({ salesOrderId: open.salesOrderId, expectedVersion: open.version, reason: why.trim(),
+      cancelWorkOrderIds: toCancel.map((one) => one.workOrderId) }, { onSuccess: (order) => {
+      start(order)
+      setCancelledWith(numbers)
+    } })
   }
 
   function change(next: SalesOrderForm) {
@@ -227,13 +250,18 @@ export function SalesOrdersRoute() {
         </div>}
         {open?.creditOverrideReason && <p className="inspector-hint">{t('Confirmed over the credit limit: {reason}',
           { reason: open.creditOverrideReason })}</p>}
+        {cancelledWith.length > 0 && <p role="status" className="ui-flush">
+          {t('Cancelled with the order: {numbers}', { numbers: cancelledWith.join(', ') })}</p>}
+        {asksWorkOrders && openWorkOrders.isError && <p role="alert">
+          {errorMessage(openWorkOrders.error, t('Could not load the open work orders.'))}</p>}
+        {asksWorkOrders && (openWorkOrders.data ?? []).length > 0 && <OpenWorkOrdersChoice workOrders={openWorkOrders.data ?? []}
+          chosen={chosen} disabled={busy} onChange={setChosen} />}
         {open?.status === 'confirmed' && <div className="ui-reason">
           <label>{t('Reason to close')}<input value={closeReason} maxLength={500}
             onChange={(event) => setCloseReason(event.target.value)} /></label>
           <button type="button" disabled={busy || !closeReason.trim()}
             title={t('Gives up what is left to ship; the order can be reopened.')}
-            onClick={() => close.mutate({ salesOrderId: open.salesOrderId, expectedVersion: open.version, reason: closeReason.trim() },
-              { onSuccess: start })}>{t('Close order')}</button>
+            onClick={() => end(close, closeReason)}>{t('Close order')}</button>
         </div>}
         {open?.status === 'closed' && <button type="button" disabled={busy}
           onClick={() => reopen.mutate({ salesOrderId: open.salesOrderId, expectedVersion: open.version }, { onSuccess: start })}>
@@ -241,14 +269,14 @@ export function SalesOrdersRoute() {
         {open && open.status !== 'cancelled' && <div className="ui-reason">
           <label>{t('Reason to cancel')}<input value={reason} maxLength={500} onChange={(event) => setReason(event.target.value)} /></label>
           <button type="button" disabled={busy || !reason.trim()}
-            onClick={() => cancel.mutate({ salesOrderId: open.salesOrderId, expectedVersion: open.version, reason: reason.trim() }, { onSuccess: start })}>
+            onClick={() => end(cancel, reason)}>
             {t('Cancel order')}</button>
         </div>}
         {open && <button type="button" onClick={() => start(null)}>{t('New quote')}</button>}
       </form>
-      {open?.status === 'confirmed' && editionAllows(edition.data, 'mes') && <OrderPlanPanel projectId={projectId} order={orders.find((one) => one.salesOrderId === open.salesOrderId) ?? open} />}
+      {open?.status === 'confirmed' && editionAllows(edition.data, 'mes') && <OrderPlanPanel projectId={projectId} order={current ?? open} />}
       {open?.status === 'confirmed' && <ReservePanel key={`hold-${open.salesOrderId}`} projectId={projectId}
-        order={orders.find((one) => one.salesOrderId === open.salesOrderId) ?? open} />}
+        order={current ?? open} />}
       {open?.status === 'confirmed' && <ShipPanel key={open.salesOrderId} projectId={projectId} order={open} />}
       {(open?.status === 'confirmed' || open?.status === 'closed') && <ReturnPanel key={`return-${open.salesOrderId}`}
         projectId={projectId} order={open} />}

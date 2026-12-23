@@ -6,7 +6,7 @@ import java.util.List;
 
 /**
  * What another bounded context may read about a work order. {@code acceptsRuns}: approved or in progress, so runs,
- * allocations and picks can be made for it. {@code plannedStartAt}: its day picks a phantom's revision (docs/domain/multi-level-bom.md P3).
+ * allocations and picks can be made for it. {@code cancellable}: production cancels it in its state now. {@code plannedStartAt}: its day picks a phantom's revision (docs/domain/multi-level-bom.md P3).
  */
 public record WorkOrderView(
     String workOrderId,
@@ -14,6 +14,7 @@ public record WorkOrderView(
     String workOrderNumber,
     String workOrderStatus,
     boolean acceptsRuns,
+    boolean cancellable,
     String bomId,
     String targetItemId,
     BigDecimal targetQuantity,

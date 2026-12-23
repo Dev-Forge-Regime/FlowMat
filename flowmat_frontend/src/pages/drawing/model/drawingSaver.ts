@@ -8,7 +8,7 @@ import {
   type ServerEditorDocument,
 } from '../../../entities/editor-document/model/editorDocumentBackendAdapter'
 import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
-import { blocksTooLarge, mergeDrawings, sameDrawing, settingsChanged } from './drawingMerge'
+import { mergeDrawings, overSaveLimit, sameDrawing, settingsChanged } from '../../../entities/editor-document/model/drawingMerge'
 
 export interface DrawingApi {
   fetch(): Promise<ServerEditorDocument>
@@ -24,7 +24,7 @@ export interface DrawingState {
   /** What is on screen. A new object only when the screen's own edit or someone else's change made it. */
   document: EditorDocument
   status: SaveStatus
-  /** Why a save failed: the server's words, or `blocks-too-large`. */
+  /** Why a save failed: the server's words, or the limit the drawing is over (`overSaveLimit`). */
   failure: string | null
   /** What both changed, while the status is `conflict`. */
   conflicts: string[]
@@ -38,6 +38,8 @@ export class DrawingSaver {
   private base: ServerEditorDocument
   private state: DrawingState
   private running: Promise<void> | null = null
+  /** Told the document on screen is about to take in someone else's change, before it is shown. */
+  onMerge: ((document: EditorDocument) => void) | null = null
   private readonly api: DrawingApi
   private readonly listeners = new Set<() => void>()
 
@@ -83,7 +85,9 @@ export class DrawingSaver {
     try {
       const latest = await this.api.fetch()
       this.base = latest
-      this.set({ document: { ...latest, camera: this.state.document.camera }, status: 'saved', failure: null, conflicts: [] })
+      const { camera, nextElementSeq } = this.state.document
+      this.set({ document: { ...latest, camera, nextElementSeq: Math.max(nextElementSeq, latest.nextElementSeq) },
+        status: 'saved', failure: null, conflicts: [] })
     } catch (error) {
       this.set({ failure: errorMessage(error, 'Failed to load the drawing.') })
     }
@@ -114,8 +118,9 @@ export class DrawingSaver {
           this.set({ status: 'saved', failure: null, conflicts: [] })
           return
         }
-        if (blocksTooLarge(sent)) {
-          this.set({ status: 'failed', failure: 'blocks-too-large' })
+        const tooLarge = overSaveLimit(sent)
+        if (tooLarge) {
+          this.set({ status: 'failed', failure: tooLarge })
           return
         }
         this.set({ status: 'saving', failure: null })
@@ -160,7 +165,10 @@ export class DrawingSaver {
       return false
     }
     this.base = theirs
-    if (!sameDrawing(document, this.state.document)) this.set({ document, merged: this.state.merged + 1 })
+    if (!sameDrawing(document, this.state.document)) {
+      this.onMerge?.(document)
+      this.set({ document, merged: this.state.merged + 1 })
+    }
     return true
   }
 }

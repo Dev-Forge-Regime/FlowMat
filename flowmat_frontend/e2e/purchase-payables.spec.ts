@@ -95,13 +95,13 @@ test('purchase payables: supplier invoice from receipts, a payment, what is owed
   await pay.getByLabel('Amount (won)').fill('10000')
   await expect(pay.getByLabel('Amount on PIN-0001')).toHaveValue('10000')
   await expect(pay.getByRole('combobox', { name: 'Method' }).getByRole('option', { name: 'Offset' })).toHaveCount(1)
-  await pay.getByRole('button', { name: 'Record payment' }).click()
+  await pay.getByRole('button', { name: 'Record supplier payment' }).click()
   await expect(pay.getByRole('status')).toHaveText('PAY-0001 recorded.')
   expect(sent[1]).toEqual({ path: '/api/supplier-payments', body: { projectId, partnerId: 'mill', paidOn: '2041-09-20', amount: 10000,
     method: 'bank_transfer', reference: null, note: null, allocations: [{ invoiceId: 'pin-1', amount: 10000 }],
     requestId: expect.any(String) } })
   await expect(owedTable.getByRole('row', { name: /Mill Co/ })).toContainText('3,579')
-  await expect(page.getByRole('table', { name: 'Payment list' }).getByRole('row', { name: /PAY-0001/ })).toContainText('PIN-0001 10,000')
+  await expect(page.getByRole('table', { name: 'Supplier payment list' }).getByRole('row', { name: /PAY-0001/ })).toContainText('PIN-0001 10,000')
   expect(unexpectedApi).toEqual([])
   expect(pageErrors).toEqual([])
 })
