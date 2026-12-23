@@ -1,10 +1,10 @@
-// Comparing and merging versions of one drawing. Elements are compared as the API carries them.
+// Comparing and merging versions of one drawing, for the drawing screen and the workflow canvas.
 import type { EditorDocument, EditorElement } from '@dev-forge-regime/flowmat-editor'
 import {
   editorDocumentToBackendSaveInput,
   stableJson,
   type ServerEditorDocument,
-} from '../../../entities/editor-document/model/editorDocumentBackendAdapter'
+} from './editorDocumentBackendAdapter'
 
 /** The server's limit on a drawing's block definitions together (ADR-042, "CAD 내용"). */
 export const MAX_BLOCK_BYTES = 2 * 1024 * 1024
@@ -99,16 +99,18 @@ function renamed(element: EditorElement, ids: Renames): EditorElement {
     ? next : element
 }
 
-interface Renames {
+/** Old id to new, for what was given another id. */
+export interface Renames {
   elements: Map<string, string>
   layers: Map<string, string>
   blocks: Map<string, string>
 }
 
-function renameDocument(document: EditorDocument, ids: Renames): EditorDocument {
+export function renameDocument(document: EditorDocument, ids: Renames): EditorDocument {
   return {
     ...document,
     elements: document.elements.map((element) => renamed(element, ids)),
+    selectedIds: document.selectedIds.map((id) => (ids.elements.get(id) ?? id) as typeof id),
     ...(document.layers ? { layers: ids.layers.size === 0 ? document.layers
       : document.layers.map((layer) => (ids.layers.has(layer.id) ? { ...layer, id: ids.layers.get(layer.id)! } : layer)) }
       : null),
@@ -122,8 +124,9 @@ function renameDocument(document: EditorDocument, ids: Renames): EditorDocument 
   }
 }
 
-/** My document with new things whose ids the other side also used given ids of their own. */
-function withoutClashes(base: EditorDocument, mine: EditorDocument, theirs: EditorDocument): EditorDocument {
+/** My document with new things whose ids the other side also used given ids of their own, and which were renamed. */
+function withoutClashes(base: EditorDocument, mine: EditorDocument, theirs: EditorDocument):
+  { document: EditorDocument; renames: Renames } {
   const ids: Renames = { elements: new Map(), layers: new Map(), blocks: new Map() }
   for (const part of ['layers', 'blocks'] as const) {
     const [was, my, their] = [base, mine, theirs].map((document) => partKeys(document, part))
@@ -139,7 +142,7 @@ function withoutClashes(base: EditorDocument, mine: EditorDocument, theirs: Edit
     const used = [...elements.values()].map((id) => Number(/-(\d+)$/.exec(id)?.[1] ?? 0))
     next = { ...next, nextElementSeq: Math.max(next.nextElementSeq, ...used.map((number) => number + 1)) }
   }
-  return next
+  return { document: next, renames: { ...ids, elements } }
 }
 
 /**
@@ -164,6 +167,8 @@ export interface MergedDrawing {
   document: EditorDocument
   /** What both sides changed differently: element ids and setting names. Empty when the merge is safe. */
   conflicts: string[]
+  /** What of mine was given another id, for whoever else holds the old one. */
+  renames: Renames
 }
 
 /**
@@ -171,7 +176,7 @@ export interface MergedDrawing {
  * same id are both kept, mine under another id.
  */
 export function mergeDrawings(base: EditorDocument, mineAsIs: EditorDocument, theirs: ServerEditorDocument): MergedDrawing {
-  const mine = withoutClashes(base, mineAsIs, theirs)
+  const { document: mine, renames } = withoutClashes(base, mineAsIs, theirs)
   const elements = mergeById<EditorElement>(elementKeys(base), elementKeys(mine), elementKeys(theirs), mine.elements,
     theirs.elements)
   const conflicts = [...elements.conflicts]
@@ -198,7 +203,7 @@ export function mergeDrawings(base: EditorDocument, mineAsIs: EditorDocument, th
     if (value === undefined) delete document[setting]
     else Object.assign(document, { [setting]: value })
   }
-  return { document, conflicts }
+  return { document, conflicts, renames }
 }
 
 /**

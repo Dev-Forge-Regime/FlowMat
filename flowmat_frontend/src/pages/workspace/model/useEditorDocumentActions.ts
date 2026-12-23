@@ -9,6 +9,7 @@ import {
 import type { WorkflowEditorTool, WorkflowPaletteTool } from '../../../entities/workflow/model/nodeCatalog'
 import { insertElement, snapPoint, type Vec2 } from '@dev-forge-regime/flowmat-editor'
 import type { WorkspaceEditorCommandApi } from '../ui/WorkspaceEditorLayer'
+import { saveCanvasEdit } from './canvasSave'
 import { createWorkspaceEditorElement, WORKSPACE_EDITOR_GRID_SIZE } from './workspaceEditorElements'
 
 interface Options {
@@ -88,8 +89,12 @@ export function useEditorDocumentActions({ workflowId, canEdit, editorCommandApi
       const snappedPosition = snapPoint(position, { enabled: true, gridSize: WORKSPACE_EDITOR_GRID_SIZE })
       const { element, nextElementSeq } = createWorkspaceEditorElement(tool, snappedPosition, editorDocument)
       const nextDocument = { ...insertElement(editorDocument, element), nextElementSeq }
-      // Only the new element goes, so someone else's edits made meanwhile are kept (ADR-042).
-      const savedDocument = await patchEditorElements(workflowId, editorDocument, nextDocument)
+      // Only the new element goes, so someone else's edits made meanwhile are kept (ADR-042), and if someone else's
+      // new element took its id meanwhile, it is saved under another.
+      const { saved: savedDocument } = await saveCanvasEdit({
+        fetch: () => fetchEditorDocument(workflowId),
+        patch: (base, document) => patchEditorElements(workflowId, base, document),
+      }, editorDocument, nextDocument, editorDocument)
       editorCommandApiRef.current?.recordBackendSnapshot(editorDocument, [])
       queryClient.setQueryData(editorDocumentQueryKey(workflowId), savedDocument)
       markSaved()

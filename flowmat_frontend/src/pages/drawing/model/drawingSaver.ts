@@ -8,7 +8,7 @@ import {
   type ServerEditorDocument,
 } from '../../../entities/editor-document/model/editorDocumentBackendAdapter'
 import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
-import { mergeDrawings, overSaveLimit, sameDrawing, settingsChanged } from './drawingMerge'
+import { mergeDrawings, overSaveLimit, sameDrawing, settingsChanged } from '../../../entities/editor-document/model/drawingMerge'
 
 export interface DrawingApi {
   fetch(): Promise<ServerEditorDocument>

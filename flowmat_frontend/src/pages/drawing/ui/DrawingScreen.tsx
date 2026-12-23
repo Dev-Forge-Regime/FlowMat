@@ -14,7 +14,7 @@ import type { ServerEditorDocument } from '../../../entities/editor-document/mod
 import { currentLanguage } from '../../../shared/i18n/language'
 import { t } from '../../../shared/i18n/t'
 import { StatusMark } from '../../../shared/ui/StatusBadge'
-import { overSaveLimit, ownNumberRange } from '../model/drawingMerge'
+import { overSaveLimit, ownNumberRange } from '../../../entities/editor-document/model/drawingMerge'
 import { DrawingSaver, type DrawingApi, type DrawingState, type SaveStatus } from '../model/drawingSaver'
 import { drawingKorean } from '../model/drawingKorean'
 import { downloadDxf } from '../model/drawingFiles'
