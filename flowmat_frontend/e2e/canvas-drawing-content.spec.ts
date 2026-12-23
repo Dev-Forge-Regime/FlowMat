@@ -1,4 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
+import { anchorAt, toElementId } from '@dev-forge-regime/flowmat-editor'
+import { backendDtoToEditorDocument } from '../src/entities/editor-document/model/editorDocumentBackendAdapter'
 import { draftingDrawingDto } from '../src/entities/editor-document/model/draftingDrawing.fixture'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
@@ -28,8 +30,8 @@ function drawing() {
 
 interface Patch { changes: Array<{ element?: { id: string }; deleteId?: string; baseVersion?: number }> }
 
-async function open(page: Page) {
-  let dto = drawing()
+async function open(page: Page, given = drawing()) {
+  let dto = given
   const patches: Patch[] = []
   const otherWrites: string[] = []
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
@@ -113,4 +115,30 @@ test('moving and deleting a shape sends only that shape, and drawing content can
   expect(patches[2].changes).toEqual([{ deleteId: 'shape-7', baseVersion: 100 }])
   expect(otherWrites).toEqual([])
   await expect(shape(page, 'shape-2')).toBeVisible()
+})
+
+test('moving a shape takes the dimension that hangs on it along, in one save and one undo', async ({ page }) => {
+  const given = drawing()
+  // The dimension measures the top of shape-7, from corner to corner.
+  const box = given.elements.find((element) => element.id === 'shape-7')!
+  const corners = [{ x: box.x, y: box.y }, { x: box.x + box.width, y: box.y }]
+  const document = backendDtoToEditorDocument(given)
+  const [from, to] = corners.map((corner) => anchorAt(document, toElementId('shape-7'), corner)!)
+  const dimension = given.elements.find((element) => element.id === 'shape-2')!
+  Object.assign(dimension, { x: box.x, y: box.y, width: box.width, height: 1,
+    geometry: { ...dimension.geometry, from: { x: 0, y: 0 }, to: { x: box.width, y: 0 }, text: undefined,
+      anchors: { from, to } } })
+  const { patches, otherWrites } = await open(page, given)
+  const ids = (patch: Patch) => patch.changes.map((change) => change.element?.id).sort()
+
+  await drag(page, 'shape-7', 0, 48)
+  await expect.poll(() => patches.length).toBe(1)
+  expect(ids(patches[0])).toEqual(['shape-2', 'shape-7'])
+
+  await page.keyboard.press('Control+z')
+  await expect.poll(() => patches.length).toBe(2)
+  expect(ids(patches[1])).toEqual(['shape-2', 'shape-7'])
+  expect(patches[1].changes.map((change) => (change.element as unknown as { y: number }).y)).toEqual(
+    expect.arrayContaining([box.y]))
+  expect(otherWrites).toEqual([])
 })

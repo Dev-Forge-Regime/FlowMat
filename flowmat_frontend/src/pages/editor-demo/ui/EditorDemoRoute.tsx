@@ -69,6 +69,7 @@ import {
   type LineEndpoint,
   type ResizeHandle,
   type Vec2,
+  updateAnchoredDimensions,
 } from '@dev-forge-regime/flowmat-editor'
 import { fetchEditorDocument, saveEditorDocument } from '../../../entities/editor-document/api/editorDocumentApi'
 import { t } from '../../../shared/i18n/t'
@@ -153,7 +154,8 @@ export function EditorDemoRoute() {
 
   function commitDocument(nextDocument: EditorDocument, nextStatus: string) {
     setDraftDocument(null)
-    setHistory((current) => pushHistory(current, nextDocument))
+    // Dimensions follow the shapes this screen edits, as they do in the drawing screen.
+    setHistory((current) => pushHistory(current, updateAnchoredDimensions(current.present, nextDocument)))
     setStatus(nextStatus)
   }
 

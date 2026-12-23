@@ -1,5 +1,11 @@
 // Comparing and merging versions of one drawing, for the drawing screen and the workflow canvas.
-import type { EditorDocument, EditorElement } from '@dev-forge-regime/flowmat-editor'
+import {
+  renameElementIds,
+  updateAnchoredDimensions,
+  type EditorDocument,
+  type EditorElement,
+  type ElementId,
+} from '@dev-forge-regime/flowmat-editor'
 import {
   editorDocumentToBackendSaveInput,
   stableJson,
@@ -69,26 +75,21 @@ function freeIds(clashing: readonly string[], taken: Set<string>, from: number):
   return renames
 }
 
-/** An element with every id it holds (its own, its group, what a line is bound to, layer and block) renamed. */
+/**
+ * An element with every id it holds renamed: its own, its group, what a line is bound to and a dimension follows (the
+ * editor's `renameElementIds`), and its layer and block.
+ */
 function renamed(element: EditorElement, ids: Renames): EditorElement {
   const of = <T extends string>(map: Map<string, string>, id: T) => (map.get(id) ?? id) as T
-  const next = { ...element } as unknown as Record<string, unknown> & EditorElement
-  if (ids.elements.has(element.id)) next.id = of(ids.elements, element.id)
-  if (element.parentId && ids.elements.has(element.parentId)) next.parentId = of(ids.elements, element.parentId)
-  if (element.layerId != null && ids.layers.has(element.layerId)) next.layerId = of(ids.layers, element.layerId)
-  if (next.type === 'insert' && ids.blocks.has(next.blockId)) next.blockId = of(ids.blocks, next.blockId)
-  if (next.type === 'group') next.childIds = next.childIds.map((id) => of(ids.elements, id))
-  if (next.type === 'line') {
-    for (const end of ['startBinding', 'endBinding'] as const) {
-      const binding = next[end]
-      if (binding && ids.elements.has(binding.elementId)) {
-        next[end] = { ...binding, elementId: of(ids.elements, binding.elementId) }
-      }
-    }
+  let next = element
+  if (ids.elements.size > 0) {
+    const linked = renameElementIds(element, (id) => of<ElementId>(ids.elements, id))
+    // Untouched elements stay the same object, which the editor's undo goes by.
+    if (stableJson(linked) !== stableJson(element)) next = linked
   }
-  // Untouched elements stay the same object, which the editor's undo goes by.
-  return Object.keys(next).some((key) => next[key] !== (element as unknown as Record<string, unknown>)[key])
-    ? next : element
+  if (next.layerId != null && ids.layers.has(next.layerId)) next = { ...next, layerId: of(ids.layers, next.layerId) }
+  if (next.type === 'insert' && ids.blocks.has(next.blockId)) next = { ...next, blockId: of(ids.blocks, next.blockId) }
+  return next
 }
 
 /** Old id to new, for what was given another id. */
@@ -202,6 +203,42 @@ export function withLanded(from: EditorDocument, sent: readonly SentSave[], thei
   return next
 }
 
+/**
+ * Each dimension without what following its shapes moves: the points it measures and its box. Two versions alike in this
+ * differ only in where their shapes had gone.
+ */
+function ownKeys(document: EditorDocument): Keys {
+  return new Map(editorDocumentToBackendSaveInput(document).elements.filter((element) => element.type === 'dimension')
+    .map((element) => {
+      const { x: _x, y: _y, width: _width, height: _height, layerId, geometry, ...rest } = element
+      const { from: _from, to: _to, vertex: _vertex, ...words } = geometry
+      return [element.id, stableJson({ ...rest, ...(layerId == null ? null : { layerId }), geometry: words })]
+    }))
+}
+
+/**
+ * The elements both changed, without the dimensions one side changed only by following its shapes: there the other side's
+ * version is taken into `items`, to be measured again from the merged shapes.
+ */
+function beyondFollowing(base: EditorDocument, mine: EditorDocument, theirs: EditorDocument,
+  merged: { items: EditorElement[]; conflicts: string[] }) {
+  const following = new Set<string>(base.elements
+    .filter((element) => element.type === 'dimension' && element.anchors).map((element) => element.id))
+  if (!merged.conflicts.some((id) => following.has(id))) return merged
+  const [was, my, their] = [base, mine, theirs].map(ownKeys)
+  const items = [...merged.items]
+  const conflicts = merged.conflicts.filter((id) => {
+    if (!following.has(id)) return true
+    // I only followed: theirs. They only followed: mine, which is in place already.
+    if (my.get(id) !== was.get(id)) return their.get(id) !== was.get(id)
+    const at = items.findIndex((element) => element.id === id)
+    const given = theirs.elements.find((element) => element.id === id)
+    items.splice(at < 0 ? items.length : at, at < 0 ? 0 : 1, ...(given ? [given] : []))
+    return false
+  })
+  return { items, conflicts }
+}
+
 export interface MergedDrawing {
   document: EditorDocument
   /** What both sides changed differently: element ids and setting names. Empty when the merge is safe. */
@@ -216,8 +253,8 @@ export interface MergedDrawing {
  */
 export function mergeDrawings(base: EditorDocument, mineAsIs: EditorDocument, theirs: ServerEditorDocument): MergedDrawing {
   const { document: mine, renames } = withoutClashes(base, mineAsIs, theirs)
-  const elements = mergeById<EditorElement>(elementKeys(base), elementKeys(mine), elementKeys(theirs), mine.elements,
-    theirs.elements)
+  const elements = beyondFollowing(base, mine, theirs, mergeById<EditorElement>(elementKeys(base), elementKeys(mine),
+    elementKeys(theirs), mine.elements, theirs.elements))
   const conflicts = [...elements.conflicts]
   const document: EditorDocument = {
     ...mine,
@@ -242,7 +279,8 @@ export function mergeDrawings(base: EditorDocument, mineAsIs: EditorDocument, th
     if (value === undefined) delete document[setting]
     else Object.assign(document, { [setting]: value })
   }
-  return { document, conflicts, renames }
+  // A dimension of one side and its shape moved by the other are put together here.
+  return { document: updateAnchoredDimensions(base, document), conflicts, renames }
 }
 
 export type SaveLimit = 'blocks-too-large' | 'layers-too-large' | 'drawing-too-large'

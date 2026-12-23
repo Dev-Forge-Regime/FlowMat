@@ -462,3 +462,52 @@ test('a LEADER of a DXF file comes in as a leader', async ({ page }) => {
   expect((server.drawing.elements[0] as unknown as { geometry: { points: unknown[] } }).geometry.points).toHaveLength(2)
   await expect(shapes(page)).toHaveCount(1)
 })
+
+/** A dimension's two points on the canvas, as the server holds them. */
+function measuredAt(server: { drawing: Drawing }) {
+  const dimension = server.drawing.elements.find((element) => element.type === 'dimension') as unknown as
+    { x: number; geometry: { from: { x: number }; to: { x: number }; anchors?: object } } | undefined
+  if (!dimension) return null
+  return { length: Math.round(dimension.geometry.to.x - dimension.geometry.from.x),
+    anchored: Object.keys(dimension.geometry.anchors ?? {}).sort() }
+}
+
+test('a dimension snapped to a rectangle follows it, goes back in one undo, and follows after reopening', async ({ page }) => {
+  const server = await serve(page)
+  await drawRectangle(page, 200, 200)
+  await tool(page, 'Linear dimension').click()
+  await press(page, 200, 200)
+  await press(page, 340, 200)
+  await press(page, 270, 140)
+  await expect.poll(() => measuredAt(server)?.anchored).toEqual(['from', 'to'])
+  const before = measuredAt(server)!.length
+  const words = shapes(page).filter({ hasText: /\d/ })
+  const written = await words.textContent()
+
+  // Widens the rectangle by its bottom right corner, wherever the view has it.
+  const widen = async () => {
+    const id = server.drawing.elements.find((element) => element.type === 'rectangle')!.id
+    const box = (await surface(page).locator(`[data-element-id="${id}"]`).boundingBox())!
+    await tool(page, 'Select').click()
+    await page.mouse.click(box.x + 1, box.y + box.height / 2)
+    await page.mouse.move(box.x + box.width, box.y + box.height)
+    await page.mouse.down()
+    await page.mouse.move(box.x + box.width * 1.5, box.y + box.height, { steps: 5 })
+    await page.mouse.up()
+  }
+  await widen()
+  await expect.poll(() => measuredAt(server)!.length).toBeGreaterThan(before)
+  await expect(words).not.toHaveText(written!)
+
+  const rectangleWidth = () => Math.round((server.drawing.elements.find((element) => element.type === 'rectangle') as
+    unknown as { width: number }).width)
+  await tool(page, 'Undo').click()
+  await expect.poll(() => [measuredAt(server)!.length, rectangleWidth()]).toEqual([before, before])
+  await expect(words).toHaveText(written!)
+
+  await page.reload()
+  await expect(shapes(page)).toHaveCount(2)
+  await widen()
+  await expect.poll(() => measuredAt(server)!.length).toBeGreaterThan(before)
+  expect(measuredAt(server)!.length).toBe(rectangleWidth())
+})
