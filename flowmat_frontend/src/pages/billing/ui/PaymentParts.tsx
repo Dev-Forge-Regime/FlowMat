@@ -17,6 +17,7 @@ import {
   type PaymentForm,
 } from '../model/paymentModel'
 import { StatusMark } from '../../../shared/ui/StatusBadge'
+import type { ReleaseInput } from '../../../entities/billing/api/useBilling'
 
 export function newRequestId(prefix: string): string {
   return typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${prefix}-${Date.now()}-${Math.random()}`
@@ -135,15 +136,75 @@ export interface PaymentRow {
   method: string
   reference: string | null
   status: 'recorded' | 'cancelled'
-  allocations: { invoiceNumber: string | null; amount: number; live: boolean }[]
+  allocations: { invoiceId: string; invoiceNumber: string | null; amount: number; live: boolean }[]
+}
+
+/** What a payment has on each invoice now; a part released and the rest kept are one amount. */
+export function onInvoices(allocations: PaymentRow['allocations']): { invoiceId: string; invoiceNumber: string; amount: number }[] {
+  const found = new Map<string, { invoiceId: string; invoiceNumber: string; amount: number }>()
+  for (const row of allocations) {
+    if (!row.live) continue
+    const one = found.get(row.invoiceId) ?? { invoiceId: row.invoiceId, invoiceNumber: row.invoiceNumber ?? '—', amount: 0 }
+    found.set(row.invoiceId, { ...one, amount: one.amount + row.amount })
+  }
+  return [...found.values()]
+}
+
+/** The one invoice being taken off a payment: what was typed, and the id that amount is sent with. */
+interface ReleaseForm {
+  paymentId: string
+  invoiceId: string
+  typed: string
+  requestId: string
+}
+
+/** The invoices a payment is on, and a way to take its money back off one of them (ADR-092): shown first, then confirmed. */
+function ReleaseFrom({ payment, open, releasing, onOpen, onRelease }: {
+  payment: PaymentRow; open: ReleaseForm | null; releasing: boolean; onOpen: (next: ReleaseForm | null) => void
+  onRelease: (input: ReleaseInput, done: () => void) => void
+}) {
+  const rows = onInvoices(payment.allocations)
+  if (rows.length === 0) return '—'
+  const from = (row: (typeof rows)[number]): ReleaseForm =>
+    ({ paymentId: payment.paymentId, invoiceId: row.invoiceId, typed: String(row.amount), requestId: newRequestId('release') })
+  const chosen = rows.find((row) => row.invoiceId === open?.invoiceId) ?? null
+  const amount = open ? parseWon(open.typed) : null
+  const fits = chosen != null && amount != null && amount > 0 && amount <= chosen.amount
+  const name = t('Release {payment} from an invoice', { payment: payment.paymentNumber })
+  return <>
+    <span>{rows.map((row) => `${row.invoiceNumber} ${won(row.amount)}`).join(', ')}</span>
+    {payment.status === 'recorded' && !open && <button type="button" data-act="tiny" aria-label={name}
+      onClick={() => onOpen(from(rows[0]))}>{t('Release')}</button>}
+    {open && chosen && <div role="group" aria-label={name} className="ui-stack--close">
+      <label>{t('Invoice')}<select value={open.invoiceId}
+        onChange={(event) => onOpen(from(rows.find((row) => row.invoiceId === event.target.value) ?? rows[0]))}>
+        {rows.map((row) => <option key={row.invoiceId} value={row.invoiceId}>{`${row.invoiceNumber} ${won(row.amount)}`}</option>)}
+      </select></label>
+      <label>{t('Amount (won)')}<input inputMode="numeric" data-width="money" value={open.typed} maxLength={22}
+        onChange={(event) => onOpen({ ...open, typed: event.target.value, requestId: newRequestId('release') })} /></label>
+      <p className="inspector-hint ui-flush">{fits
+        ? t('{amount} comes off {invoice}, which is owed that much again. The money stays on {payment}, on no invoice.',
+          { amount: won(amount), invoice: chosen.invoiceNumber, payment: payment.paymentNumber })
+        : t('Give whole won, more than 0 and at most {amount}.', { amount: won(chosen.amount) })}</p>
+      <span className="ui-cluster">
+        <button type="button" disabled={releasing || !fits} onClick={() => onRelease(
+          { paymentId: payment.paymentId, invoiceId: chosen.invoiceId, amount: amount as number, requestId: open.requestId },
+          () => onOpen(null))}>{t('Release it')}</button>
+        <button type="button" onClick={() => onOpen(null)}>{t('Close')}</button>
+      </span>
+    </div>}
+  </>
 }
 
 /** Payments with the invoices they are on; what is left goes on invoices later, and a payment is cancelled with a reason. */
-export function PaymentTable({ partyLabel, dateLabel, rows, isPending, error, applying, cancelling, failure, onApply, onCancel }: {
+export function PaymentTable({ partyLabel, dateLabel, rows, isPending, error, applying, cancelling, releasing, failure, onApply,
+  onCancel, onRelease }: {
   partyLabel: string; dateLabel: string; rows: PaymentRow[] | undefined; isPending: boolean; error: unknown; applying: boolean
   cancelling: boolean; failure: unknown; onApply: (paymentId: string, requestId: string, done: () => void) => void
   onCancel: (paymentId: string, reason: string) => void
+  releasing: boolean; onRelease: (input: ReleaseInput, done: () => void) => void
 }) {
+  const [release, setRelease] = useState<ReleaseForm | null>(null)
   const [reasons, setReasons] = useState<Record<string, string>>({})
   const applyIds = useRef<Record<string, string>>({})
   return <section aria-label={t('Payments')} className="ui-scroller">
@@ -156,7 +217,8 @@ export function PaymentTable({ partyLabel, dateLabel, rows, isPending, error, ap
         <th>{t('On no invoice')}</th><th>{t('Method')}</th><th>{t('Status')}</th><th /></tr></thead>
       <tbody>{rows.map((one) => <tr key={one.paymentId} className={one.status === 'cancelled' ? 'is-off' : undefined}>
         <td>{one.paymentNumber}</td><td>{one.partnerName}</td><td>{one.date}</td><td>{won(one.amount)}</td>
-        <td>{one.allocations.filter((row) => row.live).map((row) => `${row.invoiceNumber ?? '—'} ${won(row.amount)}`).join(', ') || '—'}</td>
+        <td><ReleaseFrom payment={one} open={release?.paymentId === one.paymentId ? release : null} releasing={releasing}
+          onOpen={(next) => setRelease(next)} onRelease={onRelease} /></td>
         <td>{won(one.unapplied)}</td><td>{methodText(one.method as never)}{one.reference ? ` · ${one.reference}` : ''}</td>
         <td><StatusMark tone={one.status === 'recorded' ? 'good' : 'off'}>{one.status === 'recorded' ? t('Recorded') : t('Cancelled')}</StatusMark></td>
         <td className="ui-cluster">

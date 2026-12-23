@@ -29,7 +29,7 @@ export function ReceivablesRoute() {
   const customers = (usePartnersQuery(projectId).data ?? []).filter((one) => one.customer)
   const invoices = useInvoicesQuery(projectId).data ?? []
   const payments = useCustomerPaymentsQuery(projectId)
-  const { record, apply, cancel } = usePaymentMutations(projectId)
+  const { record, apply, cancel, release } = usePaymentMutations(projectId)
   const form = useEntryForm(t('Record a payment'))
   return <div className="billing-route app-page">
     <Link to={`/projects/${encodeURIComponent(projectId)}/billing`} className="ui-back-link">{t('Back to invoices')}</Link>
@@ -42,7 +42,8 @@ export function ReceivablesRoute() {
           isPending={owed.isPending} error={owed.error} asOf={asOf} onAsOf={setAsOf} />
         <PaymentTable partyLabel={t('Customer')} dateLabel={t('Received on')} isPending={payments.isPending} error={payments.error}
           rows={payments.data?.map((one) => ({ ...one, date: one.receivedOn }))} applying={apply.isPending} cancelling={cancel.isPending}
-          failure={apply.error ?? cancel.error}
+          failure={apply.error ?? cancel.error ?? release.error} releasing={release.isPending}
+          onRelease={(input, done) => release.mutate(input, { onSuccess: done })}
           onApply={(paymentId, requestId, done) => apply.mutate({ paymentId, requestId }, { onSettled: done })}
           onCancel={(paymentId, reason) => cancel.mutate({ paymentId, reason })} />
         <RefundPanel projectId={projectId} payments={payments.data ?? []} />

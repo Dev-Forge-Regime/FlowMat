@@ -1,3 +1,4 @@
+import type { ReleaseInput } from './useBilling'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { httpClient } from '../../../shared/api/httpClient'
 import { unwrapApiResponse } from '../../../shared/api/unwrapApiResponse'
@@ -209,6 +210,11 @@ export function usePurchaseMutations(projectId: string) {
     apply: useMutation({
       mutationFn: ({ paymentId, requestId }: { paymentId: string; requestId: string }) =>
         post<SupplierPaymentDto>(`/supplier-payments/${encodeURIComponent(paymentId)}/allocations`, { requestId, allocations: null }),
+      onSuccess: refresh,
+    }),
+    release: useMutation({
+      mutationFn: ({ paymentId, ...body }: ReleaseInput) =>
+        post<SupplierPaymentDto>(`/supplier-payments/${encodeURIComponent(paymentId)}/releases`, body),
       onSuccess: refresh,
     }),
     cancelPayment: useMutation({
