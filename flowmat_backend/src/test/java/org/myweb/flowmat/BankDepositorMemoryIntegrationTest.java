@@ -161,7 +161,9 @@ class BankDepositorMemoryIntegrationTest extends IntegrationTestSupport {
         deposit(false, twin, first);
         // Remembered now, as a suggestion that records nothing by itself.
         assertTrue(deposit(true, twin, null).path("remembered").asBoolean());
-        assertEquals("unmatched", deposit(false, twin, null).path("status").asText());
+        long sofar = payments();
+        assertEquals("ambiguous", deposit(false, twin, null).path("status").asText());
+        assertEquals(sofar, payments());
         // Used for both: only candidates, checking or recording.
         deposit(false, twin, second);
         long before = payments();
