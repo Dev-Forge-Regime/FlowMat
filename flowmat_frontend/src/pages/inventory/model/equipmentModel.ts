@@ -1,5 +1,6 @@
 import type { EquipmentDetailsDto, EquipmentDto } from '../../../shared/types/api'
 import { csvCell } from './ledgerModel'
+import { t } from '../../../shared/i18n/t'
 
 /** The details as typed in the form: every field is text, empty when not recorded, but the side-by-side switch. */
 export interface EquipmentDetailsForm {
@@ -54,7 +55,7 @@ export function detailsPayload(form: EquipmentDetailsForm): { details: Equipment
       continue
     }
     const value = Number(raw)
-    if (!Number.isFinite(value) || value < 0) return { details: null, error: `${label} must be a number of 0 or more.` }
+    if (!Number.isFinite(value) || value < 0) return { details: null, error: t('{field} must be a number of 0 or more.', { field: t(label) }) }
     numbers[key] = value
   }
   // Above 0 to 100 (E8); empty is 100, the rated output.

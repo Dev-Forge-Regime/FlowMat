@@ -128,12 +128,12 @@ class ProjectWriteIsolationSweepIntegrationTest extends IntegrationTestSupport {
 
     /**
      * Writes the sweep cannot fill (an id with no demo row, a value that is not an id, a file upload) or that are not
-     * project data: 189 of 324 when this class runs alone (2026-12-18). Other tests only add rows, so it only shrinks.
+     * project data: 187 of 330 when this class runs alone (2026-12-23). Other tests only add rows, so it only shrinks.
      */
-    private static final int MAX_LEFT_OUT = 189;
+    private static final int MAX_LEFT_OUT = 187;
 
-    /** Requests swept, each write once as outsider and once as viewer: 135 writes when this class runs alone (2026-12-18). */
-    private static final int MIN_SWEPT = 270;
+    /** Requests swept, each write once as outsider and once as viewer: 143 writes when this class runs alone (2026-12-23). */
+    private static final int MIN_SWEPT = 286;
 
     private static final List<RequestMethod> WRITES = List.of(RequestMethod.POST, RequestMethod.PUT, RequestMethod.PATCH,
         RequestMethod.DELETE);

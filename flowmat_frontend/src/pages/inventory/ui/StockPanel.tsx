@@ -486,7 +486,7 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
             <select value={form.inventoryStatus} onChange={(e) => setForm((f) => ({ ...f, inventoryStatus: e.target.value }))}>
               {INVENTORY_STATUSES.map((status) => <option key={status} value={status}>{nameOf('inventoryStatus', status)}</option>)}
               {!INVENTORY_STATUSES.includes(form.inventoryStatus) && (
-                <option value={form.inventoryStatus}>{form.inventoryStatus}</option>
+                <option value={form.inventoryStatus}>{nameOf('inventoryStatus', form.inventoryStatus)}</option>
               )}
             </select>
           </label>
