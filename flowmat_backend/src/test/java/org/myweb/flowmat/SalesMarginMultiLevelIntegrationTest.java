@@ -3,6 +3,7 @@ package org.myweb.flowmat;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -161,6 +162,118 @@ class SalesMarginMultiLevelIntegrationTest extends IntegrationTestSupport {
         assertThat(counts.get(1)).as("Five LOTs must not send more statements than one (%s)", counts).isEqualTo(counts.get(0));
     }
 
+    @Test
+    void theRunsOwnCostScreenAgreesWithTheMarginForTheOwner() throws Exception {
+        Shelf dough = make(item("dough", 300), 4, new Use(flour(200), 10));   // 500 each
+        Shelf boughtDough = bought(dough.item(), 5);
+        Shelf bread = make(item("bread", 900), 1, new Use(dough, 2));
+        Shelf loaf = make(item("loaf", 900), 1, new Use(dough, 1), new Use(boughtDough, 1));
+
+        JsonNode cost = ok(get("/production-runs/" + runOf(bread) + "/cost"), null);
+        assertThat(cost.path("madeLotCosts").asText()).isEqualTo("APPLIED");
+        assertThat(cost.path("materialCost").decimalValue()).isEqualByComparingTo("1000");
+        assertThat(cost.path("costPerUnit").decimalValue()).isEqualByComparingTo("1000");
+        assertThat(cost.path("lines").get(0).path("unitCost").decimalValue()).isEqualByComparingTo("500");
+        assertThat(cost.path("lines").get(0).path("costSource").asText()).isEqualTo("MADE_RUN");
+        assertCost(sell(bread, 1), "1000", "production");
+
+        // One made and one bought dough: 500 + 300, on one line for the item.
+        JsonNode mixed = ok(get("/production-runs/" + runOf(loaf) + "/cost"), null).path("lines").get(0);
+        assertThat(mixed.path("costSource").asText()).isEqualTo("MIXED");
+        assertThat(mixed.path("cost").decimalValue()).isEqualByComparingTo("800");
+        assertThat(mixed.path("unitCost").decimalValue()).isEqualByComparingTo("400");
+
+        // A run of bought inputs says nothing about made LOTs.
+        JsonNode plain = ok(get("/production-runs/" + runOf(dough) + "/cost"), null);
+        assertThat(plain.has("madeLotCosts")).isFalse();
+        assertThat(plain.path("lines").get(0).path("costSource").asText()).isEqualTo("ITEM_PRICE");
+    }
+
+    @Test
+    void anUnknownMadeCostShowsAsUnknownNotZero() throws Exception {
+        Shelf dough = make(item("dough", 300), 4, new Use(bought(item("salt", null), 10), 1));
+        Shelf bread = make(item("bread", 900), 1, new Use(dough, 2));
+        JsonNode cost = ok(get("/production-runs/" + runOf(bread) + "/cost"), null);
+        assertThat(cost.path("costComplete").asBoolean()).isFalse();
+        assertThat(cost.path("costPerUnit").isNull()).isTrue();
+        assertThat(cost.path("lines").get(0).path("cost").isNull()).isTrue();
+        assertThat(cost.path("lines").get(0).path("unitCost").isNull()).isTrue();
+    }
+
+    /** A made LOT's unit cost holds its run's labor, which only the owner may see (ADR-025). */
+    @Test
+    void onlyTheOwnerSeesWhatMadeLotsCost() throws Exception {
+        wage();
+        String doughItem = item("dough", 300);
+        String run = start(doughItem, 4, new Use(flour(200), 10));
+        work(run);   // 30 minutes at 60 an hour: 30 more on the batch.
+        Shelf dough = bought(doughItem, 1);
+        output(run, dough, 4);
+        ok(post("/production-runs/" + run + "/finish"), Map.of("actualOutputQty", 4));
+        String breadRun = runOf(make(item("bread", 900), 1, new Use(dough, 2)));
+
+        JsonNode owner = ok(get("/production-runs/" + breadRun + "/cost"), null);
+        assertThat(owner.path("materialCost").decimalValue()).isEqualByComparingTo("1015");
+        for (String role : List.of("editor", "viewer")) {
+            JsonNode seen = ok(member(role), get("/production-runs/" + breadRun + "/cost"), null);
+            assertThat(seen.path("madeLotCosts").asText()).isEqualTo("OWNER_ONLY");
+            assertThat(seen.path("materialCost").decimalValue()).isEqualByComparingTo("600");   // 2 x the item price
+            assertThat(seen.path("lines").get(0).path("unitCost").decimalValue()).isEqualByComparingTo("300");
+            assertThat(seen.path("lines").get(0).path("costSource").asText()).isEqualTo("ITEM_PRICE");
+            assertThat(seen.toString()).doesNotContain("507.5", "1015");
+        }
+    }
+
+    @Test
+    void moreRunsSendNoMoreStatements() throws Exception {
+        List<Long> counts = new ArrayList<>();
+        for (int count : new int[] {1, 4}) {
+            project();
+            wage();
+            String oven = ok(post("/equipments"), Map.of("projectId", project, "equipmentName", "Oven " + UUID.randomUUID(),
+                "equipmentType", "machine")).path("equipmentId").asText();
+            ok(put("/equipments/" + oven + "/hourly-cost"), Map.of("hourlyCost", 60, "expectedVersion", 0));
+            Shelf flour = flour(200);
+            String dough = item("dough", 300);
+            List<Shelf> made = new ArrayList<>();
+            for (int i = 0; i < count; i++) {
+                String run = start(dough, 1, new Use(flour, 1));
+                work(run);
+                ok(post("/production-runs/" + run + "/equipment-time"), Map.of("requestId", UUID.randomUUID().toString(),
+                    "runningMinutes", 20, "equipmentId", oven));
+                ok(post("/production-runs/" + run + "/setups"), Map.of("requestId", UUID.randomUUID().toString(),
+                    "setupMinutes", 10, "equipmentId", oven));
+                Shelf shelf = bought(dough, 1);
+                output(run, shelf, 1);
+                ok(post("/production-runs/" + run + "/finish"), Map.of("actualOutputQty", 1));
+                made.add(shelf);
+            }
+            Shelf bread = make(item("bread", 900), 1, made.stream().map(shelf -> new Use(shelf, 1)).toArray(Use[]::new));
+            // Each dough: 200 flour + 30 labor + 20 running + 10 setup.
+            assertCost(sell(bread, 1), String.valueOf(260 * count), "production");
+            counts.add(statements());
+        }
+        assertThat(counts.get(1)).as("Four runs below must not send more statements than one (%s)", counts)
+            .isEqualTo(counts.get(0));
+    }
+
+    private void wage() throws Exception {
+        ok(put("/projects/" + project + "/workers/" + DEMO_OWNER + "/labor-rates"), Map.of("hourlyRate", 60, "fromStart", true));
+    }
+
+    private void work(String run) throws Exception {
+        ok(post("/production-runs/" + run + "/labor"), Map.of("requestId", UUID.randomUUID().toString(), "workedMinutes", 30));
+    }
+
+    private String member(String role) {
+        String id = UUID.randomUUID().toString();
+        jdbc.update("insert into users(user_id,user_name,user_email,user_pwd,user_birth,user_tel) "
+            + "select ?,user_name,?,user_pwd,user_birth,user_tel from users where user_id=?", id, id + "@test.local", DEMO_OWNER);
+        jdbc.update("insert into project_member(project_member_id,project_id,user_id,project_role) values(?,?,?,?)",
+            UUID.randomUUID().toString(), project, id, role);
+        return id;
+    }
+
     private String item(String name, Integer unitCost) throws Exception {
         var body = new java.util.HashMap<String, Object>(Map.of("projectId", project, "itemCode",
             name + "-" + UUID.randomUUID().toString().substring(0, 8), "itemName", name, "itemType", "finished_good",
@@ -269,7 +382,11 @@ class SalesMarginMultiLevelIntegrationTest extends IntegrationTestSupport {
     }
 
     private JsonNode ok(MockHttpServletRequestBuilder request, Object body) throws Exception {
-        request.header("Authorization", "Bearer " + jwt.generateAccessToken(DEMO_OWNER));
+        return ok(DEMO_OWNER, request, body);
+    }
+
+    private JsonNode ok(String user, MockHttpServletRequestBuilder request, Object body) throws Exception {
+        request.header("Authorization", "Bearer " + jwt.generateAccessToken(user));
         if (body != null) request.contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsBytes(body));
         var response = mvc.perform(request).andReturn().getResponse();
         JsonNode envelope = mapper.readTree(response.getContentAsByteArray());

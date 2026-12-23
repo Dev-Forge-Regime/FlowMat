@@ -17,6 +17,7 @@ import org.myweb.flowmat.domain.catalog.domain.entity.Item;
 import org.myweb.flowmat.domain.catalog.domain.entity.ItemCostHistory;
 import org.myweb.flowmat.domain.catalog.repository.ItemCostHistoryRepository;
 import org.myweb.flowmat.domain.catalog.repository.ItemRepository;
+import org.myweb.flowmat.domain.project.application.publicapi.ProjectAccess;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class CatalogUnitCostQueryImpl implements CatalogUnitCostQuery {
     private final ItemRepository items;
     private final ItemCostHistoryRepository history;
+    private final ProjectAccess access;
 
     @Override
     public Map<String, CatalogUnitCostView> findUnitCostsAt(String projectId, Collection<String> itemIds, OffsetDateTime basisAt) {
@@ -34,20 +36,43 @@ public class CatalogUnitCostQueryImpl implements CatalogUnitCostQuery {
         if (itemIds.isEmpty()) {
             return Collections.emptyMap();
         }
+        Map<String, Item> ownItems = own(projectId, itemIds);
+        return priced(ownItems, basisAt == null ? Map.of() : history(projectId, ownItems.keySet()), itemIds, basisAt);
+    }
+
+    @Override
+    public Prices prices(String projectId, Collection<String> itemIds) {
+        access.requireProjectReadAccess(projectId);
+        Map<String, Item> ownItems = itemIds.isEmpty() ? Map.of() : own(projectId, itemIds);
+        Map<String, List<ItemCostHistory>> byItem = history(projectId, ownItems.keySet());
+        return (ids, basisAt) -> priced(ownItems, byItem, ids, basisAt);
+    }
+
+    private Map<String, Item> own(String projectId, Collection<String> itemIds) {
         Map<String, Item> ownItems = new LinkedHashMap<>();
         items.findAllById(itemIds).stream().filter(item -> projectId.equals(item.getProjectId()))
             .forEach(item -> ownItems.put(item.getItemId(), item));
-        if (ownItems.isEmpty()) {
-            return Collections.emptyMap();
-        }
+        return ownItems;
+    }
+
+    private Map<String, List<ItemCostHistory>> history(String projectId, Collection<String> ownIds) {
         Map<String, List<ItemCostHistory>> byItem = new LinkedHashMap<>();
-        if (basisAt != null) {
-            for (ItemCostHistory row : history.findAllByProjectIdAndItemIdInOrderByChangedAtDescItemCostHistoryIdDesc(projectId, ownItems.keySet())) {
+        if (!ownIds.isEmpty()) {
+            for (ItemCostHistory row : history.findAllByProjectIdAndItemIdInOrderByChangedAtDescItemCostHistoryIdDesc(projectId, ownIds)) {
                 byItem.computeIfAbsent(row.getItemId(), ignored -> new ArrayList<>()).add(row);
             }
         }
+        return byItem;
+    }
+
+    private static Map<String, CatalogUnitCostView> priced(Map<String, Item> ownItems, Map<String, List<ItemCostHistory>> byItem,
+                                                           Collection<String> ids, OffsetDateTime basisAt) {
         Map<String, CatalogUnitCostView> result = new LinkedHashMap<>();
-        ownItems.forEach((id, item) -> result.put(id, price(item, byItem.getOrDefault(id, List.of()), basisAt)));
+        ownItems.forEach((id, item) -> {
+            if (ids.contains(id)) {
+                result.put(id, price(item, byItem.getOrDefault(id, List.of()), basisAt));
+            }
+        });
         return Collections.unmodifiableMap(result);
     }
 

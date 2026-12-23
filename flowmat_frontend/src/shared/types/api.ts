@@ -152,12 +152,16 @@ export interface RunCostDto {
   costBasisAt?: string | null
   costBasis?: RunCostBasis
   estimated?: boolean
+  /** Said when the run took LOTs other runs made: whether those cost their run's unit cost, which only the owner sees. */
+  madeLotCosts?: 'APPLIED' | 'OWNER_ONLY'
   lines: {
     itemId: string
     itemCode: string
     itemName: string | null
     quantity: number | null
     unit: string | null
+    /** Where the cost came from: the item price, the runs that made the LOTs taken, or both. */
+    costSource?: 'ITEM_PRICE' | 'MADE_RUN' | 'MIXED'
     unitCost: number | null
     cost: number | null
     costBasis?: RunCostBasis
