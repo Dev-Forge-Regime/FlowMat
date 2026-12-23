@@ -5080,3 +5080,10 @@ button[data-act='record'] {
   margin-top: 6px;
   font-size: 11px;
 }
+
+/* A phone: a one column stack is as wide as the screen, not as its widest table; the table's own box scrolls. */
+@media (max-width: 700px) {
+  .app-page :is(.ui-grid, .ui-stack, .ui-stack--snug, .ui-column) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

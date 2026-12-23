@@ -213,7 +213,7 @@ function DealLines({ projectId, opportunity }: { projectId: string; opportunity:
       expectedCloseOn: opportunity.expectedCloseOn, lostReason: opportunity.lostReason, note: opportunity.note, lines: payload.lines } })
   }}>
     <h3 className="ui-flush">{t('Items and probability')}</h3>
-    <table className="crm-lines">
+    <div className="ui-scroll-x"><table aria-label={t('Items and probability')} className="crm-lines">
       <thead><tr><th>{t('Item')}</th><th>{t('Quantity')}</th><th>{t('Unit price')}</th><th /></tr></thead>
       <tbody>{lines.map((line, at) => <tr key={at}>
         <td><select aria-label={t('Deal line {n} item', { n: at + 1 })} value={line.itemId} onChange={(event) => edit(at, { itemId: event.target.value })}>
@@ -227,7 +227,7 @@ function DealLines({ projectId, opportunity }: { projectId: string; opportunity:
         <td><button type="button" aria-label={t('Remove deal line {n}', { n: at + 1 })}
           onClick={() => setLines(lines.length > 1 ? lines.filter((_, i) => i !== at) : [{ ...EMPTY_DEAL_LINE }])}>×</button></td>
       </tr>)}</tbody>
-    </table>
+    </table></div>
     <div className="ui-toolbar-end">
       <button type="button" disabled={lines.length >= 200} onClick={() => setLines([...lines, { ...EMPTY_DEAL_LINE }])}>{t('Add a line')}</button>
       <label>{t('Probability (%)')}<input inputMode="numeric" value={probability} maxLength={4}

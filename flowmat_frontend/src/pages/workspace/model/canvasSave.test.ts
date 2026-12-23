@@ -104,4 +104,99 @@ describe('saving a canvas edit', () => {
     expect(result.notice).toBe('shape-1 was changed by someone else. Their version is shown.')
     expect(editorDocumentToBackendSaveInput(result.saved).blocks).toHaveLength(1)
   })
+
+  it('takes a new shape whose save went unanswered for mine, and moves that one', async () => {
+    const remote = server()
+    const opened = await remote.api.fetch()
+    const added = withElements(opened, shape('shape-20', 1))
+    const sent: Parameters<typeof saveCanvasEdit>[4] = []
+    // It reaches the server; the answer is lost.
+    await saveCanvasEdit(remote.api, opened, added, opened, sent)
+    const moved = { ...added, elements: added.elements.map((element) => (element.id === 'shape-20' ? { ...element, x: 5 } : element)) }
+
+    const result = await saveCanvasEdit(remote.api, opened, moved, opened, sent)
+
+    expect(remote.ids().filter((id) => /^shape-(20|21)$/.test(id))).toEqual(['shape-20'])
+    expect(remote.element('shape-20')?.x).toBe(5)
+    expect(result.renames.elements.size).toBe(0)
+    expect(result.notice).toBeNull()
+  })
+
+  it('does not take my own unanswered move for someone else\'s', async () => {
+    const remote = server()
+    const opened = await remote.api.fetch()
+    const at = (x: number) => ({ ...opened,
+      elements: opened.elements.map((element) => (element.id === 'shape-1' ? { ...element, x } : element)) })
+    const sent: Parameters<typeof saveCanvasEdit>[4] = []
+    await saveCanvasEdit(remote.api, opened, at(111), opened, sent)
+
+    const result = await saveCanvasEdit(remote.api, opened, at(222), opened, sent)
+
+    expect(remote.element('shape-1')?.x).toBe(222)
+    expect(result.overtaken).toEqual([])
+  })
+
+  const lose = async (opened: EditorDocument, to: EditorDocument, latest: Awaited<ReturnType<CanvasSaveApi['fetch']>>,
+    remote: ReturnType<typeof server>) => {
+    const sent: Parameters<typeof saveCanvasEdit>[4] = []
+    // It reaches the server; the answer is lost, so the caller keeps `latest` and what was sent.
+    await saveCanvasEdit(remote.api, opened, to, latest, sent)
+    return sent
+  }
+  const at = (document: EditorDocument, id: string, x: number) => ({ ...document,
+    elements: document.elements.map((element) => (element.id === id ? { ...element, x } : element)) })
+
+  it('keeps their move when a merged save went unanswered', async () => {
+    const remote = server()
+    const opened = await remote.api.fetch()
+    await saveCanvasEdit(remote.api, opened, at(opened, 'shape-1', 111), opened)
+    const latest = await remote.api.fetch()
+    const added = withElements(opened, shape('shape-40', 3))
+    const sent = await lose(opened, added, latest, remote)
+
+    await saveCanvasEdit(remote.api, opened, at(added, 'shape-40', 7), latest, sent)
+
+    expect(remote.element('shape-1')?.x).toBe(111)
+    expect(remote.element('shape-40')?.x).toBe(7)
+  })
+
+  it('keeps their new shape when a merged save went unanswered', async () => {
+    const remote = server()
+    const opened = await remote.api.fetch()
+    await saveCanvasEdit(remote.api, opened, withElements(opened, shape('shape-50', 4)), opened)
+    const latest = await remote.api.fetch()
+    const mine = at(opened, 'shape-1', 20)
+    const sent = await lose(opened, mine, latest, remote)
+
+    await saveCanvasEdit(remote.api, opened, at(mine, 'shape-1', 30), latest, sent)
+
+    expect(remote.element('shape-50')?.x).toBe(4)
+    expect(remote.element('shape-1')?.x).toBe(30)
+  })
+
+  it('saves the undo of a move whose answer was lost', async () => {
+    const remote = server()
+    const opened = await remote.api.fetch()
+    const before = remote.element('shape-1')?.x
+    const sent = await lose(opened, at(opened, 'shape-1', 111), opened, remote)
+
+    await saveCanvasEdit(remote.api, opened, opened, opened, sent)
+
+    expect(remote.element('shape-1')?.x).toBe(before)
+  })
+
+  it('saves the undo of a deletion whose answer was lost', async () => {
+    const remote = server()
+    const first = await remote.api.fetch()
+    await saveCanvasEdit(remote.api, first, withElements(first, shape('shape-20', 1)), first)
+    const opened = await remote.api.fetch()
+    const sent = await lose(opened, { ...opened,
+      elements: opened.elements.filter((element) => element.id !== 'shape-20') }, opened, remote)
+    expect(remote.element('shape-20')).toBeUndefined()
+
+    const result = await saveCanvasEdit(remote.api, opened, opened, opened, sent)
+
+    expect(remote.element('shape-20')?.x).toBe(1)
+    expect(result.saved.elements.map((element) => element.id)).toContain('shape-20')
+  })
 })

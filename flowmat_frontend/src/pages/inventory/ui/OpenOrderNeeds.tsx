@@ -157,7 +157,7 @@ export function OpenOrderNeeds({ projectId }: { projectId: string }) {
         <summary className="ui-caption">
           {short.length > 0 || underSafety.length > 0 || tooLate.length > 0 ? t('Materials') : t('Show all materials')}
         </summary>
-        <table data-width="full" data-size="caption" data-gap="above">
+        <table aria-label={t('Material needs of open work orders')} data-width="full" data-size="caption" data-gap="above">
           <thead>
             <tr className="ui-row">
               <th className="ui-cell--snug">{t('Material')}</th>

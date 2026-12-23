@@ -1,5 +1,6 @@
 package org.myweb.flowmat.domain.workflow.editor.application;
 
+import static java.util.Map.entry;
 import static org.myweb.flowmat.domain.workflow.editor.application.EditorFields.bad;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -12,7 +13,7 @@ import org.myweb.flowmat.domain.workflow.editor.api.dto.request.EditorElementReq
  */
 final class EditorElementRules {
 
-    private record Type(boolean drafting, Rule rule) {
+    private record Type(int version, Rule rule) {
     }
 
     @FunctionalInterface
@@ -25,21 +26,22 @@ final class EditorElementRules {
     private static final Rule NOTHING = (geometry, style) -> {
     };
 
-    /** {@code drafting} types make a document version 2: editors before them cannot read it. */
-    private static final Map<String, Type> TYPES = Map.of(
-        "rectangle", new Type(false, NOTHING),
-        "ellipse", new Type(false, NOTHING),
-        "text", new Type(false, NOTHING),
-        "polygon", new Type(false, (geometry, style) -> requireArray(geometry, "points", "polygon requires geometry.points.")),
-        "freehand", new Type(false, (geometry, style) -> requireArray(geometry, "points", "freehand requires geometry.points.")),
-        "line", new Type(false, (geometry, style) -> {
+    /** {@code version}: the oldest document version whose editors read the type. */
+    private static final Map<String, Type> TYPES = Map.ofEntries(
+        entry("rectangle", new Type(1, NOTHING)),
+        entry("ellipse", new Type(1, NOTHING)),
+        entry("text", new Type(1, NOTHING)),
+        entry("polygon", new Type(1, (geometry, style) -> requireArray(geometry, "points", "polygon requires geometry.points."))),
+        entry("freehand", new Type(1, (geometry, style) -> requireArray(geometry, "points", "freehand requires geometry.points."))),
+        entry("line", new Type(1, (geometry, style) -> {
             requireObject(geometry, "start", "line requires geometry.start.");
             requireObject(geometry, "end", "line requires geometry.end.");
-        }),
-        "group", new Type(false, (geometry, style) -> requireArray(geometry, "childIds", "group requires geometry.childIds.")),
-        "dimension", new Type(true, EditorElementRules::dimension),
-        "polyline", new Type(true, EditorElementRules::polyline),
-        INSERT, new Type(true, EditorElementRules::insert)
+        })),
+        entry("group", new Type(1, (geometry, style) -> requireArray(geometry, "childIds", "group requires geometry.childIds."))),
+        entry("dimension", new Type(2, EditorElementRules::dimension)),
+        entry("polyline", new Type(2, EditorElementRules::polyline)),
+        entry(INSERT, new Type(2, EditorElementRules::insert)),
+        entry("leader", new Type(3, EditorElementRules::leader))
     );
 
     private EditorElementRules() {
@@ -49,8 +51,12 @@ final class EditorElementRules {
         return TYPES.containsKey(type);
     }
 
+    static int version(String type) {
+        return TYPES.get(type).version();
+    }
+
     static boolean isDrafting(String type) {
-        return TYPES.get(type).drafting();
+        return version(type) > 1;
     }
 
     static void check(String type, EditorElementRequest element) {
@@ -104,6 +110,24 @@ final class EditorElementRules {
         if (at(geometry, "precision") != null) {
             EditorFields.nonNegative(at(geometry, "precision"), "geometry.precision");
         }
+        annotation(style);
+    }
+
+    /** A line from an arrow tip to a note: the first point is the tip. */
+    private static void leader(JsonNode geometry, JsonNode style) {
+        points(geometry);
+        JsonNode text = at(geometry, "text");
+        if (text != null && !text.isTextual()) {
+            throw bad("geometry.text must be a string.");
+        }
+        if (at(geometry, "arrow") != null) {
+            EditorFields.oneOf(at(geometry, "arrow"), "geometry.arrow", "arrow", "none");
+        }
+        annotation(style);
+    }
+
+    /** The style of dimensions and leaders: a line and its text. */
+    private static void annotation(JsonNode style) {
         EditorFields.text(at(style, "stroke"), "style.stroke");
         EditorFields.text(at(style, "color"), "style.color");
         EditorFields.text(at(style, "fontFamily"), "style.fontFamily");
@@ -112,6 +136,14 @@ final class EditorElementRules {
     }
 
     private static void polyline(JsonNode geometry, JsonNode style) {
+        points(geometry);
+        EditorFields.bool(at(geometry, "closed"), "geometry.closed");
+        EditorFields.text(at(style, "fill"), "style.fill");
+        EditorFields.text(at(style, "stroke"), "style.stroke");
+        stroke(style);
+    }
+
+    private static void points(JsonNode geometry) {
         JsonNode points = at(geometry, "points");
         if (points == null || !points.isArray() || points.size() < 2) {
             throw bad("geometry.points must be a list of at least 2 points.");
@@ -123,10 +155,6 @@ final class EditorElementRules {
                 EditorFields.number(points.get(index).get("bulge"), field + ".bulge");
             }
         }
-        EditorFields.bool(at(geometry, "closed"), "geometry.closed");
-        EditorFields.text(at(style, "fill"), "style.fill");
-        EditorFields.text(at(style, "stroke"), "style.stroke");
-        stroke(style);
     }
 
     /** A block placed in the drawing. Its block may be missing: the editor then draws a placeholder. */

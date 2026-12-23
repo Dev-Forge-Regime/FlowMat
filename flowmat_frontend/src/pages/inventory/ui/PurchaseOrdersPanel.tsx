@@ -385,7 +385,7 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
         {printError && <p role="alert">{printError}</p>}
         {actionError && <p role="alert">{errorMessage(actionError)}</p>}
         {receiving && <form aria-label={t('Receive')} onSubmit={submitReceive}>
-          <table data-width="full" data-gap="above">
+          <table aria-label={t('Lines to receive')} data-width="full" data-gap="above">
             <thead><tr><th>{t('Item')}</th><th>{t('Receive')}</th><th>{t('Location')}</th><th>{t('LOT')}</th><th>{t('Expiry')}</th></tr></thead>
             <tbody>{receiving.map((row, index) => {
               const line = selected.lines.find((one) => one.lineId === row.lineId)

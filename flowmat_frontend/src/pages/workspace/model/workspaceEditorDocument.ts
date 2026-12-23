@@ -1,5 +1,6 @@
 import {
   angleBetween,
+  applyStep,
   cloneEditorElement,
   createElementId,
   createLineElement,
@@ -28,6 +29,7 @@ import {
   type Vec2,
 } from '@dev-forge-regime/flowmat-editor'
 import { renameDocument, type Renames } from '../../../entities/editor-document/model/drawingMerge'
+import { asStored } from '../../../entities/editor-document/model/editorDocumentBackendAdapter'
 import type { AlignDirection, DistributeAxis } from '../../../entities/canvas-annotation/model/annotationLayout'
 import type { CanvasAnnotationViewModel } from '../../../entities/workflow/model/types'
 import {
@@ -77,7 +79,8 @@ export interface WorkspaceEditorCommandApi {
   redo(): void
   canUndo(): boolean
   canRedo(): boolean
-  recordBackendSnapshot(document: EditorDocument, selectedIds?: readonly ElementId[]): void
+  /** Records an edit for undo: the document before it and, unless the save that follows says it, the one after. */
+  recordBackendSnapshot(document: EditorDocument, selectedIds?: readonly ElementId[], after?: EditorDocument): void
   resetHistory(): void
 }
 
@@ -88,9 +91,12 @@ export interface InteractionDocuments {
   selectedIds: readonly ElementId[]
 }
 
+/** One edit of the history: the document before it, what it left, and what was selected on either side. */
 export interface WorkspaceEditorHistorySnapshot {
   document: EditorDocument
   selectedIds: readonly ElementId[]
+  after?: EditorDocument
+  selectedAfter?: readonly ElementId[]
 }
 
 export interface WorkspaceEditorHistoryState {
@@ -354,19 +360,22 @@ export function canvasReadOnlyIds(document: EditorDocument): ReadonlySet<Element
 }
 
 /**
- * What undo and redo on the canvas save: the snapshot's elements, except that what the canvas cannot edit stays as it is
- * now, and the drawing's units, scale, layers and blocks stay as they are now.
+ * What undo and redo on the canvas save: the document as it is now, with what one edit changed from `from` to `to`
+ * changed, unless it has been changed again since. What others have added or changed since the edit stays, and so does
+ * what the canvas cannot edit.
  */
-export function restoreCanvasSnapshot(current: EditorDocument, snapshot: EditorDocument): EditorDocument {
+export function restoreCanvasSnapshot(current: EditorDocument, from: EditorDocument, to: EditorDocument): EditorDocument {
   const kept = canvasReadOnlyIds(current)
-  const skipped = canvasReadOnlyIds({ ...current, elements: snapshot.elements })
+  // Compared as the server holds them: a document that went there and back may say nothing where the edit's said none.
+  const now = asStored(current)
+  const stepped = applyStep(now, asStored(from), asStored(to))
   return {
     ...current,
     elements: [
-      ...snapshot.elements.filter((element) => !kept.has(element.id) && !skipped.has(element.id)),
-      ...current.elements.filter((element) => kept.has(element.id)),
+      ...stepped.elements.filter((element) => !kept.has(element.id)),
+      ...now.elements.filter((element) => kept.has(element.id)),
     ].sort((a, b) => a.order - b.order),
-    nextElementSeq: Math.max(current.nextElementSeq, snapshot.nextElementSeq),
+    nextElementSeq: Math.max(current.nextElementSeq, stepped.nextElementSeq),
   }
 }
 
@@ -592,11 +601,21 @@ export function draggedDocuments(interaction: DragInteraction, point: Vec2, snap
 
 /** The history under the ids its elements have now, after some were saved under others. */
 export function renameHistory(history: WorkspaceEditorHistoryState, renames: Renames): WorkspaceEditorHistoryState {
-  const renamed = (snapshot: WorkspaceEditorHistorySnapshot) => ({
-    document: renameDocument(snapshot.document, renames),
-    selectedIds: snapshot.selectedIds.map((id) => toElementId(renames.elements.get(id) ?? id)),
+  const ids = (selected: readonly ElementId[]) => selected.map((id) => toElementId(renames.elements.get(id) ?? id))
+  const renamed = (step: WorkspaceEditorHistorySnapshot): WorkspaceEditorHistorySnapshot => ({
+    document: renameDocument(step.document, renames),
+    selectedIds: ids(step.selectedIds),
+    ...(step.after ? { after: renameDocument(step.after, renames) } : null),
+    ...(step.selectedAfter ? { selectedAfter: ids(step.selectedAfter) } : null),
   })
   return { past: history.past.map(renamed), future: history.future.map(renamed) }
+}
+
+/** The history with what the newest edit left, once that is known. */
+export function completeHistory(history: WorkspaceEditorHistoryState, after: EditorDocument): WorkspaceEditorHistoryState {
+  const newest = history.past[history.past.length - 1]
+  if (!newest || newest.after) return history
+  return { ...history, past: [...history.past.slice(0, -1), { ...newest, after }] }
 }
 
 /** The history with a snapshot taken before a change: the redo list is dropped, and only the newest are kept. */
