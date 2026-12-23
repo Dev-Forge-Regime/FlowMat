@@ -135,3 +135,45 @@ test('bank deposits: a remembered depositor is marked and can be forgotten', asy
   // The partial match nobody confirmed is sent without a customer.
   expect(recorded[0][1].partnerId).toBeNull()
 })
+
+// A deposit like a payment already there (ADR-073 decision 6): not ticked, and recorded only when the person ticks it, also
+// when the server says so only on recording.
+test('bank deposits: the same payment already there waits for a tick', async ({ page }) => {
+  const sent: { dryRun: boolean; rows: { partnerId: string | null; allowDuplicate?: boolean }[] }[] = []
+  const row = (n: number, extra: Record<string, unknown>) => ({ row: n, receivedOn: '2041-09-01', amount: 5000,
+    depositor: 'Bakery Co', status: 'match', partnerId: 'bakery', partnerName: 'Bakery Co', candidates: [], paymentNumber: null,
+    message: null, duplicateOf: null, ...extra })
+  await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
+    const request = route.request()
+    const { pathname } = new URL(request.url())
+    if (await answerAuth(route, pathname)) return
+    if (pathname === '/api/notifications/unread-count') return ok(route, { unread: 0 })
+    if (pathname === '/api/partners') return ok(route, [{ partnerId: 'bakery', projectId: 'prj-twice', partnerName: 'Bakery Co',
+      customer: true, supplier: false, active: true, version: 0 }])
+    if (pathname === '/api/customer-payments/bank-import') {
+      const body = request.postDataJSON() as (typeof sent)[number]
+      sent.push(body)
+      const rows = body.dryRun ? [row(1, { duplicateOf: 'RCV-0001' }), row(2, {})]
+        : sent.length === 2 ? [row(1, { status: 'duplicate', duplicateOf: 'RCV-0001' }),
+          row(2, { status: 'duplicate', duplicateOf: 'RCV-0002' })]
+          : [row(1, { status: 'recorded', paymentNumber: 'RCV-0003' }), row(2, { status: 'recorded', paymentNumber: 'RCV-0004' })]
+      return ok(route, { dryRun: body.dryRun, matched: 2, recorded: 0, already: 0, unmatched: 0, errors: 0, rows })
+    }
+    return ok(route, [])
+  })
+  await mockedLogin(page)
+  await page.goto('/projects/prj-twice/billing/receivables')
+  const panel = page.getByRole('region', { name: 'Bank deposits' })
+  await panel.getByLabel('Bank statement file').setInputFiles({ name: 'bank.csv', mimeType: 'text/csv',
+    buffer: Buffer.from('date,amount,depositor\n2041-09-01,5000,Bakery Co\n2041-09-01,5000,Bakery Co\n') })
+  await expect(panel.getByRole('button', { name: 'Record 1 deposits' })).toBeEnabled()
+  await expect(panel.getByLabel('Record deposit 1 too')).not.toBeChecked()
+  await panel.getByRole('button', { name: 'Record 1 deposits' }).click()
+  const again = panel.getByRole('button', { name: 'Record the ticked ones too' })
+  await expect(again).toBeDisabled()
+  await panel.getByLabel('Record deposit 2 too').check()
+  await again.click()
+  await expect(panel.getByRole('table', { name: 'Deposits' })).toContainText('RCV-0004')
+  expect(sent[1].rows.map((one) => one.allowDuplicate)).toEqual([undefined, undefined])
+  expect(sent[2].rows.map((one) => one.allowDuplicate)).toEqual([undefined, true])
+})
