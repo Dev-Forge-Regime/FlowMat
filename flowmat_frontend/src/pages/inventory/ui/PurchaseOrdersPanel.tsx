@@ -330,7 +330,7 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
       <label className="ui-caption">{t('Status')}{' '}
         <select aria-label={t('Purchase order status')} value={status} onChange={(event) => setStatus(event.target.value as '' | PurchaseOrderStatus)}>
           <option value="">{t('all')}</option>
-          {PURCHASE_STATUSES.map((one) => <option key={one} value={one}>{one}</option>)}
+          {PURCHASE_STATUSES.map((one) => <option key={one} value={one}>{nameOf('purchaseOrderStatus', one)}</option>)}
         </select>
       </label>
       {query.isPending && <LoadingState message={t('Loading purchase orders...')} />}
@@ -355,7 +355,7 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
         {selected.deliverTo && <p className="inspector-hint">{t('Deliver to {place}', { place: selected.deliverTo })}</p>}
         {approval === 'needed' && <p role="note" className="ui-warning ui-caption">{approvalNote(selected)}</p>}
         {approval === 'approved' && <p className="inspector-hint">{approvedText(selected)}</p>}
-        {selected.endReason && <p className="inspector-hint">{t('{status} by {name}', { status: selected.status, name: selected.endedBy ?? '' })}: {selected.endReason}</p>}
+        {selected.endReason && <p className="inspector-hint">{t('{status} by {name}', { status: nameOf('purchaseOrderStatus', selected.status), name: selected.endedBy ?? '' })}: {selected.endReason}</p>}
         {isLate(selected, today) && <p role="note" className="ui-warning ui-caption">
           {t('Expected {date}; not everything has arrived.', { date: selected.expectedDate ?? '' })}
         </p>}

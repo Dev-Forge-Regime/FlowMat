@@ -9,7 +9,7 @@ import { useItemsQuery } from '../../../entities/catalog/api/useItemsQuery'
 import { useInventoriesQuery } from '../../../entities/inventory/api/useInventoriesQuery'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import type { FlowRuleDto } from '../../../shared/types/api'
-import { t } from '../../../shared/i18n/t'
+import { t, nameOf } from '../../../shared/i18n/t'
 import { askConfirm } from '../../../shared/ui/ask'
 import { LoadingState, EmptyState } from '../../../shared/ui/States'
 
@@ -182,7 +182,7 @@ export function RulesRoute() {
               <option value="all">{t('all')} ({rules.length})</option>
               {TARGET_TYPES.map((type) => (
                 <option key={type} value={type}>
-                  {type} ({rules.filter((rule) => rule.targetType === type).length})
+                  {nameOf('ruleTarget', type)} ({rules.filter((rule) => rule.targetType === type).length})
                 </option>
               ))}
             </select>
@@ -235,13 +235,13 @@ export function RulesRoute() {
                       {rule.ruleDesc && <div className="ui-meta ui-meta--faint">{rule.ruleDesc}</div>}
                     </td>
                     <td>
-                      <div className="ui-meta--tiny">{rule.targetType}</div>
+                      <div className="ui-meta--tiny">{nameOf('ruleTarget', rule.targetType)}</div>
                       <div>{describeTarget(rule)}</div>
                     </td>
                     <td>
-                      {rule.conditionType === 'expression' ? <code>{rule.conditionExpression}</code> : rule.conditionType}
+                      {rule.conditionType === 'expression' ? <code>{rule.conditionExpression}</code> : nameOf('ruleCondition', rule.conditionType)}
                     </td>
-                    <td className="ui-dim">{rule.actionType}</td>
+                    <td className="ui-dim">{nameOf('ruleAction', rule.actionType)}</td>
                     <td className="ui-dim">{rule.priority}</td>
                     <td className="ui-nowrap">
                       <button type="button" onClick={() => startEdit(rule)}>
@@ -294,7 +294,7 @@ export function RulesRoute() {
                 value={form.targetType}
                 onChange={(e) => setForm((f) => ({ ...f, targetType: e.target.value as TargetType, targetId: '' }))}
               >
-                {TARGET_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
+                {TARGET_TYPES.map((type) => <option key={type} value={type}>{nameOf('ruleTarget', type)}</option>)}
               </select>
             </label>
             {form.targetType !== 'project' && (
@@ -306,14 +306,14 @@ export function RulesRoute() {
                     onChange={(e) => setForm((f) => ({ ...f, targetId: e.target.value }))}
                     required
                   >
-                    <option value="" disabled>{t('Select {type}', { type: form.targetType })}</option>
+                    <option value="" disabled>{t('Select {type}', { type: nameOf('ruleTarget', form.targetType) })}</option>
                     {options.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
                   </select>
                 ) : (
                   <input
                     value={form.targetId}
                     onChange={(e) => setForm((f) => ({ ...f, targetId: e.target.value }))}
-                    placeholder={`${form.targetType} id`}
+                    placeholder={t('{type} id', { type: nameOf('ruleTarget', form.targetType) })}
                     required
                   />
                 )}
@@ -322,7 +322,7 @@ export function RulesRoute() {
             <label className="ui-field">
               <span>{t('Condition')}</span>
               <select value={form.conditionType} onChange={(e) => setForm((f) => ({ ...f, conditionType: e.target.value }))}>
-                {CONDITION_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
+                {CONDITION_TYPES.map((type) => <option key={type} value={type}>{nameOf('ruleCondition', type)}</option>)}
               </select>
             </label>
             {form.conditionType === 'expression' && (
@@ -348,8 +348,8 @@ export function RulesRoute() {
               <label className="ui-field">
                 <span>{t('Action')}</span>
                 <select value={form.actionType} onChange={(e) => setForm((f) => ({ ...f, actionType: e.target.value }))}>
-                  {ACTION_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
-                  {!ACTION_TYPES.includes(form.actionType) && <option value={form.actionType}>{form.actionType}</option>}
+                  {ACTION_TYPES.map((type) => <option key={type} value={type}>{nameOf('ruleAction', type)}</option>)}
+                  {!ACTION_TYPES.includes(form.actionType) && <option value={form.actionType}>{nameOf('ruleAction', form.actionType)}</option>}
                 </select>
               </label>
               <label className="ui-field">

@@ -434,3 +434,31 @@ test('leaving by the Back button with something unsaved is possible after saying
   await leaving.answered
   await expect(page).toHaveURL(/\/workflows\/wf-draw$/)
 })
+
+test('a leader is drawn with its note, saved, and there when the drawing is opened again', async ({ page }) => {
+  const server = await serve(page)
+  await tool(page, 'Leader').click()
+  await press(page, 300, 300)
+  await press(page, 420, 200)
+  await page.keyboard.press('Enter')
+  await page.getByRole('textbox', { name: 'Note' }).fill('M8\n4 holes')
+  await page.keyboard.press('Control+Enter')
+  await expect(saveState(page)).toHaveText('Saved')
+  await expect.poll(() => server.drawing.elements.map((element) => element.type)).toEqual(['leader'])
+  expect(server.drawing.elements[0]).toMatchObject({ geometry: { text: 'M8\n4 holes' } })
+  expect(server.drawing.schemaVersion).toBe(3)
+
+  await page.reload()
+  await expect(shapes(page)).toHaveCount(1)
+  await expect(shapes(page).first()).toContainText('4 holes')
+  await expect(saveState(page)).toHaveText('Saved')
+})
+
+test('a LEADER of a DXF file comes in as a leader', async ({ page }) => {
+  const server = await serve(page)
+  await openDxf(page, ['0', 'SECTION', '2', 'ENTITIES', '0', 'LEADER', '8', '0', '71', '1', '76', '2', '10', '0', '20', '0',
+    '10', '600', '20', '400', '0', 'ENDSEC', '0', 'EOF', ''])
+  await expect.poll(() => server.drawing.elements.map((element) => element.type)).toEqual(['leader'])
+  expect((server.drawing.elements[0] as unknown as { geometry: { points: unknown[] } }).geometry.points).toHaveLength(2)
+  await expect(shapes(page)).toHaveCount(1)
+})

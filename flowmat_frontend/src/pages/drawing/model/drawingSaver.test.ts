@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
+  createLeaderElement,
   createLineElement,
   createRectangleElement,
   toElementId,
@@ -318,4 +319,20 @@ it('saves the undo of a deletion whose answer was lost', async () => {
   expect(saver.snapshot()).toMatchObject({ status: 'saved', conflicts: [] })
   expect(remote.element('shape-30')).toBeDefined()
   expect(saver.snapshot().document.elements.map((element) => element.id)).toContain('shape-30')
+})
+
+it('keeps the leaders of both when two people drew one at the same time', async () => {
+  const remote = server()
+  const { saver: theirs } = await start(remote)
+  const { saver: mine } = await start(remote)
+  const leader = (document: EditorDocument, id: string, x: number) => ({ ...document, elements: [...document.elements,
+    createLeaderElement({ id: toElementId(id), points: [{ x, y: 0 }, { x: x + 60, y: -40 }], text: id, order: 90 })] })
+  await theirs.edit(leader(theirs.snapshot().document, 'leader-9', 0))
+
+  await mine.edit(leader(mine.snapshot().document, 'leader-9', 200))
+
+  expect(mine.snapshot()).toMatchObject({ status: 'saved', conflicts: [] })
+  const leaders = remote.now().elements.filter((element) => element.type === 'leader')
+  expect(leaders.map((element) => element.x).sort((a, b) => a - b)).toEqual([0, 200])
+  expect(new Set(leaders.map((element) => element.id)).size).toBe(2)
 })

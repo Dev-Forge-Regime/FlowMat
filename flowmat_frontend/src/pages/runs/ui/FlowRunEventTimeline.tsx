@@ -4,7 +4,7 @@ import { useProjectTimeZone } from '../../../entities/project/api/useProjectTime
 import type { FlowRunEvent } from '../model/flowRunEventsJson'
 import { eventTimeline } from '../model/eventTimeline'
 import { usableZone, zoneCaption, zoneTimeText } from '../model/zoneTime'
-import { t } from '../../../shared/i18n/t'
+import { t, nameOf } from '../../../shared/i18n/t'
 
 type TimelineStep = { stepId: string; nodeId: string; sequenceNo: number }
 type TimelineNode = { processId: string; processName: string }
@@ -81,7 +81,7 @@ function EventTimelineChart({ events, steps, nodes }: {
                 {lane.marks.map((mark) => (
                   <span key={mark.eventId} className={`event-timeline__mark event-timeline__mark--${mark.kind}`}
                     style={{ left: x(mark.at), marginTop: -mark.stack * 7 }}
-                    title={`${timeText(new Date(mark.occurredAt).getTime())} · ${mark.eventType}`}>
+                    title={`${timeText(new Date(mark.occurredAt).getTime())} · ${nameOf('runEvent', mark.eventType)}`}>
                     {MARK_TEXT[mark.kind]}
                   </span>
                 ))}

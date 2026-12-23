@@ -89,6 +89,9 @@ test('an item\'s standards become the run checklist and fill in the inspection f
     })
     await page.getByRole('button', { name: 'Finish', exact: true }).click()
     await expect.poll(() => question).toContain(warning)
+    // Refused: the question is gone and the run is not finished. The test must not end while the refusal is being pressed.
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Finish', exact: true })).toBeVisible()
   } finally {
     for (const one of standards) await call('DELETE', `/inspection-standards/${one.standardId}`)
   }

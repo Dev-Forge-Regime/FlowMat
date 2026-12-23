@@ -31,7 +31,7 @@ import { WorkOrderBatchPlan } from './WorkOrderBatchPlan'
 import { WorkOrderAllocations } from './WorkOrderAllocations'
 import { WorkOrderReschedule } from './WorkOrderReschedule'
 import { useEquipmentQuery } from '../../../entities/catalog/api/useEquipment'
-import { t } from '../../../shared/i18n/t'
+import { t, nameOf } from '../../../shared/i18n/t'
 import { StatusBadge } from '../../../shared/ui/StatusBadge'
 import { dueState } from '../model/workOrderDue'
 import { askConfirm } from '../../../shared/ui/ask'
@@ -330,7 +330,7 @@ export function WorkOrdersPanel({
                         </a>
                       )}
                       <div className="ui-meta--tiny">
-                        {order.priority !== 'normal' && <strong>{order.priority} · </strong>}
+                        {order.priority !== 'normal' && <strong>{nameOf('priority', order.priority)} · </strong>}
                         {order.workflowId ? workflowLabel.get(order.workflowId) ?? order.workflowId : t('any workflow')}
                       </div>
                     </td>
@@ -563,7 +563,7 @@ export function WorkOrdersPanel({
           <label className="ui-field">
             <span>{t('Priority')}</span>
             <select value={form.priority} onChange={(e) => setForm((f) => ({ ...f, priority: e.target.value }))}>
-              {PRIORITIES.map((priority) => <option key={priority} value={priority}>{priority}</option>)}
+              {PRIORITIES.map((priority) => <option key={priority} value={priority}>{nameOf('priority', priority)}</option>)}
             </select>
           </label>
           <div className="ui-cols-2">

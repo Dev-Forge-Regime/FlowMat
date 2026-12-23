@@ -20,7 +20,7 @@ import { ExpiryOutlook } from './ExpiryOutlook'
 import { ItemScanInput } from './ItemScanInput'
 import { pickableItems } from '../model/itemStatusModel'
 import { lotOrigins, originText } from '../model/purchaseOrderModel'
-import { t } from '../../../shared/i18n/t'
+import { t, lotStatusWord } from '../../../shared/i18n/t'
 import { StatusBadge } from '../../../shared/ui/StatusBadge'
 import { askConfirm } from '../../../shared/ui/ask'
 import { FilterChips } from '../../../shared/ui/FilterChips'
@@ -74,7 +74,7 @@ export function LotPanel({ projectId, items }: { projectId: string; items: ItemD
               <option value="all">{t('any status')}</option>
               <option value="open">{t('not closed')}</option>
               {(['available', 'reserved', 'quarantined', 'inspection_pending', 'consumed', 'closed'] as const).map((status) => (
-                <option key={status} value={status}>{status}</option>
+                <option key={status} value={status}>{lotStatusWord(status)}</option>
               ))}
             </select>
             <select value={filter.expiry} onChange={(e) => setFilter((f) => ({ ...f, expiry: e.target.value as LotFilter['expiry'] }))} aria-label={t('LOT expiry')}>
@@ -101,7 +101,7 @@ export function LotPanel({ projectId, items }: { projectId: string; items: ItemD
             <FilterChips chips={[
               ...(filter.text.trim() ? [{ key: 'text', label: t('Search: {text}', { text: filter.text.trim() }),
                 remove: () => setFilter((f) => ({ ...f, text: '' })) }] : []),
-              ...(filter.status !== 'all' ? [{ key: 'status', label: t('Status: {value}', { value: filter.status === 'open' ? t('not closed') : filter.status }),
+              ...(filter.status !== 'all' ? [{ key: 'status', label: t('Status: {value}', { value: filter.status === 'open' ? t('not closed') : lotStatusWord(filter.status) }),
                 remove: () => setFilter((f) => ({ ...f, status: 'all' })) }] : []),
               ...(filter.expiry !== 'any' ? [{ key: 'expiry', label: filter.expiry === 'expired' ? t('expired')
                 : filter.expiry === 'soon' ? t('expires within {days} days', { days: EXPIRES_SOON_DAYS }) : t('no expiry date'),
