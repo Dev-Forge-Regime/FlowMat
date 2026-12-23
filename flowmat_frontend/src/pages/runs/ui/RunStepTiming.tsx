@@ -5,7 +5,7 @@ import { useRunLaborQuery } from '../../../entities/production/api/useRunLabor'
 import { useRunStepsQuery } from '../../../entities/production/api/useRunSteps'
 import { runTiming } from '../model/runTiming'
 import { usableZone, zoneCaption, zoneTimeText } from '../model/zoneTime'
-import { t } from '../../../shared/i18n/t'
+import { t, nameOf } from '../../../shared/i18n/t'
 
 /**
  * The run's steps and worked time as bars on one time axis (archify's waterfall), shown on request under the step list.
@@ -72,7 +72,7 @@ function RunTimingChart({ runId }: { runId: string }) {
           {timing.rows.map((row) => (
             <tr key={row.id} className={`run-timing__row--${row.kind}`}>
               <th scope="row" style={{ paddingLeft: 4 + row.depth * 14 }}>
-                {row.label} <span className="inspector-hint">{row.status}</span>
+                {row.label} <span className="inspector-hint">{nameOf('stepStatus', row.status)}</span>
               </th>
               <td>{row.length}</td>
               <td className="run-timing__lane" aria-hidden="true">

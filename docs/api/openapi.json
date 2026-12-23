@@ -2203,6 +2203,23 @@
         },
         "type" : "object"
       },
+      "ApiResponseListPayeeMemoryResponse" : {
+        "properties" : {
+          "data" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PayeeMemoryResponse"
+            },
+            "type" : "array"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseListPaymentResponse" : {
         "properties" : {
           "data" : {
@@ -5117,6 +5134,9 @@
           },
           "paymentNumber" : {
             "type" : "string"
+          },
+          "remembered" : {
+            "type" : "boolean"
           },
           "row" : {
             "format" : "int32",
@@ -13009,6 +13029,30 @@
           },
           "unapplied" : {
             "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "PayeeMemoryResponse" : {
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "memoryId" : {
+            "type" : "string"
+          },
+          "partnerId" : {
+            "type" : "string"
+          },
+          "partnerName" : {
+            "type" : "string"
+          },
+          "payee" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -23820,7 +23864,7 @@
       "url" : "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
     "title" : "FlowMat API",
-    "version" : "2.0.0"
+    "version" : "2.1.0"
   },
   "openapi" : "3.1.0",
   "paths" : {
@@ -38355,6 +38399,63 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ApiResponseBankWithdrawalImportResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "bank-withdrawal-controller" ]
+      }
+    },
+    "/supplier-payments/bank-import/payees" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListPayeeMemoryResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "bank-withdrawal-controller" ]
+      }
+    },
+    "/supplier-payments/bank-import/payees/{memoryId}" : {
+      "delete" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "memoryId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseVoid"
                 }
               }
             },

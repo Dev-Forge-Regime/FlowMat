@@ -1,6 +1,6 @@
 import { useCallback, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import type { EditorDocument, ElementId } from '@dev-forge-regime/flowmat-editor'
+import { updateAnchoredDimensions, type EditorDocument, type ElementId } from '@dev-forge-regime/flowmat-editor'
 import type { PatchCanvasAnnotationInput } from '../../../entities/canvas-annotation/api/canvasAnnotationApi'
 import { editorElementToPatchAnnotationInput } from '../../../entities/canvas-annotation/model/annotationEditorAdapter'
 import {
@@ -61,12 +61,14 @@ export function useEditorLayerPersistence({ workflowId, annotationByElementId, o
   const renamesRef = useRef<Renames[]>([])
   const savingRef = useRef<Promise<void>>(Promise.resolve())
 
-  const persistDocument = useCallback((nextDocument: EditorDocument) => {
-    onEdit?.(nextDocument)
+  const persistDocument = useCallback((edited: EditorDocument) => {
     const key = editorDocumentQueryKey(workflowId)
     const cached = queryClient.getQueryData<EditorDocument>(key)
     if (isServerEditorDocument(cached)) serverRef.current = cached
     const madeOn = cached ?? serverRef.current
+    // The canvas moves shapes its own way: the dimensions that hang on them are measured again here, in the same edit.
+    const nextDocument = madeOn ? updateAnchoredDimensions(madeOn, edited) : edited
+    onEdit?.(nextDocument)
     const renamedBefore = renamesRef.current.length
     // Show the edit at once: a drag clears its draft before this save returns, and the cache is what is drawn then.
     queryClient.setQueryData(key, { ...nextDocument, selectedIds: [] })

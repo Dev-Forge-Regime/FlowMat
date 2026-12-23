@@ -116,6 +116,21 @@ describe('Korean entries for names that come from configuration', () => {
     ['nodeType', ['process', 'equipment', 'storage', 'input', 'output', 'exclusive', 'join', 'split']],
     ['role', ['owner', 'admin', 'editor', 'viewer', 'member']],
     ['orgType', ['personal', 'team']],
+    ['ncrActionStatus', ['open', 'done', 'cancelled']],
+    ['ncrAction', ['correction', 'corrective', 'preventive']],
+    ['warehouseTaskStatus', ['open', 'done', 'cancelled']],
+    ['warehouseTaskType', ['putaway', 'pick']],
+    ['instructionStatus', ['draft', 'released', 'retired']],
+    ['allocationStatus', ['open', 'closed']],
+    ['userStatus', ['active', 'dormant', 'locked', 'withdrawn']],
+    ['projectStatus', ['active', 'deleted']],
+    ['httpTransport', ['PENDING', 'SUCCEEDED', 'HTTP_REJECTED', 'RESPONSE_REJECTED', 'TRANSPORT_FAILED', 'OUTCOME_UNKNOWN']],
+    ['httpApply', ['PENDING', 'APPLIED', 'APPLY_FAILED', 'LATE']],
+    ['revisionStatus', ['published', 'retired']],
+    ['inspectionResult', ['pass', 'fail']],
+    ['ncrStatus', ['open', 'closed', 'cancelled']],
+    ['runStatus', ['running', 'finished', 'cancelled', 'failed']],
+    ['stepStatus', ['planned', 'running', 'completed', 'failed', 'cancelled', 'skipped']],
   ])('cover every %s code', (group, codes) => {
     expect(codes.filter((code) => !(`${group}:${code}` in ko))).toEqual([])
   })

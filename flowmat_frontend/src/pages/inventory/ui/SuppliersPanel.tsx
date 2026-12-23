@@ -31,7 +31,7 @@ import {
   usualPriceText,
   type SupplierForm,
 } from '../model/supplierModel'
-import { t } from '../../../shared/i18n/t'
+import { t, nameOf } from '../../../shared/i18n/t'
 import { EmptyState, LoadingState } from '../../../shared/ui/States'
 
 /**
@@ -142,7 +142,7 @@ export function SuppliersPanel({ projectId, items }: { projectId: string; items:
           </select>
         </label>
         <table aria-label={t('Supplier delivery')} data-width="full">
-          <thead><tr><th>{t('Supplier')}</th><th className="num">{t('Received')}</th><th className="num">{t('On time (first date)')}</th><th className="num">{t('On time (last date)')}</th><th className="num">{t('Lines on time')}</th>
+          <thead><tr><th>{t('Supplier')}</th><th className="num">{nameOf('supplierColumn', 'Received')}</th><th className="num">{t('On time (first date)')}</th><th className="num">{t('On time (last date)')}</th><th className="num">{t('Lines on time')}</th>
             <th className="num">{t('Avg days late')}</th><th className="num">{t('Late now')}</th></tr></thead>
           <tbody>{delivery.map((one) => <tr key={one.supplierName}>
             <td>{one.supplierName}</td>
@@ -166,7 +166,7 @@ export function SuppliersPanel({ projectId, items }: { projectId: string; items:
         </label>
         {spend.length === 0 ? <p className="inspector-hint">{t('Nothing was ordered in this period.')}</p>
           : <table aria-label={t('Supplier spend')} data-width="full">
-            <thead><tr><th>{t('Supplier')}</th><th className="num">{t('Orders')}</th><th className="num">{t('Ordered')}</th><th className="num">{t('Received')}</th><th className="num">{t('Returned')}</th><th className="num">{t('Lines without a price')}</th></tr></thead>
+            <thead><tr><th>{t('Supplier')}</th><th className="num">{nameOf('supplierColumn', 'Orders')}</th><th className="num">{t('Ordered')}</th><th className="num">{nameOf('supplierColumn', 'Received')}</th><th className="num">{t('Returned')}</th><th className="num">{t('Lines without a price')}</th></tr></thead>
             <tbody>{spend.map((one) => <tr key={one.supplierName}>
               <td>{one.supplierName}</td>
               <td className="num">{one.orders}</td>
@@ -182,7 +182,7 @@ export function SuppliersPanel({ projectId, items }: { projectId: string; items:
       {credits.length > 0 && <>
         <h3>{t('Credit due')}</h3>
         <table aria-label={t('Supplier credit due')} data-width="full">
-          <thead><tr><th>{t('Supplier')}</th><th className="num">{t('Returns')}</th><th className="num">{t('Due')}</th><th className="num">{t('Returns without a price')}</th></tr></thead>
+          <thead><tr><th>{t('Supplier')}</th><th className="num">{t('Returns')}</th><th className="num">{nameOf('supplierColumn', 'Due')}</th><th className="num">{t('Returns without a price')}</th></tr></thead>
           <tbody>{credits.map((one) => <tr key={one.supplierName}>
             <td>{one.supplierName}</td>
             <td className="num">{one.returns}</td>
@@ -204,7 +204,7 @@ export function SuppliersPanel({ projectId, items }: { projectId: string; items:
         {priceItem && <>
           {prices.length === 0 ? <p className="inspector-hint">{t('No order placed for it has a price yet.')}</p>
             : <table aria-label={t('Item prices by supplier')} data-width="full">
-              <thead><tr><th>{t('Supplier')}</th><th className="num">{t('Last price')}</th><th>{t('Last ordered')}</th><th className="num">{t('Lowest')}</th><th className="num">{t('Orders')}</th></tr></thead>
+              <thead><tr><th>{t('Supplier')}</th><th className="num">{t('Last price')}</th><th>{t('Last ordered')}</th><th className="num">{t('Lowest')}</th><th className="num">{nameOf('supplierColumn', 'Orders')}</th></tr></thead>
               <tbody>{prices.map((one) => <tr key={one.supplierName.toLowerCase()}>
                 <td>{one.supplierName}{usualOf && usualOf.supplierName.trim().toLowerCase() === one.supplierName.toLowerCase() ? ' ' + t('(usual)') : ''}</td>
                 <td className="num">{formatQty(one.lastPrice)}</td>
