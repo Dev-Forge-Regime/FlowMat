@@ -44,13 +44,13 @@ export function ReturnPanel({ projectId, order }: { projectId: string; order: Sa
 
   return <section aria-label={t('Returns')} className="ui-stack--snug ui-subsection">
     <h3 className="ui-flush">{t('Returns')}</h3>
-    {lines.length > 0 && <fieldset aria-label={t('Take back')} className="ui-stack--tight">
+    {lines.length > 0 && <fieldset aria-label={t('Take back')} className="ui-stack--tight return-form">
       <legend>{t('Take back')}</legend>
       <label>{t('Shipped line')}<select value={form.shipmentLineId} onChange={(event) => setForm({ ...form, shipmentLineId: event.target.value })}>
         <option value="">{t('Choose what came back')}</option>
         {lines.map((line) => <option key={line.shipmentLineId} value={line.shipmentLineId}>{line.label}</option>)}
       </select></label>
-      <div className="ui-flex-row">
+      <div className="ui-flex-row ui-wrap-row">
         <label>{t('Quantity')}<input inputMode="decimal" value={form.quantity} data-width="tiny"
           onChange={(event) => setForm({ ...form, quantity: event.target.value })} /></label>
         <label>{t('Returned on')}<input type="date" value={form.returnedOn} onChange={(event) => setForm({ ...form, returnedOn: event.target.value })} /></label>
