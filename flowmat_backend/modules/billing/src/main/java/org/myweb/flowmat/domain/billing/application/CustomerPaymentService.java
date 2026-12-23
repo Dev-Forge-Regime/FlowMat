@@ -17,12 +17,15 @@ import org.myweb.flowmat.domain.billing.api.dto.request.AllocationRequest;
 import org.myweb.flowmat.domain.billing.api.dto.request.CustomerPaymentRequest;
 import org.myweb.flowmat.domain.billing.api.dto.request.PaymentApplyRequest;
 import org.myweb.flowmat.domain.billing.api.dto.request.PaymentCancelRequest;
+import org.myweb.flowmat.domain.billing.api.dto.request.PaymentReleaseRequest;
 import org.myweb.flowmat.domain.billing.api.dto.response.CustomerPaymentResponse;
 import org.myweb.flowmat.domain.billing.domain.entity.CustomerPayment;
 import org.myweb.flowmat.domain.billing.domain.entity.PaymentAllocation;
+import org.myweb.flowmat.domain.billing.domain.entity.PaymentRelease;
 import org.myweb.flowmat.domain.billing.domain.entity.SalesInvoice;
 import org.myweb.flowmat.domain.billing.repository.CustomerPaymentRepository;
 import org.myweb.flowmat.domain.billing.repository.PaymentAllocationRepository;
+import org.myweb.flowmat.domain.billing.repository.PaymentReleaseRepository;
 import org.myweb.flowmat.domain.billing.repository.SalesInvoiceRepository;
 import org.myweb.flowmat.domain.partner.application.publicapi.PartnerBilling;
 import org.myweb.flowmat.domain.partner.application.publicapi.PartnerQuery;
@@ -53,6 +56,8 @@ public class CustomerPaymentService {
     private final SalesInvoiceRepository invoices;
     private final InvoiceCredits invoiceCredits;
     private final PaymentRefunds refunds;
+    private final AllocationReleases releases;
+    private final PaymentReleaseRepository released;
     private final PartnerQuery partners;
     private final ProjectAccess access;
     private final IdGenerator ids;
@@ -146,6 +151,32 @@ public class CustomerPaymentService {
         if (allocate(payment, request.allocations(), requestId, left).isEmpty()) {
             throw new BusinessException(ErrorCode.CONFLICT, "No invoice of " + payment.getPartnerName() + " has anything left to pay.");
         }
+        return responses(List.of(payment)).get(0);
+    }
+
+    /**
+     * Takes money of the payment back off one invoice, where it stays on no invoice to be put on another or refunded (ADR-092).
+     * The same request id releases nothing more.
+     */
+    @Transactional
+    public CustomerPaymentResponse release(String paymentId, PaymentReleaseRequest request) {
+        CustomerPayment payment = lockedPayment(paymentId);
+        String requestId = text(required(request == null ? null : request.requestId(), "requestId"), "requestId", MAX_REQUEST_ID);
+        String invoiceId = required(request.invoiceId(), "invoiceId");
+        List<PaymentRelease> earlier = released.findAllByProjectIdAndRequestId(payment.getProjectId(), requestId);
+        if (!earlier.isEmpty()) {
+            if (earlier.stream().noneMatch(one -> one.getPaymentId().equals(paymentId) && one.getInvoiceId().equals(invoiceId))) {
+                throw new BusinessException(ErrorCode.CONFLICT, "This request id already released something else.");
+            }
+            return responses(List.of(payment)).get(0);
+        }
+        SalesInvoice invoice = invoices.findById(invoiceId).filter(one -> one.getProjectId().equals(payment.getProjectId()))
+            .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+        BigDecimal amount = request.amount() == null ? releases.onInvoice(paymentId, invoiceId) : Allocations.won(request.amount());
+        if (amount == null) {
+            throw bad("amount is whole won, more than 0.");
+        }
+        releases.release(payment, invoiceId, invoice.getInvoiceNumber(), amount, requestId, null, access.requireCurrentUserId());
         return responses(List.of(payment)).get(0);
     }
 

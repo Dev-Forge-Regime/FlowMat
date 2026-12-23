@@ -3,9 +3,11 @@ package org.myweb.flowmat.domain.billing.api;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.billing.api.dto.request.CreditNoteRequest;
+import org.myweb.flowmat.domain.billing.api.dto.request.CreditPreviewRequest;
 import org.myweb.flowmat.domain.billing.api.dto.request.InvoiceCancelRequest;
 import org.myweb.flowmat.domain.billing.api.dto.response.CreditCandidateResponse;
 import org.myweb.flowmat.domain.billing.api.dto.response.CreditNoteResponse;
+import org.myweb.flowmat.domain.billing.api.dto.response.CreditPreviewResponse;
 import org.myweb.flowmat.domain.billing.application.CreditNoteService;
 import org.myweb.flowmat.global.response.ApiResponse;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -31,6 +33,12 @@ public class CreditNoteController {
     @GetMapping("/sales-invoices/{invoiceId}/credit-candidates")
     public ApiResponse<List<CreditCandidateResponse>> candidates(@PathVariable("invoiceId") String invoiceId) {
         return ApiResponse.ok(service.candidates(invoiceId));
+    }
+
+    /** What a credit note would come to and which payments it would release, before issuing it (ADR-092). */
+    @PostMapping("/sales-credit-notes/preview")
+    public ApiResponse<CreditPreviewResponse> preview(@RequestBody(required = false) CreditPreviewRequest request) {
+        return ApiResponse.ok(service.preview(request));
     }
 
     @PostMapping("/sales-credit-notes")

@@ -14,16 +14,20 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.billing.api.dto.request.CreditNoteRequest;
+import org.myweb.flowmat.domain.billing.api.dto.request.CreditPreviewRequest;
 import org.myweb.flowmat.domain.billing.api.dto.request.InvoiceCancelRequest;
 import org.myweb.flowmat.domain.billing.api.dto.response.CreditCandidateResponse;
 import org.myweb.flowmat.domain.billing.api.dto.response.CreditNoteResponse;
+import org.myweb.flowmat.domain.billing.api.dto.response.CreditPreviewResponse;
 import org.myweb.flowmat.domain.billing.domain.entity.CreditedReturn;
+import org.myweb.flowmat.domain.billing.domain.entity.CustomerPayment;
 import org.myweb.flowmat.domain.billing.domain.entity.PaymentAllocation;
 import org.myweb.flowmat.domain.billing.domain.entity.SalesCreditNote;
 import org.myweb.flowmat.domain.billing.domain.entity.SalesCreditNoteLine;
 import org.myweb.flowmat.domain.billing.domain.entity.SalesInvoice;
 import org.myweb.flowmat.domain.billing.domain.entity.SalesInvoiceLine;
 import org.myweb.flowmat.domain.billing.repository.CreditedReturnRepository;
+import org.myweb.flowmat.domain.billing.repository.CustomerPaymentRepository;
 import org.myweb.flowmat.domain.billing.repository.PaymentAllocationRepository;
 import org.myweb.flowmat.domain.billing.repository.SalesCreditNoteLineRepository;
 import org.myweb.flowmat.domain.billing.repository.SalesCreditNoteRepository;
@@ -43,7 +47,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Credit notes that take customer returns off an issued sales invoice (docs/architecture/adr/ADR-070-sales-credit-notes.md): the
  * returns that came back for good, at the invoice's unit price, by the invoice's rules (whole won, lines rounded, tax 10% down when
- * taxable). A credit note takes at most what is still owed on its invoice; it is cancelled, never changed, and a return is on at
+ * taxable). A credit note takes at most what is still owed on its invoice, after any payments released for it (ADR-092); it is cancelled, never changed, and a return is on at
  * most one issued credit note. Written under the project's billing lock.
  */
 @Service
@@ -60,6 +64,8 @@ public class CreditNoteService implements ReturnCancelGuard {
     private final SalesInvoiceLineRepository invoiceLines;
     private final PaymentAllocationRepository allocations;
     private final InvoiceCredits invoiceCredits;
+    private final CustomerPaymentRepository payments;
+    private final AllocationReleases releases;
     private final SalesReturnQuery returns;
     private final ProjectAccess access;
     private final IdGenerator ids;
@@ -94,6 +100,69 @@ public class CreditNoteService implements ReturnCancelGuard {
                 line.getItemCode(), line.getItemName(), line.getUnitCode(), one.quantity(), line.getUnitPrice(),
                 InvoiceAmounts.lineSupply(one.quantity(), line.getUnitPrice()));
         }).toList();
+    }
+
+    /** What a credit note for these returns would come to, and which payments it would take off the invoice (ADR-092). */
+    @Transactional(readOnly = true)
+    public CreditPreviewResponse preview(CreditPreviewRequest request) {
+        String invoiceId = required(request == null ? null : request.invoiceId(), "invoiceId");
+        SalesInvoice invoice = invoices.findById(invoiceId).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+        access.requireProjectReadAccess(invoice.getProjectId());
+        if (!SalesInvoice.ISSUED.equals(invoice.getStatus())) {
+            throw new BusinessException(ErrorCode.CONFLICT, invoice.getInvoiceNumber() + " is cancelled.");
+        }
+        Set<String> wanted = new LinkedHashSet<>(request.returnIds() == null ? List.of() : request.returnIds());
+        Map<String, SalesInvoiceLine> lineOf = lineByShipmentLine(invoice);
+        BigDecimal supply = InvoiceAmounts.supply(creditable(invoice, lineOf).stream().filter(one -> wanted.contains(one.returnId()))
+            .map(one -> InvoiceAmounts.lineSupply(one.quantity(), lineOf.get(one.shipmentLineId()).getUnitPrice())).toList());
+        BigDecimal tax = InvoiceAmounts.tax(invoice.getTaxType(), supply);
+        BigDecimal total = supply.add(tax);
+        BigDecimal owed = owed(invoice);
+        BigDecimal shortfall = total.subtract(owed).max(BigDecimal.ZERO);
+        Map<String, BigDecimal> on = allocations.findAllByInvoiceIdInAndReleasedAtIsNull(List.of(invoiceId)).stream()
+            .collect(Collectors.groupingBy(PaymentAllocation::getPaymentId,
+                Collectors.reducing(BigDecimal.ZERO, PaymentAllocation::getAmount, BigDecimal::add)));
+        List<CustomerPayment> latest = payments.findAllById(on.keySet()).stream()
+            .sorted(Comparator.comparing(CustomerPayment::getReceivedOn).thenComparing(CustomerPayment::getPaymentNumber).reversed())
+            .toList();
+        List<CreditPreviewResponse.Release> plan = new ArrayList<>();
+        BigDecimal left = shortfall;
+        for (CustomerPayment payment : latest) {
+            if (left.signum() <= 0) {
+                break;
+            }
+            BigDecimal there = on.get(payment.getPaymentId());
+            BigDecimal amount = there.min(left);
+            plan.add(new CreditPreviewResponse.Release(payment.getPaymentId(), payment.getPaymentNumber(), payment.getReceivedOn(),
+                there, amount));
+            left = left.subtract(amount);
+        }
+        return new CreditPreviewResponse(supply, tax, total, owed.max(BigDecimal.ZERO), shortfall, left.signum() <= 0, plan);
+    }
+
+    /** What is still owed: the total less what is paid, credited and written off. */
+    private BigDecimal owed(SalesInvoice invoice) {
+        BigDecimal paid = allocations.findAllByInvoiceIdInAndReleasedAtIsNull(List.of(invoice.getInvoiceId())).stream()
+            .map(PaymentAllocation::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        return invoice.getTotalAmount().subtract(paid)
+            .subtract(invoiceCredits.byInvoice(List.of(invoice.getInvoiceId())).getOrDefault(invoice.getInvoiceId(), BigDecimal.ZERO));
+    }
+
+    /** The releases asked for are exactly what the credit needs; if what is owed changed since the preview, nothing is done. */
+    private static void checkReleases(List<CreditNoteRequest.Release> release, BigDecimal shortfall, SalesInvoice invoice) {
+        Set<String> seen = new LinkedHashSet<>();
+        BigDecimal sum = BigDecimal.ZERO;
+        for (CreditNoteRequest.Release one : release) {
+            BigDecimal amount = one == null ? null : Allocations.won(one.amount());
+            if (amount == null || one.paymentId() == null || !seen.add(one.paymentId())) {
+                throw bad("Each release names a payment once, with whole won more than 0.");
+            }
+            sum = sum.add(amount);
+        }
+        if (sum.compareTo(shortfall) != 0) {
+            throw new BusinessException(ErrorCode.CONFLICT, "What is owed on " + invoice.getInvoiceNumber()
+                + " changed; look at what would be released again.");
+        }
     }
 
     /**
@@ -197,14 +266,15 @@ public class CreditNoteService implements ReturnCancelGuard {
         if (total.signum() <= 0) {
             throw bad("These returns are worth nothing on " + invoice.getInvoiceNumber() + "; nothing is credited.");
         }
-        // Only what is still owed is taken off; money already received for it is a refund, which is not recorded here (decision 4).
-        BigDecimal paid = allocations.findAllByInvoiceIdInAndReleasedAtIsNull(List.of(invoiceId)).stream()
-            .map(PaymentAllocation::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal owed = invoice.getTotalAmount().subtract(paid)
-            .subtract(invoiceCredits.byInvoice(List.of(invoiceId)).getOrDefault(invoiceId, BigDecimal.ZERO));
-        if (total.compareTo(owed) > 0) {
-            throw new BusinessException(ErrorCode.CONFLICT, "The credit is " + total.toPlainString() + " but only " + owed.max(BigDecimal.ZERO)
-                .toPlainString() + " is still owed on " + invoice.getInvoiceNumber() + "; release a payment from it first.");
+        // Only what is still owed is taken off. Money already received for it is released from the invoice first, if asked (ADR-092).
+        BigDecimal shortfall = total.subtract(owed(invoice));
+        List<CreditNoteRequest.Release> release = request.releases() == null ? List.of() : request.releases();
+        if (!release.isEmpty()) {
+            checkReleases(release, shortfall, invoice);
+        } else if (shortfall.signum() > 0) {
+            throw new BusinessException(ErrorCode.CONFLICT, "The credit is " + total.toPlainString() + " but only "
+                + total.subtract(shortfall).max(BigDecimal.ZERO).toPlainString() + " is still owed on " + invoice.getInvoiceNumber()
+                + "; release a payment from it first.");
         }
         note.setSupplyAmount(supply);
         note.setTaxAmount(tax);
@@ -214,6 +284,14 @@ public class CreditNoteService implements ReturnCancelGuard {
         note.setCreatedBy(access.requireCurrentUserId());
         note.setCreatedAt(now());
         creditNotes.saveAndFlush(note);
+        for (CreditNoteRequest.Release one : release) {
+            CustomerPayment payment = payments.findById(one.paymentId())
+                .filter(theirs -> theirs.getProjectId().equals(projectId))
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+            // The note's id as the release's request: a repeat of this request answers the note above and releases nothing.
+            releases.release(payment, invoiceId, invoice.getInvoiceNumber(), Allocations.won(one.amount()), note.getCreditNoteId(),
+                note.getCreditNoteId(), note.getCreatedBy());
+        }
         creditLines.saveAllAndFlush(lines);
         credited.saveAllAndFlush(chosen.stream().map(one -> {
             CreditedReturn row = new CreditedReturn();
