@@ -246,3 +246,10 @@
   padding: 0;
   border: 0;
 }
+
+/* On a phone the floating choices sat on the editor's bottom tools; the menu's account section has the same ones. */
+@media (max-width: 700px) {
+  :root:has(.app-shell--editor) .theme-switcher {
+    display: none;
+  }
+}

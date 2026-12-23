@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ExecutionPolicySection } from './ExecutionPolicySection'
 import { RequirementsSection } from './RequirementsSection'
 import { ProcessExecutionBindingSection } from './ProcessExecutionBindingSection'
 import { WebhookExecutorSection } from './WebhookExecutorSection'
 import { errorMessage } from '../../../shared/lib/errorMessage'
+import { keepEdits } from '../../../shared/lib/keepEdits'
 import { useItemsQuery } from '../../../entities/catalog/api/useItemsQuery'
 import { useUnitsQuery } from '../../../entities/catalog/api/useUnitsQuery'
 import { getWorkflowNodeDefinition, getWorkflowPaletteDefinitions } from '../../../entities/workflow/model/nodeCatalog'
@@ -49,6 +50,12 @@ interface Props {
 const COLOR_OPTIONS = ['slate', 'sky', 'emerald', 'amber', 'violet', 'rose', 'gray']
 const IO_TYPE_OPTIONS = ['material', 'signal', 'energy', 'labor', 'data']
 
+const NO_NODE = { name: '', nodeType: 'process', colorScheme: 'slate', description: '' }
+
+function toNodeForm(node: CanvasNodeViewModel) {
+  return { name: node.name, nodeType: node.nodeType, colorScheme: node.colorScheme, description: node.description ?? '' }
+}
+
 export function NodeInspector({
   node,
   selectedPort,
@@ -60,13 +67,19 @@ export function NodeInspector({
   connections,
 }: Props) {
   const paletteDefinitions = useMemo(() => getWorkflowPaletteDefinitions(), [])
-  const [processName, setProcessName] = useState('')
-  const [nodeType, setNodeType] = useState('process')
-  const [colorScheme, setColorScheme] = useState('slate')
-  const [processDesc, setProcessDesc] = useState('')
+  const [nodeForm, setNodeForm] = useState(NO_NODE)
+  const { name: processName, nodeType, colorScheme, description: processDesc } = nodeForm
   const [portForm, setPortForm] = useState<PortFormState>(createDefaultPortFormState())
+  // The canvas gives a new `node` whenever anything on it is saved, by this user or another, often while these forms are
+  // being filled. So each form remembers the saved values it started from, and takes in only what the user has not changed.
+  const nodeSaved = useRef({ id: '', form: NO_NODE })
+  const portSaved = useRef<PortFormState>(portForm)
+  const portShownFor = useRef<{ nodeId: string | null; portId: string | null }>({ nodeId: null, portId: null })
+  /** Set while a new port is being written, and replaced at each change to it. */
+  const newPort = useRef<object | null>(null)
+  const [createdPorts, setCreatedPorts] = useState(0)
   const [morePortFields, setMorePortFields] = useState(false)
-  const [editingPortId, setEditingPortId] = useState<string | null>(null)
+  const editingPortId = portForm.processIoId
   const [portError, setPortError] = useState<string | null>(null)
   // The port's own draft schema names the attrs its rule may read; while the schema is not valid there is nothing to check.
   const ruleDeclared = useMemo(() => (isValidSchemaJson(portForm.schemaJson) ? declaredAttributes(portForm.schemaJson) : null),
@@ -82,31 +95,30 @@ export function NodeInspector({
 
   useEffect(() => {
     if (!node) return
-    setProcessName(node.name)
-    setNodeType(node.nodeType)
-    setColorScheme(node.colorScheme)
-    setProcessDesc(node.description ?? '')
+    const saved = toNodeForm(node)
+    const before = nodeSaved.current
+    nodeSaved.current = { id: node.id, form: saved }
+    setNodeForm((current) => (before.id === node.id ? keepEdits(before.form, current, saved) : saved))
   }, [node])
 
   useEffect(() => {
-    if (!node) {
-      setEditingPortId(null)
-      setPortForm(createDefaultPortFormState())
-      return
-    }
+    const nodeId = node?.id ?? null
+    const ownPort = selectedPort && selectedPort.processId === nodeId ? selectedPort : null
+    const portId = ownPort?.processIoId ?? null
+    const shown = portShownFor.current
+    portShownFor.current = { nodeId, portId }
+    const asked = shown.nodeId !== nodeId || (portId !== null && portId !== shown.portId)
+    // A new port has nothing saved to take in; it stays until it is created or something else is chosen.
+    if (!asked && newPort.current) return
+    newPort.current = null
 
-    const preferredPort =
-      (selectedPort && selectedPort.processId === node.id ? selectedPort : null) ?? allPorts[0] ?? null
-
-    if (preferredPort) {
-      setEditingPortId(preferredPort.processIoId)
-      setPortForm(toPortFormState(preferredPort))
-      return
-    }
-
-    setEditingPortId(null)
-    setPortForm(createDefaultPortFormState())
-  }, [node, selectedPort, allPorts])
+    const before = portSaved.current
+    const kept = asked ? undefined : allPorts.find((port) => port.processIoId === before.processIoId)
+    const port = kept ?? ownPort ?? allPorts[0] ?? null
+    const saved = port ? toPortFormState(port) : createDefaultPortFormState()
+    portSaved.current = saved
+    setPortForm((current) => (kept ? keepEdits(before, current, saved) : saved))
+  }, [node, selectedPort, allPorts, createdPorts])
 
   if (!node) return null
 
@@ -115,6 +127,7 @@ export function NodeInspector({
   async function handleNodeSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
+    const sent = nodeForm
     await onNodeSubmit({
       processId: node!.id,
       processName: processName.trim(),
@@ -123,40 +136,55 @@ export function NodeInspector({
       colorScheme: colorScheme.trim().toLowerCase(),
       processDesc: processDesc.trim() || undefined,
     })
+    if (nodeSaved.current.id === node!.id) nodeSaved.current.form = sent
   }
 
   async function handlePortSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!hasValidPortSelection(portForm)) return
     setPortError(null)
+    const sent = portForm
+    const written = newPort.current
+    const stillShown = () => portSaved.current.processIoId === sent.processIoId && (sent.processIoId !== null || newPort.current === written)
     try {
-      if (editingPortId) {
-        await onPortUpdate(toUpdateProcessIoInput(portForm))
+      if (sent.processIoId) {
+        await onPortUpdate(toUpdateProcessIoInput(sent))
+        if (stillShown()) portSaved.current = sent
       } else {
-        await onPortCreate(toCreateProcessIoInput(node!.id, portForm))
+        await onPortCreate(toCreateProcessIoInput(node!.id, sent))
+        // Unless the next port is being written already, the form goes back to the saved ports.
+        if (stillShown()) {
+          newPort.current = null
+          setCreatedPorts((count) => count + 1)
+        }
       }
     } catch (error) {
-      setPortError(errorMessage(error, t('Could not save port.')))
+      if (stillShown()) setPortError(errorMessage(error, t('Could not save port.')))
     }
+  }
+
+  function showPort(next: PortFormState) {
+    newPort.current = next.processIoId ? null : {}
+    portSaved.current = next
+    setPortForm(next)
   }
 
   async function handlePortDelete() {
     if (!editingPortId) return
     await onPortDelete(editingPortId)
-    setEditingPortId(null)
-    setPortForm(createDefaultPortFormState())
+    if (portSaved.current.processIoId !== editingPortId) return
+    showPort(createDefaultPortFormState())
+    newPort.current = null
   }
 
   function selectPortForEdit(port: CanvasPortViewModel) {
     setPortError(null)
-    setEditingPortId(port.processIoId)
-    setPortForm(toPortFormState(port))
+    showPort(toPortFormState(port))
   }
 
   function startNewPort(direction: 'input' | 'output') {
     setPortError(null)
-    setEditingPortId(null)
-    setPortForm(createDefaultPortFormState(direction))
+    showPort(createDefaultPortFormState(direction))
   }
 
   function handleItemChange(itemId: string) {
@@ -188,12 +216,12 @@ export function NodeInspector({
       >
         <label className="ui-field">
           <span>{t('Name')}</span>
-          <input value={processName} onChange={(event) => setProcessName(event.target.value)} />
+          <input value={processName} onChange={(event) => setNodeForm((current) => ({ ...current, name: event.target.value }))} />
         </label>
 
         <label className="ui-field">
           <span>{t('Node Type')}</span>
-          <select value={nodeType} onChange={(event) => setNodeType(event.target.value)}>
+          <select value={nodeType} onChange={(event) => setNodeForm((current) => ({ ...current, nodeType: event.target.value }))}>
             {paletteDefinitions.map((definition) => (
               <option key={definition.nodeType} value={definition.nodeType}>
                 {definition.label}
@@ -204,7 +232,7 @@ export function NodeInspector({
 
         <label className="ui-field">
           <span>{t('Color')}</span>
-          <select value={colorScheme} onChange={(event) => setColorScheme(event.target.value)}>
+          <select value={colorScheme} onChange={(event) => setNodeForm((current) => ({ ...current, colorScheme: event.target.value }))}>
             {COLOR_OPTIONS.map((option) => (
               <option key={option} value={option}>
                 {option}
@@ -218,7 +246,7 @@ export function NodeInspector({
           <textarea
             rows={4}
             value={processDesc}
-            onChange={(event) => setProcessDesc(event.target.value)}
+            onChange={(event) => setNodeForm((current) => ({ ...current, description: event.target.value }))}
           />
         </label>
 
@@ -275,7 +303,8 @@ export function NodeInspector({
         {itemsQuery.isLoading ? (
           <p className="panel-placeholder">{t('Loading project items...')}</p>
         ) : (
-          <form onSubmit={handlePortSubmit} className="ui-stack">
+          <form onSubmit={handlePortSubmit} className="ui-stack"
+            onChangeCapture={() => { if (!editingPortId) newPort.current = {} }}>
             <label className="ui-field">
               <span>{t('Direction')}</span>
               <select
