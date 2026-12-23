@@ -4107,4 +4107,12 @@ export const ko: Record<string, string> = {
   'orgType:personal': '개인',
   'orgType:team': '팀',
   '{type} id': '{type} ID',
+
+  // Empty lists
+  'No LOTs match the filter.': '조건에 맞는 LOT이 없습니다.',
+  'No stock has moved yet.': '아직 재고 이동이 없습니다.',
+  'No equipment matches the filter.': '조건에 맞는 설비가 없습니다.',
+  'No places match the filter.': '조건에 맞는 장소가 없습니다.',
+  'Every place is inactive.': '모든 장소가 사용 안 함입니다.',
+  'No rules for this target.': '이 대상의 규칙이 없습니다.',
 }

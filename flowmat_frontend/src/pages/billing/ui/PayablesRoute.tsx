@@ -23,6 +23,7 @@ import './billing.css'
 import { useEntryForm } from './useEntryForm'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { StatusMark } from '../../../shared/ui/StatusBadge'
+import { EmptyState, LoadingState } from '../../../shared/ui/States'
 
 /**
  * What is owed to suppliers (docs/architecture/adr/ADR-058-purchase-invoices.md): their invoices recorded from receipts at the order
@@ -136,9 +137,9 @@ function PurchaseInvoiceList({ projectId }: { projectId: string }) {
   const invoices = query.data ?? []
   return <section aria-label={t('Supplier invoices')} className="ui-scroller">
     <h2 className="ui-flush">{t('Supplier invoices')}</h2>
-    {query.isPending && <p>{t('Loading supplier invoices...')}</p>}
+    {query.isPending && <LoadingState message={t('Loading supplier invoices...')} />}
     {query.isError && <p role="alert">{errorMessage(query.error)}</p>}
-    {query.isSuccess && invoices.length === 0 && <p className="inspector-hint">{t('No supplier invoices yet.')}</p>}
+    {query.isSuccess && invoices.length === 0 && <EmptyState message={t('No supplier invoices yet.')} />}
     {invoices.length > 0 && <table aria-label={t('Supplier invoice list')} data-width="full" data-align="left">
       <thead><tr><th>{t('Number')}</th><th>{t('Supplier')}</th><th>{t("Supplier's number")}</th><th>{t('Issue date')}</th>
         <th>{t('Payment due')}</th><th>{t('Total')}</th><th>{t('Paid')}</th><th>{t('Balance')}</th><th>{t('Status')}</th><th /></tr></thead>

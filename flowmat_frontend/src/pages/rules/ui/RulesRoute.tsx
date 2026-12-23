@@ -11,6 +11,7 @@ import { errorMessage } from '../../../shared/lib/errorMessage'
 import type { FlowRuleDto } from '../../../shared/types/api'
 import { t, nameOf } from '../../../shared/i18n/t'
 import { askConfirm } from '../../../shared/ui/ask'
+import { LoadingState, EmptyState } from '../../../shared/ui/States'
 
 // Mirrors FlowRuleServiceImpl.ALLOWED_TARGET_TYPES on the backend.
 const TARGET_TYPES = [
@@ -187,12 +188,15 @@ export function RulesRoute() {
             </select>
           </label>
 
-          {rulesQuery.isLoading && <p>{t('Loading rules...')}</p>}
+          {rulesQuery.isLoading && <LoadingState message={t('Loading rules...')} />}
           {rulesQuery.isError && (
             <p className="ui-danger">{errorMessage(rulesQuery.error, t('Failed to load rules.'))}</p>
           )}
-          {!rulesQuery.isLoading && visibleRules.length === 0 && (
-            <p className="inspector-hint">{t('No rules yet. Add one from the form on the right.')}</p>
+          {!rulesQuery.isLoading && visibleRules.length === 0 && (rules.length > 0
+            ? <EmptyState message={t('No rules for this target.')}>
+              <button type="button" onClick={() => setFilter('all')}>{t('Clear the filter')}</button>
+            </EmptyState>
+            : <EmptyState message={t('No rules yet. Add one from the form on the right.')} />
           )}
           {visibleRules.length > 0 && (
             <table aria-label={t('Flow Rules')} data-width="full" data-density="cozy">
