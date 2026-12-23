@@ -20,6 +20,8 @@ type SelectionCommandOptions = Parameters<typeof createWorkspaceSelectionCommand
 export interface WorkspaceRibbonState {
   editorSelection: WorkspaceEditorSelectionSnapshot
   canEditAnnotations: boolean
+  /** Whether the drawing layer can be edited: not one saved by a newer screen. */
+  canEditDrawing: boolean
   editorCommandApiRef: MutableRefObject<WorkspaceEditorCommandApi | null>
   canvas: WorkflowCanvasViewModel
   batchAnnotationMutation: { mutateAsync: SelectionCommandOptions['batchAnnotations'] }
@@ -170,7 +172,7 @@ export function workspaceRibbonTabs(k: WorkspaceRibbonState) {
         label: definition.label,
         onClick: () => k.setActiveTool(definition.tool),
         active: k.activeTool === definition.tool,
-        disabled: !k.canEditAnnotations,
+        disabled: !k.canEditDrawing,
         title: k.canEditAnnotations ? definition.description : 'Viewers cannot create editor elements',
       })),
     ],

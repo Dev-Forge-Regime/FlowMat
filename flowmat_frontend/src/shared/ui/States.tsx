@@ -18,11 +18,11 @@ export function LoadingState({ message }: { message: string }) {
 }
 
 /** What could not be loaded, where it would have been, with a way to ask again. */
-export function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
+export function ErrorState({ message, onRetry, action }: { message: string; onRetry: () => void; action?: string }) {
   return (
     <div role="alert" className="error-state">
       <p>{message}</p>
-      <button type="button" onClick={onRetry}>{t('Try again')}</button>
+      <button type="button" onClick={onRetry}>{action ?? t('Try again')}</button>
     </div>
   )
 }

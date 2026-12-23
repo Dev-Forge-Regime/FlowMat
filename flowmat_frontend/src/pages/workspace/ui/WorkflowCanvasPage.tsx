@@ -49,6 +49,9 @@ import { preloadCanvasViewport, preloadNodePickerPopup } from './workspacePreloa
 import { isWorkflowEditorTool } from '../../../entities/workflow/model/nodeCatalog'
 import { Ribbon } from '../../../widgets/canvas-toolbar/ui/Ribbon'
 import { t } from '../../../shared/i18n/t'
+import { useEditorDocumentQuery } from '../../../entities/editor-document/api/editorDocumentApi'
+import { isNewerDrawing } from '../../../entities/editor-document/model/newerDrawing'
+import { errorMessage } from '../../../shared/lib/errorMessage'
 
 const CanvasViewport = lazy(() =>
   preloadCanvasViewport().then((module) => ({ default: module.CanvasViewport }))
@@ -144,6 +147,7 @@ export function WorkflowCanvasPage({ canvas, projectId: _projectId }: Props) {
   const workflowsQuery = useWorkflowsQuery(canvas.workflow.projectId)
   const canEditAnnotations =
     canvas.workflow.currentUserRole === 'editor' || canvas.workflow.currentUserRole === 'owner'
+  const drawing = useEditorDocumentQuery(canvas.workflow.workflowId)
 
   const {
     batchAnnotationMutation,
@@ -383,7 +387,8 @@ export function WorkflowCanvasPage({ canvas, projectId: _projectId }: Props) {
   }
 
   const ribbonTabs = workspaceRibbonTabs({
-    editorSelection, canEditAnnotations, editorCommandApiRef, canvas, batchAnnotationMutation, setWorkspaceMessage, activeTool,
+    editorSelection, canEditAnnotations, canEditDrawing: canEditAnnotations && !isNewerDrawing(drawing.error),
+    editorCommandApiRef, canvas, batchAnnotationMutation, setWorkspaceMessage, activeTool,
     setActiveTool, addNode, isEditorCommandContext, undo, redo, past, future, applyLayout, exportJson, runExport,
     handleSaveEditorDocument, handleReloadEditorDocument, fitViewRef, selectAllRef, paletteDefinitions, remoteCursors,
     syncUserId, savedLabel, workflows, navigate,
@@ -399,6 +404,13 @@ export function WorkflowCanvasPage({ canvas, projectId: _projectId }: Props) {
 
       <WorkspaceChecks canvas={canvas} editable={canEditAnnotations} measureLayout={measureLayout} nameOf={reading.nameOf}
         reveal={reading.reveal} />
+
+      {isNewerDrawing(drawing.error) && (
+        <div className="ws-alert" role="alert">
+          {errorMessage(drawing.error, 'Failed to load the drawing.')}{' '}
+          <button type="button" onClick={() => window.location.reload()}>{t('Reload the page')}</button>
+        </div>
+      )}
 
       {workspaceMessage && (
         <div

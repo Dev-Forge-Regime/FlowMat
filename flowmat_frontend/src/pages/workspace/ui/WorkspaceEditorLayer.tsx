@@ -41,6 +41,7 @@ import {
 } from '@dev-forge-regime/flowmat-editor/react'
 import type { Renames } from '../../../entities/editor-document/model/drawingMerge'
 import { useEditorDocumentQuery } from '../../../entities/editor-document/api/editorDocumentApi'
+import { isNewerDrawing } from '../../../entities/editor-document/model/newerDrawing'
 import type { CanvasAnnotationViewModel } from '../../../entities/workflow/model/types'
 import type { WorkflowPaletteTool } from '../../../entities/workflow/model/nodeCatalog'
 import type { PatchCanvasAnnotationInput } from '../../../entities/canvas-annotation/api/canvasAnnotationApi'
@@ -119,7 +120,7 @@ export function WorkspaceEditorLayer({
   workflowId,
   annotations,
   activeTool,
-  editable,
+  editable: mayEdit,
   onError,
   onSelectionChange,
   onCommandReady,
@@ -128,7 +129,9 @@ export function WorkspaceEditorLayer({
   onEditAnnotationText,
 }: Props) {
   const { screenToFlowPosition } = useReactFlow()
-  const { data: backendDocument } = useEditorDocumentQuery(workflowId)
+  const { data: backendDocument, error: drawingError } = useEditorDocumentQuery(workflowId)
+  // A drawing this screen is too old for is not to be drawn over.
+  const editable = mayEdit && !isNewerDrawing(drawingError)
   const [selectedIds, setSelectedIds] = useState<readonly ElementId[]>([])
   const [interaction, setInteraction] = useState<EditorInteraction | null>(null)
   const [draftBackendDocument, setDraftBackendDocument] = useState<EditorDocument | null>(null)
