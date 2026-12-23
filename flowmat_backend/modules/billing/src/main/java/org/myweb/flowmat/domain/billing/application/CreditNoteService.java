@@ -132,6 +132,7 @@ public class CreditNoteService implements ReturnCancelGuard, ShipmentAllowanceSo
     @Override
     @Transactional(readOnly = true)
     public Map<String, BigDecimal> allowances(String projectId, Collection<String> shipmentLineIds) {
+        access.requireProjectReadAccess(projectId);
         return creditedSupply.allowedByShipmentLine(projectId, shipmentLineIds);
     }
 
