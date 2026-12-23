@@ -15460,6 +15460,9 @@
             },
             "type" : "array"
           },
+          "madeLotCosts" : {
+            "type" : "string"
+          },
           "materialCost" : {
             "type" : "number"
           },
