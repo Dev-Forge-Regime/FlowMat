@@ -38,6 +38,7 @@ import { hasOpenWorkOrders, stillChosen } from '../model/openWorkOrders'
 import './sales.css'
 import { StatusMark } from '../../../shared/ui/StatusBadge'
 import { statusTone } from '../../../shared/ui/statusTone'
+import { EmptyState, LoadingState } from '../../../shared/ui/States'
 
 /**
  * Quotes and sales orders (docs/architecture/adr/ADR-053-sales-orders.md). A quote is written for an active customer and changed
@@ -153,9 +154,9 @@ export function SalesOrdersRoute() {
           if (found) start(found)
         }} />}
         <SalesMarginPanel projectId={projectId} />
-        {query.isPending && <p>{t('Loading sales orders...')}</p>}
+        {query.isPending && <LoadingState message={t('Loading sales orders...')} />}
         {query.isError && <p role="alert">{errorMessage(query.error, t('Could not load the sales orders.'))}</p>}
-        {query.isSuccess && orders.length === 0 && <p className="inspector-hint">{t('No quotes yet. Write the first one on the right.')}</p>}
+        {query.isSuccess && orders.length === 0 && <EmptyState message={t('No quotes yet. Write the first one on the right.')} />}
         {orders.length > 0 && <table aria-label={t('Sales orders')} data-width="full" data-align="left">
           <thead><tr>
             <th>{t('Number')}</th><th>{t('Customer')}</th><th>{t('Status')}</th><th>{t('Order date')}</th><th>{t('Due date')}</th>

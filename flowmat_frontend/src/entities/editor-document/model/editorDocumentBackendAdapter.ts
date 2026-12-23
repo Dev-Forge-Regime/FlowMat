@@ -183,7 +183,7 @@ const GEOMETRY_KEYS: Record<EditorElementType, readonly string[]> = {
   freehand: ['points'],
   text: ['text', 'wrapWidth', 'lineSpacing', 'align'],
   group: ['childIds'],
-  dimension: ['kind', 'axis', 'vertex', 'from', 'to', 'offset', 'text', 'precision'],
+  dimension: ['kind', 'axis', 'vertex', 'from', 'to', 'offset', 'text', 'precision', 'anchors'],
   polyline: ['points', 'closed'],
   insert: ['blockId', 'scale', 'mirrored', 'attributes'],
   leader: ['points', 'text', 'arrow'],

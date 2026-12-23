@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { WorkflowRevisionDto } from '../../../shared/types/api'
 import type { RevisionChanges } from '../model/revisionChanges'
-import { t } from '../../../shared/i18n/t'
+import { t, nameOf as codeWord } from '../../../shared/i18n/t'
 
 /**
  * Chooses the published revision the draft is compared with (archify's delta): added processes and connections carry a +,
@@ -46,7 +46,7 @@ export function ChangesPicker({ revisions, loading, shownId, changes, nameOf, on
         {revisions.map((revision, index) => (
           <button key={revision.workflowRevisionId} ref={index === 0 ? firstRef : undefined} type="button"
             aria-pressed={revision.workflowRevisionId === shownId} onClick={() => onShow(revision.workflowRevisionId)}>
-            v{revision.revisionNo} <span className="canvas-reading-chip__hint">{revision.status}</span>
+            v{revision.revisionNo} <span className="canvas-reading-chip__hint">{codeWord('revisionStatus', revision.status)}</span>
           </button>
         ))}
       </div>

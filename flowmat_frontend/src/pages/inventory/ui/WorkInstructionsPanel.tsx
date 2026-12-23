@@ -23,7 +23,7 @@ import {
   standardOptionText,
   stepPayload,
 } from '../model/workInstructionModel'
-import { t } from '../../../shared/i18n/t'
+import { t, nameOf } from '../../../shared/i18n/t'
 import { askConfirm } from '../../../shared/ui/ask'
 
 /**
@@ -143,10 +143,10 @@ function InstructionDetail({ instruction, revisions, projectId }: {
     <div className="ui-stack--12">
       <div className="ui-title-row">
         <h3 className="ui-flush">{instruction.title} <code>v{instruction.revisionNo}</code></h3>
-        <strong role="status">{instruction.status}</strong>
+        <strong role="status">{nameOf('instructionStatus', instruction.status)}</strong>
       </div>
       <span className="inspector-hint">
-        {instructionStatus(revisions)}{released?.releasedBy ? ` · released by ${released.releasedBy}` : ''}
+        {instructionStatus(revisions)}{released?.releasedBy ? ` · ${t('released by {name}', { name: released.releasedBy })}` : ''}
       </span>
 
       {draft ? (

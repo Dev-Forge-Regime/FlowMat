@@ -15,6 +15,7 @@ import { HolidaysPanel } from './HolidaysPanel'
 import { t, nameOf } from '../../../shared/i18n/t'
 import { askConfirm } from '../../../shared/ui/ask'
 import { FilterChips } from '../../../shared/ui/FilterChips'
+import { EmptyState, LoadingState } from '../../../shared/ui/States'
 
 const emptyForm = { equipmentCode: '', equipmentName: '', equipmentType: '', equipmentStatus: 'active' }
 
@@ -126,10 +127,10 @@ export function EquipmentPanel({ projectId }: { projectId: string }) {
   return <div className="equipment-panel-layout ui-columns">
     <section className="ui-scroll-x">
       <h2>{t('Equipment')}</h2>
-      {equipmentQuery.isPending && <p>{t('Loading equipment...')}</p>}
+      {equipmentQuery.isPending && <LoadingState message={t('Loading equipment...')} />}
       {equipmentQuery.isError && <p role="alert">{errorMessage(equipmentQuery.error)}</p>}
       {remove.isError && <p role="alert">{errorMessage(remove.error)}</p>}
-      {equipmentQuery.data?.length === 0 && <p>{t('No equipment has been added.')}</p>}
+      {equipmentQuery.data?.length === 0 && <EmptyState message={t('No equipment has been added.')} />}
       {all.length > 0 && <div role="search" aria-label={t('Filter equipment')}
         className="ui-wrap-row ui-mb2 ui-caption">
         <input value={search} onChange={(event) => setSearch(event.target.value)} aria-label={t('Search equipment')}
@@ -145,7 +146,13 @@ export function EquipmentPanel({ projectId }: { projectId: string }) {
           ...(statusFilter ? [{ key: 'status', label: t('Status: {value}', { value: nameOf('equipmentStatus', statusFilter) }), remove: () => setStatusFilter('') }] : []),
         ]} />
       </div>}
-      <table aria-label={t('Equipment')} data-width="full">
+      {all.length > 0 && shown.length === 0 && <EmptyState message={t('No equipment matches the filter.')}>
+        <button type="button" onClick={() => {
+          setSearch('')
+          setStatusFilter('')
+        }}>{t('Clear the filter')}</button>
+      </EmptyState>}
+      {shown.length > 0 && <table aria-label={t('Equipment')} data-width="full">
         <thead><tr><th>{t('Code')}</th><th>{t('Name')}</th><th>{t('Type')}</th><th>{t('Status')}</th><th>{t('Maker / model')}</th><th>{t('Location')}</th>
           <th>{t('Per hour')}</th><th>{t('Actions')}</th></tr></thead>
         <tbody>{shown.map((equipment) => <tr key={equipment.equipmentId}>
@@ -165,7 +172,7 @@ export function EquipmentPanel({ projectId }: { projectId: string }) {
               void askConfirm({ message: t('Delete {name}?', { name: equipment.equipmentName }), action: t('Delete'), danger: true }).then((yes) => { if (yes) remove.mutate(equipment.equipmentId) })
             }}>{t('Delete')}</button></td>
         </tr>)}</tbody>
-      </table>
+      </table>}
       {scheduled && <EquipmentSchedulePanel key={scheduled.equipmentId} equipment={scheduled}
         others={all.filter((one) => one.equipmentId !== scheduled.equipmentId)} onClose={() => setScheduleId(null)} />}
       <details className="ui-detail" onToggle={(event) => setLoadOpen(event.currentTarget.open)}>

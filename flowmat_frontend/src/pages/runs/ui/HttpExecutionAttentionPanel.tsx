@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { useCurrentUserQuery } from '../../../entities/auth/api/useCurrentUserQuery'
 import { httpAttentionKey, httpReviewStates, useHttpExecutionAttention, type HttpReviewState } from '../../../entities/connector/api/useHttpExecutionAttention'
 import { errorMessage } from '../../../shared/lib/errorMessage'
-import { t } from '../../../shared/i18n/t'
+import { t, nameOf } from '../../../shared/i18n/t'
 
 const stateLabels: Record<HttpReviewState, string> = {
   ALL: 'All needing review', PENDING: 'Pending', OUTCOME_UNKNOWN: 'Outcome unknown', APPLY_FAILED: 'Apply failed', LATE: 'Late result',
@@ -68,10 +68,10 @@ function ReviewList({ projectId, userId }: { projectId: string; userId: string }
             return <tr key={item.executionId}>
               <th scope="row" style={cell}>{item.operationId}</th>
               <td style={cell}>{item.workflowId}</td>
-              <td style={cell}>{item.flowRunId}<br /><small>{item.runStatus}</small></td>
-              <td style={cell}>{item.stepId}<br /><small>{item.stepStatus}</small></td>
-              <td style={cell}>{item.transportStatus}{item.httpStatus !== null ? ` · HTTP ${item.httpStatus}` : ''}</td>
-              <td style={cell}>{item.applyStatus}</td>
+              <td style={cell}>{item.flowRunId}<br /><small>{nameOf('runStatus', item.runStatus)}</small></td>
+              <td style={cell}>{item.stepId}<br /><small>{nameOf('stepStatus', item.stepStatus)}</small></td>
+              <td style={cell}>{nameOf('httpTransport', item.transportStatus)}{item.httpStatus !== null ? ` · HTTP ${item.httpStatus}` : ''}</td>
+              <td style={cell}>{nameOf('httpApply', item.applyStatus)}</td>
               <td style={cell}>{new Date(item.startedAt).toLocaleString()}</td>
               <td style={cell}><Link to={`/projects/${encodeURIComponent(projectId)}/runs?${params.toString()}`}>{t('Open run')}</Link></td>
             </tr>

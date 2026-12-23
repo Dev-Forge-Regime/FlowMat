@@ -15,7 +15,7 @@ import type { ItemDto } from '../../../shared/types/api'
 import { costChangeText, summariseItemStock } from '../model/itemDetailModel'
 import { itemInfoLines } from '../model/itemInfoModel'
 import { coverLabel, idleLabel } from '../model/stockAnalysisModel'
-import { t, nameOf } from '../../../shared/i18n/t'
+import { t, nameOf, lotStatusWord } from '../../../shared/i18n/t'
 
 /**
  * One item at a glance: its master data, where its stock is, its LOTs, the BOMs that make it or use it, the last 30
@@ -79,12 +79,12 @@ export function ItemDetail({
         </span>
       </div>
       <p className="ui-flush ui-dim8">
-        {item.itemType} · {item.resourceCategory} · {unit || 'no unit'} ·{' '}
+        {nameOf('itemType', item.itemType)} · {item.resourceCategory ? nameOf('category', item.resourceCategory) : ''} · {unit || 'no unit'} ·{' '}
         {isActiveItem(item) ? (
-          item.itemStatus
+          nameOf('itemStatus', item.itemStatus)
         ) : (
           <span className="ui-warning" title={t('Its stock can still be used up (docs/domain/item-status.md)')}>
-            {item.itemStatus}{t(': no new stock, BOM use or work orders')}
+            {nameOf('itemStatus', item.itemStatus)}{t(': no new stock, BOM use or work orders')}
           </span>
         )}
         {item.lotManageYn === 'Y' ? ' ' + t('· LOT-tracked') : ''}
@@ -144,7 +144,7 @@ export function ItemDetail({
                   <td className="inv-cell-dense">{row.location ?? 'no location'}</td>
                   <td className="inv-cell-dense">{row.lotNo ? `LOT ${row.lotNo}` : ''}</td>
                   <td className="inv-cell-dense ui-right ui-nowrap-text">{formatQty(row.quantity)}</td>
-                  <td className="inv-cell-dense ui-dim">{row.inventoryStatus}</td>
+                  <td className="inv-cell-dense ui-dim">{nameOf('inventoryStatus', row.inventoryStatus)}</td>
                 </tr>
               ))}
             </tbody>
@@ -157,7 +157,7 @@ export function ItemDetail({
           <strong>{t('LOTs')}</strong> {lots.length === 0 && <span className="inspector-hint">{t('none registered')}</span>}
           {lots.slice(0, 8).map((lot) => (
             <span key={lot.lotId} style={{ marginLeft: 8, color: lot.expired ? 'var(--danger)' : undefined }}>
-              <code>{lot.lotNo}</code> {formatQty(lot.quantityOnHand)} · {lot.lotStatus}
+              <code>{lot.lotNo}</code> {formatQty(lot.quantityOnHand)} · {lotStatusWord(lot.lotStatus)}
               {lot.expiryDate ? ` · exp ${lot.expiryDate}` : ''}
             </span>
           ))}
@@ -169,7 +169,7 @@ export function ItemDetail({
         <strong>{t('BOMs')}</strong>{' '}
         {makes.length === 0 && usedIn.length === 0 && <span className="inspector-hint">{t('not in any BOM')}</span>}
         {makes.length > 0 && (
-          <span>{t('made by {boms}', { boms: makes.map((bom) => `${bom.bomName} v${bom.bomVersion} (${bom.bomStatus.replace('_', ' ')})`).join(', ') })}</span>
+          <span>{t('made by {boms}', { boms: makes.map((bom) => `${bom.bomName} v${bom.bomVersion} (${nameOf('bomStatus', bom.bomStatus.replace('_', ' '))})`).join(', ') })}</span>
         )}
         {canMake && canMake.buildable != null && (
           <span aria-label={t('Item can make')} style={{ color: Number(canMake.buildable) > 0 ? undefined : 'var(--danger)' }}>
@@ -219,7 +219,7 @@ export function ItemDetail({
           <span>
             {t(inspections.length === 1 ? '{count} inspection' : '{count} inspections', { count: inspections.length })}
             {failed > 0 && <span className="ui-danger"> ({t('{count} failed', { count: failed })})</span>}
-            {inspections[0] && `, ${t('latest {type} {result} on {date}', { type: inspections[0].inspectionType, result: inspections[0].resultStatus, date: new Date(inspections[0].inspectedAt).toLocaleDateString() })}`}
+            {inspections[0] && `, ${t('latest {type} {result} on {date}', { type: inspections[0].inspectionType, result: nameOf('inspectionResult', inspections[0].resultStatus), date: new Date(inspections[0].inspectedAt).toLocaleDateString() })}`}
             {' · '}
             {t(defects.length === 1 ? '{count} defect' : '{count} defects', { count: defects.length })}
             {openDefects > 0 && <span className="ui-warning"> ({t('{count} open', { count: openDefects })})</span>}

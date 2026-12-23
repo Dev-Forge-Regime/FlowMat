@@ -16,6 +16,7 @@ import {
 import { PartnerCsvPanel } from './PartnerCsvPanel'
 import './partners.css'
 import { StatusMark } from '../../../shared/ui/StatusBadge'
+import { EmptyState, LoadingState } from '../../../shared/ui/States'
 
 type TextField = Exclude<keyof PartnerForm, 'customer' | 'supplier' | 'active'>
 
@@ -91,10 +92,17 @@ export function PartnersRoute() {
           <label><input type="checkbox" checked={filter.showInactive}
             onChange={(event) => setFilter({ ...filter, showInactive: event.target.checked })} /> {t('Show switched-off partners')}</label>
         </div>
-        {query.isPending && <p>{t('Loading partners...')}</p>}
+        {query.isPending && <LoadingState message={t('Loading partners...')} />}
         {query.isError && <p role="alert">{errorMessage(query.error, t('Could not load the partners.'))}</p>}
-        {query.isSuccess && all.length === 0 && <p className="inspector-hint">{t('No partners yet. Add the first one on the right.')}</p>}
-        {query.isSuccess && all.length > 0 && shown.length === 0 && <p className="inspector-hint">{t('No partner matches.')}</p>}
+        {query.isSuccess && all.length === 0 && <EmptyState message={t('No partners yet. Add the first one on the right.')} />}
+        {/* With nothing typed or chosen there is no filter to clear: what is left out is switched off. */}
+        {query.isSuccess && all.length > 0 && shown.length === 0 && (filter.showInactive || filter.search.trim() || filter.role !== EMPTY_PARTNER_FILTER.role
+          ? <EmptyState message={t('No partner matches.')}>
+            <button type="button" onClick={() => setFilter(EMPTY_PARTNER_FILTER)}>{t('Clear the filter')}</button>
+          </EmptyState>
+          : <EmptyState message={t('Every partner is switched off.')}>
+            <button type="button" onClick={() => setFilter({ ...filter, showInactive: true })}>{t('Show switched-off partners')}</button>
+          </EmptyState>)}
         {shown.length > 0 && <table aria-label={t('Partners')} data-width="full" data-align="left">
           <thead><tr>
             <th>{t('Code')}</th><th>{t('Name')}</th><th>{t('Role')}</th><th>{t('Business number')}</th>

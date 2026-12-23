@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { createLineElement, createRectangleElement, toElementId, type EditorDocument } from '@dev-forge-regime/flowmat-editor'
+import { describe, expect, it, vi } from 'vitest'
+import { anchorAt, createDimensionElement, createLineElement, createRectangleElement, toElementId, type EditorDocument } from '@dev-forge-regime/flowmat-editor'
 import {
   backendDtoToEditorDocument,
   editorDocumentToBackendSaveInput,
@@ -198,5 +198,48 @@ describe('saving a canvas edit', () => {
 
     expect(remote.element('shape-20')?.x).toBe(1)
     expect(result.saved.elements.map((element) => element.id)).toContain('shape-20')
+  })
+})
+
+describe('saving a canvas edit of a shape with a dimension on it', () => {
+  async function dimensioned() {
+    const remote = server()
+    const first = await remote.api.fetch()
+    const added = withElements(first, shape('shape-20', 0), shape('shape-21', 100))
+    const anchor = (id: string, x: number) => anchorAt(added, toElementId(id), { x, y: 0 })!
+    const dimension = { ...createDimensionElement({ id: toElementId('shape-22'), kind: 'linear', axis: 'horizontal',
+      from: { x: 10, y: 0 }, to: { x: 100, y: 0 }, offset: -20, order: 40 }),
+    anchors: { from: anchor('shape-20', 10), to: anchor('shape-21', 100) } }
+    await saveCanvasEdit(remote.api, first, withElements(added, dimension), first)
+    const opened = await remote.api.fetch()
+    const ends = () => {
+      const geometry = remote.element('shape-22')!.geometry as { from: { x: number }; to: { x: number } }
+      const x = remote.element('shape-22')!.x
+      return [x + geometry.from.x, x + geometry.to.x]
+    }
+    return { remote, opened, ends }
+  }
+  const to = (document: EditorDocument, id: string, x: number) => ({ ...document,
+    elements: document.elements.map((element) => (element.id === id ? { ...element, x } : element)) })
+
+  it('sends the shape and the dimension together', async () => {
+    const { remote, opened, ends } = await dimensioned()
+    const patch = vi.spyOn(remote.api, 'patch')
+
+    await saveCanvasEdit(remote.api, opened, to(opened, 'shape-21', 150), opened)
+
+    expect(ends()).toEqual([10, 150])
+    expect(patch).toHaveBeenCalledTimes(1)
+  })
+
+  it('measures their shape where their move was kept over mine', async () => {
+    const { remote, opened, ends } = await dimensioned()
+    await saveCanvasEdit(remote.api, opened, to(opened, 'shape-21', 300), opened)
+
+    const result = await saveCanvasEdit(remote.api, opened, to(opened, 'shape-21', 150), opened)
+
+    expect(result.overtaken).toEqual(['shape-21'])
+    expect(remote.element('shape-21')?.x).toBe(300)
+    expect(ends()).toEqual([10, 300])
   })
 })

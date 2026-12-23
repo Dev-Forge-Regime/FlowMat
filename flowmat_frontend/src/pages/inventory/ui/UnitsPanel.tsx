@@ -9,8 +9,9 @@ import { errorMessage } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
 import type { UnitDto } from '../../../shared/types/api'
 import { UNIT_TYPES } from '../model/itemOptions'
-import { t } from '../../../shared/i18n/t'
+import { t, nameOf } from '../../../shared/i18n/t'
 import { askConfirm } from '../../../shared/ui/ask'
+import { LoadingState } from '../../../shared/ui/States'
 
 const EMPTY_FORM = { unitCode: '', unitName: '', unitType: 'count', baseUnitCode: '', conversionRate: '' }
 
@@ -93,7 +94,7 @@ export function UnitsPanel({ canManage }: { canManage: boolean }) {
           <input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />
           {t('Show inactive units')}
         </label>
-        {unitsQuery.isLoading && <p>{t('Loading units...')}</p>}
+        {unitsQuery.isLoading && <LoadingState message={t('Loading units...')} />}
         {unitsQuery.isError && <p className="ui-danger">{errorMessage(unitsQuery.error, 'Failed to load units.')}</p>}
         {units.length > 0 && (
           <table aria-label={t('Unit list')} data-width="full">
@@ -118,7 +119,7 @@ export function UnitsPanel({ canManage }: { canManage: boolean }) {
                 >
                   <td className="inv-cell-roomy"><code>{unit.unitCode}</code></td>
                   <td className="inv-cell-roomy">{unit.unitName}</td>
-                  <td className="inv-cell-roomy ui-dim">{unit.unitType}</td>
+                  <td className="inv-cell-roomy ui-dim">{nameOf('unitType', unit.unitType)}</td>
                   <td className="inv-cell-roomy ui-dim">
                     {unit.baseUnitCode ? `1 ${unit.unitCode} = ${formatQty(unit.conversionRate)} ${unit.baseUnitCode}` : t('base unit')}
                   </td>

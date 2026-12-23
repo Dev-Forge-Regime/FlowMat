@@ -93,6 +93,7 @@
 "An opportunity has at most {0} lines.": "영업 기회의 줄은 {0}개까지입니다.",
 "An optional material to take was not found in this project.": "가져갈 선택 자재가 이 프로젝트에 없습니다.",
 "An unavailable or expired LOT cannot be picked for production.": "쓸 수 없거나 유효기간이 지난 LOT은 생산에 고를 수 없습니다.",
+"Another supplier was chosen for this name before; check it.": "전에 이 이름에 다른 공급처를 골랐습니다. 확인해 주세요.",
 "Approved v{0} ({1}) cannot be ended before {2}": "승인된 v{0}({1})은(는) {2} 전에 끝낼 수 없습니다",
 "Assign equipment first; the dates follow its calendar.": "먼저 설비를 정하세요. 날짜는 설비의 달력을 따릅니다.",
 "Assignable role must be viewer or editor.": "줄 수 있는 역할은 viewer 또는 editor입니다.",
