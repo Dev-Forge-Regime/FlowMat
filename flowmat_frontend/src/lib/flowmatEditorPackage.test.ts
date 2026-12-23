@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest'
  */
 const PACKAGE = '@dev-forge-regime/flowmat-editor'
 const VERSION = '0.2.0'
-const TARBALL = 'vendor/flowmat-editor-0.2.0-9c6be64.tgz'
+const TARBALL = 'vendor/flowmat-editor-0.2.0-1099eb8.tgz'
 const SRC = join(process.cwd(), 'src')
 
 function read(path: string): string {

@@ -1,17 +1,23 @@
 // The drawing of one workflow once it is loaded: the editor (or the viewer), its save state and what needs a decision.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Link, useBlocker } from 'react-router-dom'
-import { fitCamera, toSvgFragment, type EditorDocument, type LengthUnit } from '@dev-forge-regime/flowmat-editor'
+import {
+  fitCamera,
+  toSvgFragment,
+  type EditorDocument,
+  type LengthUnit,
+  type ReferenceBox,
+} from '@dev-forge-regime/flowmat-editor'
 import { DraftingEditor } from '@dev-forge-regime/flowmat-editor/react'
+import type { DxfImportResult } from '@dev-forge-regime/flowmat-editor/dxf'
 import type { ServerEditorDocument } from '../../../entities/editor-document/model/editorDocumentBackendAdapter'
 import { currentLanguage } from '../../../shared/i18n/language'
 import { t } from '../../../shared/i18n/t'
 import { StatusMark } from '../../../shared/ui/StatusBadge'
-import { blocksTooLarge } from '../model/drawingMerge'
+import { overSaveLimit } from '../model/drawingMerge'
 import { DrawingSaver, type DrawingApi, type DrawingState, type SaveStatus } from '../model/drawingSaver'
 import { drawingKorean } from '../model/drawingKorean'
-import { downloadDxf, readDxf } from '../model/drawingFiles'
-import { DrawingViewer } from './DrawingViewer'
+import { downloadDxf, dxfLosses } from '../model/drawingFiles'
 import './drawing.css'
 
 interface Props {
@@ -21,6 +27,8 @@ interface Props {
   /** Back to the workflow's canvas. */
   back: string
   canEdit: boolean
+  /** The workflow's process boxes, outlined in the drawing to draw and dimension to. They are not part of it. */
+  processes: readonly ReferenceBox[]
 }
 
 const UNITS: LengthUnit[] = ['mm', 'cm', 'm', 'in', 'ft']
@@ -65,13 +73,18 @@ function newDrawingUnits(document: ServerEditorDocument): EditorDocument {
   return document.elements.length === 0 && !document.units ? { ...document, units: 'mm' } : document
 }
 
-/** All of the drawing, or for an empty one the top left at full size. */
-function openingCamera(document: ServerEditorDocument, width: number, height: number) {
+/** All of the drawing, or for an empty one the process boxes, or else the top left at full size. */
+function openingCamera(document: ServerEditorDocument, processes: readonly ReferenceBox[], width: number, height: number) {
   const { bounds } = toSvgFragment(document.elements, { layers: document.layers, blocks: document.blocks })
-  return bounds ? fitCamera(bounds, width, height) : { x: 0, y: 0, zoom: 1 }
+  if (bounds) return fitCamera(bounds, width, height)
+  if (processes.length === 0) return { x: 0, y: 0, zoom: 1 }
+  const x = Math.min(...processes.map((box) => box.x))
+  const y = Math.min(...processes.map((box) => box.y))
+  return fitCamera({ x, y, width: Math.max(...processes.map((box) => box.x + box.width)) - x,
+    height: Math.max(...processes.map((box) => box.y + box.height)) - y }, width, height)
 }
 
-function Drawing({ api, loaded, title, back, canEdit, size }: Props & { size: { width: number; height: number } }) {
+function Drawing({ api, loaded, title, back, canEdit, processes, size }: Props & { size: { width: number; height: number } }) {
   const [saver] = useState(() => new DrawingSaver(api, loaded, newDrawingUnits(loaded)))
   const editorRef = useRef<HTMLDivElement>(null)
   const state = useSyncExternalStore(saver.subscribe, saver.snapshot)
@@ -84,37 +97,31 @@ function Drawing({ api, loaded, title, back, canEdit, size }: Props & { size: { 
   // Open with the whole drawing in view, in the room the drawing area really has under the tools.
   useLayoutEffect(() => {
     const area = editorRef.current?.querySelector('.flowmat-drafting-canvas')?.getBoundingClientRect()
-    if (area && area.width > 0 && area.height > 0) saver.look(openingCamera(loaded, area.width, area.height))
-  }, [saver, loaded])
+    if (area && area.width > 0 && area.height > 0) saver.look(openingCamera(loaded, processes, area.width, area.height))
+  }, [saver, loaded, processes])
 
   const edit = useCallback((document: EditorDocument) => { void saver.edit(document) }, [saver])
 
   const exportDxf = useCallback(() => {
-    const notes = downloadDxf(saver.snapshot().document, title)
-    setNotice(notes.length === 0 ? null
-      : `${t('Exported to DXF with changes')}: ${notes.join(' ')}`)
+    const document = saver.snapshot().document
+    const losses = dxfLosses(document)
+    const words = { hatch: t('hatching is left out'), 'line-width': t('line widths are left out'),
+      blocks: t('blocks are taken apart') }
+    if (losses.length > 0 && !window.confirm(
+      `${t('This DXF will not hold the whole drawing')}: ${losses.map((loss) => words[loss]).join(', ')}. ${t('Save it anyway?')}`)) return
+    downloadDxf(document, title)
   }, [saver, title])
 
-  /**
-   * A DXF file replaces the whole drawing. The editor's own button does that without asking, so it is hidden
-   * (drawing.css) and the file is read here: it is checked and asked about before anything on screen changes.
-   */
-  async function openDxf(file: File) {
-    try {
-      const { document: read, skipped } = await readDxf(file)
-      if (blocksTooLarge(read)) {
-        setNotice(t('This file was not opened: its blocks are larger than the 2 MiB a drawing can hold.'))
-        return
-      }
-      if (saver.snapshot().document.elements.length > 0
-        && !window.confirm(t('Opening a DXF file replaces the whole drawing. Continue?'))) return
-      const area = editorRef.current?.querySelector('.flowmat-drafting-canvas')?.getBoundingClientRect()
-      const { bounds } = toSvgFragment(read.elements, { layers: read.layers, blocks: read.blocks })
-      edit({ ...read, camera: bounds && area ? fitCamera(bounds, area.width, area.height) : read.camera })
-      setNotice(skipped ? `${t('Not read from the file')}: ${skipped}` : null)
-    } catch (error) {
-      setNotice(`${t('Could not open the file')}: ${error instanceof Error ? error.message : String(error)}`)
+  /** Asked by the editor before an opened DXF file replaces the drawing; what was not read is said by the editor. */
+  function beforeImport({ document: read }: DxfImportResult): boolean {
+    setNotice(null)
+    const tooLarge = overSaveLimit(read)
+    if (tooLarge) {
+      setNotice(`${t('This file was not opened.')} ${limitWords(tooLarge)}`)
+      return false
     }
+    return saver.snapshot().document.elements.length === 0
+      || window.confirm(t('Opening a DXF file replaces the whole drawing. Continue?'))
   }
 
   return (
@@ -124,7 +131,14 @@ function Drawing({ api, loaded, title, back, canEdit, size }: Props & { size: { 
         <h1>{t('Drawing')} · {title}</h1>
         {canEdit
           ? <SaveState status={state.status} />
-          : <span className="drawing-head__note">{t('You can view, print and export this drawing.')}</span>}
+          : (
+            <>
+              <span className="drawing-head__note">{t('You can view, print and export this drawing.')}</span>
+              <div className="drawing-head__settings">
+                <button type="button" onClick={exportDxf}>{t('Export DXF')}</button>
+              </div>
+            </>
+          )}
         {canEdit && (
           <div role="group" aria-label={t('Drawing settings')} className="drawing-head__settings">
             <label>
@@ -137,33 +151,18 @@ function Drawing({ api, loaded, title, back, canEdit, size }: Props & { size: { 
             </label>
             <ScaleField value={state.document.drawingScale}
               onChange={(scale) => edit(withSetting(saver.snapshot().document, 'drawingScale', scale))} />
-            <label className="drawing-file">
-              {t('Open DXF')}
-              <input type="file" accept=".dxf" onChange={(event) => {
-                const file = event.target.files?.[0]
-                // Cleared, so that the same file can be opened again.
-                event.target.value = ''
-                if (file) void openDxf(file)
-              }} />
-            </label>
             <button type="button" onClick={exportDxf}>{t('Export DXF')}</button>
           </div>
         )}
       </header>
       {canEdit && <Attention state={state} saver={saver} onExportDxf={exportDxf} />}
       {notice && <p className="drawing-notice" role="status">{notice}</p>}
-      {canEdit ? (
-        <div ref={editorRef} className="drawing-editor">
-          <DraftingEditor document={state.document} onChange={edit} width={size.width} height={size.height}
-            labels={korean?.labels} prompt={korean?.prompt} layerLabels={korean?.layerLabels}
-            blockLabels={korean?.blockLabels} symbolNames={korean?.symbolNames} />
-        </div>
-      ) : (
-        <div ref={editorRef} className="drawing-editor">
-          <DrawingViewer document={state.document} width={size.width} height={size.height} title={title}
-            onExportDxf={exportDxf} />
-        </div>
-      )}
+      <div ref={editorRef} className="drawing-editor">
+        <DraftingEditor document={state.document} onChange={edit} width={size.width} height={size.height}
+          readOnly={!canEdit} onImport={beforeImport} references={processes}
+          labels={korean?.labels} prompt={korean?.prompt} layerLabels={korean?.layerLabels}
+          blockLabels={korean?.blockLabels} symbolNames={korean?.symbolNames} />
+      </div>
     </>
   )
 }
@@ -206,6 +205,12 @@ function SaveState({ status }: { status: SaveStatus }) {
   )
 }
 
+function limitWords(limit: 'blocks-too-large' | 'layers-too-large'): string {
+  return limit === 'blocks-too-large'
+    ? t('The blocks of the drawing are larger than the 2 MiB it can hold.')
+    : t('The layers and layer settings of the drawing are larger than the 256 KiB it can hold.')
+}
+
 /** What happened to a save and what can be done about it; the drawing on screen stays meanwhile. */
 function Attention({ state, saver, onExportDxf }: { state: DrawingState; saver: DrawingSaver; onExportDxf: () => void }) {
   const [dismissed, setDismissed] = useState(0)
@@ -227,12 +232,12 @@ function Attention({ state, saver, onExportDxf }: { state: DrawingState; saver: 
     )
   }
   if (state.status === 'failed') {
-    const tooLarge = state.failure === 'blocks-too-large'
+    const tooLarge = state.failure === 'blocks-too-large' || state.failure === 'layers-too-large'
     return (
       <div className="drawing-alert" role="alert">
         <p>
           {tooLarge
-            ? t('The blocks of this drawing are larger than 2 MiB, so it cannot be saved. Undo, or remove some blocks.')
+            ? `${limitWords(state.failure as 'blocks-too-large' | 'layers-too-large')} ${t('It cannot be saved: undo, or remove some of it.')}`
             : `${state.failure} ${t('Your drawing is still on screen.')}`}
         </p>
         {!tooLarge && <button type="button" onClick={() => void saver.save()}>{t('Save again')}</button>}

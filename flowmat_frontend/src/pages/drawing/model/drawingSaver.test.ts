@@ -177,3 +177,13 @@ describe('saving the drawing', () => {
     expect(saver.snapshot()).toMatchObject({ status: 'failed', failure: 'blocks-too-large' })
   })
 })
+
+it('counts layers, layer ids and by-layer marks against their own limit', async () => {
+  const { remote, saver } = await start()
+  const document = saver.snapshot().document
+  const [first] = document.elements
+  const many = Array.from({ length: 6000 }, (_, index) => ({ ...first, id: toElementId(`shape-${100 + index}`), order: 100 + index }))
+  await saver.edit({ ...document, elements: [...document.elements, ...many] })
+  expect(remote.calls).toEqual([])
+  expect(saver.snapshot()).toMatchObject({ status: 'failed', failure: 'layers-too-large' })
+})

@@ -20,7 +20,7 @@ const rectangle: Element = { id: 'shape-1', type: 'rectangle', x: 200, y: 120, w
   opacity: 1, parentId: null, locked: false, hidden: false, order: 1, geometry: { cornerRadius: 0 },
   style: { fill: 'none', stroke: '#111827', strokeWidth: 2, strokeStyle: 'solid', opacity: 1 }, version: 1, versionNonce: 1 }
 
-async function serve(page: Page, { elements = [] as Element[], role = 'owner' } = {}) {
+async function serve(page: Page, { elements = [] as Element[], role = 'owner', processes = [] as unknown[] } = {}) {
   const server = {
     drawing: { schemaVersion: 1, camera: { x: 0, y: 0, zoom: 1 }, nextElementSeq: elements.length + 1, version: 1,
       versionNonce: 1, elements: structuredClone(elements) } as Drawing,
@@ -66,7 +66,7 @@ async function serve(page: Page, { elements = [] as Element[], role = 'owner' } 
     }
     if (method !== 'GET') return refuse(404, `Unmocked ${method} ${pathname}`)
     if (pathname === '/api/workflows/wf-draw/canvas') {
-      return ok(route, { workflow, graphSeq: 0, processes: [], processIos: [], connections: [], annotations: [],
+      return ok(route, { workflow, graphSeq: 0, processes, processIos: [], connections: [], annotations: [],
         currentUserRole: role })
     }
     if (pathname === '/api/workflows') return ok(route, [workflow])
@@ -178,14 +178,16 @@ test('a failed save keeps the drawing and asks before leaving', async ({ page })
   expect(server.drawing.elements).toHaveLength(1)
 })
 
-test('someone who may only read can look, zoom and export, and changes nothing', async ({ page }) => {
+test('someone who may only read can look, zoom, print and export, and changes nothing', async ({ page }) => {
   const server = await serve(page, { elements: [rectangle], role: 'viewer' })
   await expect(page.getByText('You can view, print and export this drawing.')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Rectangle' })).toHaveCount(0)
+  for (const name of ['Rectangle', 'Erase', 'Undo']) await expect(tool(page, name)).toHaveCount(0)
+  await expect(page.locator('input[type="file"]')).toHaveCount(0)
+  await tool(page, 'Print').click()
   await expect(page.getByRole('button', { name: 'Print or save as PDF' })).toBeVisible()
   const width = async () => (await shapes(page).first().boundingBox())!.width
   const before = await width()
-  await page.getByRole('button', { name: 'Zoom out' }).click()
+  await tool(page, 'Zoom out').click()
   await expect.poll(width).toBeLessThan(before)
 
   const download = page.waitForEvent('download')
@@ -193,28 +195,73 @@ test('someone who may only read can look, zoom and export, and changes nothing',
   const file = await download
   expect(file.suggestedFilename()).toBe('Press line.dxf')
   expect(await readFile(await file.path(), 'utf8')).toContain('ENTITIES')
+  await page.keyboard.press('Delete')
   expect(server.writes).toEqual([])
 })
 
-test('opening a DXF file asks before it replaces a drawing', async ({ page }) => {
+const openDxf = (page: Page, lines: string[]) => page.locator('.flowmat-drafting input[type="file"]')
+  .setInputFiles({ name: 'plan.dxf', mimeType: 'application/dxf', buffer: Buffer.from(lines.join('\n')) })
+
+test('opening a DXF file asks before it replaces a drawing, and can be undone', async ({ page }) => {
   const server = await serve(page, { elements: [rectangle] })
   const dxf = ['0', 'SECTION', '2', 'ENTITIES', '0', 'LINE', '8', '0', '10', '0', '20', '0', '11', '500', '21', '0',
-    '0', 'SPLINE', '8', '0', '0', 'ENDSEC', '0', 'EOF', ''].join('\n')
-  const open = () => page.locator('.drawing-head').getByLabel('Open DXF').setInputFiles({ name: 'plan.dxf', mimeType: 'application/dxf',
-    buffer: Buffer.from(dxf) })
-
-  // The editor's own button, which would replace the drawing without asking, is not offered.
-  await expect(page.locator('.flowmat-drafting-group--file').getByText('Open DXF')).toBeHidden()
+    '0', '3DFACE', '8', '0', '0', 'ENDSEC', '0', 'EOF', '']
 
   page.once('dialog', (dialog) => dialog.dismiss())
-  await open()
+  await openDxf(page, dxf)
   await expect(shapes(page)).toHaveCount(1)
   expect(server.writes).toEqual([])
 
   page.once('dialog', (dialog) => dialog.accept())
-  await open()
-  await expect(page.locator('.drawing-notice')).toContainText('SPLINE × 1')
+  await openDxf(page, dxf)
+  await expect(page.locator('.flowmat-drafting output')).toContainText('3DFACE × 1')
   await expect.poll(() => server.drawing.elements.map((element) => element.type)).toEqual(['line'])
+  await tool(page, 'Undo').click()
+  await expect.poll(() => server.drawing.elements.map((element) => element.type)).toEqual(['rectangle'])
+})
+
+test('a DXF file that cannot be read says why', async ({ page }) => {
+  await serve(page)
+  await openDxf(page, ['not a drawing'])
+  await expect(page.locator('.flowmat-drafting output')).toContainText('Could not open the file')
+})
+
+test('a DXF file whose blocks are over the limit is not opened', async ({ page }) => {
+  const server = await serve(page, { elements: [rectangle] })
+  const lines = Array.from({ length: 12_000 }, (_, index) =>
+    ['0', 'LINE', '8', '0', '10', String(index), '20', '0', '11', String(index), '21', '100'])
+  await openDxf(page, ['0', 'SECTION', '2', 'BLOCKS', '0', 'BLOCK', '2', 'BIG', '10', '0', '20', '0', ...lines.flat(),
+    '0', 'ENDBLK', '0', 'ENDSEC', '0', 'SECTION', '2', 'ENTITIES', '0', 'INSERT', '2', 'BIG', '8', '0', '10', '0', '20',
+    '0', '0', 'ENDSEC', '0', 'EOF', ''])
+  await expect(page.locator('.drawing-notice')).toContainText('larger than the 2 MiB')
+  await expect(shapes(page)).toHaveCount(1)
+  expect(server.writes).toEqual([])
+})
+
+test('exporting a drawing with blocks says first what DXF will not hold', async ({ page }) => {
+  await serve(page)
+  await tool(page, 'Insert block').click()
+  await press(page, 300, 200)
+  await expect(saveState(page)).toHaveText('Saved')
+  let asked = ''
+  page.once('dialog', (dialog) => {
+    asked = dialog.message()
+    void dialog.accept()
+  })
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Export DXF' }).click()
+  await download
+  expect(asked).toContain('blocks are taken apart')
+})
+
+test('the workflow\'s process boxes are outlined to draw to, and are not part of the drawing', async ({ page }) => {
+  const server = await serve(page, { processes: [{ processId: 'proc-1', projectId: 'prj-e2e', workflowId: 'wf-draw',
+    processName: 'Press', processType: 'process', nodeType: 'process', processStatus: 'ready', colorScheme: 'slate',
+    posX: 100, posY: 100, width: 150, height: 72, processDesc: null, version: 1, versionNonce: 1 }] })
+  await expect(surface(page).locator('.flowmat-drafting-reference')).toHaveCount(1)
+  await expect(shapes(page)).toHaveCount(0)
+  await drawRectangle(page, 80, 40)
+  await expect.poll(() => server.drawing.elements.length).toBe(1)
 })
 
 test('the workflow canvas has a Drawing link, and the drawing has a way back', async ({ page }) => {
@@ -224,17 +271,4 @@ test('the workflow canvas has a Drawing link, and the drawing has a way back', a
   await page.getByRole('link', { name: 'Drawing' }).click()
   await expect(page).toHaveURL(new RegExp(`${ADDRESS}$`))
   await expect(shapes(page)).toHaveCount(1)
-})
-
-test('a DXF file whose blocks are over the limit is not opened', async ({ page }) => {
-  const server = await serve(page, { elements: [rectangle] })
-  const lines = Array.from({ length: 12_000 }, (_, index) =>
-    ['0', 'LINE', '8', '0', '10', String(index), '20', '0', '11', String(index), '21', '100'])
-  const dxf = ['0', 'SECTION', '2', 'BLOCKS', '0', 'BLOCK', '2', 'BIG', '10', '0', '20', '0', ...lines.flat(), '0', 'ENDBLK',
-    '0', 'ENDSEC', '0', 'SECTION', '2', 'ENTITIES', '0', 'INSERT', '2', 'BIG', '8', '0', '10', '0', '20', '0', '0', 'ENDSEC',
-    '0', 'EOF', ''].join('\n')
-  await page.locator('.drawing-head').getByLabel('Open DXF').setInputFiles({ name: 'big.dxf', mimeType: 'application/dxf', buffer: Buffer.from(dxf) })
-  await expect(page.locator('.drawing-notice')).toContainText('larger than the 2 MiB')
-  await expect(shapes(page)).toHaveCount(1)
-  expect(server.writes).toEqual([])
 })

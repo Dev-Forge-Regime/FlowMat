@@ -46,7 +46,7 @@
   margin-left: auto;
 }
 
-.drawing-head__settings input:not([type="file"]) {
+.drawing-head__settings input {
   width: 72px;
 }
 
@@ -76,8 +76,7 @@
   margin: 0;
 }
 
-.drawing-editor,
-.drawing-viewer {
+.drawing-editor {
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -105,8 +104,7 @@
   align-items: center;
 }
 
-.drawing-page .flowmat-drafting button:not([class]),
-.drawing-viewer button:not([class]) {
+.drawing-page .flowmat-drafting button:not([class]) {
   min-height: 28px;
   padding: 2px 6px;
   font-size: var(--font-caption);
@@ -127,13 +125,8 @@
   white-space: nowrap;
 }
 
-/* The editor's own Open DXF replaces the drawing without asking; the screen's one in the head is used instead. */
-.drawing-page .flowmat-drafting-group--file label {
-  display: none;
-}
-
 /* Open DXF looks like the other buttons: the browser's own file field lies over it, unseen. */
-.drawing-page .drawing-file {
+.drawing-page .flowmat-drafting-group--file label {
   position: relative;
   justify-content: center;
   min-height: 28px;
@@ -144,17 +137,17 @@
   overflow: hidden;
 }
 
-.drawing-page .drawing-file:hover {
+.drawing-page .flowmat-drafting-group--file label:hover {
   border-color: var(--accent-border);
   background: var(--control-hover);
 }
 
-.drawing-page .drawing-file:focus-within {
+.drawing-page .flowmat-drafting-group--file label:focus-within {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
-.drawing-page .drawing-file input[type="file"]:not([class]) {
+.drawing-page .flowmat-drafting input[type="file"]:not([class]) {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -162,8 +155,7 @@
   cursor: pointer;
 }
 
-.drawing-page .flowmat-drafting-options,
-.drawing-viewer .drawing-bar {
+.drawing-page .flowmat-drafting-options {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -179,9 +171,17 @@
   border-radius: var(--radius-md);
 }
 
-/* The paper stays white in both themes: the colours stored in a drawing are chosen for paper. */
+/* The drawing follows the app's theme: the editor draws dark ink light on a dark ground (prints stay light). */
+.drawing-page {
+  --flowmat-background: var(--bg);
+  --flowmat-paper: var(--bg);
+  --flowmat-ink: var(--text-h);
+  --flowmat-grid: var(--border);
+  --flowmat-selection: var(--accent);
+  --flowmat-window: var(--accent);
+}
+
 .drawing-page .flowmat-drafting-canvas {
-  --surface: var(--on-accent);
   flex: 1;
   min-height: 240px;
   overflow: hidden;

@@ -25,6 +25,17 @@ const labels: DraftingLabels = {
   'cut-off': '이 축척으로는 도면이 용지에 다 들어가지 않습니다.', 'not-read': '읽지 못한 항목',
   'open-failed': '파일을 열지 못했습니다', 'line-type': '선 종류', 'line-width': '선 굵기 (mm)', solid: '실선',
   dashed: '파선', dotted: '점선', dashdot: '일점쇄선', 'default-width': '기본',
+  approximated: '근사해서 읽은 항목',
+  'dxf-file-too-large': '파일이 너무 큽니다.',
+  'dxf-too-large': 'DXF 파일이 너무 큽니다. {limit}자를 넘습니다.',
+  'dxf-too-many-entities': 'DXF 도면의 도형이 {limit}개를 넘습니다.',
+  'dxf-binary': '이진 DXF는 읽지 못합니다. ASCII DXF로 저장해 주세요.',
+  'dxf-not-dxf': 'DXF 파일이 아니거나 깨졌습니다. {line}번째 줄을 확인하세요.',
+  'dxf-cut-short': 'DXF 파일이 중간에 끊겼습니다.',
+  'dxf-no-sections': 'DXF 파일에 구역(SECTION)이 없습니다.',
+  'dxf-unnamed-section': 'DXF 구역에 이름이 없습니다.',
+  'dxf-bad-number': 'DXF 파일에 숫자로 읽을 수 없는 값이 있습니다: {value}',
+  'dxf-broken-hatch': 'DXF 해치 경계가 깨졌습니다.',
 }
 
 const prompts: Record<Step, string> = {

@@ -8,7 +8,7 @@ import {
   type ServerEditorDocument,
 } from '../../../entities/editor-document/model/editorDocumentBackendAdapter'
 import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
-import { blocksTooLarge, mergeDrawings, sameDrawing, settingsChanged } from './drawingMerge'
+import { mergeDrawings, overSaveLimit, sameDrawing, settingsChanged } from './drawingMerge'
 
 export interface DrawingApi {
   fetch(): Promise<ServerEditorDocument>
@@ -24,7 +24,7 @@ export interface DrawingState {
   /** What is on screen. A new object only when the screen's own edit or someone else's change made it. */
   document: EditorDocument
   status: SaveStatus
-  /** Why a save failed: the server's words, or `blocks-too-large`. */
+  /** Why a save failed: the server's words, or the limit the drawing is over (`overSaveLimit`). */
   failure: string | null
   /** What both changed, while the status is `conflict`. */
   conflicts: string[]
@@ -114,8 +114,9 @@ export class DrawingSaver {
           this.set({ status: 'saved', failure: null, conflicts: [] })
           return
         }
-        if (blocksTooLarge(sent)) {
-          this.set({ status: 'failed', failure: 'blocks-too-large' })
+        const tooLarge = overSaveLimit(sent)
+        if (tooLarge) {
+          this.set({ status: 'failed', failure: tooLarge })
           return
         }
         this.set({ status: 'saving', failure: null })
