@@ -7,7 +7,7 @@ import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
 import type { ItemDto } from '../../../shared/types/api'
 import { countPlanQuantity } from '../model/countPlanModel'
-import { t } from '../../../shared/i18n/t'
+import { t, nameOf } from '../../../shared/i18n/t'
 
 export function CountPlansPanel({ projectId, items }: { projectId: string; items: ItemDto[] }) {
   const plans = useInventoryCountPlans(projectId)
@@ -87,7 +87,7 @@ export function CountPlansPanel({ projectId, items }: { projectId: string; items
     <label>{t('Open count plan')}<select value={active ?? ''} disabled={locked || dirty} onChange={(event) => { setActive(event.target.value || null); setMessage(null); setDrafts({}); setReviewBaseline(false) }}>
       <option value="">{t('Choose a plan')}</option>
       {(plans.data ?? []).map((entry) => <option key={entry.planId} value={entry.planId}>
-        {entry.note || entry.planId} · {entry.status}{entry.assignedTo && entry.assignedTo === me ? ' ' + t('· yours') : ''}
+        {entry.note || entry.planId} · {nameOf('countPlanStatus', entry.status)}{entry.assignedTo && entry.assignedTo === me ? ' ' + t('· yours') : ''}
       </option>)}
     </select></label>
     {plan && <div role="region" aria-label={t('Selected count plan')}>

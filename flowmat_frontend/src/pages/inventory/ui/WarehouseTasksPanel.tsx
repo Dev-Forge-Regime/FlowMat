@@ -126,7 +126,7 @@ export function WarehouseTasksPanel({ projectId, items }: { projectId: string; i
             {mine.map((task) => (
               <li key={task.taskId} className="ui-scanner__task">
                 <strong>{task.taskNo}</strong> · {nameOf('warehouseTaskType', task.taskType)}{task.assignedTo ? '' : ' ' + t('· not assigned')}
-                <div>{formatQty(task.quantity)} {task.itemCode ?? task.itemId}{task.lotNo ? ` · LOT ${task.lotNo}` : ''}{task.allocationId && <div className="inspector-hint">{t('Reserved for work order')}</div>}</div>
+                <div>{formatQty(task.quantity)} {task.itemCode ?? task.itemId}{task.lotNo ? ` · LOT ${task.lotNo}` : ''}{task.allocationId && <div className="inspector-hint ui-nowrap-text">{t('Reserved for work order')}</div>}</div>
                 <div>{task.fromLocation ?? '-'} → <strong>{task.toLocation}</strong></div>
               </li>
             ))}
@@ -160,14 +160,14 @@ export function WarehouseTasksPanel({ projectId, items }: { projectId: string; i
         {rowError && <p role="alert" className="ui-danger">{rowError}</p>}
         {tasks.length === 0 && !tasksQuery.isPending && <p className="inspector-hint">{status ? t('No tasks {status}.', { status: nameOf('warehouseTaskStatus', status) }) : t('No tasks.')}</p>}
         {tasks.length > 0 && (
-          <table aria-label={t('Task list')} data-width="full">
+          <div className="ui-scroll-x"><table aria-label={t('Task list')} data-width="full">
             <thead><tr><th>{t('No.')}</th><th>{t('Kind')}</th><th>{t('Item')}</th><th className="num">{t('Qty')}</th><th>{t('From')}</th><th>{t('To')}</th><th>{t('Work order')}</th><th>{t('Assigned')}</th><th>{t('Status')}</th><th /></tr></thead>
             <tbody>{tasks.map((task) => (
               <tr key={task.taskId}>
                 <td>{task.taskNo}</td>
                 <td>{nameOf('warehouseTaskType', task.taskType)}</td>
                 <td>{task.itemCode ?? itemLabel(task.itemId)}{task.lotNo && <div className="inspector-hint">{t('LOT {lot}', { lot: task.lotNo })}</div>}</td>
-                <td className="num">{formatQty(task.quantity)}{task.allocationId && <div className="inspector-hint">{t('Reserved for work order')}</div>}</td>
+                <td className="num">{formatQty(task.quantity)}{task.allocationId && <div className="inspector-hint ui-nowrap-text">{t('Reserved for work order')}</div>}</td>
                 <td>{task.fromLocation ?? '-'}</td>
                 <td>{task.toLocation}</td>
                 <td>{task.workOrderNumber ?? '-'}</td>
@@ -229,7 +229,7 @@ export function WarehouseTasksPanel({ projectId, items }: { projectId: string; i
                 </td>
               </tr>
             ))}</tbody>
-          </table>
+          </table></div>
         )}
       </section>
 

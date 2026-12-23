@@ -200,7 +200,7 @@ export function EquipmentPanel({ projectId }: { projectId: string }) {
       )}
       <fieldset className="ui-grid ui-fieldset">
         <legend className="ui-caption">{t('Details (optional)')}</legend>
-        {DETAIL_FIELDS.map((field) => <label key={field.key}>{field.label}<input
+        {DETAIL_FIELDS.map((field) => <label key={field.key}>{t(field.label)}<input
           value={details[field.key]}
           {...(field.number ? { type: 'number', min: 0, step: 'any', inputMode: 'decimal' as const } : { maxLength: 100 })}
           onChange={(event) => setDetails({ ...details, [field.key]: event.target.value })} /></label>)}
