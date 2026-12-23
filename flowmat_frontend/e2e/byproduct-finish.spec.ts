@@ -88,7 +88,7 @@ test('finishing a run names the by-products recorded short of the BOM', async ({
   await expect.poll(() => asked).toContain('BRAN · bran 0.5 of 2 kg')
   expect(asked).toContain('Finish this run with 20 made?')
   // The screen behind takes no typing until the question is gone.
-  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.locator('dialog[data-ask]')).toHaveCount(0)
 
   // Left empty, the field finishes with the 16 loaves it shows, not with no quantity at all.
   await page.getByLabel('Actual output qty').fill('')

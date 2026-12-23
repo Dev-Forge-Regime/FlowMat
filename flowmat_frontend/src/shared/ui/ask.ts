@@ -44,6 +44,9 @@ function open({ message, action, danger, other }: Question & { other?: string },
   dialog.className = 'ask'
   dialog.dataset.ask = initial === null ? 'confirm' : 'prompt'
   dialog.setAttribute('aria-labelledby', id)
+  // The keys belong to the question: a screen's own shortcuts would act behind it, and one that takes Escape would
+  // keep it from closing.
+  dialog.addEventListener('keydown', (event) => event.stopPropagation())
 
   const form = document.createElement('form')
   form.method = 'dialog'
