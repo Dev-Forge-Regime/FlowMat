@@ -3733,4 +3733,9 @@ export const ko: Record<string, string> = {
   'workOrderStatus:completed': '완료',
   'workOrderStatus:cancelled': '취소됨',
   'any workflow': '모든 공정도',
+
+  // A screen that failed
+  'This screen could not be shown': '이 화면을 보여 줄 수 없습니다',
+  'A part of the app could not be loaded. A new version may have been released; reload to get it.': '화면의 일부를 받지 못했습니다. 새 판이 나왔을 수 있으니 새로 고치세요.',
+  'Something went wrong on this screen. What you saved before is kept.': '이 화면에서 문제가 생겼습니다. 전에 저장한 것은 그대로입니다.',
 }
