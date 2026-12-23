@@ -8,7 +8,7 @@ import {
   type ServerEditorDocument,
 } from '../../../entities/editor-document/model/editorDocumentBackendAdapter'
 import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
-import { mergeDrawings, withLanded, overSaveLimit, sameDrawing, settingsChanged } from '../../../entities/editor-document/model/drawingMerge'
+import { mergeDrawings, withLanded, overSaveLimit, sameDrawing, settingsChanged, type SentSave } from '../../../entities/editor-document/model/drawingMerge'
 
 export interface DrawingApi {
   fetch(): Promise<ServerEditorDocument>
@@ -39,7 +39,7 @@ export class DrawingSaver {
   private state: DrawingState
   private running: Promise<void> | null = null
   /** What was sent without an answer, in case it arrived. */
-  private sent: EditorDocument[] = []
+  private sent: SentSave[] = []
   /** Told the document on screen is about to take in someone else's change, before it is shown. */
   onMerge: ((document: EditorDocument) => void) | null = null
   private readonly api: DrawingApi
@@ -104,6 +104,7 @@ export class DrawingSaver {
       const latest = await this.api.fetch()
       const sent = this.state.document
       this.base = await this.api.put({ ...sent, version: latest.version, camera: latest.camera })
+      this.sent = []
       this.set({ conflicts: [] })
     } catch (error) {
       this.set({ status: 'conflict', failure: errorMessage(error, 'Failed to save the drawing.') })
@@ -113,6 +114,17 @@ export class DrawingSaver {
   }
 
   private async run(): Promise<void> {
+    // A save went unanswered: the server's drawing is read before anything is compared, so that going back to where an
+    // edit began is not taken for no change.
+    if (this.sent.length > 0) {
+      try {
+        this.set({ status: 'saving', failure: null })
+        if (!this.rebase(this.base, await this.api.fetch())) return
+      } catch (error) {
+        this.set({ status: 'failed', failure: errorMessage(error, 'Failed to load the drawing.') })
+        return
+      }
+    }
     let rebases = 0
     for (;;) {
       const sent = this.state.document
@@ -127,7 +139,7 @@ export class DrawingSaver {
           return
         }
         this.set({ status: 'saving', failure: null })
-        this.sent.push(sent)
+        this.sent.push({ against: this.base, document: sent })
         const answer = settingsChanged(this.base, sent)
           ? await this.api.put({ ...sent, version: this.base.version, camera: this.base.camera })
           : editorElementChanges(this.base, sent).changes.length > 0

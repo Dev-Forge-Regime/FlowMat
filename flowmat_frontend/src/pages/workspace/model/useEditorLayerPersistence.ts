@@ -9,7 +9,7 @@ import {
   patchEditorElements,
   saveEditorDocument,
 } from '../../../entities/editor-document/api/editorDocumentApi'
-import { renameDocument, type Renames } from '../../../entities/editor-document/model/drawingMerge'
+import { renameDocument, type Renames, type SentSave } from '../../../entities/editor-document/model/drawingMerge'
 import {
   isServerEditorDocument,
   type ServerEditorDocument,
@@ -56,7 +56,7 @@ export function useEditorLayerPersistence({ workflowId, annotationByElementId, o
   /** The document the oldest edit that is not saved yet was made on. */
   const unsavedRef = useRef<EditorDocument | null>(null)
   /** What was sent without an answer, in case it arrived. */
-  const sentRef = useRef<EditorDocument[]>([])
+  const sentRef = useRef<SentSave[]>([])
   /** Every renaming so far, for edits that were waiting with the old ids. */
   const renamesRef = useRef<Renames[]>([])
   const savingRef = useRef<Promise<void>>(Promise.resolve())

@@ -271,3 +271,40 @@ it('saves a change of settings again after its answer was lost', async () => {
   expect(saver.snapshot()).toMatchObject({ status: 'saved', conflicts: [] })
   expect(remote.now().drawingScale).toBe(30)
 })
+
+/** The next element changes reach the server, and their answer is lost. */
+function loseNextAnswer(remote: ReturnType<typeof server>) {
+  const patch = remote.api.patch.bind(remote.api)
+  vi.spyOn(remote.api, 'patch').mockImplementationOnce(async (base, document) => {
+    await patch(base, document)
+    throw new Error('The connection was lost.')
+  })
+}
+
+it('saves the undo of a move whose answer was lost', async () => {
+  const { remote, saver } = await start()
+  const opened = saver.snapshot().document
+  const before = remote.element('shape-1')?.x
+  loseNextAnswer(remote)
+  await saver.edit(moved(opened, 'shape-1', 500))
+
+  await saver.edit(opened)
+
+  expect(saver.snapshot()).toMatchObject({ status: 'saved', conflicts: [] })
+  expect(remote.element('shape-1')?.x).toBe(before)
+})
+
+it('saves the undo of a deletion whose answer was lost', async () => {
+  const { remote, saver } = await start()
+  await saver.edit(added(saver.snapshot().document, 'shape-30'))
+  const opened = saver.snapshot().document
+  loseNextAnswer(remote)
+  await saver.edit({ ...opened, elements: opened.elements.filter((element) => element.id !== 'shape-30') })
+  expect(remote.element('shape-30')).toBeUndefined()
+
+  await saver.edit(opened)
+
+  expect(saver.snapshot()).toMatchObject({ status: 'saved', conflicts: [] })
+  expect(remote.element('shape-30')).toBeDefined()
+  expect(saver.snapshot().document.elements.map((element) => element.id)).toContain('shape-30')
+})

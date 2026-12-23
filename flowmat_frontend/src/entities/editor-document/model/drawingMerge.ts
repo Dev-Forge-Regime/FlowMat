@@ -163,21 +163,34 @@ function mergeById<T extends { id: string }>(base: Keys, my: Keys, their: Keys, 
   return { items, conflicts }
 }
 
+/** A save that was sent: the server's drawing its changes were worked out against, and the drawing sent. */
+export interface SentSave {
+  against: EditorDocument
+  document: EditorDocument
+}
+
 /**
- * `from` with what of mine has reached the server after all: a save whose answer was lost. Where the server holds an
- * element, layer, block or setting just as I sent it, it is mine and no one else's change, so what I did to it since
- * counts from there.
+ * `from` with what of mine has reached the server after all: saves whose answer was lost. Only what a save changed from
+ * what it was sent against is mine; the rest of it, others' changes merged into it included, is not. Where the server
+ * holds such an element, layer, block or setting just as I sent it, what I did to it since counts from there, and where
+ * I deleted it and the server has it no more, it is gone from `from` too.
  */
-export function withLanded(from: EditorDocument, sent: readonly EditorDocument[], theirs: ServerEditorDocument):
-  EditorDocument {
+export function withLanded(from: EditorDocument, sent: readonly SentSave[], theirs: ServerEditorDocument): EditorDocument {
   if (sent.length === 0) return from
   const landed = <T extends { id: string }>(keys: (document: EditorDocument) => Keys, items: readonly T[],
     held: readonly T[]) => {
-    const mine = sent.map(keys)
     const server = keys(theirs)
     const byId = new Map(items.map((item) => [item.id, item]))
-    for (const item of held) {
-      if (mine.some((document) => document.get(item.id) === server.get(item.id))) byId.set(item.id, item)
+    const heldById = new Map(held.map((item) => [item.id, item]))
+    for (const { against, document } of sent) {
+      const before = keys(against)
+      const after = keys(document)
+      for (const id of new Set([...before.keys(), ...after.keys()])) {
+        if (before.get(id) === after.get(id) || after.get(id) !== server.get(id)) continue
+        const item = heldById.get(id as T['id'])
+        if (item) byId.set(item.id, item)
+        else byId.delete(id as T['id'])
+      }
     }
     return [...byId.values()]
   }
@@ -185,9 +198,11 @@ export function withLanded(from: EditorDocument, sent: readonly EditorDocument[]
   for (const part of ['layers', 'blocks'] as const) {
     const items = landed<{ id: string }>((document) => partKeys(document, part), from[part] ?? [], theirs[part] ?? [])
     if (items.length > 0) Object.assign(next, { [part]: items })
+    else if (from[part]?.length) delete next[part]
   }
   for (const setting of ['units', 'drawingScale'] as const) {
-    if (sent.some((document) => settingKey(document, setting) === settingKey(theirs, setting))) {
+    if (sent.some(({ against, document }) => settingKey(against, setting) !== settingKey(document, setting)
+      && settingKey(document, setting) === settingKey(theirs, setting))) {
       if (theirs[setting] === undefined) delete next[setting]
       else Object.assign(next, { [setting]: theirs[setting] })
     }
