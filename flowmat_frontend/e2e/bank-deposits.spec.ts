@@ -101,7 +101,10 @@ test('bank deposits: a remembered depositor is marked and can be forgotten', asy
     if (pathname === '/api/customer-payments/bank-import') return ok(route, { dryRun: true, matched: 1, recorded: 0, already: 0,
       unmatched: 0, errors: 0, rows: [{ row: 1, receivedOn: '2041-09-01', amount: 5000, depositor: '홍길동', status: 'match',
         partnerId: 'bakery', partnerName: 'Bakery Co', candidates: [], paymentNumber: null,
-        message: 'Remembered from an earlier choice.', remembered: true }] })
+        message: 'Remembered from an earlier choice.', remembered: true, needsConfirmation: true },
+      { row: 2, receivedOn: '2041-09-02', amount: 3000, depositor: '대한', status: 'match', partnerId: 'bakery',
+        partnerName: 'Bakery Co', candidates: [], paymentNumber: null, message: 'Matched by part of the name; check it.',
+        remembered: false, needsConfirmation: true }] })
     if (pathname === '/api/customer-payments/bank-import/depositors') return ok(route, forgotten ? [] : [{ memoryId: 'mem-1',
       depositor: '홍길동', partnerId: 'bakery', partnerName: 'Bakery Co', active: true, updatedAt: '2041-08-01T00:00:00Z' }])
     if (pathname === '/api/customer-payments/bank-import/depositors/mem-1' && request.method() === 'DELETE') {
@@ -114,12 +117,13 @@ test('bank deposits: a remembered depositor is marked and can be forgotten', asy
   await page.goto(`/projects/${projectId}/billing/receivables`)
   const panel = page.getByRole('region', { name: 'Bank deposits' })
   await panel.getByLabel('Bank statement file').setInputFiles({ name: 'bank.csv', mimeType: 'text/csv',
-    buffer: Buffer.from('date,amount,depositor\n2041-09-01,5000,홍길동\n') })
+    buffer: Buffer.from('date,amount,depositor\n2041-09-01,5000,홍길동\n2041-09-02,3000,대한\n') })
   await expect(panel.getByRole('table', { name: 'Deposits' })).toContainText('remembered; confirm')
   // The suggestion alone records nothing.
   await expect(panel.getByRole('button', { name: 'Record 0 deposits' })).toBeDisabled()
-  await expect(panel).toContainText('1 remembered suggestions are not recorded until you confirm them.')
-  await panel.getByLabel('Confirm the remembered customer of deposit 1').check()
+  await expect(panel).toContainText('2 suggestions are not recorded until you confirm them.')
+  await expect(panel.getByRole('table', { name: 'Deposits' })).toContainText('part of the name; confirm')
+  await panel.getByLabel('Confirm the suggested customer of deposit 1').check()
   await panel.getByText('Remembered depositor names', { exact: true }).click()
   const names = panel.getByRole('table', { name: 'Remembered depositor names' })
   await names.getByRole('button', { name: 'Forget 홍길동 for Bakery Co' }).click()
@@ -128,4 +132,6 @@ test('bank deposits: a remembered depositor is marked and can be forgotten', asy
   await panel.getByRole('button', { name: 'Record 1 deposits' }).click()
   await expect.poll(() => recorded.length).toBe(1)
   expect(recorded[0][0].partnerId).toBe('bakery')
+  // The partial match nobody confirmed is sent without a customer.
+  expect(recorded[0][1].partnerId).toBeNull()
 })

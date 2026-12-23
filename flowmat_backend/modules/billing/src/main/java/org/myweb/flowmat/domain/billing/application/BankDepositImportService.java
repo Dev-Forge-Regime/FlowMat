@@ -94,7 +94,7 @@ public class BankDepositImportService {
             if (on == null || amount == null) {
                 errors++;
                 results.add(new RowResult(number, on, amount, depositor, "error", null, null, List.of(), null,
-                    on == null ? "The date cannot be read; write it like 2041-09-01." : "The amount is whole won, more than 0.", false));
+                    on == null ? "The date cannot be read; write it like 2041-09-01." : "The amount is whole won, more than 0.", false, false));
                 continue;
             }
             // The same deposit twice in one file is two deposits; the count keeps their request ids apart.
@@ -106,7 +106,7 @@ public class BankDepositImportService {
                 already++;
                 results.add(new RowResult(number, on, amount, depositor, "already", earlier.get().getPartnerId(),
                     earlier.get().getPartnerName(), List.of(), earlier.get().getPaymentNumber(), "Recorded from an earlier file.",
-                    false));
+                    false, false));
                 continue;
             }
             String name = normalized(depositor);
@@ -114,24 +114,24 @@ public class BankDepositImportService {
             String chosen = trimmed(row.partnerId());
             // Memory picks ahead only on the check, for the person to see; recording takes what the screen sent.
             Match match = dryRun ? match(customers, depositor, chosen, memory)
-                : unrecalled(match(customers, depositor, chosen, List.of()), chosen, memory);
+                : unrecalled(unconfirmed(match(customers, depositor, chosen, List.of())), chosen, memory);
             if (match.error() != null) {
                 errors++;
-                results.add(new RowResult(number, on, amount, depositor, "error", null, null, List.of(), null, match.error(), false));
+                results.add(new RowResult(number, on, amount, depositor, "error", null, null, List.of(), null, match.error(), false, false));
                 continue;
             }
             if (match.customer() == null) {
                 unmatched++;
                 results.add(new RowResult(number, on, amount, depositor, match.candidates().isEmpty() ? "unmatched" : "ambiguous",
                     null, null, match.candidates(), null, match.candidates().isEmpty()
-                        ? "No customer has this name; choose one." : "More than one customer could be it; choose one.", false));
+                        ? "No customer has this name; choose one." : "More than one customer could be it; choose one.", false, false));
                 continue;
             }
             PartnerView customer = match.customer();
             if (dryRun) {
                 matched++;
                 results.add(new RowResult(number, on, amount, depositor, "match", customer.partnerId(), customer.partnerName(),
-                    List.of(), null, match.note(), match.remembered()));
+                    List.of(), null, match.note(), match.remembered(), match.confirm()));
                 continue;
             }
             CustomerPaymentResponse payment = payments.record(new CustomerPaymentRequest(project, customer.partnerId(), on, amount,
@@ -146,15 +146,24 @@ public class BankDepositImportService {
                 }
             }
             results.add(new RowResult(number, on, amount, depositor, "recorded", customer.partnerId(), customer.partnerName(),
-                List.of(), payment.paymentNumber(), match.note(), match.remembered()));
+                List.of(), payment.paymentNumber(), match.note(), match.remembered(), match.confirm()));
         }
         return new BankDepositImportResponse(dryRun, matched, done, already, unmatched, errors, results);
     }
 
-    private record Match(PartnerView customer, List<Candidate> candidates, String note, String error, boolean remembered) {
+    /** {@code confirm} marks a suggestion weaker than the whole name: it is recorded only when the screen sends it back. */
+    private record Match(PartnerView customer, List<Candidate> candidates, String note, String error, boolean remembered,
+                         boolean confirm) {
         Match(PartnerView customer, List<Candidate> candidates, String note, String error) {
-            this(customer, candidates, note, error, false);
+            this(customer, candidates, note, error, false, false);
         }
+    }
+
+    /** On recording, a suggestion nobody sent back waits to be chosen. */
+    private static Match unconfirmed(Match match) {
+        return match.confirm()
+            ? new Match(null, List.of(new Candidate(match.customer().partnerId(), match.customer().partnerName())), null, null)
+            : match;
     }
 
     /**
@@ -190,7 +199,7 @@ public class BankDepositImportService {
             // Where the name alone says the same, it is an ordinary match; only what memory adds needs a person's yes.
             Match byName = match(customers, depositor, null, List.of());
             return byName.customer() != null && byName.customer().partnerId().equals(tied.get(0).partnerId()) ? byName
-                : new Match(tied.get(0), List.of(), "Remembered from an earlier choice; confirm it.", null, true);
+                : new Match(tied.get(0), List.of(), "Remembered from an earlier choice; confirm it.", null, true, true);
         }
         if (memory.size() > 1 && !tied.isEmpty()) {
             return new Match(null, tied.stream().map(one -> new Candidate(one.partnerId(), one.partnerName())).toList(), null, null);
@@ -204,7 +213,7 @@ public class BankDepositImportService {
             return other.length() >= 2 && (other.contains(name) || name.contains(other));
         }).toList();
         if (near.size() == 1) {
-            return new Match(near.get(0), List.of(), "Matched by part of the name; check it.", null);
+            return new Match(near.get(0), List.of(), "Matched by part of the name; check it.", null, false, true);
         }
         return new Match(null, near.stream().map(one -> new Candidate(one.partnerId(), one.partnerName())).toList(), null, null);
     }
