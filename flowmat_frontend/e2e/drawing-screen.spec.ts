@@ -190,6 +190,9 @@ test('a failed save keeps the drawing and asks before leaving', async ({ page })
   await staying.answered
   await expect(page).toHaveURL(new RegExp(`${ADDRESS}$`))
 
+  // Until the question just answered is gone from the page, a Back is taken as part of it and not asked about.
+  await expect(page.locator('dialog[data-ask]')).toHaveCount(0)
+
   // The browser's Back asks too, and the question is still there to be answered once the address is put back.
   const stayingAgain = await answerNext(page, 'dismiss')
   await page.evaluate(() => window.history.back())
