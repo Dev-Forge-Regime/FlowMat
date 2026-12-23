@@ -4,6 +4,7 @@ import static java.util.Map.entry;
 import static org.myweb.flowmat.domain.workflow.editor.application.EditorFields.bad;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import java.util.BitSet;
 import java.util.Map;
 import org.myweb.flowmat.domain.workflow.editor.api.dto.request.EditorElementRequest;
 
@@ -44,7 +45,8 @@ final class EditorElementRules {
         entry("leader", new Type(3, EditorElementRules::leader)),
         entry("point", new Type(4, (geometry, style) -> lineStyle(style))),
         entry("xline", new Type(4, EditorElementRules::constructionLine)),
-        entry("ray", new Type(4, EditorElementRules::constructionLine))
+        entry("ray", new Type(4, EditorElementRules::constructionLine)),
+        entry("table", new Type(5, EditorElementRules::table))
     );
 
     private EditorElementRules() {
@@ -147,6 +149,83 @@ final class EditorElementRules {
             throw bad("geometry.points must be two different points.");
         }
         lineStyle(style);
+    }
+
+    /** The most a table holds, as the editor package's TABLE_LIMITS. */
+    static final int TABLE_COLUMNS = 100;
+    static final int TABLE_ROWS = 500;
+    static final int TABLE_CELLS = 5000;
+    /** Characters of a cell's text, counted as the editor counts them (UTF-16 units). */
+    static final int TABLE_TEXT = 2000;
+
+    /**
+     * A table as the editor package's {@code tableProblem} accepts it: column widths, row heights and the cells that say
+     * or span something. Its box is what the widths and heights add up to; the editor works that out itself.
+     */
+    private static void table(JsonNode geometry, JsonNode style) {
+        int columns = sizes(at(geometry, "columns"), "geometry.columns", TABLE_COLUMNS);
+        int rows = sizes(at(geometry, "rows"), "geometry.rows", TABLE_ROWS);
+        if ((long) columns * rows > TABLE_CELLS) {
+            throw bad("geometry: a table holds at most " + TABLE_CELLS + " cells.");
+        }
+        cells(at(geometry, "cells"), columns, rows);
+        annotation(style);
+        if (at(style, "fill") != null) {
+            EditorFields.text(at(style, "fill"), "style.fill");
+        }
+    }
+
+    private static int sizes(JsonNode sizes, String field, int most) {
+        if (sizes == null || !sizes.isArray() || sizes.isEmpty() || sizes.size() > most) {
+            throw bad(field + " must be a list of 1 to " + most + " sizes above 0.");
+        }
+        for (int index = 0; index < sizes.size(); index++) {
+            if (EditorFields.number(sizes.get(index), field + "[" + index + "]") <= 0) {
+                throw bad(field + "[" + index + "] must be greater than 0.");
+            }
+        }
+        return sizes.size();
+    }
+
+    private static void cells(JsonNode cells, int columns, int rows) {
+        if (cells == null || !cells.isArray()) {
+            throw bad("geometry.cells must be a list.");
+        }
+        BitSet taken = new BitSet(columns * rows);
+        for (int index = 0; index < cells.size(); index++) {
+            String field = "geometry.cells[" + index + "]";
+            JsonNode cell = cells.get(index);
+            if (!cell.isObject()) {
+                throw bad(field + " must be a JSON object.");
+            }
+            int row = whole(cell.get("row"), field + ".row", 0, rows - 1);
+            int col = whole(cell.get("col"), field + ".col", 0, columns - 1);
+            int rowSpan = cell.has("rowSpan") ? whole(cell.get("rowSpan"), field + ".rowSpan", 1, rows - row) : 1;
+            int colSpan = cell.has("colSpan") ? whole(cell.get("colSpan"), field + ".colSpan", 1, columns - col) : 1;
+            JsonNode text = cell.get("text");
+            if (text == null || !text.isTextual() || text.textValue().length() > TABLE_TEXT) {
+                throw bad(field + ".text must be a string of at most " + TABLE_TEXT + " characters.");
+            }
+            if (cell.has("align")) {
+                EditorFields.oneOf(cell.get("align"), field + ".align", "left", "center", "right");
+            }
+            for (int r = row; r < row + rowSpan; r++) {
+                for (int c = col; c < col + colSpan; c++) {
+                    if (taken.get(r * columns + c)) {
+                        throw bad(field + " overlaps another cell.");
+                    }
+                    taken.set(r * columns + c);
+                }
+            }
+        }
+    }
+
+    private static int whole(JsonNode value, String field, int least, int most) {
+        double number = EditorFields.number(value, field);
+        if (number != Math.floor(number) || number < least || number > most) {
+            throw bad(field + " must be a whole number from " + least + " to " + most + ".");
+        }
+        return (int) number;
     }
 
     /** The style of a line, as points and construction lines have it. */
