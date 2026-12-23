@@ -31,8 +31,14 @@
   font-weight: 600;
 }
 
-/* A phone: the form goes under the list. */
-@media (max-width: 760px) {
+/* A money list is compared across its columns, so its cells keep apart. */
+.billing-route.app-page table :is(th, td) {
+  padding: 6px 8px;
+  vertical-align: top;
+}
+
+/* The invoice lists have up to eleven columns: under a 1400px window the form goes below them, not beside. */
+@media (max-width: 1399px) {
   .billing-layout {
     grid-template-columns: minmax(0, 1fr);
   }

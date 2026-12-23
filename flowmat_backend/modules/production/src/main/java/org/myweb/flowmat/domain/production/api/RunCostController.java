@@ -6,7 +6,7 @@ import org.myweb.flowmat.domain.production.application.RunByProductValueService;
 import org.myweb.flowmat.domain.production.api.dto.response.RunCostResponse;
 import org.myweb.flowmat.domain.production.api.dto.response.RunWasteDisposalResponse;
 import org.myweb.flowmat.domain.production.api.dto.response.RunMaterialUsageResponse;
-import org.myweb.flowmat.domain.production.application.RunCostService;
+import org.myweb.flowmat.domain.production.application.RunCostViewService;
 import org.myweb.flowmat.domain.production.application.RunMaterialUsageService;
 import org.myweb.flowmat.domain.production.application.RunWasteDisposalService;
 import org.myweb.flowmat.global.response.ApiResponse;
@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class RunCostController {
 
-    private final RunCostService runCostService;
+    private final RunCostViewService runCostService;
     private final RunByProductValueService byProductValues;
     private final RunMaterialUsageService runMaterialUsageService;
     private final RunWasteDisposalService runWasteDisposalService;

@@ -55,7 +55,8 @@ export function SalesMarginPanel({ projectId }: { projectId: string }) {
           <td>{line.itemName}</td><td>{line.quantity}</td><td>{won(line.revenue)}</td>
           <td>{line.costComplete ? won(line.cost) : `${won(line.cost)}+?`}</td>
           <td>{line.costComplete ? `${won(line.revenue - line.cost)} (${marginRate(line.revenue, line.revenue - line.cost) ?? '—'}%)` : '—'}</td>
-          <td>{basisText(line.basis)}</td>
+          <td>{basisText(line.basis)}
+            {line.unknownCostLots?.length ? <div className="ui-warning ui-caption">{t('No cost for LOT {lots}', { lots: line.unknownCostLots.join(', ') })}</div> : null}</td>
         </tr>))}</tbody>
       </table>
     </>}

@@ -58,6 +58,8 @@ Stock 탭 맨 위에 "Stock value X"를 보여 줍니다.
   - 아래에 "Per unit made: X (N made)"를 표시하고, 비용이 불완전하면 안내합니다.
   - 기록이 바뀌면(`['production-run-items', runId]` 새로 고침) 따라 갱신됩니다.
 
+다른 실행이 주 제품으로 만든 LOT를 투입한 몫은, 프로젝트 소유자에게는 만든 실행의 단위 원가로 보인다(2026-12-23, [ADR-077](../architecture/adr/ADR-077-sales-margins.md) 결정 4). 인건비가 들어 있어 편집자·열람자에게는 품목 단가로 보이고 그렇게 표시한다.
+
 ## 사용량 차이 (BOM 대비)
 
 `GET /production-runs/{id}/material-usage` — 프로젝트 읽기 권한. 저장하지 않고 조회 때 계산합니다.

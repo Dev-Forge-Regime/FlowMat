@@ -12,4 +12,19 @@ public interface CatalogUnitCostQuery {
      * is ESTIMATED. A recorded unknown price stays unknown. Foreign/missing items are excluded.
      */
     Map<String, CatalogUnitCostView> findUnitCostsAt(String projectId, Collection<String> itemIds, OffsetDateTime basisAt);
+
+    /**
+     * The items' prices and history read once, answering as {@link #findUnitCostsAt} does at any time. For one calculation
+     * that prices at many times (the runs behind a sales margin); not to be kept beyond it. Checks that the signed-in user may
+     * read the project.
+     */
+    default Prices prices(String projectId, Collection<String> itemIds) {
+        return (ids, basisAt) -> findUnitCostsAt(projectId, ids, basisAt);
+    }
+
+    /** Prices against one reading; ids not among those read are left out. */
+    @FunctionalInterface
+    interface Prices {
+        Map<String, CatalogUnitCostView> at(Collection<String> itemIds, OffsetDateTime basisAt);
+    }
 }
