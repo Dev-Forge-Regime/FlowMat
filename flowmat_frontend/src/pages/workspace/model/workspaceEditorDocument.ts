@@ -169,6 +169,12 @@ function cloneEditorElementSnapshot(element: EditorElement): EditorElement {
       return { ...element, style: { ...element.style } }
     case 'group':
       return { ...element, childIds: [...element.childIds] }
+    case 'dimension':
+      return { ...element, from: { ...element.from }, to: { ...element.to }, style: { ...element.style } }
+    case 'polyline':
+      return { ...element, points: element.points.map((point) => ({ ...point })), style: { ...element.style } }
+    case 'insert':
+      return { ...element, ...(element.attributes ? { attributes: { ...element.attributes } } : null) }
   }
 }
 
@@ -219,6 +225,32 @@ export function reorderEditorElements(
 }
 
 export function patchEditorElement(element: EditorElement, patch: WorkspaceEditorStylePatch): EditorElement {
+  return withoutLayerLooks(patchElementStyle(element, patch), patch)
+}
+
+/**
+ * A look set on the canvas is the element's own: it stops coming from the layer, and a chosen width replaces the
+ * printed width in millimetres, which would otherwise win over it.
+ */
+function withoutLayerLooks(element: EditorElement, patch: WorkspaceEditorStylePatch): EditorElement {
+  const color = patch.stroke !== undefined || patch.color !== undefined
+  const width = patch.strokeWidth !== undefined
+  let next = element
+  if (next.byLayer && ((color && next.byLayer.color) || (width && next.byLayer.lineWeight))) {
+    const byLayer = { ...next.byLayer }
+    if (color) delete byLayer.color
+    if (width) delete byLayer.lineWeight
+    next = { ...next, byLayer }
+  }
+  if (width && 'style' in next && 'lineWeight' in next.style) {
+    const style = { ...next.style }
+    delete style.lineWeight
+    next = { ...next, style } as EditorElement
+  }
+  return next
+}
+
+function patchElementStyle(element: EditorElement, patch: WorkspaceEditorStylePatch): EditorElement {
   const opacity = patch.opacity == null ? undefined : clamp(patch.opacity, 0, 1)
   const strokeWidth = patch.strokeWidth == null ? undefined : Math.max(0, patch.strokeWidth)
   const fontSize = patch.fontSize == null ? undefined : Math.max(1, patch.fontSize)
@@ -262,8 +294,78 @@ export function patchEditorElement(element: EditorElement, patch: WorkspaceEdito
           opacity: opacity ?? element.style.opacity,
         },
       }
+    case 'polyline':
+      return {
+        ...element,
+        opacity: opacity ?? element.opacity,
+        style: {
+          ...element.style,
+          fill: patch.fill ?? element.style.fill,
+          stroke: patch.stroke ?? element.style.stroke,
+          strokeWidth: strokeWidth ?? element.style.strokeWidth,
+          opacity: opacity ?? element.style.opacity,
+        },
+      }
+    case 'dimension':
+      return {
+        ...element,
+        opacity: opacity ?? element.opacity,
+        style: {
+          ...element.style,
+          stroke: patch.stroke ?? element.style.stroke,
+          color: patch.color ?? patch.stroke ?? element.style.color,
+          strokeWidth: strokeWidth ?? element.style.strokeWidth,
+          fontSize: fontSize ?? element.style.fontSize,
+          opacity: opacity ?? element.style.opacity,
+        },
+      }
+    case 'insert':
+      return { ...element, opacity: opacity ?? element.opacity }
     case 'group':
       return element
+  }
+}
+
+/** The element types the workflow canvas can edit. The others are drawn there and edited in the drawing screen. */
+const CANVAS_TYPES = new Set<EditorElement['type']>([
+  'rectangle', 'ellipse', 'polygon', 'line', 'freehand', 'text', 'group',
+])
+
+/**
+ * Elements the canvas shows but leaves alone: dimensions, polylines and block inserts, elements on a hidden or locked
+ * layer, and the whole of a group that holds one of these (moving part of it would break it up).
+ */
+export function canvasReadOnlyIds(document: EditorDocument): ReadonlySet<ElementId> {
+  const closedLayers = new Set(
+    (document.layers ?? []).filter((layer) => !layer.visible || layer.locked).map((layer) => layer.id),
+  )
+  const readOnly = new Set<ElementId>()
+  const closedGroups = new Set<ElementId>()
+  for (const element of document.elements) {
+    if (CANVAS_TYPES.has(element.type) && !(element.layerId != null && closedLayers.has(element.layerId))) continue
+    readOnly.add(element.id)
+    if (element.parentId) closedGroups.add(element.parentId)
+  }
+  for (const element of document.elements) {
+    if (closedGroups.has(element.id) || (element.parentId && closedGroups.has(element.parentId))) readOnly.add(element.id)
+  }
+  return readOnly
+}
+
+/**
+ * What undo and redo on the canvas save: the snapshot's elements, except that what the canvas cannot edit stays as it is
+ * now, and the drawing's units, scale, layers and blocks stay as they are now.
+ */
+export function restoreCanvasSnapshot(current: EditorDocument, snapshot: EditorDocument): EditorDocument {
+  const kept = canvasReadOnlyIds(current)
+  const skipped = canvasReadOnlyIds({ ...current, elements: snapshot.elements })
+  return {
+    ...current,
+    elements: [
+      ...snapshot.elements.filter((element) => !kept.has(element.id) && !skipped.has(element.id)),
+      ...current.elements.filter((element) => kept.has(element.id)),
+    ].sort((a, b) => a.order - b.order),
+    nextElementSeq: Math.max(current.nextElementSeq, snapshot.nextElementSeq),
   }
 }
 
