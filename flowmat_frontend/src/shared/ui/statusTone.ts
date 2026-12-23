@@ -1,4 +1,4 @@
-export type StatusKind = 'item' | 'inventory' | 'lot' | 'bom' | 'equipment' | 'run' | 'workOrder'
+export type StatusKind = 'item' | 'inventory' | 'lot' | 'bom' | 'equipment' | 'run' | 'workOrder' | 'purchaseOrder'
 export type StatusTone = 'good' | 'doing' | 'warn' | 'bad' | 'off'
 
 const TONES: Record<string, StatusTone> = {
@@ -10,6 +10,10 @@ const TONES: Record<string, StatusTone> = {
   running: 'doing',
   in_progress: 'doing',
   pending: 'warn',
+  quote: 'warn',
+  confirmed: 'doing',
+  ordered: 'doing',
+  received: 'good',
   failed: 'bad',
   cancelled: 'off',
   reserved: 'warn',

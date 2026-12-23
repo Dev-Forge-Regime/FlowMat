@@ -3737,4 +3737,28 @@ export const ko: Record<string, string> = {
   'workOrderStatus:completed': '완료',
   'workOrderStatus:cancelled': '취소됨',
   'any workflow': '모든 공정도',
+
+  // Purchase orders
+  'purchaseOrderStatus:draft': '작성 중',
+  'purchaseOrderStatus:ordered': '발주',
+  'purchaseOrderStatus:received': '입고 완료',
+  'purchaseOrderStatus:closed': '닫음',
+  'purchaseOrderStatus:cancelled': '취소됨',
+
+  // Left in English on the stock and margin screens
+  'Type: {name}': '종류: {name}',
+  'Delete this stock record?': '이 재고 기록을 지울까요?',
+  'Release LOT {lot} (every stock record of it)?': 'LOT {lot}의 격리를 풀까요? (이 LOT의 모든 재고 기록)',
+  'Quarantine LOT {lot} (every stock record of it)?': 'LOT {lot}을 격리할까요? (이 LOT의 모든 재고 기록)',
+  'Release this stock record?': '이 재고 기록의 격리를 풀까요?',
+  'Quarantine this stock record?': '이 재고 기록을 격리할까요?',
+  'Available is below the minimum of {quantity}': '가용 수량이 최소 {quantity}보다 적습니다',
+  'On hand exceeds the maximum of {quantity}': '현재고가 최대 {quantity}을 넘습니다',
+  'at {place}': '({place})',
+  'Failed to load stock alerts.': '재고 경보를 불러오지 못했습니다.',
+  'Stock alert history': '재고 경보 이력',
+  'No open stock alerts': '열린 재고 경보가 없습니다',
+  '{count} stock alert': '재고 경보 {count}건',
+  '{count} stock alerts': '재고 경보 {count}건',
+  'No cost for LOT {lots}': '원가를 모르는 LOT: {lots}',
 }

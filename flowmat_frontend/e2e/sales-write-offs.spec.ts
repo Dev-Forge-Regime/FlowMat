@@ -65,6 +65,8 @@ test('sales write-offs: write off part of an invoice and cancel it', async ({ pa
 
   await mockedLogin(page)
   await page.goto(`/projects/${projectId}/billing`)
+  // The row's less used actions are under More.
+  await page.getByRole('button', { name: 'More actions for INV-0001' }).click({ timeout: 15_000 })
   await page.getByRole('button', { name: 'Write off INV-0001' }).click({ timeout: 15_000 })
   const panel = page.getByRole('region', { name: 'Write-offs for INV-0001' })
 

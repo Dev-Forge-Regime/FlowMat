@@ -4,6 +4,8 @@ import './ui.css'
 
 export interface RowAction {
   label: string
+  /** The accessible name, when it says more than the label does: which record it acts on. */
+  name?: string
   onSelect: () => void
   danger?: boolean
   disabled?: boolean
@@ -53,6 +55,7 @@ export function RowMenu({ name, actions }: { name: string; actions: RowAction[] 
           <button
             key={action.label}
             type="button"
+            aria-label={action.name}
             className={`row-menu__item${action.danger ? ' row-menu__item--danger' : ''}`}
             disabled={action.disabled}
             onClick={() => {

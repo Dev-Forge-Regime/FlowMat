@@ -108,7 +108,7 @@ export function ShipPanel({ projectId, order }: { projectId: string; order: Sale
     </div>}
     {(shipments.data ?? []).length > 0 && <table aria-label={t('Shipments')} data-width="full" data-align="left">
       <thead><tr><th>{t('Number')}</th><th>{t('Shipped on')}</th><th>{t('Status')}</th><th>{t('Value')}</th><th /></tr></thead>
-      <tbody>{(shipments.data ?? []).map((one) => <tr key={one.shipmentId} style={{ color: one.status === 'cancelled' ? '#6b7280' : undefined }}>
+      <tbody>{(shipments.data ?? []).map((one) => <tr key={one.shipmentId} className={one.status === 'cancelled' ? 'is-off' : undefined}>
         <td>{one.shipmentNumber}</td>
         <td>{one.shippedOn}</td>
         <td title={one.creditOverrideReason ?? undefined}>{one.status === 'shipped' ? t('Shipped') : t('Cancelled')}

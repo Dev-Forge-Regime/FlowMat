@@ -55,6 +55,8 @@ test('sales credit notes: take a return off an invoice and cancel the credit not
 
   await mockedLogin(page)
   await page.goto(`/projects/${projectId}/billing`)
+  // The row's less used actions are under More.
+  await page.getByRole('button', { name: 'More actions for INV-0001' }).click({ timeout: 15_000 })
   await page.getByRole('button', { name: 'Credit returns on INV-0001' }).click({ timeout: 15_000 })
   const panel = page.getByRole('region', { name: 'Credit notes for INV-0001' })
   const returns = panel.getByRole('group', { name: 'Returns to credit' })

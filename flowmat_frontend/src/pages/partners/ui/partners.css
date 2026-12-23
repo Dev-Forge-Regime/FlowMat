@@ -100,3 +100,9 @@
 .partner-csv-cancel {
   justify-self: start;
 }
+
+/* The list's cells keep apart, so a row reads across. */
+.partners-route.app-page table :is(th, td) {
+  padding: 6px 8px;
+  vertical-align: top;
+}

@@ -18,6 +18,8 @@ import { AccountingExport } from './AccountingExport'
 import { CreditNotePanel } from './CreditNotePanel'
 import { WriteOffPanel } from './WriteOffPanel'
 import './billing.css'
+import { StatusMark } from '../../../shared/ui/StatusBadge'
+import { RowMenu } from '../../../shared/ui/RowMenu'
 
 function newRequestId(): string {
   return typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `invoice-${Date.now()}-${Math.random()}`
@@ -141,19 +143,19 @@ function InvoiceList({ projectId }: { projectId: string }) {
     {query.isError && <p role="alert">{errorMessage(query.error)}</p>}
     {query.isSuccess && invoices.length === 0 && <p className="inspector-hint">{t('No invoices yet.')}</p>}
     {invoices.length > 0 && <table aria-label={t('Invoices')} data-width="full" data-align="left">
-      <thead><tr><th>{t('Number')}</th><th>{t('Customer')}</th><th>{t('Issue date')}</th><th>{t('Due date')}</th><th>{t('Supply')}</th>
-        <th>{t('Tax')}</th><th>{t('Total')}</th><th>{t('Received')}</th><th>{t('Balance')}</th><th>{t('Status')}</th><th /></tr></thead>
-      <tbody>{invoices.map((one) => <tr key={one.invoiceId} style={{ color: one.status === 'cancelled' ? '#6b7280' : undefined }}>
-        <td>{one.invoiceNumber}</td><td>{one.partnerName}</td><td>{one.issueDate}</td><td>{one.dueDate}</td>
-        <td>{won(one.supplyAmount)}</td><td>{won(one.taxAmount)}</td><td>{won(one.totalAmount)}</td>
-        <td>{won(one.paidAmount)}</td><td>{won(one.balance)}</td>
-        <td>{one.status === 'cancelled' ? t('Cancelled') : one.balance === 0 ? t('Paid in full') : t('Issued')}</td>
+      <thead><tr><th>{t('Number')}</th><th>{t('Customer')}</th><th>{t('Issue date')}</th><th>{t('Due date')}</th><th className="num">{t('Supply')}</th>
+        <th className="num">{t('Tax')}</th><th className="num">{t('Total')}</th><th className="num">{t('Received')}</th><th className="num">{t('Balance')}</th><th>{t('Status')}</th><th /></tr></thead>
+      <tbody>{invoices.map((one) => <tr key={one.invoiceId} className={one.status === 'cancelled' ? 'is-off' : undefined}>
+        <td className="ui-nowrap-text">{one.invoiceNumber}</td><td>{one.partnerName}</td><td className="ui-nowrap-text">{one.issueDate}</td><td className="ui-nowrap-text">{one.dueDate}</td>
+        <td className="num">{won(one.supplyAmount)}</td><td className="num">{won(one.taxAmount)}</td><td className="num">{won(one.totalAmount)}</td>
+        <td className="num">{won(one.paidAmount)}</td><td className="num">{won(one.balance)}</td>
+        <td><StatusMark tone={one.status === 'cancelled' ? 'off' : one.balance === 0 ? 'good' : 'doing'}>{one.status === 'cancelled' ? t('Cancelled') : one.balance === 0 ? t('Paid in full') : t('Issued')}</StatusMark></td>
         <td className="ui-cluster">
           <Link to={`/projects/${encodeURIComponent(projectId)}/billing/invoices/${encodeURIComponent(one.invoiceId)}`}>{t('Print')}</Link>
-          <button type="button" aria-label={t('Credit returns on {number}', { number: one.invoiceNumber })}
-            onClick={() => setCrediting(one.invoiceId)}>{t('Credit returns')}</button>
-          <button type="button" aria-label={t('Write off {number}', { number: one.invoiceNumber })}
-            onClick={() => setWritingOff(one.invoiceId)}>{t('Write off')}</button>
+          <RowMenu name={one.invoiceNumber} actions={[
+            { label: t('Credit returns'), name: t('Credit returns on {number}', { number: one.invoiceNumber }), onSelect: () => setCrediting(one.invoiceId) },
+            { label: t('Write off'), name: t('Write off {number}', { number: one.invoiceNumber }), onSelect: () => setWritingOff(one.invoiceId) },
+          ]} />
           {one.status === 'issued' && <>
             <input aria-label={t('Reason to cancel {number}', { number: one.invoiceNumber })} value={reasons[one.invoiceId] ?? ''}
               maxLength={500} data-width="reason" onChange={(event) => setReasons({ ...reasons, [one.invoiceId]: event.target.value })} />

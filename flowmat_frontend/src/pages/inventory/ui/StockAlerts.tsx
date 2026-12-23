@@ -27,16 +27,16 @@ export function StockAlerts({ projectId, onShowRow }: { projectId: string; onSho
   const [place, setPlace] = useState('')
   const placeCode = locations.find((one) => one.locationId === place)?.locationCode ?? null
   const alerts = alertsWithin(orderAlerts(alertsQuery.data ?? []), placeCode ? codesWithin(locations, place) : null)
-  const at = placeCode ? ` at ${placeCode}` : ''
+  const at = placeCode ? ` ${t('at {place}', { place: placeCode })}` : ''
 
   if (alertsQuery.isError) {
-    return <p className="ui-danger ui-caption">{errorMessage(alertsQuery.error, 'Failed to load stock alerts.')}</p>
+    return <p className="ui-danger ui-caption">{errorMessage(alertsQuery.error, t('Failed to load stock alerts.'))}</p>
   }
   const title = history
-    ? `Stock alert history${at}`
+    ? `${t('Stock alert history')}${at}`
     : alerts.length === 0
-      ? `No open stock alerts${at}`
-      : `${alerts.length} stock alert${alerts.length === 1 ? '' : 's'}${at}`
+      ? `${t('No open stock alerts')}${at}`
+      : `${t(alerts.length === 1 ? '{count} stock alert' : '{count} stock alerts', { count: alerts.length })}${at}`
 
   return (
     <section aria-label={t('Stock alerts')} className="ui-callout">
