@@ -246,7 +246,7 @@ function blockFromBackend(block: BackendEditorBlockDto): BlockDefinition {
 }
 
 /** JSON with object keys in one order, so that a value rebuilt on the way is not taken for a change. */
-function stableJson(value: unknown): string {
+export function stableJson(value: unknown): string {
   return JSON.stringify(value, (_key, item: unknown) => {
     if (typeof item !== 'object' || item === null || Array.isArray(item)) return item
     const record = item as Record<string, unknown>

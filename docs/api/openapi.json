@@ -588,6 +588,20 @@
         },
         "type" : "object"
       },
+      "ApiResponseCreditPreviewResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/CreditPreviewResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseCrmActivityResponse" : {
         "properties" : {
           "data" : {
@@ -6258,6 +6272,12 @@
           "reason" : {
             "type" : "string"
           },
+          "releases" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Release"
+            },
+            "type" : "array"
+          },
           "requestId" : {
             "type" : "string"
           },
@@ -6375,6 +6395,49 @@
             "type" : "number"
           },
           "usedAmount" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "CreditPreviewRequest" : {
+        "properties" : {
+          "invoiceId" : {
+            "type" : "string"
+          },
+          "returnIds" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "CreditPreviewResponse" : {
+        "properties" : {
+          "owed" : {
+            "type" : "number"
+          },
+          "releasable" : {
+            "type" : "boolean"
+          },
+          "releases" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Release"
+            },
+            "type" : "array"
+          },
+          "shortfall" : {
+            "type" : "number"
+          },
+          "supplyAmount" : {
+            "type" : "number"
+          },
+          "taxAmount" : {
+            "type" : "number"
+          },
+          "totalAmount" : {
             "type" : "number"
           }
         },
@@ -11965,6 +12028,20 @@
         },
         "type" : "object"
       },
+      "PaymentReleaseRequest" : {
+        "properties" : {
+          "amount" : {
+            "type" : "number"
+          },
+          "invoiceId" : {
+            "type" : "string"
+          },
+          "requestId" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "PaymentResponse" : {
         "properties" : {
           "currency" : {
@@ -14966,6 +15043,17 @@
             "type" : "string"
           },
           "status" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Release" : {
+        "properties" : {
+          "amount" : {
+            "type" : "number"
+          },
+          "paymentId" : {
             "type" : "string"
           }
         },
@@ -22330,6 +22418,40 @@
             "application/json" : {
               "schema" : {
                 "$ref" : "#/components/schemas/PaymentCancelRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseCustomerPaymentResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customer-payment-controller" ]
+      }
+    },
+    "/customer-payments/{paymentId}/releases" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "paymentId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PaymentReleaseRequest"
               }
             }
           }
@@ -32856,6 +32978,32 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ApiResponseCreditNoteResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "credit-note-controller" ]
+      }
+    },
+    "/sales-credit-notes/preview" : {
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreditPreviewRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseCreditPreviewResponse"
                 }
               }
             },

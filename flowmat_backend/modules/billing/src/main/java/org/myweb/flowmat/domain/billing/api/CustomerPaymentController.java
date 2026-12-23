@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.billing.api.dto.request.CustomerPaymentRequest;
 import org.myweb.flowmat.domain.billing.api.dto.request.PaymentApplyRequest;
 import org.myweb.flowmat.domain.billing.api.dto.request.PaymentCancelRequest;
+import org.myweb.flowmat.domain.billing.api.dto.request.PaymentReleaseRequest;
 import org.myweb.flowmat.domain.billing.api.dto.response.CustomerPaymentResponse;
 import org.myweb.flowmat.domain.billing.api.dto.response.ReceivableResponse;
 import org.myweb.flowmat.domain.billing.application.CustomerPaymentService;
@@ -52,6 +53,13 @@ public class CustomerPaymentController {
     public ApiResponse<CustomerPaymentResponse> apply(@PathVariable("paymentId") String paymentId,
                                                       @RequestBody(required = false) PaymentApplyRequest request) {
         return ApiResponse.ok(payments.apply(paymentId, request));
+    }
+
+    /** Takes money of a payment back off one invoice (ADR-092). */
+    @PostMapping("/customer-payments/{paymentId}/releases")
+    public ApiResponse<CustomerPaymentResponse> release(@PathVariable("paymentId") String paymentId,
+                                                        @RequestBody(required = false) PaymentReleaseRequest request) {
+        return ApiResponse.ok(payments.release(paymentId, request));
     }
 
     @PostMapping("/customer-payments/{paymentId}/cancel")

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { textRows, workbook, zip } from '../../../../e2e/support/xlsx'
 import { depositRowsFromCsv } from '../../../pages/billing/model/bankDepositModel'
+import { entriesFromSheet } from '../../../pages/inventory/model/countSheetModel'
 import { parseCsv } from '../../../pages/inventory/model/itemCsvModel'
 import { numberText } from './cellValue'
 import { XLSX_LIMITS, XlsxError } from './errors'
@@ -136,6 +137,14 @@ describe('sheets and title rows', () => {
       expect(read.skipped).toBe(1)
       expect(depositRowsFromCsv(read.csv)).toEqual({ ok: false, error: 'noRows' })
     }
+  })
+
+  it('reads a counted sheet saved as a workbook, counts typed as numbers', async () => {
+    const rows = await rowsOf(workbook([{ name: 'S', rows: '<row r="1">'
+      + ['inventory_id', 'item', 'counted'].map((name) => `<c t="inlineStr"><is><t>${name}</t></is></c>`).join('')
+      + '</row><row r="2"><c t="inlineStr"><is><t>inv-1</t></is></c><c t="inlineStr"><is><t>Oats</t></is></c><c><v>12.5</v></c></row>' }]))
+    const read = sheetCsv(rows, (csv) => entriesFromSheet(csv, new Set(['1'])).ok)
+    expect(entriesFromSheet(read.csv, new Set(['inv-1']))).toMatchObject({ ok: true, entries: { 'inv-1': '12.5' }, filled: 1 })
   })
 
   it('gives the whole sheet when no row is a title row, so the screen says what is missing', () => {

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import type { SalesInvoiceDto } from '../../../entities/billing/api/useBilling'
-import { useCreditCandidatesQuery, useCreditNoteMutations, useCreditNotesQuery } from '../../../entities/billing/api/useCreditNotes'
+import { useCreditCandidatesQuery, useCreditNoteMutations, useCreditNotesQuery, useCreditPreviewQuery } from '../../../entities/billing/api/useCreditNotes'
 import { t } from '../../../shared/i18n/t'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
@@ -30,12 +31,22 @@ export function CreditNotePanel({ projectId, invoice, onClose }: { projectId: st
   const rows = candidates.data ?? []
   const totals = creditTotals(rows, chosen, invoice.taxType)
   const shown = problem ?? (issue.isError ? errorMessage(issue.error) : null)
+  // More than is still owed: the server says which payments would be taken off the invoice to make room (ADR-092).
+  const over = chosen.length > 0 && totals.total > invoice.balance
+  const preview = useCreditPreviewQuery(invoice.invoiceId, chosen, over)
+  const plan = over && preview.data?.releasable ? preview.data : null
+  /** What the last credit note left on no invoice. */
+  const [freed, setFreed] = useState(0)
 
   function submit() {
-    const payload = creditNotePayload(invoice.invoiceId, chosen, issueDate, reason, totals.total, invoice.balance, requestId.current)
+    const releases = plan?.releases.map((one) => ({ paymentId: one.paymentId, amount: one.amount })) ?? []
+    const payload = creditNotePayload(invoice.invoiceId, chosen, issueDate, reason, totals.total, invoice.balance, requestId.current,
+      releases)
     setProblem(payload.error)
     if (!payload.input) return
+    setFreed(0)
     issue.mutate(payload.input, { onSuccess: () => {
+      setFreed(releases.reduce((sum, one) => sum + one.amount, 0))
       requestId.current = newRequestId()
       setChosen([])
       setReason('')
@@ -60,9 +71,24 @@ export function CreditNotePanel({ projectId, invoice, onClose }: { projectId: st
         <label>{t('Issue date')}<input type="date" value={issueDate} onChange={(event) => setIssueDate(event.target.value)} /></label>
         <label className="ui-field--rest">{t('Reason')}<input value={reason} maxLength={500} onChange={(event) => setReason(event.target.value)} /></label>
       </div>
-      <button type="button" data-align="start" disabled={issue.isPending} onClick={submit}>{t('Issue credit note')}</button>
+      {plan && <div aria-label={t('Payments to release')} role="group" className="ui-stack--close">
+        <p className="ui-flush">{t('{shortfall} more than is still owed. These payments come off the invoice first:',
+          { shortfall: won(plan.shortfall) })}</p>
+        <ul className="ui-flush">
+          {plan.releases.map((one) => <li key={one.paymentId}>{t('{number} of {date}: {amount} of the {on} on this invoice',
+            { number: one.paymentNumber, date: one.receivedOn, amount: won(one.amount), on: won(one.onInvoice) })}</li>)}
+        </ul>
+        <p className="inspector-hint ui-flush">{t('The money stays on the payment, on no invoice. Nothing is refunded by itself.')}</p>
+      </div>}
+      {over && preview.data && !preview.data.releasable &&
+        <p className="ui-flush">{t('Too little is paid on this invoice to make room; cancel a write-off of it first.')}</p>}
+      {over && preview.isError && <p role="alert">{errorMessage(preview.error)}</p>}
+      <button type="button" data-align="start" disabled={issue.isPending || (over && preview.isFetching)} onClick={submit}>
+        {plan ? t('Release payments and issue credit note') : t('Issue credit note')}</button>
     </fieldset>}
     {shown && <p role="alert">{shown}</p>}
+    {freed > 0 && <p role="status">{t('{amount} is now on no invoice.', { amount: won(freed) })}{' '}
+      <Link to={`/projects/${projectId}/billing/receivables`}>{t('Refund it or put it on another invoice in Receivables')}</Link></p>}
     {(notes.data ?? []).length > 0 && <table aria-label={t('Credit notes')} data-width="full" data-align="left">
       <thead><tr><th>{t('Number')}</th><th>{t('Issue date')}</th><th>{t('Total')}</th><th>{t('Status')}</th><th /></tr></thead>
       <tbody>{(notes.data ?? []).map((one) => <tr key={one.creditNoteId} className={one.status === 'cancelled' ? 'is-off' : undefined}>

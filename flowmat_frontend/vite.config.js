@@ -16,6 +16,10 @@ export default defineConfig({
         manualChunks(id) {
           if (!id.includes('node_modules')) return
 
+          // The editor package's React entry lives under its `dist/react/`: it is not React, and goes with the screens
+          // that use it rather than into what every screen loads.
+          if (id.includes('flowmat-editor')) return
+
           if (id.includes('@xyflow/react') || id.includes('html-to-image')) {
             return 'workspace-vendor'
           }
