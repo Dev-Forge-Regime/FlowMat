@@ -93,6 +93,7 @@
 | [ADR-089](ADR-089-two-factor-for-pilot.md) | 파일럿에 2단계 인증이 필요한가 | **Accepted** 2026-12-22 | 점검표 P-9. 파일럿 3곳(owner·admin·editor·viewer)에서 (a) 두지 않음, (b) owner·admin만 TOTP 필수, (c) 모두 선택, (d) 메일 일회용 코드를 비교. 권고는 (a): 규모가 작고 지금의 방어(속도 제한·잠금·세션 끊기)가 있으며 (b)는 서버·화면·마이그레이션이 모두 드는 높음 등급 일이다. (d)는 재설정과 같은 통로라 두 번째 요소가 아님. 파일럿 수 증가·외부 접속·결제·의심 로그인 등이 생기면 (b)를 구현. 구현 없음 |
 | [ADR-091](ADR-091-xlsx-import.md) | 가져오기 화면의 .xlsx | **Accepted** 2026-12-23 | 브라우저가 .xlsx를 읽어 고른 시트를 CSV 글로 바꿔 지금의 검사·저장에 넣는다. 새 라이브러리와 서버 변경 없음. 암호·옛 .xls·HTML .xls는 읽지 않고 다시 저장을 안내, 크기·줄·칸 한도 |
 | [ADR-092](ADR-092-payment-release.md) | 입금을 전표에서 풀기 | **Accepted** 2026-12-23 | 배분 줄은 푼 표시만 하고 남는 양은 새 줄, 푼 기록(V172). 분개 없음. 반품 공제는 풀 것을 먼저 보여 주고 한 거래에서 풀고 공제, 환불은 자동이 아님 |
+| [ADR-093](ADR-093-bank-depositor-memory.md) | 입금자 이름 기억 | **Accepted** 2026-12-23 | 사람이 골라 기록한 (이름 → 고객)을 기억해 다음 검사에서 먼저 고른다(V173). 두 고객이면 후보만, 꺼진 고객은 안 고름, 보고 잊기. 기록은 화면이 보낸 것만 |
 | [editor ADR-0001](../../editor/adr-0001-flowmat-editor-core-boundary.md) | 에디터 Core 경계 | Accepted 2026-08-12 | 순수 TypeScript editor core를 React Flow와 분리한다 |
 
 ## 규칙
