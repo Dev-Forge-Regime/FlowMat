@@ -26,3 +26,21 @@ test('a screen that cannot be loaded keeps the menu and offers a reload', async 
   await page.getByRole('button', { name: 'Reload' }).click()
   await expect(page.getByRole('heading', { name: 'Inventory', exact: true })).toBeVisible({ timeout: 15_000 })
 })
+
+test('a drawing screen that cannot be loaded keeps the menu too', async ({ page }) => {
+  await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
+    const { pathname } = new URL(route.request().url())
+    if (await answerAuth(route, pathname)) return
+    return ok(route, [])
+  })
+  await page.route(/DrawingRoute(-[\w-]+\.js|\.tsx)/, (route) => route.abort())
+  await mockedLogin(page)
+  await page.evaluate(() => {
+    history.pushState({}, '', '/projects/prj-e2e/workflows/wf-e2e/drawing')
+    dispatchEvent(new PopStateEvent('popstate'))
+  })
+  await expect(page.getByRole('heading', { name: 'This screen could not be shown' })).toBeVisible({ timeout: 15_000 })
+  // Like the editor, the drawing screen starts with the menu closed: it is one press away.
+  await page.getByRole('button', { name: 'Open menu' }).click()
+  await expect(page.getByRole('navigation', { name: 'Main menu' })).toBeVisible()
+})

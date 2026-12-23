@@ -3833,6 +3833,10 @@ export const ko: Record<string, string> = {
   'A part of the app could not be loaded. A new version may have been released; reload to get it.': '화면의 일부를 받지 못했습니다. 새 판이 나왔을 수 있으니 새로 고치세요.',
   'Something went wrong on this screen. What you saved before is kept.': '이 화면에서 문제가 생겼습니다. 전에 저장한 것은 그대로입니다.',
 
+  // Opening a money screen's entry form
+  'Close the form': '양식 닫기',
+  'Record an invoice or payment': '매입 전표·지급 기록',
+
   // The app's own questions (inventory)
   'Go back': '돌아가기',
   'Why is this BOM rejected?': '이 BOM을 반려하는 까닭은 무엇인가요?',

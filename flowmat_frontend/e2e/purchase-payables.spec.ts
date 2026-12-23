@@ -66,6 +66,8 @@ test('purchase payables: supplier invoice from receipts, a payment, what is owed
   await page.goto(`/projects/${projectId}/billing/payables`)
   await expect(page.getByText('Nothing is owed to suppliers.')).toBeVisible({ timeout: 15_000 })
 
+  // Under 1400 px the entry form is opened from the screen's head.
+  await page.getByRole('button', { name: 'Record an invoice or payment' }).click()
   const bill = page.getByRole('form', { name: 'Record a supplier invoice' })
   await bill.getByRole('combobox', { name: 'Supplier', exact: true }).selectOption('mill')
   await expect(bill.getByLabel(/PO-0002/)).toBeDisabled()
