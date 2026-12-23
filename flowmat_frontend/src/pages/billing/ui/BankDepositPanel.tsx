@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { PartnerDto } from '../../../entities/partner/api/usePartners'
 import {
-  useBankDepositImport, type BankDepositImportDto, type BankDepositRowInput, type BankDepositStatus,
+  useBankDepositImport, useDepositorMemory, type BankDepositImportDto, type BankDepositRowInput, type BankDepositStatus,
 } from '../../../entities/billing/api/useBankDeposits'
 import { t } from '../../../shared/i18n/t'
 import { errorMessage } from '../../../shared/lib/errorMessage'
@@ -92,11 +92,35 @@ export function BankDepositPanel({ projectId, customers }: { projectId: string; 
                 .map((id) => <option key={id} value={id}>{active.find((c) => c.partnerId === id)?.partnerName
                   ?? one.candidates.find((c) => c.partnerId === id)?.partnerName}</option>)}
             </select>}</td>
-          <td title={one.message ?? undefined}>{statusText(one.status)}{one.paymentNumber ? ` · ${one.paymentNumber}` : ''}</td>
+          <td title={one.message ?? undefined}>{statusText(one.status)}{one.paymentNumber ? ` · ${one.paymentNumber}` : ''}
+            {!done && one.remembered && choices[one.row] === one.partnerId && <span className="ui-aside">· {t('remembered')}</span>}</td>
         </tr>)}</tbody>
       </table>
       {!done && <button type="button" disabled={deposits.isPending || toRecord === 0} onClick={record}>
         {t('Record {count} deposits', { count: toRecord })}</button>}
     </>}
+    <RememberedDepositors projectId={projectId} />
   </section>
+}
+
+/** The names remembered from earlier picks (ADR-093), each with a way to forget it. */
+function RememberedDepositors({ projectId }: { projectId: string }) {
+  const [open, setOpen] = useState(false)
+  const { list, forget } = useDepositorMemory(projectId, open)
+  const rows = list.data ?? []
+  return <details aria-label={t('Remembered depositor names')} onToggle={(event) => setOpen(event.currentTarget.open)}>
+    <summary className="ui-click">{t('Remembered depositor names')}</summary>
+    <p className="inspector-hint">{t('A customer you choose for a name is picked ahead next time. A name used for two customers is left for you to choose.')}</p>
+    {(list.isError || forget.isError) && <p role="alert">{errorMessage(list.error ?? forget.error)}</p>}
+    {list.isSuccess && rows.length === 0 && <p className="inspector-hint">{t('No name is remembered yet.')}</p>}
+    {rows.length > 0 && <table aria-label={t('Remembered depositor names')} data-width="full" data-align="left">
+      <thead><tr><th>{t('Depositor')}</th><th>{t('Customer')}</th><th /></tr></thead>
+      <tbody>{rows.map((one) => <tr key={one.memoryId}>
+        <td>{one.depositor}</td>
+        <td>{one.partnerName}{!one.active && <span className="ui-aside">· {t('switched off')}</span>}</td>
+        <td><button type="button" disabled={forget.isPending} aria-label={t('Forget {name} for {customer}',
+          { name: one.depositor, customer: one.partnerName })} onClick={() => forget.mutate(one.memoryId)}>{t('Forget')}</button></td>
+      </tr>)}</tbody>
+    </table>}
+  </details>
 }

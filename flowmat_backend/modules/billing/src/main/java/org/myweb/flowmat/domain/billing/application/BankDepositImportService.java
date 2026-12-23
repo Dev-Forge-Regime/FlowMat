@@ -22,7 +22,9 @@ import org.myweb.flowmat.domain.billing.api.dto.response.BankDepositImportRespon
 import org.myweb.flowmat.domain.billing.api.dto.response.BankDepositImportResponse.Candidate;
 import org.myweb.flowmat.domain.billing.api.dto.response.BankDepositImportResponse.RowResult;
 import org.myweb.flowmat.domain.billing.api.dto.response.CustomerPaymentResponse;
+import org.myweb.flowmat.domain.billing.domain.entity.BankDepositorMemory;
 import org.myweb.flowmat.domain.billing.repository.CustomerPaymentRepository;
+import org.myweb.flowmat.domain.billing.repository.SalesInvoiceRepository;
 import org.myweb.flowmat.domain.partner.application.publicapi.PartnerQuery;
 import org.myweb.flowmat.domain.partner.application.publicapi.PartnerView;
 import org.myweb.flowmat.domain.project.application.publicapi.ProjectAccess;
@@ -33,7 +35,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Bank statement deposits as customer payments (docs/architecture/adr/ADR-073-bank-deposits.md). Each row is matched to an active
- * customer by the depositor's name, or to the one the screen chose, and recorded as a bank transfer that pays the customer's
+ * customer by what was remembered for the depositor's name (ADR-093) or by the name itself, or to the one the screen chose, and recorded as a bank transfer that pays the customer's
  * invoices falling due first (ADR-057 decision 3). A row's request id comes from what it says, so the same file sent again records
  * nothing twice.
  */
@@ -49,6 +51,8 @@ public class BankDepositImportService {
     private final CustomerPaymentRepository recorded;
     private final PartnerQuery partners;
     private final ProjectAccess access;
+    private final DepositorMemories memories;
+    private final SalesInvoiceRepository invoices;
 
     @Transactional
     public BankDepositImportResponse importDeposits(BankDepositImportRequest request) {
@@ -68,6 +72,11 @@ public class BankDepositImportService {
         }
         boolean dryRun = !Boolean.FALSE.equals(request.dryRun());
         List<PartnerView> customers = partners.list(project).stream().filter(one -> one.customer() && one.active()).toList();
+        // Before the memory is read, so two imports never both add the same pairing.
+        if (!dryRun) {
+            invoices.lockKey(BillingLock.of(project));
+        }
+        Map<String, List<BankDepositorMemory>> remembered = memories.byKey(project);
         Map<String, Integer> seen = new HashMap<>();
         List<RowResult> results = new ArrayList<>();
         int matched = 0;
@@ -85,7 +94,7 @@ public class BankDepositImportService {
             if (on == null || amount == null) {
                 errors++;
                 results.add(new RowResult(number, on, amount, depositor, "error", null, null, List.of(), null,
-                    on == null ? "The date cannot be read; write it like 2041-09-01." : "The amount is whole won, more than 0."));
+                    on == null ? "The date cannot be read; write it like 2041-09-01." : "The amount is whole won, more than 0.", false));
                 continue;
             }
             // The same deposit twice in one file is two deposits; the count keeps their request ids apart.
@@ -96,43 +105,76 @@ public class BankDepositImportService {
             if (earlier.isPresent()) {
                 already++;
                 results.add(new RowResult(number, on, amount, depositor, "already", earlier.get().getPartnerId(),
-                    earlier.get().getPartnerName(), List.of(), earlier.get().getPaymentNumber(), "Recorded from an earlier file."));
+                    earlier.get().getPartnerName(), List.of(), earlier.get().getPaymentNumber(), "Recorded from an earlier file.",
+                    false));
                 continue;
             }
-            Match match = match(customers, depositor, trimmed(row.partnerId()));
+            String name = normalized(depositor);
+            List<BankDepositorMemory> memory = remembered.getOrDefault(name, List.of());
+            String chosen = trimmed(row.partnerId());
+            // Memory picks ahead only on the check, for the person to see; recording takes what the screen sent.
+            Match match = dryRun ? match(customers, depositor, chosen, memory)
+                : unrecalled(match(customers, depositor, chosen, List.of()), chosen, memory);
             if (match.error() != null) {
                 errors++;
-                results.add(new RowResult(number, on, amount, depositor, "error", null, null, List.of(), null, match.error()));
+                results.add(new RowResult(number, on, amount, depositor, "error", null, null, List.of(), null, match.error(), false));
                 continue;
             }
             if (match.customer() == null) {
                 unmatched++;
                 results.add(new RowResult(number, on, amount, depositor, match.candidates().isEmpty() ? "unmatched" : "ambiguous",
                     null, null, match.candidates(), null, match.candidates().isEmpty()
-                        ? "No customer has this name; choose one." : "More than one customer could be it; choose one."));
+                        ? "No customer has this name; choose one." : "More than one customer could be it; choose one.", false));
                 continue;
             }
             PartnerView customer = match.customer();
             if (dryRun) {
                 matched++;
                 results.add(new RowResult(number, on, amount, depositor, "match", customer.partnerId(), customer.partnerName(),
-                    List.of(), null, match.note()));
+                    List.of(), null, match.note(), match.remembered()));
                 continue;
             }
             CustomerPaymentResponse payment = payments.record(new CustomerPaymentRequest(project, customer.partnerId(), on, amount,
                 "bank_transfer", reference(depositor, memo), null, null, requestId));
             done++;
+            // A person's pick is one the name alone would not have made, or one that differs from what was remembered.
+            if (chosen != null) {
+                PartnerView byName = match(customers, depositor, null, List.of()).customer();
+                boolean other = !memory.isEmpty() && memory.stream().noneMatch(one -> one.getPartnerId().equals(chosen));
+                if (byName == null || !byName.partnerId().equals(chosen) || other) {
+                    memories.remember(project, remembered, name, depositor == null ? "" : depositor, chosen);
+                }
+            }
             results.add(new RowResult(number, on, amount, depositor, "recorded", customer.partnerId(), customer.partnerName(),
-                List.of(), payment.paymentNumber(), match.note()));
+                List.of(), payment.paymentNumber(), match.note(), match.remembered()));
         }
         return new BankDepositImportResponse(dryRun, matched, done, already, unmatched, errors, results);
     }
 
-    private record Match(PartnerView customer, List<Candidate> candidates, String note, String error) {
+    private record Match(PartnerView customer, List<Candidate> candidates, String note, String error, boolean remembered) {
+        Match(PartnerView customer, List<Candidate> candidates, String note, String error) {
+            this(customer, candidates, note, error, false);
+        }
     }
 
-    /** The customer chosen, or the one whose name is the depositor's, or the only one whose name holds it or is held by it. */
-    private static Match match(List<PartnerView> customers, String depositor, String chosen) {
+    /**
+     * A pick by name alone is not recorded by itself where a person tied that name to someone else, or to several: then the
+     * row waits to be chosen.
+     */
+    private static Match unrecalled(Match byName, String chosen, List<BankDepositorMemory> memory) {
+        if (chosen != null || byName.customer() == null || memory.isEmpty()
+            || memory.size() == 1 && memory.get(0).getPartnerId().equals(byName.customer().partnerId())) {
+            return byName;
+        }
+        return new Match(null, List.of(), null, null);
+    }
+
+    /**
+     * The customer chosen; else the one remembered for the name, or those, to choose from, when the name was tied to several;
+     * else the one whose name is the depositor's, or the only one whose name holds it or is held by it. A switched-off customer
+     * is never picked.
+     */
+    private static Match match(List<PartnerView> customers, String depositor, String chosen, List<BankDepositorMemory> memory) {
         if (chosen != null) {
             return customers.stream().filter(one -> one.partnerId().equals(chosen)).findFirst()
                 .map(one -> new Match(one, List.of(), "Chosen on the screen.", null))
@@ -141,6 +183,14 @@ public class BankDepositImportService {
         String name = normalized(depositor);
         if (name.isEmpty()) {
             return new Match(null, List.of(), null, null);
+        }
+        List<PartnerView> tied = customers.stream()
+            .filter(one -> memory.stream().anyMatch(row -> row.getPartnerId().equals(one.partnerId()))).toList();
+        if (memory.size() == 1 && tied.size() == 1) {
+            return new Match(tied.get(0), List.of(), "Remembered from an earlier choice.", null, true);
+        }
+        if (memory.size() > 1 && !tied.isEmpty()) {
+            return new Match(null, tied.stream().map(one -> new Candidate(one.partnerId(), one.partnerName())).toList(), null, null);
         }
         List<PartnerView> same = customers.stream().filter(one -> normalized(one.partnerName()).equals(name)).toList();
         if (same.size() == 1) {
