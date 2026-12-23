@@ -222,7 +222,7 @@ function OrganizationProjects({ organization }: { organization: OrganizationDto 
       {projectsQuery.isError && <p role="alert">{errorMessage(projectsQuery.error, t('Projects could not be loaded.'))}</p>}
       {projectsQuery.isSuccess && projects.length === 0 && <p className="ui-flush">{t('No projects yet.')}</p>}
       {projects.length > 0 && (
-        <table data-width="full" data-size="body" data-density="roomy">
+        <table aria-label={t('Projects')} data-width="full" data-size="body" data-density="roomy">
           <thead><tr><th>{t('Project')}</th><th>{t('Status')}</th><th>{t('Owner')}</th></tr></thead>
           <tbody>
             {projects.map((project) => (

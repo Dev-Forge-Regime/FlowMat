@@ -207,7 +207,7 @@ function RunHistory({ projectId, job }: { projectId: string; job: IntegrationJob
 
 function RunItems({ run }: { run: IntegrationRun }) {
   if (!run.items.length) return null
-  return <div className="ui-scroller"><table data-layout="run-items">
+  return <div className="ui-scroller"><table aria-label={t('Job runs')} data-layout="run-items">
     <thead><tr><th>#</th><th>{t('Item')}</th>
       <th>{t('Result')}</th><th>{t('Why')}</th></tr></thead>
     <tbody>{run.items.map((item) => <tr key={item.no}>

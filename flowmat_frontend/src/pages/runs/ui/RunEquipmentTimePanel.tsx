@@ -71,7 +71,7 @@ export function RunEquipmentTimePanel({ projectId, runId, open }: { projectId: s
         </div>
       )}
       {data && data.lines.length > 0 && (
-        <table data-width="full" data-size="caption">
+        <table aria-label={t('Equipment time (actual)')} data-width="full" data-size="caption">
           <thead><tr><th className="ui-left">{t('Equipment')}</th><th>{t('Minutes')}</th><th>{t('Rate')}</th><th>{t('Cost')}</th><th /></tr></thead>
           <tbody>
             {data.lines.map((line) => (

@@ -63,7 +63,7 @@ export function ReturnPanel({ projectId, order }: { projectId: string; order: Sa
       <button type="button" data-align="start" disabled={create.isPending} onClick={submit}>{t('Record return')}</button>
     </fieldset>}
     {shown && <p role="alert">{shown}</p>}
-    {list.length > 0 && <table aria-label={t('Returns of {number}', { number: order.orderNumber })} data-width="full" data-align="left">
+    {list.length > 0 && <div className="ui-scroll-x"><table aria-label={t('Returns of {number}', { number: order.orderNumber })} data-width="full" data-align="left">
       <thead><tr><th>{t('Number')}</th><th>{t('Item')}</th><th>{t('Quantity')}</th><th>{t('Status')}</th><th /></tr></thead>
       <tbody>{list.map((one) => <tr key={one.returnId} className={one.status === 'cancelled' ? 'is-off' : undefined}>
         <td>{one.returnNumber} · {one.shipmentNumber}</td>
@@ -77,7 +77,7 @@ export function ReturnPanel({ projectId, order }: { projectId: string; order: Sa
             onClick={() => cancel.mutate({ returnId: one.returnId, reason: (reasons[one.returnId] ?? '').trim() })}>{t('Cancel return')}</button>
         </>}</td>
       </tr>)}</tbody>
-    </table>}
+    </table></div>}
     {cancel.isError && <p role="alert">{errorMessage(cancel.error)}</p>}
   </section>
 }

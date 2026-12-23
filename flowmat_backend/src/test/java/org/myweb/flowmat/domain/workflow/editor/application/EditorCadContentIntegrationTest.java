@@ -140,8 +140,54 @@ class EditorCadContentIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
+    void aLeaderMakesTheDocumentVersion3() throws Exception {
+        JsonNode saved = save(0, Map.of("schemaVersion", 3), leader("note-1"));
+        assertThat(saved.path("schemaVersion").asInt()).isEqualTo(3);
+        assertThat(saved.path("elements").get(0).path("geometry")).isEqualTo(json(leader("note-1").get("geometry")));
+        assertThat(document()).isEqualTo(saved);
+        JsonNode removed = data(DEMO_OWNER, patch(path() + "/elements"),
+            Map.of("changes", List.of(Map.of("deleteId", "note-1", "baseVersion", 1))));
+        assertThat(removed.path("schemaVersion").asInt()).isEqualTo(1);
+
+        JsonNode held = save(removed.path("version").asInt(), Map.of("blocks", List.of(block("note", part(leader("tip"))))));
+        assertThat(held.path("schemaVersion").asInt()).isEqualTo(3);
+
+        refusedElement(inside(leader("e"), "geometry", "points", List.of(Map.of("x", 0, "y", 0))), "geometry.points");
+        refusedElement(inside(leader("e"), "geometry", "text", 1), "geometry.text");
+        refusedElement(inside(leader("e"), "geometry", "arrow", "dot"), "geometry.arrow");
+        for (String field : List.of("stroke", "color", "fontFamily", "strokeWidth", "fontSize", "strokeStyle", "opacity")) {
+            refusedElement(inside(leader("e"), "style", field, -2), "style." + field);
+        }
+    }
+
+    @Test
+    void layerIdsAndByLayerMarksDoNotCountAsUnknownFields() throws Exception {
+        String layerId = "l".repeat(WorkflowEditorDocumentService.MAX_CARRIED_BYTES / 2);
+        Map<String, Object> first = with(rectangle("shape-1"), "layerId", layerId, "byLayer", Map.of("color", true));
+        Map<String, Object> second = with(rectangle("shape-2"), "layerId", layerId + "l");
+        assertThat(save(0, Map.of(), first, second).path("elements")).hasSize(2);
+    }
+
+    @Test
+    void aDrawingOverTheSizeLimitTakesNoMoreButCanLoseElements() throws Exception {
+        String big = "x".repeat(WorkflowEditorDocumentService.MAX_DRAWING_BYTES);
+        refused(Map.of("changes", List.of(Map.of("element", inside(rectangle("big"), "geometry", "note", big)))),
+            "The drawing takes");
+        assertThat(document().path("elements")).isEmpty();
+
+        save(0, Map.of(), rectangle("shape-1"), rectangle("shape-2"));
+        // A drawing stored over the limit, as one could be after the limit is lowered.
+        jdbc.update("update workflow_editor_element set geometry_json = ?::jsonb where workflow_id = ? and element_id = ?",
+            "{\"note\":\"" + big + "\"}", workflowId, "shape-1");
+        refused(Map.of("changes", List.of(Map.of("element", rectangle("shape-3")))), "The drawing takes");
+        JsonNode removed = data(DEMO_OWNER, patch(path() + "/elements"),
+            Map.of("changes", List.of(Map.of("deleteId", "shape-2", "baseVersion", 1))));
+        assertThat(removed.path("elements")).hasSize(1);
+    }
+
+    @Test
     void wrongValuesAreRefusedByName() throws Exception {
-        refusedSave(Map.of("schemaVersion", 3), "Unsupported editor document schemaVersion.");
+        refusedSave(Map.of("schemaVersion", 4), "Unsupported editor document schemaVersion.");
         refusedSave(Map.of("units", "km"), "units must be one of");
         refusedSave(Map.of("units", 1), "units must be one of");
         refusedSave(Map.of("drawingScale", 0), "drawingScale must be greater than 0.");
@@ -410,6 +456,13 @@ class EditorCadContentIntegrationTest extends IntegrationTestSupport {
     private static Map<String, Object> angular(String id) {
         return with(dimension(id), "geometry", Map.of("kind", "angular", "vertex", Map.of("x", 0, "y", 0),
             "from", Map.of("x", 100, "y", 0), "to", Map.of("x", 0, "y", 100), "offset", 40));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> leader(String id) {
+        return element(id, "leader",
+            Map.of("points", List.of(Map.of("x", 0, "y", 0), Map.of("x", 60, "y", -40)), "text", "M8\n4 holes", "arrow", "arrow"),
+            (Map<String, Object>) dimension(id).get("style"));
     }
 
     private static Map<String, Object> polyline(String id) {

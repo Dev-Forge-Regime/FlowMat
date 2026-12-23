@@ -94,6 +94,49 @@ test('two browsers adding shapes at once both keep their new shapes', async ({ b
   }
 })
 
+/** Undo on the canvas takes back one's own edit, not what someone else added after it (ADR-042). */
+test('undo takes back my edit and leaves what the other person added since', async ({ browser }) => {
+  test.setTimeout(90_000)
+  const first = await signIn(browser)
+  const second = await signIn(browser)
+  const call = async (method: 'get' | 'post' | 'put' | 'delete', path: string, data?: Record<string, unknown>) => {
+    const response = await first.page.request[method](`/api${path}`, { headers: first.headers, data })
+    expect(response.ok(), `${method} ${path}: ${response.status()} ${await response.text()}`).toBe(true)
+    return (await response.json()).data
+  }
+  const workflow = await call('post', '/workflows', { projectId: 'prj_demo_main', workflowName: `Undo together ${Date.now()}` })
+  const workflowId = workflow.workflowId as string
+  const stored = async () => ((await call('get', `/workflows/${workflowId}/editor-document`)).elements as
+    { id: string; y: number; width: number }[])
+  try {
+    const rectangle = (id: string, x: number, width: number, order: number) => ({ id, type: 'rectangle', x, y: 80, width,
+      height: 80, order, geometry: { cornerRadius: 0 },
+      style: { fill: '#dbeafe', stroke: '#1d4ed8', strokeWidth: 2, strokeStyle: 'solid', opacity: 1 } })
+    await call('put', `/workflows/${workflowId}/editor-document`, { expectedVersion: 0, nextElementSeq: 3,
+      camera: { x: 0, y: 0, zoom: 1 }, elements: [rectangle('shape-1', 80, 100, 1), rectangle('shape-2', 400, 140, 2)] })
+
+    for (const one of [first, second]) await open(one.page, workflowId)
+    await move(first.page, 'shape-1', 0, 120)
+    await expect.poll(async () => (await stored()).find((element) => element.id === 'shape-1')?.y).toBeGreaterThan(150)
+    // The second person adds a copy of their own, which the first one's screen then shows.
+    await second.page.locator('[data-element-id="shape-2"]').click()
+    await second.page.keyboard.press('Control+d')
+    await expect(first.page.locator('[data-element-id]')).toHaveCount(3)
+
+    await first.page.keyboard.press('Control+z')
+    await expect.poll(async () => (await stored()).find((element) => element.id === 'shape-1')?.y).toBe(80)
+    expect((await stored()).map((element) => element.width).sort()).toEqual([100, 140, 140])
+
+    await first.page.keyboard.press('Control+y')
+    await expect.poll(async () => (await stored()).find((element) => element.id === 'shape-1')?.y).toBeGreaterThan(150)
+    expect((await stored()).map((element) => element.width).sort()).toEqual([100, 140, 140])
+  } finally {
+    await first.page.request.delete(`/api/workflows/${workflowId}`, { headers: first.headers })
+    await first.page.context().close()
+    await second.page.context().close()
+  }
+})
+
 /** A new browser signed in as the demo owner; a deaf one hears no live updates. */
 async function signIn(browser: Browser, { deaf = false } = {}): Promise<{ page: Page; headers: Record<string, string> }> {
   const context = await browser.newContext()

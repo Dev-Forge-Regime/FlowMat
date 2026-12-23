@@ -35,7 +35,7 @@ export function RunExpectedOutputs({
   return (
     <section aria-label={t('Expected by-products')} className="ui-detail">
       <h4 className="ui-mb6">{t('Also comes out')}</h4>
-      <table data-width="full">
+      <table aria-label={t('Also comes out')} data-width="full">
         <tbody>
           {outputs.map((output) => {
             const recorded = recordedOutput(output.itemId, runItems)

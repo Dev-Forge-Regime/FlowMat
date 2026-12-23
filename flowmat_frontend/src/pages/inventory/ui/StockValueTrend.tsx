@@ -25,7 +25,7 @@ export function StockValueTrend({ projectId }: { projectId: string }) {
     >
       <summary className="ui-click">{t('Stock value by month')}</summary>
       {open && (
-        <table data-size="caption" data-gap="above-snug">
+        <table aria-label={t('Stock value by month')} data-size="caption" data-gap="above-snug">
           <thead>
             <tr className="ui-row">
               <th className="ui-cell--snug">{t('End of')}</th>

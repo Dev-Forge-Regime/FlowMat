@@ -82,7 +82,7 @@ function MembersPanel({ projectId, owner }: { projectId: string; owner: boolean 
       {query.isError && <p role="alert">{errorMessage(query.error, t('Failed to load members.'))}</p>}
       {!isLoading && !query.isError && members.length === 0 && <p className="ui-faint">{t('No members found.')}</p>}
       {members.length > 0 && (
-        <table data-width="full" data-size="body" data-density="roomy">
+        <div className="ui-scroll-x"><table aria-label={t('Members')} data-width="full" data-size="body" data-density="roomy">
           <thead>
             <tr>
               <th>{t('User')}</th>
@@ -139,7 +139,7 @@ function MembersPanel({ projectId, owner }: { projectId: string; owner: boolean 
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
     </div>
   )
@@ -222,7 +222,7 @@ function InvitesPanel({ projectId }: { projectId: string }) {
       {query.isError && <p role="alert">{errorMessage(query.error, t('Failed to load invitations.'))}</p>}
       {!isLoading && !query.isError && pending.length === 0 && <p className="ui-faint">{t('No pending invitations.')}</p>}
       {pending.length > 0 && (
-        <table data-width="full" data-size="body" data-density="roomy">
+        <div className="ui-scroll-x"><table aria-label={t('Invitations')} data-width="full" data-size="body" data-density="roomy">
           <thead>
             <tr>
               <th>{t('Email')}</th>
@@ -252,7 +252,7 @@ function InvitesPanel({ projectId }: { projectId: string }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
     </div>
   )

@@ -96,7 +96,7 @@ export function RunLaborPanel({ projectId, runId, open }: { projectId: string; r
         </div>
       )}
       {data && data.lines.length > 0 && (
-        <table data-width="full" data-size="caption">
+        <table aria-label={t('Labor (actual)')} data-width="full" data-size="caption">
           <thead><tr><th className="ui-left">{t('Worker')}</th><th>{t('Minutes')}</th><th /></tr></thead>
           <tbody>
             {data.lines.map((line) => (

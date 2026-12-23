@@ -44,7 +44,7 @@ export function CountHistory({ projectId }: { projectId: string }) {
             )}
             {count.note && <span className="ui-dim"> · {count.note}</span>}
           </summary>
-          <table data-width="full" data-size="caption" data-gap="above-snug">
+          <table aria-label={t('Counted lines')} data-width="full" data-size="caption" data-gap="above-snug">
             <tbody>
               {count.lines.map((line) => (
                 <tr key={line.inventoryId} className="ui-row">
