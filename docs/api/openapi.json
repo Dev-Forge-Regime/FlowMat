@@ -34750,6 +34750,40 @@
         "tags" : [ "purchase-invoice-controller" ]
       }
     },
+    "/supplier-payments/{paymentId}/releases" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "paymentId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PaymentReleaseRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseSupplierPaymentResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "purchase-invoice-controller" ]
+      }
+    },
     "/suppliers" : {
       "get" : {
         "parameters" : [ {

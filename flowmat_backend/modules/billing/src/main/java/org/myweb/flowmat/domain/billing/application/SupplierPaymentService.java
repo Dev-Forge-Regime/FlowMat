@@ -17,14 +17,17 @@ import org.myweb.flowmat.domain.billing.api.dto.request.AllocationRequest;
 import org.myweb.flowmat.domain.billing.api.dto.request.SupplierPaymentRequest;
 import org.myweb.flowmat.domain.billing.api.dto.request.PaymentApplyRequest;
 import org.myweb.flowmat.domain.billing.api.dto.request.PaymentCancelRequest;
+import org.myweb.flowmat.domain.billing.api.dto.request.PaymentReleaseRequest;
 import org.myweb.flowmat.domain.billing.api.dto.response.SupplierPaymentResponse;
 import org.myweb.flowmat.domain.billing.domain.entity.SupplierPayment;
 import org.myweb.flowmat.domain.billing.domain.entity.SupplierPaymentAllocation;
 import org.myweb.flowmat.domain.billing.domain.entity.PurchaseInvoice;
+import org.myweb.flowmat.domain.billing.domain.entity.SupplierPaymentRelease;
 import org.myweb.flowmat.domain.billing.repository.SupplierPaymentRepository;
 import org.myweb.flowmat.domain.billing.repository.SupplierPaymentAllocationRepository;
 import org.myweb.flowmat.domain.billing.repository.PurchaseInvoiceRepository;
 import org.myweb.flowmat.domain.billing.repository.SalesInvoiceRepository;
+import org.myweb.flowmat.domain.billing.repository.SupplierPaymentReleaseRepository;
 import org.myweb.flowmat.domain.partner.application.publicapi.PartnerBilling;
 import org.myweb.flowmat.domain.partner.application.publicapi.PartnerQuery;
 import org.myweb.flowmat.domain.partner.application.publicapi.PartnerView;
@@ -57,6 +60,7 @@ public class SupplierPaymentService {
 
     private final SupplierPaymentRepository payments;
     private final SupplierPaymentAllocationRepository allocations;
+    private final SupplierPaymentReleaseRepository released;
     private final ReturnCredits returnCredits;
     private final SupplierPaymentCreditRepository creditUses;
     private final PurchaseInvoiceRepository invoices;
@@ -156,6 +160,79 @@ public class SupplierPaymentService {
         }
         if (allocate(payment, request.allocations(), requestId, left).isEmpty()) {
             throw new BusinessException(ErrorCode.CONFLICT, "No invoice of " + payment.getPartnerName() + " has anything left to pay.");
+        }
+        return responses(List.of(payment)).get(0);
+    }
+
+    /**
+     * Takes money of the payment back off one purchase invoice, where it stays on no invoice to be put on another (ADR-092).
+     * The rows it was put on with are marked released, never rewritten; what stays on the invoice goes on a new row. It moves no
+     * money, so the journal has nothing for it. The same request id releases nothing more.
+     */
+    @Transactional
+    public SupplierPaymentResponse release(String paymentId, PaymentReleaseRequest request) {
+        SupplierPayment payment = lockedPayment(paymentId);
+        String requestId = text(required(request == null ? null : request.requestId(), "requestId"), "requestId", MAX_REQUEST_ID);
+        String invoiceId = required(request.invoiceId(), "invoiceId");
+        List<SupplierPaymentRelease> earlier = released.findAllByProjectIdAndRequestId(payment.getProjectId(), requestId);
+        if (!earlier.isEmpty()) {
+            if (earlier.stream().noneMatch(one -> one.getPaymentId().equals(paymentId) && one.getInvoiceId().equals(invoiceId))) {
+                throw new BusinessException(ErrorCode.CONFLICT, "This request id already released something else.");
+            }
+            return responses(List.of(payment)).get(0);
+        }
+        PurchaseInvoice invoice = invoices.findById(invoiceId).filter(one -> one.getProjectId().equals(payment.getProjectId()))
+            .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+        if (!SupplierPayment.RECORDED.equals(payment.getStatus())) {
+            throw new BusinessException(ErrorCode.CONFLICT, payment.getPaymentNumber() + " is cancelled.");
+        }
+        // The latest put on comes off first.
+        List<SupplierPaymentAllocation> rows = allocations.findAllByPaymentIdIn(List.of(paymentId)).stream()
+            .filter(one -> one.live() && one.getInvoiceId().equals(invoiceId))
+            .sorted(Comparator.comparing(SupplierPaymentAllocation::getCreatedAt)
+                .thenComparing(SupplierPaymentAllocation::getAllocationId).reversed())
+            .toList();
+        BigDecimal there = sum(rows);
+        BigDecimal amount = request.amount() == null ? there : Allocations.won(request.amount());
+        if (request.amount() != null && amount == null) {
+            throw bad("amount is whole won, more than 0.");
+        }
+        if (there.signum() == 0 || amount.compareTo(there) > 0) {
+            throw new BusinessException(ErrorCode.CONFLICT, "Only " + there.toPlainString() + " of " + payment.getPaymentNumber()
+                + " is on " + invoice.getInvoiceNumber() + ".");
+        }
+        OffsetDateTime at = now();
+        SupplierPaymentRelease release = new SupplierPaymentRelease();
+        release.setReleaseId(ids.generate());
+        release.setProjectId(payment.getProjectId());
+        release.setPaymentId(paymentId);
+        release.setInvoiceId(invoiceId);
+        release.setAmount(amount);
+        release.setRequestId(requestId);
+        release.setCreatedBy(access.requireCurrentUserId());
+        release.setCreatedAt(at);
+        released.save(release);
+        BigDecimal left = amount;
+        for (SupplierPaymentAllocation row : rows) {
+            if (left.signum() <= 0) {
+                break;
+            }
+            row.setReleasedAt(at);
+            allocations.saveAndFlush(row);
+            if (row.getAmount().compareTo(left) > 0) {
+                SupplierPaymentAllocation stays = new SupplierPaymentAllocation();
+                stays.setAllocationId(ids.generate());
+                stays.setProjectId(row.getProjectId());
+                stays.setPaymentId(paymentId);
+                stays.setInvoiceId(invoiceId);
+                stays.setAmount(row.getAmount().subtract(left));
+                // Its own request id: the released row keeps the one it came with.
+                stays.setRequestId(release.getReleaseId());
+                stays.setCreatedBy(row.getCreatedBy());
+                stays.setCreatedAt(row.getCreatedAt());
+                allocations.saveAndFlush(stays);
+            }
+            left = left.subtract(row.getAmount());
         }
         return responses(List.of(payment)).get(0);
     }
