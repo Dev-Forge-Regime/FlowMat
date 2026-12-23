@@ -108,10 +108,10 @@
 }
 
 /* The list alone scrolls sideways on a narrow screen; the import and filter above it stay put. */
-.inv-item-table th:nth-child(2) {
+.inv-item-table :is(th, td):nth-child(2) {
   min-width: 120px;
 }
 
-.inv-item-table th:is(:nth-child(1), :nth-child(3), :nth-child(6)) {
+.inv-item-table :is(th, td):is(:nth-child(1), :nth-child(3), :nth-child(6)) {
   white-space: nowrap;
 }
