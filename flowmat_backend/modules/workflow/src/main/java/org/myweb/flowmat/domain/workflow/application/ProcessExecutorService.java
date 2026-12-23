@@ -19,6 +19,8 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.myweb.flowmat.domain.workflow.repository.ProcessPackNodeRepository;
+import org.myweb.flowmat.domain.workflow.application.pack.DomainPackRegistry;
 import org.myweb.flowmat.domain.project.application.publicapi.ProjectAccess;
 import org.myweb.flowmat.domain.workflow.api.dto.request.ProcessExecutorRequest;
 import org.myweb.flowmat.domain.workflow.api.dto.response.NodeExecutorDescriptorResponse;
@@ -52,6 +54,8 @@ public class ProcessExecutorService {
     private final ProcessExecutorRepository executors;
     private final ProcessExecutionBindingRepository httpBindings;
     private final NodeExecutors registry;
+    private final ProcessPackNodeRepository packNodes;
+    private final DomainPackRegistry packs;
     private final ProjectAccess projects;
     private final EntityManager entities;
     private final ObjectMapper json;
@@ -61,7 +65,8 @@ public class ProcessExecutorService {
         return registry.list().stream().map(descriptor -> new NodeExecutorDescriptorResponse(descriptor.id(),
             descriptor.version(), descriptor.kind().name().toLowerCase(Locale.ROOT),
             descriptor.sideEffects().name().toLowerCase(Locale.ROOT), descriptor.timeoutSeconds(), descriptor.title(),
-            registry.find(descriptor.id()).map(NodeExecutor::unavailableReason).orElse(null)))
+            registry.find(descriptor.id()).map(NodeExecutor::unavailableReason).orElse(null),
+            registry.find(descriptor.id()).map(NodeExecutor::settings).orElse(List.of())))
             .toList();
     }
 
@@ -69,7 +74,7 @@ public class ProcessExecutorService {
         Process process = access.requireProcessReadAccess(processId);
         access.requireWorkflowReadAccess(process.getWorkflowId());
         return executors.findById(processId).map(this::response)
-            .orElseGet(() -> new ProcessExecutorResponse(processId, null, null, null, 0));
+            .orElseGet(() -> new ProcessExecutorResponse(processId, null, null, null, 0, null));
     }
 
     /** Sets, replaces or (executorId null) removes the node's executor. A stale expectedVersion is 409. */
@@ -91,7 +96,7 @@ public class ProcessExecutorService {
         if (request.executorId() == null) {
             if (request.config() != null) throw invalid("config cannot be supplied without executorId.");
             if (row != null) executors.delete(row);
-            return new ProcessExecutorResponse(processId, null, null, null, 0);
+            return new ProcessExecutorResponse(processId, null, null, null, 0, null);
         }
         requireOrdinary(process);
         if (httpBindings.findById(processId).filter(binding -> binding.getProfileVersionId() != null).isPresent()) {
@@ -184,7 +189,17 @@ public class ProcessExecutorService {
     private ProcessExecutorResponse response(ProcessExecutor row) {
         String version = registry.find(row.getExecutorId()).map(executor -> executor.descriptor().version()).orElse(null);
         return new ProcessExecutorResponse(row.getProcessId(), row.getExecutorId(), version, read(row.getConfigJson()),
-            row.getVersion());
+            row.getVersion(), packDefault(row));
+    }
+
+    private ProcessExecutorResponse.PackDefault packDefault(ProcessExecutor row) {
+        return packNodes.findById(row.getProcessId())
+            .flatMap(origin -> packs.find(origin.getPackId(), origin.getPackVersion())
+                .flatMap(pack -> pack.nodeType(origin.getNodeTypeId())
+                    .filter(type -> row.getExecutorId().equals(type.executorId()))
+                    .map(type -> new ProcessExecutorResponse.PackDefault(pack.id(), pack.version(), type.id(),
+                        type.config()))))
+            .orElse(null);
     }
 
     private JsonNode read(String value) {

@@ -6109,6 +6109,17 @@
         },
         "type" : "object"
       },
+      "Choice" : {
+        "properties" : {
+          "label" : {
+            "type" : "string"
+          },
+          "value" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "ConnectorProfileReadinessResponse" : {
         "properties" : {
           "blockers" : {
@@ -8207,6 +8218,47 @@
             "type" : "string"
           },
           "unit" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ExecutorSetting" : {
+        "properties" : {
+          "choices" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Choice"
+            },
+            "type" : "array"
+          },
+          "dependsOn" : {
+            "type" : "string"
+          },
+          "dependsOnValues" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "max" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "min" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "required" : {
+            "type" : "boolean"
+          },
+          "type" : {
+            "enum" : [ "CHOICE", "INTEGER", "NUMBER", "JSON" ],
             "type" : "string"
           }
         },
@@ -10943,6 +10995,12 @@
           "kind" : {
             "type" : "string"
           },
+          "settings" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ExecutorSetting"
+            },
+            "type" : "array"
+          },
           "sideEffects" : {
             "type" : "string"
           },
@@ -11727,6 +11785,23 @@
           },
           "quantity" : {
             "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "PackDefault" : {
+        "properties" : {
+          "config" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
+          "nodeTypeId" : {
+            "type" : "string"
+          },
+          "packId" : {
+            "type" : "string"
+          },
+          "packVersion" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -13296,6 +13371,9 @@
           },
           "executorVersion" : {
             "type" : "string"
+          },
+          "packDefault" : {
+            "$ref" : "#/components/schemas/PackDefault"
           },
           "processId" : {
             "type" : "string"

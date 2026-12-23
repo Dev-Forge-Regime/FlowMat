@@ -13,6 +13,21 @@ export interface NodeExecutorDescriptor {
   title: string
   /** Why the server cannot run it now (e.g. webhooks turned off), or null. */
   unavailableReason: string | null
+  /** The fields of its settings, for a form (ADR-096); empty or absent when it describes none. */
+  settings?: ExecutorSetting[]
+}
+
+export interface ExecutorSetting {
+  name: string
+  label: string
+  type: 'CHOICE' | 'INTEGER' | 'NUMBER' | 'JSON'
+  required: boolean
+  min: number | null
+  max: number | null
+  choices: Array<{ value: string; label: string }>
+  /** The field is part of the settings only while {@link dependsOn} holds one of {@link dependsOnValues}. */
+  dependsOn: string | null
+  dependsOnValues: string[]
 }
 
 /** A node's executor and its settings; executorId null when the node has none. */
@@ -22,6 +37,8 @@ export interface ProcessExecutor {
   executorVersion: string | null
   config: Record<string, unknown> | null
   version: number
+  /** What the domain pack's node type set, when the node came from one and still runs that executor. */
+  packDefault?: { packId: string; packVersion: string; nodeTypeId: string; config: Record<string, unknown> } | null
 }
 
 const executorKey = (processId: string) => ['process-executor', processId] as const

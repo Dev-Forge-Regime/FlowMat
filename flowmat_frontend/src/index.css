@@ -2001,6 +2001,13 @@ code {
   background: #1f2028;
 }
 
+/* A form's send button stays filled: the white of the rule above would hide its white text. */
+:is(:root, :root[data-theme='dark']) .inspector button[type='submit']:not(.inspector__port-row) {
+  border-color: var(--accent-strong);
+  background: var(--accent-strong);
+  color: var(--on-accent);
+}
+
 /* The port form's less common fields (NodeInspector): folded for a plain material port with an item. */
 .inspector__more > summary {
   cursor: pointer;
