@@ -25,6 +25,11 @@ export function nameOf(group: string, name: string): string {
   return currentLanguage() === 'ko' ? ko[`${group}:${name}`] ?? name : name
 }
 
+/** A LOT's status in a list to choose from: the word its badge shows in Korean, the stored code otherwise. */
+export function lotStatusWord(status: string): string {
+  return currentLanguage() === 'ko' ? nameOf('lotStatus', status.replace(/_/g, ' ')) : status
+}
+
 /** "error" and "warning" as words in the current language. */
 export function severityWord(severity: string): string {
   return t(severity === 'error' ? 'error' : severity === 'warning' ? 'warning' : severity)

@@ -10,7 +10,7 @@ import { useWorkflowsQuery } from '../../../entities/workflow/api/useWorkflowsQu
 import { useMyPermissionsQuery } from '../../../entities/auth/api/useMyPermissionsQuery'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import type { ProcessTemplateDto } from '../../../shared/types/api'
-import { t } from '../../../shared/i18n/t'
+import { t, nameOf } from '../../../shared/i18n/t'
 import { askConfirm } from '../../../shared/ui/ask'
 
 // Mirrors the backend NodeType enum.
@@ -214,7 +214,7 @@ export function TemplatesRoute() {
               <label className="ui-field">
                 <span>{t('Node type')}</span>
                 <select value={form.templateType} onChange={(e) => setForm((f) => ({ ...f, templateType: e.target.value }))}>
-                  {NODE_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
+                  {NODE_TYPES.map((type) => <option key={type} value={type}>{nameOf('nodeType', type)}</option>)}
                 </select>
               </label>
               <label className="ui-field">

@@ -12,7 +12,7 @@ import {
 import { EquipmentSchedulePanel } from './EquipmentSchedulePanel'
 import { EquipmentLoadBoard } from './EquipmentLoadBoard'
 import { HolidaysPanel } from './HolidaysPanel'
-import { t } from '../../../shared/i18n/t'
+import { t, nameOf } from '../../../shared/i18n/t'
 import { askConfirm } from '../../../shared/ui/ask'
 import { FilterChips } from '../../../shared/ui/FilterChips'
 
@@ -142,7 +142,7 @@ export function EquipmentPanel({ projectId }: { projectId: string }) {
         <button type="button" disabled={shown.length === 0} data-act="tiny" onClick={download}>{t('Download CSV')}</button>
         <FilterChips chips={[
           ...(search.trim() ? [{ key: 'text', label: t('Search: {text}', { text: search.trim() }), remove: () => setSearch('') }] : []),
-          ...(statusFilter ? [{ key: 'status', label: t('Status: {value}', { value: t(statusFilter) }), remove: () => setStatusFilter('') }] : []),
+          ...(statusFilter ? [{ key: 'status', label: t('Status: {value}', { value: nameOf('equipmentStatus', statusFilter) }), remove: () => setStatusFilter('') }] : []),
         ]} />
       </div>}
       <table aria-label={t('Equipment')} data-width="full">
@@ -150,7 +150,7 @@ export function EquipmentPanel({ projectId }: { projectId: string }) {
           <th>{t('Per hour')}</th><th>{t('Actions')}</th></tr></thead>
         <tbody>{shown.map((equipment) => <tr key={equipment.equipmentId}>
           <td>{equipment.equipmentCode ?? '—'}</td><td>{equipment.equipmentName}</td>
-          <td>{equipment.equipmentType}</td><td>{equipment.equipmentStatus}
+          <td>{equipment.equipmentType}</td><td>{nameOf('equipmentStatus', equipment.equipmentStatus)}
             {equipment.details?.concurrentWorkOrders && <div className="inspector-hint">{t('side by side')}
               {equipment.details.concurrentLimit ? ` · up to ${equipment.details.concurrentLimit}` : ''}</div>}</td>
           <td>{makerModel(equipment.details) || '—'}

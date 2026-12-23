@@ -5,7 +5,7 @@ import { useInvitePreviewQuery } from '../../../entities/project/api/useInvitePr
 import { tokenStorage } from '../../../entities/auth/api/useLoginMutation'
 import { errorMessage as toErrorMessage } from '../../../shared/lib/errorMessage'
 import { inviteBlockedReason } from '../model/inviteBlockedReason'
-import { t } from '../../../shared/i18n/t'
+import { t, nameOf } from '../../../shared/i18n/t'
 
 type Phase = 'idle' | 'accepting' | 'success' | 'error' | 'no-token' | 'not-logged-in'
 
@@ -111,7 +111,7 @@ export function InviteAcceptRoute() {
             <dt>{t('Project')}</dt>
             <dd className="ui-strong">{preview.projectName}</dd>
             <dt>{t('Role')}</dt>
-            <dd>{preview.projectRole}</dd>
+            <dd>{nameOf('role', preview.projectRole)}</dd>
             <dt>{t('Invited by')}</dt>
             <dd>{preview.inviterName ?? t('Unknown')}</dd>
             {preview.expiredAt && (

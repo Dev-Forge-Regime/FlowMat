@@ -337,7 +337,7 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
                       <td className="inv-cell-roomy ui-nowrap-text ui-dim">
                         {tx.createdAt ? new Date(tx.createdAt).toLocaleString() : '-'}
                       </td>
-                      <td className="inv-cell-roomy"><code>{tx.transactionType}</code></td>
+                      <td className="inv-cell-roomy"><code>{nameOf('ledgerType', tx.transactionType)}</code></td>
                       <td className="inv-cell-roomy ui-right" style={{ color: Number(tx.quantityDelta) < 0 ? 'var(--danger)' : 'var(--success)' }}>
                         {signed(tx.quantityDelta)}
                       </td>
