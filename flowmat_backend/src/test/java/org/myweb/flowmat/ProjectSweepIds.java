@@ -1,7 +1,8 @@
 package org.myweb.flowmat;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -9,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
@@ -141,17 +143,30 @@ final class ProjectSweepIds {
             seed(mockMvc, objectMapper, ownerBearer, seed.getKey(), seed.getValue());
         }
         // Money in and out: the payments name a partner, so that one comes first.
-        String partner = objectMapper.readTree(seed(mockMvc, objectMapper, ownerBearer, "/partners", Map.of("projectId", project,
-            "partnerName", code, "customer", true, "supplier", true))).path("data").path("partnerId").asText();
-        seed(mockMvc, objectMapper, ownerBearer, "/customer-payments", Map.of("projectId", project, "partnerId", partner,
+        JsonNode partner = objectMapper.readTree(seed(mockMvc, objectMapper, ownerBearer, "/partners", Map.of("projectId", project,
+            "partnerName", code, "customer", true, "supplier", true))).path("data");
+        String partnerId = partner.path("partnerId").asText();
+        seed(mockMvc, objectMapper, ownerBearer, "/customer-payments", Map.of("projectId", project, "partnerId", partnerId,
             "receivedOn", "2041-09-01", "amount", 1000, "method", "cash", "requestId", code + "-in"));
-        seed(mockMvc, objectMapper, ownerBearer, "/supplier-payments", Map.of("projectId", project, "partnerId", partner,
+        seed(mockMvc, objectMapper, ownerBearer, "/supplier-payments", Map.of("projectId", project, "partnerId", partnerId,
             "paidOn", "2041-09-01", "amount", 1000, "method", "cash", "requestId", code + "-out"));
+        // A project that lists a supplier takes purchase orders from listed ones only (docs/domain/purchasing.md PO20), and
+        // other tests order in this project by any name: the partner does not stay a supplier.
+        String left = seed(mockMvc, objectMapper, ownerBearer, HttpMethod.PUT, "/partners/" + partnerId, Map.of("partnerName", code,
+            "customer", true, "supplier", false, "expectedVersion", partner.path("version").asLong()));
+        if (objectMapper.readTree(left).path("data").path("supplier").asBoolean(true)) {
+            throw new IllegalStateException("The sweep's partner is still a supplier of the demo project: " + left);
+        }
     }
 
     private static String seed(MockMvc mockMvc, ObjectMapper objectMapper, String ownerBearer, String path, Map<String, Object> body)
         throws Exception {
-        return mockMvc.perform(post(path).header("Authorization", ownerBearer).contentType(MediaType.APPLICATION_JSON)
+        return seed(mockMvc, objectMapper, ownerBearer, HttpMethod.POST, path, body);
+    }
+
+    private static String seed(MockMvc mockMvc, ObjectMapper objectMapper, String ownerBearer, HttpMethod method, String path,
+        Map<String, Object> body) throws Exception {
+        return mockMvc.perform(request(method, path).header("Authorization", ownerBearer).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsBytes(body))).andReturn().getResponse().getContentAsString();
     }
 }
