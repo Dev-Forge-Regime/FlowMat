@@ -7065,6 +7065,9 @@
       },
       "EditorDocumentResponse" : {
         "properties" : {
+          "blocks" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
           "camera" : {
             "$ref" : "#/components/schemas/JsonNode"
           },
@@ -7105,6 +7108,9 @@
       },
       "EditorDocumentSaveRequest" : {
         "properties" : {
+          "blocks" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
           "camera" : {
             "$ref" : "#/components/schemas/JsonNode"
           },

@@ -20,6 +20,8 @@ final class EditorElementRules {
         void check(JsonNode geometry, JsonNode style);
     }
 
+    static final String INSERT = "insert";
+
     private static final Rule NOTHING = (geometry, style) -> {
     };
 
@@ -36,7 +38,8 @@ final class EditorElementRules {
         }),
         "group", new Type(false, (geometry, style) -> requireArray(geometry, "childIds", "group requires geometry.childIds.")),
         "dimension", new Type(true, EditorElementRules::dimension),
-        "polyline", new Type(true, EditorElementRules::polyline)
+        "polyline", new Type(true, EditorElementRules::polyline),
+        INSERT, new Type(true, EditorElementRules::insert)
     );
 
     private EditorElementRules() {
@@ -90,10 +93,10 @@ final class EditorElementRules {
             EditorFields.oneOf(at(geometry, "axis"), "geometry.axis", "horizontal", "vertical");
         }
         if ("angular".equals(kind)) {
-            point(at(geometry, "vertex"), "geometry.vertex");
+            EditorFields.point(at(geometry, "vertex"), "geometry.vertex");
         }
-        point(at(geometry, "from"), "geometry.from");
-        point(at(geometry, "to"), "geometry.to");
+        EditorFields.point(at(geometry, "from"), "geometry.from");
+        EditorFields.point(at(geometry, "to"), "geometry.to");
         EditorFields.number(at(geometry, "offset"), "geometry.offset");
         if (at(geometry, "text") != null) {
             EditorFields.text(at(geometry, "text"), "geometry.text");
@@ -115,7 +118,7 @@ final class EditorElementRules {
         }
         for (int index = 0; index < points.size(); index++) {
             String field = "geometry.points[" + index + "]";
-            point(points.get(index), field);
+            EditorFields.point(points.get(index), field);
             if (points.get(index).has("bulge")) {
                 EditorFields.number(points.get(index).get("bulge"), field + ".bulge");
             }
@@ -126,6 +129,28 @@ final class EditorElementRules {
         stroke(style);
     }
 
+    /** A block placed in the drawing. Its block may be missing: the editor then draws a placeholder. */
+    private static void insert(JsonNode geometry, JsonNode style) {
+        EditorFields.text(at(geometry, "blockId"), "geometry.blockId");
+        if (EditorFields.number(at(geometry, "scale"), "geometry.scale") <= 0) {
+            throw bad("geometry.scale must be greater than 0.");
+        }
+        if (at(geometry, "mirrored") != null) {
+            EditorFields.bool(at(geometry, "mirrored"), "geometry.mirrored");
+        }
+        JsonNode attributes = at(geometry, "attributes");
+        if (attributes != null) {
+            if (!attributes.isObject()) {
+                throw bad("geometry.attributes must be a JSON object.");
+            }
+            attributes.fields().forEachRemaining(attribute -> {
+                if (!attribute.getValue().isTextual()) {
+                    throw bad("geometry.attributes." + attribute.getKey() + " must be a string.");
+                }
+            });
+        }
+    }
+
     private static void stroke(JsonNode style) {
         EditorFields.nonNegative(at(style, "strokeWidth"), "style.strokeWidth");
         EditorFields.lineType(at(style, "strokeStyle"), "style.strokeStyle");
@@ -133,14 +158,6 @@ final class EditorElementRules {
         if (opacity < 0 || opacity > 1) {
             throw bad("style.opacity must be between 0 and 1.");
         }
-    }
-
-    private static void point(JsonNode value, String field) {
-        if (value == null || !value.isObject()) {
-            throw bad(field + " must be a point {x, y}.");
-        }
-        EditorFields.number(value.get("x"), field + ".x");
-        EditorFields.number(value.get("y"), field + ".y");
     }
 
     private static JsonNode at(JsonNode node, String key) {
