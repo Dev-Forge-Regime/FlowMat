@@ -1,0 +1,112 @@
+import { expect, test, type Page } from '@playwright/test'
+import { draftingDrawingDto } from '../src/entities/editor-document/model/draftingDrawing.fixture'
+import { answerAuth, mockedLogin, ok } from './support/mockApi'
+
+/**
+ * The workflow canvas on a drawing made in the drawing screen (dimensions, blocks, layers, units), against a mocked API:
+ * it draws them, edits only the plain shapes, and saves element changes that leave everything else alone.
+ */
+const workflow = { workflowId: 'wf-cad', projectId: 'prj-e2e', workflowName: 'Layout', workflowDesc: null,
+  workflowType: 'standard', workflowStatus: 'draft' }
+
+test.use({ viewport: { width: 1440, height: 1000 } })
+
+/** The fixture's elements spread out in two rows, so each can be pressed, with filled shapes to press inside. */
+function drawing() {
+  const dto = draftingDrawingDto()
+  dto.elements = dto.elements.map((element, index) => ({
+    ...element,
+    x: 80 + (index % 4) * 180,
+    y: 80 + Math.floor(index / 4) * 140,
+    style: element.type === 'rectangle' ? { ...(element.style as object), fill: '#dbeafe' } : element.style,
+  }))
+  return dto
+}
+
+interface Patch { changes: Array<{ element?: { id: string }; deleteId?: string; baseVersion?: number }> }
+
+async function open(page: Page) {
+  let dto = drawing()
+  const patches: Patch[] = []
+  const otherWrites: string[] = []
+  await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
+    const request = route.request()
+    const { pathname } = new URL(request.url())
+    if (await answerAuth(route, pathname)) return
+    if (request.method() === 'PATCH' && pathname === '/api/workflows/wf-cad/editor-document/elements') {
+      const body = request.postDataJSON() as Patch & { changes: Array<{ element?: typeof dto.elements[number] }> }
+      patches.push(body)
+      for (const change of body.changes as Array<{ element?: typeof dto.elements[number]; deleteId?: string }>) {
+        const id = change.element?.id ?? change.deleteId
+        const rest = dto.elements.filter((element) => element.id !== id)
+        dto = { ...dto, version: dto.version + 1,
+          elements: change.element ? [...rest, { ...change.element, version: 100, versionNonce: 1 }] : rest }
+      }
+      return ok(route, dto)
+    }
+    if (request.method() !== 'GET') {
+      if (!pathname.includes('/presence')) otherWrites.push(`${request.method()} ${pathname}`)
+      return route.fulfill({ status: 404, contentType: 'application/json',
+        body: JSON.stringify({ success: false, data: null, message: `Unmocked ${request.method()} ${pathname}` }) })
+    }
+    if (pathname === '/api/workflows/wf-cad/canvas') {
+      return ok(route, { workflow, graphSeq: 0, processes: [], processIos: [], connections: [], annotations: [],
+        currentUserRole: 'owner' })
+    }
+    if (pathname === '/api/workflows/wf-cad/editor-document') return ok(route, dto)
+    if (pathname === '/api/workflows') return ok(route, [workflow])
+    return ok(route, [])
+  })
+  await mockedLogin(page)
+  await page.goto('/projects/prj-e2e/workflows/wf-cad')
+  await expect(shape(page, 'shape-1')).toBeVisible({ timeout: 15_000 })
+  await page.keyboard.press('v')
+  return { patches, otherWrites }
+}
+
+const shape = (page: Page, id: string) => page.locator(`.flowmat-workspace-editor-layer [data-element-id="${id}"]`).first()
+
+async function drag(page: Page, id: string, dx: number, dy: number) {
+  const box = await shape(page, id).boundingBox()
+  if (!box) throw new Error(`${id} is not drawn`)
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width / 2 + dx, box.y + box.height / 2 + dy, { steps: 6 })
+  await page.mouse.up()
+}
+
+test('draws dimensions, polylines and blocks, and leaves hidden layers out', async ({ page }) => {
+  await open(page)
+  await expect(shape(page, 'shape-2')).toContainText('W')
+  await expect(shape(page, 'shape-3').locator('path')).toBeVisible()
+  await expect(shape(page, 'insert-4').locator('ellipse')).toBeVisible()
+  await expect(shape(page, 'shape-6')).toBeVisible()
+  await expect(shape(page, 'shape-5')).toHaveCount(0)
+})
+
+test('moving and deleting a shape sends only that shape, and drawing content cannot be picked', async ({ page }) => {
+  const { patches, otherWrites } = await open(page)
+
+  await drag(page, 'shape-1', 40, 24)
+  await expect.poll(() => patches.length).toBe(1)
+  expect(patches[0].changes).toHaveLength(1)
+  expect(patches[0].changes[0].element).toMatchObject({ id: 'shape-1', layerId: 'walls', tag: 'A-1' })
+
+  // A dimension, a block and a shape on a locked layer take no press: Delete then has nothing to delete.
+  await page.keyboard.press('Escape')
+  for (const id of ['shape-2', 'insert-4', 'shape-6']) {
+    const box = await shape(page, id).boundingBox()
+    if (!box) throw new Error(`${id} is not drawn`)
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+    await page.keyboard.press('Delete')
+  }
+
+  await drag(page, 'shape-7', 0, 24)
+  await expect.poll(() => patches.length).toBe(2)
+  expect(patches[1].changes.map((change) => change.element?.id ?? change.deleteId)).toEqual(['shape-7'])
+  await page.keyboard.press('Delete')
+  await expect.poll(() => patches.length).toBe(3)
+  expect(patches[2].changes).toEqual([{ deleteId: 'shape-7', baseVersion: 100 }])
+  expect(otherWrites).toEqual([])
+  await expect(shape(page, 'shape-2')).toBeVisible()
+})
