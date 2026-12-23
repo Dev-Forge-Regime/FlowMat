@@ -18,6 +18,7 @@ import {
 } from '../model/paymentModel'
 import { StatusMark } from '../../../shared/ui/StatusBadge'
 import type { ReleaseInput } from '../../../entities/billing/api/useBilling'
+import { askConfirm } from '../../../shared/ui/ask'
 
 export function newRequestId(prefix: string): string {
   return typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${prefix}-${Date.now()}-${Math.random()}`
@@ -185,8 +186,11 @@ function ReleaseFrom({ payment, open, releasing, onOpen, onRelease }: {
     if (!open || !chosen || !fits) return
     const message = t('{amount} comes off {invoice}, which is owed that much again. The money stays on {payment}, on no invoice.',
       { amount: won(amount), invoice: chosen.invoiceNumber, payment: payment.paymentNumber })
-    if (!window.confirm(offset ? `${message} ${t('The return credit this offset used stays used.')}` : message)) return
-    onRelease({ paymentId: payment.paymentId, invoiceId: chosen.invoiceId, amount, requestId: open.requestId }, () => onOpen(null))
+    const release = { paymentId: payment.paymentId, invoiceId: chosen.invoiceId, amount, requestId: open.requestId }
+    void askConfirm({
+      message: offset ? `${message} ${t('The return credit this offset used stays used.')}` : message,
+      action: t('Release from invoice'), danger: true,
+    }).then((yes) => { if (yes) onRelease(release, () => onOpen(null)) })
   }
   return <>
     <span>{rows.map((row) => `${row.invoiceNumber} ${won(row.amount)}`).join(', ')}</span>

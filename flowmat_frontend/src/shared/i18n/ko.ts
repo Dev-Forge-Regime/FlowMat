@@ -3917,4 +3917,5 @@ export const ko: Record<string, string> = {
   'Delete draft v{revision}?': '초안 v{revision}을 지울까요?',
   'Delete setup rule {priority}?': '준비 규칙 {priority}을(를) 지울까요?',
   'Remove this {type} downtime?': '이 {type} 비가동을 지울까요?',
+  'Release from invoice': '전표에서 풀기',
 }
