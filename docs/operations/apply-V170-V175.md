@@ -1,6 +1,6 @@
-# V170~V174 적용 안내
+# V170~V175 적용 안내
 
-> **현행 문서** · 확인 2026-12-23(`dev` 6d855f9d, `main`은 V170까지). 운영 DB에는 사람이 적용한다. 절차의 바탕은 [업그레이드 리허설](backup-restore.md) §5와 [새 판 올리기](pilot-deployment.md) §6이다. 이 문서는 V170~V174에만 해당하는 것을 더한다.
+> **현행 문서** · 확인 2026-12-23(`dev` f610e05a, `main`은 V170까지). 운영 DB에는 사람이 적용한다. 절차의 바탕은 [업그레이드 리허설](backup-restore.md) §5와 [새 판 올리기](pilot-deployment.md) §6이다. 이 문서는 V170~V175에만 해당하는 것을 더한다.
 
 ## 1. 무엇이 더해지나
 
@@ -13,6 +13,7 @@
 | V172 | 새 표 `payment_release`(기본 키, 유일 제약, 색인 1개) | `project`, `customer_payment`, `sales_invoice`, `sales_credit_note`에 `SHARE ROW EXCLUSIVE`(읽기는 되고 쓰기가 기다린다. 외래 키 때문) | 새 표가 비어 있어 짧다 |
 | V173 | 새 표 `bank_depositor_memory`(기본 키, 유일 제약) | `project`에 `SHARE ROW EXCLUSIVE` | 새 표가 비어 있어 짧다 |
 | V174 | 새 표 `supplier_payment_release`(기본 키, 유일 제약, 색인 1개) | `project`, `supplier_payment`, `purchase_invoice`에 `SHARE ROW EXCLUSIVE`(읽기는 되고 쓰기가 기다린다. 외래 키 때문) | 새 표가 비어 있어 짧다 |
+| V175 | 새 표 `sales_credit_note_allowance`(기본 키, 유일 제약, 색인 2개) | `sales_credit_note`, `sales_invoice_line`에 `SHARE ROW EXCLUSIVE`(읽기는 되고 쓰기가 기다린다. 외래 키 때문) | 새 표가 비어 있어 짧다 |
 
 잠금은 빈 PostgreSQL 16에 앞 버전까지 올린 뒤 하나씩 적용하며 `pg_locks`에서 읽은 것이다. 빈 DB라서 걸리는 시간은 재지 않았다. 운영 크기의 시간은 §3의 사본 리허설에서 본다.
 
@@ -36,7 +37,7 @@ DB가 V169보다 앞이면 그 사이의 마이그레이션도 함께 적용된�
 DUMP=/path/to/flowmat.dump scripts/ops/upgrade-rehearsal.sh
 ```
 
-기대하는 결과: 실패한 마이그레이션 0, 사본 버전 174, 새 표 3개(`payment_release`, `bank_depositor_memory`, `supplier_payment_release`), 사라진 표 없음(`ALLOW_DROPPED` 불필요), 다시 띄우면 적용 0.
+기대하는 결과: 실패한 마이그레이션 0, 사본 버전 175, 새 표 4개(`payment_release`, `bank_depositor_memory`, `supplier_payment_release`, `sales_credit_note_allowance`), 사라진 표 없음(`ALLOW_DROPPED` 불필요), 다시 띄우면 적용 0.
 
 ## 4. 적용 전후 확인(읽기 전용)
 
@@ -61,7 +62,7 @@ SELECT pid, state, now() - xact_start AS xact_age
 적용 후:
 
 ```sql
--- 174, t
+-- 175, t
 SELECT version, success FROM flyway_schema_history ORDER BY installed_rank DESC LIMIT 1;
 -- 8줄, 모두 is_nullable = YES
 SELECT table_name, column_name, data_type, is_nullable FROM information_schema.columns
@@ -69,8 +70,9 @@ SELECT table_name, column_name, data_type, is_nullable FROM information_schema.c
    (table_name = 'workflow_editor_document' AND column_name IN ('units','drawing_scale','layers_json','extra_json','blocks_json')) OR
    (table_name = 'workflow_editor_element' AND column_name IN ('layer_id','by_layer_json','extra_json')))
  ORDER BY 1, 2;
--- 세 표 이름이 모두 나온다(NULL이 아니다)
-SELECT to_regclass('payment_release'), to_regclass('bank_depositor_memory'), to_regclass('supplier_payment_release');
+-- 네 표 이름이 모두 나온다(NULL이 아니다)
+SELECT to_regclass('payment_release'), to_regclass('bank_depositor_memory'), to_regclass('supplier_payment_release'),
+       to_regclass('sales_credit_note_allowance');
 -- 목록 끝에 dimension, polyline, insert가 있고 convalidated = t
 SELECT pg_get_constraintdef(oid), convalidated FROM pg_constraint
  WHERE conname = 'workflow_editor_element_element_type_check';
@@ -82,7 +84,7 @@ SELECT element_type, count(*) FROM workflow_editor_element GROUP BY 1 ORDER BY 1
 
 정해진 되돌리기는 **3번의 백업을 복원하고 앞 묶음을 다시 푸는 것**이다([새 판 올리기](pilot-deployment.md) §6). 그 사이에 들어온 자료는 잃는다.
 
-DB는 V174에 두고 앱만 되돌리는 것은 코드로 보면 아래와 같다. **앞 판 jar를 V174 DB에 띄워 보지는 않았다.** 쓰려면 사본에서 먼저 띄워 본다.
+DB는 V175에 두고 앱만 되돌리는 것은 코드로 보면 아래와 같다. **앞 판 jar를 V175 DB에 띄워 보지는 않았다.** 쓰려면 사본에서 먼저 띄워 본다.
 
 - **기동:** Flyway는 기본값으로 자기보다 새 버전이 적용돼 있는 것을 넘긴다(이 저장소는 그 설정을 바꾸지 않는다). Hibernate는 `ddl-auto: none`이라 모르는 표와 칸을 검사하지 않는다.
 - **새 칸의 값:** 앞 판은 그 칸을 모르므로 도면을 저장해도 덮어쓰지 않는다.
@@ -90,6 +92,7 @@ DB는 V174에 두고 앱만 되돌리는 것은 코드로 보면 아래와 같�
 - **입금:** 새 판에서 푼 배분(V172)은 앞 판에서도 맞게 읽힌다. 앞 판은 `released_at`이 빈 줄만 더하고, 푼 뒤 남는 양은 새 줄로 적혀 있다. `payment_release`의 기록은 앞 판 화면에 보이지 않는다.
 - **입금자 기억(V173):** 앞 판은 읽지 않는다. 표의 내용은 남는다.
 - **지급:** 새 판에서 푼 배분(V174)도 입금과 같은 꼴로 적혀 있어 앞 판에서 맞게 읽힌다. `supplier_payment_release`의 기록은 앞 판 화면에 보이지 않는다.
+- **할인 마이너스 전표(V175):** 앞 판은 줄 없는 마이너스 전표로 읽는다. 잔액·미수·분개는 맞는다. 세금계산서 CSV의 품목 칸은 비고 메모는 `(returned goods)`로 나오므로, 되돌린 동안에는 그 CSV의 수정 줄을 확인한다. 앞 판의 수주 손익은 할인을 빼지 않는다. 앞 판에서는 할인한 줄의 반품을 전표 단가로 공제할 수 있어 청구액을 넘길 수 있다(남은 받을 돈까지인 제한은 그대로다).
 
 되돌리기 전에 아래가 0이면 위의 도면 항목은 해당하지 않는다.
 

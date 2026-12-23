@@ -40,6 +40,7 @@ import { RowMenu } from '../../../shared/ui/RowMenu'
 import { EmptyState, ErrorState } from '../../../shared/ui/States'
 import { StatusBadge } from '../../../shared/ui/StatusBadge'
 import { ITEM_STATUSES, ITEM_TYPE_SUGGESTIONS, RESOURCE_CATEGORIES } from '../model/itemOptions'
+import { askConfirm } from '../../../shared/ui/ask'
 
 /** The tabs, gathered by kind of work (docs/design/ui-direction.md). */
 const TAB_GROUPS = [
@@ -205,8 +206,8 @@ export function InventoryRoute() {
     }
   }
 
-  function handleDelete(itemId: string) {
-    if (!window.confirm(t('Delete this item?'))) return
+  async function handleDelete(itemId: string) {
+    if (!await askConfirm({ message: t('Delete this item?'), action: t('Delete'), danger: true })) return
     deleteMutation.mutate(itemId, {
       onSuccess: () => {
         if (editingItem?.itemId === itemId) resetForm()
@@ -388,7 +389,7 @@ export function InventoryRoute() {
                       </button>
                       <RowMenu name={item.itemCode} actions={[
                         { label: t('Edit'), onSelect: () => startEdit(item) },
-                        { label: t('Delete'), onSelect: () => handleDelete(item.itemId), danger: true },
+                        { label: t('Delete'), onSelect: () => void handleDelete(item.itemId), danger: true },
                       ]} />
                     </td>
                   </tr>

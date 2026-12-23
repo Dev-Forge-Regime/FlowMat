@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
+import { onAsk } from './support/ask'
 
 /** Items' usual suppliers, and drafts that go one per usual supplier (docs/domain/purchasing.md PO29-PO31), mocked. */
 test.use({ timezoneId: 'UTC' })
@@ -85,7 +86,7 @@ test('short materials are drafted one purchase order per usual supplier', async 
   await page.goto(`/projects/${projectId}/inventory?tab=stock`)
   const panel = page.getByRole('region', { name: 'Open work order needs' })
   const asked: string[] = []
-  page.on('dialog', (dialog) => {
+  await onAsk(page, (dialog) => {
     asked.push(dialog.message())
     void (dialog.type() === 'prompt' ? dialog.accept('Salt Works') : dialog.accept())
   })

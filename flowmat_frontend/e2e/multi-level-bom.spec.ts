@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
+import { onceAsk } from './support/ask'
 
 /**
  * Multi-level BOM screens (docs/domain/multi-level-bom.md) against a mocked API, so no BOM is written to a real database:
@@ -138,7 +139,7 @@ test('a sub-assembly is marked, exploded and shown in open order needs', async (
   await expect(needs.getByRole('row', { name: /^SUGAR ·/ }).getByRole('cell').nth(5)).toHaveText('44 under safety 8')
 
   // Every short sub-assembly as a draft work order at once; once drafted it is not offered again.
-  page.once('dialog', (dialog) => void dialog.accept())
+  await onceAsk(page, (dialog) => void dialog.accept())
   await needs.getByRole('button', { name: 'Draft 1 work order for short sub-assemblies' }).click()
   await expect(needs.getByRole('status')).toContainText('Drafted WO-0101 (SPONGE 20). Approve them on Work Orders.')
   expect(posted).toEqual([{ projectId: 'prj-e2e', workOrderTitle: 'SPONGE for open work orders', targetItemId: 'sponge',

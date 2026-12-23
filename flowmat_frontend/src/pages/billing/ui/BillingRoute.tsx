@@ -158,7 +158,7 @@ function InvoiceList({ projectId }: { projectId: string }) {
         <td className="ui-cluster">
           <Link to={`/projects/${encodeURIComponent(projectId)}/billing/invoices/${encodeURIComponent(one.invoiceId)}`}>{t('Print')}</Link>
           <RowMenu name={one.invoiceNumber} actions={[
-            { label: t('Credit returns'), name: t('Credit returns on {number}', { number: one.invoiceNumber }), onSelect: () => setCrediting(one.invoiceId) },
+            { label: t('Credit notes'), name: t('Credit note on {number}', { number: one.invoiceNumber }), onSelect: () => setCrediting(one.invoiceId) },
             { label: t('Write off'), name: t('Write off {number}', { number: one.invoiceNumber }), onSelect: () => setWritingOff(one.invoiceId) },
           ]} />
           {one.status === 'issued' && <>

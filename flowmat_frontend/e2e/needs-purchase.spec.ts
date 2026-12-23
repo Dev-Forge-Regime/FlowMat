@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
+import { onceAsk } from './support/ask'
 
 /**
  * The bought materials open work orders leave short become a draft purchase order, in whole purchase units
@@ -44,7 +45,7 @@ test('short bought materials of open work orders become a draft purchase order',
   await mockedLogin(page)
   await page.goto(`/projects/${projectId}/inventory?tab=stock`)
   const needsPanel = page.getByRole('region', { name: 'Open work order needs' })
-  page.once('dialog', (dialog) => void dialog.accept('Mill Co'))
+  await onceAsk(page, (dialog) => void dialog.accept('Mill Co'))
   await needsPanel.getByRole('button', { name: 'Draft a purchase order for 1 short material' }).click({ timeout: 15_000 })
   await expect(needsPanel.getByRole('status')).toContainText('Drafted PO-0001 with 1 line; check and order it on the Purchasing tab.')
   await expect(needsPanel.getByRole('link', { name: 'Open Purchasing' })).toHaveAttribute('href', `/projects/${projectId}/inventory?tab=purchasing`)

@@ -31,6 +31,7 @@ import { ItemScanInput } from './ItemScanInput'
 import { pickableItems } from '../model/itemStatusModel'
 import { t } from '../../../shared/i18n/t'
 import { StatusBadge } from '../../../shared/ui/StatusBadge'
+import { askConfirm, askText } from '../../../shared/ui/ask'
 
 /** What an approved BOM could make from usable stock now; empty for other revisions. */
 function BuildableCell({ entry, itemLabel }: { entry: BuildableQuantityDto | undefined; itemLabel: Map<string, string> }) {
@@ -311,11 +312,11 @@ function BomDetail({
   async function handleAction(action: BomAction) {
     let note: string | undefined
     if (action === 'reject') {
-      const reason = window.prompt('Why is this BOM rejected?')
+      const reason = await askText({ message: t('Why is this BOM rejected?'), action: t('Reject BOM'), danger: true })
       if (!reason) return
       note = reason
     }
-    if (action === 'retire' && !window.confirm('Retire this revision? New production runs will no longer use it.')) return
+    if (action === 'retire' && !await askConfirm({ message: t('Retire this revision? New production runs will no longer use it.'), action: t('Retire revision'), danger: true })) return
     try {
       const result = await actionMutation.mutateAsync({ bomId: bom.bomId, action, note,
         endEarlier: action === 'approve' && endDay !== null && endEarlier })
