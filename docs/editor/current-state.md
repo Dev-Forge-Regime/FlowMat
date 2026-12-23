@@ -34,7 +34,7 @@ React Flow에는 공정 노드만 등록돼 있다(`flowmatNode`). 공정 노드
 
 | 모델 | API | 담는 것 | 비고 |
 |---|---|---|---|
-| 편집 문서(새 엔진) | `GET`·`PUT /workflows/{id}/editor-document` (V12 `workflow_editor_document`·`workflow_editor_element`, V170) | rectangle, ellipse, polygon/triangle, line(커넥터 바인딩 포함), freehand, text, group. 서버는 dimension, polyline, 단위·축척·도면층도 저장한다([ADR-042](../architecture/adr/ADR-042-drawing-layer-element-changes.md) "CAD 내용", 2026-12-22). 화면은 아직 쓰지 않는다 | 문서 전체를 저장한다. `expectedVersion`이 다르면 409. 워크플로 행을 잠가 첫 저장이 겹치지 않게 한다 |
+| 편집 문서(새 엔진) | `GET`·`PUT /workflows/{id}/editor-document` (V12 `workflow_editor_document`·`workflow_editor_element`, V170, V171) | rectangle, ellipse, polygon/triangle, line(커넥터 바인딩 포함), freehand, text, group. 서버는 dimension, polyline, insert, 단위·축척·도면층도 저장한다([ADR-042](../architecture/adr/ADR-042-drawing-layer-element-changes.md) "CAD 내용", 2026-12-22). 화면은 아직 쓰지 않는다 | 문서 전체를 저장한다. `expectedVersion`이 다르면 409. 워크플로 행을 잠가 첫 저장이 겹치지 않게 한다 |
 | 기존 주석(legacy) | `/workflows/{id}/annotations` `GET`·`POST`·`PATCH /{id}`·`DELETE /{id}`·`POST /batch` | `shape`(rectangle·ellipse·diamond), `freehand`, `text` | 새 도형은 여기에 저장하지 않는다. SVG 층에서 편집 문서 요소와 함께 보이고 고칠 수 있다 |
 
 - 같은 id가 양쪽에 있으면 편집 문서 요소를 보여 준다.
