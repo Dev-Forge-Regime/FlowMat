@@ -1201,6 +1201,7 @@
 "{0} already has a BOM. Create a new revision of it instead.": "{0}에는 이미 BOM이 있습니다. 대신 새 판을 만드세요.",
 "{0} already has a price for {1}; change that one.": "{0}에는 이미 {1}의 단가가 있습니다. 그것을 바꾸세요.",
 "{0} already has a {1} standard for {2}.": "{0}에는 이미 {2}의 {1} 기준이 있습니다.",
+"{0} already has this amount from this customer on this day.": "{0}에 이 날 이 고객의 같은 금액이 이미 있습니다.",
 "{0} already paid this supplier this amount on this day.": "{0}이(가) 이 날 이 공급처에 같은 금액을 이미 지급했습니다.",
 "{0} appears twice; combine the lines.": "{0}이(가) 두 번 있습니다. 줄을 합치세요.",
 "{0} appears twice; send each line once.": "{0}이(가) 두 번 있습니다. 줄마다 한 번씩 보내세요.",

@@ -4916,6 +4916,9 @@
       },
       "BankDepositImportRequestRow" : {
         "properties" : {
+          "allowDuplicate" : {
+            "type" : "boolean"
+          },
           "amount" : {
             "type" : "string"
           },
@@ -4991,6 +4994,9 @@
             "type" : "array"
           },
           "depositor" : {
+            "type" : "string"
+          },
+          "duplicateOf" : {
             "type" : "string"
           },
           "message" : {
@@ -23864,7 +23870,7 @@
       "url" : "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
     "title" : "FlowMat API",
-    "version" : "2.1.0"
+    "version" : "2.2.0"
   },
   "openapi" : "3.1.0",
   "paths" : {

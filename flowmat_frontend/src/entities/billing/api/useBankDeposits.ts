@@ -11,9 +11,11 @@ export interface BankDepositRowInput {
   memo: string
   /** The customer chosen on the screen; null to match by the depositor's name. */
   partnerId: string | null
+  /** Sent only when true: record it although a payment like it is already there (ADR-073 decision 6). */
+  allowDuplicate?: boolean
 }
 
-export type BankDepositStatus = 'match' | 'ambiguous' | 'unmatched' | 'error' | 'recorded' | 'already'
+export type BankDepositStatus = 'match' | 'ambiguous' | 'unmatched' | 'error' | 'recorded' | 'already' | 'duplicate'
 
 export interface BankDepositRowResult {
   row: number
@@ -30,6 +32,8 @@ export interface BankDepositRowResult {
   remembered?: boolean
   /** A suggestion, remembered or by part of the name, recorded only once a person confirms it. */
   needsConfirmation?: boolean
+  /** A payment already there with this customer, day and amount. Absent from a server before it. */
+  duplicateOf?: string | null
 }
 
 export interface BankDepositImportDto {
