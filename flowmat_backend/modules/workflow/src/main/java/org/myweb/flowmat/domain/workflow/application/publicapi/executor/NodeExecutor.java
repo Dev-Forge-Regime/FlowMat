@@ -1,6 +1,7 @@
 package org.myweb.flowmat.domain.workflow.application.publicapi.executor;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import java.util.List;
 
 /**
  * A node executor (docs/architecture/adr/ADR-082-node-executor-spi.md): it describes itself, runs one attempt of a node
@@ -9,6 +10,14 @@ import com.fasterxml.jackson.databind.JsonNode;
  */
 public interface NodeExecutor {
     ExecutorDescriptor descriptor();
+
+    /**
+     * The fields of {@link #validateConfig}'s config, so that a screen can draw a form for them (ADR-096). Empty when the
+     * executor describes none; such settings are changed through the API or a screen of their own.
+     */
+    default List<ExecutorSetting> settings() {
+        return List.of();
+    }
 
     /**
      * Checks a node's settings before they are saved and again when a revision is published. Throws a 400 business

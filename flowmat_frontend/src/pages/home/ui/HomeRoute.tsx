@@ -41,6 +41,7 @@ import { StartFromSample } from '../../../features/sample-start/ui/StartFromSamp
 import { StartFromDescription } from '../../../features/sample-start/ui/StartFromDescription'
 import { showsDemoLogin } from '../model/demoLogin'
 import { t } from '../../../shared/i18n/t'
+import { askConfirm } from '../../../shared/ui/ask'
 
 type DashboardProps = {
   onLogout: () => void
@@ -792,9 +793,10 @@ export function HomeRoute() {
     setAuthError(null)
     setAuthInfo(null)
 
-    const confirmed = window.confirm(
-      '계정을 휴면 상태로 전환하고 지금 로그아웃하시겠습니까?'
-    )
+    const confirmed = await askConfirm({
+      message: '계정을 휴면 상태로 전환하고 지금 로그아웃하시겠습니까?',
+      action: '휴면 상태로 전환',
+    })
 
     if (!confirmed) {
       return

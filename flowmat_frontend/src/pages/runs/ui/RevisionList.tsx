@@ -3,6 +3,7 @@ import { errorMessage } from '../../../shared/lib/errorMessage'
 import type { WorkflowRevisionDto } from '../../../shared/types/api'
 import { revisionCounts, revisionLine } from '../model/revisionModel'
 import { t } from '../../../shared/i18n/t'
+import { askConfirm } from '../../../shared/ui/ask'
 
 /**
  * Every revision of the workflow, newest first, with retiring (docs/domain/workflow-revision.md V4·V5): a retired
@@ -21,8 +22,9 @@ export function RevisionList({ workflowId, revisions }: { workflowId: string; re
             <strong>v{revision.revisionNo}</strong>
             <span>{revisionLine(revision)}</span>
             {revision.status === 'published' && (
-              <button type="button" data-act="tiny" disabled={retire.isPending} onClick={() => {
-                if (window.confirm(`Retire v${revision.revisionNo}? New runs can no longer start on it; runs already on it keep it.`)) {
+              <button type="button" data-act="tiny" disabled={retire.isPending} onClick={async () => {
+                if (await askConfirm({ action: t('Retire revision'),
+                  message: t('Retire v{revision}? New runs can no longer start on it; runs already on it keep it.', { revision: revision.revisionNo }) })) {
                   retire.mutate(revision.workflowRevisionId)
                 }
               }}>{t('Retire')}</button>

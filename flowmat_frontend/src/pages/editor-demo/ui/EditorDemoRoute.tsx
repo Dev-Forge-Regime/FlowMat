@@ -72,6 +72,7 @@ import {
 } from '@dev-forge-regime/flowmat-editor'
 import { fetchEditorDocument, saveEditorDocument } from '../../../entities/editor-document/api/editorDocumentApi'
 import { t } from '../../../shared/i18n/t'
+import { askText } from '../../../shared/ui/ask'
 
 type DemoTool = 'select' | 'rectangle' | 'ellipse' | 'triangle' | 'line' | 'freehand' | 'text'
 
@@ -179,6 +180,28 @@ export function EditorDemoRoute() {
     setTool('select')
   }
 
+  async function addText(at: Vec2) {
+    const text = await askText({ message: t('Text'), action: t('Add text'), initial: 'Text' })
+    if (!text || text.trim() === '') {
+      setStatus('Ready')
+      return
+    }
+    insertAndSelect(
+      history.present,
+      createTextElement({
+        id: nextId(history.present),
+        x: at.x,
+        y: at.y,
+        width: Math.max(120, text.length * 9),
+        height: 32,
+        order: history.present.elements.length + 1,
+        text,
+        style: { ...createTextStyle(), color: PALETTE.text.color },
+      }),
+      'Text',
+    )
+  }
+
   function handlePointerDown({ point, originalEvent }: { point: Vec2; originalEvent: ReactPointerEvent<SVGSVGElement> }) {
     originalEvent.currentTarget.setPointerCapture(originalEvent.pointerId)
     const action = getEditorAction(originalEvent)
@@ -247,25 +270,9 @@ export function EditorDemoRoute() {
     }
 
     if (tool === 'text') {
-      const text = window.prompt('Text', 'Text')
-      if (!text || text.trim() === '') {
-        setStatus('Ready')
-        return
-      }
-      insertAndSelect(
-        history.present,
-        createTextElement({
-          id: nextId(history.present),
-          x: snappedPoint.x,
-          y: snappedPoint.y,
-          width: Math.max(120, text.length * 9),
-          height: 32,
-          order: history.present.elements.length + 1,
-          text,
-          style: { ...createTextStyle(), color: PALETTE.text.color },
-        }),
-        'Text',
-      )
+      // The press that asked must not take the keyboard from the question's field.
+      originalEvent.preventDefault()
+      void addText(snappedPoint)
       return
     }
 

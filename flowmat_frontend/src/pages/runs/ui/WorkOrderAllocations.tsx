@@ -6,6 +6,7 @@ import { formatQty } from '../../../shared/lib/formatQty'
 import type { WorkOrderDto } from '../../../shared/types/api'
 import { allocationPlace, canAllocateFromBom, hasOpen, planSummary } from '../model/allocationModel'
 import { t } from '../../../shared/i18n/t'
+import { askConfirm } from '../../../shared/ui/ask'
 
 const cell = { padding: '4px 6px' } as const
 const num = { ...cell, textAlign: 'right', whiteSpace: 'nowrap' } as const
@@ -35,8 +36,8 @@ export function WorkOrderAllocations({ order, projectId }: { order: WorkOrderDto
           <button type="button" disabled={busy} data-act="tiny" onClick={() => allocate.mutate()}>{t('Allocate materials')}</button>
         )}
         {hasOpen(allocations) && (
-          <button type="button" disabled={busy} data-act="tiny" onClick={() => {
-            if (window.confirm('Give back everything still allocated to this order?')) releaseAll.mutate()
+          <button type="button" disabled={busy} data-act="tiny" onClick={async () => {
+            if (await askConfirm({ message: t('Give back everything still allocated to this order?'), action: t('Release all') })) releaseAll.mutate()
           }}>{t('Release all')}</button>
         )}
       </div>

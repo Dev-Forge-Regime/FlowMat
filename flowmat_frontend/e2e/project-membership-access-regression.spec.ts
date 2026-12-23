@@ -1,5 +1,6 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
+import { onceAsk } from './support/ask'
 
 const projectId = 'prj-settings-membership-access'
 const memberId = 'membership-other'
@@ -108,7 +109,7 @@ test('the owner still saves roles, removes members, creates and cancels invitati
   await expect.poll(() => state.writes.length).toBe(1)
   expect(state.writes[0]).toEqual({ method: 'PUT', path: `/api/project-members/${memberId}/role`, body: { projectRole: 'editor' } })
   await expect(member.getByRole('button', { name: 'Save', exact: true })).toBeEnabled()
-  page.once('dialog', (dialog) => void dialog.accept())
+  await onceAsk(page, (asked) => void asked.accept())
   await member.getByRole('button', { name: 'Remove', exact: true }).click()
   await expect(member).toHaveCount(0)
   await invites.getByRole('textbox').fill('new-member@example.invalid')

@@ -9,6 +9,7 @@ import type { IntegrationJob, IntegrationKind, IntegrationRun } from '../../../e
 import { useIsProjectOwner } from '../../../entities/project/api/useIsProjectOwner'
 import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
 import { t } from '../../../shared/i18n/t'
+import { askConfirm } from '../../../shared/ui/ask'
 
 /**
  * Integration jobs (docs/architecture/adr/ADR-038-integration-jobs.md): pull items or stock from another system through
@@ -82,7 +83,8 @@ export function IntegrationJobsPanel({ projectId }: { projectId: string }) {
           <button type="button" disabled={pending || Boolean(form)} onClick={() => { setForm(jobForm(job)); setProblem(null) }}>
             {t('Edit {name}', { name: job.name })}</button>
           <button type="button" disabled={pending || Boolean(form)} onClick={async () => {
-            if (!window.confirm(t('Remove {name}? Its schedule stops; its runs stay in the history.', { name: job.name }))) return
+            if (!await askConfirm({ message: t('Remove {name}? Its schedule stops; its runs stay in the history.', { name: job.name }),
+              action: t('Remove'), danger: true })) return
             setProblem(null)
             try { await remove.mutateAsync(job.jobId) }
             catch (error) { setProblem(errorMessage(error, t('Could not remove the integration job.'))) }

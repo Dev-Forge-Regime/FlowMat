@@ -12,6 +12,8 @@ import java.util.Map;
 import java.util.Set;
 import org.myweb.flowmat.domain.workflow.application.publicapi.executor.ExecutorDescriptor;
 import org.myweb.flowmat.domain.workflow.application.publicapi.executor.ExecutorOutcome;
+import org.myweb.flowmat.domain.workflow.application.publicapi.executor.ExecutorSetting;
+import org.myweb.flowmat.domain.workflow.application.publicapi.executor.ExecutorSetting.Choice;
 import org.myweb.flowmat.domain.workflow.application.publicapi.executor.ExecutorRequest;
 import org.myweb.flowmat.domain.workflow.application.publicapi.executor.NodeExecutor;
 import org.myweb.flowmat.global.exception.BusinessException;
@@ -58,6 +60,19 @@ class SignalTransformExecutor implements NodeExecutor {
     @Override
     public ExecutorDescriptor descriptor() {
         return DESCRIPTOR;
+    }
+
+    @Override
+    public List<ExecutorSetting> settings() {
+        return List.of(
+            ExecutorSetting.choice("operation", "Operation", true,
+                new Choice("validate", "Check only"), new Choice("moving-average", "Moving average"),
+                new Choice("decimate", "Decimate"), new Choice("threshold-crossings", "Threshold crossings")),
+            ExecutorSetting.integer("window", "Window (samples)", 2, MAX_WINDOW).when("operation", "moving-average"),
+            ExecutorSetting.integer("factor", "Keep every Nth sample", 2, MAX_WINDOW).when("operation", "decimate"),
+            ExecutorSetting.number("threshold", "Threshold").when("operation", "threshold-crossings"),
+            ExecutorSetting.choice("direction", "Direction", false, new Choice("rising", "Rising"),
+                new Choice("falling", "Falling"), new Choice("both", "Both")).when("operation", "threshold-crossings"));
     }
 
     @Override

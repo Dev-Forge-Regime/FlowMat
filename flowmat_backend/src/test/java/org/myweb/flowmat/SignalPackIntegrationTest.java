@@ -108,6 +108,57 @@ class SignalPackIntegrationTest extends IntegrationTestSupport {
         assertEquals(List.of(), manufacturing);
     }
 
+    /** ADR-096: a pack node's settings change in the draft; what was published and the pack's pin do not. */
+    @Test
+    void aPackNodesWindowChangesTheNextRevisionsAnswerAndNotThePublishedOne() throws Exception {
+        String project = data(post("/projects"), Map.of("projectName", "Signal settings " + UUID.randomUUID(),
+            "ownerId", DEMO_OWNER)).path("projectId").asText();
+        data(put("/projects/" + project + "/edition"), Map.of("erp", false, "mes", false, "flow", true,
+            "expectedVersion", 0));
+        String workflow = data(post("/workflows"), Map.of("projectId", project, "workflowName", "Smoothing"))
+            .path("workflowId").asText();
+        JsonNode read = data(post("/workflows/" + workflow + "/pack-nodes"), Map.of("packId", "signal-processing",
+            "nodeTypeId", "read-signal"));
+        JsonNode smooth = data(post("/workflows/" + workflow + "/pack-nodes"), Map.of("packId", "signal-processing",
+            "nodeTypeId", "smooth-signal"));
+        data(post("/process-connections"), Map.of("workflowId", workflow, "fromProcessId", id(read),
+            "fromIoId", port(read, "output"), "toProcessId", id(smooth), "toIoId", port(smooth, "input")));
+        String before = data(post("/workflows/" + workflow + "/revisions"), null).path("workflowRevisionId").asText();
+
+        String path = "/processes/" + id(smooth) + "/executor";
+        JsonNode executor = data(get(path), null);
+        assertEquals(5, executor.path("packDefault").path("config").path("window").asInt());
+        assertEquals("smooth-signal", executor.path("packDefault").path("nodeTypeId").asText());
+        JsonNode changed = data(put(path), Map.of("executorId", "signal.transform",
+            "config", Map.of("operation", "moving-average", "window", 3),
+            "expectedVersion", executor.path("version").asLong()));
+        assertEquals(3, changed.path("config").path("window").asInt());
+        assertEquals(5, changed.path("packDefault").path("config").path("window").asInt());
+
+        String after = data(post("/workflows/" + workflow + "/revisions"), null).path("workflowRevisionId").asText();
+        assertEquals("signal-processing", data(get("/workflows/" + workflow + "/revisions/" + after), null)
+            .path("snapshot").path("domainPacks").get(0).path("packId").asText());
+        assertEquals(12, smoothedCount(workflow, before));
+        assertEquals(14, smoothedCount(workflow, after));
+
+        boolean signal = false;
+        for (JsonNode descriptor : data(get("/node-executors"), null)) {
+            if (!"signal.transform".equals(descriptor.path("executorId").asText())) continue;
+            signal = true;
+            assertEquals("window", descriptor.path("settings").get(1).path("name").asText());
+            assertEquals(1000, descriptor.path("settings").get(1).path("max").asInt());
+        }
+        assertEquals(true, signal);
+    }
+
+    private int smoothedCount(String workflow, String revision) throws Exception {
+        String runId = run(workflow, revision, SQUARE_WAVE);
+        execute(runId, 0);
+        execute(runId, 1);
+        return data(get("/flow-runs/" + runId + "/steps"), null).get(1).path("outputSnapshot").path("attrs")
+            .path("count").asInt();
+    }
+
     private String run(String workflow, String revision, List<Integer> samples) throws Exception {
         return data(post("/flow-runs/graph"), Map.of("workflowId", workflow, "workflowRevisionId", revision,
             "runType", "actual", "inputPayload", Map.of("attrs", Map.of("samples", samples, "sampleRateHz", 100))))
