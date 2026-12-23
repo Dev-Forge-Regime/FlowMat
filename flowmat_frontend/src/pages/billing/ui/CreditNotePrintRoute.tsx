@@ -29,7 +29,7 @@ export function CreditNotePrintRoute() {
       <button type="button" onClick={() => window.print()}>{t('Print')}</button>
     </div>
     <h1>{t('Credit note {number}', { number: note.creditNumber })}</h1>
-    {note.status === 'cancelled' && <p role="note"><strong>{t('Cancelled: {reason}', { reason: note.cancelReason ?? '' })}</strong></p>}
+    {note.status === 'cancelled' && <p role="note" className="print-cancelled"><strong>{t('Cancelled: {reason}', { reason: note.cancelReason ?? '' })}</strong></p>}
     <div className="ui-cols-2 ui-cols-2--roomy">
       <dl aria-label={t('Seller')} className="note-facts">
         <dt>{t('Seller')}</dt><dd>{invoice.companyName}</dd>

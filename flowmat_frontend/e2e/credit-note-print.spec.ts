@@ -43,5 +43,13 @@ for (const kind of ['return', 'allowance'] as const) {
     await expect(lines).toContainText('BREAD · Bread')
     await expect(lines.getByRole('columnheader', { name: 'Return' })).toHaveCount(cancelled ? 0 : 1)
     await expect(page.getByLabel('Credit amounts')).toContainText('2,200')
+    // A return names how much at what price; a price reduction has neither. The same on paper, without the screen's buttons.
+    for (const name of ['Quantity', 'Unit price']) {
+      await expect(lines.getByRole('columnheader', { name })).toHaveCount(cancelled ? 0 : 1)
+    }
+    await page.emulateMedia({ media: 'print' })
+    await expect(lines.getByRole('columnheader', { name: 'Quantity' })).toHaveCount(cancelled ? 0 : 1)
+    await expect(page.getByRole('button', { name: 'Print' })).toBeHidden()
+    await expect(page.getByRole('group', { name: 'Theme mode' })).toBeHidden()
   })
 }

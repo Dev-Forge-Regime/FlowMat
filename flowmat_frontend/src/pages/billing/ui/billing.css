@@ -75,6 +75,14 @@
   }
 }
 
+/* A cancelled paper is read as cancelled before anything else on it, printed in black and white too. */
+.invoice-print .print-cancelled {
+  border: 3px double currentColor;
+  padding: 8px 12px;
+  font-size: 24px;
+  color: #b91c1c;
+}
+
 .invoice-print .note-facts {
   display: grid;
   grid-template-columns: max-content 1fr;
