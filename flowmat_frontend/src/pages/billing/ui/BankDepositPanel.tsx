@@ -17,6 +17,7 @@ function statusText(status: BankDepositStatus): string {
     case 'error': return t('problem')
     case 'recorded': return t('recorded')
     case 'already': return t('already recorded')
+    case 'duplicate': return t('not recorded: the same payment is there')
   }
 }
 
@@ -32,6 +33,8 @@ export function BankDepositPanel({ projectId, customers }: { projectId: string; 
   const [choices, setChoices] = useState<Record<number, string>>({})
   /** Rows whose suggestion the person said yes to, or chose over (ADR-093). */
   const [confirmed, setConfirmed] = useState<ReadonlySet<number>>(new Set())
+  /** Rows the person said to record although a payment like them is there. */
+  const [anyway, setAnyway] = useState<ReadonlySet<number>>(new Set())
   const [fileError, setFileError] = useState<string | null>(null)
   const [done, setDone] = useState<BankDepositImportDto | null>(null)
   /** The latest file chosen; a slower read of an earlier one says nothing. */
@@ -39,8 +42,12 @@ export function BankDepositPanel({ projectId, customers }: { projectId: string; 
   const active = customers.filter((one) => one.active)
   const shown = done ?? checked
   const waiting = (one: BankDepositImportDto['rows'][number]) => Boolean(one.needsConfirmation) && !confirmed.has(one.row)
+  // The warning is about the customer the check found; another choice is checked again on recording.
+  const twice = (one: BankDepositImportDto['rows'][number]) =>
+    Boolean(one.duplicateOf) && choices[one.row] === one.partnerId && !anyway.has(one.row)
   const toRecord = checked?.rows.filter((one) => one.status !== 'error' && one.status !== 'already' && choices[one.row]
-    && !waiting(one)).length ?? 0
+    && !waiting(one) && !twice(one)).length ?? 0
+  const refused = done?.rows.filter((one) => one.status === 'duplicate') ?? []
   const unconfirmed = checked?.rows.filter((one) => one.status === 'match' && waiting(one)).length ?? 0
 
   async function read(file: TableFile | undefined) {
@@ -49,6 +56,7 @@ export function BankDepositPanel({ projectId, customers }: { projectId: string; 
     setDone(null)
     setChoices({})
     setConfirmed(new Set())
+    setAnyway(new Set())
     setFileError(null)
     if (!file) return
     let text: string
@@ -77,8 +85,26 @@ export function BankDepositPanel({ projectId, customers }: { projectId: string; 
   function record() {
     // A suggestion nobody confirmed is sent without a customer, and so is not recorded.
     const unsure = new Set(checked?.rows.filter(waiting).map((one) => one.row))
-    const chosen = rows.map((row, index) => ({ ...row, partnerId: unsure.has(index + 1) ? null : choices[index + 1] ?? null }))
-    deposits.mutate({ rows: chosen, dryRun: false }, { onSuccess: setDone })
+    const chosen = rows.map((row, index) => ({ ...row, partnerId: unsure.has(index + 1) ? null : choices[index + 1] ?? null,
+      ...(anyway.has(index + 1) ? { allowDuplicate: true } : {}) }))
+    setRows(chosen)
+    deposits.mutate({ rows: chosen, dryRun: false }, { onSuccess: (result) => { setAnyway(new Set()); setDone(result) } })
+  }
+
+  // The rows refused as already there, sent again with the ticked ones allowed; the rest answer as recorded before.
+  function recordAnyway() {
+    const allowed = new Map(refused.filter((one) => anyway.has(one.row)).map((one) => [one.row, one.partnerId]))
+    const sent = rows.map((row, index) => (allowed.has(index + 1)
+      ? { ...row, partnerId: allowed.get(index + 1) ?? null, allowDuplicate: true } : row))
+    setRows(sent)
+    deposits.mutate({ rows: sent, dryRun: false }, { onSuccess: (result) => { setAnyway(new Set()); setDone(result) } })
+  }
+
+  const tick = (row: number, on: boolean) => {
+    const next = new Set(anyway)
+    if (on) next.add(row)
+    else next.delete(row)
+    setAnyway(next)
   }
 
   return <section aria-label={t('Bank deposits')} className="ui-grid">
@@ -123,13 +149,20 @@ export function BankDepositPanel({ projectId, customers }: { projectId: string; 
                   else next.delete(one.row)
                   setConfirmed(next)
                 }} />
-              {one.remembered ? t('remembered; confirm') : t('part of the name; confirm')}</label>}</td>
+              {one.remembered ? t('remembered; confirm') : t('part of the name; confirm')}</label>}
+            {(one.status === 'duplicate' || (!done && one.status === 'match' && one.duplicateOf && choices[one.row] === one.partnerId))
+              && <label className="ui-check-tight">
+                <input type="checkbox" aria-label={t('Record deposit {n} too', { n: one.row })} checked={anyway.has(one.row)}
+                  onChange={(event) => tick(one.row, event.target.checked)} />
+                {t('{number} already has this; tick to record it too.', { number: one.duplicateOf ?? '' })}</label>}</td>
         </tr>)}</tbody>
       </table>
       {!done && unconfirmed > 0 && <p className="inspector-hint">{t('{count} suggestions are not recorded until you confirm them.',
         { count: unconfirmed })}</p>}
       {!done && <button type="button" disabled={deposits.isPending || toRecord === 0} onClick={record}>
         {t('Record {count} deposits', { count: toRecord })}</button>}
+      {refused.length > 0 && <button type="button" disabled={deposits.isPending || !refused.some((one) => anyway.has(one.row))}
+        onClick={recordAnyway}>{t('Record the ticked ones too')}</button>}
     </>}
     <RememberedDepositors projectId={projectId} />
   </section>
