@@ -17,7 +17,7 @@ export function WorkOrderEquipmentPicker({ order, projectId }: { order: WorkOrde
   return (
     <div className="ui-wrap-row ui-caption ui-mb2">
       <label>
-        Equipment{' '}
+        {t('Equipment')}{' '}
         <select value={current ?? ''} disabled={assign.isPending}
           onChange={(event) => assign.mutate({ workOrderId: order.workOrderId, equipmentId: event.target.value || null })}>
           <option value="">{t('No equipment')}</option>

@@ -117,7 +117,7 @@ export function BankWithdrawalPanel({ projectId, suppliers, invoices }: {
   return <section aria-label={t('Bank withdrawals')} className="ui-grid billing-panel">
     <h2 className="ui-flush">{t('Bank withdrawals')}</h2>
     <p className="inspector-hint">{t('Choose a bank statement, as Excel (.xlsx) or CSV. Its withdrawals are matched to suppliers by the payee; tick the ones that paid a supplier, then record. Each pays the invoices that fall due first.')}</p>
-    <TableFileInput caption={t('Bank statement file for payments')} accepts={(csv) => withdrawalRowsFromCsv(csv).ok}
+    <TableFileInput webTables caption={t('Bank statement file for payments')} accepts={(csv) => withdrawalRowsFromCsv(csv).ok}
       onFile={(file) => void read(file)} />
     {fileError && <p role="alert">{fileError}</p>}
     {withdrawals.isError && <p role="alert">{errorMessage(withdrawals.error)}</p>}

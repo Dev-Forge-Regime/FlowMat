@@ -42,6 +42,8 @@
 - **블록.** 문서의 `blocks`는 `{id, name, base: {x, y}, elements}` 목록이고, `elements`는 API의 요소와 같은 모양(`geometry`, `style`)이다. 정의는 보낸 그대로 저장하므로 회전, 불투명도, 순서, 잠금, 숨김까지 있어야 한다. 요소 종류 `insert`가 블록을 놓는다: `geometry`의 `blockId`, `scale`(0보다 큼), `mirrored?`, `attributes?`(이름별 문자열, 빈 문자열 허용). 없는 블록을 가리키는 `insert`는 받는다(편집기가 자리 표시를 그린다). 자기를 품는 블록과 16단을 넘는 겹침은 400이다. 정의는 합쳐 2MiB까지다. 검사는 `EditorBlocks`에 있다.
 - **판은 서버가 내용으로 정한다.** `units`, `drawingScale`, 비어 있지 않은 `layers`와 `blocks`, `layerId`, `byLayer`, `dimension`, `polyline`, `insert`, `style.hatch`, `style.lineWeight`, 선 종류 `dashdot` 중 하나라도 있으면 2, 없으면 1이다. 전체 저장과 요소 변경 모두 그렇다. `leader`가 도면이나 블록 안에 있으면 3이다. 요청의 `schemaVersion`은 1, 2, 3만 받고 저장값을 정하지 않는다.
 - **따라가는 치수.** `dimension`의 `geometry.anchors`(`from?`·`to?`·`vertex?`, 각각 `elementId`와 `grip`)는 화면이 쓰는 값이고 서버는 그대로 저장한다(마이그레이션 없음, 판 2). 도형과 그 치수는 한 번의 요소 변경으로 함께 보낸다.
+- **판은 서버가 내용으로 정한다.** `units`, `drawingScale`, 비어 있지 않은 `layers`와 `blocks`, `layerId`, `byLayer`, `dimension`, `polyline`, `insert`, `style.hatch`, `style.lineWeight`, 선 종류 `dashdot` 중 하나라도 있으면 2, 없으면 1이다. 전체 저장과 요소 변경 모두 그렇다. `leader`가 도면이나 블록 안에 있으면 3, `point`·`xline`·`ray`가 있으면 4다. 요청의 `schemaVersion`은 1~4만 받고 저장값을 정하지 않는다.
+- **점과 구성선.** 종류 `point`·`xline`·`ray`(V178). `xline`·`ray`의 `geometry.points`는 서로 다른 점 정확히 2개(기준점과 지나는 점), `point`는 `geometry`가 비어도 된다. `style`은 선과 같다. 서버가 먼저 받고, 화면은 편집기 패키지를 올린 뒤에 쓴다. V178은 표(`table`)도 DB 검사에 넣어 두었다. 검사를 넓힐 때마다 표를 잠그고 전체를 읽으므로 한 번에 끝내기 위해서이고, 서버는 칸 검사가 생길 때까지 `table`을 거절한다.
 - **지시선.** 종류 `leader`(V176): `geometry`의 `points`(2개 이상, 첫 점이 화살표 끝), `text?`(줄 바꿈 허용), `arrow?`(`arrow`·`none`). `style`은 치수와 같다. 도면 화면에서 그리고(편집기 75ed4f1), 작업 캔버스는 보이기만 한다.
 - **크기 한도.** 셋이고 넘으면 400이다. 도면 화면은 저장 전에 같은 셈을 한다(`overSaveLimit`).
   - 블록 정의: 합쳐 2MiB.
