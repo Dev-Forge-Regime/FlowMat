@@ -31,7 +31,7 @@ import {
 } from '../model/warehouseTaskModel'
 import { LOCATION_OPTIONS_ID, LocationOptions } from './LocationOptions'
 import { TaskScan } from './TaskScan'
-import { t } from '../../../shared/i18n/t'
+import { t, nameOf } from '../../../shared/i18n/t'
 
 const STATUS_FILTERS: { value: WarehouseTaskStatus | ''; label: string }[] = [
   { value: 'open', label: 'Open' },
@@ -125,7 +125,7 @@ export function WarehouseTasksPanel({ projectId, items }: { projectId: string; i
           <ul aria-label={t('My open tasks')} className="ui-nav-list">
             {mine.map((task) => (
               <li key={task.taskId} className="ui-scanner__task">
-                <strong>{task.taskNo}</strong> · {task.taskType}{task.assignedTo ? '' : ' ' + t('· not assigned')}
+                <strong>{task.taskNo}</strong> · {nameOf('warehouseTaskType', task.taskType)}{task.assignedTo ? '' : ' ' + t('· not assigned')}
                 <div>{formatQty(task.quantity)} {task.itemCode ?? task.itemId}{task.lotNo ? ` · LOT ${task.lotNo}` : ''}{task.allocationId && <div className="inspector-hint">{t('Reserved for work order')}</div>}</div>
                 <div>{task.fromLocation ?? '-'} → <strong>{task.toLocation}</strong></div>
               </li>
@@ -146,7 +146,7 @@ export function WarehouseTasksPanel({ projectId, items }: { projectId: string; i
         </p>
         <select aria-label={t('Task status')} value={status} onChange={(event) => setStatus(event.target.value as WarehouseTaskStatus | '')}
           data-size="caption" data-gap="below-tight">
-          {STATUS_FILTERS.map((filter) => <option key={filter.label} value={filter.value}>{filter.label}</option>)}
+          {STATUS_FILTERS.map((filter) => <option key={filter.label} value={filter.value}>{t(filter.label)}</option>)}
         </select>{' '}
         <select aria-label={t('Assigned to')} value={assignee} onChange={(event) => setAssignee(event.target.value as AssigneeFilter)}
           data-size="caption" data-gap="below-tight">
@@ -158,14 +158,14 @@ export function WarehouseTasksPanel({ projectId, items }: { projectId: string; i
         <TaskScan tasks={openTasks} items={items} me={me} complete={(input) => complete.mutateAsync(input)} />
         {tasksQuery.isError && <p role="alert">{errorMessage(tasksQuery.error)}</p>}
         {rowError && <p role="alert" className="ui-danger">{rowError}</p>}
-        {tasks.length === 0 && !tasksQuery.isPending && <p className="inspector-hint">{t('No tasks')}{status ? ` ${status}` : ''}.</p>}
+        {tasks.length === 0 && !tasksQuery.isPending && <p className="inspector-hint">{t('No tasks')}{status ? ` ${nameOf('warehouseTaskStatus', status)}` : ''}.</p>}
         {tasks.length > 0 && (
           <table aria-label={t('Task list')} data-width="full">
             <thead><tr><th>{t('No.')}</th><th>{t('Kind')}</th><th>{t('Item')}</th><th>{t('Qty')}</th><th>{t('From')}</th><th>{t('To')}</th><th>{t('Work order')}</th><th>{t('Assigned')}</th><th>{t('Status')}</th><th /></tr></thead>
             <tbody>{tasks.map((task) => (
               <tr key={task.taskId}>
                 <td>{task.taskNo}</td>
-                <td>{task.taskType}</td>
+                <td>{nameOf('warehouseTaskType', task.taskType)}</td>
                 <td>{task.itemCode ?? itemLabel(task.itemId)}{task.lotNo && <div className="inspector-hint">{t('LOT {lot}', { lot: task.lotNo })}</div>}</td>
                 <td>{formatQty(task.quantity)}{task.allocationId && <div className="inspector-hint">{t('Reserved for work order')}</div>}</td>
                 <td>{task.fromLocation ?? '-'}</td>
@@ -181,7 +181,7 @@ export function WarehouseTasksPanel({ projectId, items }: { projectId: string; i
                   ) : task.assignedTo ?? '-'}
                 </td>
                 <td>
-                  {task.status}
+                  {nameOf('warehouseTaskStatus', task.status)}
                   {task.cancelReason && <div className="inspector-hint">{task.cancelReason}</div>}
                   {task.note && <div className="inspector-hint">{task.note}</div>}
                 </td>

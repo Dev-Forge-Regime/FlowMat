@@ -6,7 +6,7 @@ import { useUserRolesQuery } from '../../../entities/admin/api/useUserRolesQuery
 import { useGrantRoleMutation } from '../../../entities/admin/api/useGrantRoleMutation'
 import { useRevokeRoleMutation } from '../../../entities/admin/api/useRevokeRoleMutation'
 import type { RoleDto, UserDto, UserRoleDto } from '../../../shared/types/api'
-import { t } from '../../../shared/i18n/t'
+import { t, nameOf } from '../../../shared/i18n/t'
 import { askConfirm } from '../../../shared/ui/ask'
 
 function Badge({ name, color }: { name: string; color: string }) {
@@ -153,7 +153,7 @@ function UsersPanel({ roles }: { roles: RoleDto[] }) {
                   <td><code className="ui-small">{u.userId}</code></td>
                   <td>{u.userName}</td>
                   <td>{u.userEmail}</td>
-                  <td>{u.userStatus}</td>
+                  <td>{nameOf('userStatus', u.userStatus)}</td>
                 </tr>
                 {expandedId === u.userId && (
                   <tr key={`${u.userId}-roles`}>

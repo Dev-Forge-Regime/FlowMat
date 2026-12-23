@@ -201,7 +201,7 @@ export function NodeInspector({
         <dt>{t('Type')}</dt>
         <dd>{nameOf('nodeType', node.nodeType)}</dd>
         <dt>{t('Status')}</dt>
-        <dd>{node.status}</dd>
+        <dd>{nameOf('processStatus', node.status)}</dd>
         <dt>{t('Color')}</dt>
         <dd>{node.colorScheme}</dd>
         <dt>{t('Position')}</dt>

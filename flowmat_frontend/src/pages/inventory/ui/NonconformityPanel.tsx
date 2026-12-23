@@ -36,7 +36,7 @@ import {
   subjectText,
   verificationPayload,
 } from '../model/nonconformityModel'
-import { t } from '../../../shared/i18n/t'
+import { t, nameOf } from '../../../shared/i18n/t'
 
 const STATUS_FILTERS: { value: NcrStatus | ''; label: string }[] = [
   { value: 'open', label: 'Open' },
@@ -85,7 +85,7 @@ export function NonconformityPanel({ projectId }: { projectId: string }) {
       </p>
       <div className="ui-wrap-row ui-mb2 ui-caption">
         <select aria-label={t('Nonconformity status')} value={status} onChange={(event) => setStatus(event.target.value as NcrStatus | '')}>
-          {STATUS_FILTERS.map((filter) => <option key={filter.label} value={filter.value}>{filter.label}</option>)}
+          {STATUS_FILTERS.map((filter) => <option key={filter.label} value={filter.value}>{t(filter.label)}</option>)}
         </select>
         {!raising && <button type="button" onClick={() => { setRaising(true); create.reset() }}>{t('Raise nonconformity')}</button>}
       </div>
@@ -138,7 +138,7 @@ export function NonconformityPanel({ projectId }: { projectId: string }) {
         </form>
       )}
       {listQuery.isError && <p role="alert">{errorMessage(listQuery.error)}</p>}
-      {ncrs.length === 0 && !listQuery.isPending && <p className="inspector-hint">{t('No nonconformities')}{status ? ` ${status}` : ''}.</p>}
+      {ncrs.length === 0 && !listQuery.isPending && <p className="inspector-hint">{t('No nonconformities')}{status ? ` ${nameOf('ncrStatus', status)}` : ''}.</p>}
       {ncrs.length > 0 && (
         <table aria-label={t('Nonconformity list')} data-width="full" data-gap="below">
           <thead><tr><th>{t('No.')}</th><th>{t('Title')}</th><th>{t('Severity')}</th><th>{t('About')}</th><th>{t('Actions')}</th><th>{t('Status')}</th><th /></tr></thead>
@@ -153,7 +153,7 @@ export function NonconformityPanel({ projectId }: { projectId: string }) {
                 {ncr.overdueActions > 0 && <span className="ui-danger"> · {t('{count} overdue', { count: ncr.overdueActions })}</span>}
               </td>
               <td>
-                {ncr.status}
+                {nameOf('ncrStatus', ncr.status)}
                 {ncr.status === 'closed' && !ncr.verificationResult && (checkDueText(ncr)
                   ? <span className={ncr.verificationOverdue ? undefined : 'inspector-hint'}
                     style={{ color: ncr.verificationOverdue ? 'var(--danger)' : undefined }}> · {checkDueText(ncr)}</span>
@@ -251,10 +251,10 @@ function NonconformityDetail({ projectId, ncr, onFollowUp }: {
 
   return (
     <article aria-label={`Nonconformity ${ncr.ncrNo}`} className="ui-record">
-      <h4 className="ui-mb4">{ncr.ncrNo} · {ncr.title} <span className="inspector-hint">({ncr.status})</span></h4>
+      <h4 className="ui-mb4">{ncr.ncrNo} · {ncr.title} <span className="inspector-hint">({nameOf('ncrStatus', ncr.status)})</span></h4>
       <p className="inspector-hint ui-para">
         {ncr.severity}{subjectText(ncr) ? ` · ${subjectText(ncr)}` : ''} · {t('raised by {name}', { name: ncr.raisedBy })} {new Date(ncr.raisedAt).toLocaleString()}
-        {ncr.closedAt && ` · ${t('{status} by {name}', { status: ncr.status, name: ncr.closedBy ?? '' })} ${new Date(ncr.closedAt).toLocaleString()}`}
+        {ncr.closedAt && ` · ${t('{status} by {name}', { status: nameOf('ncrStatus', ncr.status), name: ncr.closedBy ?? '' })} ${new Date(ncr.closedAt).toLocaleString()}`}
       </p>
       {ncr.description && <p className="ui-para">{ncr.description}</p>}
       {ncr.closureNote && <p className="ui-para">{t('Note: {note}', { note: ncr.closureNote })}</p>}
@@ -352,11 +352,11 @@ function NonconformityDetail({ projectId, ncr, onFollowUp }: {
           {ncr.actions.map((action) => (
             <tr key={action.correctiveActionId}>
               <td>{action.actionNo}</td>
-              <td>{action.actionType}</td>
+              <td>{nameOf('ncrAction', action.actionType)}</td>
               <td>{action.description}{action.resultNote && <div className="inspector-hint">{action.resultNote}</div>}</td>
               <td>{action.ownerId ?? '-'}</td>
               <td style={{ color: action.overdue ? 'var(--danger)' : undefined }}>{action.dueDate ?? '-'}{action.overdue && ' ' + t('(overdue)')}</td>
-              <td>{action.status}</td>
+              <td>{nameOf('ncrActionStatus', action.status)}</td>
               <td className="ui-nowrap">
                 {open && action.status === 'open' && (
                   <>
@@ -382,7 +382,7 @@ function NonconformityDetail({ projectId, ncr, onFollowUp }: {
         <form aria-label={t('Add action')} onSubmit={saveAction} className="ui-action-form">
           <label className="ui-field">{t('Kind')}
             <select value={actionForm.actionType} onChange={(event) => setActionForm({ ...actionForm, actionType: event.target.value as NcrActionType })}>
-              {ACTION_TYPES.map((type) => <option key={type} value={type}>{ACTION_TYPE_LABELS[type]}</option>)}
+              {ACTION_TYPES.map((type) => <option key={type} value={type}>{t(ACTION_TYPE_LABELS[type])}</option>)}
             </select>
           </label>
           <label className="ui-field">{t('Action')}

@@ -9,7 +9,7 @@ import { errorMessage } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
 import type { UnitDto } from '../../../shared/types/api'
 import { UNIT_TYPES } from '../model/itemOptions'
-import { t } from '../../../shared/i18n/t'
+import { t, nameOf } from '../../../shared/i18n/t'
 import { askConfirm } from '../../../shared/ui/ask'
 
 const EMPTY_FORM = { unitCode: '', unitName: '', unitType: 'count', baseUnitCode: '', conversionRate: '' }
@@ -118,7 +118,7 @@ export function UnitsPanel({ canManage }: { canManage: boolean }) {
                 >
                   <td className="inv-cell-roomy"><code>{unit.unitCode}</code></td>
                   <td className="inv-cell-roomy">{unit.unitName}</td>
-                  <td className="inv-cell-roomy ui-dim">{unit.unitType}</td>
+                  <td className="inv-cell-roomy ui-dim">{nameOf('unitType', unit.unitType)}</td>
                   <td className="inv-cell-roomy ui-dim">
                     {unit.baseUnitCode ? `1 ${unit.unitCode} = ${formatQty(unit.conversionRate)} ${unit.baseUnitCode}` : t('base unit')}
                   </td>

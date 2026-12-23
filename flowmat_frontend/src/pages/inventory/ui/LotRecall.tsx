@@ -4,7 +4,7 @@ import { errorMessage } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
 import type { LotDto } from '../../../shared/types/api'
 import { recallCsv, recallTotals } from '../model/recallModel'
-import { t } from '../../../shared/i18n/t'
+import { t, lotStatusWord } from '../../../shared/i18n/t'
 import { askConfirm } from '../../../shared/ui/ask'
 
 /**
@@ -54,7 +54,7 @@ export function LotRecall({ projectId, lot }: { projectId: string; lot: LotDto }
                     <td className="inv-cell-dense" style={{ paddingLeft: 6 + line.depth * 12 }}>
                       <code>{line.lotNo}</code> {line.itemCode}
                     </td>
-                    <td className="inv-cell-dense" style={{ color: line.lotStatus === 'quarantined' ? 'var(--warning)' : undefined }}>{line.lotStatus}</td>
+                    <td className="inv-cell-dense" style={{ color: line.lotStatus === 'quarantined' ? 'var(--warning)' : undefined }}>{lotStatusWord(line.lotStatus)}</td>
                     <td className="inv-cell-dense ui-right ui-nowrap-text" title={line.places.join(', ')}>
                       {formatQty(line.onHand)} {line.unit ?? ''}
                     </td>
