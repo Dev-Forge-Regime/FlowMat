@@ -3,7 +3,7 @@ import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 test.use({ timezoneId: 'UTC', locale: 'en-US' })
 
-// Cancelling an order with its open work orders (ADR-055 decision 6): they are listed with none chosen, one that has started says
+// Cancelling an order with its open work orders (ADR-055 decision 7): they are listed with none chosen, one that has started says
 // why it cannot be, a refusal changes nothing and reads the list again, and the chosen one is cancelled with the order.
 test('sales order cancel: choose which open work orders go with it', async ({ page }) => {
   const projectId = 'prj-end'

@@ -43,7 +43,7 @@ test('sales order plan: from an order line to a work order that names it', async
     if (method === 'GET' && pathname === '/api/notifications/unread-count') return ok(route, { unread: 0 })
     if (method === 'GET' && pathname === '/api/partners') return ok(route, [])
     if (method === 'GET' && pathname === '/api/sales-orders') return ok(route, [order()])
-    // Asked once the plan's work order is made (ADR-055 decision 6).
+    // Asked once the plan's work order is made (ADR-055 decision 7).
     if (method === 'GET' && pathname === '/api/sales-orders/so-1/open-work-orders') {
       return ok(route, [{ lineNo: 1, workOrderId: 'wo-1', workOrderNumber: 'WO-0001', status: 'draft', itemCode: 'BREAD', itemName: 'Bread',
         unitCode: 'ea', targetQuantity: 7, producedQuantity: 0, blockedBy: null }])

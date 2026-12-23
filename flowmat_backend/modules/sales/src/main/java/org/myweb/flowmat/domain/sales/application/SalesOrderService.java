@@ -230,7 +230,7 @@ public class SalesOrderService {
 
     /**
      * Cancels a quote or an order, saying why; the stock its lines still hold is released (ADR-066 decision 6), and
-     * the work orders chosen with it are cancelled in the same transaction (ADR-055 decision 6). Cancelling one that already is
+     * the work orders chosen with it are cancelled in the same transaction (ADR-055 decision 7). Cancelling one that already is
      * answers it as it is.
      */
     @Transactional
@@ -262,7 +262,7 @@ public class SalesOrderService {
 
     /**
      * Closes a confirmed order that will not ship in full, saying why (ADR-067): the rest is given up, so it no longer ships, plans
-     * or holds stock; what it holds is released, and the work orders chosen with it are cancelled (ADR-055 decision 6). Its shipments
+     * or holds stock; what it holds is released, and the work orders chosen with it are cancelled (ADR-055 decision 7). Its shipments
      * stay. Closing one that already is answers it as it is.
      */
     @Transactional
@@ -317,7 +317,7 @@ public class SalesOrderService {
 
     /**
      * The open work orders made for the order's lines, with what each has made and whether the reader can choose it when the
-     * order is cancelled or closed (ADR-055 decision 6). Production says which it cancels; its cancel is the project owner's.
+     * order is cancelled or closed (ADR-055 decision 7). Production says which it cancels; its cancel is the project owner's.
      */
     @Transactional(readOnly = true)
     public List<SalesOrderOpenWorkOrder> openWorkOrders(String salesOrderId) {

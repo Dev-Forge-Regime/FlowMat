@@ -70,7 +70,7 @@ export function SalesOrdersRoute() {
   // A confirm refused for the customer's credit limit (ADR-071): the numbers, and why it is confirmed anyway.
   const [credit, setCredit] = useState<CreditCheckDto | null>(null)
   const [creditReason, setCreditReason] = useState('')
-  // The work orders to cancel with the order (ADR-055 decision 6), none to begin with, and the ones that were.
+  // The work orders to cancel with the order (ADR-055 decision 7), none to begin with, and the ones that were.
   const [chosen, setChosen] = useState<string[]>([])
   const [cancelledWith, setCancelledWith] = useState<string[]>([])
   const orders = query.data ?? []

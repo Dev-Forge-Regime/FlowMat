@@ -25,7 +25,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 /**
  * Cancelling or closing a sales order together with the open work orders chosen (docs/architecture/adr/ADR-055-order-to-plan.md
- * decision 6), in a project of its own: all of them or nothing, by production's own cancel, and none unless they are chosen.
+ * decision 7), in a project of its own: all of them or nothing, by production's own cancel, and none unless they are chosen.
  */
 @AutoConfigureMockMvc
 class SalesOrderWorkOrderCancelIntegrationTest extends IntegrationTestSupport {

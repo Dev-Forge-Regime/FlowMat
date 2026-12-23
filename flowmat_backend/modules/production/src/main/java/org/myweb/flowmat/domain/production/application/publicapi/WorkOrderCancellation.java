@@ -4,7 +4,7 @@ import java.util.Collection;
 
 /**
  * Cancels work orders for the context whose demands they were made for (docs/architecture/adr/ADR-055-order-to-plan.md
- * decision 6). Production's own cancel decides: who may, from which state, and what goes back to stock.
+ * decision 7). Production's own cancel decides: who may, from which state, and what goes back to stock.
  */
 public interface WorkOrderCancellation {
 

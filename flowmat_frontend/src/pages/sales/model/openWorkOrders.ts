@@ -3,7 +3,7 @@ import { t } from '../../../shared/i18n/t'
 
 const OPEN = ['draft', 'approved', 'in_progress']
 
-/** Whether any work order made for the order's lines is still open, so there is something to ask about (ADR-055 decision 6). */
+/** Whether any work order made for the order's lines is still open, so there is something to ask about (ADR-055 decision 7). */
 export function hasOpenWorkOrders(order: SalesOrderDto): boolean {
   return order.lines.some((line) => (line.workOrders ?? []).some((one) => OPEN.includes(one.status)))
 }

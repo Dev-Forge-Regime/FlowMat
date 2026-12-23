@@ -5,7 +5,7 @@ import { blockedText } from '../model/openWorkOrders'
 
 /**
  * The open work orders made for an order, to choose which are cancelled when the order is cancelled or closed
- * (docs/architecture/adr/ADR-055-order-to-plan.md decision 6). None is chosen to begin with; one that cannot be chosen says why.
+ * (docs/architecture/adr/ADR-055-order-to-plan.md decision 7). None is chosen to begin with; one that cannot be chosen says why.
  */
 export function OpenWorkOrdersChoice({ workOrders, chosen, disabled, onChange }: { workOrders: OpenWorkOrderDto[]; chosen: string[];
   disabled: boolean; onChange: (chosen: string[]) => void }) {

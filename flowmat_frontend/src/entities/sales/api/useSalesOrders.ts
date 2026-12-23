@@ -96,7 +96,7 @@ export async function fetchCreditCheck(salesOrderId: string): Promise<CreditChec
 }
 
 /**
- * An open work order made for an order's line (docs/architecture/adr/ADR-055-order-to-plan.md decision 6). `blockedBy` says why
+ * An open work order made for an order's line (docs/architecture/adr/ADR-055-order-to-plan.md decision 7). `blockedBy` says why
  * it cannot be cancelled with the order: it has `started`, or only the project owner may (`owner_only`); null when it can.
  */
 export interface OpenWorkOrderDto {
@@ -156,7 +156,7 @@ export function useSalesOrderMutations(projectId: string) {
     client.invalidateQueries({ queryKey: key(projectId) }),
     order ? client.invalidateQueries({ queryKey: ['sales-order', order.salesOrderId] }) : Promise.resolve(),
   ])
-  // Ending an order may cancel its work orders too (ADR-055 decision 6): only then does the request name them.
+  // Ending an order may cancel its work orders too (ADR-055 decision 7): only then does the request name them.
   type End = { salesOrderId: string; expectedVersion: number; reason: string; cancelWorkOrderIds?: string[] }
   const endBody = ({ expectedVersion, reason, cancelWorkOrderIds }: End) =>
     cancelWorkOrderIds?.length ? { expectedVersion, reason, cancelWorkOrderIds } : { expectedVersion, reason }

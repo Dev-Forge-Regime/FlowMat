@@ -918,7 +918,7 @@ export const ko: Record<string, string> = {
   'Gives up what is left to ship; the order can be reopened.': '남은 수량을 보내지 않고 끝냅니다. 다시 열 수 있습니다.',
   'Close order': '수주 닫기',
   'Reopen order': '수주 다시 열기',
-  // Work orders cancelled with their order (ADR-055 decision 6)
+  // Work orders cancelled with their order (ADR-055 decision 7)
   'Work orders still open': '열린 작업지시',
   'Made': '만든 양',
   'Tick the ones to cancel together with the order. The rest stay open. If one cannot be cancelled, nothing changes.':
