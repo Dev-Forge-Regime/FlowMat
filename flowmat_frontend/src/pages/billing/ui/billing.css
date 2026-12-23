@@ -66,3 +66,20 @@
     display: none !important;
   }
 }
+
+/* A phone: every field and button of a form ends where the column does, not past it. */
+@media (max-width: 600px) {
+  .billing-layout form {
+    min-width: 0;
+  }
+
+  .billing-layout form :is(input, select, textarea, button) {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .billing-layout form .ui-flex-row {
+    flex-wrap: wrap;
+  }
+}
