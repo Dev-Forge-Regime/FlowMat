@@ -166,11 +166,12 @@ tasks.named('test') {
 	inputs.dir(file('../compute/flow-kernel/fixtures')).withPropertyName('flowKernelFixtures')
 	// -Dcondition.fixtures.update=true rewrites those fixtures' answers; -Dcondition.bench=true runs the timing comparison;
 	// -Dsequence.fixtures.update=true rewrites the sequence optimizer's baselines; -Dflow.fixtures.update=true the flow
-	// kernel's validation answers.
+	// kernel's validation answers. -Dkernel.cases=DIR compares the flow kernel on the random inputs in DIR
+	// (KernelRandomCases) instead of the small set in the test resources.
 	// The published API contract OpenApiContractTest compares the served document with (docs/api/README.md).
 	inputs.files(file('../docs/api/openapi.json')).withPropertyName('apiContract')
 	['condition.fixtures.update', 'condition.bench', 'sequence.fixtures.update', 'flow.fixtures.update', 'flow.bench',
-		'openapi.update'].each { name ->
+		'openapi.update', 'kernel.cases'].each { name ->
 		def value = providers.systemProperty(name).orNull
 		if (value != null) systemProperty name, value
 	}

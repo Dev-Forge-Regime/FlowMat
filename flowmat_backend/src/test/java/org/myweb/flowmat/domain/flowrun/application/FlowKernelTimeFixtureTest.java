@@ -77,7 +77,7 @@ class FlowKernelTimeFixtureTest {
     }
 
     /** The steps' times along the server's walk, in its order. */
-    private static ObjectNode schedule(FlowRunGraph graph, JsonNode walk, JsonNode context, Map<String, Integer> outcomes) {
+    static ObjectNode schedule(FlowRunGraph graph, JsonNode walk, JsonNode context, Map<String, Integer> outcomes) {
         OffsetDateTime start = OffsetDateTime.parse(context.get("start").asText());
         List<WorkingStretch> stretches = new ArrayList<>();
         context.get("stretches").forEach(pair -> stretches.add(new WorkingStretch(OffsetDateTime.parse(pair.get(0).asText()).toInstant(),
