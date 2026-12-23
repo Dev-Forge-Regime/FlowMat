@@ -10,19 +10,26 @@ for (const side of [
   { name: 'supplier', path: 'billing/payables', api: '/api/supplier-payments', number: 'PAY-0001', date: 'paidOn', invoice: 'PIN-0001' },
 ]) {
   test(`release a ${side.name} payment from an invoice`, async ({ page }) => {
+    const asked: string[] = []
+    let agree = false
+    page.on('dialog', (dialog) => {
+      asked.push(dialog.message())
+      return agree ? dialog.accept() : dialog.dismiss()
+    })
     const projectId = 'prj-release'
     const sent: { path: string; body: { invoiceId: string; amount: number; requestId: string } }[] = []
     let onInvoice = 8800
     let fail = true
+    const method = side.name === 'supplier' ? 'offset' : 'bank_transfer'
     const payment = () => ({ paymentId: 'pay-1', projectId, paymentNumber: side.number, status: 'recorded', partnerId: 'p',
       partnerName: 'Partner', [side.date]: '2041-09-05', amount: 8800, allocated: onInvoice, unapplied: 8800 - onInvoice,
-      method: 'bank_transfer', reference: null, note: null, createdBy: 'demo-owner', createdAt: '2041-09-05T09:00:00Z',
+      method, reference: null, note: null, createdBy: 'demo-owner', createdAt: '2041-09-05T09:00:00Z',
       cancelledBy: null, cancelledAt: null, cancelReason: null, refunded: 0, credits: [],
       // A part released earlier and the part kept are shown as one amount.
       allocations: [
         { allocationId: 'a-0', invoiceId: 'inv-1', invoiceNumber: side.invoice, amount: 9999, live: false, createdAt: '2041-09-05T09:00:00Z' },
-        { allocationId: 'a-1', invoiceId: 'inv-1', invoiceNumber: side.invoice, amount: onInvoice - 800, live: true, createdAt: '2041-09-05T09:00:00Z' },
-        { allocationId: 'a-2', invoiceId: 'inv-1', invoiceNumber: side.invoice, amount: 800, live: true, createdAt: '2041-09-05T09:00:00Z' },
+        { allocationId: 'a-1', invoiceId: 'inv-1', invoiceNumber: side.invoice, amount: onInvoice - 800, live: onInvoice > 0, createdAt: '2041-09-05T09:00:00Z' },
+        { allocationId: 'a-2', invoiceId: 'inv-1', invoiceNumber: side.invoice, amount: 800, live: onInvoice > 0, createdAt: '2041-09-05T09:00:00Z' },
       ] })
     await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
       const request = route.request()
@@ -47,14 +54,21 @@ for (const side of [
     await page.goto(`/projects/${projectId}/${side.path}`)
     const list = page.getByRole('table', { name: 'Payment list' })
     await expect(list).toContainText(`${side.invoice} 8,800`, { timeout: 15_000 })
-    await list.getByRole('button', { name: `Release ${side.number} from an invoice` }).click()
-    const form = list.getByRole('group', { name: `Release ${side.number} from an invoice` })
-    await expect(form).toContainText(`8,800 comes off ${side.invoice}`)
+    const name = `Release ${side.invoice} from ${side.number}`
+    await list.getByRole('button', { name }).click()
+    const form = list.getByRole('group', { name })
+    await expect(form).toContainText('Leave it empty to release all 8,800.')
+    await expect(form.getByText('The return credit this offset used stays used.')).toHaveCount(side.name === 'supplier' ? 1 : 0)
     await form.getByLabel('Amount (won)').fill('9000')
     await expect(form.getByRole('button', { name: 'Release it' })).toBeDisabled()
     await form.getByLabel('Amount (won)').fill('3000')
-    await expect(form).toContainText(`The money stays on ${side.number}, on no invoice.`)
+    // Refusing the question sends nothing.
+    await form.getByRole('button', { name: 'Release it' }).click()
+    await expect.poll(() => asked.length).toBe(1)
+    expect(asked[0]).toContain(`3,000 comes off ${side.invoice}`)
+    expect(asked[0]).toContain(`The money stays on ${side.number}, on no invoice.`)
     expect(sent).toEqual([])
+    agree = true
     await form.getByRole('button', { name: 'Release it' }).click()
     await expect(page.getByRole('alert').filter({ hasText: 'Lost on the way.' })).toBeVisible()
     await form.getByRole('button', { name: 'Release it' }).click()
@@ -62,5 +76,11 @@ for (const side of [
     await expect(form).toHaveCount(0)
     expect(sent.map((one) => [one.body.invoiceId, one.body.amount])).toEqual([['inv-1', 3000], ['inv-1', 3000]])
     expect(sent[1].body.requestId).toBe(sent[0].body.requestId)
+    // Left empty, all that is still on the invoice.
+    await list.getByRole('button', { name }).click()
+    await form.getByRole('button', { name: 'Release it' }).click()
+    await expect(list.getByRole('button', { name })).toHaveCount(0)
+    expect(sent[2].body.amount).toBe(5800)
+    expect(sent[2].body.requestId).not.toBe(sent[1].body.requestId)
   })
 }

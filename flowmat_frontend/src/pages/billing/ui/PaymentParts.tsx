@@ -165,34 +165,41 @@ function ReleaseFrom({ payment, open, releasing, onOpen, onRelease }: {
 }) {
   const rows = onInvoices(payment.allocations)
   if (rows.length === 0) return '—'
-  const from = (row: (typeof rows)[number]): ReleaseForm =>
-    ({ paymentId: payment.paymentId, invoiceId: row.invoiceId, typed: String(row.amount), requestId: newRequestId('release') })
   const chosen = rows.find((row) => row.invoiceId === open?.invoiceId) ?? null
-  const amount = open ? parseWon(open.typed) : null
+  // Nothing typed releases all that is on the invoice.
+  const amount = !open || !chosen ? null : open.typed.trim() === '' ? chosen.amount : parseWon(open.typed)
   const fits = chosen != null && amount != null && amount > 0 && amount <= chosen.amount
-  const name = t('Release {payment} from an invoice', { payment: payment.paymentNumber })
+  const offset = payment.method === 'offset'
+  const send = () => {
+    if (!open || !chosen || !fits) return
+    const message = t('{amount} comes off {invoice}, which is owed that much again. The money stays on {payment}, on no invoice.',
+      { amount: won(amount), invoice: chosen.invoiceNumber, payment: payment.paymentNumber })
+    if (!window.confirm(offset ? `${message} ${t('The return credit this offset used stays used.')}` : message)) return
+    onRelease({ paymentId: payment.paymentId, invoiceId: chosen.invoiceId, amount, requestId: open.requestId }, () => onOpen(null))
+  }
   return <>
     <span>{rows.map((row) => `${row.invoiceNumber} ${won(row.amount)}`).join(', ')}</span>
-    {payment.status === 'recorded' && !open && <button type="button" data-act="tiny" aria-label={name}
-      onClick={() => onOpen(from(rows[0]))}>{t('Release')}</button>}
-    {open && chosen && <div role="group" aria-label={name} className="ui-stack--close">
-      <label>{t('Invoice')}<select value={open.invoiceId}
-        onChange={(event) => onOpen(from(rows.find((row) => row.invoiceId === event.target.value) ?? rows[0]))}>
-        {rows.map((row) => <option key={row.invoiceId} value={row.invoiceId}>{`${row.invoiceNumber} ${won(row.amount)}`}</option>)}
-      </select></label>
-      <label>{t('Amount (won)')}<input inputMode="numeric" data-width="money" value={open.typed} maxLength={22}
-        onChange={(event) => onOpen({ ...open, typed: event.target.value, requestId: newRequestId('release') })} /></label>
-      <p className="inspector-hint ui-flush">{fits
-        ? t('{amount} comes off {invoice}, which is owed that much again. The money stays on {payment}, on no invoice.',
-          { amount: won(amount), invoice: chosen.invoiceNumber, payment: payment.paymentNumber })
-        : t('Give whole won, more than 0 and at most {amount}.', { amount: won(chosen.amount) })}</p>
-      <span className="ui-cluster">
-        <button type="button" disabled={releasing || !fits} onClick={() => onRelease(
-          { paymentId: payment.paymentId, invoiceId: chosen.invoiceId, amount: amount as number, requestId: open.requestId },
-          () => onOpen(null))}>{t('Release it')}</button>
-        <button type="button" onClick={() => onOpen(null)}>{t('Close')}</button>
-      </span>
-    </div>}
+    {payment.status === 'recorded' && rows.map((row) => {
+      const name = t('Release {invoice} from {payment}', { invoice: row.invoiceNumber, payment: payment.paymentNumber })
+      if (!chosen || chosen.invoiceId !== row.invoiceId) {
+        return <button key={row.invoiceId} type="button" data-act="tiny" aria-label={name}
+          onClick={() => onOpen({ paymentId: payment.paymentId, invoiceId: row.invoiceId, typed: '',
+            requestId: newRequestId('release') })}>{t('Release {invoice}', { invoice: row.invoiceNumber })}</button>
+      }
+      return <div key={row.invoiceId} role="group" aria-label={name} className="ui-stack--close">
+        <label>{t('Amount (won)')}<input inputMode="numeric" data-width="money" value={open!.typed} maxLength={22}
+          placeholder={won(row.amount)}
+          onChange={(event) => onOpen({ ...open!, typed: event.target.value, requestId: newRequestId('release') })} /></label>
+        <p className="inspector-hint ui-flush">{fits
+          ? t('Leave it empty to release all {amount}.', { amount: won(row.amount) })
+          : t('Give whole won, more than 0 and at most {amount}.', { amount: won(row.amount) })}</p>
+        {offset && <p className="inspector-hint ui-flush">{t('The return credit this offset used stays used.')}</p>}
+        <span className="ui-cluster">
+          <button type="button" disabled={releasing || !fits} onClick={send}>{t('Release it')}</button>
+          <button type="button" onClick={() => onOpen(null)}>{t('Close')}</button>
+        </span>
+      </div>
+    })}
   </>
 }
 
