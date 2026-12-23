@@ -1,6 +1,6 @@
 # V170~V177 적용 안내
 
-> **현행 문서** · 확인 2026-12-23(`dev` 9e0e588, `main`은 V170까지). 운영 DB에는 사람이 적용한다. 절차의 바탕은 [업그레이드 리허설](backup-restore.md) §5와 [새 판 올리기](pilot-deployment.md) §6이다. 이 문서는 V170~V177에만 해당하는 것을 더한다. V176은 확인 시점의 `dev`에 지시선 서버 변경이 함께 들어간 것을 전제한다.
+> **현행 문서** · 확인 2026-12-23(`dev` 9e0e588, `main` 72b0d10d에는 V176까지 들어갔다. 운영 DB에 어디까지 적용됐는지는 확인한 것이 없으므로 §4의 적용 전 질의로 먼저 본다). 운영 DB에는 사람이 적용한다. 절차의 바탕은 [업그레이드 리허설](backup-restore.md) §5와 [새 판 올리기](pilot-deployment.md) §6이다. 이 문서는 V170~V177에만 해당하는 것을 더한다.
 
 ## 1. 무엇이 더해지나
 
@@ -48,7 +48,7 @@ DUMP=/path/to/flowmat.dump scripts/ops/upgrade-rehearsal.sh
 적용 전:
 
 ```sql
--- 169 또는 170이고 success = t 여야 한다
+-- success = t 여야 한다. 여기 나온 버전 다음부터가 이번에 적용된다(169 이상이어야 이 문서가 다룬다)
 SELECT version, success FROM flyway_schema_history ORDER BY installed_rank DESC LIMIT 1;
 -- 적용 뒤와 견줄 값
 SELECT element_type, count(*) FROM workflow_editor_element GROUP BY 1 ORDER BY 1;
