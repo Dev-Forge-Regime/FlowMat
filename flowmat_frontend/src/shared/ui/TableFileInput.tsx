@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { t } from '../i18n/t'
+import { htmlTableRows } from '../lib/htmlTable'
 import { readText, TextEncodingError } from '../lib/textFile'
 import { XLSX_LIMITS, XlsxError } from '../lib/xlsx/errors'
 import { sheetCsv } from '../lib/xlsx/tableCsv'
@@ -38,13 +39,15 @@ function problemText(error: unknown): string {
  * text is read when the screen asks, in UTF-8 or else CP949 or UTF-16. A workbook is read here and the chosen sheet is handed on as CSV text, so the screen reads, checks
  * and saves it as it does a CSV. {@code accepts} says whether the screen's reader takes a text, to find the title row.
  */
-export function TableFileInput({ label, caption, className, size, disabled, accepts, onFile }: {
+export function TableFileInput({ label, caption, className, size, disabled, webTables, accepts, onFile }: {
   label?: string
   caption?: ReactNode
   className?: string
   /** The input's data-size. */
   size?: 'file'
   disabled?: boolean
+  /** Also read a `.xls` that is a web page with a table, as bank statements come (ADR-098). */
+  webTables?: boolean
   accepts: (csv: string) => boolean
   onFile: (file: TableFile | undefined) => void
 }) {
@@ -109,6 +112,12 @@ export function TableFileInput({ label, caption, className, size, disabled, acce
       // Text saved under a spreadsheet's name is read as the CSV reader reads it.
       if (sniff(bytes) === 'other') {
         handler.current.onFile(asText(chosen, mine))
+        return
+      }
+      if (webTables && sniff(bytes) === 'html') {
+        const rows = htmlTableRows(bytes)
+        const read = sheetCsv(rows, handler.current.accepts)
+        handler.current.onFile({ name: chosen.name, text: async () => read.csv })
         return
       }
       const workbook = await openWorkbook(bytes)
