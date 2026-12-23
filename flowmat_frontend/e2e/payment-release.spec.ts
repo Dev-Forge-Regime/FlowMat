@@ -52,7 +52,7 @@ for (const side of [
     })
     await mockedLogin(page)
     await page.goto(`/projects/${projectId}/${side.path}`)
-    const list = page.getByRole('table', { name: 'Payment list' })
+    const list = page.getByRole('table', { name: side.name === 'supplier' ? 'Supplier payment list' : 'Payment list' })
     await expect(list).toContainText(`${side.invoice} 8,800`, { timeout: 15_000 })
     const name = `Release ${side.invoice} from ${side.number}`
     await list.getByRole('button', { name }).click()
