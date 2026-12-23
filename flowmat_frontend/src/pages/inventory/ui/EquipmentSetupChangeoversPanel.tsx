@@ -4,6 +4,7 @@ import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
 import { attributeRows, attributesInput, type AttributeRow } from '../model/setupAttributesModel'
 import { SetupAttributeFields } from './SetupAttributeFields'
 import { t } from '../../../shared/i18n/t'
+import { askConfirm } from '../../../shared/ui/ask'
 interface Draft { id: string; version: number; from: AttributeRow[]; to: AttributeRow[]; priority: string; minutes: string; note: string }
 const fresh = (): Draft => ({ id: crypto.randomUUID(), version: 0, from: [], to: [], priority: '', minutes: '', note: '' })
 function description(values: Record<string, string>) { return Object.entries(values).map(([key, value]) => `${key}=${value}`).join(', ') || 'Any item' }
@@ -42,7 +43,7 @@ export function EquipmentSetupChangeoversPanel({ equipmentId, projectId }: { equ
       <span className="ui-long-text">{t('Priority {n}:', { n: value.priority })} {description(value.fromAttributes)} → {description(value.toAttributes)} · {t('{count} min', { count: value.minutes })} {value.note && `· ${value.note}`}</span>
       <button type="button" disabled={locked} onClick={() => edit(value)} aria-label={`Edit setup rule ${value.priority}`}>{t('Edit')}</button>
       <button type="button" disabled={locked} aria-label={`Delete setup rule ${value.priority}`} onClick={() => {
-        if (window.confirm(`Delete setup rule ${value.priority}?`)) remove.mutate(value, { onSuccess: () => { if (draft.id === value.changeoverId) setDraft(fresh()) } })
+        void askConfirm({ message: t('Delete setup rule {priority}?', { priority: value.priority }), action: t('Delete'), danger: true }).then((yes) => { if (yes) remove.mutate(value, { onSuccess: () => { if (draft.id === value.changeoverId) setDraft(fresh()) } }) })
       }}>{t('Delete')}</button>
     </div>)}
     {query.data?.length === 0 && <p className="inspector-hint ui-flush">{t('No attribute rules set.')}</p>}

@@ -25,6 +25,7 @@ import {
   updatePayload,
 } from '../model/locationModel'
 import { t } from '../../../shared/i18n/t'
+import { askConfirm } from '../../../shared/ui/ask'
 
 /**
  * The project's places to keep stock (docs/domain/storage-location.md): sites, warehouses, zones, locations and bins as
@@ -93,17 +94,20 @@ export function LocationsPanel({ projectId }: { projectId: string }) {
     }))
   }
 
-  function submit(event: FormEvent) {
+  async function submit(event: FormEvent) {
     event.preventDefault()
     if (editing) {
       const payload = updatePayload(form, editing)
       setFormError(payload.error)
       // A new code moves the stock records and tasks here along with it (storage-location.md L7).
       const renamed = form.locationCode.trim().toLowerCase() !== editing.locationCode.toLowerCase()
-      if (payload.input && renamed && editing.stockRecords > 0 && !window.confirm(
-        `${editing.locationCode} holds stock in ${editing.stockRecords} record${editing.stockRecords === 1 ? '' : 's'}. `
-          + `Rename it to ${form.locationCode.trim()} and move them, and its warehouse tasks, along?`,
-      )) return
+      if (payload.input && renamed && editing.stockRecords > 0 && !await askConfirm({
+        message: t(editing.stockRecords === 1
+          ? '{code} holds stock in {count} record. Rename it to {next} and move them, and its warehouse tasks, along?'
+          : '{code} holds stock in {count} records. Rename it to {next} and move them, and its warehouse tasks, along?',
+          { code: editing.locationCode, count: editing.stockRecords, next: form.locationCode.trim() }),
+        action: t('Rename and move'),
+      })) return
       if (payload.input) update.mutate({ locationId: editing.locationId, input: payload.input }, { onSuccess: reset })
       return
     }
@@ -175,7 +179,7 @@ export function LocationsPanel({ projectId }: { projectId: string }) {
               {location.active ? t('Deactivate') : t('Activate')}
             </button>{' '}
             <button type="button" disabled={remove.isPending} onClick={() => {
-              if (window.confirm(`Delete ${location.locationCode}?`)) remove.mutate(location.locationId)
+              void askConfirm({ message: t('Delete {code}?', { code: location.locationCode }), action: t('Delete'), danger: true }).then((yes) => { if (yes) remove.mutate(location.locationId) })
             }}>{t('Delete')}</button>
           </td>
         </tr>)}</tbody>

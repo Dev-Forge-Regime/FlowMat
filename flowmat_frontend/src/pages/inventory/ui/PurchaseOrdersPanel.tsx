@@ -73,6 +73,7 @@ import { PurchaseApprovalLimit } from './PurchaseApprovalLimit'
 import { ReceivedLotChecks } from './ReceivedLotChecks'
 import { nameOf, t } from '../../../shared/i18n/t'
 import { StatusBadge } from '../../../shared/ui/StatusBadge'
+import { askConfirm, askText } from '../../../shared/ui/ask'
 
 /**
  * Purchase orders (docs/architecture/adr/ADR-027-purchasing.md, docs/domain/purchasing.md): a draft lists what to buy from a
@@ -180,17 +181,18 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
     else create.mutate(payload.input, { onSuccess })
   }
 
-  function end(kind: 'cancel' | 'close', one: PurchaseOrderDto) {
-    const reason = window.prompt(kind === 'cancel' ? `Why is ${one.orderNumber} cancelled?` : `Why is the rest of ${one.orderNumber} not coming?`)
+  async function end(kind: 'cancel' | 'close', one: PurchaseOrderDto) {
+    const reason = await askText({ message: t(kind === 'cancel' ? 'Why is {number} cancelled?' : 'Why is the rest of {number} not coming?', { number: one.orderNumber }),
+      action: t(kind === 'cancel' ? 'Cancel the order' : 'Close the order'), danger: true })
     if (!reason?.trim()) return
     const mutation = kind === 'cancel' ? cancel : close
     mutation.mutate({ purchaseOrderId: one.purchaseOrderId, reason: reason.trim() })
   }
 
   /** Takes a received line's price as the item's unit cost, by hand (PO15); finished runs keep the costs they had. */
-  function takeAsCost(cost: { itemId: string; itemCode: string; from: number | null; to: number }) {
-    const was = cost.from == null ? 'no unit cost' : formatQty(cost.from)
-    if (!window.confirm(`Set ${cost.itemCode}'s unit cost from ${was} to ${formatQty(cost.to)}? Finished runs keep the costs they had.`)) return
+  async function takeAsCost(cost: { itemId: string; itemCode: string; from: number | null; to: number }) {
+    const was = cost.from == null ? t('no unit cost') : formatQty(cost.from)
+    if (!await askConfirm({ message: t("Set {item}'s unit cost from {from} to {to}? Finished runs keep the costs they had.", { item: cost.itemCode, from: was, to: formatQty(cost.to) }), action: t('Set unit cost') })) return
     setCostNote(null)
     updateItem.mutate({ itemId: cost.itemId, projectId, unitCost: cost.to }, {
       onSuccess: () => setCostNote({ error: false, text: `${cost.itemCode}'s unit cost is now ${formatQty(cost.to)}.` }),
@@ -360,7 +362,7 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
             return <li key={line.lineId}>{lineText(line)}{linePriceText(line)}
               {cost && <>{' '}
                 <button type="button" disabled={updateItem.isPending} aria-label={`Use ${formatQty(cost.to)} as ${cost.itemCode}'s unit cost`}
-                  onClick={() => takeAsCost(cost)}>{t('Use as unit cost')}</button>
+                  onClick={() => void takeAsCost(cost)}>{t('Use as unit cost')}</button>
               </>}
             </li>
           })}
@@ -376,8 +378,8 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
           {actions.receive && <button type="button" onClick={() => startReceive(selected)}>{t('Receive')}</button>}
           {actions.receive && <button type="button" onClick={() => startDates(selected)}>{t('Change dates')}</button>}
           {returnable.length > 0 && <button type="button" onClick={startReturn}>{t('Return to supplier')}</button>}
-          {actions.close && <button type="button" disabled={close.isPending} onClick={() => end('close', selected)}>{t('Close')}</button>}
-          {actions.cancel && <button type="button" disabled={cancel.isPending} onClick={() => end('cancel', selected)}>{t('Cancel order')}</button>}
+          {actions.close && <button type="button" disabled={close.isPending} onClick={() => void end('close', selected)}>{t('Close')}</button>}
+          {actions.cancel && <button type="button" disabled={cancel.isPending} onClick={() => void end('cancel', selected)}>{t('Cancel order')}</button>}
           <button type="button" onClick={() => printOrder(selected)}>{t('Print')}</button>
         </div>
         {printError && <p role="alert">{printError}</p>}

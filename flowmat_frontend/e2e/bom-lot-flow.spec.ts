@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { uniqueSuffix } from './support/uniqueSuffix'
+import { offAsk, onAsk } from './support/ask'
 
 /**
  * BOM + LOT happy path through the real UI and API (docs/domain/inventory-bom-lot-contract.md §5–6).
@@ -38,7 +39,7 @@ async function addItem(page: Page, code: string, unit: string, lotTracked: boole
 }
 
 test('LOT-tracked stock, quarantine, BOM approval and a run planned from the BOM', async ({ page }) => {
-  page.on('dialog', (dialog) => void dialog.accept())
+  await onAsk(page, (dialog) => void dialog.accept())
   await login(page)
 
   // Items: a LOT-tracked material and a product.
@@ -72,8 +73,8 @@ test('LOT-tracked stock, quarantine, BOM approval and a run planned from the BOM
   await expect(stockRow).toContainText('available')
 
   // Movements go through the command API: issue, a refused over-issue, and a reversal with a reason.
-  page.removeAllListeners('dialog')
-  page.on('dialog', (dialog) => void dialog.accept(dialog.type() === 'prompt' ? 'Issued to the wrong order' : undefined))
+  offAsk(page)
+  await onAsk(page, (dialog) => void dialog.accept(dialog.type() === 'prompt' ? 'Issued to the wrong order' : undefined))
   await stockRow.getByRole('button', { name: 'History' }).click()
   const movementForm = page.getByRole('form', { name: 'Record stock movement' })
   await movementForm.getByLabel('Movement').selectOption('issue')

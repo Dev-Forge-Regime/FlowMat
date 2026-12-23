@@ -26,6 +26,7 @@ import { earlierToIssue } from '../model/fefoModel'
 import { nameOf, t } from '../../../shared/i18n/t'
 import { RowMenu } from '../../../shared/ui/RowMenu'
 import { StatusBadge } from '../../../shared/ui/StatusBadge'
+import { askConfirm, askText } from '../../../shared/ui/ask'
 
 // Quarantine is not a free-form status: it goes through a quarantine / release movement (whole LOT when there is one).
 const INVENTORY_STATUSES = ['available', 'hold']
@@ -134,8 +135,8 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
     }
   }
 
-  function handleDelete(inventoryId: string) {
-    if (!window.confirm(t('Delete this stock record?'))) return
+  async function handleDelete(inventoryId: string) {
+    if (!await askConfirm({ message: t('Delete this stock record?'), action: t('Delete'), danger: true })) return
     deleteMutation.mutate(inventoryId, {
       onSuccess: () => {
         if (editing?.inventoryId === inventoryId) resetForm()
@@ -260,12 +261,12 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
                             const question = inv.lotNo
                               ? t(release ? 'Release LOT {lot} (every stock record of it)?' : 'Quarantine LOT {lot} (every stock record of it)?', { lot: inv.lotNo })
                               : t(release ? 'Release this stock record?' : 'Quarantine this stock record?')
-                            if (window.confirm(question)) {
-                              quarantineMutation.mutate({ inventoryId: inv.inventoryId, release })
-                            }
+                            void askConfirm({ message: question, action: t(release ? 'Release' : 'Quarantine'), danger: !release }).then((yes) => {
+                              if (yes) quarantineMutation.mutate({ inventoryId: inv.inventoryId, release })
+                            })
                           },
                         },
-                        { label: t('Delete'), onSelect: () => handleDelete(inv.inventoryId), disabled: deleteMutation.isPending, danger: true },
+                        { label: t('Delete'), onSelect: () => void handleDelete(inv.inventoryId), disabled: deleteMutation.isPending, danger: true },
                       ]}
                     />
                   </td>
@@ -351,8 +352,8 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
                             <button
                               type="button"
                               disabled={reverseMutation.isPending}
-                              onClick={() => {
-                                const reason = window.prompt('Why is this movement being reversed?')
+                              onClick={async () => {
+                                const reason = await askText({ message: t('Why is this movement being reversed?'), action: t('Reverse movement'), danger: true })
                                 if (reason?.trim()) {
                                   reverseMutation.mutate({ inventoryTransactionId: tx.inventoryTransactionId, reason: reason.trim() })
                                 }
