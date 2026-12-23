@@ -903,6 +903,7 @@ export const ko: Record<string, string> = {
   'Stock held for {number}': '{number}에 잡아 둔 재고',
   '{quantity} held': '{quantity} 잡아 둠',
   'Release {quantity} of line {n}{lot}': '{n}번 줄{lot}의 {quantity} 풀기',
+  'Release': '풀기',
   'Hold for line {n}': '{n}번 줄에 잡아 두기',
   'Line {n}: {item} — {left} can still be held': '{n}번 줄: {item} — 더 잡아 둘 수 있는 것 {left}',
   'Line {n} stock to hold {m}': '{n}번 줄 잡아 둘 재고 {m}',
