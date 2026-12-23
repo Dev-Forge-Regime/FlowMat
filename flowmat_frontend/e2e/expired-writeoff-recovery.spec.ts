@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
+import { onAsk } from './support/ask'
 
 for (const mode of ['success', 'lost-empty', 'lost-new', 'gateway-new'] as const) {
   test(`expired write-off keeps its result and original scope after ${mode}`, async ({ page }) => {
@@ -44,7 +45,7 @@ for (const mode of ['success', 'lost-empty', 'lost-new', 'gateway-new'] as const
       if (pathname === '/api/lots') return ok(route, lots)
       return ok(route, [])
     })
-    page.on('dialog', (dialog) => void dialog.accept())
+    await onAsk(page, (dialog) => void dialog.accept())
     await page.clock.install()
     await mockedLogin(page)
     await page.goto(`/projects/${projectId}/inventory?tab=lots`)

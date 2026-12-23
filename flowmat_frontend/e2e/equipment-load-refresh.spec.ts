@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { onAsk } from './support/ask'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 for (const action of ['efficiency', 'concurrent', 'delete'] as const) {
@@ -13,7 +14,7 @@ for (const action of ['efficiency', 'concurrent', 'delete'] as const) {
         capacityPerHour: 10, efficiencyPercent: null as number | null, concurrentWorkOrders: false,
       },
     }
-    await page.addInitScript(() => { window.confirm = () => true })
+    await onAsk(page, (asked) => void asked.accept())
     await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
       const request = route.request()
       const url = new URL(request.url())

@@ -15,6 +15,7 @@ import { zoneDay } from '../model/bomModel'
 import { useProjectTimeZone } from '../../../entities/project/api/useProjectTimeZone'
 import { useUsualSupplierDrafts } from './useUsualSupplierDrafts'
 import { t } from '../../../shared/i18n/t'
+import { askConfirm } from '../../../shared/ui/ask'
 
 /**
  * What open work orders still need (docs/domain/material-requirements.md): the materials short against usable stock
@@ -74,7 +75,7 @@ export function OpenOrderNeeds({ projectId }: { projectId: string }) {
   /** Every short sub-assembly as a draft work order, one after another; stops at the first refusal. */
   async function draftAll() {
     const list = planned.drafts.map((one) => `${one.itemCode} ${formatQty(one.quantity)}`).join(', ')
-    if (!window.confirm(`Draft work orders for ${list}? They count in these needs once approved.`)) return
+    if (!await askConfirm({ message: t('Draft work orders for {list}? They count in these needs once approved.', { list }), action: t('Draft work orders') })) return
     setDrafting(true)
     const done: string[] = []
     try {

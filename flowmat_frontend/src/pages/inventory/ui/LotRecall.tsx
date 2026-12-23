@@ -5,6 +5,7 @@ import { formatQty } from '../../../shared/lib/formatQty'
 import type { LotDto } from '../../../shared/types/api'
 import { recallCsv, recallTotals } from '../model/recallModel'
 import { t } from '../../../shared/i18n/t'
+import { askConfirm } from '../../../shared/ui/ask'
 
 /**
  * Recall from a suspect LOT (docs/domain/lot-recall.md): every LOT made from it, where their stock is and what already
@@ -73,9 +74,11 @@ export function LotRecall({ projectId, lot }: { projectId: string; lot: LotDto }
                   type="button"
                   disabled={toHold === 0 || !reason.trim() || quarantineMutation.isPending}
                   onClick={() => {
-                    if (window.confirm(`Quarantine ${toHold} LOT${toHold === 1 ? '' : 's'}? They can no longer be used or issued until released.`)) {
-                      quarantineMutation.mutate({ lotId: lot.lotId, reason: reason.trim() })
-                    }
+                    void askConfirm({
+                      message: t(toHold === 1 ? 'Quarantine {count} LOT? They can no longer be used or issued until released.'
+                        : 'Quarantine {count} LOTs? They can no longer be used or issued until released.', { count: toHold }),
+                      action: t('Quarantine'), danger: true,
+                    }).then((yes) => { if (yes) quarantineMutation.mutate({ lotId: lot.lotId, reason: reason.trim() }) })
                   }}
                 >
                   {t('Quarantine all ({count})', { count: toHold })}

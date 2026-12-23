@@ -24,6 +24,7 @@ import {
   stepPayload,
 } from '../model/workInstructionModel'
 import { t } from '../../../shared/i18n/t'
+import { askConfirm } from '../../../shared/ui/ask'
 
 /**
  * Work instructions per product (docs/domain/work-instruction.md): write a draft revision with numbered steps, release it,
@@ -236,7 +237,7 @@ function InstructionDetail({ instruction, revisions, projectId }: {
         {draft && <button type="button" disabled={mutations.release.isPending || instruction.steps.length === 0}
           onClick={() => mutations.release.mutate(instruction.instructionId)}>{t('Release')}</button>}
         {draft && <button type="button" disabled={mutations.remove.isPending} onClick={() => {
-          if (window.confirm(`Delete draft v${instruction.revisionNo}?`)) mutations.remove.mutate(instruction.instructionId)
+          void askConfirm({ message: t('Delete draft v{revision}?', { revision: instruction.revisionNo }), action: t('Delete draft'), danger: true }).then((yes) => { if (yes) mutations.remove.mutate(instruction.instructionId) })
         }}>{t('Delete draft')}</button>}
         {!draft && <button type="button" disabled={mutations.revise.isPending}
           onClick={() => mutations.revise.mutate(instruction.instructionId)}>{t('New revision')}</button>}

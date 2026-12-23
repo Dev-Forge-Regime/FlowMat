@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
+import { onceAsk } from './support/ask'
 
 /**
  * The reorder list shows what is on order and drafts a purchase order for the rest (docs/domain/purchasing.md PO8-PO9),
@@ -48,7 +49,7 @@ test('the reorder list shows what is on order and drafts a purchase order for th
   await expect(flour.getByRole('cell').nth(7)).toHaveText('10', { timeout: 15_000 })
   await expect(list.getByRole('row', { name: /SALT/ }).getByRole('cell').nth(7)).toHaveText('-')
 
-  page.once('dialog', (dialog) => void dialog.accept('Mill Co'))
+  await onceAsk(page, (dialog) => void dialog.accept('Mill Co'))
   await list.getByRole('button', { name: 'Draft purchase order' }).click()
   await expect(list.getByRole('status')).toHaveText('Drafted PO-0002 with 2 lines; check and order it on the Purchasing tab.')
   expect(drafts).toEqual([{ projectId, supplierName: 'Mill Co', expectedDate: null, note: 'From the reorder list', lines: [
