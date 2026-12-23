@@ -16,14 +16,17 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import org.junit.jupiter.api.Test;
 import org.myweb.flowmat.global.config.OpenApiConfig;
+import org.myweb.flowmat.global.config.SchemaNames;
 import org.myweb.flowmat.global.security.JwtProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
+import tools.jackson.databind.type.TypeFactory;
 
 /**
  * The public API contract (docs/api/README.md, ROADMAP-2026-11-23.md §12 P2 2): the OpenAPI document the server serves
@@ -40,6 +43,7 @@ class OpenApiContractTest extends IntegrationTestSupport {
 
     @Autowired private MockMvc mockMvc;
     @Autowired private JwtProvider jwtProvider;
+    @Autowired private SchemaNames schemaNames;
 
     @Test
     void theServedApiIsThePublishedContract() throws Exception {
@@ -79,6 +83,51 @@ class OpenApiContractTest extends IntegrationTestSupport {
             .andReturn().getResponse();
         assertThat(response.getStatus()).isEqualTo(200);
         assertThat(response.getContentAsString(StandardCharsets.UTF_8)).contains("swagger-ui");
+    }
+
+    /** One schema name, one Java type: two under one name show as one schema with the fields of only one of them. */
+    @Test
+    void everySchemaNameStandsForOneType() throws Exception {
+        String served = mockMvc.perform(get("/v3/api-docs")
+                .header("Authorization", "Bearer " + jwtProvider.generateAccessToken(DEMO_OWNER)))
+            .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        JsonNode schemas = JSON.readTree(served).path("components").path("schemas");
+        Map<String, Set<String>> given = schemaNames.given();
+        // The check sees nothing if springdoc stops naming through SchemaNames.
+        assertThat(given.keySet()).as("names given through SchemaNames").contains("SalesInvoiceResponseLine");
+        assertThat(clashes(schemas, given)).as("schema names that stand for more than one Java type; rename one of the types")
+            .isEmpty();
+    }
+
+    @Test
+    void twoTypesUnderOneNameAreReported() throws Exception {
+        SchemaNames names = new SchemaNames();
+        TypeFactory types = TypeFactory.createDefaultInstance();
+        names.nameForType(types.constructType(Outer.Line.class));
+        names.nameForType(types.constructType(OuterLine.class));
+        JsonNode schemas = JSON.readTree("""
+            {"OpenApiContractTestOuterLine": {}, "OpenApiContractTestOuterOnly": {}}
+            """);
+        // Nested in this class, both get its name in front; Outer.Line and OuterLine still join to the same one.
+        assertThat(clashes(schemas, names.given())).singleElement().asString()
+            .contains("OpenApiContractTestOuterLine", Outer.Line.class.getName(), OuterLine.class.getName());
+    }
+
+    private static final class Outer {
+        record Line(String a) {
+        }
+    }
+
+    private record OuterLine(String b) {
+    }
+
+    /** Names in the document that were given to more than one class, with the classes. */
+    static List<String> clashes(JsonNode schemas, Map<String, Set<String>> given) {
+        List<String> found = new ArrayList<>();
+        given.forEach((name, classes) -> {
+            if (schemas.has(name) && classes.size() > 1) found.add(name + " = " + new TreeSet<>(classes));
+        });
+        return found;
     }
 
     @Test
