@@ -54,8 +54,13 @@ final class EditorElementRules {
         return TYPES.containsKey(type);
     }
 
+    /** A stored element can have a type this server does not know: the database allows it, or a newer server wrote it. */
     static int version(String type) {
-        return TYPES.get(type).version();
+        Type known = TYPES.get(type);
+        if (known == null) {
+            throw bad("The drawing holds an element of a type this server does not know: " + type + ".");
+        }
+        return known.version();
     }
 
     static boolean isDrafting(String type) {

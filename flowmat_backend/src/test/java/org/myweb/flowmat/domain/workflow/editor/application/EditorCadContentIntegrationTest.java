@@ -205,6 +205,22 @@ class EditorCadContentIntegrationTest extends IntegrationTestSupport {
         refusedSave(Map.of("schemaVersion", 5), "Unsupported editor document schemaVersion.");
     }
 
+    /** A row of a type the database takes and this server does not: it reads it, and says why it will not change the rest. */
+    @Test
+    void anElementOfAnUnknownTypeIsReadAndCanBeDeletedButNothingElseChanges() throws Exception {
+        save(0, Map.of(), rectangle("shape-1"), rectangle("shape-2"));
+        jdbc.update("update workflow_editor_element set element_type = 'table' where workflow_id = ? and element_id = ?",
+            workflowId, "shape-2");
+        JsonNode read = document();
+        assertThat(read.path("elements").get(1).path("type").asText()).isEqualTo("table");
+
+        refused(Map.of("changes", List.of(Map.of("element", rectangle("shape-3")))), "does not know: table.");
+        assertThat(document()).isEqualTo(read);
+        JsonNode removed = data(DEMO_OWNER, patch(path() + "/elements"), Map.of("changes", List.of(
+            Map.of("deleteId", "shape-2", "baseVersion", read.path("elements").get(1).path("version").asInt()))));
+        assertThat(removed.path("elements")).hasSize(1);
+    }
+
     @Test
     void layerIdsAndByLayerMarksDoNotCountAsUnknownFields() throws Exception {
         String layerId = "l".repeat(WorkflowEditorDocumentService.MAX_CARRIED_BYTES / 2);
