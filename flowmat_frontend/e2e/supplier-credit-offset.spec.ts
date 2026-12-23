@@ -45,6 +45,8 @@ test('supplier credit offset: settle an invoice with a return credit', async ({ 
 
   await mockedLogin(page)
   await page.goto(`/projects/${projectId}/billing/payables`)
+  // Under 1400 px the entry form is opened from the screen's head.
+  await page.getByRole('button', { name: 'Record an invoice or payment' }).click()
   const form = page.getByRole('form', { name: 'Settle with return credits' })
   await form.getByLabel('Supplier').selectOption('mill', { timeout: 15_000 })
   const uses = form.getByRole('group', { name: 'Credits to use' })

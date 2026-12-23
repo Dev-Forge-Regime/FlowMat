@@ -60,6 +60,8 @@ test('sales receivables: what is owed, a payment filling invoices by due date', 
   const owedTable = page.getByRole('table', { name: 'Receivables' })
   await expect(owedTable.getByRole('row', { name: /Bakery/ })).toContainText('3,300', { timeout: 15_000 })
 
+  // Under 1400 px the entry form is opened from the screen's head.
+  await page.getByRole('button', { name: 'Record a payment' }).click()
   const form = page.getByRole('form', { name: 'Record a payment' })
   await form.getByRole('combobox', { name: 'Customer', exact: true }).selectOption('bakery')
   await form.getByLabel('Received on').fill('2041-10-20')
