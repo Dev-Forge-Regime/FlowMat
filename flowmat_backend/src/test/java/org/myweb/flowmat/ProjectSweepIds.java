@@ -138,8 +138,20 @@ final class ProjectSweepIds {
                 "baseUnit", "ea"),
             "/flow-rules", Map.of("projectId", project, "targetType", "workflow", "targetId", IntegrationTestSupport.DEMO_WORKFLOW,
                 "ruleName", code, "conditionExpression", "a > 1")).entrySet()) {
-            mockMvc.perform(post(seed.getKey()).header("Authorization", ownerBearer).contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsBytes(seed.getValue())));
+            seed(mockMvc, objectMapper, ownerBearer, seed.getKey(), seed.getValue());
         }
+        // Money in and out: the payments name a partner, so that one comes first.
+        String partner = objectMapper.readTree(seed(mockMvc, objectMapper, ownerBearer, "/partners", Map.of("projectId", project,
+            "partnerName", code, "customer", true, "supplier", true))).path("data").path("partnerId").asText();
+        seed(mockMvc, objectMapper, ownerBearer, "/customer-payments", Map.of("projectId", project, "partnerId", partner,
+            "receivedOn", "2041-09-01", "amount", 1000, "method", "cash", "requestId", code + "-in"));
+        seed(mockMvc, objectMapper, ownerBearer, "/supplier-payments", Map.of("projectId", project, "partnerId", partner,
+            "paidOn", "2041-09-01", "amount", 1000, "method", "cash", "requestId", code + "-out"));
+    }
+
+    private static String seed(MockMvc mockMvc, ObjectMapper objectMapper, String ownerBearer, String path, Map<String, Object> body)
+        throws Exception {
+        return mockMvc.perform(post(path).header("Authorization", ownerBearer).contentType(MediaType.APPLICATION_JSON)
+            .content(objectMapper.writeValueAsBytes(body))).andReturn().getResponse().getContentAsString();
     }
 }
