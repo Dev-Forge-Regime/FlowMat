@@ -146,7 +146,7 @@ export function WarehouseTasksPanel({ projectId, items }: { projectId: string; i
         </p>
         <select aria-label={t('Task status')} value={status} onChange={(event) => setStatus(event.target.value as WarehouseTaskStatus | '')}
           data-size="caption" data-gap="below-tight">
-          {STATUS_FILTERS.map((filter) => <option key={filter.label} value={filter.value}>{t(filter.label)}</option>)}
+          {STATUS_FILTERS.map((filter) => <option key={filter.label} value={filter.value}>{filter.value ? nameOf('warehouseTaskStatus', filter.value) : t(filter.label)}</option>)}
         </select>{' '}
         <select aria-label={t('Assigned to')} value={assignee} onChange={(event) => setAssignee(event.target.value as AssigneeFilter)}
           data-size="caption" data-gap="below-tight">

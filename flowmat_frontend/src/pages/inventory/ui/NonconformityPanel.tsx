@@ -85,7 +85,7 @@ export function NonconformityPanel({ projectId }: { projectId: string }) {
       </p>
       <div className="ui-wrap-row ui-mb2 ui-caption">
         <select aria-label={t('Nonconformity status')} value={status} onChange={(event) => setStatus(event.target.value as NcrStatus | '')}>
-          {STATUS_FILTERS.map((filter) => <option key={filter.label} value={filter.value}>{t(filter.label)}</option>)}
+          {STATUS_FILTERS.map((filter) => <option key={filter.label} value={filter.value}>{filter.value ? nameOf('ncrStatus', filter.value) : t(filter.label)}</option>)}
         </select>
         {!raising && <button type="button" onClick={() => { setRaising(true); create.reset() }}>{t('Raise nonconformity')}</button>}
       </div>

@@ -4168,4 +4168,8 @@ export const ko: Record<string, string> = {
   'No purchase orders.': '발주가 없습니다.',
   'No tasks {status}.': '{status} 상태의 작업이 없습니다.',
   'No tasks.': '작업이 없습니다.',
+  // Supplier table columns: nameOf('supplierColumn', …)
+  'supplierColumn:Received': '입고',
+  'supplierColumn:Orders': '발주',
+  'supplierColumn:Due': '받을 금액',
 }
