@@ -40,7 +40,7 @@ export function InvoicePrintRoute() {
     </div>
     <dl aria-label={t('Invoice')} className="note-facts">
       <dt>{t('Issue date')}</dt><dd>{invoice.issueDate}</dd>
-      <dt>{t('Due date')}</dt><dd>{invoice.dueDate}</dd>
+      <dt>{t('Payment due')}</dt><dd>{invoice.dueDate}</dd>
       <dt>{t('Tax')}</dt><dd>{taxTypeText(invoice.taxType)}</dd>
     </dl>
     <table aria-label={t('Invoice lines')} data-width="full" data-align="left">
