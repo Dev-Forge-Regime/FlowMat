@@ -210,7 +210,8 @@ function serializedElementToBackendInput(element: SerializedEditorElement): Back
         ? { startBinding: element.startBinding ?? null, endBinding: element.endBinding ?? null }
         : null),
     },
-    style: element.type === 'group' ? {} : source.style,
+    // Groups and inserts have no look of their own; the server gives them an empty one, so send that.
+    style: element.type === 'group' || element.type === 'insert' ? {} : source.style,
     ...(element.layerId === undefined ? null : { layerId: element.layerId }),
     ...(element.byLayer === undefined ? null : { byLayer: element.byLayer }),
   }
