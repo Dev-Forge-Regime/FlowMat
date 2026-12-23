@@ -1,5 +1,6 @@
 package org.myweb.flowmat.domain.workflow.editor.application;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.EntityManager;
@@ -39,8 +40,12 @@ public class WorkflowEditorDocumentService {
 
     private static final String NOT_DELETED = "N";
     private static final String DELETED = "Y";
-    /** Most a drawing holds of layers, by-layer marks, layer ids and fields this server does not know, together. */
+    /** Most a drawing holds of layers and fields this server does not know, together. */
     static final int MAX_CARRIED_BYTES = 256 * 1024;
+    /** Most a drawing holds in all: its JSON, block definitions and {@link #ELEMENT_BYTES} for each element. */
+    static final int MAX_DRAWING_BYTES = 16 * 1024 * 1024;
+    /** What an element's fixed fields count for, so that the drawing limit also bounds the number of elements. */
+    static final int ELEMENT_BYTES = 200;
 
     private final WorkflowEditorDocumentRepository documentRepository;
     private final WorkflowEditorElementRepository elementRepository;
@@ -82,6 +87,7 @@ public class WorkflowEditorDocumentService {
         document.setUnits(units == null ? null : units.textValue());
         document.setDrawingScale(drawingScale == null ? null : drawingScale.doubleValue());
         document.setLayersJson(layers == null ? null : layers.toString());
+        document.setBlocksJson(blocksJson(EditorFields.present(request.blocks())));
         document.setExtraJson(extraJson(request.extra()));
         document.setCameraJson(toJsonOrDefault(request.camera()));
         document.setNextElementSeq(request.nextElementSeq() == null ? request.elements().size() + 1 : request.nextElementSeq());
@@ -122,7 +128,7 @@ public class WorkflowEditorDocumentService {
             toSave.add(element);
             activeElements.add(element);
         }
-        settle(document, activeElements);
+        settle(document, activeElements, true);
         documentRepository.save(document);
         elementRepository.saveAll(toSave);
 
@@ -212,7 +218,8 @@ public class WorkflowEditorDocumentService {
         if (request.nextElementSeq() != null && request.nextElementSeq() > document.getNextElementSeq()) {
             document.setNextElementSeq(request.nextElementSeq());
         }
-        settle(document, current.values());
+        // Taking elements away is never refused for size: it is how a drawing over the limit gets back under it.
+        settle(document, current.values(), request.changes().stream().anyMatch(change -> change.deleteId() == null));
         documentRepository.save(document);
 
         List<WorkflowEditorElement> active = new ArrayList<>(current.values());
@@ -305,28 +312,59 @@ public class WorkflowEditorDocumentService {
     }
 
     /**
-     * The document's version follows its content, whichever way it was changed, and what it carries beyond the fixed fields
-     * stays within {@link #MAX_CARRIED_BYTES}.
+     * The document's version follows its content, whichever way it was changed. What it carries beyond the fixed fields
+     * stays within {@link #MAX_CARRIED_BYTES}, and the whole of it within {@link #MAX_DRAWING_BYTES} when {@code grows}.
      */
-    private void settle(WorkflowEditorDocument document, Collection<WorkflowEditorElement> elements) {
+    private void settle(WorkflowEditorDocument document, Collection<WorkflowEditorElement> elements, boolean grows) {
+        JsonNode blocks = readJson(document.getBlocksJson());
         boolean drafting = document.getUnits() != null || document.getDrawingScale() != null
-            || (document.getLayersJson() != null && !readJson(document.getLayersJson()).isEmpty());
+            || (document.getLayersJson() != null && !readJson(document.getLayersJson()).isEmpty())
+            || !blocks.isEmpty();
+        int version = drafting ? 2 : 1;
+        for (JsonNode block : blocks) {
+            for (JsonNode part : block.path("elements")) {
+                version = Math.max(version, EditorElementRules.version(part.path("type").textValue()));
+            }
+        }
         long carried = bytes(document.getLayersJson()) + bytes(document.getExtraJson());
+        long total = compactBytes(document.getLayersJson()) + compactBytes(document.getBlocksJson())
+            + compactBytes(document.getExtraJson());
         for (WorkflowEditorElement element : elements) {
-            drafting |= EditorElementRules.isDrafting(element.getElementType())
-                || element.getLayerId() != null || element.getByLayerJson() != null
-                || readJson(element.getStyleJson()).has("hatch");
-            carried += bytes(element.getLayerId()) + bytes(element.getByLayerJson()) + bytes(element.getExtraJson());
+            version = Math.max(version, EditorElementRules.version(element.getElementType()));
+            if (element.getLayerId() != null || element.getByLayerJson() != null
+                || EditorElementRules.isDraftingStyle(readJson(element.getStyleJson()))) {
+                version = Math.max(version, 2);
+            }
+            carried += bytes(element.getExtraJson());
+            total += ELEMENT_BYTES + compactBytes(element.getGeometryJson()) + compactBytes(element.getStyleJson())
+                + bytes(element.getLayerId()) + compactBytes(element.getByLayerJson()) + compactBytes(element.getExtraJson());
         }
         if (carried > MAX_CARRIED_BYTES) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "The drawing's layers and fields this server does not know take "
                 + carried + " bytes; the limit is " + MAX_CARRIED_BYTES + ".");
         }
-        document.setSchemaVersion(drafting ? 2 : 1);
+        if (grows && total > MAX_DRAWING_BYTES) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "The drawing takes " + total + " bytes; the limit is "
+                + MAX_DRAWING_BYTES + ".");
+        }
+        document.setSchemaVersion(version);
+    }
+
+    /** The size of stored JSON without the spaces the database puts into it, so that a save and a later one count alike. */
+    private int compactBytes(String json) {
+        return json == null ? 0 : bytes(readJson(json).toString());
     }
 
     private static int bytes(String value) {
         return value == null ? 0 : value.getBytes(StandardCharsets.UTF_8).length;
+    }
+
+    private static String blocksJson(JsonNode blocks) {
+        String json = blocks == null ? null : blocks.toString();
+        if (bytes(json) > EditorBlocks.MAX_BYTES) {
+            throw EditorFields.bad("blocks take " + bytes(json) + " bytes; the limit is " + EditorBlocks.MAX_BYTES + ".");
+        }
+        return json;
     }
 
     private String extraJson(Map<String, JsonNode> extra) {
@@ -351,7 +389,7 @@ public class WorkflowEditorDocumentService {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "Editor document request is required.");
         }
         int schemaVersion = request.schemaVersion() == null ? 1 : request.schemaVersion();
-        if (schemaVersion != 1 && schemaVersion != 2) {
+        if (schemaVersion < 1 || schemaVersion > 3) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "Unsupported editor document schemaVersion.");
         }
         if (request.camera() != null && !request.camera().isObject()) {
@@ -372,6 +410,10 @@ public class WorkflowEditorDocumentService {
         if (layers != null) {
             EditorFields.layers(layers);
         }
+        JsonNode blocks = EditorFields.present(request.blocks());
+        if (blocks != null) {
+            EditorBlocks.check(blocks, element -> validateElement(readElement(element)));
+        }
 
         Map<String, Boolean> ids = new LinkedHashMap<>();
         for (EditorElementRequest element : request.elements()) {
@@ -380,6 +422,14 @@ public class WorkflowEditorDocumentService {
             if (ids.put(id, Boolean.TRUE) != null) {
                 throw new BusinessException(ErrorCode.BAD_REQUEST, "Duplicate editor element id.");
             }
+        }
+    }
+
+    private EditorElementRequest readElement(JsonNode element) {
+        try {
+            return objectMapper.treeToValue(element, EditorElementRequest.class);
+        } catch (JsonProcessingException ex) {
+            throw EditorFields.bad("is not an element.");
         }
     }
 
@@ -463,6 +513,7 @@ public class WorkflowEditorDocumentService {
             document.getUnits(),
             document.getDrawingScale(),
             document.getLayersJson() == null ? null : readJson(document.getLayersJson()),
+            document.getBlocksJson() == null ? null : readJson(document.getBlocksJson()),
             readExtra(document.getExtraJson())
         );
     }

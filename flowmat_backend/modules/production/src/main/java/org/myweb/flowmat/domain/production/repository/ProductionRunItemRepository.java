@@ -1,5 +1,6 @@
 package org.myweb.flowmat.domain.production.repository;
 
+import java.util.Collection;
 import java.util.List;
 import org.myweb.flowmat.domain.production.domain.entity.ProductionRunItem;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -9,6 +10,8 @@ import org.springframework.data.repository.query.Param;
 public interface ProductionRunItemRepository extends JpaRepository<ProductionRunItem, String> {
 
     List<ProductionRunItem> findAllByProductionRunIdOrderByProductionRunItemIdAsc(String productionRunId);
+
+    List<ProductionRunItem> findAllByProductionRunIdInOrderByProductionRunItemIdAsc(Collection<String> productionRunIds);
 
     /** The rows recorded under one request key of a run, in the order they were recorded (RR1-RR3). */
     List<ProductionRunItem> findAllByProductionRunIdAndRequestIdOrderByRequestPartAsc(String productionRunId, String requestId);

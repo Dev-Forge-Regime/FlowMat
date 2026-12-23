@@ -9,6 +9,7 @@ import {
   preloadSalesRoute,
   preloadBillingRoute,
   preloadInvoicePrintRoute,
+  preloadCreditNotePrintRoute,
   preloadReceivablesRoute,
   preloadPayablesRoute,
   preloadCrmRoute,
@@ -21,6 +22,7 @@ import { preloadWorkspaceRoute } from '../../pages/workspace/ui/workspacePreload
 import { AuthGuard } from './AuthGuard'
 import { AdminGuard } from './AdminGuard'
 import { AppShell } from '../shell/AppShell'
+import { RouteError } from './RouteError'
 
 const HomeRoute = lazy(() =>
   import('../../pages/home/ui/HomeRoute').then((m) => ({ default: m.HomeRoute }))
@@ -52,6 +54,9 @@ const ProjectSettingsRoute = lazy(() =>
 const WorkspaceRoute = lazy(() =>
   preloadWorkspaceRoute().then((m) => ({ default: m.WorkspaceRoute }))
 )
+const DrawingRoute = lazy(() =>
+  import('../../pages/drawing/ui/DrawingRoute').then((m) => ({ default: m.DrawingRoute }))
+)
 const InventoryRoute = lazy(() =>
   preloadInventoryRoute().then((m) => ({ default: m.InventoryRoute }))
 )
@@ -72,6 +77,9 @@ const BillingRoute = lazy(() =>
 )
 const InvoicePrintRoute = lazy(() =>
   preloadInvoicePrintRoute().then((m) => ({ default: m.InvoicePrintRoute }))
+)
+const CreditNotePrintRoute = lazy(() =>
+  preloadCreditNotePrintRoute().then((m) => ({ default: m.CreditNotePrintRoute }))
 )
 const ReceivablesRoute = lazy(() =>
   preloadReceivablesRoute().then((m) => ({ default: m.ReceivablesRoute }))
@@ -109,7 +117,7 @@ function withSuspense(element: React.ReactNode) {
   return <Suspense fallback={<RouteFallback />}>{element}</Suspense>
 }
 
-export const router = createBrowserRouter([
+export const router = createBrowserRouter([{ errorElement: <RouteError />, children: [
   // Public routes
   { path: '/', element: withSuspense(<HomeRoute />) },
   { path: '/invite/accept', element: withSuspense(<InviteAcceptRoute />) },
@@ -123,39 +131,46 @@ export const router = createBrowserRouter([
     children: [
       // Printed pages stand alone, without the menu.
       { path: '/projects/:projectId/billing/invoices/:invoiceId', element: withSuspense(<InvoicePrintRoute />) },
+      { path: '/projects/:projectId/billing/invoices/:invoiceId/credit-notes/:creditNoteId', element: withSuspense(<CreditNotePrintRoute />) },
       { path: '/projects/:projectId/sales/shipments/:shipmentId', element: withSuspense(<ShipmentNoteRoute />) },
       { path: '/projects/:projectId/sales/orders/:salesOrderId/quote', element: withSuspense(<QuotePrintRoute />) },
       {
         element: <AppShell />,
         children: [
           {
-            element: <AdminGuard />,
+            errorElement: <RouteError />,
             children: [
-              { path: '/admin', element: withSuspense(<AdminRoute />) },
+              {
+                element: <AdminGuard />,
+                children: [
+                  { path: '/admin', element: withSuspense(<AdminRoute />) },
+                ],
+              },
+              { path: '/account/password', element: withSuspense(<PasswordChangeRoute />) },
+              { path: '/organizations', element: withSuspense(<OrganizationsRoute />) },
+              { path: '/organizations/:organizationId', element: withSuspense(<OrganizationsRoute />) },
+              { path: '/projects/:projectId/settings', element: withSuspense(<ProjectSettingsRoute />) },
+              { path: '/projects/:projectId/workflows/:workflowId', element: withSuspense(<WorkspaceRoute />) },
+              { path: '/projects/:projectId/workflows/:workflowId/drawing', element: withSuspense(<DrawingRoute />) },
+              { path: '/projects/:projectId/inventory', element: withSuspense(<InventoryRoute />) },
+              { path: '/projects/:projectId/start', element: withSuspense(<ImportGuideRoute />) },
+              { path: '/projects/:projectId/partners', element: withSuspense(<PartnersRoute />) },
+              { path: '/projects/:projectId/sales', element: withSuspense(<SalesOrdersRoute />) },
+              { path: '/projects/:projectId/billing', element: withSuspense(<BillingRoute />) },
+              { path: '/projects/:projectId/billing/receivables', element: withSuspense(<ReceivablesRoute />) },
+              { path: '/projects/:projectId/billing/payables', element: withSuspense(<PayablesRoute />) },
+              { path: '/projects/:projectId/crm', element: withSuspense(<CrmRoute />) },
+              { path: '/projects/:projectId/overview', element: withSuspense(<OverviewRoute />) },
+              { path: '/projects/:projectId/runs', element: withSuspense(<RunsRoute />) },
+              { path: '/projects/:projectId/runs/:runId', element: withSuspense(<RunDetailRoute />) },
+              { path: '/projects/:projectId/templates', element: withSuspense(<TemplatesRoute />) },
+              { path: '/projects/:projectId/rules', element: withSuspense(<RulesRoute />) },
             ],
           },
-          { path: '/account/password', element: withSuspense(<PasswordChangeRoute />) },
-          { path: '/organizations', element: withSuspense(<OrganizationsRoute />) },
-          { path: '/organizations/:organizationId', element: withSuspense(<OrganizationsRoute />) },
-          { path: '/projects/:projectId/settings', element: withSuspense(<ProjectSettingsRoute />) },
-          { path: '/projects/:projectId/workflows/:workflowId', element: withSuspense(<WorkspaceRoute />) },
-          { path: '/projects/:projectId/inventory', element: withSuspense(<InventoryRoute />) },
-          { path: '/projects/:projectId/start', element: withSuspense(<ImportGuideRoute />) },
-          { path: '/projects/:projectId/partners', element: withSuspense(<PartnersRoute />) },
-          { path: '/projects/:projectId/sales', element: withSuspense(<SalesOrdersRoute />) },
-          { path: '/projects/:projectId/billing', element: withSuspense(<BillingRoute />) },
-          { path: '/projects/:projectId/billing/receivables', element: withSuspense(<ReceivablesRoute />) },
-          { path: '/projects/:projectId/billing/payables', element: withSuspense(<PayablesRoute />) },
-          { path: '/projects/:projectId/crm', element: withSuspense(<CrmRoute />) },
-          { path: '/projects/:projectId/overview', element: withSuspense(<OverviewRoute />) },
-          { path: '/projects/:projectId/runs', element: withSuspense(<RunsRoute />) },
-          { path: '/projects/:projectId/runs/:runId', element: withSuspense(<RunDetailRoute />) },
-          { path: '/projects/:projectId/templates', element: withSuspense(<TemplatesRoute />) },
-          { path: '/projects/:projectId/rules', element: withSuspense(<RulesRoute />) },
         ],
       },
     ],
   },
 
   { path: '*', element: <Navigate to="/" replace /> },
-])
+] }])

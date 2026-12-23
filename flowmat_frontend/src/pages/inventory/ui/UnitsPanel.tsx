@@ -10,6 +10,7 @@ import { formatQty } from '../../../shared/lib/formatQty'
 import type { UnitDto } from '../../../shared/types/api'
 import { UNIT_TYPES } from '../model/itemOptions'
 import { t } from '../../../shared/i18n/t'
+import { askConfirm } from '../../../shared/ui/ask'
 
 const EMPTY_FORM = { unitCode: '', unitName: '', unitType: 'count', baseUnitCode: '', conversionRate: '' }
 
@@ -72,9 +73,9 @@ export function UnitsPanel({ canManage }: { canManage: boolean }) {
     }
   }
 
-  function toggleActive(unit: UnitDto) {
+  async function toggleActive(unit: UnitDto) {
     if (unit.activeYn === 'Y') {
-      if (!window.confirm(`Deactivate "${unit.unitCode}"? Existing items keep it, but it can no longer be chosen.`)) return
+      if (!await askConfirm({ message: t('Deactivate "{code}"? Existing items keep it, but it can no longer be chosen.', { code: unit.unitCode }), action: t('Deactivate unit'), danger: true })) return
       deactivateMutation.mutate(unit.unitId)
     } else {
       updateMutation.mutate({ unitId: unit.unitId, activeYn: 'Y' })
@@ -95,7 +96,7 @@ export function UnitsPanel({ canManage }: { canManage: boolean }) {
         {unitsQuery.isLoading && <p>{t('Loading units...')}</p>}
         {unitsQuery.isError && <p className="ui-danger">{errorMessage(unitsQuery.error, 'Failed to load units.')}</p>}
         {units.length > 0 && (
-          <table data-width="full">
+          <table aria-label={t('Unit list')} data-width="full">
             <thead>
               <tr className="ui-thead-row">
                 <th className="inv-cell-roomy">{t('Code')}</th>

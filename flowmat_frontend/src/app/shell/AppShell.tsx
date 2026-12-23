@@ -146,14 +146,17 @@ function MainMenu({ urlProjectId, onGo }: { urlProjectId: string; onGo: () => vo
  */
 export function AppShell() {
   const { pathname, search } = useLocation()
-  const editor = useMatch('/projects/:projectId/workflows/:workflowId')
+  // The flow editor and the drawing screen take the window's width: the menu starts closed there.
+  const flow = useMatch('/projects/:projectId/workflows/:workflowId')
+  const drawingScreen = useMatch('/projects/:projectId/workflows/:workflowId/drawing')
+  const editor = flow ?? drawingScreen
   const urlProjectId = /^\/projects\/([^/]+)/.exec(pathname)?.[1] ?? ''
   const wide = useMedia('(min-width: 1200px)')
   const narrow = useMedia('(max-width: 899px)')
   const [closed, setClosed] = useState(() => localStorage.getItem(CLOSED_KEY) === '1')
   const [open, setOpen] = useState(false)
   const opener = useRef<HTMLButtonElement>(null)
-  const drawer = useRef<HTMLDivElement>(null)
+  const drawer = useRef<HTMLDialogElement>(null)
 
   // The presentation stage gives the editor's canvas the whole window.
   const stage = Boolean(editor) && new URLSearchParams(search).get('present') === '1'
@@ -166,16 +169,17 @@ export function AppShell() {
 
   useEffect(() => setOpen(false), [pathname])
 
+  // A modal dialog keeps the keyboard inside the menu, makes the screen behind it inert and closes on Escape.
   useEffect(() => {
-    if (drawn) drawer.current?.focus()
+    if (drawn && !drawer.current?.open) drawer.current?.showModal()
   }, [drawn])
 
-  // Where the menu has its own theme and language choices, the floating ones are not drawn. The editor keeps them.
+  // Where the menu has its own theme and language choices, the floating ones are not drawn. The flow editor keeps them.
   useEffect(() => {
-    if (editor) return
+    if (flow) return
     document.documentElement.dataset.shellMenu = 'true'
     return () => { delete document.documentElement.dataset.shellMenu }
-  }, [editor])
+  }, [flow])
 
   function closeDrawer() {
     setOpen(false)
@@ -215,18 +219,19 @@ export function AppShell() {
         </div>
       )}
       {drawn && (
-        <div className="shell-overlay" onPointerDown={(event) => { if (event.target === event.currentTarget) closeDrawer() }}>
-          <div
-            ref={drawer}
-            className="shell-side shell-side--drawer"
-            role="dialog"
-            aria-label={t('Menu')}
-            tabIndex={-1}
-            onKeyDown={(event) => { if (event.key === 'Escape') closeDrawer() }}
-          >
-            {menu}
-          </div>
-        </div>
+        <dialog
+          ref={drawer}
+          className="shell-side shell-side--drawer"
+          aria-label={t('Menu')}
+          onClose={closeDrawer}
+          // A press on the dialog itself, not on anything in it, is a press on the dimmed screen beside the menu.
+          onPointerDown={(event) => {
+            const box = event.currentTarget.getBoundingClientRect()
+            if (event.target === event.currentTarget && event.clientX > box.right) closeDrawer()
+          }}
+        >
+          {menu}
+        </dialog>
       )}
       <div className="shell-page">
         {/* Another project is another screen: nothing typed or selected for the old one carries over. */}

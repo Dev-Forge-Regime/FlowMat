@@ -42,14 +42,19 @@
 }
 
 .shell-side--drawer {
+  position: fixed;
+  inset: 0 auto 0 0;
   width: min(264px, 85vw);
+  max-width: none;
+  max-height: 100dvh;
+  margin: 0;
+  border: 0;
+  border-right: 1px solid var(--border);
   background: var(--bg);
+  color: var(--text);
 }
 
-.shell-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 1300;
+.shell-side--drawer::backdrop {
   background: rgba(0, 0, 0, 0.4);
 }
 
@@ -230,7 +235,7 @@
 @media print {
   .shell-side,
   .shell-strip,
-  .shell-overlay {
+  .shell-side--drawer {
     display: none;
   }
 }
@@ -240,4 +245,11 @@
   margin: 0;
   padding: 0;
   border: 0;
+}
+
+/* On a phone the floating choices sat on the editor's bottom tools; the menu's account section has the same ones. */
+@media (max-width: 700px) {
+  :root:has(.app-shell--editor) .theme-switcher {
+    display: none;
+  }
 }

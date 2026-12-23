@@ -4,7 +4,7 @@ The model works on the equipment's working time: second 0 is the window's start 
 jobs run back to back without gaps, as the cost assumes. A circuit through a start node and the jobs picks the order; each
 job's end on the working axis is the end before it plus its changeover from the item before and its production. Its end
 on the clock is that plus every gap between slots it has passed, and it is late by the minutes, rounded up, that the clock
-end passes its planned end. The objective is the cost's own (changeover minutes + minutes late x priority weight), doubled
+end passes the moment it is late after: the end of its due date, or its planned end without one. The objective is the cost's own (changeover minutes + minutes late x priority weight), doubled
 so the weights are whole numbers. The current rule's order is the hint, so the answer is never worse than it; the answer
 is checked with the cost mirror all the same.
 """
@@ -104,7 +104,7 @@ def solve(snapshot: dict, hint: list[str] | None = None, time_limit: float = TIM
             gaps.append(gap * past)
         first_offset = boundaries[0][2] if boundaries else 0
         clock_end = ends[b] + first_offset + sum(gaps)
-        due = int((cost.parse_time(job["plannedEnd"]) - origin).total_seconds())
+        due = int((cost.late_after(job) - origin).total_seconds())
         minutes_late = model.NewIntVar(0, total // 60 + 2 * 24 * 60 * 30, f"late{b}")
         model.Add(minutes_late * 60 >= clock_end - due)
         late.append(minutes_late)

@@ -56,7 +56,7 @@ class SequenceSnapshotIntegrationTest extends IntegrationTestSupport {
         String blank = order("No quantity " + tag, a, null, "2030-01-10T09:00:00+09:00", "2030-01-10T17:00:00+09:00", press, false);
 
         JsonNode snapshot = data(snapshot(press, MONDAY));
-        assertThat(snapshot.path("schemaVersion").asInt()).isEqualTo(1);
+        assertThat(snapshot.path("schemaVersion").asInt()).isEqualTo(2);
         assertThat(snapshot.path("jobs").findValuesAsText("workOrderNumber"))
             .containsExactly(number(first), number(middle), number(last));
         assertThat(snapshot.path("jobs").get(0).path("productionSeconds").asLong()).isEqualTo(3600);
@@ -80,6 +80,22 @@ class SequenceSnapshotIntegrationTest extends IntegrationTestSupport {
         JsonNode rule = snapshot.path("currentRule");
         assertThat(toList(rule.path("order"))).containsExactly(number(first), number(last), number(middle));
         assertThat(rule.path("objective").decimalValue()).isEqualByComparingTo("30");
+
+        // Promised for the Sunday before, the last order is late by what it runs into Monday; the others keep their planned ends.
+        assertThat(snapshot.path("jobs").findValuesAsText("lateBasis")).containsExactly("planned_end", "planned_end", "planned_end");
+        promise(last, "2030-01-06");
+        JsonNode promised = data(snapshot(press, MONDAY));
+        JsonNode job = promised.path("jobs").get(2);
+        assertThat(job.path("dueDate").asText()).isEqualTo("2030-01-06");
+        assertThat(java.time.OffsetDateTime.parse(job.path("lateAfter").asText()).toInstant())
+            .isEqualTo(java.time.OffsetDateTime.parse(MONDAY).toInstant());
+        assertThat(promised.path("jobs").findValuesAsText("lateBasis")).containsExactly("planned_end", "planned_end", "due_date");
+        assertThat(promised.path("plan").path("placements").get(2).path("lateMinutes").asLong()).isEqualTo(13 * 60 + 15);
+        assertThat(promised.path("plan").path("placements").get(2).path("lateBasis").asText()).isEqualTo("due_date");
+        assertThat(promised.path("plan").path("objective").decimalValue()).isEqualByComparingTo("870");
+        // Due on the Monday it ends, it is on time.
+        promise(last, "2030-01-07");
+        assertThat(data(snapshot(press, MONDAY)).path("plan").path("lateMinutes").asLong()).isZero();
 
         snapshot(press, "next monday").andExpect(status().isBadRequest());
         call(get("/equipment-load/sequence-snapshot").param("projectId", DEMO_PROJECT).param("equipmentId", "missing")
@@ -130,6 +146,18 @@ class SequenceSnapshotIntegrationTest extends IntegrationTestSupport {
             call(post("/work-orders/" + orderId + "/approve")).andExpect(status().isOk());
         }
         return orderId;
+    }
+
+    /** Gives a draft a due date and leaves the rest of it as it is. */
+    private void promise(String workOrderId, String dueDate) throws Exception {
+        JsonNode order = data(call(get("/work-orders/" + workOrderId)));
+        Map<String, Object> body = new HashMap<>();
+        for (String field : List.of("workOrderTitle", "workflowId", "targetItemId", "plannedStartAt", "plannedEndAt", "priority")) {
+            body.put(field, order.path(field).asText());
+        }
+        body.put("targetQuantity", order.path("targetQuantity").decimalValue());
+        body.put("dueDate", dueDate);
+        call(put("/work-orders/" + workOrderId), json(body)).andExpect(status().isOk());
     }
 
     private static String tag() {

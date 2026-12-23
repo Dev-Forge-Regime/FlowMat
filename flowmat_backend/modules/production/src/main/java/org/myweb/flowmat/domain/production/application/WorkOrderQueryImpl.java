@@ -134,8 +134,9 @@ public class WorkOrderQueryImpl implements WorkOrderQuery {
     }
 
     private static WorkOrderView view(WorkOrder order, List<String> optionalItemIds) {
+        WorkOrderStatus status = WorkOrderStatus.fromCode(order.getWorkOrderStatus());
         return new WorkOrderView(order.getWorkOrderId(), order.getProjectId(), order.getWorkOrderNumber(),
-            order.getWorkOrderStatus(), WorkOrderStatus.fromCode(order.getWorkOrderStatus()).acceptsRuns(), order.getBomId(),
+            order.getWorkOrderStatus(), status.acceptsRuns(), status.canTransitionTo(WorkOrderStatus.CANCELLED), order.getBomId(),
             order.getTargetItemId(), order.getTargetQuantity(), order.getPlannedStartAt(), optionalItemIds);
     }
 }

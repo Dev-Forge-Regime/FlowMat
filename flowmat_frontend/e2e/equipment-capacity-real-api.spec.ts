@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { onceAsk } from './support/ask'
 
 test.skip(process.env.REAL_API_E2E !== '1' || process.env.FLOWMAT_EQUIPMENT_E2E_DISPOSABLE !== '1',
   'Requires an explicitly disposable backend database')
@@ -132,7 +133,7 @@ test('real efficiency and concurrent settings refresh an open load board while c
         await api('POST', `/work-orders/${order.workOrderId}/cancel`, {})
         cancelled.add(order.workOrderId)
       }
-      page.once('dialog', (dialog) => { void dialog.accept() })
+      await onceAsk(page, (dialog) => { void dialog.accept() })
       const removed = page.waitForResponse((response) => response.request().method() === 'DELETE'
         && new URL(response.url()).pathname === `/api/equipments/${equipmentId}`)
       await equipmentRow.getByRole('button', { name: 'Delete', exact: true }).click()

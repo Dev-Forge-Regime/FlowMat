@@ -37,14 +37,18 @@
 }
 
 .inv-tabs__group {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   max-width: 100%;
+  padding-top: 18px;
 }
 
 .inv-tabs__group::before {
   content: attr(data-label);
-  flex-basis: 100%;
+  position: absolute;
+  top: 0;
+  white-space: nowrap;
   padding: 0 var(--space-2);
   color: var(--text);
   font-size: 11px;
@@ -84,16 +88,30 @@
 }
 
 /* A form's fields never widen it past its card: an input's own width would otherwise push out of the column. */
-.inventory-route .ui-panel .ui-field {
+.inventory-route :is(.ui-panel, .ui-section) .ui-field {
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
 }
 
-.inventory-route .ui-panel .ui-field > :is(input, select) {
+.inventory-route :is(.ui-panel, .ui-section) .ui-field > :is(input, select) {
   min-width: 0;
   max-width: 100%;
 }
 
-.inventory-route .ui-panel .ui-cols-2 {
+.inventory-route :is(.ui-panel, .ui-section) .ui-cols-2 {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+/* Purchase orders and suppliers: the list's cells keep apart. */
+.inventory-route table:not([data-density], [data-size]) :is(th, td):not([class*='inv-'], [class*='ui-cell']) {
+  padding: 6px 8px;
+}
+
+/* The list alone scrolls sideways on a narrow screen; the import and filter above it stay put. */
+.inv-item-table :is(th, td):nth-child(2) {
+  min-width: 120px;
+}
+
+.inv-item-table :is(th, td):is(:nth-child(1), :nth-child(3), :nth-child(6)) {
+  white-space: nowrap;
 }

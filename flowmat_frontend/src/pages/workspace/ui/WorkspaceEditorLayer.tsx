@@ -39,6 +39,7 @@ import {
   SelectionOutline,
   SvgElementView,
 } from '@dev-forge-regime/flowmat-editor/react'
+import type { Renames } from '../../../entities/editor-document/model/drawingMerge'
 import { useEditorDocumentQuery } from '../../../entities/editor-document/api/editorDocumentApi'
 import type { CanvasAnnotationViewModel } from '../../../entities/workflow/model/types'
 import type { WorkflowPaletteTool } from '../../../entities/workflow/model/nodeCatalog'
@@ -63,7 +64,11 @@ import {
   filterStable,
   getSelectableElementIds,
   addConnector,
+  canvasReadOnlyIds,
   patchEditorElement,
+  completeHistory,
+  renameHistory,
+  restoreCanvasSnapshot,
   readElementRotations,
   reorderEditorElements,
   toggleSelectedUnit,
@@ -147,6 +152,7 @@ export function WorkspaceEditorLayer({
     () => new Set(editableDocument.elements.map((element) => element.id)),
     [editableDocument.elements],
   )
+  const readOnlyIds = useMemo(() => canvasReadOnlyIds(editableDocument), [editableDocument])
   const annotationByElementId = useMemo(
     () => new Map(annotations.map((annotation) => [toElementId(annotation.annotationId), annotation])),
     [annotations],
@@ -160,8 +166,8 @@ export function WorkspaceEditorLayer({
     [backendElementIds, editableAnnotationDocument.elements],
   )
   const editableIds = useMemo(
-    () => new Set([...backendElementIds, ...editableAnnotationIds]),
-    [backendElementIds, editableAnnotationIds],
+    () => new Set([...[...backendElementIds].filter((id) => !readOnlyIds.has(id)), ...editableAnnotationIds]),
+    [backendElementIds, editableAnnotationIds, readOnlyIds],
   )
   const displayDocument = useMemo(() => {
     const merged = mergeEditorDocumentsById(editableAnnotationDocument, editableDocument)
@@ -176,6 +182,10 @@ export function WorkspaceEditorLayer({
     [editable, editableAnnotationDocument, editableDocument, selectedIds],
   )
   const selectionBounds = getSelectedElementBounds(displayDocument)
+  const editableElements = useMemo(
+    () => displayDocument.elements.filter((element) => editableIds.has(element.id)),
+    [displayDocument.elements, editableIds],
+  )
   const marqueeBox = interaction?.type === 'marquee'
     ? normalizeBox({
         x: interaction.origin.x,
@@ -202,27 +212,48 @@ export function WorkspaceEditorLayer({
     })
   }, [canRedoBackendDocument, canUndoBackendDocument, onSelectionChange, selectedElements, selectedIds, selectionCapabilities])
 
+  /** A new shape saved under another id is still the one selected, and undo still knows it. */
+  const followRenames = useCallback((renames: Renames) => {
+    setSelectedIds((current) => current.map((id) => toElementId(renames.elements.get(id) ?? id)))
+    setBackendHistory((current) => renameHistory(current, renames))
+  }, [])
+  const completeSnapshot = useCallback((next: EditorDocument) => {
+    setBackendHistory((current) => completeHistory(current, next))
+  }, [])
   const { persistDocument, persistLayerChanges } = useEditorLayerPersistence({ workflowId, annotationByElementId, onError,
-    onUpdateAnnotation, onDeleteAnnotations })
+    onRenamed: followRenames, onEdit: completeSnapshot, onUpdateAnnotation, onDeleteAnnotations })
 
-  const pushBackendHistorySnapshot = useCallback((document: EditorDocument, ids: readonly ElementId[] = selectedIds) => {
-    const snapshot = createBackendHistorySnapshot(document, ids)
+  const pushBackendHistorySnapshot = useCallback((document: EditorDocument, ids: readonly ElementId[] = selectedIds,
+    after?: EditorDocument) => {
+    const snapshot = { ...createBackendHistorySnapshot(document, ids), after }
     setBackendHistory((current) => recordHistory(current, snapshot))
   }, [selectedIds])
 
-  /** Undo or redo of the editor document: the snapshot is shown and saved, with its selection, drafts let go. */
-  const stepBackendHistory = useCallback((step: typeof undoHistory) => {
+  /**
+   * Undo or redo of the editor document: what that one edit changed is changed back (or again) and saved, with its
+   * selection, drafts let go.
+   */
+  const stepBackendHistory = useCallback((direction: 'undo' | 'redo') => {
     if (!editable) return
-    const stepped = step(backendHistory, createBackendHistorySnapshot(editableDocument, selectedIds))
+    const step = direction === 'undo' ? backendHistory.past[backendHistory.past.length - 1] : backendHistory.future[0]
+    if (!step?.after) return
+    const document = direction === 'undo'
+      ? restoreCanvasSnapshot(editableDocument, step.after, step.document)
+      : restoreCanvasSnapshot(editableDocument, step.document, step.after)
+    const ids = direction === 'undo' ? step.selectedIds : step.selectedAfter ?? selectedIds
+    // The step goes to the other side, remembering what was selected after it.
+    const stepped = direction === 'undo'
+      ? undoHistory(backendHistory, { ...step, selectedAfter: selectedIds })
+      : redoHistory(backendHistory, step)
     if (!stepped) return
-    const { target } = stepped
+    const target = { document, selectedIds: ids }
     setBackendHistory(stepped.history)
     setSelectedIds(target.selectedIds)
     releaseDrafts()
     void persistDocument(selectElements(target.document, target.selectedIds))
   }, [backendHistory, editable, editableDocument, persistDocument, selectedIds, releaseDrafts])
-  const undoBackendDocument = useCallback(() => stepBackendHistory(undoHistory), [stepBackendHistory])
-  const redoBackendDocument = useCallback(() => stepBackendHistory(redoHistory), [stepBackendHistory])
+  const undoBackendDocument = useCallback(() => stepBackendHistory('undo'), [stepBackendHistory])
+  const redoBackendDocument = useCallback(() => stepBackendHistory('redo'), [stepBackendHistory])
 
   const resetBackendHistory = useCallback(() => {
     setBackendHistory({ past: [], future: [] })
@@ -485,7 +516,7 @@ export function WorkspaceEditorLayer({
       redo: redoBackendDocument,
       canUndo: () => canUndoBackendDocument,
       canRedo: () => canRedoBackendDocument,
-      recordBackendSnapshot: (document, ids) => pushBackendHistorySnapshot(document, ids),
+      recordBackendSnapshot: (document, ids, after) => pushBackendHistorySnapshot(document, ids, after),
       resetHistory: resetBackendHistory,
     })
     return () => onCommandReady(null)
@@ -511,7 +542,7 @@ export function WorkspaceEditorLayer({
     const targetId = getElementIdFromTarget(event.target)
 
     if (activeTool === 'editor-connector') {
-      const anchorMatch = findNearestAnchor(displayDocument.elements, point, WORKSPACE_CONNECTOR_ANCHOR_THRESHOLD)
+      const anchorMatch = findNearestAnchor(editableElements, point, WORKSPACE_CONNECTOR_ANCHOR_THRESHOLD)
       if (!anchorMatch || !backendElementIds.has(anchorMatch.elementId)) return
       event.preventDefault()
       event.stopPropagation()
@@ -628,14 +659,14 @@ export function WorkspaceEditorLayer({
         editableDocument,
         editableAnnotationDocument,
         annotations,
-        findElementsInBox(displayDocument.elements, box),
+        findElementsInBox(editableElements, box),
       ))
       return
     }
 
     if (interaction.type === 'draw-connector') {
       const hoverMatch = findNearestAnchor(
-        displayDocument.elements,
+        editableElements,
         point,
         WORKSPACE_CONNECTOR_ANCHOR_THRESHOLD,
         interaction.startElementId,
@@ -733,7 +764,7 @@ export function WorkspaceEditorLayer({
       <defs>
         <ArrowMarkerDefs />
       </defs>
-      {toSvgRenderNodes(displayDocument.elements).map((node) => (
+      {toSvgRenderNodes(displayDocument.elements, displayDocument.layers, displayDocument.blocks).map((node) => (
         <SvgElementView
           key={node.id}
           element={node.element}
@@ -760,7 +791,7 @@ export function WorkspaceEditorLayer({
       {marqueeBox && <MarqueeBox box={marqueeBox} />}
       {editable && activeTool === 'editor-connector' && (
         <AnchorPointOverlay
-          elements={displayDocument.elements.filter((element) => backendElementIds.has(element.id))}
+          elements={editableElements.filter((element) => backendElementIds.has(element.id))}
           activeElementId={interaction?.type === 'draw-connector' ? interaction.hoverElementId : null}
           activeAnchor={interaction?.type === 'draw-connector' ? interaction.hoverAnchor : null}
           draft={

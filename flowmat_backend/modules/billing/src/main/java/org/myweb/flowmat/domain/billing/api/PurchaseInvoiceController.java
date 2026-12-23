@@ -3,6 +3,7 @@ package org.myweb.flowmat.domain.billing.api;
 import java.time.LocalDate;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.myweb.flowmat.domain.billing.api.dto.request.PaymentReleaseRequest;
 import org.myweb.flowmat.domain.billing.api.dto.request.PaymentApplyRequest;
 import org.myweb.flowmat.domain.billing.api.dto.request.PaymentCancelRequest;
 import org.myweb.flowmat.domain.billing.api.dto.request.PurchaseInvoiceRequest;
@@ -86,6 +87,13 @@ public class PurchaseInvoiceController {
     public ApiResponse<SupplierPaymentResponse> apply(@PathVariable("paymentId") String paymentId,
                                                       @RequestBody(required = false) PaymentApplyRequest request) {
         return ApiResponse.ok(payments.apply(paymentId, request));
+    }
+
+    /** Takes money of a payment back off one purchase invoice (ADR-092). */
+    @PostMapping("/supplier-payments/{paymentId}/releases")
+    public ApiResponse<SupplierPaymentResponse> release(@PathVariable("paymentId") String paymentId,
+                                                        @RequestBody(required = false) PaymentReleaseRequest request) {
+        return ApiResponse.ok(payments.release(paymentId, request));
     }
 
     @PostMapping("/supplier-payments/{paymentId}/cancel")

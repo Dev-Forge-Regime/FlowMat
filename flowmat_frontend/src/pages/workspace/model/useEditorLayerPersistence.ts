@@ -5,21 +5,28 @@ import type { PatchCanvasAnnotationInput } from '../../../entities/canvas-annota
 import { editorElementToPatchAnnotationInput } from '../../../entities/canvas-annotation/model/annotationEditorAdapter'
 import {
   editorDocumentQueryKey,
+  fetchEditorDocument,
   patchEditorElements,
   saveEditorDocument,
 } from '../../../entities/editor-document/api/editorDocumentApi'
+import { renameDocument, type Renames, type SentSave } from '../../../entities/editor-document/model/drawingMerge'
 import {
   isServerEditorDocument,
   type ServerEditorDocument,
 } from '../../../entities/editor-document/model/editorDocumentBackendAdapter'
 import type { CanvasAnnotationViewModel } from '../../../entities/workflow/model/types'
 import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
+import { saveCanvasEdit } from './canvasSave'
 import { keepsUnsavedEdit } from './workspaceEditorDocument'
 
 interface Options {
   workflowId: string
   annotationByElementId: ReadonlyMap<ElementId, CanvasAnnotationViewModel>
   onError?(message: string): void
+  /** New elements of an edit were given other ids, someone else having taken theirs: whoever holds the old ones. */
+  onRenamed?(renames: Renames): void
+  /** An edit is about to be shown and saved: what it leaves. */
+  onEdit?(next: EditorDocument): void
   onUpdateAnnotation(annotationId: string, input: PatchCanvasAnnotationInput): Promise<void>
   onDeleteAnnotations(annotationIds: string[]): Promise<void>
 }
@@ -34,23 +41,33 @@ export interface LayerChanges {
 }
 
 /**
- * Saving the drawing layer. An edit shows at once and is saved as element changes against the document the server last
- * gave (docs/architecture/adr/ADR-042-drawing-layer-element-changes.md), so someone else's edits to other elements are
- * kept. Saves go one after another, each against the answer to the one before. A passing failure keeps the edit on screen
- * for the next save; a conflict (someone changed the same element first) or a refusal shows the server's version again.
- * Annotations are patched one by one from their elements, and deleted by id.
+ * Saving the drawing layer. An edit shows at once and is saved as element changes
+ * (docs/architecture/adr/ADR-042-drawing-layer-element-changes.md): only what the edit itself changed, merged into the
+ * server's drawing, so someone else's elements stay, and a new shape of mine that was given the same id as theirs is
+ * saved under another id. Saves go one after another. A passing failure keeps the edit on screen for the next save; where
+ * someone changed the same element first, theirs is shown; a refusal shows the server's version again. Annotations are
+ * patched one by one from their elements, and deleted by id.
  */
-export function useEditorLayerPersistence({ workflowId, annotationByElementId, onError, onUpdateAnnotation,
+export function useEditorLayerPersistence({ workflowId, annotationByElementId, onError, onRenamed, onEdit, onUpdateAnnotation,
   onDeleteAnnotations }: Options) {
   const queryClient = useQueryClient()
   /** The document the server last gave: what the next save's changes are worked out against. */
   const serverRef = useRef<ServerEditorDocument | null>(null)
+  /** The document the oldest edit that is not saved yet was made on. */
+  const unsavedRef = useRef<EditorDocument | null>(null)
+  /** What was sent without an answer, in case it arrived. */
+  const sentRef = useRef<SentSave[]>([])
+  /** Every renaming so far, for edits that were waiting with the old ids. */
+  const renamesRef = useRef<Renames[]>([])
   const savingRef = useRef<Promise<void>>(Promise.resolve())
 
   const persistDocument = useCallback((nextDocument: EditorDocument) => {
+    onEdit?.(nextDocument)
     const key = editorDocumentQueryKey(workflowId)
     const cached = queryClient.getQueryData<EditorDocument>(key)
     if (isServerEditorDocument(cached)) serverRef.current = cached
+    const madeOn = cached ?? serverRef.current
+    const renamedBefore = renamesRef.current.length
     // Show the edit at once: a drag clears its draft before this save returns, and the cache is what is drawn then.
     queryClient.setQueryData(key, { ...nextDocument, selectedIds: [] })
     const save = async () => {
@@ -58,19 +75,43 @@ export function useEditorLayerPersistence({ workflowId, annotationByElementId, o
       const latest = queryClient.getQueryData<EditorDocument>(key)
       if (isServerEditorDocument(latest)) serverRef.current = latest
       const base = serverRef.current
+      const rename = (document: EditorDocument) =>
+        renamesRef.current.slice(renamedBefore).reduce(renameDocument, document)
+      const from = unsavedRef.current ?? (madeOn ? rename(madeOn) : null)
+      const next = { ...rename(nextDocument), selectedIds: [] }
       try {
-        const next = { ...nextDocument, selectedIds: [] }
-        const savedDocument = base ? await patchEditorElements(workflowId, base, next) : await saveEditorDocument(workflowId, next)
-        serverRef.current = savedDocument
-        queryClient.setQueryData(key, savedDocument)
+        if (!base) {
+          const savedDocument = await saveEditorDocument(workflowId, next)
+          serverRef.current = savedDocument
+          queryClient.setQueryData(key, savedDocument)
+          return
+        }
+        const api = {
+          fetch: () => fetchEditorDocument(workflowId),
+          patch: (against: ServerEditorDocument, document: EditorDocument) =>
+            patchEditorElements(workflowId, against, document),
+        }
+        const { saved, renames, notice } = await saveCanvasEdit(api, from ?? base, next, base, sentRef.current)
+        unsavedRef.current = null
+        sentRef.current = []
+        serverRef.current = saved
+        queryClient.setQueryData(key, saved)
+        if (renames.elements.size > 0) {
+          renamesRef.current.push(renames)
+          onRenamed?.(renames)
+        }
+        if (notice) onError?.(notice)
       } catch (error) {
         const message = errorMessage(error, 'Failed to save editor document.')
         const status = errorStatus(error)
         if (keepsUnsavedEdit(status)) {
           // A passing failure: keep the edit on screen; the next save works out its changes again, this edit included.
+          unsavedRef.current = from
           onError?.(`${message} Your change is kept and will be saved with your next edit.`)
         } else {
-          // Someone changed the same element first, or the change was refused: the server's version is the one to show.
+          // The change was refused, or kept being overtaken: the server's version is the one to show.
+          unsavedRef.current = null
+          sentRef.current = []
           void queryClient.invalidateQueries({ queryKey: key })
           onError?.(status === 409 ? `${message} Their version is shown.` : message)
         }
@@ -78,7 +119,7 @@ export function useEditorLayerPersistence({ workflowId, annotationByElementId, o
     }
     savingRef.current = savingRef.current.then(save)
     return savingRef.current
-  }, [onError, queryClient, workflowId])
+  }, [onEdit, onError, onRenamed, queryClient, workflowId])
 
   const persistAnnotationDocument = useCallback(async (nextDocument: EditorDocument, annotationIds: readonly ElementId[],
     zIndexById?: ReadonlyMap<ElementId, string>) => {

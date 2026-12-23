@@ -1,6 +1,6 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { httpClient } from '../../../shared/api/httpClient'
-import { unwrapApiResponse } from '../../../shared/api/unwrapApiResponse'
+import { unwrapApiResponse, unwrapApiVoidResponse } from '../../../shared/api/unwrapApiResponse'
 import type { ApiEnvelope } from '../../../shared/types/api'
 
 /** One deposit as the bank file shows it (docs/architecture/adr/ADR-073-bank-deposits.md); the server reads the date and amount. */
@@ -26,6 +26,10 @@ export interface BankDepositRowResult {
   candidates: { partnerId: string; partnerName: string }[]
   paymentNumber: string | null
   message: string | null
+  /** The customer was picked from what was remembered for the depositor's name (ADR-093). */
+  remembered?: boolean
+  /** A suggestion, remembered or by part of the name, recorded only once a person confirms it. */
+  needsConfirmation?: boolean
 }
 
 export interface BankDepositImportDto {
@@ -49,6 +53,36 @@ export function useBankDepositImport(projectId: string) {
       client.invalidateQueries({ queryKey: ['customer-payments', projectId] }),
       client.invalidateQueries({ queryKey: ['receivables', projectId] }),
       client.invalidateQueries({ queryKey: ['sales-invoices', projectId] }),
+      client.invalidateQueries({ queryKey: ['bank-depositors', projectId] }),
     ]),
   })
+}
+
+/** A depositor name a person tied to a customer (docs/architecture/adr/ADR-093-bank-depositor-memory.md). */
+export interface DepositorMemoryDto {
+  memoryId: string
+  depositor: string
+  partnerId: string
+  partnerName: string
+  active: boolean
+  updatedAt: string
+}
+
+/** The remembered names, read while the list is open, and forgetting one. */
+export function useDepositorMemory(projectId: string, open: boolean) {
+  const client = useQueryClient()
+  const key = ['bank-depositors', projectId]
+  return {
+    list: useQuery<DepositorMemoryDto[]>({
+      queryKey: key,
+      enabled: open,
+      queryFn: async () => unwrapApiResponse(await httpClient.get<ApiEnvelope<DepositorMemoryDto[]>>(
+        `/customer-payments/bank-import/depositors?projectId=${encodeURIComponent(projectId)}`)),
+    }),
+    forget: useMutation({
+      mutationFn: async (memoryId: string) => unwrapApiVoidResponse(await httpClient.delete<ApiEnvelope<null>>(
+        `/customer-payments/bank-import/depositors/${encodeURIComponent(memoryId)}?projectId=${encodeURIComponent(projectId)}`)),
+      onSuccess: () => client.invalidateQueries({ queryKey: key }),
+    }),
+  }
 }

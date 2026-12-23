@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
+import { onceAsk } from './support/ask'
 
 /**
  * Purchase orders (docs/architecture/adr/ADR-027-purchasing.md) against a mocked API: a draft is saved from the form, ordered,
@@ -82,7 +83,7 @@ test('a purchase order is drafted, ordered, received into stock and closed', asy
   await expect(detail.getByRole('list', { name: 'Receipts' }).getByRole('listitem'))
     .toHaveText(['2041-09-02 10:00 · FLOUR 4 at WH-A · by demo-owner', '2041-09-02 10:00 · YEAST 2 · LOT L-1 · by demo-owner'])
 
-  page.once('dialog', (dialog) => void dialog.accept('Rest not coming'))
+  await onceAsk(page, (dialog) => void dialog.accept('Rest not coming'))
   await detail.getByRole('button', { name: 'Close', exact: true }).click()
   await expect(detail.getByRole('heading')).toHaveText('PO-0001 · Mill Co · closed')
 

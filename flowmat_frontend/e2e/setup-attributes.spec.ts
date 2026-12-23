@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
+import { onceAsk } from './support/ask'
 
 for (const mode of ['normal', 'lost-reply'] as const) {
   test(`multidimensional item setup and equipment rule with ${mode}`, async ({ page }) => {
@@ -138,7 +139,7 @@ for (const mode of ['normal', 'lost-reply'] as const) {
     const readsBeforeDelete = previewReads
     await page.setViewportSize({ width: 375, height: 800 })
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
-    page.once('dialog', (dialog) => void dialog.accept())
+    await onceAsk(page, (dialog) => void dialog.accept())
     await panel.getByRole('button', { name: 'Delete setup rule 10', exact: true }).click()
     await expect(panel.getByText('No attribute rules set.', { exact: true })).toBeVisible()
     expect(rules).toHaveLength(0)

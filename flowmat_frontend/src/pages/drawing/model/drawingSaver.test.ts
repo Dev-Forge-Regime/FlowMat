@@ -1,0 +1,321 @@
+import { describe, expect, it, vi } from 'vitest'
+import {
+  createLineElement,
+  createRectangleElement,
+  toElementId,
+  type EditorDocument,
+  type EditorElement,
+} from '@dev-forge-regime/flowmat-editor'
+import {
+  backendDtoToEditorDocument,
+  editorDocumentToBackendSaveInput,
+  editorElementChanges,
+  type BackendEditorDocumentDto,
+} from '../../../entities/editor-document/model/editorDocumentBackendAdapter'
+import { draftingDrawingDto } from '../../../entities/editor-document/model/draftingDrawing.fixture'
+import { MAX_BLOCK_BYTES, MAX_CARRIED_BYTES, MAX_DRAWING_BYTES, overSaveLimit } from '../../../entities/editor-document/model/drawingMerge'
+import { DrawingSaver, type DrawingApi } from './drawingSaver'
+
+/** A server holding one drawing, answering as the API does (versions, 409). */
+function server(initial: BackendEditorDocumentDto = draftingDrawingDto()) {
+  let dto = structuredClone(initial)
+  const calls: string[] = []
+  const conflict = () => Object.assign(new Error('changed by someone else'), { httpStatus: 409 })
+  const api: DrawingApi = {
+    fetch: async () => backendDtoToEditorDocument(structuredClone(dto)),
+    put: async (document) => {
+      calls.push('put')
+      const input = editorDocumentToBackendSaveInput(document)
+      if (input.expectedVersion !== dto.version) throw conflict()
+      const { expectedVersion: _expected, elements, ...rest } = input
+      dto = { ...structuredClone(rest), version: dto.version + 1, versionNonce: 1,
+        elements: structuredClone(elements).map((element) => ({ ...element,
+          version: (dto.elements.find((one) => one.id === element.id)?.version ?? 0) + 1, versionNonce: 1 })) }
+      return backendDtoToEditorDocument(structuredClone(dto))
+    },
+    patch: async (base, document) => {
+      calls.push('patch')
+      const { changes } = editorElementChanges(base, document)
+      for (const change of changes) {
+        const id = 'deleteId' in change ? change.deleteId : change.element.id
+        const now = dto.elements.find((element) => element.id === id)
+        if ('deleteId' in change ? now && now.version !== change.baseVersion : now?.version !== change.baseVersion) {
+          throw conflict()
+        }
+      }
+      for (const change of changes) {
+        const id = 'deleteId' in change ? change.deleteId : change.element.id
+        const version = dto.elements.find((element) => element.id === id)?.version ?? 0
+        dto.elements = dto.elements.filter((element) => element.id !== id)
+        if ('element' in change) dto.elements.push({ ...structuredClone(change.element), version: version + 1, versionNonce: 1 })
+      }
+      dto.version += 1
+      return backendDtoToEditorDocument(structuredClone(dto))
+    },
+  }
+  return {
+    api,
+    calls,
+    now: () => dto,
+    element: (id: string) => dto.elements.find((element) => element.id === id),
+    /** Someone else's save. */
+    change(update: (dto: BackendEditorDocumentDto) => void) {
+      update(dto)
+      dto.version += 1
+    },
+    moveElsewhere(id: string, x: number) {
+      this.change((current) => {
+        current.elements = current.elements.map((element) =>
+          element.id === id ? { ...element, x, version: element.version + 1 } : element)
+      })
+    },
+  }
+}
+
+async function start(remote = server()) {
+  const saver = new DrawingSaver(remote.api, await remote.api.fetch())
+  return { remote, saver }
+}
+
+const moved = (document: EditorDocument, id: string, x: number): EditorDocument => ({ ...document,
+  elements: document.elements.map((element) => (element.id === id ? { ...element, x } as EditorElement : element)) })
+const added = (document: EditorDocument, id: string): EditorDocument => ({ ...document,
+  elements: [...document.elements, createRectangleElement({ id: toElementId(id), x: 1, y: 2, width: 3, height: 4, order: 50 })] })
+
+describe('saving the drawing', () => {
+  it('sends element changes on their own, and the drawing\'s settings as a full save', async () => {
+    const { remote, saver } = await start()
+    await saver.edit(moved(saver.snapshot().document, 'shape-1', 500))
+    await saver.edit({ ...saver.snapshot().document, drawingScale: 50 })
+    expect(remote.calls).toEqual(['patch', 'put'])
+    expect(remote.now().drawingScale).toBe(50)
+    expect(remote.element('shape-1')?.x).toBe(500)
+    expect(saver.snapshot()).toMatchObject({ status: 'saved', merged: 0 })
+  })
+
+  it('leaves the document on screen as it is after a save, so undo keeps its history', async () => {
+    const { saver } = await start()
+    const next = moved(saver.snapshot().document, 'shape-1', 500)
+    await saver.edit(next)
+    expect(saver.snapshot().document).toBe(next)
+  })
+
+  it('saves edits made while a save is on its way, after it', async () => {
+    const { remote, saver } = await start()
+    const first = saver.edit(moved(saver.snapshot().document, 'shape-1', 500))
+    const second = saver.edit(moved(saver.snapshot().document, 'shape-7', 600))
+    await Promise.all([first, second])
+    expect(remote.calls).toEqual(['patch', 'patch'])
+    expect(remote.element('shape-7')?.x).toBe(600)
+  })
+
+  it('brings in what someone else added or moved, and never deletes it with a later save', async () => {
+    const { remote, saver } = await start()
+    remote.moveElsewhere('shape-7', 77)
+    remote.change((dto) => dto.elements.push({ ...dto.elements[0], id: 'shape-9', version: 1 }))
+
+    await saver.edit(moved(saver.snapshot().document, 'shape-1', 500))
+    expect(saver.snapshot().merged).toBe(1)
+    expect(saver.snapshot().document.elements.map((element) => String(element.id))).toContain('shape-9')
+
+    await saver.edit({ ...saver.snapshot().document, drawingScale: 20 })
+    expect(remote.element('shape-9')).toBeDefined()
+    expect(remote.element('shape-7')?.x).toBe(77)
+  })
+
+  it('merges a full save refused because another element changed, and saves again', async () => {
+    const { remote, saver } = await start()
+    remote.moveElsewhere('shape-7', 77)
+    await saver.edit({ ...saver.snapshot().document, drawingScale: 20 })
+    expect(remote.calls).toEqual(['put', 'put'])
+    expect(remote.now().drawingScale).toBe(20)
+    expect(remote.element('shape-7')?.x).toBe(77)
+    expect(saver.snapshot().status).toBe('saved')
+  })
+
+  it('keeps the drawing on screen when both changed the same element, until the person chooses', async () => {
+    const { remote, saver } = await start()
+    remote.moveElsewhere('shape-1', 11)
+    await saver.edit(moved(saver.snapshot().document, 'shape-1', 500))
+    expect(saver.snapshot()).toMatchObject({ status: 'conflict', conflicts: ['shape-1'] })
+    // Further edits are kept, and nothing is sent.
+    await saver.edit(moved(saver.snapshot().document, 'shape-7', 600))
+    expect(remote.calls).toEqual(['patch'])
+    expect(saver.snapshot().document.elements.find((element) => element.id === 'shape-1')?.x).toBe(500)
+
+    await saver.overwrite()
+    expect(remote.element('shape-1')?.x).toBe(500)
+    expect(remote.element('shape-7')?.x).toBe(600)
+    expect(saver.snapshot()).toMatchObject({ status: 'saved', conflicts: [] })
+  })
+
+  it('shows the server\'s drawing when the person gives theirs up', async () => {
+    const { remote, saver } = await start()
+    remote.moveElsewhere('shape-1', 11)
+    await saver.edit(moved(saver.snapshot().document, 'shape-1', 500))
+    await saver.reload()
+    expect(saver.snapshot().status).toBe('saved')
+    expect(saver.snapshot().document.elements.find((element) => element.id === 'shape-1')?.x).toBe(11)
+  })
+
+  it('keeps an edit whose save failed, and saves it when asked again', async () => {
+    const { remote, saver } = await start()
+    const patch = vi.spyOn(remote.api, 'patch').mockRejectedValueOnce(Object.assign(new Error('Server error'), { httpStatus: 500 }))
+    await saver.edit(added(saver.snapshot().document, 'shape-30'))
+    expect(saver.snapshot()).toMatchObject({ status: 'failed', failure: 'Server error' })
+    await saver.save()
+    expect(patch).toHaveBeenCalledTimes(2)
+    expect(remote.element('shape-30')).toBeDefined()
+    expect(saver.snapshot().status).toBe('saved')
+  })
+
+  it('does not send blocks over the server\'s 2 MiB limit', async () => {
+    const { remote, saver } = await start()
+    const document = saver.snapshot().document
+    const block = document.blocks![0]
+    await saver.edit({ ...document, blocks: [{ ...block, name: 'x'.repeat(MAX_BLOCK_BYTES) }] })
+    expect(remote.calls).toEqual([])
+    expect(saver.snapshot()).toMatchObject({ status: 'failed', failure: 'blocks-too-large' })
+  })
+})
+
+it('counts fields the server does not know against their own limit, but not layer ids and by-layer marks', async () => {
+  const { remote, saver } = await start()
+  const document = saver.snapshot().document
+  const layerId = 'l'.repeat(MAX_CARRIED_BYTES)
+  expect(overSaveLimit({ ...document, elements: [{ ...document.elements[0], layerId }] })).toBeNull()
+  await saver.edit({ ...document, extra: { note: 'x'.repeat(MAX_CARRIED_BYTES) } })
+  expect(remote.calls).toEqual([])
+  expect(saver.snapshot()).toMatchObject({ status: 'failed', failure: 'layers-too-large' })
+})
+
+it('does not send a drawing over the server\'s 16 MiB limit', async () => {
+  const { remote, saver } = await start()
+  const document = saver.snapshot().document
+  const [first] = document.elements
+  const layerId = 'l'.repeat(MAX_DRAWING_BYTES / 4)
+  const many = Array.from({ length: 4 }, (_, index) => ({ ...first, id: toElementId(`shape-${100 + index}`), order: 100 + index, layerId }))
+  await saver.edit({ ...document, elements: [...document.elements, ...many] })
+  expect(remote.calls).toEqual([])
+  expect(saver.snapshot()).toMatchObject({ status: 'failed', failure: 'drawing-too-large' })
+})
+
+describe('two people drawing at once', () => {
+  const shapeAt = (x: number, order: number) => (id: string) =>
+    createRectangleElement({ id: toElementId(id), x, y: 2, width: 3, height: 4, order })
+
+  it('keeps both new shapes that were given the same id, and what refers to mine follows it', async () => {
+    const { remote, saver } = await start()
+    const document = saver.snapshot().document
+    const theirs = shapeAt(700, 40)('shape-20')
+    remote.change((dto) => dto.elements.push(...editorDocumentToBackendSaveInput({ ...document, elements: [theirs] })
+      .elements.map((element) => ({ ...element, version: 1, versionNonce: 1 }))))
+    const mine = shapeAt(900, 41)('shape-20')
+    const line = createLineElement({ id: toElementId('shape-21'), start: { x: 0, y: 0 }, end: { x: 9, y: 9 }, order: 42,
+      startBinding: { elementId: toElementId('shape-20'), anchor: 'left' } })
+
+    await saver.edit({ ...document, nextElementSeq: 22, elements: [...document.elements, mine, line] })
+
+    expect(saver.snapshot().status).toBe('saved')
+    expect(remote.element('shape-20')?.x).toBe(700)
+    expect(remote.element('shape-22')?.x).toBe(900)
+    expect(remote.element('shape-21')?.geometry).toMatchObject({ startBinding: { elementId: 'shape-22' } })
+    expect(saver.snapshot().document.nextElementSeq).toBe(23)
+  })
+
+  it('keeps both new layers and blocks that were given the same id', async () => {
+    const { remote, saver } = await start()
+    const document = saver.snapshot().document
+    const layer = (name: string) => ({ id: 'layer-1', name, visible: true, locked: false })
+    remote.change((dto) => { dto.layers = [...dto.layers!, layer('theirs')] })
+    const shape = { ...shapeAt(900, 41)('shape-30'), layerId: 'layer-1' }
+
+    await saver.edit({ ...document, layers: [...document.layers!, layer('mine')], elements: [...document.elements, shape] })
+
+    expect(saver.snapshot().status).toBe('saved')
+    expect(remote.now().layers?.map((one) => `${one.id} ${one.name}`).slice(-2)).toEqual(['layer-1 theirs', 'layer-2 mine'])
+    expect(remote.element('shape-30')?.layerId).toBe('layer-2')
+  })
+
+  it('hands the merged drawing to the editor before showing it, keeping my own elements as they were', async () => {
+    const { remote, saver } = await start()
+    const merged: EditorDocument[] = []
+    saver.onMerge = (document) => merged.push(document)
+    remote.moveElsewhere('shape-7', 77)
+    const next = moved(saver.snapshot().document, 'shape-1', 500)
+
+    await saver.edit(next)
+
+    expect(merged).toEqual([saver.snapshot().document])
+    const kept = (document: EditorDocument) => document.elements.find((element) => element.id === 'shape-1')
+    expect(kept(saver.snapshot().document)).toBe(kept(next))
+  })
+})
+
+it('takes what reached the server without an answer for its own, and makes no second copy', async () => {
+  const { remote, saver } = await start()
+  const patch = remote.api.patch.bind(remote.api)
+  // The first save is stored, and its answer lost.
+  vi.spyOn(remote.api, 'patch').mockImplementationOnce(async (base, document) => {
+    await patch(base, document)
+    throw new Error('The connection was lost.')
+  })
+  await saver.edit(added(saver.snapshot().document, 'shape-30'))
+  expect(saver.snapshot().status).toBe('failed')
+
+  await saver.edit(moved(saver.snapshot().document, 'shape-30', 500))
+
+  expect(saver.snapshot()).toMatchObject({ status: 'saved', conflicts: [] })
+  expect(remote.now().elements.filter((element) => element.type === 'rectangle' && element.x === 500)).toHaveLength(1)
+  expect(saver.snapshot().document.elements.filter((element) => element.width === 3)).toHaveLength(1)
+})
+
+it('saves a change of settings again after its answer was lost', async () => {
+  const { remote, saver } = await start()
+  const put = remote.api.put.bind(remote.api)
+  vi.spyOn(remote.api, 'put').mockImplementationOnce(async (document) => {
+    await put(document)
+    throw new Error('The connection was lost.')
+  })
+  await saver.edit({ ...saver.snapshot().document, drawingScale: 20 })
+  await saver.edit({ ...saver.snapshot().document, drawingScale: 30 })
+  expect(saver.snapshot()).toMatchObject({ status: 'saved', conflicts: [] })
+  expect(remote.now().drawingScale).toBe(30)
+})
+
+/** The next element changes reach the server, and their answer is lost. */
+function loseNextAnswer(remote: ReturnType<typeof server>) {
+  const patch = remote.api.patch.bind(remote.api)
+  vi.spyOn(remote.api, 'patch').mockImplementationOnce(async (base, document) => {
+    await patch(base, document)
+    throw new Error('The connection was lost.')
+  })
+}
+
+it('saves the undo of a move whose answer was lost', async () => {
+  const { remote, saver } = await start()
+  const opened = saver.snapshot().document
+  const before = remote.element('shape-1')?.x
+  loseNextAnswer(remote)
+  await saver.edit(moved(opened, 'shape-1', 500))
+
+  await saver.edit(opened)
+
+  expect(saver.snapshot()).toMatchObject({ status: 'saved', conflicts: [] })
+  expect(remote.element('shape-1')?.x).toBe(before)
+})
+
+it('saves the undo of a deletion whose answer was lost', async () => {
+  const { remote, saver } = await start()
+  await saver.edit(added(saver.snapshot().document, 'shape-30'))
+  const opened = saver.snapshot().document
+  loseNextAnswer(remote)
+  await saver.edit({ ...opened, elements: opened.elements.filter((element) => element.id !== 'shape-30') })
+  expect(remote.element('shape-30')).toBeUndefined()
+
+  await saver.edit(opened)
+
+  expect(saver.snapshot()).toMatchObject({ status: 'saved', conflicts: [] })
+  expect(remote.element('shape-30')).toBeDefined()
+  expect(saver.snapshot().document.elements.map((element) => element.id)).toContain('shape-30')
+})

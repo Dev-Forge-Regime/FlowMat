@@ -59,7 +59,7 @@ test('standalone ERP: order, receive, record the supplier invoice, pay until not
     await pay.getByRole('combobox', { name: 'Supplier', exact: true }).selectOption(supplier)
     await pay.getByLabel('Amount (won)').fill('10000')
     await expect(pay.getByLabel('Amount on PIN-0001')).toHaveValue('10000')
-    await pay.getByRole('button', { name: 'Record payment' }).click()
+    await pay.getByRole('button', { name: 'Record supplier payment' }).click()
     await expect(pay.getByRole('status')).toHaveText('PAY-0001 recorded.')
     await expect(owed.getByRole('row', { name: new RegExp(supplierName) })).toContainText('3,579')
     const offset = page.getByRole('form', { name: 'Settle with return credits' })

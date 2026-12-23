@@ -34,10 +34,12 @@ React Flow에는 공정 노드만 등록돼 있다(`flowmatNode`). 공정 노드
 
 | 모델 | API | 담는 것 | 비고 |
 |---|---|---|---|
-| 편집 문서(새 엔진) | `GET`·`PUT /workflows/{id}/editor-document` (V12 `workflow_editor_document`·`workflow_editor_element`, V170) | rectangle, ellipse, polygon/triangle, line(커넥터 바인딩 포함), freehand, text, group. 서버는 dimension, polyline, 단위·축척·도면층도 저장한다([ADR-042](../architecture/adr/ADR-042-drawing-layer-element-changes.md) "CAD 내용", 2026-12-22). 화면은 아직 쓰지 않는다 | 문서 전체를 저장한다. `expectedVersion`이 다르면 409. 워크플로 행을 잠가 첫 저장이 겹치지 않게 한다 |
+| 편집 문서(새 엔진) | `GET`·`PUT /workflows/{id}/editor-document` (V12 `workflow_editor_document`·`workflow_editor_element`, V170, V171) | rectangle, ellipse, polygon/triangle, line(커넥터 바인딩 포함), freehand, text, group. dimension, polyline, insert, 단위·축척·도면층·블록도 저장한다([ADR-042](../architecture/adr/ADR-042-drawing-layer-element-changes.md) "CAD 내용", 2026-12-22). 작업 캔버스는 이것을 읽어 그리기만 한다(아래) | 문서 전체를 저장한다. `expectedVersion`이 다르면 409. 워크플로 행을 잠가 첫 저장이 겹치지 않게 한다 |
 | 기존 주석(legacy) | `/workflows/{id}/annotations` `GET`·`POST`·`PATCH /{id}`·`DELETE /{id}`·`POST /batch` | `shape`(rectangle·ellipse·diamond), `freehand`, `text` | 새 도형은 여기에 저장하지 않는다. SVG 층에서 편집 문서 요소와 함께 보이고 고칠 수 있다 |
 
 - 같은 id가 양쪽에 있으면 편집 문서 요소를 보여 준다.
+- 작업 캔버스에서 고칠 수 있는 것은 rectangle, ellipse, polygon, line, freehand, text, group이다. 치수·폴리라인·블록 삽입, 숨기거나 잠근 도면층의 요소, 그런 요소가 든 묶음은 고르거나 옮기거나 지울 수 없다(숨긴 층은 그리지 않는다). 실행 취소도 이것들과 단위·축척·도면층·블록은 지금 것을 남긴다(`canvasReadOnlyIds`, `restoreCanvasSnapshot`). 캔버스에서 색이나 선 굵기를 정하면 그 요소는 그 항목을 도면층에서 따르지 않는다.
+- 어댑터(`editorDocumentBackendAdapter`)는 문서 항목, 블록, 모르는 필드를 그대로 옮긴다. 전체 저장(`PUT`)은 빠진 항목을 지우기 때문이다.
 - triangle, line, group은 기존 주석 API에 억지로 넣지 않는다.
 - 커넥터는 편집 문서 요소끼리만 잇는다. 기존 주석 도형에는 잇지 않는다(의도된 제약).
 
@@ -45,11 +47,30 @@ React Flow에는 공정 노드만 등록돼 있다(`flowmatNode`). 공정 노드
 
 편집 문서 저장은 보내기 전에 편집 결과를 화면 캐시에 먼저 넣는다. 그래서 드래그를 끝낸 순간 옛 위치로 튀지 않는다.
 
-- 저장은 요소 변경이다([ADR-042](../architecture/adr/ADR-042-drawing-layer-element-changes.md), 2026-11-22). 서버가 마지막으로 준 문서와 비교해 추가·바꾸기·지우기만 `PATCH …/editor-document/elements`로 보낸다. 그래서 다른 사람이 다른 요소를 바꾼 것은 그대로 남는다. 저장은 하나씩 차례로 한다.
+- 저장은 요소 변경이다([ADR-042](../architecture/adr/ADR-042-drawing-layer-element-changes.md), 2026-11-22). 편집이 시작된 문서에서 그 편집이 바꾼 것만 서버의 문서에 합쳐(`canvasSave.ts`, 도면 화면과 같은 `drawingMerge.ts`) 추가·바꾸기·지우기를 `PATCH …/editor-document/elements`로 보낸다. 그래서 다른 사람이 다른 요소를 바꾸거나 더한 것은 그대로 남는다. 저장은 하나씩 차례로 한다.
+- 두 사람이 같은 때에 새 도형·연결선·복제를 만들어 번호(`shape-N`)가 겹치면, 늦은 쪽의 새 것을 다음 번호로 바꿔 저장한다(가리키는 연결선·묶음, 선택, 실행 취소 기록 포함). 둘 다 남는다.
 - 응답 없음·429·5xx로 실패하면 편집을 화면에 남기고 "Your change is kept and will be saved with your next edit."를 알린다. 다음 저장이 차이를 다시 계산하므로 그 편집도 함께 저장된다(`keepsUnsavedEdit`).
-- 같은 요소를 다른 사람이 먼저 바꿨으면 409다. 서버 문서를 다시 받아 보여 주고 "… was changed by someone else. Their version is shown."를 알린다. 그 밖의 4xx도 서버 문서를 다시 받아 보여 준다.
+- 같은 요소를 다른 사람이 먼저 바꿨으면 서버의 것을 남기고 "… was changed by someone else. Their version is shown."를 알린다. 같은 편집의 새 도형은 저장한다. 그 밖의 4xx는 서버 문서를 다시 받아 보여 준다.
+- 캔버스의 실행 취소·다시 실행은 그 편집이 바꾼 것만 되돌린다(편집기의 `applyStep`). 그 뒤 다른 사람이 더하거나 바꾼 것은 남는다.
+- 저장이 서버에 들어갔는데 응답이 끊기면, 다음 저장은 먼저 서버를 다시 읽는다. 끊긴 저장이 바꾼 것(보낼 때의 서버 문서와 다른 것)만 내 것으로 보고, 서버가 보낸 그대로 갖고 있거나 지운 대로 없으면 그 뒤의 편집을 거기서부터 센다(`withLanded`, 도면 화면도 같다). 합쳐 보낸 남의 변경은 내 것으로 보지 않는다. 그래서 이어서 옮기거나 실행 취소해도 도형이 둘이 되지 않고, 남의 변경이 되돌아가지 않으며, 끊긴 저장의 실행 취소도 저장된다.
 - 한계: 남겨 둔 편집은 다음 편집 전까지 저장되지 않는다. 그 사이 문서를 다시 받으면(창 포커스·실시간 동기화) 사라진다.
 - 기존 주석 경로(`PATCH …/annotations/{id}`)는 바꾸지 않았다.
+
+### 도면 화면 (`/projects/:projectId/workflows/:workflowId/drawing`)
+
+작업 캔버스 윗줄의 "도면"으로 들어간다. 그리는 부품은 편집기 패키지의 `DraftingEditor`이고, 같은 편집 문서를 저장한다(`pages/drawing`).
+
+- 저장(`model/drawingSaver.ts`): 고칠 때마다 차례로 저장한다. 요소만 바뀌면 `PATCH`, 단위·축척·도면층·블록이 바뀌면 `PUT`과 `expectedVersion`. 응답이나 409 뒤의 서버 문서에 다른 사람의 변경이 있으면 화면의 것과 합친다(`model/drawingMerge.ts`). 합친 것은 편집기의 `historyRef.merge`로 넘겨 실행 취소 기록이 남고, 실행 취소는 남의 변경을 되돌리지 않는다. 내용이 같은 요소는 화면의 객체를 그대로 쓴다. 같은 요소나 같은 문서 항목을 둘이 바꿨으면 저장을 멈추고, 내 것으로 덮어쓸지 버릴지 묻는다. 실패하면 그림은 화면에 남는다.
+- 새 요소의 번호(`shape-N`)는 화면마다 떨어진 구간에서 시작한다(`ownNumberRange`). 그래도 두 사람이 같은 번호를 만들면 둘 다 남기고 내 것의 번호를 바꾼다(가리키는 곳 포함, 도면층·블록도 같다). 이때 바꾼 것을 만든 단계는 실행 취소되지 않는다.
+- 다른 화면으로 나갈 때 저장 중이면 끝나기를 기다리고, 저장하지 못했을 때만 묻는다. 탭을 닫을 때는 저장되지 않았으면 묻는다.
+- 서버의 한도(블록 정의 2MiB, 도면층·모르는 필드 합 256KiB, 도면 전체 16MiB)를 넘는 도면은 보내지 않고 알린다. DXF를 열 때(`onImport`) 읽은 도형이 없거나 한도를 넘으면 도면을 그대로 두고, 그림이 있으면 읽지 못한 것과 근사한 것의 개수를 보이며 확인을 받는다. 연 것은 실행 취소로 되돌린다.
+- DXF 내보내기는 화면의 단추다(AutoCAD 2007, UTF-8). 그대로 담기지 않은 것(숨긴 요소, 화살표 끝, 도면 축척 등)을 저장 뒤에 알린다.
+- 공정 상자는 `references`로 넘겨 윤곽을 보이고 스냅·치수의 대상이 된다. 도면에 저장하지 않는다.
+- 읽기 권한만 있으면 편집기를 `readOnly`로 연다: 보기, 확대·이동, 고르기, 재기, 도면층 보이기, 인쇄, DXF 내보내기.
+- 어두운 테마에서는 `--flowmat-*` 변수를 앱 토큰에 맞춰 어두운 바탕에 밝은 선으로 그린다. 인쇄와 내보내기는 밝다.
+- 선택하거나 패널을 열어도 그림 자리는 그대로다. 옵션·블록·도면층·인쇄 패널은 그림의 가장자리에 겹친다.
+- 실 서버 브라우저 테스트 `e2e/drawing-screen-real-api.spec.ts`: 저장한 것이 그대로 돌아오는지, 실행 취소, 다시 열기, 두 사람.
+- 기존 주석(legacy)은 도면 화면에 보이지 않는다. 다른 사람의 저장은 내가 저장할 때 반영된다(실시간 알림은 받지 않는다).
 
 ## 4. 실행 취소
 

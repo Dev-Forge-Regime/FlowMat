@@ -1,0 +1,156 @@
+import { expect, test, type Browser, type Page } from '@playwright/test'
+
+test.skip(!process.env.REAL_API_E2E, 'Needs the real backend and demo seed')
+
+/**
+ * The drawing screen against the real server (ADR-042). What the server answers to a save must read as what was sent:
+ * any difference would be taken for someone else's change, and undo would no longer take back the steps before it. So
+ * this draws what is most likely to come back differently (long decimals, a layer, a block, a dimension), undoes and
+ * redoes all of it, opens it again, and then lets two browsers draw at once.
+ */
+test('what is drawn is saved as it is, stays undoable, and two people\'s shapes are both kept', async ({ browser }) => {
+  test.setTimeout(150_000)
+  const first = await signIn(browser)
+  const call = async (method: 'get' | 'post' | 'delete', path: string, data?: Record<string, unknown>) => {
+    const response = await first.page.request[method](`/api${path}`, { headers: first.headers, data })
+    expect(response.ok(), `${method} ${path}: ${response.status()} ${await response.text()}`).toBe(true)
+    return (await response.json()).data
+  }
+  const workflow = await call('post', '/workflows', { projectId: 'prj_demo_main', workflowName: `Drawing ${Date.now()}` })
+  const workflowId = workflow.workflowId as string
+  const stored = () => call('get', `/workflows/${workflowId}/editor-document`) as Promise<Stored>
+  let second: Awaited<ReturnType<typeof signIn>> | undefined
+  try {
+    const page = first.page
+    await open(page, workflowId)
+    // Zoomed in, a pressed point is a long decimal in the drawing.
+    for (let step = 0; step < 3; step++) await tool(page, 'Zoom in').click()
+
+    await tool(page, 'Layers').click()
+    await page.getByRole('button', { name: 'Add layer' }).click()
+    await tool(page, 'Layers').click()
+    await saved(page)
+
+    await tool(page, 'Rectangle').click()
+    await press(page, 303, 207)
+    await press(page, 437, 311)
+    await saved(page)
+
+    await tool(page, 'Line').click()
+    for (const point of ['123.456789012,-45.000000007', '@77.700000000003<33.3']) {
+      await page.getByLabel('Point or distance').fill(point)
+      await page.getByLabel('Point or distance').press('Enter')
+    }
+    await page.keyboard.press('Escape')
+    await saved(page)
+
+    await tool(page, 'Linear dimension').click()
+    await press(page, 303, 401)
+    await press(page, 437, 401)
+    await press(page, 370, 449)
+    await saved(page)
+
+    await tool(page, 'Insert block').click()
+    await press(page, 601, 259)
+    await saved(page)
+    await tool(page, 'Select').click()
+
+    await expect.poll(async () => (await stored()).elements.map((element) => element.type).sort())
+      .toEqual(['dimension', 'insert', 'line', 'rectangle'])
+    const drawn = await stored()
+    expect(drawn.units).toBe('mm')
+    expect(drawn.layers).toHaveLength(1)
+    expect(drawn.blocks).toHaveLength(1)
+    // None of the answers read as a change of someone else's.
+    await expect(page.getByText('Changes someone else saved were added to your drawing.')).toHaveCount(0)
+
+    // Every step is still there to take back: the four elements, then the layer.
+    for (let step = 0; step < 5; step++) await tool(page, 'Undo').click()
+    await saved(page)
+    await expect.poll(async () => {
+      const now = await stored()
+      return [now.elements.length, now.layers?.length ?? 0, now.blocks?.length ?? 0]
+    }).toEqual([0, 0, 0])
+    for (let step = 0; step < 5; step++) await tool(page, 'Redo').click()
+    await saved(page)
+    await expect.poll(async () => content(await stored())).toEqual(content(drawn))
+
+    // Opened again it is the same drawing, and opening it saves nothing.
+    const version = (await stored()).version
+    await page.reload()
+    await expect(shapes(page).first()).toBeVisible()
+    await expect(saveState(page)).toHaveText('Saved')
+    expect((await stored()).version).toBe(version)
+    expect(content(await stored())).toEqual(content(drawn))
+
+    // A second person opens it; then each draws a shape the other has not seen.
+    second = await signIn(browser)
+    await open(second.page, workflowId)
+    await tool(page, 'Circle').click()
+    await press(page, 200, 150)
+    await press(page, 240, 150)
+    await saved(page)
+    await expect.poll(async () => (await stored()).elements.length).toBe(5)
+
+    await tool(second.page, 'Polygon').click()
+    await press(second.page, 900, 150)
+    await press(second.page, 940, 150)
+    await expect(second.page.getByText('Changes someone else saved were added to your drawing.')).toBeVisible()
+    await saved(second.page)
+    await expect.poll(async () => (await stored()).elements.length).toBe(6)
+
+    // The second person's undo takes back their own shape only.
+    await tool(second.page, 'Undo').click()
+    await saved(second.page)
+    await expect.poll(async () => (await stored()).elements.length).toBe(5)
+    expect((await stored()).elements.some((element) => element.type === 'ellipse')).toBe(true)
+  } finally {
+    await first.page.request.delete(`/api/workflows/${workflowId}`, { headers: first.headers })
+    await first.page.context().close()
+    await second?.page.context().close()
+  }
+})
+
+interface Stored { version: number; units?: string; layers?: unknown[]; blocks?: unknown[]
+  elements: Array<Record<string, unknown> & { id: string; type: string }> }
+
+/** What the drawing holds, without the versions saving moves on. */
+function content({ units, layers, blocks, elements }: Stored) {
+  return { units, layers, blocks, elements: elements
+    .map(({ version: _version, versionNonce: _nonce, ...element }) => element)
+    .sort((a, b) => String(a.id).localeCompare(String(b.id))) }
+}
+
+const surface = (page: Page) => page.locator('.drawing-page .flowmat-editor-surface')
+const shapes = (page: Page) => surface(page).locator('[data-element-id]')
+const tool = (page: Page, name: string) => page.locator('.flowmat-drafting [role="toolbar"]')
+  .getByRole('button', { name, exact: true })
+const saveState = (page: Page) => page.getByRole('status', { name: 'Save state' })
+const saved = (page: Page) => expect(saveState(page)).toHaveText('Saved')
+
+async function press(page: Page, x: number, y: number) {
+  const box = (await surface(page).boundingBox())!
+  await page.mouse.click(box.x + x, box.y + y)
+}
+
+async function open(page: Page, workflowId: string) {
+  await page.goto(`/projects/prj_demo_main/workflows/${workflowId}/drawing`)
+  await expect(surface(page)).toBeVisible()
+}
+
+/** A new browser signed in as the demo owner. */
+async function signIn(browser: Browser): Promise<{ page: Page; headers: Record<string, string> }> {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  const page = await context.newPage()
+  page.setDefaultTimeout(15_000)
+  await page.goto('/')
+  await page.locator('input').nth(0).fill('demo-owner')
+  await page.locator('input').nth(1).fill('demo1234')
+  const loginResponse = page.waitForResponse((response) =>
+    response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/auth/login')
+  await page.getByRole('button', { name: 'Log in' }).click()
+  const login = await loginResponse
+  expect(login.ok()).toBe(true)
+  await page.waitForLoadState('networkidle')
+  return { page, headers: { Authorization: `Bearer ${(await login.json()).data.accessToken as string}` } }
+}

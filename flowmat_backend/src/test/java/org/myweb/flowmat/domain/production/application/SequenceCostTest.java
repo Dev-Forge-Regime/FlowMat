@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -29,14 +31,22 @@ class SequenceCostTest {
 
     private static Job job(String number, String item, long hours, OffsetDateTime plannedEnd, String priority, boolean fixed) {
         return new Job(number, number, item, fixed ? "in_progress" : "approved", fixed, BigDecimal.TEN, hours * 3600, MONDAY, plannedEnd,
-            priority);
+            priority, null, plannedEnd, SequenceSnapshotResponse.PLANNED_END);
+    }
+
+    /** The job promised for a day instead of its planned end. */
+    private static Job due(Job job, String day) {
+        LocalDate date = LocalDate.parse(day);
+        return new Job(job.workOrderId(), job.workOrderNumber(), job.item(), job.status(), job.fixed(), job.remaining(),
+            job.productionSeconds(), job.plannedStart(), job.plannedEnd(), job.priority(), date,
+            SequenceSnapshotService.lateAfter(date, job.plannedEnd(), ZoneId.of("Asia/Seoul")), SequenceSnapshotResponse.DUE_DATE);
     }
 
     private static SequenceSnapshotResponse snapshot(List<Slot> slots, String before, List<Job> jobs) {
         Map<String, Map<String, Integer>> changeovers = Map.of(
             "A", Map.of("A", 0, "B", 30),
             "B", Map.of("A", 45, "B", 0));
-        return new SequenceSnapshotResponse(1, "p", "e", MONDAY, MONDAY.plusDays(7), MONDAY.plusDays(28), before, slots, jobs,
+        return new SequenceSnapshotResponse(SequenceSnapshotResponse.SCHEMA_VERSION, "p", "e", MONDAY, MONDAY.plusDays(7), MONDAY.plusDays(28), before, slots, jobs,
             changeovers, SequenceCost.WEIGHTS, List.of(), null, null);
     }
 
@@ -75,6 +85,31 @@ class SequenceCostTest {
         // 75 + 4 × 1065 + 0.5 × 1575
         assertThat(cost.weightedLateMinutes()).isEqualByComparingTo("5047.5");
         assertThat(cost.objective()).isEqualByComparingTo("5122.5");
+    }
+
+    @Test
+    void aDueDateCountsFromTheEndOfItsDayAndAnOrderWithoutOneFromItsPlannedEnd() {
+        // One after another without changeovers: they end Monday 15:00, Tuesday 13:00 and Tuesday 16:00.
+        SequenceSnapshotResponse snapshot = snapshot(shifts(5), null, List.of(
+            due(job("WO-1", "A", 6, at(0, 10, 0), "normal", false), "2030-01-07"),
+            due(job("WO-2", "A", 6, at(4, 17, 0), "high", false), "2030-01-07"),
+            job("WO-3", "A", 3, at(1, 15, 0), "normal", false)));
+
+        Baseline cost = SequenceCost.of(snapshot, List.of("WO-1", "WO-2", "WO-3"));
+
+        // WO-1 ends past its planned end but on its due day; WO-2 before its planned end but 13 h after its due day is over.
+        assertThat(cost.placements()).extracting(SequenceSnapshotResponse.Placement::lateMinutes).containsExactly(0L, 13 * 60L, 60L);
+        assertThat(cost.placements()).extracting(SequenceSnapshotResponse.Placement::lateBasis)
+            .containsExactly("due_date", "due_date", "planned_end");
+        assertThat(cost.objective()).isEqualByComparingTo("1620");
+    }
+
+    @Test
+    void aDueDayEndsAtTheNextMidnightOfTheProjectsZone() {
+        LocalDate day = LocalDate.parse("2030-03-30");
+        assertThat(SequenceSnapshotService.lateAfter(day, MONDAY, ZoneId.of("Asia/Seoul"))).isEqualTo("2030-03-31T00:00:00+09:00");
+        assertThat(SequenceSnapshotService.lateAfter(day, MONDAY, ZoneId.of("America/New_York"))).isEqualTo("2030-03-31T00:00:00-04:00");
+        assertThat(SequenceSnapshotService.lateAfter(null, MONDAY, ZoneId.of("Asia/Seoul"))).isEqualTo(MONDAY);
     }
 
     @Test

@@ -23,9 +23,10 @@ import type { InventoryDto, ItemDto } from '../../../shared/types/api'
 import { ItemScanInput } from './ItemScanInput'
 import { pickableItems } from '../model/itemStatusModel'
 import { earlierToIssue } from '../model/fefoModel'
-import { t } from '../../../shared/i18n/t'
+import { nameOf, t } from '../../../shared/i18n/t'
 import { RowMenu } from '../../../shared/ui/RowMenu'
 import { StatusBadge } from '../../../shared/ui/StatusBadge'
+import { askConfirm, askText } from '../../../shared/ui/ask'
 
 // Quarantine is not a free-form status: it goes through a quarantine / release movement (whole LOT when there is one).
 const INVENTORY_STATUSES = ['available', 'hold']
@@ -134,8 +135,8 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
     }
   }
 
-  function handleDelete(inventoryId: string) {
-    if (!window.confirm('Delete this stock record?')) return
+  async function handleDelete(inventoryId: string) {
+    if (!await askConfirm({ message: t('Delete this stock record?'), action: t('Delete'), danger: true })) return
     deleteMutation.mutate(inventoryId, {
       onSuccess: () => {
         if (editing?.inventoryId === inventoryId) resetForm()
@@ -196,7 +197,7 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
           </p>
         )}
         {inventories.length > 0 && (
-          <table data-width="full">
+          <table aria-label={t('Stock list')} data-width="full">
             <thead>
               <tr className="ui-thead-row">
                 <th className="inv-cell-roomy">{t('Item')}</th>
@@ -235,8 +236,8 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
                       <span
                         title={
                           inv.stockLevel === 'low'
-                            ? `Available is below the minimum of ${formatQty(inv.minThreshold)}`
-                            : `On hand exceeds the maximum of ${formatQty(inv.maxThreshold)}`
+                            ? t('Available is below the minimum of {quantity}', { quantity: formatQty(inv.minThreshold) })
+                            : t('On hand exceeds the maximum of {quantity}', { quantity: formatQty(inv.maxThreshold) })
                         }
                         className={`status status--${LEVEL_BADGE[inv.stockLevel]!.tone} inv-level`}
                       >
@@ -257,13 +258,15 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
                           disabled: quarantineMutation.isPending,
                           onSelect: () => {
                             const release = inv.inventoryStatus === 'quarantined'
-                            const scope = inv.lotNo ? `LOT ${inv.lotNo} (every stock record of it)` : 'this stock record'
-                            if (window.confirm(`${release ? 'Release' : 'Quarantine'} ${scope}?`)) {
-                              quarantineMutation.mutate({ inventoryId: inv.inventoryId, release })
-                            }
+                            const question = inv.lotNo
+                              ? t(release ? 'Release LOT {lot} (every stock record of it)?' : 'Quarantine LOT {lot} (every stock record of it)?', { lot: inv.lotNo })
+                              : t(release ? 'Release this stock record?' : 'Quarantine this stock record?')
+                            void askConfirm({ message: question, action: t(release ? 'Release' : 'Quarantine'), danger: !release }).then((yes) => {
+                              if (yes) quarantineMutation.mutate({ inventoryId: inv.inventoryId, release })
+                            })
                           },
                         },
-                        { label: t('Delete'), onSelect: () => handleDelete(inv.inventoryId), disabled: deleteMutation.isPending, danger: true },
+                        { label: t('Delete'), onSelect: () => void handleDelete(inv.inventoryId), disabled: deleteMutation.isPending, danger: true },
                       ]}
                     />
                   </td>
@@ -316,7 +319,7 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
               <p className="inspector-hint">{t('No movements recorded.')}</p>
             )}
             {transactionsQuery.data && transactionsQuery.data.length > 0 && (
-              <table data-width="full" data-size="caption">
+              <table aria-label={t('Stock history')} data-width="full" data-size="caption">
                 <thead>
                   <tr className="ui-thead-row">
                     <th className="inv-cell-roomy">{t('When')}</th>
@@ -349,8 +352,8 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
                             <button
                               type="button"
                               disabled={reverseMutation.isPending}
-                              onClick={() => {
-                                const reason = window.prompt('Why is this movement being reversed?')
+                              onClick={async () => {
+                                const reason = await askText({ message: t('Why is this movement being reversed?'), action: t('Reverse movement'), danger: true })
                                 if (reason?.trim()) {
                                   reverseMutation.mutate({ inventoryTransactionId: tx.inventoryTransactionId, reason: reason.trim() })
                                 }
@@ -480,7 +483,7 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
           <label className="ui-field">
             <span>{t('Status')}</span>
             <select value={form.inventoryStatus} onChange={(e) => setForm((f) => ({ ...f, inventoryStatus: e.target.value }))}>
-              {INVENTORY_STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}
+              {INVENTORY_STATUSES.map((status) => <option key={status} value={status}>{nameOf('inventoryStatus', status)}</option>)}
               {!INVENTORY_STATUSES.includes(form.inventoryStatus) && (
                 <option value={form.inventoryStatus}>{form.inventoryStatus}</option>
               )}

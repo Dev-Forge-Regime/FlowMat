@@ -119,6 +119,15 @@ export interface CustomerPaymentDto {
   cancelReason: string | null
 }
 
+/** Money of a payment to take back off one invoice (docs/architecture/adr/ADR-092-payment-release.md). */
+export interface ReleaseInput {
+  paymentId: string
+  invoiceId: string
+  amount: number
+  /** The same id repeats the same release; another amount needs another id. */
+  requestId: string
+}
+
 export interface AllocationInput {
   invoiceId: string
   amount: number
@@ -270,6 +279,12 @@ export function usePaymentMutations(projectId: string) {
       mutationFn: async ({ paymentId, requestId }: { paymentId: string; requestId: string }) =>
         unwrapApiResponse(await httpClient.post<ApiEnvelope<CustomerPaymentDto>>(
           `/customer-payments/${encodeURIComponent(paymentId)}/allocations`, { requestId, allocations: null })),
+      onSuccess: refresh,
+    }),
+    release: useMutation({
+      mutationFn: async ({ paymentId, ...body }: ReleaseInput) =>
+        unwrapApiResponse(await httpClient.post<ApiEnvelope<CustomerPaymentDto>>(
+          `/customer-payments/${encodeURIComponent(paymentId)}/releases`, body)),
       onSuccess: refresh,
     }),
     cancel: useMutation({

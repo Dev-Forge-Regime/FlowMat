@@ -25,10 +25,16 @@ export function RunCostPanel({ runId }: { runId: string }) {
     <section aria-label={t('Material cost')} className="ui-panel">
       <h3>{t('Material cost')}</h3>
       {cost && <p aria-label={t('Price basis')} className="inspector-hint">{costBasisLabel(cost)}</p>}
+      {cost?.madeLotCosts === 'APPLIED' && (
+        <p className="inspector-hint">{t('LOTs other runs made cost what those runs did, labor and machine time included.')}</p>
+      )}
+      {cost?.madeLotCosts === 'OWNER_ONLY' && (
+        <p className="inspector-hint">{t('LOTs other runs made are shown at item prices; only the project owner sees what they cost to make.')}</p>
+      )}
       {costQuery.isError && <p className="ui-danger ui-caption">{errorMessage(costQuery.error, t('Could not work out the cost.'))}</p>}
       {cost && cost.lines.length === 0 && <p className="inspector-hint">{t('No inputs recorded yet.')}</p>}
       {cost && cost.lines.length > 0 && (
-        <table data-width="full" data-size="caption">
+        <table aria-label={t('Material cost lines')} data-width="full" data-size="caption">
           <tbody>
             {cost.lines.map((line) => (
               <tr key={line.itemId} className="ui-row">
@@ -36,6 +42,8 @@ export function RunCostPanel({ runId }: { runId: string }) {
                   {line.itemCode}
                   {line.itemName ? ` · ${line.itemName}` : ''}
                   {line.costBasis === 'ESTIMATED' && <span className="ui-aside">· {t('estimated price')}</span>}
+                  {line.costSource === 'MADE_RUN' && <span className="ui-aside">· {t('cost of the run that made it')}</span>}
+                  {line.costSource === 'MIXED' && <span className="ui-aside">· {t('item price and making cost')}</span>}
                 </td>
                 <td className="ui-cell--snug ui-right">{line.quantity == null ? '-' : `${formatQty(line.quantity)} ${line.unit ?? ''}`}</td>
                 <td className="ui-cell--snug ui-right" style={{ opacity: line.cost == null ? 0.5 : 1 }}>{line.cost == null ? t('no cost') : formatQty(line.cost)}</td>

@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { PartnerDto } from '../../../entities/partner/api/usePartners'
 import {
-  useBankDepositImport, type BankDepositImportDto, type BankDepositRowInput, type BankDepositStatus,
+  useBankDepositImport, useDepositorMemory, type BankDepositImportDto, type BankDepositRowInput, type BankDepositStatus,
 } from '../../../entities/billing/api/useBankDeposits'
 import { t } from '../../../shared/i18n/t'
 import { errorMessage } from '../../../shared/lib/errorMessage'
+import { TableFileInput, type TableFile } from '../../../shared/ui/TableFileInput'
 import { won } from '../model/billingModel'
 import { depositRowsFromCsv } from '../model/bankDepositModel'
 
@@ -29,22 +30,39 @@ export function BankDepositPanel({ projectId, customers }: { projectId: string; 
   const [rows, setRows] = useState<BankDepositRowInput[]>([])
   const [checked, setChecked] = useState<BankDepositImportDto | null>(null)
   const [choices, setChoices] = useState<Record<number, string>>({})
+  /** Rows whose suggestion the person said yes to, or chose over (ADR-093). */
+  const [confirmed, setConfirmed] = useState<ReadonlySet<number>>(new Set())
   const [fileError, setFileError] = useState<string | null>(null)
   const [done, setDone] = useState<BankDepositImportDto | null>(null)
+  /** The latest file chosen; a slower read of an earlier one says nothing. */
+  const chosen = useRef(0)
   const active = customers.filter((one) => one.active)
   const shown = done ?? checked
-  const toRecord = checked?.rows.filter((one) => one.status !== 'error' && one.status !== 'already' && choices[one.row]).length ?? 0
+  const waiting = (one: BankDepositImportDto['rows'][number]) => Boolean(one.needsConfirmation) && !confirmed.has(one.row)
+  const toRecord = checked?.rows.filter((one) => one.status !== 'error' && one.status !== 'already' && choices[one.row]
+    && !waiting(one)).length ?? 0
+  const unconfirmed = checked?.rows.filter((one) => one.status === 'match' && waiting(one)).length ?? 0
 
-  async function read(file: File | undefined) {
+  async function read(file: TableFile | undefined) {
+    const mine = ++chosen.current
     setChecked(null)
     setDone(null)
     setChoices({})
+    setConfirmed(new Set())
     setFileError(null)
     if (!file) return
-    const parsed = depositRowsFromCsv(await file.text())
+    let text: string
+    try {
+      text = await file.text()
+    } catch {
+      if (mine === chosen.current) setFileError(t('The file could not be read. Choose it again.'))
+      return
+    }
+    if (mine !== chosen.current) return
+    const parsed = depositRowsFromCsv(text)
     if (!parsed.ok) {
       setFileError(parsed.error === 'noColumns' ? t('The file needs date, deposit amount and depositor columns.')
-        : parsed.error === 'noRows' ? t('The file has no deposits.') : t('The file is not a CSV that can be read.'))
+        : parsed.error === 'noRows' ? t('The file has no deposits.') : t('The file is not one that can be read.'))
       return
     }
     setRows(parsed.rows)
@@ -57,14 +75,17 @@ export function BankDepositPanel({ projectId, customers }: { projectId: string; 
   }
 
   function record() {
-    const chosen = rows.map((row, index) => ({ ...row, partnerId: choices[index + 1] ?? null }))
+    // A suggestion nobody confirmed is sent without a customer, and so is not recorded.
+    const unsure = new Set(checked?.rows.filter(waiting).map((one) => one.row))
+    const chosen = rows.map((row, index) => ({ ...row, partnerId: unsure.has(index + 1) ? null : choices[index + 1] ?? null }))
     deposits.mutate({ rows: chosen, dryRun: false }, { onSuccess: setDone })
   }
 
   return <section aria-label={t('Bank deposits')} className="ui-grid">
     <h2 className="ui-flush">{t('Bank deposits')}</h2>
-    <p className="inspector-hint">{t('Choose a bank statement saved as CSV. Each deposit is matched to a customer by the depositor; check them, then record. It pays the invoices that fall due first.')}</p>
-    <label>{t('Bank statement file')}<input type="file" accept=".csv,text/csv" onChange={(event) => void read(event.target.files?.[0])} /></label>
+    <p className="inspector-hint">{t('Choose a bank statement, as Excel (.xlsx) or CSV. Each deposit is matched to a customer by the depositor; check them, then record. It pays the invoices that fall due first.')}</p>
+    <TableFileInput caption={t('Bank statement file')} accepts={(csv) => depositRowsFromCsv(csv).ok}
+      onFile={(file) => void read(file)} />
     {fileError && <p role="alert">{fileError}</p>}
     {deposits.isError && <p role="alert">{errorMessage(deposits.error)}</p>}
     {deposits.isPending && <p>{t('Reading the deposits...')}</p>}
@@ -83,18 +104,55 @@ export function BankDepositPanel({ projectId, customers }: { projectId: string; 
           <td>{one.depositor ?? '—'}</td>
           <td>{done || one.status === 'error' || one.status === 'already' ? (one.partnerName ?? '—')
             : <select aria-label={t('Customer of deposit {n}', { n: one.row })} value={choices[one.row] ?? ''}
-              onChange={(event) => setChoices({ ...choices, [one.row]: event.target.value })}>
+              onChange={(event) => {
+                setChoices({ ...choices, [one.row]: event.target.value })
+                setConfirmed(new Set(confirmed).add(one.row))
+              }}>
               <option value="">{t('Choose a customer')}</option>
               {[...one.candidates.map((c) => c.partnerId), ...active.map((c) => c.partnerId)]
                 .filter((id, at, all) => all.indexOf(id) === at)
                 .map((id) => <option key={id} value={id}>{active.find((c) => c.partnerId === id)?.partnerName
                   ?? one.candidates.find((c) => c.partnerId === id)?.partnerName}</option>)}
             </select>}</td>
-          <td title={one.message ?? undefined}>{statusText(one.status)}{one.paymentNumber ? ` · ${one.paymentNumber}` : ''}</td>
+          <td title={one.message ?? undefined}>{statusText(one.status)}{one.paymentNumber ? ` · ${one.paymentNumber}` : ''}
+            {!done && one.status === 'match' && one.needsConfirmation && choices[one.row] === one.partnerId && <label className="ui-check-tight">
+              <input type="checkbox" aria-label={t('Confirm the suggested customer of deposit {n}', { n: one.row })}
+                checked={confirmed.has(one.row)} onChange={(event) => {
+                  const next = new Set(confirmed)
+                  if (event.target.checked) next.add(one.row)
+                  else next.delete(one.row)
+                  setConfirmed(next)
+                }} />
+              {one.remembered ? t('remembered; confirm') : t('part of the name; confirm')}</label>}</td>
         </tr>)}</tbody>
       </table>
+      {!done && unconfirmed > 0 && <p className="inspector-hint">{t('{count} suggestions are not recorded until you confirm them.',
+        { count: unconfirmed })}</p>}
       {!done && <button type="button" disabled={deposits.isPending || toRecord === 0} onClick={record}>
         {t('Record {count} deposits', { count: toRecord })}</button>}
     </>}
+    <RememberedDepositors projectId={projectId} />
   </section>
+}
+
+/** The names remembered from earlier picks (ADR-093), each with a way to forget it. */
+function RememberedDepositors({ projectId }: { projectId: string }) {
+  const [open, setOpen] = useState(false)
+  const { list, forget } = useDepositorMemory(projectId, open)
+  const rows = list.data ?? []
+  return <details aria-label={t('Remembered depositor names')} onToggle={(event) => setOpen(event.currentTarget.open)}>
+    <summary className="ui-click">{t('Remembered depositor names')}</summary>
+    <p className="inspector-hint">{t('A customer you choose for a name is suggested next time, for you to confirm. A name used for two customers is left for you to choose.')}</p>
+    {(list.isError || forget.isError) && <p role="alert">{errorMessage(list.error ?? forget.error)}</p>}
+    {list.isSuccess && rows.length === 0 && <p className="inspector-hint">{t('No name is remembered yet.')}</p>}
+    {rows.length > 0 && <table aria-label={t('Remembered depositor names')} data-width="full" data-align="left">
+      <thead><tr><th>{t('Depositor')}</th><th>{t('Customer')}</th><th /></tr></thead>
+      <tbody>{rows.map((one) => <tr key={one.memoryId}>
+        <td>{one.depositor}</td>
+        <td>{one.partnerName}{!one.active && <span className="ui-aside">· {t('switched off')}</span>}</td>
+        <td><button type="button" disabled={forget.isPending} aria-label={t('Forget {name} for {customer}',
+          { name: one.depositor, customer: one.partnerName })} onClick={() => forget.mutate(one.memoryId)}>{t('Forget')}</button></td>
+      </tr>)}</tbody>
+    </table>}
+  </details>
 }

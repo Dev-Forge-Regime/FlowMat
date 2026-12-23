@@ -1,15 +1,21 @@
+import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 /**
- * The editor is the published `@dev-forge-regime/flowmat-editor` package (source: Dev-Forge-Regime/flowmat-editor).
- * FlowMat pins one exact version and keeps no copy of it: change the editor in its repository, release a new version
- * there, then bump the pin here.
+ * The editor is the `@dev-forge-regime/flowmat-editor` package (source: Dev-Forge-Regime/flowmat-editor). FlowMat pins
+ * one exact build and keeps no copy of its source: change the editor in its repository, then bump the pin here. Until
+ * 0.2.0 is on npm the build is a tarball in `vendor/` (vendor/README.md), pinned by the lock file's integrity.
  */
 const PACKAGE = '@dev-forge-regime/flowmat-editor'
-const PINNED = '0.1.1'
+const VERSION = '0.2.0'
+const TARBALL = 'vendor/flowmat-editor-0.2.0-7868e81.tgz'
 const SRC = join(process.cwd(), 'src')
+
+function read(path: string): string {
+  return readFileSync(join(process.cwd(), path), 'utf8')
+}
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -20,22 +26,28 @@ function sourceFiles(dir: string): string[] {
 }
 
 describe('the flowmat-editor package', () => {
-  it('is pinned to one exact version and that version is installed', () => {
-    const manifest = JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'utf8'))
-    expect(manifest.dependencies[PACKAGE]).toBe(PINNED)
-    const installed = JSON.parse(readFileSync(join(process.cwd(), 'node_modules', PACKAGE, 'package.json'), 'utf8'))
-    expect(installed.version).toBe(PINNED)
+  it('is pinned to one exact build and that build is installed', () => {
+    expect(JSON.parse(read('package.json')).dependencies[PACKAGE]).toBe(`file:${TARBALL}`)
+    expect(JSON.parse(read(`node_modules/${PACKAGE}/package.json`)).version).toBe(VERSION)
+
+    const tarball = readFileSync(join(process.cwd(), TARBALL))
+    const locked = JSON.parse(read('package-lock.json')).packages[`node_modules/${PACKAGE}`]
+    expect(locked.resolved).toBe(`file:${TARBALL}`)
+    expect(locked.integrity).toBe(`sha512-${createHash('sha512').update(tarball).digest('base64')}`)
+    expect(read('vendor/README.md')).toContain(createHash('sha256').update(tarball).digest('hex'))
   })
 
   it('has no copy left in the source tree', () => {
     expect(existsSync(join(SRC, 'lib', 'flowmat-editor'))).toBe(false)
   })
 
-  it('is imported only through its two entry points', () => {
+  it('is imported only through its three entry points', () => {
+    const entries = [PACKAGE, `${PACKAGE}/react`, `${PACKAGE}/dxf`]
     const deep = sourceFiles(SRC)
-      .flatMap((file) => [...readFileSync(file, 'utf8').matchAll(/from\s+['"](@dev-forge-regime\/flowmat-editor[^'"]*)['"]/g)])
+      .flatMap((file) => [...readFileSync(file, 'utf8')
+        .matchAll(/(?:from|import\()\s*['"](@dev-forge-regime\/flowmat-editor[^'"]*)['"]/g)])
       .map((match) => match[1])
-      .filter((specifier) => specifier !== PACKAGE && specifier !== `${PACKAGE}/react`)
+      .filter((specifier) => !entries.includes(specifier))
     expect(deep).toEqual([])
   })
 })

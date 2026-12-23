@@ -55,7 +55,9 @@ test('sales credit notes: take a return off an invoice and cancel the credit not
 
   await mockedLogin(page)
   await page.goto(`/projects/${projectId}/billing`)
-  await page.getByRole('button', { name: 'Credit returns on INV-0001' }).click({ timeout: 15_000 })
+  // The row's less used actions are under More.
+  await page.getByRole('button', { name: 'More actions for INV-0001' }).click({ timeout: 15_000 })
+  await page.getByRole('button', { name: 'Credit note on INV-0001' }).click({ timeout: 15_000 })
   const panel = page.getByRole('region', { name: 'Credit notes for INV-0001' })
   const returns = panel.getByRole('group', { name: 'Returns to credit' })
   await returns.getByLabel('RT-0001 · SH-0001 · BREAD · 2 ea · 2,000').check()
@@ -77,4 +79,55 @@ test('sales credit notes: take a return off an invoice and cancel the credit not
   expect(sent[1]).toEqual({ path: '/api/sales-credit-notes/cn-1/cancel', body: { reason: 'Wrong price' } })
   expect(unexpectedApi).toEqual([])
   expect(pageErrors).toEqual([])
+})
+
+// A paid invoice's return (ADR-092): the preview says which payment comes off, the same request releases it and credits, and the
+// money is offered for a refund, which is not made by itself.
+test('sales credit notes: release a payment to credit a paid invoice', async ({ page }) => {
+  const projectId = 'prj-release'
+  const sent: Record<string, unknown>[] = []
+  let issued = false
+  const invoice = () => ({ invoiceId: 'inv-1', projectId, invoiceNumber: 'INV-0001', status: 'issued', taxType: 'taxable',
+    issueDate: '2041-09-05', dueDate: '2041-10-05', partnerId: 'bakery', partnerName: 'Bakery', partnerBusinessNumber: null,
+    partnerRepresentative: null, partnerAddress: null, companyName: 'Mill Works', companyBusinessNumber: null,
+    companyRepresentative: null, companyAddress: null, supplyAmount: 8000, taxAmount: 800, totalAmount: 8800,
+    paidAmount: issued ? 6600 : 8800, balance: 0, note: null, lines: [], createdBy: 'demo-owner', createdAt: '2041-09-05T09:00:00Z',
+    cancelledBy: null, cancelledAt: null, cancelReason: null, creditedAmount: issued ? 2200 : 0 })
+  await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
+    const request = route.request()
+    const { pathname } = new URL(request.url())
+    if (await answerAuth(route, pathname)) return
+    if (pathname === '/api/notifications/unread-count') return ok(route, { unread: 0 })
+    if (pathname === `/api/billing-profiles/${projectId}` || pathname === `/api/accounting-profiles/${projectId}`) return ok(route, null)
+    if (pathname === '/api/sales-invoices') return ok(route, [invoice()])
+    if (pathname === '/api/sales-invoices/inv-1/credit-candidates') return ok(route, issued ? [] : [{ returnId: 'rt-1',
+      returnNumber: 'RT-0001', returnedOn: '2041-09-06', reason: 'Torn', shipmentNumber: 'SH-0001', itemCode: 'BREAD',
+      itemName: 'Bread', unitCode: 'ea', quantity: 2, unitPrice: 1000, supplyAmount: 2000 }])
+    if (pathname === '/api/sales-credit-notes/preview') return ok(route, { supplyAmount: 2000, taxAmount: 200, totalAmount: 2200,
+      owed: 0, shortfall: 2200, releasable: true, releases: [{ paymentId: 'pay-1', paymentNumber: 'RCV-0001',
+        receivedOn: '2041-09-05', onInvoice: 8800, amount: 2200 }] })
+    if (pathname === '/api/sales-credit-notes' && request.method() === 'POST') {
+      sent.push(request.postDataJSON() as Record<string, unknown>)
+      issued = true
+      return ok(route, {})
+    }
+    return ok(route, [])
+  })
+  await mockedLogin(page)
+  await page.goto(`/projects/${projectId}/billing`)
+  await page.getByRole('button', { name: 'More actions for INV-0001' }).click({ timeout: 15_000 })
+  await page.getByRole('button', { name: 'Credit note on INV-0001' }).click()
+  const panel = page.getByRole('region', { name: 'Credit notes for INV-0001' })
+  await panel.getByLabel(/^RT-0001/).check()
+  const plan = panel.getByRole('group', { name: 'Payments to release' })
+  await expect(plan).toContainText('RCV-0001 of 2041-09-05: 2,200 of the 8,800 on this invoice')
+  await expect(plan).toContainText('Nothing is refunded by itself.')
+  expect(sent).toEqual([])
+  await panel.getByLabel('Reason').fill('Torn bags')
+  await panel.getByRole('button', { name: 'Release payments and issue credit note' }).click()
+  await expect(panel.getByRole('status')).toContainText('2,200 is now on no invoice.')
+  await expect(panel.getByRole('link', { name: 'Refund it or put it on another invoice in Receivables' }))
+    .toHaveAttribute('href', `/projects/${projectId}/billing/receivables`)
+  expect(sent).toHaveLength(1)
+  expect(sent[0]).toMatchObject({ invoiceId: 'inv-1', returnIds: ['rt-1'], releases: [{ paymentId: 'pay-1', amount: 2200 }] })
 })

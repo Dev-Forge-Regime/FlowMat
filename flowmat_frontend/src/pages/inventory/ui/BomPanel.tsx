@@ -31,6 +31,7 @@ import { ItemScanInput } from './ItemScanInput'
 import { pickableItems } from '../model/itemStatusModel'
 import { t } from '../../../shared/i18n/t'
 import { StatusBadge } from '../../../shared/ui/StatusBadge'
+import { askConfirm, askText } from '../../../shared/ui/ask'
 
 /** What an approved BOM could make from usable stock now; empty for other revisions. */
 function BuildableCell({ entry, itemLabel }: { entry: BuildableQuantityDto | undefined; itemLabel: Map<string, string> }) {
@@ -78,7 +79,7 @@ export function BomPanel({ projectId, items, units }: { projectId: string; items
         {[...groups.entries()].map(([targetItemId, revisions]) => (
           <div key={targetItemId} className="ui-group">
             <h4 className="ui-mb6">{itemLabel.get(targetItemId) ?? targetItemId}</h4>
-            <table data-width="full">
+            <table aria-label={t('BOM revisions')} data-width="full">
               <tbody>
                 {revisions.map((bom) => (
                   <tr
@@ -311,11 +312,11 @@ function BomDetail({
   async function handleAction(action: BomAction) {
     let note: string | undefined
     if (action === 'reject') {
-      const reason = window.prompt('Why is this BOM rejected?')
+      const reason = await askText({ message: t('Why is this BOM rejected?'), action: t('Reject BOM'), danger: true })
       if (!reason) return
       note = reason
     }
-    if (action === 'retire' && !window.confirm('Retire this revision? New production runs will no longer use it.')) return
+    if (action === 'retire' && !await askConfirm({ message: t('Retire this revision? New production runs will no longer use it.'), action: t('Retire revision'), danger: true })) return
     try {
       const result = await actionMutation.mutateAsync({ bomId: bom.bomId, action, note,
         endEarlier: action === 'approve' && endDay !== null && endEarlier })
@@ -355,7 +356,7 @@ function BomDetail({
       )}
       {bom.note && <p className="ui-para ui-caption ui-dim8 ui-multiline">{bom.note}</p>}
 
-      <table data-width="full" data-gap="below">
+      <table aria-label={t('BOM materials')} data-width="full" data-gap="below">
         <tbody>
           {bom.lines.length === 0 && (
             <tr><td className="ui-cell ui-meta--faint">{t('No materials yet.')}</td></tr>
@@ -547,7 +548,7 @@ function BomDetail({
             <p className="ui-danger ui-caption">{errorMessage(requirementsQuery.error, 'Could not calculate.')}</p>
           )}
           {requirementsQuery.data && (
-            <table data-width="full" data-gap="above">
+            <table aria-label={t('Materials this would take')} data-width="full" data-gap="above">
               <tbody>
                 {requirementsQuery.data.lines.map((r) => {
                   const have = usable.get(r.childItemId)

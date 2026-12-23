@@ -32,17 +32,10 @@ import { WorkOrderAllocations } from './WorkOrderAllocations'
 import { WorkOrderReschedule } from './WorkOrderReschedule'
 import { useEquipmentQuery } from '../../../entities/catalog/api/useEquipment'
 import { t } from '../../../shared/i18n/t'
+import { StatusBadge } from '../../../shared/ui/StatusBadge'
 import { dueState } from '../model/workOrderDue'
 
 const PRIORITIES = ['low', 'normal', 'high', 'urgent']
-
-const STATUS_COLORS: Record<string, { fg: string; bg: string }> = {
-  draft: { fg: '#475569', bg: '#e2e8f0' },
-  approved: { fg: '#1d4ed8', bg: '#dbeafe' },
-  in_progress: { fg: 'var(--warning)', bg: '#fef3c7' },
-  completed: { fg: 'var(--success)', bg: '#d1fae5' },
-  cancelled: { fg: 'var(--danger)', bg: '#fee2e2' },
-}
 
 const ACTION_LABELS: Record<WorkOrderTransition, string> = {
   approve: 'Approve',
@@ -311,7 +304,6 @@ export function WorkOrdersPanel({
             </thead>
             <tbody>
               {orders.map((order) => {
-                const colors = STATUS_COLORS[order.workOrderStatus] ?? STATUS_COLORS.draft
                 const progress = workOrderProgress(order)
                 return (
                   <Fragment key={order.workOrderId}>
@@ -326,24 +318,16 @@ export function WorkOrdersPanel({
                           rel="noopener noreferrer"
                           className="ui-tiny"
                         >
-                          Work instruction ↗
+                          {t('Work instruction')} ↗
                         </a>
                       )}
                       <div className="ui-meta--tiny">
                         {order.priority !== 'normal' && <strong>{order.priority} · </strong>}
-                        {order.workflowId ? workflowLabel.get(order.workflowId) ?? order.workflowId : 'any workflow'}
+                        {order.workflowId ? workflowLabel.get(order.workflowId) ?? order.workflowId : t('any workflow')}
                       </div>
                     </td>
                     <td>
-                      <span
-                        className="ui-status"
-                        style={{
-                          color: colors.fg,
-                          background: colors.bg,
-                        }}
-                      >
-                        {order.workOrderStatus.replace('_', ' ')}
-                      </span>
+                      <StatusBadge kind="workOrder" status={order.workOrderStatus} />
                     </td>
                     <td className="ui-dim8">
                       <div>{order.targetItemId ? itemLabel.get(order.targetItemId) ?? order.targetItemId : '-'}</div>

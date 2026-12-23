@@ -59,12 +59,13 @@ class EditorCadContentIntegrationTest extends IntegrationTestSupport {
     @Test
     void cadContentIsStoredAndReadBack() throws Exception {
         Map<String, Object> layer = Map.of("id", "walls", "name", "Walls", "visible", true, "locked", true, "color", "#ff0000",
-            "lineType", "dashed", "lineWeight", 0.35);
+            "lineType", "dashdot", "lineWeight", 0.35);
         Map<String, Object> onLayer = with(rectangle("shape-1"), "layerId", "walls",
             "byLayer", Map.of("color", true, "lineType", false));
         // A locked layer is drawing information, not a permission: the element on it is still saved.
         JsonNode saved = save(0, Map.of("schemaVersion", 2, "units", "mm", "drawingScale", 50, "layers", List.of(layer)),
-            onLayer, dimension("dim-1"), polyline("poly-1"), radius("dim-2"), angular("dim-3"), hatched("shape-2"));
+            onLayer, dimension("dim-1"), polyline("poly-1"), radius("dim-2"), angular("dim-3"), hatched("shape-2"),
+            inside(inside(polyline("poly-2"), "style", "strokeStyle", "dashdot"), "style", "lineWeight", 0.5));
 
         assertThat(saved.path("schemaVersion").asInt()).isEqualTo(2);
         assertThat(saved.path("units").asText()).isEqualTo("mm");
@@ -82,6 +83,8 @@ class EditorCadContentIntegrationTest extends IntegrationTestSupport {
             assertThat(read.path("style")).isEqualTo(json(sent.get("style")));
         }
         assertThat(saved.path("elements").get(5).path("style")).isEqualTo(json(hatched("shape-2").get("style")));
+        assertThat(saved.path("elements").get(6).path("style").path("strokeStyle").asText()).isEqualTo("dashdot");
+        assertThat(saved.path("elements").get(6).path("style").path("lineWeight").asDouble()).isEqualTo(0.5);
         assertThat(document()).isEqualTo(saved);
     }
 
@@ -89,7 +92,8 @@ class EditorCadContentIntegrationTest extends IntegrationTestSupport {
     void elementChangesMoveTheDocumentBetweenVersions() throws Exception {
         assertThat(save(0, Map.of(), rectangle("shape-1")).path("schemaVersion").asInt()).isEqualTo(1);
         List<Map<String, Object>> drafting = List.of(dimension("new"), polyline("new"),
-            with(rectangle("new"), "layerId", "walls"), with(rectangle("new"), "byLayer", Map.of()), hatched("new"));
+            with(rectangle("new"), "layerId", "walls"), with(rectangle("new"), "byLayer", Map.of()), hatched("new"),
+            inside(rectangle("new"), "style", "lineWeight", 0.35), inside(rectangle("new"), "style", "strokeStyle", "dashdot"));
         for (int index = 0; index < drafting.size(); index++) {
             Map<String, Object> element = with(drafting.get(index), "id", "new-" + index);
             JsonNode added = data(DEMO_OWNER, patch(path() + "/elements"), Map.of("changes", List.of(Map.of("element", element))));
@@ -113,8 +117,8 @@ class EditorCadContentIntegrationTest extends IntegrationTestSupport {
     @Test
     void fieldsThisServerDoesNotKnowAreKept() throws Exception {
         Map<String, Object> element = with(rectangle("shape-1"), "hatch", Map.of("pattern", "ansi31"), "note", "keep me");
-        JsonNode saved = save(0, Map.of("blocks", List.of(Map.of("id", "pump")), "selectedIds", List.of("shape-1")), element);
-        assertThat(saved.path("blocks")).isEqualTo(json(List.of(Map.of("id", "pump"))));
+        JsonNode saved = save(0, Map.of("plots", List.of(Map.of("id", "a3")), "selectedIds", List.of("shape-1")), element);
+        assertThat(saved.path("plots")).isEqualTo(json(List.of(Map.of("id", "a3"))));
         assertThat(saved.has("selectedIds")).isFalse();
         assertThat(saved.path("elements").get(0).path("hatch")).isEqualTo(json(Map.of("pattern", "ansi31")));
         assertThat(saved.path("elements").get(0).path("note").asText()).isEqualTo("keep me");
@@ -123,7 +127,7 @@ class EditorCadContentIntegrationTest extends IntegrationTestSupport {
         // Another element's change leaves them; sending back what was read keeps them and nothing the response added.
         JsonNode patched = data(DEMO_OWNER, patch(path() + "/elements"), Map.of("changes", List.of(
             Map.of("element", rectangle("shape-2")))));
-        assertThat(patched.path("blocks")).isEqualTo(saved.path("blocks"));
+        assertThat(patched.path("plots")).isEqualTo(saved.path("plots"));
         assertThat(patched.path("elements").get(0).path("note").asText()).isEqualTo("keep me");
         JsonNode again = putBack(patched, patched.path("version").asInt());
         assertThat(content(again)).isEqualTo(content(patched));
@@ -136,8 +140,54 @@ class EditorCadContentIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
+    void aLeaderMakesTheDocumentVersion3() throws Exception {
+        JsonNode saved = save(0, Map.of("schemaVersion", 3), leader("note-1"));
+        assertThat(saved.path("schemaVersion").asInt()).isEqualTo(3);
+        assertThat(saved.path("elements").get(0).path("geometry")).isEqualTo(json(leader("note-1").get("geometry")));
+        assertThat(document()).isEqualTo(saved);
+        JsonNode removed = data(DEMO_OWNER, patch(path() + "/elements"),
+            Map.of("changes", List.of(Map.of("deleteId", "note-1", "baseVersion", 1))));
+        assertThat(removed.path("schemaVersion").asInt()).isEqualTo(1);
+
+        JsonNode held = save(removed.path("version").asInt(), Map.of("blocks", List.of(block("note", part(leader("tip"))))));
+        assertThat(held.path("schemaVersion").asInt()).isEqualTo(3);
+
+        refusedElement(inside(leader("e"), "geometry", "points", List.of(Map.of("x", 0, "y", 0))), "geometry.points");
+        refusedElement(inside(leader("e"), "geometry", "text", 1), "geometry.text");
+        refusedElement(inside(leader("e"), "geometry", "arrow", "dot"), "geometry.arrow");
+        for (String field : List.of("stroke", "color", "fontFamily", "strokeWidth", "fontSize", "strokeStyle", "opacity")) {
+            refusedElement(inside(leader("e"), "style", field, -2), "style." + field);
+        }
+    }
+
+    @Test
+    void layerIdsAndByLayerMarksDoNotCountAsUnknownFields() throws Exception {
+        String layerId = "l".repeat(WorkflowEditorDocumentService.MAX_CARRIED_BYTES / 2);
+        Map<String, Object> first = with(rectangle("shape-1"), "layerId", layerId, "byLayer", Map.of("color", true));
+        Map<String, Object> second = with(rectangle("shape-2"), "layerId", layerId + "l");
+        assertThat(save(0, Map.of(), first, second).path("elements")).hasSize(2);
+    }
+
+    @Test
+    void aDrawingOverTheSizeLimitTakesNoMoreButCanLoseElements() throws Exception {
+        String big = "x".repeat(WorkflowEditorDocumentService.MAX_DRAWING_BYTES);
+        refused(Map.of("changes", List.of(Map.of("element", inside(rectangle("big"), "geometry", "note", big)))),
+            "The drawing takes");
+        assertThat(document().path("elements")).isEmpty();
+
+        save(0, Map.of(), rectangle("shape-1"), rectangle("shape-2"));
+        // A drawing stored over the limit, as one could be after the limit is lowered.
+        jdbc.update("update workflow_editor_element set geometry_json = ?::jsonb where workflow_id = ? and element_id = ?",
+            "{\"note\":\"" + big + "\"}", workflowId, "shape-1");
+        refused(Map.of("changes", List.of(Map.of("element", rectangle("shape-3")))), "The drawing takes");
+        JsonNode removed = data(DEMO_OWNER, patch(path() + "/elements"),
+            Map.of("changes", List.of(Map.of("deleteId", "shape-2", "baseVersion", 1))));
+        assertThat(removed.path("elements")).hasSize(1);
+    }
+
+    @Test
     void wrongValuesAreRefusedByName() throws Exception {
-        refusedSave(Map.of("schemaVersion", 3), "Unsupported editor document schemaVersion.");
+        refusedSave(Map.of("schemaVersion", 4), "Unsupported editor document schemaVersion.");
         refusedSave(Map.of("units", "km"), "units must be one of");
         refusedSave(Map.of("units", 1), "units must be one of");
         refusedSave(Map.of("drawingScale", 0), "drawingScale must be greater than 0.");
@@ -173,6 +223,7 @@ class EditorCadContentIntegrationTest extends IntegrationTestSupport {
         for (String field : List.of("fill", "stroke", "strokeWidth", "strokeStyle", "opacity")) {
             refusedElement(inside(polyline("e"), "style", field, -2), "style." + field);
         }
+        refusedElement(inside(rectangle("e"), "style", "lineWeight", -0.1), "style.lineWeight must be 0 or more.");
         refusedElement(inside(rectangle("e"), "style", "hatch", "lines"), "style.hatch must be a JSON object.");
         Map<String, Object> hatch = Map.of("pattern", "lines", "angle", 45, "spacing", 8);
         for (Map.Entry<String, Object> wrong : Map.<String, Object>of("pattern", "dots", "angle", "45", "spacing", 0,
@@ -180,16 +231,78 @@ class EditorCadContentIntegrationTest extends IntegrationTestSupport {
             refusedElement(inside(rectangle("e"), "style", "hatch", with(hatch, wrong.getKey(), wrong.getValue())),
                 "style.hatch." + wrong.getKey());
         }
-        refusedElement(with(rectangle("e"), "type", "insert"), "Unsupported editor element type.");
+        refusedElement(with(rectangle("e"), "type", "wall"), "Unsupported editor element type.");
         assertThat(document().path("elements")).isEmpty();
+    }
+
+    @Test
+    void blocksAndInsertsAreStoredAndReadBack() throws Exception {
+        List<Object> blocks = List.of(
+            block("pump", part(rectangle("body")), part(with(polyline("pipe"), "layerId", "walls", "note", "keep me"))),
+            block("station", part(insert("left", "pump")), part(insert("right", "pump"))));
+        Map<String, Object> placed = inside(inside(insert("pump-1", "station"), "geometry", "mirrored", true),
+            "geometry", "attributes", Map.of("tag", "P-101", "maker", ""));
+        JsonNode saved = save(0, Map.of("blocks", blocks), placed);
+        assertThat(saved.path("schemaVersion").asInt()).isEqualTo(2);
+        assertThat(saved.path("blocks")).isEqualTo(json(blocks));
+        assertThat(saved.path("elements").get(0).path("geometry")).isEqualTo(json(placed.get("geometry")));
+        assertThat(document()).isEqualTo(saved);
+
+        // An element's change leaves the definitions, and an insert may name a block that is not there.
+        JsonNode changed = data(DEMO_OWNER, patch(path() + "/elements"), Map.of("changes", List.of(
+            Map.of("element", insert("lost", "gone")))));
+        assertThat(changed.path("blocks")).isEqualTo(saved.path("blocks"));
+
+        // Definitions alone, and an insert alone, each make the document version 2; an empty list does not.
+        JsonNode only = save(changed.path("version").asInt(), Map.of("blocks", blocks), rectangle("shape-1"));
+        assertThat(only.path("schemaVersion").asInt()).isEqualTo(2);
+        JsonNode insertOnly = save(only.path("version").asInt(), Map.of(), insert("lost", "gone"));
+        assertThat(insertOnly.path("schemaVersion").asInt()).isEqualTo(2);
+        assertThat(insertOnly.has("blocks")).isFalse();
+        JsonNode plain = save(insertOnly.path("version").asInt(), Map.of("blocks", List.of()), rectangle("shape-1"));
+        assertThat(plain.path("schemaVersion").asInt()).isEqualTo(1);
+    }
+
+    @Test
+    void wrongBlocksAreRefusedByName() throws Exception {
+        refusedSave(Map.of("blocks", "pump"), "blocks must be a list.");
+        refusedSave(Map.of("blocks", List.of("pump")), "blocks[0] must be a JSON object.");
+        refusedSave(Map.of("blocks", List.of(block("a"), block("a"))), "blocks[1].id is used by another block.");
+        refusedSave(Map.of("blocks", List.of(with(block("a"), "name", ""))), "blocks[0].name");
+        refusedSave(Map.of("blocks", List.of(with(block("a"), "base", Map.of("x", 0)))), "blocks[0].base.y");
+        refusedSave(Map.of("blocks", List.of(with(block("a"), "elements", Map.of()))), "blocks[0].elements must be a list.");
+        refusedBlock("blocks[0].elements[1].id is used", part(rectangle("e")), part(rectangle("e")));
+        refusedBlock("blocks[0].elements[0].type is not supported.", with(part(rectangle("e")), "type", "Rectangle"));
+        // Nothing fills in what a definition leaves out, and the editor cannot read an element without it.
+        refusedBlock("blocks[0].elements[0].rotation must be a finite number.", rectangle("e"));
+        refusedBlock("blocks[0].elements[0].x must be a finite number.", with(part(rectangle("e")), "x", "5"));
+        refusedBlock("blocks[0].elements[0].locked", with(part(rectangle("e")), "locked", "no"));
+        refusedBlock("blocks[0].elements[0]: geometry.scale must be greater than 0.",
+            inside(part(insert("e", "b")), "geometry", "scale", 0));
+
+        refusedBlock("a holds itself", part(insert("e", "a")));
+        refusedSave(Map.of("blocks", List.of(block("a", part(insert("e", "b"))), block("b", part(insert("e", "a"))))),
+            "holds itself");
+        refusedSave(Map.of("blocks", chain(EditorBlocks.MAX_DEPTH + 1)), "nested more than 16 deep");
+        List<Object> upsideDown = new ArrayList<>(chain(EditorBlocks.MAX_DEPTH + 1));
+        java.util.Collections.reverse(upsideDown);
+        refusedSave(Map.of("blocks", upsideDown), "nested more than 16 deep");
+        refusedSave(Map.of("blocks", List.of(with(block("a"), "note", "x".repeat(EditorBlocks.MAX_BYTES)))), "the limit is");
+
+        refusedElement(inside(insert("e", "a"), "geometry", "blockId", ""), "geometry.blockId");
+        refusedElement(inside(insert("e", "a"), "geometry", "scale", -1), "geometry.scale must be greater than 0.");
+        refusedElement(inside(insert("e", "a"), "geometry", "mirrored", "yes"), "geometry.mirrored");
+        refusedElement(inside(insert("e", "a"), "geometry", "attributes", "P-101"), "geometry.attributes");
+        refusedElement(inside(insert("e", "a"), "geometry", "attributes", Map.of("tag", 101)), "geometry.attributes.tag");
+        assertThat(save(0, Map.of("blocks", chain(EditorBlocks.MAX_DEPTH))).path("blocks")).hasSize(EditorBlocks.MAX_DEPTH);
     }
 
     @Test
     void aPublishedRevisionKeepsCadContentAndCanBePutBack() throws Exception {
         data(DEMO_OWNER, post("/processes"), Map.of("workflowId", workflowId, "processName", "Node"));
-        JsonNode saved = save(0, Map.of("units", "mm", "blocks", List.of("pump"),
+        JsonNode saved = save(0, Map.of("units", "mm", "blocks", List.of(block("pump", part(rectangle("body")))),
             "layers", List.of(Map.of("id", "a", "name", "A", "visible", true, "locked", false))),
-            with(dimension("dim-1"), "layerId", "a", "note", "keep me"), polyline("poly-1"));
+            with(dimension("dim-1"), "layerId", "a", "note", "keep me"), polyline("poly-1"), insert("pump-1", "pump"));
         JsonNode first = data(DEMO_OWNER, post("/workflows/" + workflowId + "/revisions"), null);
         JsonNode frozen = first.path("snapshot").path("editorDocument");
         assertThat(content(frozen)).isEqualTo(content(saved));
@@ -258,6 +371,11 @@ class EditorCadContentIntegrationTest extends IntegrationTestSupport {
         assertRefused(call(DEMO_OWNER, put(path()), body), message);
     }
 
+    @SafeVarargs
+    private void refusedBlock(String message, Map<String, Object>... elements) throws Exception {
+        refusedSave(Map.of("blocks", List.of(block("a", elements))), message);
+    }
+
     private void assertRefused(ResultActions result, String message) throws Exception {
         var response = result.andExpect(status().isBadRequest()).andReturn().getResponse();
         assertThat(mapper.readTree(response.getContentAsString()).path("message").asText()).contains(message);
@@ -298,6 +416,30 @@ class EditorCadContentIntegrationTest extends IntegrationTestSupport {
         return inside(rectangle(id), "style", "hatch", Map.of("pattern", "cross", "angle", 45, "spacing", 8, "color", "#64748b"));
     }
 
+    private static Map<String, Object> insert(String id, String blockId) {
+        return element(id, "insert", Map.of("blockId", blockId, "scale", 1.5), Map.of());
+    }
+
+    /** An element inside a block, with every field an element has. */
+    private static Map<String, Object> part(Map<String, Object> element) {
+        return with(element, "rotation", 0, "opacity", 1, "parentId", null, "locked", false, "hidden", false, "order", 1);
+    }
+
+    @SafeVarargs
+    private static Map<String, Object> block(String id, Map<String, Object>... elements) {
+        return Map.of("id", id, "name", id, "base", Map.of("x", 0, "y", 0), "elements", List.of(elements));
+    }
+
+    /** Blocks b1 to bN, each holding the next; the last is empty. */
+    private static List<Object> chain(int length) {
+        List<Object> blocks = new ArrayList<>();
+        for (int index = 1; index < length; index++) {
+            blocks.add(block("b" + index, part(insert("e", "b" + (index + 1)))));
+        }
+        blocks.add(block("b" + length));
+        return blocks;
+    }
+
     private static Map<String, Object> dimension(String id) {
         return element(id, "dimension",
             Map.of("kind", "linear", "axis", "horizontal", "from", Map.of("x", 0, "y", 0), "to", Map.of("x", 100, "y", 0),
@@ -314,6 +456,13 @@ class EditorCadContentIntegrationTest extends IntegrationTestSupport {
     private static Map<String, Object> angular(String id) {
         return with(dimension(id), "geometry", Map.of("kind", "angular", "vertex", Map.of("x", 0, "y", 0),
             "from", Map.of("x", 100, "y", 0), "to", Map.of("x", 0, "y", 100), "offset", 40));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> leader(String id) {
+        return element(id, "leader",
+            Map.of("points", List.of(Map.of("x", 0, "y", 0), Map.of("x", 60, "y", -40)), "text", "M8\n4 holes", "arrow", "arrow"),
+            (Map<String, Object>) dimension(id).get("style"));
     }
 
     private static Map<String, Object> polyline(String id) {

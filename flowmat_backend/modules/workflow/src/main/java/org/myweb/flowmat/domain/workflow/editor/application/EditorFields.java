@@ -39,7 +39,7 @@ final class EditorFields {
     }
 
     static void lineType(JsonNode value, String field) {
-        oneOf(value, field, "solid", "dashed", "dotted");
+        oneOf(value, field, "solid", "dashed", "dotted", "dashdot");
     }
 
     static double number(JsonNode value, String field) {
@@ -59,6 +59,14 @@ final class EditorFields {
         if (value == null || !value.isBoolean()) {
             throw bad(field + " must be true or false.");
         }
+    }
+
+    static void point(JsonNode value, String field) {
+        if (value == null || !value.isObject()) {
+            throw bad(field + " must be a point {x, y}.");
+        }
+        number(value.get("x"), field + ".x");
+        number(value.get("y"), field + ".y");
     }
 
     static void layers(JsonNode layers) {

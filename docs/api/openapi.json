@@ -287,6 +287,56 @@
         },
         "type" : "object"
       },
+      "Allowance" : {
+        "properties" : {
+          "invoiceLineId" : {
+            "type" : "string"
+          },
+          "supplyAmount" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "AllowanceLineResponse" : {
+        "properties" : {
+          "creditedSupply" : {
+            "type" : "number"
+          },
+          "invoiceLineId" : {
+            "type" : "string"
+          },
+          "itemCode" : {
+            "type" : "string"
+          },
+          "itemName" : {
+            "type" : "string"
+          },
+          "leftSupply" : {
+            "type" : "number"
+          },
+          "lineNo" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "shipmentNumber" : {
+            "type" : "string"
+          },
+          "supplyAmount" : {
+            "type" : "number"
+          },
+          "unitCode" : {
+            "type" : "string"
+          },
+          "unitPrice" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
       "AnnotationPresencePayload" : {
         "properties" : {
           "annotationType" : {
@@ -578,6 +628,20 @@
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/CreditNoteResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseCreditPreviewResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/CreditPreviewResponse"
           },
           "message" : {
             "type" : "string"
@@ -1263,6 +1327,23 @@
         },
         "type" : "object"
       },
+      "ApiResponseListAllowanceLineResponse" : {
+        "properties" : {
+          "data" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AllowanceLineResponse"
+            },
+            "type" : "array"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseListBomView" : {
         "properties" : {
           "data" : {
@@ -1472,6 +1553,23 @@
           "data" : {
             "items" : {
               "$ref" : "#/components/schemas/DefectResponse"
+            },
+            "type" : "array"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseListDepositorMemoryResponse" : {
+        "properties" : {
+          "data" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DepositorMemoryResponse"
             },
             "type" : "array"
           },
@@ -2730,6 +2828,23 @@
           "data" : {
             "items" : {
               "$ref" : "#/components/schemas/SalesMarginResponse"
+            },
+            "type" : "array"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseListSalesOrderOpenWorkOrder" : {
+        "properties" : {
+          "data" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SalesOrderOpenWorkOrder"
             },
             "type" : "array"
           },
@@ -6231,6 +6346,12 @@
       },
       "CreditNoteRequest" : {
         "properties" : {
+          "allowances" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Allowance"
+            },
+            "type" : "array"
+          },
           "invoiceId" : {
             "type" : "string"
           },
@@ -6240,6 +6361,12 @@
           },
           "reason" : {
             "type" : "string"
+          },
+          "releases" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Release"
+            },
+            "type" : "array"
           },
           "requestId" : {
             "type" : "string"
@@ -6286,6 +6413,9 @@
           },
           "issueDate" : {
             "format" : "date",
+            "type" : "string"
+          },
+          "kind" : {
             "type" : "string"
           },
           "lines" : {
@@ -6358,6 +6488,55 @@
             "type" : "number"
           },
           "usedAmount" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "CreditPreviewRequest" : {
+        "properties" : {
+          "allowances" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Allowance"
+            },
+            "type" : "array"
+          },
+          "invoiceId" : {
+            "type" : "string"
+          },
+          "returnIds" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "CreditPreviewResponse" : {
+        "properties" : {
+          "owed" : {
+            "type" : "number"
+          },
+          "releasable" : {
+            "type" : "boolean"
+          },
+          "releases" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Release"
+            },
+            "type" : "array"
+          },
+          "shortfall" : {
+            "type" : "number"
+          },
+          "supplyAmount" : {
+            "type" : "number"
+          },
+          "taxAmount" : {
+            "type" : "number"
+          },
+          "totalAmount" : {
             "type" : "number"
           }
         },
@@ -6978,6 +7157,30 @@
         },
         "type" : "object"
       },
+      "DepositorMemoryResponse" : {
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "depositor" : {
+            "type" : "string"
+          },
+          "memoryId" : {
+            "type" : "string"
+          },
+          "partnerId" : {
+            "type" : "string"
+          },
+          "partnerName" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "DomainPackResponse" : {
         "properties" : {
           "description" : {
@@ -7065,6 +7268,9 @@
       },
       "EditorDocumentResponse" : {
         "properties" : {
+          "blocks" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
           "camera" : {
             "$ref" : "#/components/schemas/JsonNode"
           },
@@ -7105,6 +7311,9 @@
       },
       "EditorDocumentSaveRequest" : {
         "properties" : {
+          "blocks" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
           "camera" : {
             "$ref" : "#/components/schemas/JsonNode"
           },
@@ -10210,10 +10419,21 @@
       },
       "Job" : {
         "properties" : {
+          "dueDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
           "fixed" : {
             "type" : "boolean"
           },
           "item" : {
+            "type" : "string"
+          },
+          "lateAfter" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "lateBasis" : {
             "type" : "string"
           },
           "plannedEnd" : {
@@ -11918,6 +12138,20 @@
         },
         "type" : "object"
       },
+      "PaymentReleaseRequest" : {
+        "properties" : {
+          "amount" : {
+            "type" : "number"
+          },
+          "invoiceId" : {
+            "type" : "string"
+          },
+          "requestId" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "PaymentResponse" : {
         "properties" : {
           "currency" : {
@@ -12107,6 +12341,9 @@
           },
           "end" : {
             "format" : "date-time",
+            "type" : "string"
+          },
+          "lateBasis" : {
             "type" : "string"
           },
           "lateMinutes" : {
@@ -14924,6 +15161,17 @@
         },
         "type" : "object"
       },
+      "Release" : {
+        "properties" : {
+          "amount" : {
+            "type" : "number"
+          },
+          "paymentId" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "ReorderLineResponse" : {
         "properties" : {
           "availableQuantity" : {
@@ -15459,6 +15707,9 @@
               "$ref" : "#/components/schemas/Line"
             },
             "type" : "array"
+          },
+          "madeLotCosts" : {
+            "type" : "string"
           },
           "materialCost" : {
             "type" : "number"
@@ -16094,6 +16345,12 @@
       },
       "SalesOrderActionRequest" : {
         "properties" : {
+          "cancelWorkOrderIds" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
           "expectedVersion" : {
             "format" : "int64",
             "type" : "integer"
@@ -16174,6 +16431,42 @@
               "$ref" : "#/components/schemas/SalesOrderWorkOrder"
             },
             "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "SalesOrderOpenWorkOrder" : {
+        "properties" : {
+          "blockedBy" : {
+            "type" : "string"
+          },
+          "itemCode" : {
+            "type" : "string"
+          },
+          "itemName" : {
+            "type" : "string"
+          },
+          "lineNo" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "producedQuantity" : {
+            "type" : "number"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "targetQuantity" : {
+            "type" : "number"
+          },
+          "unitCode" : {
+            "type" : "string"
+          },
+          "workOrderId" : {
+            "type" : "string"
+          },
+          "workOrderNumber" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -22149,6 +22442,63 @@
         "tags" : [ "bank-deposit-controller" ]
       }
     },
+    "/customer-payments/bank-import/depositors" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListDepositorMemoryResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "bank-deposit-controller" ]
+      }
+    },
+    "/customer-payments/bank-import/depositors/{memoryId}" : {
+      "delete" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "memoryId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseVoid"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "bank-deposit-controller" ]
+      }
+    },
     "/customer-payments/{paymentId}" : {
       "get" : {
         "parameters" : [ {
@@ -22223,6 +22573,40 @@
             "application/json" : {
               "schema" : {
                 "$ref" : "#/components/schemas/PaymentCancelRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseCustomerPaymentResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customer-payment-controller" ]
+      }
+    },
+    "/customer-payments/{paymentId}/releases" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "paymentId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PaymentReleaseRequest"
               }
             }
           }
@@ -32758,6 +33142,32 @@
         "tags" : [ "credit-note-controller" ]
       }
     },
+    "/sales-credit-notes/preview" : {
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreditPreviewRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseCreditPreviewResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "credit-note-controller" ]
+      }
+    },
     "/sales-credit-notes/{creditNoteId}/cancel" : {
       "post" : {
         "parameters" : [ {
@@ -32951,6 +33361,31 @@
           }
         },
         "tags" : [ "billing-controller" ]
+      }
+    },
+    "/sales-invoices/{invoiceId}/allowance-lines" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "invoiceId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListAllowanceLineResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "credit-note-controller" ]
       }
     },
     "/sales-invoices/{invoiceId}/cancel" : {
@@ -33376,6 +33811,31 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ApiResponseCreditCheckResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sales-order-controller" ]
+      }
+    },
+    "/sales-orders/{salesOrderId}/open-work-orders" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "salesOrderId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListSalesOrderOpenWorkOrder"
                 }
               }
             },
@@ -34476,6 +34936,40 @@
             "application/json" : {
               "schema" : {
                 "$ref" : "#/components/schemas/PaymentCancelRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseSupplierPaymentResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "purchase-invoice-controller" ]
+      }
+    },
+    "/supplier-payments/{paymentId}/releases" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "paymentId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PaymentReleaseRequest"
               }
             }
           }

@@ -42,7 +42,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class PlanSuggestionService {
     private static final int SCALE = 4;
     private static final String AVAILABLE = "available";
-    private static final Set<String> OPEN_WORK_ORDERS = Set.of("draft", "approved", "in_progress");
+    static final Set<String> OPEN_WORK_ORDERS = Set.of("draft", "approved", "in_progress");
 
     private final SalesOrderRepository orders;
     private final SalesOrderLineRepository lines;

@@ -31,11 +31,56 @@
   font-weight: 600;
 }
 
-/* A phone: the form goes under the list. */
-@media (max-width: 760px) {
+/* A money list is compared across its columns, so its cells keep apart. */
+.billing-route.app-page table :is(th, td) {
+  padding: 6px 8px;
+  vertical-align: top;
+}
+
+/* The button that opens the entry form; a wide window has the form beside the list and needs none. */
+.billing-open {
+  min-height: 34px;
+  padding: 6px 14px;
+  border: 1px solid var(--accent-strong);
+  border-radius: var(--radius-md);
+  background: var(--accent-strong);
+  color: var(--on-accent);
+  font: 600 var(--font-small) / 1.3 var(--sans);
+  cursor: pointer;
+}
+
+@media (min-width: 1400px) {
+  .billing-open {
+    display: none;
+  }
+}
+
+/* The invoice lists have up to eleven columns: under a 1400px window the form is not beside them. It opens above. */
+@media (max-width: 1399px) {
   .billing-layout {
     grid-template-columns: minmax(0, 1fr);
   }
+
+  .billing-side {
+    display: contents;
+  }
+
+  .billing-layout .billing-entry {
+    order: -1;
+    max-width: 640px;
+  }
+
+  .billing-layout .billing-entry:not([data-open]) {
+    display: none;
+  }
+}
+
+/* A cancelled paper is read as cancelled before anything else on it, printed in black and white too. */
+.invoice-print .print-cancelled {
+  border: 3px double currentColor;
+  padding: 8px 12px;
+  font-size: 24px;
+  color: #b91c1c;
 }
 
 .invoice-print .note-facts {
@@ -56,7 +101,56 @@
 }
 
 @media print {
-  .no-print {
+  .no-print,
+  .theme-switcher {
     display: none !important;
+  }
+}
+
+/* A phone: the seller above the buyer, so their numbers and addresses are not broken into pieces. */
+@media screen and (max-width: 600px) {
+  .invoice-print .ui-cols-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* A phone: every field and button of a form ends where the column does, not past it. */
+@media (max-width: 600px) {
+  .billing-layout form {
+    min-width: 0;
+  }
+
+  .billing-layout form :is(input, select, textarea, button) {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .billing-layout form .ui-flex-row {
+    flex-wrap: wrap;
+  }
+}
+
+/* A panel under a wide list stays as wide as the screen, not as wide as the list it scrolls with. */
+@media (max-width: 600px) {
+  .billing-panel {
+    position: sticky;
+    left: 0;
+    box-sizing: border-box;
+    max-width: calc(100vw - 2 * clamp(12px, 4vw, 32px));
+  }
+
+  .billing-panel fieldset {
+    min-width: 0;
+    margin: 0;
+  }
+
+  .billing-panel :is(.ui-flex-row, .ui-choice) {
+    flex-wrap: wrap;
+  }
+
+  .billing-panel input:not([type='checkbox']) {
+    max-width: 100%;
+    min-width: 0;
   }
 }

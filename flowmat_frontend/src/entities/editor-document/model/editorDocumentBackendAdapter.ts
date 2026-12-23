@@ -2,21 +2,37 @@
 // the editor library: the library knows nothing of FlowMat's endpoints, versions or storage.
 import {
   fromSerializedEditorDocument,
-  toElementId,
   toSerializedEditorDocument,
-  type AnchorSide,
+  type BlockDefinition,
+  type ByLayer,
   type Camera,
   type EditorDocument,
   type EditorElement,
-  type ElementBinding,
-  type LineStyle,
+  type EditorElementType,
+  type EditorLayer,
+  type LengthUnit,
   type SerializedEditorDocument,
   type SerializedEditorElement,
-  type ShapeStyle,
-  type TextStyle,
 } from '@dev-forge-regime/flowmat-editor'
 
-export interface BackendEditorDocumentDto {
+/** The drawing's own settings (docs/architecture/adr/ADR-042-drawing-layer-element-changes.md, "CAD 내용"). */
+export interface BackendEditorDocumentSettings {
+  units?: LengthUnit
+  drawingScale?: number
+  layers?: EditorLayer[]
+  blocks?: BackendEditorBlockDto[]
+}
+
+/** A block definition. Its elements have the shape the API gives elements. */
+export interface BackendEditorBlockDto {
+  id: string
+  name: string
+  base: { x: number; y: number }
+  elements: BackendEditorElementInput[]
+}
+
+/** Fields the server does not know are also given back beside these, and are written back unchanged. */
+export interface BackendEditorDocumentDto extends BackendEditorDocumentSettings {
   schemaVersion: number
   camera: Camera
   nextElementSeq: number
@@ -40,11 +56,13 @@ export interface BackendEditorElementDto {
   order: number
   geometry: Record<string, unknown>
   style: unknown
+  layerId?: string | null
+  byLayer?: ByLayer
   version: number
   versionNonce: number
 }
 
-export interface BackendEditorDocumentSaveInput {
+export interface BackendEditorDocumentSaveInput extends BackendEditorDocumentSettings {
   expectedVersion: number
   schemaVersion: number
   camera: Camera
@@ -94,7 +112,7 @@ export function editorElementChanges(base: ServerEditorDocument, next: EditorDoc
     seen.add(input.id)
     const was = before.get(input.id)
     if (!was) changes.push({ element: input })
-    else if (JSON.stringify(was) !== JSON.stringify(input)) {
+    else if (stableJson(was) !== stableJson(input)) {
       changes.push({ element: input, baseVersion: base.elementVersions[input.id] ?? 0 })
     }
   }
@@ -107,26 +125,38 @@ export function editorElementChanges(base: ServerEditorDocument, next: EditorDoc
 export function editorDocumentToBackendSaveInput(doc: EditorDocument): BackendEditorDocumentSaveInput {
   const serialized = toSerializedEditorDocument(doc)
   return {
+    // Fields of the document this version does not know go back where they were: a full save replaces the document.
+    ...unknownFields(serialized, DOCUMENT_KEYS),
     expectedVersion: doc.version ?? 0,
     schemaVersion: serialized.schemaVersion,
     camera: serialized.camera,
     nextElementSeq: serialized.nextElementSeq,
     elements: serialized.elements.map(serializedElementToBackendInput),
+    ...(serialized.units === undefined ? null : { units: serialized.units }),
+    ...(serialized.drawingScale === undefined ? null : { drawingScale: serialized.drawingScale }),
+    ...(serialized.layers === undefined ? null : { layers: serialized.layers }),
+    ...(serialized.blocks === undefined ? null : { blocks: serialized.blocks.map(blockToBackend) }),
   }
 }
 
 export function backendDtoToEditorDocument(dto: BackendEditorDocumentDto): ServerEditorDocument {
-  const serialized: SerializedEditorDocument = {
+  const serialized = {
+    ...unknownFields(dto, DOCUMENT_KEYS),
     schemaVersion: dto.schemaVersion,
     selectedIds: [],
     camera: {
+      ...dto.camera,
       x: readNumber(dto.camera.x),
       y: readNumber(dto.camera.y),
       zoom: readNumber(dto.camera.zoom),
     },
     nextElementSeq: dto.nextElementSeq,
     elements: dto.elements.map(backendElementToSerialized),
-  }
+    ...(dto.units == null ? null : { units: dto.units }),
+    ...(dto.drawingScale == null ? null : { drawingScale: dto.drawingScale }),
+    ...(dto.layers == null ? null : { layers: dto.layers }),
+    ...(dto.blocks == null ? null : { blocks: dto.blocks.map(blockFromBackend) }),
+  } as SerializedEditorDocument
   const document: ServerEditorDocument = {
     ...fromSerializedEditorDocument(serialized),
     version: dto.version,
@@ -136,143 +166,101 @@ export function backendDtoToEditorDocument(dto: BackendEditorDocumentDto): Serve
   return document
 }
 
-function serializedElementToBackendInput(element: SerializedEditorElement): BackendEditorElementInput {
-  const common = {
-    id: element.id,
-    type: element.type,
-    x: element.x,
-    y: element.y,
-    width: element.width,
-    height: element.height,
-    rotation: element.rotation,
-    opacity: element.opacity,
-    parentId: element.parentId,
-    locked: element.locked,
-    hidden: element.hidden,
-    order: element.order,
-  }
+/** The document with its elements as they read after a save and a load, so two of them compare by what they hold. */
+export function asStored(document: EditorDocument): EditorDocument {
+  const elements = toSerializedEditorDocument({ ...document, selectedIds: [] }).elements
+    .map(serializedElementToBackendInput)
+    .map((element) => backendElementToSerialized(element.layerId === null ? { ...element, layerId: undefined } : element))
+  return { ...document, elements: elements as unknown as EditorElement[] }
+}
 
-  switch (element.type) {
-    case 'rectangle':
-      return {
-        ...common,
-        geometry: { cornerRadius: element.cornerRadius },
-        style: element.style,
-      }
-    case 'ellipse':
-      return {
-        ...common,
-        geometry: {},
-        style: element.style,
-      }
-    case 'polygon':
-      return {
-        ...common,
-        geometry: { points: element.points, closed: element.closed },
-        style: element.style,
-      }
-    case 'line':
-      return {
-        ...common,
-        geometry: {
-          start: element.start,
-          end: element.end,
-          startBinding: element.startBinding ?? null,
-          endBinding: element.endBinding ?? null,
-        },
-        style: element.style,
-      }
-    case 'freehand':
-      return {
-        ...common,
-        geometry: { points: element.points },
-        style: element.style,
-      }
-    case 'text':
-      return {
-        ...common,
-        geometry: { text: element.text },
-        style: element.style,
-      }
-    case 'group':
-      return {
-        ...common,
-        geometry: { childIds: element.childIds },
-        style: {},
-      }
+/** The fields an element of each type keeps in the API's `geometry`; the editor has them on the element itself. */
+const GEOMETRY_KEYS: Record<EditorElementType, readonly string[]> = {
+  rectangle: ['cornerRadius'],
+  ellipse: [],
+  polygon: ['points', 'closed'],
+  line: ['start', 'end', 'startBinding', 'endBinding'],
+  freehand: ['points'],
+  text: ['text'],
+  group: ['childIds'],
+  dimension: ['kind', 'axis', 'vertex', 'from', 'to', 'offset', 'text', 'precision'],
+  polyline: ['points', 'closed'],
+  insert: ['blockId', 'scale', 'mirrored', 'attributes'],
+}
+
+const ELEMENT_KEYS = ['id', 'type', 'x', 'y', 'width', 'height', 'rotation', 'opacity', 'parentId', 'locked', 'hidden', 'order'] as const
+/** What a response adds to an element or a document: never sent back. */
+const RESPONSE_KEYS = ['version', 'versionNonce'] as const
+const DOCUMENT_KEYS = new Set<string>(['schemaVersion', 'camera', 'nextElementSeq', 'elements', 'selectedIds',
+  'units', 'drawingScale', 'layers', 'blocks', ...RESPONSE_KEYS])
+
+function unknownFields(value: object, known: ReadonlySet<string>): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(value).filter(([key, field]) => !known.has(key) && field !== undefined))
+}
+
+function pickDefined(source: Record<string, unknown>, keys: readonly string[]): Record<string, unknown> {
+  return Object.fromEntries(keys.filter((key) => source[key] !== undefined).map((key) => [key, source[key]]))
+}
+
+function serializedElementToBackendInput(element: SerializedEditorElement): BackendEditorElementInput {
+  const source = element as unknown as Record<string, unknown>
+  const geometryKeys = GEOMETRY_KEYS[element.type]
+  const known = new Set<string>([...ELEMENT_KEYS, ...geometryKeys, ...RESPONSE_KEYS, 'style', 'layerId', 'byLayer',
+    'geometryExtra'])
+  return {
+    ...unknownFields(source, known),
+    ...(pickDefined(source, ELEMENT_KEYS) as Pick<BackendEditorElementInput, typeof ELEMENT_KEYS[number]>),
+    geometry: {
+      ...asRecord(source.geometryExtra),
+      ...pickDefined(source, geometryKeys),
+      // A line says when it is bound to nothing.
+      ...(element.type === 'line'
+        ? { startBinding: element.startBinding ?? null, endBinding: element.endBinding ?? null }
+        : null),
+    },
+    // Groups and inserts have no look of their own; the server gives them an empty one, so send that.
+    style: element.type === 'group' || element.type === 'insert' ? {} : source.style,
+    ...(element.layerId === undefined ? null : { layerId: element.layerId }),
+    ...(element.byLayer === undefined ? null : { byLayer: element.byLayer }),
   }
 }
 
-function backendElementToSerialized(element: BackendEditorElementDto): SerializedEditorElement {
+/** The editor checks the result, so wrong values are refused there rather than here. */
+function backendElementToSerialized(element: BackendEditorElementInput): SerializedEditorElement {
+  const source = element as unknown as Record<string, unknown>
+  const type = element.type
   const geometry = asRecord(element.geometry)
-  const common = {
-    id: element.id,
-    type: element.type,
-    x: element.x,
-    y: element.y,
-    width: element.width,
-    height: element.height,
-    rotation: element.rotation,
-    opacity: element.opacity,
-    parentId: element.parentId,
-    locked: element.locked,
-    hidden: element.hidden,
-    order: element.order,
-  }
+  const geometryKeys = GEOMETRY_KEYS[type] ?? []
+  const otherGeometry = unknownFields(geometry, new Set(geometryKeys))
+  const known = new Set<string>([...ELEMENT_KEYS, ...RESPONSE_KEYS, 'geometry', 'style'])
+  return {
+    ...unknownFields(source, known),
+    ...pickDefined(geometry, geometryKeys),
+    ...(Object.keys(otherGeometry).length === 0 ? null : { geometryExtra: otherGeometry }),
+    ...pickDefined(source, ELEMENT_KEYS),
+    ...(type === 'rectangle' ? { cornerRadius: readNumber(geometry.cornerRadius, 0) } : null),
+    ...(type === 'line'
+      ? { startBinding: geometry.startBinding ?? null, endBinding: geometry.endBinding ?? null }
+      : null),
+    ...(type === 'group' ? null : { style: asRecord(element.style) }),
+  } as unknown as SerializedEditorElement
+}
 
-  switch (element.type) {
-    case 'rectangle':
-      return {
-        ...common,
-        type: 'rectangle',
-        cornerRadius: readNumber(geometry.cornerRadius, 0),
-        style: readShapeStyle(element.style),
-      }
-    case 'ellipse':
-      return {
-        ...common,
-        type: 'ellipse',
-        style: readShapeStyle(element.style),
-      }
-    case 'polygon':
-      return {
-        ...common,
-        type: 'polygon',
-        points: readVec2Array(geometry.points),
-        closed: readBoolean(geometry.closed),
-        style: readShapeStyle(element.style),
-      }
-    case 'line':
-      return {
-        ...common,
-        type: 'line',
-        start: readVec2(geometry.start),
-        end: readVec2(geometry.end),
-        style: readLineStyle(element.style),
-        startBinding: readNullableBinding(geometry.startBinding),
-        endBinding: readNullableBinding(geometry.endBinding),
-      }
-    case 'freehand':
-      return {
-        ...common,
-        type: 'freehand',
-        points: readVec2Array(geometry.points),
-        style: readLineStyle(element.style),
-      }
-    case 'text':
-      return {
-        ...common,
-        type: 'text',
-        text: readString(geometry.text, ''),
-        style: readTextStyle(element.style),
-      }
-    case 'group':
-      return {
-        ...common,
-        type: 'group',
-        childIds: readStringArray(geometry.childIds).map(toElementId),
-      }
-  }
+function blockToBackend(block: BlockDefinition): BackendEditorBlockDto {
+  return { ...block, elements: (block.elements as unknown as SerializedEditorElement[]).map(serializedElementToBackendInput) }
+}
+
+function blockFromBackend(block: BackendEditorBlockDto): BlockDefinition {
+  return { ...block, elements: block.elements.map(backendElementToSerialized) as unknown as EditorElement[] }
+}
+
+/** JSON with object keys in one order, so that a value rebuilt on the way is not taken for a change. */
+export function stableJson(value: unknown): string {
+  return JSON.stringify(value, (_key, item: unknown) => {
+    if (typeof item !== 'object' || item === null || Array.isArray(item)) return item
+    const record = item as Record<string, unknown>
+    return Object.fromEntries(Object.keys(record).sort().map((key) => [key, record[key]]))
+  })
 }
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -283,64 +271,4 @@ function readNumber(value: unknown, fallback?: number): number {
   if (typeof value === 'number' && Number.isFinite(value)) return value
   if (fallback !== undefined) return fallback
   throw new Error('Expected finite number in backend editor document.')
-}
-
-function readBoolean(value: unknown): boolean {
-  if (typeof value === 'boolean') return value
-  throw new Error('Expected boolean in backend editor document.')
-}
-
-function readString(value: unknown, fallback?: string): string {
-  if (typeof value === 'string') return value
-  if (fallback !== undefined) return fallback
-  throw new Error('Expected string in backend editor document.')
-}
-
-function readStringArray(value: unknown): string[] {
-  if (!Array.isArray(value)) {
-    throw new Error('Expected string array in backend editor document.')
-  }
-  return value.map((item) => readString(item))
-}
-
-function readShapeStyle(value: unknown): ShapeStyle {
-  return asRecord(value) as unknown as ShapeStyle
-}
-
-function readLineStyle(value: unknown): LineStyle {
-  return asRecord(value) as unknown as LineStyle
-}
-
-function readTextStyle(value: unknown): TextStyle {
-  return asRecord(value) as unknown as TextStyle
-}
-
-function readVec2(value: unknown) {
-  const record = asRecord(value)
-  return {
-    x: readNumber(record.x),
-    y: readNumber(record.y),
-  }
-}
-
-function readNullableBinding(value: unknown): ElementBinding | null {
-  if (value == null) return null
-  const record = asRecord(value)
-  return {
-    elementId: toElementId(readString(record.elementId)),
-    anchor: readAnchorSide(record.anchor),
-  }
-}
-
-function readAnchorSide(value: unknown): AnchorSide {
-  const text = readString(value)
-  if (text === 'top' || text === 'right' || text === 'bottom' || text === 'left') return text
-  throw new Error(`Unsupported anchor side: ${text}`)
-}
-
-function readVec2Array(value: unknown) {
-  if (!Array.isArray(value)) {
-    throw new Error('Expected point array in backend editor document.')
-  }
-  return value.map((point) => readVec2(point))
 }

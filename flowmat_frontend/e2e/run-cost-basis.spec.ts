@@ -52,6 +52,44 @@ for (const basis of ['CURRENT', 'HISTORICAL', 'ESTIMATED'] as const) {
   })
 }
 
+for (const [said, note, line] of [
+  ['APPLIED', 'labor and machine time included', 'cost of the run that made it'],
+  ['OWNER_ONLY', 'only the project owner sees what they cost to make', null],
+] as const) {
+  test(`material cost says how made LOTs were priced: ${said}`, async ({ page }) => {
+    await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
+      const { pathname } = new URL(route.request().url())
+      if (await answerAuth(route, pathname)) return
+      if (route.request().method() !== 'GET') throw new Error(`Unexpected write to ${pathname}`)
+      if (pathname === '/api/production-runs/run-made') return ok(route, { productionRunId: 'run-made', projectId: 'prj-cost',
+        workflowId: null, workflowRevisionId: null, runNumber: 'RUN-MADE', runType: 'actual', runStatus: 'running', targetItemId: null,
+        plannedOutputQty: 1, actualOutputQty: 1, workOrderId: null, bomId: null, bomVersion: null })
+      if (pathname === '/api/production-runs/run-made/cost') return ok(route, {
+        productionRunId: 'run-made', materialCost: 1000, costComplete: true, outputQuantity: 1, costPerUnit: 1000,
+        costBasis: 'CURRENT', costBasisAt: null, estimated: false, madeLotCosts: said,
+        lines: [{ itemId: 'dough', itemCode: 'DOUGH', itemName: 'Dough', quantity: 2, unit: 'kg', unitCost: 500, cost: 1000,
+          costBasis: 'CURRENT', costSource: said === 'APPLIED' ? 'MADE_RUN' : 'ITEM_PRICE' }],
+      })
+      if (pathname === '/api/production-runs/run-made/by-product-value') return ok(route, {
+        productionRunId: 'run-made', byProductValue: 0, valueComplete: true, costBasis: 'CURRENT', costBasisAt: null,
+        estimated: false, lines: [] })
+      if (pathname === '/api/production-runs/run-made/material-usage') return ok(route, { bomId: null, lines: [] })
+      if (pathname === '/api/production-runs/run-made/instruction') return ok(route, {
+        productionRunId: 'run-made', open: false, instruction: null, checks: [], requiredSteps: 0, requiredDone: 0, ready: true })
+      if (pathname === '/api/production-runs/run-made/quality-checklist') return ok(route, {
+        productionRunId: 'run-made', required: 0, requiredPassed: 0, requiredMissing: 0, failed: 0, lines: [] })
+      return ok(route, [])
+    })
+    await mockedLogin(page)
+    await page.goto('/projects/prj-cost/runs/run-made')
+    const cost = page.getByRole('region', { name: 'Material cost', exact: true })
+    await expect(cost).toContainText(note)
+    const row = cost.getByRole('row', { name: /DOUGH/ })
+    if (line) await expect(row).toContainText(line)
+    else await expect(row).not.toContainText('cost of the run that made it')
+  })
+}
+
 test('a failed by-product value lookup can be retried without changing material cost or recordings', async ({ page }) => {
   let reads = 0; let available = false
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {

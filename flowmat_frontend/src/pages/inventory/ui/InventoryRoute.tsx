@@ -40,6 +40,7 @@ import { RowMenu } from '../../../shared/ui/RowMenu'
 import { EmptyState, ErrorState } from '../../../shared/ui/States'
 import { StatusBadge } from '../../../shared/ui/StatusBadge'
 import { ITEM_STATUSES, ITEM_TYPE_SUGGESTIONS, RESOURCE_CATEGORIES } from '../model/itemOptions'
+import { askConfirm } from '../../../shared/ui/ask'
 
 /** The tabs, gathered by kind of work (docs/design/ui-direction.md). */
 const TAB_GROUPS = [
@@ -205,8 +206,8 @@ export function InventoryRoute() {
     }
   }
 
-  function handleDelete(itemId: string) {
-    if (!window.confirm(t('Delete this item?'))) return
+  async function handleDelete(itemId: string) {
+    if (!await askConfirm({ message: t('Delete this item?'), action: t('Delete'), danger: true })) return
     deleteMutation.mutate(itemId, {
       onSuccess: () => {
         if (editingItem?.itemId === itemId) resetForm()
@@ -288,7 +289,7 @@ export function InventoryRoute() {
 
       {tab === 'items' && (
       <div className="ui-split ui-split--side-340">
-        <section className="ui-scroll-x">
+        <section className="ui-field--shrink">
           <ItemCsvPanel projectId={projectId} items={items} units={units} />
           {itemsQuery.isLoading && <p>{t('Loading items...')}</p>}
           {itemsQuery.isError && <ErrorState message={t('Failed to load items.')} onRetry={() => void itemsQuery.refetch()} />}
@@ -349,51 +350,53 @@ export function InventoryRoute() {
               <button type="button" onClick={() => setItemFilter(EMPTY_ITEM_FILTER)}>{t('Clear the filter')}</button>
             </EmptyState>
           )}
-          <table data-width="full" data-density="cozy">
-            <thead>
-              <tr className="ui-thead-row">
-                <th>{t('Code')}</th>
-                <th>{t('Name')}</th>
-                <th>{t('Category')}</th>
-                <th>{t('Unit')}</th>
-                <th>{t('LOT')}</th>
-                <th>{t('Status')}</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {shownItems.map((item) => (
-                <tr
-                  key={item.itemId}
-                  style={{
-                    borderBottom: '1px solid var(--border)',
-                    background: editingItem?.itemId === item.itemId ? 'var(--accent-bg)' : undefined,
-                  }}
-                >
-                  <td><code>{item.itemCode}</code></td>
-                  <td>
-                    {item.itemName}
-                    {item.details?.itemGroup && <span className="inspector-hint"> · {item.details.itemGroup}</span>}
-                  </td>
-                  <td className="ui-dim">{item.resourceCategory ? nameOf('category', item.resourceCategory) : '-'}</td>
-                  <td className="ui-dim">
-                    {item.unitId ? unitLabel.get(item.unitId) ?? item.unitId : '-'}
-                  </td>
-                  <td className="ui-dim">{item.lotManageYn === 'Y' ? t('tracked') : '-'}</td>
-                  <td><StatusBadge kind="item" status={item.itemStatus} /></td>
-                  <td className="ui-nowrap-text">
-                    <button type="button" onClick={() => setDetailItemId(item.itemId)} data-act="gap">
-                      {t('Details')}
-                    </button>
-                    <RowMenu name={item.itemCode} actions={[
-                      { label: t('Edit'), onSelect: () => startEdit(item) },
-                      { label: t('Delete'), onSelect: () => handleDelete(item.itemId), danger: true },
-                    ]} />
-                  </td>
+          <div className="ui-scroll-x inv-item-table">
+            <table aria-label={t('Item list')} data-width="full" data-density="cozy">
+              <thead>
+                <tr className="ui-thead-row">
+                  <th>{t('Code')}</th>
+                  <th>{t('Name')}</th>
+                  <th>{t('Category')}</th>
+                  <th>{t('Unit')}</th>
+                  <th>{t('LOT')}</th>
+                  <th>{t('Status')}</th>
+                  <th></th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {shownItems.map((item) => (
+                  <tr
+                    key={item.itemId}
+                    style={{
+                      borderBottom: '1px solid var(--border)',
+                      background: editingItem?.itemId === item.itemId ? 'var(--accent-bg)' : undefined,
+                    }}
+                  >
+                    <td><code>{item.itemCode}</code></td>
+                    <td>
+                      {item.itemName}
+                      {item.details?.itemGroup && <span className="inspector-hint"> · {item.details.itemGroup}</span>}
+                    </td>
+                    <td className="ui-dim">{item.resourceCategory ? nameOf('category', item.resourceCategory) : '-'}</td>
+                    <td className="ui-dim">
+                      {item.unitId ? unitLabel.get(item.unitId) ?? item.unitId : '-'}
+                    </td>
+                    <td className="ui-dim">{item.lotManageYn === 'Y' ? t('tracked') : '-'}</td>
+                    <td><StatusBadge kind="item" status={item.itemStatus} /></td>
+                    <td className="ui-nowrap-text">
+                      <button type="button" onClick={() => setDetailItemId(item.itemId)} data-act="gap">
+                        {t('Details')}
+                      </button>
+                      <RowMenu name={item.itemCode} actions={[
+                        { label: t('Edit'), onSelect: () => startEdit(item) },
+                        { label: t('Delete'), onSelect: () => void handleDelete(item.itemId), danger: true },
+                      ]} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </section>
 
         <section className="ui-panel">
@@ -423,6 +426,9 @@ export function InventoryRoute() {
                 {ITEM_TYPE_SUGGESTIONS.map((type) => <option key={type} value={type} label={nameOf('itemType', type)} />)}
               </datalist>
             </label>
+            {nameOf('itemType', form.itemType) !== form.itemType && (
+              <small className="ui-meta--tiny">{t('Type: {name}', { name: nameOf('itemType', form.itemType) })}</small>
+            )}
             <label className="ui-field">
               <span>{t('Category')}</span>
               <select value={form.resourceCategory} onChange={(e) => setForm((f) => ({ ...f, resourceCategory: e.target.value }))}>

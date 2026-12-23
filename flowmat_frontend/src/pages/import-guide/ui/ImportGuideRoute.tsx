@@ -17,17 +17,17 @@ import { STOCK_IMPORT_TITLE } from '../../inventory/model/stockImportModel'
 const STEP_TEXT: Record<ImportGuideStepKey, { title: string; how: string; link: string }> = {
   items: {
     title: 'Items',
-    how: 'Import the items you buy and make from a CSV (item_code, item_name, unit, …) in the items spreadsheet.',
+    how: 'Import the items you buy and make from an Excel or CSV file (item_code, item_name, unit, …) in the items spreadsheet.',
     link: 'Open the items spreadsheet',
   },
   bom: {
     title: 'BOM',
-    how: 'Make a draft BOM for a product, add its materials from a CSV (item_code, quantity, unit), then submit and approve it.',
+    how: 'Make a draft BOM for a product, add its materials from an Excel or CSV file (item_code, quantity, unit), then submit and approve it.',
     link: 'Open BOMs',
   },
   stock: {
     title: 'Stock',
-    how: 'Receive the stock you have from a CSV (item_code, location, quantity) with “{tab}” on the stock tab.',
+    how: 'Receive the stock you have from an Excel or CSV file (item_code, location, quantity) with “{tab}” on the stock tab.',
     link: 'Open stock',
   },
 }

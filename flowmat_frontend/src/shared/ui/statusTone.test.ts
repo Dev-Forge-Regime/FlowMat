@@ -19,6 +19,9 @@ describe('statusTone', () => {
       lotStatus: ['available', 'reserved', 'quarantined', 'inspection pending', 'consumed', 'closed'],
       bomStatus: ['draft', 'pending approval', 'approved', 'retired'],
       equipmentStatus: ['active', 'inactive', 'maintenance'],
+      runStatus: ['pending', 'running', 'finished', 'failed'],
+      workOrderStatus: ['draft', 'approved', 'in progress', 'completed', 'cancelled'],
+      purchaseOrderStatus: ['draft', 'ordered', 'received', 'closed', 'cancelled'],
     }
     for (const [group, names] of Object.entries(codes)) {
       for (const name of names) expect(nameOf(group, name), `${group}:${name}`).not.toBe(name)

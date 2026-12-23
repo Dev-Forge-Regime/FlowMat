@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
+import { onceAsk } from './support/ask'
 
 /**
  * A LOT waiting for its receipt checks (docs/domain/lot-release.md) against a mocked API: the LOT detail says it is held,
@@ -80,7 +81,7 @@ test('a held LOT is released after its receipt checks and a closed one is reopen
   const history = page.getByRole('region', { name: 'Release history' })
   await expect(history).toContainText('Closed · demo-owner')
   await expect(history).not.toContainText('stock record')
-  page.once('dialog', (dialog) => void dialog.accept())
+  await onceAsk(page, (dialog) => void dialog.accept())
   await page.getByRole('button', { name: 'Reopen LOT' }).click()
   await expect.poll(() => reopened).toEqual(['done'])
   await expect(page.getByRole('button', { name: 'Reopen LOT' })).toHaveCount(0)

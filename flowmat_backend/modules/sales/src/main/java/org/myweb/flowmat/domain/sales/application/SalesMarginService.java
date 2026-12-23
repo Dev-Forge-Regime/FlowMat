@@ -12,6 +12,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +26,7 @@ import org.myweb.flowmat.domain.production.application.publicapi.RunUnitCostQuer
 import org.myweb.flowmat.domain.project.application.publicapi.ProjectAccess;
 import org.myweb.flowmat.domain.project.application.publicapi.ProjectCalendarQuery;
 import org.myweb.flowmat.domain.sales.api.dto.response.SalesMarginResponse;
+import org.myweb.flowmat.domain.sales.application.publicapi.ShipmentAllowanceSource;
 import org.myweb.flowmat.domain.sales.domain.entity.SalesOrder;
 import org.myweb.flowmat.domain.sales.domain.entity.SalesOrderLine;
 import org.myweb.flowmat.domain.sales.domain.entity.SalesReturn;
@@ -41,9 +44,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 수주 손익(docs/architecture/adr/ADR-077-sales-margins.md): 기간 안에 보낸 출하마다 되돌아온 것을 뺀 수량의 매출(출하 단가)과
- * 원가. 실행의 주 제품 LOT는 그 실행의 단위 원가((투입 + 인건비 + 설비비) ÷ 산출), 부산물처럼 주 제품이 아닌 LOT, 산 LOT,
+ * 원가. 실행의 주 제품 LOT는 그 실행의 단위 원가((투입 + 인건비 + 설비비) ÷ 산출, 투입이 만든 LOT면 만든 실행을 따라간다),
+ * 부산물처럼 주 제품이 아닌 LOT, 산 LOT,
  * LOT 없는 재고는 출하일의 품목 단가다. 읽을 때 계산하고
- * 저장하지 않는다. 인건비가 들어가므로 프로젝트 소유자만 본다.
+ * 저장하지 않는다. 매출에서는 그 출하 줄의 할인 공제(ADR-094)를 뺀다. 인건비가 들어가므로 프로젝트 소유자만 본다.
  */
 @Service
 @RequiredArgsConstructor
@@ -62,6 +66,7 @@ public class SalesMarginService {
     private final RunUnitCostQuery runCosts;
     private final CatalogUnitCostQuery unitCosts;
     private final ProjectCalendarQuery calendar;
+    private final ShipmentAllowanceSource allowances;
     private final ProjectAccess access;
 
     /** The project's orders with something shipped between from and to (either may be left out), newest order first. */
@@ -87,6 +92,7 @@ public class SalesMarginService {
             .filter(SalesReturn::live)
             .collect(Collectors.groupingBy(SalesReturn::getShipmentLineId,
                 Collectors.reducing(BigDecimal.ZERO, SalesReturn::getQuantity, BigDecimal::add)));
+        Map<String, BigDecimal> reduced = allowances.allowances(project, sent.stream().map(SalesShipmentLine::getLineId).toList());
         Map<String, LotView> lotOf = lots.findLots(sent.stream().map(SalesShipmentLine::getLotId).filter(Objects::nonNull).distinct().toList());
         Map<String, RunUnitCost> runOf = runCosts.unitCosts(project, lotOf.values().stream().map(LotView::productionRunId)
             .filter(Objects::nonNull).distinct().toList());
@@ -100,7 +106,8 @@ public class SalesMarginService {
             }
             Line row = byOrderLine.computeIfAbsent(line.getOrderLineId(), id -> new Line());
             row.quantity = row.quantity.add(quantity);
-            row.revenue = row.revenue.add(won(quantity.multiply(line.getUnitPrice())));
+            row.revenue = row.revenue.add(won(quantity.multiply(line.getUnitPrice()))
+                .subtract(reduced.getOrDefault(line.getLineId(), BigDecimal.ZERO)));
             LotView lot = line.getLotId() == null ? null : lotOf.get(line.getLotId());
             BigDecimal perUnit;
             String basis;
@@ -115,6 +122,11 @@ public class SalesMarginService {
             }
             if (perUnit == null) {
                 row.complete = false;
+                if (run != null && PRODUCTION.equals(basis) && !run.unknownInputLotNos().isEmpty()) {
+                    row.unknownLots.addAll(run.unknownInputLotNos());
+                } else if (lot != null) {
+                    row.unknownLots.add(lot.lotNo());
+                }
             } else {
                 row.cost = row.cost.add(won(quantity.multiply(perUnit)));
                 row.basis = row.basis == null || row.basis.equals(basis) ? basis : MIXED;
@@ -134,7 +146,8 @@ public class SalesMarginService {
                 .map(one -> {
                     Line row = byOrderLine.get(one.getLineId());
                     return new SalesMarginResponse.Line(one.getLineId(), one.getLineNo(), one.getItemCode(), one.getItemName(),
-                        one.getUnitCode(), row.quantity, row.revenue, row.cost, row.complete, row.basis == null ? UNKNOWN : row.basis);
+                        one.getUnitCode(), row.quantity, row.revenue, row.cost, row.complete, row.basis == null ? UNKNOWN : row.basis,
+                        List.copyOf(row.unknownLots));
                 }).toList();
             BigDecimal revenue = rows.stream().map(SalesMarginResponse.Line::revenue).reduce(BigDecimal.ZERO, BigDecimal::add);
             BigDecimal cost = rows.stream().map(SalesMarginResponse.Line::cost).reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -156,6 +169,7 @@ public class SalesMarginService {
         BigDecimal cost = BigDecimal.ZERO;
         boolean complete = true;
         String basis;
+        final Set<String> unknownLots = new TreeSet<>();
     }
 
     /** Item prices at the end of each ship day, one catalog read per day. */

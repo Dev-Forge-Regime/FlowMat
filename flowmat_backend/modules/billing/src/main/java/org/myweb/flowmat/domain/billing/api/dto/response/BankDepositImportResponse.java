@@ -13,7 +13,14 @@ public record BankDepositImportResponse(boolean dryRun, int matched, int recorde
                                         List<RowResult> rows) {
 
     public record RowResult(int row, LocalDate receivedOn, BigDecimal amount, String depositor, String status, String partnerId,
-                            String partnerName, List<Candidate> candidates, String paymentNumber, String message) {
+                            String partnerName, List<Candidate> candidates, String paymentNumber, String message,
+                            /** The suggestion comes from what was remembered for the depositor's name (ADR-093). */
+                            boolean remembered,
+                            /**
+                             * The customer is a suggestion, remembered or matched by part of the name: it is recorded only if
+                             * the screen sends it back.
+                             */
+                            boolean needsConfirmation) {
     }
 
     /** A customer an ambiguous row could be. */
