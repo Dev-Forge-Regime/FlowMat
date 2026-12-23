@@ -152,7 +152,7 @@ export function EquipmentPanel({ projectId }: { projectId: string }) {
           setStatusFilter('')
         }}>{t('Clear the filter')}</button>
       </EmptyState>}
-      <table aria-label={t('Equipment')} data-width="full">
+      {!(all.length > 0 && shown.length === 0) && <table aria-label={t('Equipment')} data-width="full">
         <thead><tr><th>{t('Code')}</th><th>{t('Name')}</th><th>{t('Type')}</th><th>{t('Status')}</th><th>{t('Maker / model')}</th><th>{t('Location')}</th>
           <th>{t('Per hour')}</th><th>{t('Actions')}</th></tr></thead>
         <tbody>{shown.map((equipment) => <tr key={equipment.equipmentId}>
@@ -172,7 +172,7 @@ export function EquipmentPanel({ projectId }: { projectId: string }) {
               void askConfirm({ message: t('Delete {name}?', { name: equipment.equipmentName }), action: t('Delete'), danger: true }).then((yes) => { if (yes) remove.mutate(equipment.equipmentId) })
             }}>{t('Delete')}</button></td>
         </tr>)}</tbody>
-      </table>
+      </table>}
       {scheduled && <EquipmentSchedulePanel key={scheduled.equipmentId} equipment={scheduled}
         others={all.filter((one) => one.equipmentId !== scheduled.equipmentId)} onClose={() => setScheduleId(null)} />}
       <details className="ui-detail" onToggle={(event) => setLoadOpen(event.currentTarget.open)}>

@@ -359,7 +359,7 @@ export function InventoryRoute() {
               <button type="button" onClick={() => setItemFilter(EMPTY_ITEM_FILTER)}>{t('Clear the filter')}</button>
             </EmptyState>
           )}
-          <div className="ui-scroll-x inv-item-table">
+          {!(items.length > 0 && shownItems.length === 0) && <div className="ui-scroll-x inv-item-table">
             <table aria-label={t('Item list')} data-width="full" data-density="cozy">
               <thead>
                 <tr className="ui-thead-row">
@@ -405,7 +405,7 @@ export function InventoryRoute() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </div>}
         </section>
 
         <section className="ui-panel">
