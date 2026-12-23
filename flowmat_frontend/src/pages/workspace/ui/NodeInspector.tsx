@@ -3,6 +3,7 @@ import { ExecutionPolicySection } from './ExecutionPolicySection'
 import { RequirementsSection } from './RequirementsSection'
 import { ProcessExecutionBindingSection } from './ProcessExecutionBindingSection'
 import { WebhookExecutorSection } from './WebhookExecutorSection'
+import { ExecutorSettingsSection } from './ExecutorSettingsSection'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { keepEdits } from '../../../shared/lib/keepEdits'
 import { useItemsQuery } from '../../../entities/catalog/api/useItemsQuery'
@@ -31,7 +32,7 @@ import type {
 } from '../../../entities/workflow/model/types'
 import { declaredAttributes, useConditionCheck } from '../../../shared/lib/conditionLanguage'
 import { ConditionCheckNote, conditionProblem } from './ConditionCheckNote'
-import { t } from '../../../shared/i18n/t'
+import { t, nameOf } from '../../../shared/i18n/t'
 
 interface Props {
   node: CanvasNodeViewModel | null
@@ -198,7 +199,7 @@ export function NodeInspector({
       <h3 className="inspector__title">{node.name}</h3>
       <dl className="inspector__fields">
         <dt>{t('Type')}</dt>
-        <dd>{node.nodeType}</dd>
+        <dd>{nameOf('nodeType', node.nodeType)}</dd>
         <dt>{t('Status')}</dt>
         <dd>{node.status}</dd>
         <dt>{t('Color')}</dt>
@@ -476,6 +477,8 @@ export function NodeInspector({
       <ExecutionPolicySection key={node.id} processId={node.id} />
       {!['exclusive', 'join', 'split'].includes(node.nodeType.toLowerCase()) && <ProcessExecutionBindingSection
         key={`http-${node.id}`} processId={node.id} projectId={node.projectId} outputs={node.outputs} />}
+      {!['exclusive', 'join', 'split'].includes(node.nodeType.toLowerCase()) && <ExecutorSettingsSection
+        key={`settings-${node.id}`} processId={node.id} projectId={node.projectId} />}
       {!['exclusive', 'join', 'split'].includes(node.nodeType.toLowerCase()) && <WebhookExecutorSection
         key={`webhook-${node.id}`} processId={node.id} projectId={node.projectId} />}
     </div>

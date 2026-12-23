@@ -3,7 +3,7 @@ import { errorMessage } from '../../../shared/lib/errorMessage'
 import { rawFlowRunEventsJson, validatedFlowRunEventPayloadJson, type FlowRunEvent } from '../model/flowRunEventsJson'
 import { FlowRunEventTimeline } from './FlowRunEventTimeline'
 import { FlowRunJsonValue } from './FlowRunJsonValue'
-import { t } from '../../../shared/i18n/t'
+import { t, nameOf } from '../../../shared/i18n/t'
 
 type EventStep = { stepId: string; nodeId: string; sequenceNo: number }
 type EventNode = { processId: string; processName: string }
@@ -95,7 +95,7 @@ export function FlowRunEventLog({
       <label>Event type
         <select value={selectedEventTypeFilter} onChange={(event) => onEventTypeFilterChange(event.target.value)}>
           <option value="">{t('All types')}</option>
-          {eventTypes.map((type) => <option key={type} value={type}>{type}</option>)}
+          {eventTypes.map((type) => <option key={type} value={type}>{nameOf('runEvent', type)}</option>)}
         </select>
       </label>
       <label>Event step
@@ -118,7 +118,7 @@ export function FlowRunEventLog({
     <ol className="ui-mt0">
       {visibleEvents.map((event) => (
         <li key={event.eventId}><details>
-          <summary>{new Date(event.occurredAt).toLocaleString()} · {event.eventType}
+          <summary>{new Date(event.occurredAt).toLocaleString()} · {nameOf('runEvent', event.eventType)}
             {filteredConnectionDetail(event, connections)}
             {event.stepId ? ` · step #${steps.find((step) => step.stepId === event.stepId)?.sequenceNo
               ?? event.stepId.slice(0, 8)}` : ''} · {event.actorId}</summary>

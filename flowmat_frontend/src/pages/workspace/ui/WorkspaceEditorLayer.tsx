@@ -733,7 +733,9 @@ export function WorkspaceEditorLayer({
 
   function handleDoubleClick(event: ReactMouseEvent<SVGSVGElement>) {
     if (!editable || !onEditAnnotationText) return
-    const targetId = getElementIdFromTarget(event.target)
+    // The press captured the pointer, so the browser names the whole layer as the target: look at what is under it.
+    const targetId = document.elementsFromPoint(event.clientX, event.clientY)
+      .map(getElementIdFromTarget).find(Boolean)
     if (!targetId || !editableAnnotationIds.has(targetId)) return
     const annotation = annotationByElementId.get(targetId)
     if (annotation?.annotationType !== 'text') return

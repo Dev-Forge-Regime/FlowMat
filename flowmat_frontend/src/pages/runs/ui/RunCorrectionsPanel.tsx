@@ -20,6 +20,7 @@ import {
 import { formatQty } from './runDisplay'
 import { ItemScanInput } from '../../inventory/ui/ItemScanInput'
 import { t } from '../../../shared/i18n/t'
+import { askConfirm, askText } from '../../../shared/ui/ask'
 
 const EMPTY_DRAFT: CorrectionDraft = { reason: '', voidRunItemIds: [], adds: [], outputQty: '' }
 const EMPTY_ADD: CorrectionAddDraft = { direction: 'input', itemId: '', inventoryId: '', qty: '', unit: '' }
@@ -124,8 +125,9 @@ export function RunCorrectionsPanel({ projectId, run, runItems, items, inventori
                   <button
                     type="button"
                     disabled={decideMutation.isPending}
-                    onClick={() => {
-                      if (window.confirm(t('Apply correction #{correctionNo}? Stock and LOT genealogy change now.', { correctionNo: correction.correctionNo }))) {
+                    onClick={async () => {
+                      if (await askConfirm({ action: t('Apply correction'),
+                        message: t('Apply correction #{correctionNo}? Stock and LOT genealogy change now.', { correctionNo: correction.correctionNo }) })) {
                         decideMutation.mutate({ correctionId: correction.productionRunCorrectionId, decision: 'approve' })
                       }
                     }}
@@ -135,8 +137,8 @@ export function RunCorrectionsPanel({ projectId, run, runItems, items, inventori
                   <button
                     type="button"
                     disabled={decideMutation.isPending}
-                    onClick={() => {
-                      const note = window.prompt(t('Why is this correction rejected?'))
+                    onClick={async () => {
+                      const note = await askText({ message: t('Why is this correction rejected?'), action: t('Reject correction') })
                       if (note?.trim()) {
                         decideMutation.mutate({
                           correctionId: correction.productionRunCorrectionId,

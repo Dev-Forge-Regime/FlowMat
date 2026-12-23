@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest'
  */
 const PACKAGE = '@dev-forge-regime/flowmat-editor'
 const VERSION = '0.2.0'
-const TARBALL = 'vendor/flowmat-editor-0.2.0-7868e81.tgz'
+const TARBALL = 'vendor/flowmat-editor-0.2.0-75ed4f1.tgz'
 const SRC = join(process.cwd(), 'src')
 
 function read(path: string): string {
@@ -41,8 +41,8 @@ describe('the flowmat-editor package', () => {
     expect(existsSync(join(SRC, 'lib', 'flowmat-editor'))).toBe(false)
   })
 
-  it('is imported only through its three entry points', () => {
-    const entries = [PACKAGE, `${PACKAGE}/react`, `${PACKAGE}/dxf`]
+  it('is imported only through its entry points', () => {
+    const entries = [PACKAGE, `${PACKAGE}/react`, `${PACKAGE}/dxf`, `${PACKAGE}/locales/ko`]
     const deep = sourceFiles(SRC)
       .flatMap((file) => [...readFileSync(file, 'utf8')
         .matchAll(/(?:from|import\()\s*['"](@dev-forge-regime\/flowmat-editor[^'"]*)['"]/g)])

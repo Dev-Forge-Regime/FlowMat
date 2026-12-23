@@ -181,11 +181,12 @@ const GEOMETRY_KEYS: Record<EditorElementType, readonly string[]> = {
   polygon: ['points', 'closed'],
   line: ['start', 'end', 'startBinding', 'endBinding'],
   freehand: ['points'],
-  text: ['text'],
+  text: ['text', 'wrapWidth', 'lineSpacing', 'align'],
   group: ['childIds'],
   dimension: ['kind', 'axis', 'vertex', 'from', 'to', 'offset', 'text', 'precision'],
   polyline: ['points', 'closed'],
   insert: ['blockId', 'scale', 'mirrored', 'attributes'],
+  leader: ['points', 'text', 'arrow'],
 }
 
 const ELEMENT_KEYS = ['id', 'type', 'x', 'y', 'width', 'height', 'rotation', 'opacity', 'parentId', 'locked', 'hidden', 'order'] as const

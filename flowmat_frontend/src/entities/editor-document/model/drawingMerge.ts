@@ -56,17 +56,6 @@ function clashes(base: Keys, mine: Keys, theirs: Keys): string[] {
   return [...mine].filter(([id, key]) => !base.has(id) && theirs.has(id) && theirs.get(id) !== key).map(([id]) => id)
 }
 
-/** How far apart two screens start numbering their new elements. */
-const NUMBER_SPREAD = 100_000
-
-/**
- * Where this screen numbers its new elements from. Two people drawing at once would otherwise both make `shape-7`; each
- * starting at a random place keeps their ids apart, so none has to be renamed (which undo cannot follow).
- */
-export function ownNumberRange(nextElementSeq: number, random = Math.random()): number {
-  return Math.max(1, nextElementSeq) + Math.floor(random * NUMBER_SPREAD)
-}
-
 /** A new id for each clashing one: the next number with the same beginning that no side uses. */
 function freeIds(clashing: readonly string[], taken: Set<string>, from: number): Map<string, string> {
   const renames = new Map<string, string>()
@@ -233,7 +222,7 @@ export function mergeDrawings(base: EditorDocument, mineAsIs: EditorDocument, th
   const document: EditorDocument = {
     ...mine,
     elements: elements.items.sort((a, b) => a.order - b.order),
-    // My numbering stays in my own range (`ownNumberRange`); the server keeps the larger of the two.
+    // The server keeps the larger of the two.
     nextElementSeq: mine.nextElementSeq,
   }
 

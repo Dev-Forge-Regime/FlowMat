@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 import { uniqueSuffix } from './support/uniqueSuffix'
+import { onceAsk } from './support/ask'
 
 test.skip(!process.env.REAL_API_E2E, 'Needs the real backend, PostgreSQL/Redis and demo-owner seed')
 // Login and route.fetch use real credentials; preserve assertions, not a trace of those exchanges.
@@ -177,7 +178,7 @@ test('a run recorded on the screen takes each LOT once even when an input reply 
     ['input', late.inventoryId, 4], ['input', soon.inventoryId, 6], ['output', loaves.inventoryId, 20],
   ].sort())
 
-  page.once('dialog', dialog => void dialog.accept())
+  await onceAsk(page, asked => void asked.accept())
   await page.getByRole('button', { name: 'Finish', exact: true }).click()
   await expect(page.getByText('This run is finished; no further items can be recorded.')).toBeVisible({ timeout: 15_000 })
   // Finished with the output field left empty: the run keeps the 20 loaves the field showed (RunDetailRoute handleFinish).

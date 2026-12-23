@@ -18,7 +18,8 @@ import { WorkerCalendarsPanel } from './WorkerCalendarsPanel'
 import { LaborPremiumsPanel } from './LaborPremiumsPanel'
 import { HTTPProfilesPanel } from './HTTPProfilesPanel'
 import { IntegrationJobsPanel } from './IntegrationJobsPanel'
-import { t } from '../../../shared/i18n/t'
+import { t, nameOf } from '../../../shared/i18n/t'
+import { askConfirm } from '../../../shared/ui/ask'
 
 const ROLES = ['viewer', 'editor'] as const
 
@@ -36,7 +37,7 @@ function RoleBadge({ role }: { role: string }) {
         color: colors[role] ?? '#64748b',
       }}
     >
-      {role}
+      {nameOf('role', role)}
     </span>
   )
 }
@@ -64,7 +65,7 @@ function MembersPanel({ projectId, owner }: { projectId: string; owner: boolean 
 
   async function handleRemove(member: ProjectMemberDto) {
     if (!owner) return
-    if (!confirm(`Remove ${member.userId} from this project?`)) return
+    if (!await askConfirm({ message: t('Remove {userId} from this project?', { userId: member.userId }), action: t('Remove'), danger: true })) return
     setActionError(null)
     try {
       await removeMutation.mutateAsync(member.projectMemberId)
@@ -105,7 +106,7 @@ function MembersPanel({ projectId, owner }: { projectId: string; owner: boolean 
                       }
                     >
                       {ROLES.map((r) => (
-                        <option key={r} value={r}>{r}</option>
+                        <option key={r} value={r}>{nameOf('role', r)}</option>
                       ))}
                     </select>
                   )}
@@ -202,7 +203,7 @@ function InvitesPanel({ projectId }: { projectId: string }) {
         <div className="ui-field">
           <label className="ui-meta">{t('Role')}</label>
           <select value={role} onChange={(e) => setRole(e.target.value as 'viewer' | 'editor')}>
-            {ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
+            {ROLES.map((r) => <option key={r} value={r}>{nameOf('role', r)}</option>)}
           </select>
         </div>
         <button

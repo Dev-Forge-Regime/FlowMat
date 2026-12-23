@@ -53,7 +53,7 @@ import { EquipmentChangeovers } from './EquipmentChangeovers'
 import { EquipmentSetupPreviewPanel } from './EquipmentSetupPreviewPanel'
 import { EquipmentSetupChangeoversPanel } from './EquipmentSetupChangeoversPanel'
 import { EquipmentHourlyCostPanel } from './EquipmentHourlyCostPanel'
-import { t } from '../../../shared/i18n/t'
+import { t, nameOf } from '../../../shared/i18n/t'
 import { askConfirm } from '../../../shared/ui/ask'
 
 function withShift(form: CalendarForm, index: number, change: Partial<ShiftForm>): CalendarForm {
@@ -317,7 +317,7 @@ export function EquipmentSchedulePanel({ equipment, others = [], onClose }: {
         <form aria-label={t('Add downtime')} onSubmit={saveDowntime} className="ui-toolbar-end">
           <label>{t('Type')}<select value={downtime.downtimeType}
             onChange={(event) => setDowntime({ ...downtime, downtimeType: event.target.value as DowntimeType })}>
-            {DOWNTIME_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
+            {DOWNTIME_TYPES.map((type) => <option key={type} value={type}>{nameOf('downtimeType', type)}</option>)}
           </select></label>
           <label>{t('Starts')}<input type="datetime-local" value={downtime.startsAt} required
             onChange={(event) => setDowntime({ ...downtime, startsAt: event.target.value })} /></label>
@@ -337,10 +337,10 @@ export function EquipmentSchedulePanel({ equipment, others = [], onClose }: {
               <th className="ui-cell--snug ui-right">{t('Hours')}</th><th className="ui-cell--snug">{t('Reason')}</th><th className="ui-cell--snug">{t('Actions')}</th></tr></thead>
             <tbody>{[...current, ...past].map((one) => <tr key={one.downtimeId}
               style={{ borderTop: '1px solid var(--border)', opacity: past.includes(one) ? 0.6 : 1 }}>
-              <td className="ui-cell--snug">{one.downtimeType}</td><td className="ui-cell--snug">{when(one.startsAt)}</td><td className="ui-cell--snug">{when(one.endsAt)}</td>
+              <td className="ui-cell--snug">{nameOf('downtimeType', one.downtimeType)}</td><td className="ui-cell--snug">{when(one.startsAt)}</td><td className="ui-cell--snug">{when(one.endsAt)}</td>
               <td className="ui-cell--snug ui-right">{formatHours(one.hours)}</td><td className="ui-cell--snug">{one.reason ?? '—'}</td>
               <td className="ui-cell--snug"><button type="button" disabled={removeDowntime.isPending} onClick={() => {
-                void askConfirm({ message: t('Remove this {type} downtime?', { type: one.downtimeType }), action: t('Remove'), danger: true }).then((yes) => { if (yes) removeDowntime.mutate(one.downtimeId) })
+                void askConfirm({ message: t('Remove this {type} downtime?', { type: nameOf('downtimeType', one.downtimeType) }), action: t('Remove'), danger: true }).then((yes) => { if (yes) removeDowntime.mutate(one.downtimeId) })
               }}>{t('Remove')}</button></td>
             </tr>)}</tbody>
           </table>}

@@ -15,7 +15,7 @@ import type { ItemDto } from '../../../shared/types/api'
 import { costChangeText, summariseItemStock } from '../model/itemDetailModel'
 import { itemInfoLines } from '../model/itemInfoModel'
 import { coverLabel, idleLabel } from '../model/stockAnalysisModel'
-import { t } from '../../../shared/i18n/t'
+import { t, nameOf } from '../../../shared/i18n/t'
 
 /**
  * One item at a glance: its master data, where its stock is, its LOTs, the BOMs that make it or use it, the last 30
@@ -237,7 +237,7 @@ export function ItemDetail({
                   <td className="inv-cell-dense ui-dim ui-nowrap-text">
                     {movement.createdAt ? new Date(movement.createdAt).toLocaleString() : ''}
                   </td>
-                  <td className="inv-cell-dense">{movement.transactionType}</td>
+                  <td className="inv-cell-dense">{nameOf('ledgerType', movement.transactionType)}</td>
                   <td className="inv-cell-dense ui-right ui-nowrap-text" style={{ color: movement.quantityDelta < 0 ? 'var(--danger)' : movement.quantityDelta > 0 ? 'var(--success)' : undefined }}>
                     {movement.quantityDelta > 0 ? '+' : ''}
                     {formatQty(movement.quantityDelta)}

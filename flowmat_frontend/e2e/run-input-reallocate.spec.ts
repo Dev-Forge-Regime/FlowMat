@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
+import { onAsk } from './support/ask'
 
 /**
  * Cancelling an input of a work order's run asks whether its stock goes back to the order
@@ -60,11 +61,11 @@ async function mockRun(page: Page, workOrderId: string | null, sent: unknown[]) 
 }
 
 /** Answers the reason prompt, then the question about the work order as {@code allocateAgain} says; returns the dialogs seen. */
-function answerDialogs(page: Page, allocateAgain: boolean): string[] {
+async function answerDialogs(page: Page, allocateAgain: boolean): Promise<string[]> {
   const seen: string[] = []
-  page.on('dialog', (dialog) => {
-    seen.push(dialog.type())
-    void (dialog.type() === 'prompt' ? dialog.accept('Wrong LOT') : allocateAgain ? dialog.accept() : dialog.dismiss())
+  await onAsk(page, (asked) => {
+    seen.push(asked.type())
+    void (asked.type() === 'prompt' ? asked.accept('Wrong LOT') : allocateAgain ? asked.accept() : asked.dismiss())
   })
   return seen
 }
@@ -80,7 +81,7 @@ async function cancelTheInput(page: Page) {
 test('an input of a work order\'s run goes back to the order when asked', async ({ page }) => {
   const sent: unknown[] = []
   await mockRun(page, 'wo-1', sent)
-  const seen = answerDialogs(page, true)
+  const seen = await answerDialogs(page, true)
   await cancelTheInput(page)
   await expect(page.getByRole('status').filter({ hasText: 'allocated to the work order again' }))
     .toHaveText('Cancelled. The returned stock is allocated to the work order again.')
@@ -91,7 +92,7 @@ test('an input of a work order\'s run goes back to the order when asked', async 
 test('declining keeps the returned stock free', async ({ page }) => {
   const sent: unknown[] = []
   await mockRun(page, 'wo-1', sent)
-  const seen = answerDialogs(page, false)
+  const seen = await answerDialogs(page, false)
   await cancelTheInput(page)
   expect(seen).toEqual(['prompt', 'confirm'])
   expect(sent).toEqual([{ reason: 'Wrong LOT' }])
@@ -101,8 +102,25 @@ test('declining keeps the returned stock free', async ({ page }) => {
 test('a run without a work order only asks why', async ({ page }) => {
   const sent: unknown[] = []
   await mockRun(page, null, sent)
-  const seen = answerDialogs(page, true)
+  const seen = await answerDialogs(page, true)
   await cancelTheInput(page)
   expect(seen).toEqual(['prompt'])
   expect(sent).toEqual([{ reason: 'Wrong LOT' }])
+})
+
+test('Escape on the question about the work order leaves the recording as it was', async ({ page }) => {
+  const sent: unknown[] = []
+  await mockRun(page, 'wo-1', sent)
+  await onAsk(page, (asked) => {
+    if (asked.type() === 'prompt') return asked.accept('Wrong LOT')
+    return page.keyboard.press('Escape')
+  })
+  await mockedLogin(page)
+  await page.goto('/projects/prj-e2e/runs/run-ra')
+  const row = page.getByRole('row').filter({ hasText: 'inv-flour' })
+  const cancel = row.getByRole('button', { name: 'Cancel', exact: true })
+  await cancel.click({ timeout: 15_000 })
+  await expect(cancel).toBeFocused()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  expect(sent).toEqual([])
 })

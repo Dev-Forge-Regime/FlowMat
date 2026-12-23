@@ -22,7 +22,8 @@ import {
   removeBlock,
   roleChangeBlock,
 } from '../model/organizationModel'
-import { t } from '../../../shared/i18n/t'
+import { t, nameOf } from '../../../shared/i18n/t'
+import { askConfirm } from '../../../shared/ui/ask'
 
 /*
  * Organizations I belong to and their members (docs/domain/organization.md OR2-OR4). Membership here opens no project:
@@ -32,7 +33,7 @@ import { t } from '../../../shared/i18n/t'
 function Badge({ text }: { text: string }) {
   const colors: Record<string, string> = { owner: '#8b5cf6', admin: '#0ea5e9', member: '#64748b', personal: '#16a34a', team: '#d97706' }
   const color = colors[text] ?? '#64748b'
-  return <span className="ui-badge" style={{ background: `${color}22`, color }}>{text}</span>
+  return <span className="ui-badge" style={{ background: `${color}22`, color }}>{nameOf(text === 'personal' || text === 'team' ? 'orgType' : 'role', text)}</span>
 }
 
 function CreateOrganizationForm({ onCreated }: { onCreated: (organization: OrganizationDto) => void }) {
@@ -88,7 +89,7 @@ function AddMemberForm({ organizationId, myRole }: { organizationId: string; myR
     try {
       const member = await add.mutateAsync({ userId: userId.trim(), orgRole: role })
       setUserId('')
-      setAdded(t('Added {userId} as {orgRole}.', { userId: member.userId, orgRole: member.orgRole }))
+      setAdded(t('Added {userId} as {orgRole}.', { userId: member.userId, orgRole: nameOf('role', member.orgRole) }))
     } catch (failure) {
       setError(errorMessage(failure))
     }
@@ -98,7 +99,7 @@ function AddMemberForm({ organizationId, myRole }: { organizationId: string; myR
     <form aria-label={t('Add organization member')} onSubmit={submit} className="ui-wrap-row">
       <input aria-label={t('User ID')} value={userId} onChange={(event) => setUserId(event.target.value)} placeholder={t('Sign-in ID')} />
       <select aria-label={t('New member role')} value={role} onChange={(event) => setRole(event.target.value)}>
-        {roles.map((option) => <option key={option} value={option}>{option}</option>)}
+        {roles.map((option) => <option key={option} value={option}>{nameOf('role', option)}</option>)}
       </select>
       <button type="submit" disabled={add.isPending}>{t('Add member')}</button>
       <span className="inspector-hint ui-hint--full">{t('Adding someone opens none of the organization\'s projects.')}</span>
@@ -141,14 +142,16 @@ function MembersTable({ organization, me }: { organization: OrganizationDto; me:
       }))
   }
 
-  function leaveOrganization(member: OrganizationMemberDto) {
-    if (!window.confirm(t('Leave {organizationName}? Your memberships of its projects end too.', { organizationName: organization.organizationName }))) return
+  async function leaveOrganization(member: OrganizationMemberDto) {
+    if (!await askConfirm({ message: t('Leave {organizationName}? Your memberships of its projects end too.', { organizationName: organization.organizationName }),
+      action: t('Leave'), danger: true })) return
     void act(() => leave.mutateAsync(member.organizationMemberId), t('You left {organizationName}.', { organizationName: organization.organizationName }),
       () => navigate('/organizations'))
   }
 
-  function removeMember(member: OrganizationMemberDto) {
-    if (!window.confirm(t('Remove {userId}? Their memberships of this organization\'s projects end too.', { userId: member.userId }))) return
+  async function removeMember(member: OrganizationMemberDto) {
+    if (!await askConfirm({ message: t('Remove {userId}? Their memberships of this organization\'s projects end too.', { userId: member.userId }),
+      action: t('Remove'), danger: true })) return
     void act(() => remove.mutateAsync(member.organizationMemberId), t('Removed {userId}.', { userId: member.userId }))
   }
 
@@ -176,7 +179,7 @@ function MembersTable({ organization, me }: { organization: OrganizationDto; me:
                     <span className="ui-inline-flex">
                       <select aria-label={t('Role of {userId}', { userId: member.userId })} value={draft}
                         onChange={(event) => setRoleDraft((current) => ({ ...current, [member.organizationMemberId]: event.target.value }))}>
-                        {ORG_ROLES.map((option) => <option key={option} value={option}>{option}</option>)}
+                        {ORG_ROLES.map((option) => <option key={option} value={option}>{nameOf('role', option)}</option>)}
                       </select>
                       {draft !== member.orgRole && (
                         <button type="button" disabled={busy || roleProblem !== null} title={roleProblem ?? undefined}

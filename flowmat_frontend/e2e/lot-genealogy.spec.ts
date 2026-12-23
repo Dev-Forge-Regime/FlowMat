@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { uniqueSuffix } from './support/uniqueSuffix'
+import { onAsk } from './support/ask'
 
 /**
  * LOT genealogy through the real UI (docs/domain/inventory-bom-lot-contract.md §6): a run that consumes a material
@@ -107,7 +108,7 @@ test('a run links its input and output LOTs, and the LOTs tab traces both ways',
   await expect(page.getByRole('row', { name: new RegExp(RAW_LOT) })).toContainText('30')
 
   // Cancelling the input on the run gives the stock back and removes the genealogy link.
-  page.on('dialog', (dialog) => void dialog.accept('Wrong LOT picked'))
+  await onAsk(page, (asked) => void asked.accept('Wrong LOT picked'))
   await page.goto(runUrl)
   const inputRow = page.getByRole('row', { name: new RegExp(`LOT ${RAW_LOT}`) })
   await inputRow.getByRole('button', { name: 'Cancel' }).click()
