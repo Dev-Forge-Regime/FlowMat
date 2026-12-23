@@ -100,7 +100,17 @@ export function BankDepositPanel({ projectId, customers }: { projectId: string; 
     return true
   }
 
+  // What was checked, chosen or ticked belonged to the rows read before.
+  function clear() {
+    setChecked(null)
+    setDone(null)
+    setChoices({})
+    setConfirmed(new Set())
+    setAnyway(new Set())
+  }
+
   function begin(found: typeof rows, mine: number) {
+    clear()
     setRows(found)
     deposits.mutate({ rows: found, dryRun: true }, {
       onSuccess: (result) => {
@@ -151,12 +161,11 @@ export function BankDepositPanel({ projectId, customers }: { projectId: string; 
       else setFileError(t('The file has no deposits.'))
     }} />}
     {used && <p className="inspector-hint">{t('Read with the columns chosen for a file like this.')}{' '}
-      <button type="button" data-act="tiny" onClick={() => {
+      <button type="button" data-act="tiny" disabled={deposits.isPending} onClick={() => {
         forget('deposit', used.rows, used.picked)
         ++chosen.current
         setUsed(null)
-        setChecked(null)
-        setDone(null)
+        clear()
         setPicking(used.rows)
       }}>{t('Choose the columns again')}</button></p>}
     {deposits.isError && <p role="alert">{errorMessage(deposits.error)}</p>}

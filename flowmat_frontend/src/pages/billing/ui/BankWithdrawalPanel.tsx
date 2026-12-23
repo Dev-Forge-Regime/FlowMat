@@ -108,7 +108,16 @@ export function BankWithdrawalPanel({ projectId, suppliers, invoices }: {
     return true
   }
 
+  // What was checked, chosen or ticked belonged to the rows read before.
+  function clear() {
+    setChecked(null)
+    setDone(null)
+    setChoices({})
+    setPicked(new Set())
+  }
+
   function begin(found: typeof rows, mine: number) {
+    clear()
     setRows(found)
     check(found, mine, (result) => {
       setChecked(result)
@@ -153,12 +162,11 @@ export function BankWithdrawalPanel({ projectId, suppliers, invoices }: {
       else setFileError(t('The file has no withdrawals.'))
     }} />}
     {used && <p className="inspector-hint">{t('Read with the columns chosen for a file like this.')}{' '}
-      <button type="button" data-act="tiny" onClick={() => {
+      <button type="button" data-act="tiny" disabled={withdrawals.isPending} onClick={() => {
         forget('withdrawal', used.rows, used.picked)
         ++latest.current
         setUsed(null)
-        setChecked(null)
-        setDone(null)
+        clear()
         setPicking(used.rows)
       }}>{t('Choose the columns again')}</button></p>}
     {withdrawals.isError && <p role="alert">{errorMessage(withdrawals.error)}</p>}

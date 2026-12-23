@@ -6,7 +6,7 @@
  */
 import { tableCsv } from '../../../shared/lib/xlsx/tableCsv'
 import { CsvParseError, parseCsv } from '../../inventory/model/itemCsvModel'
-import { isNotATransaction, isNothing, isMinus, squash } from './statementTable'
+import { isMinus, isNotATransaction, isNothing, squash, unsigned } from './statementTable'
 
 export type StatementSide = 'deposit' | 'withdrawal'
 
@@ -16,7 +16,10 @@ export interface ColumnChoice {
   name: number
   /** -1 when the file has none. */
   memo: number
-  /** The column saying 입금 or 출금, -1 when the amount column is one way only. */
+  /**
+   * The column saying 입금 or 출금; {@link MINUS_IS_OUT} when the person said a minus sign says it; -1 when the amount column
+   * is one way only. Nothing is worked out from the amounts themselves (ADR-098 decision 2).
+   */
   kind: number
 }
 
@@ -26,6 +29,7 @@ export interface Picked {
   columns: ColumnChoice
 }
 
+export const MINUS_IS_OUT = -2
 const STORE = 'flowmat.statement-columns'
 /** The same rows the title is looked for in. */
 export const HEADER_CHOICES = 20
@@ -88,11 +92,14 @@ export function fits(rows: string[][], { header, columns }: Picked): boolean {
   return read.length > 0 && read.length * 2 > paid.length
 }
 
+export const written = (row: string[]) => row.some((cell) => cell.trim() !== '')
+
 /** What was picked before for a title row like one of the file's, if the file still holds dates and amounts there. */
 export function remembered(side: StatementSide, rows: string[][]): Picked | null {
   const all = stored()
   for (let header = 0; header < Math.min(rows.length, HEADER_CHOICES); header++) {
-    const columns = all[shapeKey(side, rows[header])]
+    // An empty title row would be like that of any file of its width.
+    const columns = written(rows[header]) ? all[shapeKey(side, rows[header])] : undefined
     if (columns && fits(rows, { header, columns })) return { header, columns }
   }
   return null
@@ -100,12 +107,15 @@ export function remembered(side: StatementSide, rows: string[][]): Picked | null
 
 /** The picked columns under the names the readers know. */
 export function pickedCsv(side: StatementSide, rows: string[][], { header, columns }: Picked): string {
-  const data = rows.slice(header + 1)
-  // One column for both ways is told apart by the other column or by minus signs.
-  const single = columns.kind >= 0 || data.some((cells) => isMinus(cells[columns.amount] ?? ''))
+  let data = rows.slice(header + 1)
+  if (columns.kind === MINUS_IS_OUT) {
+    // This side's rows only, without the sign that said so.
+    data = data.filter((cells) => isMinus(cells[columns.amount] ?? '') === (side === 'withdrawal'))
+      .map((cells) => cells.map((cell, at) => (at === columns.amount ? unsigned(cell) : cell)))
+  }
   const names = side === 'deposit'
-    ? ['receivedOn', single ? '거래금액' : 'amount', 'depositor', 'memo']
-    : ['paidOn', single ? '거래금액' : 'withdrawal', 'payee', 'memo']
+    ? ['receivedOn', columns.kind >= 0 ? '거래금액' : 'amount', 'depositor', 'memo']
+    : ['paidOn', columns.kind >= 0 ? '거래금액' : 'withdrawal', 'payee', 'memo']
   const at = [columns.date, columns.amount, columns.name, columns.memo]
   if (columns.kind >= 0) {
     names.push('구분')

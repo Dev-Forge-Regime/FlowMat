@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { depositRowsFromCsv } from './bankDepositModel'
 import { withdrawalRowsFromCsv } from './bankWithdrawalModel'
-import { fits, forget, pickedCsv, remember, remembered, statementRows, type Picked } from './columnChoice'
+import { fits, forget, MINUS_IS_OUT, pickedCsv, remember, remembered, statementRows, type Picked } from './columnChoice'
 
 const store = new Map<string, string>()
 beforeEach(() => {
@@ -23,12 +23,35 @@ describe('picked columns (ADR-098)', () => {
     expect(paid.ok && paid.rows.map((row) => row.amount)).toEqual(['5,000', '900'])
   })
 
+  it('takes a minus for money out only when the person said so', () => {
+    const file = statementRows('때,나간돈,누가\n2041-09-01,"10,000",가상사\n2041-09-02,"20,000",나상사\n2041-09-03,"-20,000",나상사\n'
+      + '2041-09-04,"30,000",다상사\n')
+    const columns = { date: 0, amount: 1, name: 2, memo: -1, kind: -1 }
+    const amounts = (side: 'deposit' | 'withdrawal', kind: number) => {
+      const csv = pickedCsv(side, file, { header: 0, columns: { ...columns, kind } })
+      const read = side === 'deposit' ? depositRowsFromCsv(csv) : withdrawalRowsFromCsv(csv)
+      return read.ok ? read.rows.map((row) => row.amount) : read.error
+    }
+    // One way only: every row stays, and the taken-back one goes as written for the server to refuse.
+    expect(amounts('withdrawal', -1)).toEqual(['10,000', '20,000', '-20,000', '30,000'])
+    expect(amounts('deposit', -1)).toEqual(['10,000', '20,000', '-20,000', '30,000'])
+    expect(amounts('withdrawal', MINUS_IS_OUT)).toEqual(['20,000'])
+    expect(amounts('deposit', MINUS_IS_OUT)).toEqual(['10,000', '20,000', '30,000'])
+  })
+
+  it('does not offer an empty row as a title it has seen', () => {
+    const blank = [['', '', ''], ['2041-09-01', '100', '가상사']]
+    remember('deposit', blank, { header: 0, columns: { date: 0, amount: 1, name: 2, memo: -1, kind: -1 } })
+    expect(remembered('deposit', blank)).toBeNull()
+  })
+
   it('keeps both ways of one column apart by the picked column or a minus sign', () => {
     const marked = statementRows('때,얼마,누가,종류\n2041-09-01,100,예시빵집,입금\n2041-09-02,200,예시제분,출금\n')
     const read = depositRowsFromCsv(pickedCsv('deposit', marked, { header: 0, columns: { ...picked.columns, memo: -1, kind: 3 } }))
     expect(read.ok && read.rows.map((row) => row.amount)).toEqual(['100'])
     const signed = statementRows('때,얼마,누가\n2041-09-01,100,예시빵집\n2041-09-02,-200,예시제분\n')
-    const out = withdrawalRowsFromCsv(pickedCsv('withdrawal', signed, { header: 0, columns: { ...picked.columns, memo: -1 } }))
+    const out = withdrawalRowsFromCsv(pickedCsv('withdrawal', signed,
+      { header: 0, columns: { ...picked.columns, memo: -1, kind: MINUS_IS_OUT } }))
     expect(out.ok && out.rows.map((row) => row.amount)).toEqual(['200'])
   })
 
