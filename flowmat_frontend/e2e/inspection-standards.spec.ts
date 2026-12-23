@@ -81,17 +81,17 @@ test('an item\'s standards become the run checklist and fill in the inspection f
     // Finishing warns about the required check still missing, next to the button and in the confirmation.
     const warning = `Quality: 1 required check is not recorded (${PRODUCT} Visual).`
     await expect(page.getByRole('note', { name: 'Quality before finishing' })).toHaveText(warning)
-    // The question is answered from a handler; wait for the answer too, so the test does not end while it is being pressed.
+    // A click that opens a confirm only returns once the dialog is answered, so answer it from a handler.
     let question = ''
-    let answered = false
-    await onceAsk(page, async (dialog) => {
+    await onceAsk(page, (dialog) => {
       question = dialog.message()
-      await dialog.dismiss()
-      answered = true
+      void dialog.dismiss()
     })
     await page.getByRole('button', { name: 'Finish', exact: true }).click()
-    await expect.poll(() => answered).toBe(true)
-    expect(question).toContain(warning)
+    await expect.poll(() => question).toContain(warning)
+    // Refused: the question is gone and the run is not finished. The test must not end while the refusal is being pressed.
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Finish', exact: true })).toBeVisible()
   } finally {
     for (const one of standards) await call('DELETE', `/inspection-standards/${one.standardId}`)
   }
