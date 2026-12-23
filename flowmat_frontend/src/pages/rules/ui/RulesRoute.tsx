@@ -194,7 +194,7 @@ export function RulesRoute() {
             <p className="inspector-hint">{t('No rules yet. Add one from the form on the right.')}</p>
           )}
           {visibleRules.length > 0 && (
-            <table data-width="full" data-density="cozy">
+            <table aria-label={t('Flow Rules')} data-width="full" data-density="cozy">
               <thead>
                 <tr className="ui-thead-row">
                   <th>{t('On')}</th>

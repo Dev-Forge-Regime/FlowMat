@@ -196,7 +196,7 @@ export function SalesOrdersRoute() {
             <label>{t('Order date')}<input type="date" value={form.orderDate} onChange={(event) => change({ ...form, orderDate: event.target.value })} /></label>
             <label>{t('Due date')}<input type="date" value={form.dueDate} onChange={(event) => change({ ...form, dueDate: event.target.value })} /></label>
           </div>
-          <table aria-label={t('Lines')} data-width="full" data-align="left">
+          <div className="ui-scroll-x"><table aria-label={t('Lines')} data-width="full" data-align="left">
             <thead><tr><th>{t('Item')}</th><th>{t('Quantity')}</th><th>{t('Unit price')}</th><th>{t('Value')}</th><th /></tr></thead>
             <tbody>{form.lines.map((line, at) => <tr key={at}>
               <td><select aria-label={t('Line {n} item', { n: at + 1 })} value={line.itemId} data-width="item"
@@ -217,7 +217,7 @@ export function SalesOrdersRoute() {
               <td>{form.lines.length > 1 && <button type="button" aria-label={t('Remove line {n}', { n: at + 1 })}
                 onClick={() => change({ ...form, lines: form.lines.filter((_, i) => i !== at) })}>×</button>}</td>
             </tr>)}</tbody>
-          </table>
+          </table></div>
           <button type="button" onClick={() => change({ ...form, lines: [...form.lines, { ...EMPTY_LINE }] })}>{t('Add line')}</button>
           <p aria-label={t('Total')} className="ui-flush">{t('Total')}: {formatQty(formTotal(form))}</p>
           <label>{t('Note')}<input value={form.note} maxLength={500} onChange={(event) => change({ ...form, note: event.target.value })} /></label>

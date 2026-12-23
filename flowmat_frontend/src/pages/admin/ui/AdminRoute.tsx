@@ -22,7 +22,7 @@ function RolesPanel({ roles }: { roles: RoleDto[] }) {
   return (
     <div className="ui-card">
       <h2 className="ui-flush">{t('System Roles')}</h2>
-      <table data-width="full" data-size="body" data-density="roomy">
+      <table aria-label={t('System Roles')} data-width="full" data-size="body" data-density="roomy">
         <thead><tr><th>{t('Name')}</th><th>{t('Description')}</th></tr></thead>
         <tbody>
           {roles.map((r) => (
@@ -132,7 +132,7 @@ function UsersPanel({ roles }: { roles: RoleDto[] }) {
       )}
 
       {users.length > 0 && (
-        <table data-width="full" data-size="body" data-density="roomy">
+        <table aria-label={t('User Role Management')} data-width="full" data-size="body" data-density="roomy">
           <thead>
             <tr>
               <th>{t('User ID')}</th>

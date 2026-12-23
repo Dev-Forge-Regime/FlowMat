@@ -35,7 +35,7 @@ export function WorkerLoadBoard({ projectId }: { projectId: string }) {
           {query.isFetching ? 'Loading...' : 'Refresh'}</button>
       </div>
       {query.isError && <p role="alert">{errorMessage(query.error, 'Failed to load the worker load.')}</p>}
-      {rows.length > 0 && <table aria-label={t('Load by worker')} data-width="full" data-align="left" data-density="load">
+      {rows.length > 0 && <div className="ui-scroll-x"><table aria-label={t('Load by worker')} data-width="full" data-align="left" data-density="load">
         <thead><tr><th>{t('Worker')}</th><th>{t('Shifts')}</th><th>{t('Planned')}</th>
           <th>{t('Drafts')}</th><th>{t('Load')}</th><th>{t('Orders')}</th></tr></thead>
         <tbody>{rows.map((row) => {
@@ -62,7 +62,7 @@ export function WorkerLoadBoard({ projectId }: { projectId: string }) {
             </td>
           </tr>
         })}</tbody>
-      </table>}
+      </table></div>}
     </section>
   )
 }

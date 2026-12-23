@@ -138,7 +138,7 @@ export function ReorderList({ projectId }: { projectId: string }) {
         <p className="ui-danger ui-caption">{errorMessage(reorderQuery.error, 'Failed to load the reorder list.')}</p>
       )}
       {lines.length > 0 && (
-        <table data-width="full" data-size="caption" data-gap="above-snug">
+        <table aria-label={t('Reorder list')} data-width="full" data-size="caption" data-gap="above-snug">
           <thead>
             <tr className="ui-row">
               <th className="ui-cell--snug">{t('Item')}</th>
