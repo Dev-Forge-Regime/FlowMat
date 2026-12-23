@@ -146,7 +146,7 @@ function InvoiceList({ projectId }: { projectId: string }) {
       <thead><tr><th>{t('Number')}</th><th>{t('Customer')}</th><th>{t('Issue date')}</th><th>{t('Due date')}</th><th className="num">{t('Supply')}</th>
         <th className="num">{t('Tax')}</th><th className="num">{t('Total')}</th><th className="num">{t('Received')}</th><th className="num">{t('Balance')}</th><th>{t('Status')}</th><th /></tr></thead>
       <tbody>{invoices.map((one) => <tr key={one.invoiceId} className={one.status === 'cancelled' ? 'is-off' : undefined}>
-        <td>{one.invoiceNumber}</td><td>{one.partnerName}</td><td>{one.issueDate}</td><td>{one.dueDate}</td>
+        <td className="ui-nowrap-text">{one.invoiceNumber}</td><td>{one.partnerName}</td><td className="ui-nowrap-text">{one.issueDate}</td><td className="ui-nowrap-text">{one.dueDate}</td>
         <td className="num">{won(one.supplyAmount)}</td><td className="num">{won(one.taxAmount)}</td><td className="num">{won(one.totalAmount)}</td>
         <td className="num">{won(one.paidAmount)}</td><td className="num">{won(one.balance)}</td>
         <td><StatusMark tone={one.status === 'cancelled' ? 'off' : one.balance === 0 ? 'good' : 'doing'}>{one.status === 'cancelled' ? t('Cancelled') : one.balance === 0 ? t('Paid in full') : t('Issued')}</StatusMark></td>

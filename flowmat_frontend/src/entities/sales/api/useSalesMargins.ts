@@ -18,7 +18,9 @@ export interface SalesMarginDto {
   margin: number | null
   costComplete: boolean
   lines: { orderLineId: string; lineNo: number; itemCode: string; itemName: string; unitCode: string | null; quantity: number;
-    revenue: number; cost: number; costComplete: boolean; basis: MarginBasis }[]
+    revenue: number; cost: number; costComplete: boolean; basis: MarginBasis
+    /** The LOT numbers that left some of the line without a cost; left out when there are none. */
+    unknownCostLots?: string[] }[]
 }
 
 /** 기간 안에 보낸 수주의 손익; 열었을 때만 묻는다. 프로젝트 소유자만 본다. */

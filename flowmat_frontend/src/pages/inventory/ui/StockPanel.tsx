@@ -23,7 +23,7 @@ import type { InventoryDto, ItemDto } from '../../../shared/types/api'
 import { ItemScanInput } from './ItemScanInput'
 import { pickableItems } from '../model/itemStatusModel'
 import { earlierToIssue } from '../model/fefoModel'
-import { t } from '../../../shared/i18n/t'
+import { nameOf, t } from '../../../shared/i18n/t'
 import { RowMenu } from '../../../shared/ui/RowMenu'
 import { StatusBadge } from '../../../shared/ui/StatusBadge'
 
@@ -135,7 +135,7 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
   }
 
   function handleDelete(inventoryId: string) {
-    if (!window.confirm('Delete this stock record?')) return
+    if (!window.confirm(t('Delete this stock record?'))) return
     deleteMutation.mutate(inventoryId, {
       onSuccess: () => {
         if (editing?.inventoryId === inventoryId) resetForm()
@@ -235,8 +235,8 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
                       <span
                         title={
                           inv.stockLevel === 'low'
-                            ? `Available is below the minimum of ${formatQty(inv.minThreshold)}`
-                            : `On hand exceeds the maximum of ${formatQty(inv.maxThreshold)}`
+                            ? t('Available is below the minimum of {quantity}', { quantity: formatQty(inv.minThreshold) })
+                            : t('On hand exceeds the maximum of {quantity}', { quantity: formatQty(inv.maxThreshold) })
                         }
                         className={`status status--${LEVEL_BADGE[inv.stockLevel]!.tone} inv-level`}
                       >
@@ -257,8 +257,10 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
                           disabled: quarantineMutation.isPending,
                           onSelect: () => {
                             const release = inv.inventoryStatus === 'quarantined'
-                            const scope = inv.lotNo ? `LOT ${inv.lotNo} (every stock record of it)` : 'this stock record'
-                            if (window.confirm(`${release ? 'Release' : 'Quarantine'} ${scope}?`)) {
+                            const question = inv.lotNo
+                              ? t(release ? 'Release LOT {lot} (every stock record of it)?' : 'Quarantine LOT {lot} (every stock record of it)?', { lot: inv.lotNo })
+                              : t(release ? 'Release this stock record?' : 'Quarantine this stock record?')
+                            if (window.confirm(question)) {
                               quarantineMutation.mutate({ inventoryId: inv.inventoryId, release })
                             }
                           },
@@ -480,7 +482,7 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
           <label className="ui-field">
             <span>{t('Status')}</span>
             <select value={form.inventoryStatus} onChange={(e) => setForm((f) => ({ ...f, inventoryStatus: e.target.value }))}>
-              {INVENTORY_STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}
+              {INVENTORY_STATUSES.map((status) => <option key={status} value={status}>{nameOf('inventoryStatus', status)}</option>)}
               {!INVENTORY_STATUSES.includes(form.inventoryStatus) && (
                 <option value={form.inventoryStatus}>{form.inventoryStatus}</option>
               )}

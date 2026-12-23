@@ -139,12 +139,12 @@ export function SalesOrdersRoute() {
             <th className="num">{t('Value')}</th><th />
           </tr></thead>
           <tbody>{orders.map((order) => <tr key={order.salesOrderId} className={order.status === 'cancelled' ? 'is-off' : undefined}>
-            <td>{order.orderNumber}</td>
+            <td className="ui-nowrap-text">{order.orderNumber}</td>
             <td>{order.partnerName}</td>
             <td><StatusMark tone={statusTone(order.status)}>{statusText(order.status)}{(order.status === 'confirmed' || order.status === 'closed') && order.shipping !== 'none'
               ? ` · ${order.shipping === 'full' ? t('shipped') : t('partly shipped')}` : ''}</StatusMark></td>
-            <td>{order.orderDate}</td>
-            <td>{order.dueDate ?? '—'}</td>
+            <td className="ui-nowrap-text">{order.orderDate}</td>
+            <td className="ui-nowrap-text">{order.dueDate ?? '—'}</td>
             <td className="num">{formatQty(order.orderValue)}</td>
             <td><button type="button" aria-label={t('Open {number}', { number: order.orderNumber })} onClick={() => start(order)}>{t('Open')}</button></td>
           </tr>)}</tbody>
