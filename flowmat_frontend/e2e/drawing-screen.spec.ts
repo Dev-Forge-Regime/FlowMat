@@ -490,6 +490,8 @@ test('a dimension snapped to a rectangle follows it, goes back in one undo, and 
     const box = (await surface(page).locator(`[data-element-id="${id}"]`).boundingBox())!
     await tool(page, 'Select').click()
     await page.mouse.click(box.x + 1, box.y + box.height / 2)
+    // The grips are there once the rectangle is selected; a drag begun before that moves nothing.
+    await expect(tool(page, 'Erase')).toBeEnabled()
     await page.mouse.move(box.x + box.width, box.y + box.height)
     await page.mouse.down()
     await page.mouse.move(box.x + box.width * 1.5, box.y + box.height, { steps: 5 })

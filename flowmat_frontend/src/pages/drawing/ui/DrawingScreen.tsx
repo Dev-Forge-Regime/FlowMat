@@ -316,39 +316,27 @@ function Attention({ state, saver, onExportDxf }: { state: DrawingState; saver: 
 }
 
 /**
- * The question of the Back button too. The app's question closes when the address moves, and the router moves it once
- * itself to put back the Back it is holding: a question closed that way was not answered, so it is asked again.
- */
-async function askToLeave(still: () => boolean): Promise<boolean> {
-  for (;;) {
-    let moved = false
-    const move = () => { moved = true }
-    window.addEventListener('popstate', move)
-    const leave = await askConfirm({ message: t('The drawing is not saved. Leave anyway?'), action: t('Leave the drawing'),
-      danger: true })
-    window.removeEventListener('popstate', move)
-    if (leave || !moved || !still()) return leave
-  }
-}
-
-/**
  * Asks before leaving with something unsaved. Going to another screen of the app first waits for a save on its way and
  * asks only if it did not succeed; closing the tab asks at once.
  */
 function useLeaveWarning(unsaved: boolean, saver: DrawingSaver) {
   const blocker = useBlocker(unsaved)
+  /** The move being held now: a second Back while the question is up holds it anew, and one answer serves it. */
+  const held = useRef(blocker)
+  const asking = useRef(false)
   useEffect(() => {
-    if (blocker.state !== 'blocked') return
-    let current = true
+    held.current = blocker
+    if (blocker.state !== 'blocked' || asking.current) return
+    asking.current = true
     void (async () => {
       if (saver.snapshot().status === 'saving') await saver.save()
-      if (!current) return
-      const leave = saver.snapshot().status === 'saved' || await askToLeave(() => current)
-      if (!current) return
-      if (leave) blocker.proceed()
-      else blocker.reset()
+      const leave = saver.snapshot().status === 'saved' || await askConfirm({
+        message: t('The drawing is not saved. Leave anyway?'), action: t('Leave the drawing'), danger: true, stays: true })
+      asking.current = false
+      if (held.current.state !== 'blocked') return
+      if (leave) held.current.proceed()
+      else held.current.reset()
     })()
-    return () => { current = false }
   }, [blocker, saver])
   useEffect(() => {
     if (!unsaved) return
