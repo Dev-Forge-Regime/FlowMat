@@ -49,4 +49,53 @@ describe('bank statement shapes', () => {
   it('keeps a row whose date it cannot read, for the server to say so', () => {
     expect(deposits('거래일,입금액,입금자\n9월 3일,100,예시빵집\n')).toEqual([['9월 3일', '100', '예시빵집', '']])
   })
+
+  // What `dev` read from these before ADR-098, taken from its readers: the memo and the name are part of a row's request id,
+  // so reading another column would record the same file twice.
+  it('takes the same columns as before: withdrawals by the order of the names, deposits the last one', () => {
+    const paid = (text: string) => {
+      const read = withdrawalRowsFromCsv(text)
+      return read.ok ? read.rows.map((row) => [row.paidOn, row.amount, row.payee, row.memo]) : read.error
+    }
+    expect(paid('거래일,출금액,받는분,적요,메모\n2041-09-01,100,예시제분,타행이체,9월 대금\n'))
+      .toEqual([['2041-09-01', '100', '예시제분', '9월 대금']])
+    expect(paid('거래일시,거래일,출금액,받는분\n2041-09-02 10:00,2041-09-01,100,예시제분\n'))
+      .toEqual([['2041-09-01', '100', '예시제분', '']])
+    expect(paid('거래일,출금액,내용,내용\n2041-09-01,100,,둘째\n')).toEqual([['2041-09-01', '100', '', '']])
+    expect(paid('거래일,지급금액,출금액,예금주,받는분,비고,메모\n2041-09-01,7,100,예금주말,,비고말,\n'))
+      .toEqual([['2041-09-01', '100', '예금주말', '비고말']])
+    expect(paid('거래일,출금액,받는분,송금메모\n2041-09-01,100,예시제분,보낸말\n')).toEqual([['2041-09-01', '100', '예시제분', '']])
+
+    expect(deposits('거래일,입금액,기재내용,보낸분,적요,메모\n2041-09-01,100,첫째,둘째,적요말,메모말\n'))
+      .toEqual([['2041-09-01', '100', '둘째', '메모말']])
+    expect(deposits('거래일시,거래일,입금액,입금자\n2041-09-02 10:00,2041-09-01,100,예시빵집\n'))
+      .toEqual([['2041-09-01', '100', '예시빵집', '']])
+    expect(deposits('거래일,입금액,내용,내용\n2041-09-01,100,첫째,\n')).toEqual([['2041-09-01', '100', '', '']])
+    expect(deposits('거래일,입금액,입금자,송금메모\n2041-09-01,100,예시빵집,보낸말\n')).toEqual([['2041-09-01', '100', '예시빵집', '']])
+  })
+
+  it('never takes a cancelled or taken-back amount for money that moved', () => {
+    const file = '거래일시,구분,거래금액,내용\n2041-09-02,입금,"-5,000",예시빵집\n2041-09-02,입금취소,"5,000",예시빵집\n'
+      + '2041-09-02,출금정정,"700",예시제분\n2041-09-02,출금,"900",예시제분\n2041-09-02,취소,"100",예시유업\n'
+    expect(deposits(file)).toEqual([['2041-09-02', '? -5,000', '예시빵집', ''], ['2041-09-02', '? 5,000', '예시빵집', ''],
+      ['2041-09-02', '? 100', '예시유업', '']])
+    expect(withdrawals(file)).toEqual([['2041-09-02', '? 700', '예시제분'], ['2041-09-02', '900', '예시제분'],
+      ['2041-09-02', '? 100', '예시유업']])
+  })
+
+  it('reads withdrawals a bank writes with a minus, and leaves the odd one among plain ones', () => {
+    expect(withdrawals('거래일시,구분,거래금액,내용\n2041-09-01,출금,"-100",예시제분\n2041-09-02,출금,"-200",예시유업\n'))
+      .toEqual([['2041-09-01', '100', '예시제분'], ['2041-09-02', '200', '예시유업']])
+    expect(withdrawals('거래일시,구분,거래금액,내용\n2041-09-01,출금,"100",예시제분\n2041-09-02,출금,"-200",예시유업\n'))
+      .toEqual([['2041-09-01', '100', '예시제분'], ['2041-09-02', '? -200', '예시유업']])
+  })
+
+  it('reads two columns under a title called the amount as two columns, with or without a kind column', () => {
+    const plain = '거래일자,거래금액,,거래내용\n,출금,입금,\n2041-09-01,700,,예시제분\n2041-09-02,,900,예시빵집\n'
+    const kinds = '거래일자,구분,거래금액,,거래내용\n,,출금,입금,\n2041-09-01,이체,700,,예시제분\n2041-09-02,이체,,900,예시빵집\n'
+    for (const file of [plain, kinds]) {
+      expect(withdrawals(file)).toEqual([['2041-09-01', '700', '예시제분']])
+      expect(deposits(file)).toEqual([['2041-09-02', '900', '예시빵집', '']])
+    }
+  })
 })

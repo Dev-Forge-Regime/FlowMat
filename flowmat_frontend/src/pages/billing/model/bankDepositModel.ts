@@ -1,7 +1,7 @@
 import type { BankDepositRowInput } from '../../../entities/billing/api/useBankDeposits'
 import { CsvParseError, parseCsv } from '../../inventory/model/itemCsvModel'
 
-import { directionOf, findColumns, findTitle, isNotATransaction, isNothing, unsigned, type FieldNames } from './statementTable'
+import { directionOf, findColumns, findTitle, isMinus, isNotATransaction, isNothing, unread, unsigned, type FieldNames } from './statementTable'
 
 type Field = 'receivedOn' | 'amount' | 'depositor' | 'memo' | 'single' | 'kind'
 
@@ -16,7 +16,7 @@ const COLUMNS: FieldNames<Field>[] = [
   { field: 'amount', known: ['amount', 'deposit', '입금액', '입금', '입금금액', '맡기신금액', '맡기신금액(원)', '입금액(원)'], also: [] },
   { field: 'depositor', known: ['depositor', 'name', '입금자', '입금자명', '보낸분', '보낸사람', '의뢰인', '기재내용', '내용'],
     also: ['의뢰인/수취인', '보낸분/받는분', '거래기록사항', '거래내용'] },
-  { field: 'memo', known: ['memo', '메모', '적요', '비고', '거래메모'], also: ['송금메모'] },
+  { field: 'memo', known: ['memo', '메모', '적요', '비고', '거래메모'], also: [], onlyKnown: true },
   { field: 'single', known: [], also: ['거래금액'] },
   { field: 'kind', known: [], also: ['구분', '입출금구분', '거래구분'] },
 ]
@@ -25,9 +25,9 @@ export type BankCsvRead =
   | { ok: true; rows: BankDepositRowInput[]; withdrawals: number }
   | { ok: false; error: 'empty' | 'noColumns' | 'noRows' | 'quoting'; detail?: string }
 
-const usable = (header: string[]) => {
-  const at = findColumns(header, COLUMNS)
-  return at.receivedOn.length > 0 && at.depositor.length > 0 && (at.amount.length > 0 || at.single.length > 0)
+const has = (amount: 'amount' | 'single') => (header: string[]) => {
+  const at = findColumns(header, COLUMNS, 'file')
+  return at.receivedOn.length > 0 && at.depositor.length > 0 && at[amount].length > 0
 }
 
 /** The statement's deposits, in file order; date, amount and depositor columns are needed. */
@@ -40,11 +40,12 @@ export function depositRowsFromCsv(text: string): BankCsvRead {
     throw error
   }
   if (parsed.length === 0) return { ok: false, error: 'empty' }
-  const table = findTitle(parsed, usable)
+  // Columns of their own for each way are looked for first, so a title of two lines is not taken for one amount column.
+  const table = findTitle(parsed, has('amount')) ?? findTitle(parsed, has('single'))
   if (!table) return { ok: false, error: 'noColumns' }
-  const at = findColumns(table.header, COLUMNS)
+  const at = findColumns(table.header, COLUMNS, 'file')
   const oneColumn = at.amount.length === 0
-  const signed = oneColumn && table.data.some((cells) => /^\s*[-−]/.test(cells[at.single[0]] ?? ''))
+  const signed = oneColumn && table.data.some((cells) => isMinus(cells[at.single[0]] ?? ''))
   // A file whose one amount column says neither way is not guessed at.
   if (oneColumn && !signed && at.kind.length === 0) return { ok: false, error: 'noColumns' }
   // Where a name stands for several columns, the last of them is read, as it always was.
@@ -56,10 +57,11 @@ export function depositRowsFromCsv(text: string): BankCsvRead {
     if (isNotATransaction(cells, receivedOn)) continue
     let amount = last(cells, oneColumn ? at.single : at.amount)
     if (oneColumn && !isNothing(amount)) {
-      const way = directionOf(amount, last(cells, at.kind), signed)
+      const { way, undone } = directionOf(amount, last(cells, at.kind), signed)
       if (way === 'out') { withdrawals++; continue }
-      // A row that says neither is shown with its amount unread, for a person to see.
-      amount = way === 'in' ? unsigned(amount) : `? ${amount}`
+      // Shown with its amount unread, for a person to see: a row that says neither way, a cancellation, or money the column
+      // calls a deposit and the sign takes back.
+      amount = way === 'in' && !undone && !isMinus(amount) ? unsigned(amount) : unread(amount)
     }
     if (isNothing(amount)) { withdrawals++; continue }
     rows.push({ receivedOn, amount, depositor: last(cells, at.depositor), memo: last(cells, at.memo), partnerId: null })

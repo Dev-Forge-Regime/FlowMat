@@ -2,7 +2,7 @@ import type { BankWithdrawalRowInput } from '../../../entities/billing/api/useBa
 import { CsvParseError, parseCsv } from '../../inventory/model/itemCsvModel'
 import { suggestAllocations, type OpenInvoiceLike } from './paymentModel'
 import {
-  directionOf, findColumns, findTitle, isNotATransaction, isNothing, squash, unsigned, type FieldNames,
+  directionOf, findColumns, findTitle, isMinus, isNotATransaction, isNothing, unread, unsigned, type FieldNames,
 } from './statementTable'
 
 /**
@@ -19,20 +19,14 @@ const COLUMNS: FieldNames<Field>[] = [
     also: ['지급'] },
   { field: 'payee', known: ['payee', '받는분', '받는사람', '수취인', '수취인명', '받는분통장표시', '상대계좌예금주', '예금주', '기재내용',
     '거래내용', '내용'], also: ['의뢰인/수취인', '보낸분/받는분', '상대계좌예금주명', '거래기록사항'] },
-  { field: 'memo', known: ['memo', '메모', '적요', '비고', '거래메모'], also: ['송금메모'] },
+  { field: 'memo', known: ['memo', '메모', '적요', '비고', '거래메모'], also: [], onlyKnown: true },
   { field: 'single', known: [], also: ['거래금액'] },
   { field: 'kind', known: [], also: ['구분', '입출금구분', '거래구분'] },
 ]
 
-/** The payee's columns in the order of the known names, so the first with something in it is the best one. */
-function payeeColumns(header: string[], found: number[]): number[] {
-  const order = COLUMNS[2].known.map(squash)
-  return [...found].sort((a, b) => order.indexOf(squash(header[a])) - order.indexOf(squash(header[b])))
-}
-
-const usable = (header: string[]) => {
-  const at = findColumns(header, COLUMNS)
-  return at.paidOn.length > 0 && at.payee.length > 0 && (at.amount.length > 0 || at.single.length > 0)
+const has = (amount: 'amount' | 'single') => (header: string[]) => {
+  const at = findColumns(header, COLUMNS, 'names')
+  return at.paidOn.length > 0 && at.payee.length > 0 && at[amount].length > 0
 }
 
 export type WithdrawalCsvRead =
@@ -49,27 +43,30 @@ export function withdrawalRowsFromCsv(text: string): WithdrawalCsvRead {
     throw error
   }
   if (parsed.length === 0) return { ok: false, error: 'empty' }
-  const table = findTitle(parsed, usable)
+  // Columns of their own for each way are looked for first, so a title of two lines is not taken for one amount column.
+  const table = findTitle(parsed, has('amount')) ?? findTitle(parsed, has('single'))
   if (!table) return { ok: false, error: 'noColumns' }
-  const at = findColumns(table.header, COLUMNS)
+  const at = findColumns(table.header, COLUMNS, 'names')
   const oneColumn = at.amount.length === 0
-  const signed = oneColumn && table.data.some((cells) => /^\s*[-−]/.test(cells[at.single[0]] ?? ''))
+  const signed = oneColumn && table.data.some((cells) => isMinus(cells[at.single[0]] ?? ''))
   if (oneColumn && !signed && at.kind.length === 0) return { ok: false, error: 'noColumns' }
   const first = (cells: string[], columns: number[]) => columns.map((one) => (cells[one] ?? '').trim()).find(Boolean) ?? ''
-  const payees = payeeColumns(table.header, at.payee)
-  const rows: BankWithdrawalRowInput[] = []
-  for (const cells of table.data) {
+  const read = table.data.flatMap((cells) => {
     const paidOn = first(cells, at.paidOn)
-    if (isNotATransaction(cells, paidOn)) continue
-    let amount = first(cells, oneColumn ? at.single : at.amount)
-    if (isNothing(amount)) continue
-    if (oneColumn) {
-      const way = directionOf(amount, first(cells, at.kind), signed)
-      if (way === 'in') continue
-      amount = way === 'out' ? unsigned(amount) : `? ${amount}`
-    }
-    rows.push({ paidOn, amount, payee: first(cells, payees), memo: first(cells, at.memo), partnerId: null, allowDuplicate: false })
-  }
+    const amount = first(cells, oneColumn ? at.single : at.amount)
+    if (isNotATransaction(cells, paidOn) || isNothing(amount)) return []
+    const direction = oneColumn ? directionOf(amount, first(cells, at.kind), signed) : null
+    return direction?.way === 'in' ? [] : [{ cells, paidOn, amount, direction }]
+  })
+  // Many banks write every withdrawal with a minus. Where only some of those the column calls withdrawals have one, those are
+  // taking money back and are left for a person.
+  const said = read.filter((one) => one.direction?.said && !one.direction.undone)
+  const mixed = said.some((one) => isMinus(one.amount)) && said.some((one) => !isMinus(one.amount))
+  const rows: BankWithdrawalRowInput[] = read.map(({ cells, paidOn, amount, direction }) => {
+    const unsure = direction != null && (direction.way === null || direction.undone || (direction.said && mixed && isMinus(amount)))
+    return { paidOn, amount: direction == null ? amount : unsure ? unread(amount) : unsigned(amount),
+      payee: first(cells, at.payee), memo: first(cells, at.memo), partnerId: null, allowDuplicate: false }
+  })
   if (rows.length === 0) return { ok: false, error: 'noRows' }
   return { ok: true, rows }
 }
