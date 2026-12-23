@@ -91,3 +91,10 @@ export function preloadOverviewRoute() {
   overviewRoutePromise ??= import('../../pages/overview/ui/OverviewRoute')
   return overviewRoutePromise
 }
+
+let creditNotePrintRoutePromise: Promise<typeof import('../../pages/billing/ui/CreditNotePrintRoute')> | null = null
+
+export function preloadCreditNotePrintRoute() {
+  creditNotePrintRoutePromise ??= import('../../pages/billing/ui/CreditNotePrintRoute')
+  return creditNotePrintRoutePromise
+}

@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
+import { onAsk, onceAsk } from './support/ask'
 
 /**
  * The drawing screen against a mocked API that keeps the drawing as the server would (element versions, 409): drawing
@@ -151,7 +152,7 @@ test('someone else\'s change to the same shape stops saving until the person cho
   await expect(saveState(page)).toHaveText('Conflict')
   await expect(shapes(page)).toHaveCount(0)
 
-  page.once('dialog', (dialog) => dialog.accept())
+  await onceAsk(page, (dialog) => dialog.accept())
   await page.getByRole('button', { name: 'Discard mine and show theirs' }).click()
   await expect(shapes(page)).toHaveCount(1)
   await expect(saveState(page)).toHaveText('Saved')
@@ -168,8 +169,12 @@ test('a failed save keeps the drawing and asks before leaving', async ({ page })
   await expect(saveState(page)).toHaveText('Not saved')
   await expect(shapes(page)).toHaveCount(1)
 
-  page.once('dialog', (dialog) => dialog.dismiss())
+  await onceAsk(page, (dialog) => dialog.dismiss())
   await page.getByRole('link', { name: 'Workflow' }).click()
+  await expect(page).toHaveURL(new RegExp(`${ADDRESS}$`))
+
+  await onceAsk(page, (dialog) => dialog.dismiss())
+  await page.goBack()
   await expect(page).toHaveURL(new RegExp(`${ADDRESS}$`))
 
   await page.unroute('**/editor-document')
@@ -207,15 +212,15 @@ test('opening a DXF file asks before it replaces a drawing, and can be undone', 
   const dxf = ['0', 'SECTION', '2', 'ENTITIES', '0', 'LINE', '8', '0', '10', '0', '20', '0', '11', '500', '21', '0',
     '0', '3DFACE', '8', '0', '0', 'ENDSEC', '0', 'EOF', '']
 
-  page.once('dialog', (dialog) => dialog.dismiss())
+  await onceAsk(page, (dialog) => dialog.dismiss())
   await openDxf(page, dxf)
   await expect(shapes(page)).toHaveCount(1)
   expect(server.writes).toEqual([])
 
   let question = ''
-  page.once('dialog', (dialog) => {
+  await onceAsk(page, async (dialog) => {
     question = dialog.message()
-    void dialog.accept()
+    await dialog.accept()
   })
   await openDxf(page, dxf)
   await expect(page.locator('.flowmat-drafting output')).toContainText('3DFACE × 1')
@@ -309,7 +314,7 @@ test('leaving while a save is on its way waits for it instead of asking', async 
     await route.fallback()
   })
   const asked: string[] = []
-  page.on('dialog', (dialog) => { asked.push(dialog.message()); void dialog.dismiss() })
+  await onAsk(page, async (dialog) => { asked.push(dialog.message()); await dialog.dismiss() })
   await drawRectangle(page, 200, 100)
   await expect(saveState(page)).toHaveText('Saving…')
   await page.getByRole('link', { name: 'Workflow' }).click()

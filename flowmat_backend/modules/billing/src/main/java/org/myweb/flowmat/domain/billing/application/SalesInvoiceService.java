@@ -45,6 +45,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.myweb.flowmat.domain.billing.repository.SalesCreditNoteRepository;
 import org.myweb.flowmat.domain.billing.repository.SalesCreditNoteLineRepository;
 import org.myweb.flowmat.domain.billing.domain.entity.SalesCreditNote;
+import org.myweb.flowmat.domain.billing.domain.entity.SalesCreditNoteAllowance;
 import org.myweb.flowmat.domain.billing.domain.entity.SalesCreditNoteLine;
 
 /**
@@ -68,6 +69,7 @@ public class SalesInvoiceService {
     private final InvoiceCredits credits;
     private final org.myweb.flowmat.domain.billing.repository.SalesWriteOffRepository writeOffs;
     private final SalesCreditNoteLineRepository creditLines;
+    private final org.myweb.flowmat.domain.billing.repository.SalesCreditNoteAllowanceRepository allowanceLines;
     private final SalesCreditNoteRepository creditNotes;
     private final SalesShipmentQuery shipments;
     private final PartnerQuery partners;
@@ -325,17 +327,25 @@ public class SalesInvoiceService {
         Map<String, List<SalesCreditNoteLine>> creditLinesOf = notes.isEmpty() ? Map.of()
             : creditLines.findAllByCreditNoteIdIn(notes.stream().map(SalesCreditNote::getCreditNoteId)
                 .toList()).stream().collect(Collectors.groupingBy(SalesCreditNoteLine::getCreditNoteId));
+        Map<String, List<SalesCreditNoteAllowance>> reducedOf = notes.isEmpty() ? Map.of()
+            : allowanceLines.findAllByCreditNoteIdIn(notes.stream().map(SalesCreditNote::getCreditNoteId).toList()).stream()
+                .collect(Collectors.groupingBy(SalesCreditNoteAllowance::getCreditNoteId));
         for (SalesCreditNote one : notes) {
             SalesInvoice invoice = amended.get(one.getInvoiceId());
             List<SalesCreditNoteLine> lines = creditLinesOf.getOrDefault(one.getCreditNoteId(), List.of())
                 .stream().sorted(Comparator.comparingInt(SalesCreditNoteLine::getLineNo)).toList();
-            String item = lines.isEmpty() ? "" : lines.get(0).getItemName() + (lines.size() > 1 ? " and " + (lines.size() - 1) + " more" : "");
+            List<SalesCreditNoteAllowance> reduced = reducedOf.getOrDefault(one.getCreditNoteId(), List.of())
+                .stream().sorted(Comparator.comparingInt(SalesCreditNoteAllowance::getLineNo)).toList();
+            List<String> names = reduced.isEmpty() ? lines.stream().map(SalesCreditNoteLine::getItemName).toList()
+                : reduced.stream().map(SalesCreditNoteAllowance::getItemName).toList();
+            String item = names.isEmpty() ? "" : names.get(0) + (names.size() > 1 ? " and " + (names.size() - 1) + " more" : "");
             csv.append(String.join(",", List.of(cell(one.getCreditNumber()), cell(one.getIssueDate().toString()), cell(invoice.getTaxType()),
                 cell(BusinessNumber.formatted(invoice.getCompanyBusinessNumber())), cell(invoice.getCompanyName()),
                 cell(invoice.getCompanyRepresentative()), cell(BusinessNumber.formatted(invoice.getPartnerBusinessNumber())),
                 cell(invoice.getPartnerName()), cell(invoice.getPartnerRepresentative()), one.getSupplyAmount().negate().toPlainString(),
                 one.getTaxAmount().negate().toPlainString(), one.getTotalAmount().negate().toPlainString(), cell(item),
-                cell("Amends " + invoice.getInvoiceNumber() + " (returned goods): " + one.getReason())))).append('\n');
+                cell("Amends " + invoice.getInvoiceNumber() + (reduced.isEmpty() ? " (returned goods): " : " (price reduction): ")
+                    + one.getReason())))).append('\n');
         }
         return csv.toString();
     }

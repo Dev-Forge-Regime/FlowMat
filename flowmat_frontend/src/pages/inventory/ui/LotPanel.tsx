@@ -22,6 +22,7 @@ import { pickableItems } from '../model/itemStatusModel'
 import { lotOrigins, originText } from '../model/purchaseOrderModel'
 import { t } from '../../../shared/i18n/t'
 import { StatusBadge } from '../../../shared/ui/StatusBadge'
+import { askConfirm } from '../../../shared/ui/ask'
 
 export function LotPanel({ projectId, items }: { projectId: string; items: ItemDto[] }) {
   const lotsQuery = useLotsQuery(projectId)
@@ -274,7 +275,7 @@ function LotDetail({
           disabled={closeMutation.isPending || lot.quantityOnHand !== 0}
           title={lot.quantityOnHand !== 0 ? t('Only an empty LOT can be closed.') : undefined}
           onClick={() => {
-            if (window.confirm(`Close LOT ${lot.lotNo}? It can no longer take any stock movement.`)) closeMutation.mutate(lot.lotId)
+            void askConfirm({ message: t('Close LOT {lot}? It can no longer take any stock movement.', { lot: lot.lotNo }), action: t('Close LOT'), danger: true }).then((yes) => { if (yes) closeMutation.mutate(lot.lotId) })
           }}
           data-gap="below"
         >
@@ -296,7 +297,7 @@ function LotDetail({
       {lot.lotStatus === 'closed' && (
         <button type="button" disabled={reopenMutation.isPending} data-gap="below"
           onClick={() => {
-            if (window.confirm(`Reopen LOT ${lot.lotNo}? It can take stock again.`)) reopenMutation.mutate(lot.lotId)
+            void askConfirm({ message: t('Reopen LOT {lot}? It can take stock again.', { lot: lot.lotNo }), action: t('Reopen LOT') }).then((yes) => { if (yes) reopenMutation.mutate(lot.lotId) })
           }}>
           {t('Reopen LOT')}
         </button>

@@ -54,6 +54,7 @@ import { EquipmentSetupPreviewPanel } from './EquipmentSetupPreviewPanel'
 import { EquipmentSetupChangeoversPanel } from './EquipmentSetupChangeoversPanel'
 import { EquipmentHourlyCostPanel } from './EquipmentHourlyCostPanel'
 import { t } from '../../../shared/i18n/t'
+import { askConfirm } from '../../../shared/ui/ask'
 
 function withShift(form: CalendarForm, index: number, change: Partial<ShiftForm>): CalendarForm {
   return { shifts: form.shifts.map((shift, one) => (one === index ? { ...shift, ...change } : shift)) }
@@ -339,7 +340,7 @@ export function EquipmentSchedulePanel({ equipment, others = [], onClose }: {
               <td className="ui-cell--snug">{one.downtimeType}</td><td className="ui-cell--snug">{when(one.startsAt)}</td><td className="ui-cell--snug">{when(one.endsAt)}</td>
               <td className="ui-cell--snug ui-right">{formatHours(one.hours)}</td><td className="ui-cell--snug">{one.reason ?? '—'}</td>
               <td className="ui-cell--snug"><button type="button" disabled={removeDowntime.isPending} onClick={() => {
-                if (window.confirm(`Remove this ${one.downtimeType} downtime?`)) removeDowntime.mutate(one.downtimeId)
+                void askConfirm({ message: t('Remove this {type} downtime?', { type: one.downtimeType }), action: t('Remove'), danger: true }).then((yes) => { if (yes) removeDowntime.mutate(one.downtimeId) })
               }}>{t('Remove')}</button></td>
             </tr>)}</tbody>
           </table>}

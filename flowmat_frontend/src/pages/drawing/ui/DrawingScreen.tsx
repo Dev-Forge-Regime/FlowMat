@@ -15,6 +15,7 @@ import type { ServerEditorDocument } from '../../../entities/editor-document/mod
 import { currentLanguage } from '../../../shared/i18n/language'
 import { t } from '../../../shared/i18n/t'
 import { StatusMark } from '../../../shared/ui/StatusBadge'
+import { askConfirm } from '../../../shared/ui/ask'
 import { overSaveLimit } from '../../../entities/editor-document/model/drawingMerge'
 import { DrawingSaver, type DrawingApi, type DrawingState, type SaveStatus } from '../model/drawingSaver'
 import { drawingPreferences } from '../model/drawingPreferences'
@@ -136,7 +137,7 @@ function Drawing({ api, loaded, title, back, canEdit, processes, userId, size }:
    * Asked by the editor before an opened DXF file replaces the drawing. A file nothing could be read from, or one the
    * server would refuse, leaves the drawing as it is.
    */
-  function beforeImport({ document: read, skipped, approximated }: DxfImportResult): boolean {
+  function beforeImport({ document: read, skipped, approximated }: DxfImportResult): boolean | Promise<boolean> {
     setNotice(null)
     const counted = (label: string, counts: Record<string, number>) => {
       const list = Object.entries(counts).map(([type, count]) => `${type} × ${count}`)
@@ -153,7 +154,8 @@ function Drawing({ api, loaded, title, back, canEdit, processes, userId, size }:
       return false
     }
     return saver.snapshot().document.elements.length === 0
-      || window.confirm([t('Opening a DXF file replaces the whole drawing. Continue?'), ...lost].join('\n'))
+      || askConfirm({ message: [t('Opening a DXF file replaces the whole drawing. Continue?'), ...lost].join('\n'),
+        action: t('Replace the drawing'), danger: true })
   }
 
   return (
@@ -261,10 +263,12 @@ function Attention({ state, saver, onExportDxf }: { state: DrawingState; saver: 
           {' '}({conflictWords(state.conflicts)}){state.failure ? ` ${state.failure}` : ''}
         </p>
         <button type="button" onClick={() => {
-          if (window.confirm(t('Save your drawing over theirs? Their changes are lost.'))) void saver.overwrite()
+          void askConfirm({ message: t('Save your drawing over theirs? Their changes are lost.'), action: t('Save mine over theirs'),
+            danger: true }).then((yes) => { if (yes) void saver.overwrite() })
         }}>{t('Save mine over theirs')}</button>
         <button type="button" onClick={() => {
-          if (window.confirm(t('Show their drawing? Your unsaved changes are lost.'))) void saver.reload()
+          void askConfirm({ message: t('Show their drawing? Your unsaved changes are lost.'), action: t('Discard mine and show theirs'),
+            danger: true }).then((yes) => { if (yes) void saver.reload() })
         }}>{t('Discard mine and show theirs')}</button>
         <button type="button" onClick={onExportDxf}>{t('Export DXF')}</button>
       </div>
@@ -307,11 +311,11 @@ function useLeaveWarning(unsaved: boolean, saver: DrawingSaver) {
     void (async () => {
       if (saver.snapshot().status === 'saving') await saver.save()
       if (!current) return
-      if (saver.snapshot().status === 'saved' || window.confirm(t('The drawing is not saved. Leave anyway?'))) {
-        blocker.proceed()
-      } else {
-        blocker.reset()
-      }
+      const leave = saver.snapshot().status === 'saved'
+        || await askConfirm({ message: t('The drawing is not saved. Leave anyway?'), action: t('Leave the drawing'), danger: true })
+      if (!current) return
+      if (leave) blocker.proceed()
+      else blocker.reset()
     })()
     return () => { current = false }
   }, [blocker, saver])

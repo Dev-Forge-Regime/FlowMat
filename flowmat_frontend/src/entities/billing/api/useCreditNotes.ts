@@ -18,7 +18,27 @@ export interface CreditCandidateDto {
   supplyAmount: number
 }
 
-/** What customer returns took off an issued invoice; amounts are whole won and positive. */
+/** An invoice line and how much of its supply amount a price reduction can still take off (ADR-094). */
+export interface AllowanceLineDto {
+  invoiceLineId: string
+  lineNo: number
+  shipmentNumber: string
+  itemCode: string
+  itemName: string
+  unitCode: string | null
+  quantity: number
+  unitPrice: number
+  supplyAmount: number
+  creditedSupply: number
+  leftSupply: number
+}
+
+export interface AllowanceInput {
+  invoiceLineId: string
+  supplyAmount: number
+}
+
+/** What customer returns or price reductions took off an issued invoice; amounts are whole won and positive. */
 export interface CreditNoteDto {
   creditNoteId: string
   projectId: string
@@ -34,8 +54,10 @@ export interface CreditNoteDto {
   taxAmount: number
   totalAmount: number
   reason: string
-  lines: { lineId: string; lineNo: number; returnId: string; returnNumber: string; itemCode: string; itemName: string;
-    unitCode: string | null; quantity: number; unitPrice: number; supplyAmount: number }[]
+  /** A price reduction's lines name no return, quantity or price. Absent from a server before ADR-094. */
+  kind?: 'return' | 'allowance'
+  lines: { lineId: string; lineNo: number; returnId: string | null; returnNumber: string | null; itemCode: string; itemName: string;
+    unitCode: string | null; quantity: number | null; unitPrice: number | null; supplyAmount: number }[]
   createdBy: string
   createdAt: string
   cancelledBy: string | null
@@ -45,7 +67,9 @@ export interface CreditNoteDto {
 
 export interface CreditNoteInput {
   invoiceId: string
-  returnIds: string[]
+  /** Returns to credit, or `allowances`; never both. */
+  returnIds?: string[]
+  allowances?: AllowanceInput[]
   issueDate: string
   reason: string
   /** The same id for a repeat of this request, so a lost answer does not issue twice. */
@@ -76,6 +100,24 @@ export function useCreditPreviewQuery(invoiceId: string, returnIds: string[], en
   })
 }
 
+export function useAllowancePreviewQuery(invoiceId: string, allowances: AllowanceInput[], enabled: boolean) {
+  return useQuery<CreditPreviewDto>({
+    queryKey: ['credit-preview', invoiceId, 'allowances', allowances.map((one) => `${one.invoiceLineId}:${one.supplyAmount}`).join(',')],
+    enabled,
+    staleTime: 0,
+    queryFn: async () => unwrapApiResponse(await httpClient.post<ApiEnvelope<CreditPreviewDto>>(
+      '/sales-credit-notes/preview', { invoiceId, allowances })),
+  })
+}
+
+export function useAllowanceLinesQuery(invoiceId: string) {
+  return useQuery<AllowanceLineDto[]>({
+    queryKey: ['allowance-lines', invoiceId],
+    queryFn: async () => unwrapApiResponse(await httpClient.get<ApiEnvelope<AllowanceLineDto[]>>(
+      `/sales-invoices/${encodeURIComponent(invoiceId)}/allowance-lines`)),
+  })
+}
+
 export function useCreditCandidatesQuery(invoiceId: string | null) {
   return useQuery<CreditCandidateDto[]>({
     queryKey: ['credit-candidates', invoiceId ?? ''],
@@ -100,6 +142,7 @@ export function useCreditNoteMutations(projectId: string) {
   const refresh = () => Promise.all([
     client.invalidateQueries({ queryKey: ['sales-credit-notes', projectId] }),
     client.invalidateQueries({ queryKey: ['credit-candidates'] }),
+    client.invalidateQueries({ queryKey: ['allowance-lines'] }),
     client.invalidateQueries({ queryKey: ['sales-invoices', projectId] }),
     client.invalidateQueries({ queryKey: ['receivables', projectId] }),
     client.invalidateQueries({ queryKey: ['credit-preview'] }),

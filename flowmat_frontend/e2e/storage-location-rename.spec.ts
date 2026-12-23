@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
+import { onceAsk } from './support/ask'
 
 test('renaming a stocked place refreshes previously opened Stock and Tasks tabs', async ({ page }) => {
   const projectId = 'prj-rename'
@@ -52,7 +53,7 @@ test('renaming a stocked place refreshes previously opened Stock and Tasks tabs'
   await page.getByRole('row', { name: /SRC/ }).getByRole('button', { name: 'Edit', exact: true }).click()
   const form = page.getByRole('form', { name: 'Edit location' })
   await form.getByLabel('Code').fill('SRC-R')
-  page.once('dialog', (dialog) => void dialog.accept())
+  await onceAsk(page, (dialog) => void dialog.accept())
   await form.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByRole('row', { name: /SRC-R/ })).toBeVisible()
   await page.getByRole('tab', { name: 'Stock', exact: true }).click()

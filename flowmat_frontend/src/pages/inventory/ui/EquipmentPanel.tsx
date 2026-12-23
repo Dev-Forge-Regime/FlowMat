@@ -13,6 +13,7 @@ import { EquipmentSchedulePanel } from './EquipmentSchedulePanel'
 import { EquipmentLoadBoard } from './EquipmentLoadBoard'
 import { HolidaysPanel } from './HolidaysPanel'
 import { t } from '../../../shared/i18n/t'
+import { askConfirm } from '../../../shared/ui/ask'
 
 const emptyForm = { equipmentCode: '', equipmentName: '', equipmentType: '', equipmentStatus: 'active' }
 
@@ -156,7 +157,7 @@ export function EquipmentPanel({ projectId }: { projectId: string }) {
               onClick={() => setScheduleId((current) => (current === equipment.equipmentId ? null : equipment.equipmentId))}>
               {t('Schedule')}</button>{' '}
             <button type="button" disabled={remove.isPending} onClick={() => {
-              if (window.confirm(`Delete ${equipment.equipmentName}?`)) remove.mutate(equipment.equipmentId)
+              void askConfirm({ message: t('Delete {name}?', { name: equipment.equipmentName }), action: t('Delete'), danger: true }).then((yes) => { if (yes) remove.mutate(equipment.equipmentId) })
             }}>{t('Delete')}</button></td>
         </tr>)}</tbody>
       </table>

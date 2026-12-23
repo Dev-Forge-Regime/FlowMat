@@ -5,6 +5,7 @@ import { formatQty } from '../../../shared/lib/formatQty'
 import type { ExpiredWriteOffDto, LotDto } from '../../../shared/types/api'
 import { expiryOutlook } from '../model/expiryOutlookModel'
 import { t } from '../../../shared/i18n/t'
+import { askConfirm } from '../../../shared/ui/ask'
 
 const WEEKS = 8
 
@@ -82,12 +83,16 @@ function useWriteOff(projectId: string, expired: LotDto[]) {
   const status = errorStatus(writeOff.error)
   const unconfirmed = writeOff.isError && (status === null || status >= 500)
 
-  function submit() {
+  async function submit() {
     if (writeOff.isPending) return
     // A retry confirms the previous operation; newly expired LOTs must never silently become its new targets.
     const input = unconfirmed ? submitted : { lotIds: expired.map((lot) => lot.lotId), closeLots, note: 'Expired stock written off' }
     if (!input || !input.lotIds?.length) return
-    if (!unconfirmed && !window.confirm(`Write off the stock of ${input.lotIds.length} expired LOT${input.lotIds.length === 1 ? '' : 's'}? It leaves as an issue.`)) return
+    if (!unconfirmed && !await askConfirm({
+      message: t(input.lotIds.length === 1 ? 'Write off the stock of {count} expired LOT? It leaves as an issue.'
+        : 'Write off the stock of {count} expired LOTs? It leaves as an issue.', { count: input.lotIds.length }),
+      action: t('Write off stock'), danger: true,
+    })) return
     setSubmitted(input)
     setDone(null)
     writeOff.mutate(input, { onSuccess: setDone })

@@ -5,6 +5,8 @@ import { useSupplierItemsQuery, useSuppliersQuery } from '../../../entities/purc
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { projectToday } from '../model/equipmentScheduleModel'
 import { draftsBySupplier, type DraftGroup } from '../model/supplierModel'
+import { t } from '../../../shared/i18n/t'
+import { askConfirm, askText } from '../../../shared/ui/ask'
 
 const lineCount = (count: number) => `${count} ${count === 1 ? 'line' : 'lines'}`
 
@@ -27,12 +29,12 @@ export function useUsualSupplierDrafts(projectId: string) {
     if (groups.length > 0) {
       const list = groups.map((one) => `${one.supplierName} (${lineCount(one.lines.length)})`).join(', ')
       const rest = plan.rest.length > 0 ? ` and ${lineCount(plan.rest.length)} without a usual supplier` : ''
-      if (!window.confirm(`Draft purchase orders for ${list}${rest}?`)) return null
+      if (!await askConfirm({ message: t('Draft purchase orders for {list}?', { list: `${list}${rest}` }), action: t('Draft purchase orders') })) return null
     }
     if (plan.rest.length > 0) {
-      const supplier = window.prompt(groups.length > 0
-        ? `Which supplier is the draft for the ${lineCount(plan.rest.length)} without a usual supplier?`
-        : 'Which supplier is the draft purchase order for?')
+      const supplier = await askText({ message: groups.length > 0
+        ? t('Which supplier is the draft for the {lines} without a usual supplier?', { lines: lineCount(plan.rest.length) })
+        : t('Which supplier is the draft purchase order for?'), action: t('Draft purchase order') })
       if (supplier?.trim()) groups.push({ supplierName: supplier.trim(), expectedDate: null, lines: plan.rest })
       else if (groups.length === 0) return null
     }

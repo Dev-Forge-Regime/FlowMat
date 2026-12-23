@@ -16,6 +16,7 @@ import {
 } from '../model/changeoverModel'
 import { pickableItems } from '../model/itemStatusModel'
 import { t } from '../../../shared/i18n/t'
+import { askConfirm } from '../../../shared/ui/ask'
 
 /**
  * How long the equipment takes to switch from making one item to another (docs/domain/equipment-changeover.md). Work
@@ -94,7 +95,7 @@ export function EquipmentChangeovers({ equipment }: { equipment: EquipmentDto })
                     onClick={() => setEditing({ changeoverId: rule.changeoverId, minutes: String(rule.minutes), note: rule.note })}>
                     {t('Change time')}</button>{' '}
                   <button type="button" disabled={remove.isPending} onClick={() => {
-                    if (window.confirm('Remove this changeover?')) remove.mutate(rule.changeoverId)
+                    void askConfirm({ message: t('Remove this changeover?'), action: t('Remove'), danger: true }).then((yes) => { if (yes) remove.mutate(rule.changeoverId) })
                   }}>{t('Remove')}</button>
                 </>}</td>
             </tr>

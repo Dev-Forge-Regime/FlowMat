@@ -1,5 +1,6 @@
 import { test, expect, type APIRequestContext, type Page } from '@playwright/test'
 import { uniqueSuffix } from './support/uniqueSuffix'
+import { onceAsk } from './support/ask'
 
 test.skip(!process.env.REAL_API_E2E, 'Needs the real backend and demo seed')
 
@@ -82,7 +83,7 @@ test('an item\'s standards become the run checklist and fill in the inspection f
     await expect(page.getByRole('note', { name: 'Quality before finishing' })).toHaveText(warning)
     // A click that opens a confirm only returns once the dialog is answered, so answer it from a handler.
     let question = ''
-    page.once('dialog', (dialog) => {
+    await onceAsk(page, (dialog) => {
       question = dialog.message()
       void dialog.dismiss()
     })

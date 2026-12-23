@@ -18,6 +18,7 @@ import {
 } from '../model/paymentModel'
 import { StatusMark } from '../../../shared/ui/StatusBadge'
 import type { ReleaseInput } from '../../../entities/billing/api/useBilling'
+import { askConfirm } from '../../../shared/ui/ask'
 
 export function newRequestId(prefix: string): string {
   return typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${prefix}-${Date.now()}-${Math.random()}`
@@ -26,9 +27,20 @@ export function newRequestId(prefix: string): string {
 const MONEY = ['invoiced', 'settled', 'balance', 'notDue', 'days1To30', 'days31To60', 'days61To90', 'over90', 'unapplied'] as const
 const LATE = new Set<string>(['days1To30', 'days31To60', 'days61To90', 'over90'])
 
+/** Which way the money goes: from customers, or to suppliers. The two are called differently. */
+export type MoneySide = 'received' | 'paid'
+
+function paymentWords(side: MoneySide) {
+  return side === 'paid'
+    ? { heading: t('Supplier payments'), list: t('Supplier payment list'), loading: t('Loading supplier payments...'),
+      none: t('No supplier payments yet.'), cancel: t('Cancel supplier payment'), record: t('Record supplier payment') }
+    : { heading: t('Payments'), list: t('Payment list'), loading: t('Loading payments...'), none: t('No payments yet.'),
+      cancel: t('Cancel payment'), record: t('Record payment') }
+}
+
 /** What each partner owes, or is owed, by days past due (ADR-057 decision 5, ADR-058 decision 6). */
-export function AgingTable({ title, tableLabel, partyLabel, settledLabel, emptyText, rows, isPending, error, asOf, onAsOf }: {
-  title: string; tableLabel: string; partyLabel: string; settledLabel: string; emptyText: string; rows: AgingRow[] | undefined
+export function AgingTable({ title, tableLabel, partyLabel, invoicedLabel, settledLabel, emptyText, rows, isPending, error, asOf, onAsOf }: {
+  title: string; tableLabel: string; partyLabel: string; invoicedLabel: string; settledLabel: string; emptyText: string; rows: AgingRow[] | undefined
   isPending: boolean; error: unknown; asOf: string; onAsOf: (date: string) => void
 }) {
   const totals = agingTotals(rows ?? [])
@@ -41,7 +53,7 @@ export function AgingTable({ title, tableLabel, partyLabel, settledLabel, emptyT
     {Boolean(error) && <p role="alert">{errorMessage(error)}</p>}
     {rows && rows.length === 0 && <p className="inspector-hint">{emptyText}</p>}
     {rows && rows.length > 0 && <table aria-label={tableLabel} data-width="full" data-align="right">
-      <thead><tr><th className="ui-left">{partyLabel}</th><th>{t('Invoiced')}</th><th>{settledLabel}</th>
+      <thead><tr><th className="ui-left">{partyLabel}</th><th>{invoicedLabel}</th><th>{settledLabel}</th>
         <th>{t('Balance')}</th><th>{t('Not due')}</th><th>{t('1–30 days')}</th><th>{t('31–60 days')}</th><th>{t('61–90 days')}</th>
         <th>{t('Over 90 days')}</th><th>{t('On no invoice')}</th></tr></thead>
       <tbody>{rows.map((row) => <tr key={row.partnerId}>
@@ -57,9 +69,9 @@ export function AgingTable({ title, tableLabel, partyLabel, settledLabel, emptyT
  * Records money in or out for one partner and puts it on their open invoices, the ones that fall due first unless the shares are
  * changed (ADR-057 decision 3, ADR-058 decision 5). The shares shown are what is sent.
  */
-export function RecordPaymentForm<M extends string>({ formLabel, partyLabel, choosePartyText, parties, invoices, methods, defaultMethod,
+export function RecordPaymentForm<M extends string>({ side, formLabel, partyLabel, choosePartyText, parties, invoices, methods, defaultMethod,
   dateLabel, referenceLabel, noOpenText, pending, error, recordedNumber, onRecord }: {
-  formLabel: string; partyLabel: string; choosePartyText: string; parties: { partnerId: string; partnerName: string }[]
+  side: MoneySide; formLabel: string; partyLabel: string; choosePartyText: string; parties: { partnerId: string; partnerName: string }[]
   invoices: OpenInvoiceLike[]; methods: M[]; defaultMethod: M; dateLabel: string; referenceLabel: string; noOpenText: string
   pending: boolean; error: unknown; recordedNumber: string | null; onRecord: (draft: PaymentDraft<M>, done: () => void) => void
 }) {
@@ -122,7 +134,7 @@ export function RecordPaymentForm<M extends string>({ formLabel, partyLabel, cho
     <label>{t('Note')}<input value={form.note} maxLength={500} onChange={(event) => change({ ...form, note: event.target.value })} /></label>
     {shown && <p role="alert">{shown}</p>}
     {recordedNumber && <p role="status">{t('{number} recorded.', { number: recordedNumber })}</p>}
-    <button type="submit" disabled={pending}>{t('Record payment')}</button>
+    <button type="submit" disabled={pending}>{paymentWords(side).record}</button>
   </form>
 }
 
@@ -174,8 +186,11 @@ function ReleaseFrom({ payment, open, releasing, onOpen, onRelease }: {
     if (!open || !chosen || !fits) return
     const message = t('{amount} comes off {invoice}, which is owed that much again. The money stays on {payment}, on no invoice.',
       { amount: won(amount), invoice: chosen.invoiceNumber, payment: payment.paymentNumber })
-    if (!window.confirm(offset ? `${message} ${t('The return credit this offset used stays used.')}` : message)) return
-    onRelease({ paymentId: payment.paymentId, invoiceId: chosen.invoiceId, amount, requestId: open.requestId }, () => onOpen(null))
+    const release = { paymentId: payment.paymentId, invoiceId: chosen.invoiceId, amount, requestId: open.requestId }
+    void askConfirm({
+      message: offset ? `${message} ${t('The return credit this offset used stays used.')}` : message,
+      action: t('Release from invoice'), danger: true,
+    }).then((yes) => { if (yes) onRelease(release, () => onOpen(null)) })
   }
   return <>
     <span>{rows.map((row) => `${row.invoiceNumber} ${won(row.amount)}`).join(', ')}</span>
@@ -204,9 +219,9 @@ function ReleaseFrom({ payment, open, releasing, onOpen, onRelease }: {
 }
 
 /** Payments with the invoices they are on; what is left goes on invoices later, and a payment is cancelled with a reason. */
-export function PaymentTable({ partyLabel, dateLabel, rows, isPending, error, applying, cancelling, releasing, failure, onApply,
+export function PaymentTable({ side, partyLabel, dateLabel, rows, isPending, error, applying, cancelling, releasing, failure, onApply,
   onCancel, onRelease }: {
-  partyLabel: string; dateLabel: string; rows: PaymentRow[] | undefined; isPending: boolean; error: unknown; applying: boolean
+  side: MoneySide; partyLabel: string; dateLabel: string; rows: PaymentRow[] | undefined; isPending: boolean; error: unknown; applying: boolean
   cancelling: boolean; failure: unknown; onApply: (paymentId: string, requestId: string, done: () => void) => void
   onCancel: (paymentId: string, reason: string) => void
   releasing: boolean; onRelease: (input: ReleaseInput, done: () => void) => void
@@ -214,12 +229,13 @@ export function PaymentTable({ partyLabel, dateLabel, rows, isPending, error, ap
   const [release, setRelease] = useState<ReleaseForm | null>(null)
   const [reasons, setReasons] = useState<Record<string, string>>({})
   const applyIds = useRef<Record<string, string>>({})
-  return <section aria-label={t('Payments')} className="ui-scroller">
-    <h2 className="ui-flush">{t('Payments')}</h2>
-    {isPending && <p>{t('Loading payments...')}</p>}
+  const words = paymentWords(side)
+  return <section aria-label={words.heading} className="ui-scroller">
+    <h2 className="ui-flush">{words.heading}</h2>
+    {isPending && <p>{words.loading}</p>}
     {Boolean(error) && <p role="alert">{errorMessage(error)}</p>}
-    {rows && rows.length === 0 && <p className="inspector-hint">{t('No payments yet.')}</p>}
-    {rows && rows.length > 0 && <table aria-label={t('Payment list')} data-width="full" data-align="left">
+    {rows && rows.length === 0 && <p className="inspector-hint">{words.none}</p>}
+    {rows && rows.length > 0 && <table aria-label={words.list} data-width="full" data-align="left">
       <thead><tr><th>{t('Number')}</th><th>{partyLabel}</th><th>{dateLabel}</th><th>{t('Amount')}</th><th>{t('On invoices')}</th>
         <th>{t('On no invoice')}</th><th>{t('Method')}</th><th>{t('Status')}</th><th /></tr></thead>
       <tbody>{rows.map((one) => <tr key={one.paymentId} className={one.status === 'cancelled' ? 'is-off' : undefined}>
@@ -237,7 +253,7 @@ export function PaymentTable({ partyLabel, dateLabel, rows, isPending, error, ap
             <input aria-label={t('Reason to cancel {number}', { number: one.paymentNumber })} value={reasons[one.paymentId] ?? ''}
               maxLength={500} data-width="reason" onChange={(event) => setReasons({ ...reasons, [one.paymentId]: event.target.value })} />
             <button type="button" disabled={cancelling || !(reasons[one.paymentId] ?? '').trim()}
-              onClick={() => onCancel(one.paymentId, (reasons[one.paymentId] ?? '').trim())}>{t('Cancel payment')}</button>
+              onClick={() => onCancel(one.paymentId, (reasons[one.paymentId] ?? '').trim())}>{words.cancel}</button>
           </>}
         </td>
       </tr>)}</tbody>
