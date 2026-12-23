@@ -13,11 +13,6 @@ interface Question {
   action: string
   /** A thing that cannot be taken back: the button is drawn as such. */
   danger?: boolean
-  /**
-   * The question is about a move of the address that the router is holding: the address moving (the router putting the
-   * Back button's move back) does not close it.
-   */
-  stays?: boolean
 }
 
 /** True when the person pressed the action; false for "Go back", Escape or leaving the screen. */
@@ -46,7 +41,7 @@ export function askText(question: Question & { initial?: string }): Promise<stri
 
 let count = 0
 
-function open({ message, action, danger, other, stays }: Question & { other?: string }, initial: string | null): Promise<string | null> {
+function open({ message, action, danger, other }: Question & { other?: string }, initial: string | null): Promise<string | null> {
   const id = `ask-${++count}`
   const dialog = document.createElement('dialog')
   dialog.className = 'ask'
@@ -121,7 +116,7 @@ function open({ message, action, danger, other, stays }: Question & { other?: st
       resolve(dialog.returnValue === 'yes' ? (input && input.value !== shown ? input.value : initial ?? '') : dialog.returnValue === 'other' ? OTHER : null)
     })
     // Another screen: the question was about the one left behind.
-    if (!stays) window.addEventListener('popstate', leave)
+    window.addEventListener('popstate', leave)
     document.body.append(dialog)
     dialog.showModal()
     // A question that only asks for a yes starts on the way back, so a stray Enter does nothing. With two real answers

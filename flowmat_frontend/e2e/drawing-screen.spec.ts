@@ -91,6 +91,8 @@ async function answerNext(page: Page, how: 'accept' | 'dismiss') {
   const answered = new Promise<string>((resolve) => { done = resolve })
   await onceAsk(page, async (asked) => {
     await asked[how]()
+    // The window closes a moment after its button is pressed; until then a next move would be taken for this question's.
+    await expect(page.locator('dialog[data-ask]')).toHaveCount(0)
     done(asked.message())
   })
   return { answered }
