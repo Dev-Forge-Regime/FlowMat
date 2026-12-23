@@ -5,6 +5,7 @@ import {
 } from '../../../entities/billing/api/useBankDeposits'
 import { t } from '../../../shared/i18n/t'
 import { errorMessage } from '../../../shared/lib/errorMessage'
+import { TableFileInput, type TableFile } from '../../../shared/ui/TableFileInput'
 import { won } from '../model/billingModel'
 import { depositRowsFromCsv } from '../model/bankDepositModel'
 
@@ -35,7 +36,7 @@ export function BankDepositPanel({ projectId, customers }: { projectId: string; 
   const shown = done ?? checked
   const toRecord = checked?.rows.filter((one) => one.status !== 'error' && one.status !== 'already' && choices[one.row]).length ?? 0
 
-  async function read(file: File | undefined) {
+  async function read(file: TableFile | undefined) {
     setChecked(null)
     setDone(null)
     setChoices({})
@@ -44,7 +45,7 @@ export function BankDepositPanel({ projectId, customers }: { projectId: string; 
     const parsed = depositRowsFromCsv(await file.text())
     if (!parsed.ok) {
       setFileError(parsed.error === 'noColumns' ? t('The file needs date, deposit amount and depositor columns.')
-        : parsed.error === 'noRows' ? t('The file has no deposits.') : t('The file is not a CSV that can be read.'))
+        : parsed.error === 'noRows' ? t('The file has no deposits.') : t('The file is not one that can be read.'))
       return
     }
     setRows(parsed.rows)
@@ -63,8 +64,9 @@ export function BankDepositPanel({ projectId, customers }: { projectId: string; 
 
   return <section aria-label={t('Bank deposits')} className="ui-grid">
     <h2 className="ui-flush">{t('Bank deposits')}</h2>
-    <p className="inspector-hint">{t('Choose a bank statement saved as CSV. Each deposit is matched to a customer by the depositor; check them, then record. It pays the invoices that fall due first.')}</p>
-    <label>{t('Bank statement file')}<input type="file" accept=".csv,text/csv" onChange={(event) => void read(event.target.files?.[0])} /></label>
+    <p className="inspector-hint">{t('Choose a bank statement, as Excel (.xlsx) or CSV. Each deposit is matched to a customer by the depositor; check them, then record. It pays the invoices that fall due first.')}</p>
+    <TableFileInput caption={t('Bank statement file')} accepts={(csv) => depositRowsFromCsv(csv).ok}
+      onFile={(file) => void read(file)} />
     {fileError && <p role="alert">{fileError}</p>}
     {deposits.isError && <p role="alert">{errorMessage(deposits.error)}</p>}
     {deposits.isPending && <p>{t('Reading the deposits...')}</p>}
