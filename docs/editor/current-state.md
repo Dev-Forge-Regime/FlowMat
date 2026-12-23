@@ -34,10 +34,12 @@ React Flow에는 공정 노드만 등록돼 있다(`flowmatNode`). 공정 노드
 
 | 모델 | API | 담는 것 | 비고 |
 |---|---|---|---|
-| 편집 문서(새 엔진) | `GET`·`PUT /workflows/{id}/editor-document` (V12 `workflow_editor_document`·`workflow_editor_element`, V170, V171) | rectangle, ellipse, polygon/triangle, line(커넥터 바인딩 포함), freehand, text, group. 서버는 dimension, polyline, insert, 단위·축척·도면층도 저장한다([ADR-042](../architecture/adr/ADR-042-drawing-layer-element-changes.md) "CAD 내용", 2026-12-22). 화면은 아직 쓰지 않는다 | 문서 전체를 저장한다. `expectedVersion`이 다르면 409. 워크플로 행을 잠가 첫 저장이 겹치지 않게 한다 |
+| 편집 문서(새 엔진) | `GET`·`PUT /workflows/{id}/editor-document` (V12 `workflow_editor_document`·`workflow_editor_element`, V170, V171) | rectangle, ellipse, polygon/triangle, line(커넥터 바인딩 포함), freehand, text, group. dimension, polyline, insert, 단위·축척·도면층·블록도 저장한다([ADR-042](../architecture/adr/ADR-042-drawing-layer-element-changes.md) "CAD 내용", 2026-12-22). 작업 캔버스는 이것을 읽어 그리기만 한다(아래) | 문서 전체를 저장한다. `expectedVersion`이 다르면 409. 워크플로 행을 잠가 첫 저장이 겹치지 않게 한다 |
 | 기존 주석(legacy) | `/workflows/{id}/annotations` `GET`·`POST`·`PATCH /{id}`·`DELETE /{id}`·`POST /batch` | `shape`(rectangle·ellipse·diamond), `freehand`, `text` | 새 도형은 여기에 저장하지 않는다. SVG 층에서 편집 문서 요소와 함께 보이고 고칠 수 있다 |
 
 - 같은 id가 양쪽에 있으면 편집 문서 요소를 보여 준다.
+- 작업 캔버스에서 고칠 수 있는 것은 rectangle, ellipse, polygon, line, freehand, text, group이다. 치수·폴리라인·블록 삽입, 숨기거나 잠근 도면층의 요소, 그런 요소가 든 묶음은 고르거나 옮기거나 지울 수 없다(숨긴 층은 그리지 않는다). 실행 취소도 이것들과 단위·축척·도면층·블록은 지금 것을 남긴다(`canvasReadOnlyIds`, `restoreCanvasSnapshot`). 캔버스에서 색이나 선 굵기를 정하면 그 요소는 그 항목을 도면층에서 따르지 않는다.
+- 어댑터(`editorDocumentBackendAdapter`)는 문서 항목, 블록, 모르는 필드를 그대로 옮긴다. 전체 저장(`PUT`)은 빠진 항목을 지우기 때문이다.
 - triangle, line, group은 기존 주석 API에 억지로 넣지 않는다.
 - 커넥터는 편집 문서 요소끼리만 잇는다. 기존 주석 도형에는 잇지 않는다(의도된 제약).
 

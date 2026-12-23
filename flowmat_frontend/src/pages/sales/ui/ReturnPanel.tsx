@@ -7,6 +7,7 @@ import { errorMessage } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
 import { localToday } from '../model/salesOrderModel'
 import { returnableLines, returnPayload, type ReturnForm } from '../model/returnModel'
+import { StatusMark } from '../../../shared/ui/StatusBadge'
 
 function newRequestId(): string {
   return typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `return-${Date.now()}-${Math.random()}`
@@ -64,11 +65,11 @@ export function ReturnPanel({ projectId, order }: { projectId: string; order: Sa
     {shown && <p role="alert">{shown}</p>}
     {list.length > 0 && <table aria-label={t('Returns of {number}', { number: order.orderNumber })} data-width="full" data-align="left">
       <thead><tr><th>{t('Number')}</th><th>{t('Item')}</th><th>{t('Quantity')}</th><th>{t('Status')}</th><th /></tr></thead>
-      <tbody>{list.map((one) => <tr key={one.returnId} style={{ color: one.status === 'cancelled' ? '#6b7280' : undefined }}>
+      <tbody>{list.map((one) => <tr key={one.returnId} className={one.status === 'cancelled' ? 'is-off' : undefined}>
         <td>{one.returnNumber} · {one.shipmentNumber}</td>
         <td>{one.itemCode}{one.lotNo ? ` · LOT ${one.lotNo}` : ''}</td>
         <td>{formatQty(one.quantity)}{one.replace ? ` · ${t('to send again')}` : ''}</td>
-        <td>{one.status === 'returned' ? t('Returned') : t('Cancelled')}</td>
+        <td><StatusMark tone={one.status === 'returned' ? 'good' : 'off'}>{one.status === 'returned' ? t('Returned') : t('Cancelled')}</StatusMark></td>
         <td className="ui-cluster">{one.status === 'returned' && <>
           <input aria-label={t('Reason to cancel {number}', { number: one.returnNumber })} value={reasons[one.returnId] ?? ''}
             maxLength={500} data-width="reason" onChange={(event) => setReasons({ ...reasons, [one.returnId]: event.target.value })} />

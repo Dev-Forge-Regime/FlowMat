@@ -63,7 +63,9 @@ import {
   filterStable,
   getSelectableElementIds,
   addConnector,
+  canvasReadOnlyIds,
   patchEditorElement,
+  restoreCanvasSnapshot,
   readElementRotations,
   reorderEditorElements,
   toggleSelectedUnit,
@@ -147,6 +149,7 @@ export function WorkspaceEditorLayer({
     () => new Set(editableDocument.elements.map((element) => element.id)),
     [editableDocument.elements],
   )
+  const readOnlyIds = useMemo(() => canvasReadOnlyIds(editableDocument), [editableDocument])
   const annotationByElementId = useMemo(
     () => new Map(annotations.map((annotation) => [toElementId(annotation.annotationId), annotation])),
     [annotations],
@@ -160,8 +163,8 @@ export function WorkspaceEditorLayer({
     [backendElementIds, editableAnnotationDocument.elements],
   )
   const editableIds = useMemo(
-    () => new Set([...backendElementIds, ...editableAnnotationIds]),
-    [backendElementIds, editableAnnotationIds],
+    () => new Set([...[...backendElementIds].filter((id) => !readOnlyIds.has(id)), ...editableAnnotationIds]),
+    [backendElementIds, editableAnnotationIds, readOnlyIds],
   )
   const displayDocument = useMemo(() => {
     const merged = mergeEditorDocumentsById(editableAnnotationDocument, editableDocument)
@@ -176,6 +179,10 @@ export function WorkspaceEditorLayer({
     [editable, editableAnnotationDocument, editableDocument, selectedIds],
   )
   const selectionBounds = getSelectedElementBounds(displayDocument)
+  const editableElements = useMemo(
+    () => displayDocument.elements.filter((element) => editableIds.has(element.id)),
+    [displayDocument.elements, editableIds],
+  )
   const marqueeBox = interaction?.type === 'marquee'
     ? normalizeBox({
         x: interaction.origin.x,
@@ -215,7 +222,7 @@ export function WorkspaceEditorLayer({
     if (!editable) return
     const stepped = step(backendHistory, createBackendHistorySnapshot(editableDocument, selectedIds))
     if (!stepped) return
-    const { target } = stepped
+    const target = { ...stepped.target, document: restoreCanvasSnapshot(editableDocument, stepped.target.document) }
     setBackendHistory(stepped.history)
     setSelectedIds(target.selectedIds)
     releaseDrafts()
@@ -511,7 +518,7 @@ export function WorkspaceEditorLayer({
     const targetId = getElementIdFromTarget(event.target)
 
     if (activeTool === 'editor-connector') {
-      const anchorMatch = findNearestAnchor(displayDocument.elements, point, WORKSPACE_CONNECTOR_ANCHOR_THRESHOLD)
+      const anchorMatch = findNearestAnchor(editableElements, point, WORKSPACE_CONNECTOR_ANCHOR_THRESHOLD)
       if (!anchorMatch || !backendElementIds.has(anchorMatch.elementId)) return
       event.preventDefault()
       event.stopPropagation()
@@ -628,14 +635,14 @@ export function WorkspaceEditorLayer({
         editableDocument,
         editableAnnotationDocument,
         annotations,
-        findElementsInBox(displayDocument.elements, box),
+        findElementsInBox(editableElements, box),
       ))
       return
     }
 
     if (interaction.type === 'draw-connector') {
       const hoverMatch = findNearestAnchor(
-        displayDocument.elements,
+        editableElements,
         point,
         WORKSPACE_CONNECTOR_ANCHOR_THRESHOLD,
         interaction.startElementId,
@@ -733,7 +740,7 @@ export function WorkspaceEditorLayer({
       <defs>
         <ArrowMarkerDefs />
       </defs>
-      {toSvgRenderNodes(displayDocument.elements).map((node) => (
+      {toSvgRenderNodes(displayDocument.elements, displayDocument.layers, displayDocument.blocks).map((node) => (
         <SvgElementView
           key={node.id}
           element={node.element}
@@ -760,7 +767,7 @@ export function WorkspaceEditorLayer({
       {marqueeBox && <MarqueeBox box={marqueeBox} />}
       {editable && activeTool === 'editor-connector' && (
         <AnchorPointOverlay
-          elements={displayDocument.elements.filter((element) => backendElementIds.has(element.id))}
+          elements={editableElements.filter((element) => backendElementIds.has(element.id))}
           activeElementId={interaction?.type === 'draw-connector' ? interaction.hoverElementId : null}
           activeAnchor={interaction?.type === 'draw-connector' ? interaction.hoverAnchor : null}
           draft={

@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { TableFileInput, type TableFile } from '../../../shared/ui/TableFileInput'
 import { useImportItemsMutation } from '../../../entities/catalog/api/useImportItemsMutation'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import type { ItemDto, ItemImportResultDto, ItemImportRowDto, UnitDto } from '../../../shared/types/api'
@@ -30,9 +31,11 @@ export function ItemCsvPanel({ projectId, items, units }: { projectId: string; i
   /** Rows left out of the import, by their number from 1. */
   const [leftOut, setLeftOut] = useState<number[]>([])
   const selectionGeneration = useRef(0)
+  /** A new value empties the file input and its sheet choice. */
+  const [picker, setPicker] = useState(0)
   const unitCodes = new Map(units.map((unit) => [unit.unitId, unit.unitCode]))
 
-  async function choose(chosen: File | undefined) {
+  async function choose(chosen: TableFile | undefined) {
     if (saving) return
     const generation = ++selectionGeneration.current
     importMutation.reset()
@@ -128,14 +131,8 @@ export function ItemCsvPanel({ projectId, items, units }: { projectId: string; i
         >
           {t('Export CSV')}
         </button>
-        <label className="ui-inline-flex">
-          <span>{t('Import CSV')}</span>
-          <input type="file" accept=".csv,text/csv" aria-label={t('Import items file')} disabled={saving} onChange={(e) => {
-            const chosen = e.target.files?.[0]
-            void choose(chosen)
-            e.target.value = ''
-          }} />
-        </label>
+        <TableFileInput key={picker} className="ui-inline-flex" caption={<span>{t('Import Excel or CSV')}</span>}
+          label={t('Import items file')} disabled={saving} accepts={(csv) => rowsFromCsv(csv).ok} onFile={(file) => void choose(file)} />
         <span className="inspector-hint">{t('Matched by item code: new codes are added, existing ones updated; blank cells leave a value as it is.')}</span>
       </div>
       {readError && <p role="alert" className="ui-danger ui-flush">{readError}</p>}
@@ -205,7 +202,7 @@ export function ItemCsvPanel({ projectId, items, units }: { projectId: string; i
         </div>
       )}
       {(checking || file) && (
-        <button type="button" disabled={saving} data-tone="ghost" data-align="start" onClick={() => void choose(undefined)}>
+        <button type="button" disabled={saving} data-tone="ghost" data-align="start" onClick={() => { setPicker((n) => n + 1); void choose(undefined) }}>
           {t('Cancel')}
         </button>
       )}

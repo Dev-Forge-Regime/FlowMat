@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import type { SalesOrderDto, SalesOrderLineDto } from '../../../entities/sales/api/useSalesOrders'
 import { useOrderLinePlan, usePlanSuggestionsQuery, usePlanTargetsQuery, type PlanSuggestionDto } from '../../../entities/sales/api/useOrderPlan'
 import type { PlanPreview } from '../../../entities/production/api/usePlanPreview'
-import { t } from '../../../shared/i18n/t'
+import { nameOf, t } from '../../../shared/i18n/t'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
 import { endsLate, leftToMake } from '../model/salesOrderModel'
@@ -47,7 +47,7 @@ function LinePlan({ projectId, order, line, suggestion }: { projectId: string; o
       {(suggestion.reservedQuantity ?? 0) > 0 && ` ${t('{quantity} is held for it.', { quantity: formatQty(suggestion.reservedQuantity) })}`}
     </p>}
     {made.length > 0 && <ul aria-label={t('Work orders for line {n}', { n: line.lineNo })} className="ui-flush">
-      {made.map((one) => <li key={one.workOrderId}>{one.workOrderNumber ?? one.workOrderId} · {one.status} ·{' '}
+      {made.map((one) => <li key={one.workOrderId}>{one.workOrderNumber ?? one.workOrderId} · {nameOf('workOrderStatus', one.status.replace('_', ' '))} ·{' '}
         {formatQty(one.targetQuantity)}</li>)}
     </ul>}
     {!open && <button type="button" data-align="start" onClick={() => setOpen(true)}>{t('Plan production')}</button>}

@@ -197,6 +197,10 @@ export function editorElementToCreateAnnotationInput(
     case 'line':
     case 'group':
       return unsupportedElement(element, 'Legacy annotation API has no line or group annotation type.')
+    case 'dimension':
+    case 'polyline':
+    case 'insert':
+      return unsupportedElement(element, 'Legacy annotation API has no drawing annotation type.')
   }
 }
 

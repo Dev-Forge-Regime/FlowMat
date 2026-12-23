@@ -107,7 +107,7 @@ test('a Korean browser enters items and stock in Korean, with a way back to the 
   const field = (label: string) => itemForm.locator('label').filter({ has: page.getByText(label, { exact: true }) })
   await expect(field('단위').locator('option[value="unit_kg"]')).toHaveText('kg · 킬로그램 (무게)')
   await expect(field('분류').locator('option[value="material"]')).toHaveText('자재')
-  await expect(page.getByText('CSV 가져오기', { exact: true })).toBeVisible()
+  await expect(page.getByText('엑셀·CSV 가져오기', { exact: true })).toBeVisible()
   await page.getByRole('tab', { name: '재고', exact: true }).click()
   await expect(page.getByRole('heading', { name: '재고 추가' })).toBeVisible()
   await expect(page.getByRole('link', { name: '공정도로 돌아가기' })).toHaveAttribute('href', '/projects/prj-e2e/workflows/wf-ko')

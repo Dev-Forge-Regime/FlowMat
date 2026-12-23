@@ -15,6 +15,7 @@ import {
 } from '../model/partnerModel'
 import { PartnerCsvPanel } from './PartnerCsvPanel'
 import './partners.css'
+import { StatusMark } from '../../../shared/ui/StatusBadge'
 
 type TextField = Exclude<keyof PartnerForm, 'customer' | 'supplier' | 'active'>
 
@@ -99,14 +100,14 @@ export function PartnersRoute() {
             <th>{t('Code')}</th><th>{t('Name')}</th><th>{t('Role')}</th><th>{t('Business number')}</th>
             <th>{t('Contact person')}</th><th>{t('Phone')}</th><th>{t('Status')}</th><th />
           </tr></thead>
-          <tbody>{shown.map((one) => <tr key={one.partnerId} style={{ color: one.active ? undefined : '#6b7280' }}>
+          <tbody>{shown.map((one) => <tr key={one.partnerId} className={one.active ? undefined : 'is-off'}>
             <td>{one.partnerCode ?? '—'}</td>
             <td>{one.partnerName}</td>
             <td>{roleText(one)}</td>
             <td>{one.businessNumber ?? '—'}</td>
             <td>{one.contactName ?? '—'}</td>
             <td>{one.phone ?? '—'}</td>
-            <td>{one.active ? t('active') : t('switched off')}</td>
+            <td><StatusMark tone={one.active ? 'good' : 'off'}>{one.active ? t('active') : t('switched off')}</StatusMark></td>
             <td><button type="button" aria-label={t('Edit {name}', { name: one.partnerName })} onClick={() => start(one)}>{t('Edit')}</button></td>
           </tr>)}</tbody>
         </table>}

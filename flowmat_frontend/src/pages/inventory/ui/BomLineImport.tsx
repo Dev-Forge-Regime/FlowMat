@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { TableFileInput, type TableFile } from '../../../shared/ui/TableFileInput'
 import { useImportBomLinesMutation } from '../../../entities/bom/api/useBoms'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import type { BomLineImportResultDto, BomLineImportRowDto } from '../../../shared/types/api'
@@ -91,7 +92,7 @@ export function BomLineImport({ projectId, bomId }: { projectId: string; bomId: 
     }
   }
 
-  async function choose(file: File | undefined) {
+  async function choose(file: TableFile | undefined) {
     if (saving) return
     const generation = ++selectionGeneration.current
     setRows(null)
@@ -128,14 +129,9 @@ export function BomLineImport({ projectId, bomId }: { projectId: string; bomId: 
   return (
     <div aria-busy={checking || saving} aria-label={t('Materials from CSV')} className="ui-stack--snug ui-form--spaced ui-caption">
       <div className="ui-wrap-row">
-        <label className="ui-inline-flex">
-          <span>{t('Materials from CSV')}</span>
-          <input type="file" accept=".csv,text/csv" aria-label={t('Import materials file')} disabled={saving} onChange={(e) => {
-            const file = e.target.files?.[0]
-            void choose(file)
-            e.target.value = ''
-          }} />
-        </label>
+        <TableFileInput className="ui-inline-flex" caption={<span>{t('Materials from Excel or CSV')}</span>}
+          label={t('Import materials file')} disabled={saving} accepts={(csv) => bomLinesFromCsv(csv).ok}
+          onFile={(file) => void choose(file)} />
         <label className="ui-chip-group">
           <input
             type="checkbox"

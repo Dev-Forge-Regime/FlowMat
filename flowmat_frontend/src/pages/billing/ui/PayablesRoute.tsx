@@ -19,6 +19,7 @@ import { purchasePayload, purchaseTotals, type PurchaseForm } from '../model/pur
 import { OffsetForm } from './OffsetForm'
 import { AgingTable, newRequestId, PaymentTable, RecordPaymentForm } from './PaymentParts'
 import './billing.css'
+import { StatusMark } from '../../../shared/ui/StatusBadge'
 
 /**
  * What is owed to suppliers (docs/architecture/adr/ADR-058-purchase-invoices.md): their invoices recorded from receipts at the order
@@ -135,10 +136,10 @@ function PurchaseInvoiceList({ projectId }: { projectId: string }) {
     {invoices.length > 0 && <table aria-label={t('Supplier invoice list')} data-width="full" data-align="left">
       <thead><tr><th>{t('Number')}</th><th>{t('Supplier')}</th><th>{t("Supplier's number")}</th><th>{t('Issue date')}</th>
         <th>{t('Due date')}</th><th>{t('Total')}</th><th>{t('Paid')}</th><th>{t('Balance')}</th><th>{t('Status')}</th><th /></tr></thead>
-      <tbody>{invoices.map((one) => <tr key={one.invoiceId} style={{ color: one.status === 'cancelled' ? '#6b7280' : undefined }}>
+      <tbody>{invoices.map((one) => <tr key={one.invoiceId} className={one.status === 'cancelled' ? 'is-off' : undefined}>
         <td>{one.invoiceNumber}</td><td>{one.partnerName}</td><td>{one.supplierInvoiceNumber ?? '—'}</td><td>{one.issueDate}</td>
         <td>{one.dueDate}</td><td>{won(one.totalAmount)}</td><td>{won(one.paidAmount)}</td><td>{won(one.balance)}</td>
-        <td>{one.status === 'cancelled' ? t('Cancelled') : one.balance === 0 ? t('Paid in full') : t('Recorded')}</td>
+        <td><StatusMark tone={one.status === 'cancelled' ? 'off' : one.balance === 0 ? 'good' : 'doing'}>{one.status === 'cancelled' ? t('Cancelled') : one.balance === 0 ? t('Paid in full') : t('Recorded')}</StatusMark></td>
         <td className="ui-cluster">{one.status === 'recorded' && <>
           <input aria-label={t('Reason to cancel {number}', { number: one.invoiceNumber })} value={reasons[one.invoiceId] ?? ''}
             maxLength={500} data-width="reason" onChange={(event) => setReasons({ ...reasons, [one.invoiceId]: event.target.value })} />

@@ -71,7 +71,8 @@ import { findSupplier, leadTimeDate, leadTimeText, supplierChoices, supplierCode
 import { LOCATION_OPTIONS_ID, LocationOptions } from './LocationOptions'
 import { PurchaseApprovalLimit } from './PurchaseApprovalLimit'
 import { ReceivedLotChecks } from './ReceivedLotChecks'
-import { t } from '../../../shared/i18n/t'
+import { nameOf, t } from '../../../shared/i18n/t'
+import { StatusBadge } from '../../../shared/ui/StatusBadge'
 
 /**
  * Purchase orders (docs/architecture/adr/ADR-027-purchasing.md, docs/domain/purchasing.md): a draft lists what to buy from a
@@ -337,14 +338,14 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
         <tbody>{shown.map((one) => <tr key={one.purchaseOrderId} style={{ fontWeight: one.purchaseOrderId === selectedId ? 600 : 400 }}>
           <td><button type="button" onClick={() => select(one)}>{one.orderNumber}</button></td>
           <td>{one.supplierName}</td>
-          <td>{one.status}</td>
+          <td><StatusBadge kind="purchaseOrder" status={one.status} /></td>
           <td>{one.lines.length}</td>
           <td>{one.expectedDate ?? '—'}{isLate(one, today) && <span className="ui-warning"> {t('· late')}</span>}</td>
         </tr>)}</tbody>
       </table>}
 
       {selected && actions && <section aria-label={`Purchase order ${selected.orderNumber}`} className="ui-detail">
-        <h3>{selected.orderNumber} · {selected.supplierName} · {selected.status}</h3>
+        <h3>{selected.orderNumber} · {selected.supplierName} · {nameOf('purchaseOrderStatus', selected.status)}</h3>
         {contact && <p className="inspector-hint">{t('Contact: {contact}', { contact })}</p>}
         {selected.deliverTo && <p className="inspector-hint">{t('Deliver to {place}', { place: selected.deliverTo })}</p>}
         {approval === 'needed' && <p role="note" className="ui-warning ui-caption">{approvalNote(selected)}</p>}
