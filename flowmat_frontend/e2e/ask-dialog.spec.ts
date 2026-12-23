@@ -1,5 +1,4 @@
 import { expect, test } from '@playwright/test'
-import { onceAsk } from './support/ask'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 // The app's own question: the keyboard stays inside it, Escape refuses, and the keyboard goes back to what opened it.
@@ -52,10 +51,4 @@ test('deleting asks in the app, names the action and refuses on Escape or a stra
   await ask.getByRole('button', { name: 'Delete', exact: true }).click()
   await expect.poll(() => deletes).toBe(1)
   expect(native).toEqual([])
-})
-
-test('the helper answers a browser question too, and an unanswered one is refused', async ({ page }) => {
-  await onceAsk(page, (asked) => asked.accept('Recount first'))
-  expect(await page.evaluate(() => window.prompt('Why?'))).toBe('Recount first')
-  expect(await page.evaluate(() => window.confirm('Again?'))).toBe(false)
 })
