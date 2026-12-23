@@ -116,6 +116,8 @@ describe('Korean entries for names that come from configuration', () => {
     ['nodeType', ['process', 'equipment', 'storage', 'input', 'output', 'exclusive', 'join', 'split']],
     ['role', ['owner', 'admin', 'editor', 'viewer', 'member']],
     ['orgType', ['personal', 'team']],
+    ['countPlanStatus', ['open', 'recount_required', 'submitted']],
+    ['workflowStatus', ['active', 'deleted']],
     ['ncrActionStatus', ['open', 'done', 'cancelled']],
     ['ncrAction', ['correction', 'corrective', 'preventive']],
     ['warehouseTaskStatus', ['open', 'done', 'cancelled']],

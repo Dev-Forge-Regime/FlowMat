@@ -7,7 +7,7 @@ import type { BomDto } from '../../../shared/types/api'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { validBomPeriod } from '../model/bomEffectivity'
 import { BomEffectivePreview } from './BomEffectivePreview'
-import { t } from '../../../shared/i18n/t'
+import { t, nameOf } from '../../../shared/i18n/t'
 
 const showPeriod = (from: string | null, to: string | null) => `${from ?? 'No start limit'} → ${to ?? 'No end limit'}`
 export function BomPeriodsPanel({ projectId, boms }: { projectId: string; boms: BomDto[] }) {
@@ -46,7 +46,7 @@ export function BomPeriodsPanel({ projectId, boms }: { projectId: string; boms: 
     <label>{t('Revision')} <select value={bomId} disabled={locked || dirty} onChange={(event) => {
       setBomId(event.target.value); setBase(null); setFrom(''); setTo(''); setReason(''); setMessage(null); mutation.reset()
     }}><option value="">{t('Choose a revision')}</option>{boms.map((bom) => <option key={bom.bomId} value={bom.bomId}>
-      {bom.bomName} · v{bom.bomVersion} · {bom.bomStatus}</option>)}</select></label>
+      {bom.bomName} · v{bom.bomVersion} · {nameOf('bomStatus', bom.bomStatus.replace('_', ' '))}</option>)}</select></label>
     {current.isLoading && <p>{t('Loading effective period...')}</p>}
     {current.isError && <p role="alert">{errorMessage(current.error, 'Failed to load the effective period.')}</p>}
     {members.isError && <p role="alert">{errorMessage(members.error, 'Failed to check your project role.')}</p>}

@@ -14,7 +14,7 @@ import { leftAfterOrders, needLabel, needsCsv, packsFor, subAssemblyDrafts } fro
 import { zoneDay } from '../model/bomModel'
 import { useProjectTimeZone } from '../../../entities/project/api/useProjectTimeZone'
 import { useUsualSupplierDrafts } from './useUsualSupplierDrafts'
-import { t } from '../../../shared/i18n/t'
+import { t, nameOf } from '../../../shared/i18n/t'
 import { askConfirm } from '../../../shared/ui/ask'
 
 /**
@@ -195,7 +195,7 @@ export function OpenOrderNeeds({ projectId }: { projectId: string }) {
                     // A shortage of an item that takes no new stock cannot be ordered away (docs/domain/item-status.md).
                     const item = itemById.get(line.itemId)
                     return item && !isActiveItem(item) ? (
-                      <span className="ui-block ui-tiny ui-warning">{item.itemStatus}{t(': not reordered')}</span>
+                      <span className="ui-block ui-tiny ui-warning">{nameOf('itemStatus', item.itemStatus)}{t(': not reordered')}</span>
                     ) : null
                   })()}
                 </td>
