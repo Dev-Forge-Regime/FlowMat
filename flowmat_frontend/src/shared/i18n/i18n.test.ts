@@ -109,7 +109,7 @@ describe('Korean entries for names that come from configuration', () => {
     ['priority', ['low', 'normal', 'high', 'urgent']],
     ['runEvent', ['run_started', 'run_finished', 'run_failed', 'step_created', 'step_scheduled', 'step_started', 'step_completed',
       'step_failed', 'step_skipped', 'step_cancelled', 'step_retried', 'step_retry_scheduled', 'step_timed_out', 'step_overdue',
-      'connection_delay', 'connection_filtered', 'gateway_routed', 'transfer_loss']],
+      'connection_delay', 'connection_filtered', 'gateway_routed', 'transfer_loss', 'run_cancelled', 'join_arrived', 'steps_unavailable']],
     ['ruleTarget', ['project', 'workflow', 'process', 'process_io', 'process_connection', 'item', 'inventory', 'run']],
     ['ruleCondition', ['expression', 'always', 'never']],
     ['ruleAction', ['validate', 'block', 'reject']],
