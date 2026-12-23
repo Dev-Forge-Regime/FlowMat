@@ -61,7 +61,7 @@ export function WorkOrderReadiness({ workOrderId, makeable, planned, onMake }: {
       <div className="ui-inline">
         <strong style={{ color: readiness.ready ? 'var(--success)' : 'var(--danger)' }}>{readinessHeadline(readiness)}</strong>
         <button type="button" onClick={() => void query.refetch()} disabled={query.isFetching} data-act="tiny">
-          {query.isFetching ? 'Checking...' : 'Check again'}
+          {query.isFetching ? t('Checking...') : t('Check again')}
         </button>
       </div>
       <ul className="ui-line-list ui-line-list--close">
@@ -75,7 +75,7 @@ export function WorkOrderReadiness({ workOrderId, makeable, planned, onMake }: {
         ))}
       </ul>
       {readiness.materials.length > 0 && (
-        <table data-width="full">
+        <table className="wo-detail" data-width="full">
           <thead>
             <tr className="ui-row ui-left">
               <th style={cell}>{t('Material')}</th>
@@ -89,17 +89,17 @@ export function WorkOrderReadiness({ workOrderId, makeable, planned, onMake }: {
           <tbody>
             {readiness.materials.map((material) => (
               <tr key={material.itemId} className="ui-row">
-                <td style={cell}>
+                <td className="wo-detail__name" style={cell}>
                   {material.itemCode}
                   {material.itemName ? ` · ${material.itemName}` : ''}
                 </td>
-                <td className="ui-cell--snug ui-right">{formatQty(material.requiredQuantity)} {material.unit}</td>
-                <td className="ui-cell--snug ui-right">{formatQty(material.availableQuantity)}</td>
-                <td style={{ ...cell, textAlign: 'right', color: material.shortageQuantity > 0 ? 'var(--danger)' : undefined }}>
+                <td className="ui-cell--snug ui-right" data-label={t('Needed')}>{formatQty(material.requiredQuantity)} {material.unit}</td>
+                <td className="ui-cell--snug ui-right" data-label={t('Available')}>{formatQty(material.availableQuantity)}</td>
+                <td data-label={t('Short')} style={{ ...cell, textAlign: 'right', color: material.shortageQuantity > 0 ? 'var(--danger)' : undefined }}>
                   {material.shortageQuantity > 0 ? formatQty(material.shortageQuantity) : '-'}
                 </td>
-                <td style={cell}>{material.lotTracked ? `${material.usableLots} usable` : '-'}</td>
-                {making && <td style={cell}>{makeCell(material)}</td>}
+                <td style={cell} data-label={t('LOTs')}>{material.lotTracked ? t('{count} usable', { count: material.usableLots }) : '-'}</td>
+                {making && <td style={cell} data-label={t('Sub-assembly')}>{makeCell(material)}</td>}
               </tr>
             ))}
           </tbody>
