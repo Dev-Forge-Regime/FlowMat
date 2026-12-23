@@ -651,6 +651,29 @@ code {
   border-left: none;
 }
 
+/* A phone: the two side panels left the canvas no width. The canvas comes first and the panels follow below it. */
+@media (max-width: 700px) {
+  .workspace-body {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .workspace-body > .workspace-canvas {
+    order: -1;
+    flex: 0 0 max(320px, 60dvh);
+  }
+
+  .workspace-body > .workspace-panel {
+    width: auto !important; /* the dragged width is for the side by side layout */
+    overflow: visible;
+    border-top: 1px solid var(--border);
+  }
+
+  .workspace-body > .panel-resize-handle {
+    display: none;
+  }
+}
+
 .editor-demo {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
