@@ -11,9 +11,9 @@ import java.util.List;
  * day is there and the person has not said to record it too) or skipped (nobody picked it).
  */
 public record BankWithdrawalImportResponse(boolean dryRun, int matched, int recorded, int already, int unmatched, int errors,
-                                           List<RowResult> rows) {
+                                           List<WithdrawalResult> rows) {
 
-    public record RowResult(int row, LocalDate paidOn, BigDecimal amount, String payee, String status, String partnerId,
+    public record WithdrawalResult(int row, LocalDate paidOn, BigDecimal amount, String payee, String status, String partnerId,
                             String partnerName, List<BankDepositImportResponse.Candidate> candidates, String paymentNumber,
                             String message,
                             /** The supplier matched by part of the name only: a suggestion, not picked by itself. */

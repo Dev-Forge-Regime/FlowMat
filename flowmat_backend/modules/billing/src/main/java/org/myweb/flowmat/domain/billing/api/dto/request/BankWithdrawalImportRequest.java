@@ -9,7 +9,7 @@ import java.util.List;
  * @param dryRun true checks and matches only; false records the rows that name a supplier
  * @param rows   all the file's withdrawals, at most 1,000, in the file's order; those not picked come without a supplier
  */
-public record BankWithdrawalImportRequest(String projectId, Boolean dryRun, List<Row> rows) {
+public record BankWithdrawalImportRequest(String projectId, Boolean dryRun, List<WithdrawalRow> rows) {
 
     /**
      * One withdrawal.
@@ -21,6 +21,6 @@ public record BankWithdrawalImportRequest(String projectId, Boolean dryRun, List
      * @param partnerId      the supplier the person picked; a row is recorded only with one
      * @param allowDuplicate record it although a payment of this amount to this supplier on this day is already there
      */
-    public record Row(String paidOn, String amount, String payee, String memo, String partnerId, Boolean allowDuplicate) {
+    public record WithdrawalRow(String paidOn, String amount, String payee, String memo, String partnerId, Boolean allowDuplicate) {
     }
 }

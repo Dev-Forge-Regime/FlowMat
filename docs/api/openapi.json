@@ -5059,7 +5059,7 @@
           },
           "rows" : {
             "items" : {
-              "$ref" : "#/components/schemas/Row"
+              "$ref" : "#/components/schemas/WithdrawalRow"
             },
             "type" : "array"
           }
@@ -5089,7 +5089,7 @@
           },
           "rows" : {
             "items" : {
-              "$ref" : "#/components/schemas/RowResult"
+              "$ref" : "#/components/schemas/WithdrawalResult"
             },
             "type" : "array"
           },
@@ -15514,22 +15514,58 @@
       },
       "Row" : {
         "properties" : {
-          "allowDuplicate" : {
-            "type" : "boolean"
-          },
-          "amount" : {
+          "barcode" : {
             "type" : "string"
           },
-          "memo" : {
+          "description" : {
             "type" : "string"
           },
-          "paidOn" : {
+          "itemCode" : {
             "type" : "string"
           },
-          "partnerId" : {
+          "itemGroup" : {
             "type" : "string"
           },
-          "payee" : {
+          "itemName" : {
+            "type" : "string"
+          },
+          "itemStatus" : {
+            "type" : "string"
+          },
+          "itemType" : {
+            "type" : "string"
+          },
+          "leadTimeDays" : {
+            "type" : "string"
+          },
+          "lotTracked" : {
+            "type" : "string"
+          },
+          "purchaseUnit" : {
+            "type" : "string"
+          },
+          "purchaseUnitQty" : {
+            "type" : "string"
+          },
+          "resourceCategory" : {
+            "type" : "string"
+          },
+          "safetyStockQty" : {
+            "type" : "string"
+          },
+          "sku" : {
+            "type" : "string"
+          },
+          "spec" : {
+            "type" : "string"
+          },
+          "storageCondition" : {
+            "type" : "string"
+          },
+          "unitCode" : {
+            "type" : "string"
+          },
+          "unitCost" : {
             "type" : "string"
           }
         },
@@ -15537,46 +15573,18 @@
       },
       "RowResult" : {
         "properties" : {
-          "amount" : {
-            "type" : "number"
+          "action" : {
+            "type" : "string"
           },
-          "candidates" : {
-            "items" : {
-              "$ref" : "#/components/schemas/Candidate"
-            },
-            "type" : "array"
-          },
-          "duplicateOf" : {
+          "itemCode" : {
             "type" : "string"
           },
           "message" : {
             "type" : "string"
           },
-          "needsConfirmation" : {
-            "type" : "boolean"
-          },
-          "paidOn" : {
-            "format" : "date",
-            "type" : "string"
-          },
-          "partnerId" : {
-            "type" : "string"
-          },
-          "partnerName" : {
-            "type" : "string"
-          },
-          "payee" : {
-            "type" : "string"
-          },
-          "paymentNumber" : {
-            "type" : "string"
-          },
           "row" : {
             "format" : "int32",
             "type" : "integer"
-          },
-          "status" : {
-            "type" : "string"
           }
         },
         "type" : "object"
@@ -18603,6 +18611,75 @@
               "type" : "number"
             },
             "type" : "object"
+          }
+        },
+        "type" : "object"
+      },
+      "WithdrawalResult" : {
+        "properties" : {
+          "amount" : {
+            "type" : "number"
+          },
+          "candidates" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Candidate"
+            },
+            "type" : "array"
+          },
+          "duplicateOf" : {
+            "type" : "string"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "needsConfirmation" : {
+            "type" : "boolean"
+          },
+          "paidOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "partnerId" : {
+            "type" : "string"
+          },
+          "partnerName" : {
+            "type" : "string"
+          },
+          "payee" : {
+            "type" : "string"
+          },
+          "paymentNumber" : {
+            "type" : "string"
+          },
+          "row" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "status" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "WithdrawalRow" : {
+        "properties" : {
+          "allowDuplicate" : {
+            "type" : "boolean"
+          },
+          "amount" : {
+            "type" : "string"
+          },
+          "memo" : {
+            "type" : "string"
+          },
+          "paidOn" : {
+            "type" : "string"
+          },
+          "partnerId" : {
+            "type" : "string"
+          },
+          "payee" : {
+            "type" : "string"
           }
         },
         "type" : "object"

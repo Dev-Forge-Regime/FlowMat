@@ -14,7 +14,7 @@ import org.myweb.flowmat.domain.billing.api.dto.request.BankWithdrawalImportRequ
 import org.myweb.flowmat.domain.billing.api.dto.request.SupplierPaymentRequest;
 import org.myweb.flowmat.domain.billing.api.dto.response.BankDepositImportResponse.Candidate;
 import org.myweb.flowmat.domain.billing.api.dto.response.BankWithdrawalImportResponse;
-import org.myweb.flowmat.domain.billing.api.dto.response.BankWithdrawalImportResponse.RowResult;
+import org.myweb.flowmat.domain.billing.api.dto.response.BankWithdrawalImportResponse.WithdrawalResult;
 import org.myweb.flowmat.domain.billing.api.dto.response.SupplierPaymentResponse;
 import org.myweb.flowmat.domain.billing.domain.entity.SupplierPayment;
 import org.myweb.flowmat.domain.billing.repository.SalesInvoiceRepository;
@@ -76,7 +76,7 @@ public class BankWithdrawalImportService {
         Map<String, Integer> seen = new HashMap<>();
         Set<String> fromThisFile = new HashSet<>();
         List<String> requestIds = new ArrayList<>();
-        for (BankWithdrawalImportRequest.Row row : request.rows()) {
+        for (BankWithdrawalImportRequest.WithdrawalRow row : request.rows()) {
             LocalDate on = BankDepositImportService.date(row == null ? null : row.paidOn());
             BigDecimal amount = Allocations.won(BankDepositImportService.amount(row == null ? null : row.amount()));
             if (on == null || amount == null) {
@@ -91,14 +91,14 @@ public class BankWithdrawalImportService {
             requestIds.add(requestId);
             fromThisFile.add(requestId);
         }
-        List<RowResult> results = new ArrayList<>();
+        List<WithdrawalResult> results = new ArrayList<>();
         int matched = 0;
         int done = 0;
         int already = 0;
         int unmatched = 0;
         int errors = 0;
         for (int i = 0; i < request.rows().size(); i++) {
-            BankWithdrawalImportRequest.Row row = request.rows().get(i);
+            BankWithdrawalImportRequest.WithdrawalRow row = request.rows().get(i);
             int number = i + 1;
             String payee = BankDepositImportService.trimmed(row == null ? null : row.payee());
             LocalDate on = BankDepositImportService.date(row == null ? null : row.paidOn());
@@ -106,7 +106,7 @@ public class BankWithdrawalImportService {
             String requestId = requestIds.get(i);
             if (requestId == null) {
                 errors++;
-                results.add(new RowResult(number, on, amount, payee, "error", null, null, List.of(), null,
+                results.add(new WithdrawalResult(number, on, amount, payee, "error", null, null, List.of(), null,
                     on == null ? "The date cannot be read; write it like 2041-09-01." : "The amount is whole won, more than 0.",
                     false, null));
                 continue;
@@ -114,7 +114,7 @@ public class BankWithdrawalImportService {
             var earlier = recorded.findByProjectIdAndRequestId(project, requestId);
             if (earlier.isPresent()) {
                 already++;
-                results.add(new RowResult(number, on, amount, payee, "already", earlier.get().getPartnerId(),
+                results.add(new WithdrawalResult(number, on, amount, payee, "already", earlier.get().getPartnerId(),
                     earlier.get().getPartnerName(), List.of(), earlier.get().getPaymentNumber(), "Recorded from an earlier file.",
                     false, null));
                 continue;
@@ -123,7 +123,7 @@ public class BankWithdrawalImportService {
             Match match = match(suppliers, payee, chosen);
             if (match.error() != null) {
                 errors++;
-                results.add(new RowResult(number, on, amount, payee, "error", null, null, List.of(), null, match.error(), false, null));
+                results.add(new WithdrawalResult(number, on, amount, payee, "error", null, null, List.of(), null, match.error(), false, null));
                 continue;
             }
             PartnerView supplier = match.supplier();
@@ -134,12 +134,12 @@ public class BankWithdrawalImportService {
             if (dryRun) {
                 if (supplier == null) {
                     unmatched++;
-                    results.add(new RowResult(number, on, amount, payee, match.candidates().isEmpty() ? "unmatched" : "ambiguous",
+                    results.add(new WithdrawalResult(number, on, amount, payee, match.candidates().isEmpty() ? "unmatched" : "ambiguous",
                         null, null, match.candidates(), null, match.candidates().isEmpty()
                             ? "No supplier has this name; choose one." : "More than one supplier could be it; choose one.", false, null));
                 } else {
                     matched++;
-                    results.add(new RowResult(number, on, amount, payee, "match", supplier.partnerId(), supplier.partnerName(),
+                    results.add(new WithdrawalResult(number, on, amount, payee, "match", supplier.partnerId(), supplier.partnerName(),
                         List.of(), null, match.note(), match.confirm(), duplicate));
                 }
                 continue;
@@ -147,11 +147,11 @@ public class BankWithdrawalImportService {
             // Only what the person picked: a name alone records nothing.
             if (chosen == null) {
                 unmatched++;
-                results.add(new RowResult(number, on, amount, payee, "skipped", null, null, List.of(), null, null, false, null));
+                results.add(new WithdrawalResult(number, on, amount, payee, "skipped", null, null, List.of(), null, null, false, null));
                 continue;
             }
             if (duplicate != null && !Boolean.TRUE.equals(row.allowDuplicate())) {
-                results.add(new RowResult(number, on, amount, payee, "duplicate", supplier.partnerId(), supplier.partnerName(),
+                results.add(new WithdrawalResult(number, on, amount, payee, "duplicate", supplier.partnerId(), supplier.partnerName(),
                     List.of(), null, duplicate + " already paid this supplier this amount on this day.", false, duplicate));
                 continue;
             }
@@ -159,7 +159,7 @@ public class BankWithdrawalImportService {
                 "bank_transfer", BankDepositImportService.reference(payee, BankDepositImportService.trimmed(row.memo())), null, null,
                 requestId, null));
             done++;
-            results.add(new RowResult(number, on, amount, payee, "recorded", supplier.partnerId(), supplier.partnerName(),
+            results.add(new WithdrawalResult(number, on, amount, payee, "recorded", supplier.partnerId(), supplier.partnerName(),
                 List.of(), payment.paymentNumber(), match.note(), false, duplicate));
         }
         return new BankWithdrawalImportResponse(dryRun, matched, done, already, unmatched, errors, results);
