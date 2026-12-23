@@ -918,6 +918,16 @@ export const ko: Record<string, string> = {
   'Gives up what is left to ship; the order can be reopened.': '남은 수량을 보내지 않고 끝냅니다. 다시 열 수 있습니다.',
   'Close order': '수주 닫기',
   'Reopen order': '수주 다시 열기',
+  // Work orders cancelled with their order (ADR-055 decision 7)
+  'Work orders still open': '열린 작업지시',
+  'Made': '만든 양',
+  'Tick the ones to cancel together with the order. The rest stay open. If one cannot be cancelled, nothing changes.':
+    '수주와 함께 취소할 것을 고르세요. 고르지 않은 것은 열린 채로 남습니다. 하나라도 취소할 수 없으면 아무것도 바뀌지 않습니다.',
+  'Cancel {number} too': '{number}도 취소',
+  'It has started, so it is finished, not cancelled.': '이미 시작해서 취소할 수 없고, 끝내야 합니다.',
+  'Only the project owner cancels work orders.': '작업지시는 프로젝트 소유자만 취소합니다.',
+  'Cancelled with the order: {numbers}': '수주와 함께 취소함: {numbers}',
+  'Could not load the open work orders.': '열린 작업지시를 불러오지 못했습니다.',
   'Give the date.': '날짜를 넣으세요.',
   'The credit on {number} is used in whole won, more than 0.': '{number}의 크레딧은 0보다 큰 원 단위로 씁니다.',
   'Only {left} is left of the credit on {number}.': '{number}의 크레딧은 {left}만 남았습니다.',

@@ -2773,6 +2773,23 @@
         },
         "type" : "object"
       },
+      "ApiResponseListSalesOrderOpenWorkOrder" : {
+        "properties" : {
+          "data" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SalesOrderOpenWorkOrder"
+            },
+            "type" : "array"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseListSalesOrderResponse" : {
         "properties" : {
           "data" : {
@@ -16246,6 +16263,12 @@
       },
       "SalesOrderActionRequest" : {
         "properties" : {
+          "cancelWorkOrderIds" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
           "expectedVersion" : {
             "format" : "int64",
             "type" : "integer"
@@ -16326,6 +16349,42 @@
               "$ref" : "#/components/schemas/SalesOrderWorkOrder"
             },
             "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "SalesOrderOpenWorkOrder" : {
+        "properties" : {
+          "blockedBy" : {
+            "type" : "string"
+          },
+          "itemCode" : {
+            "type" : "string"
+          },
+          "itemName" : {
+            "type" : "string"
+          },
+          "lineNo" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "producedQuantity" : {
+            "type" : "number"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "targetQuantity" : {
+            "type" : "number"
+          },
+          "unitCode" : {
+            "type" : "string"
+          },
+          "workOrderId" : {
+            "type" : "string"
+          },
+          "workOrderNumber" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -33645,6 +33704,31 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ApiResponseCreditCheckResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sales-order-controller" ]
+      }
+    },
+    "/sales-orders/{salesOrderId}/open-work-orders" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "salesOrderId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListSalesOrderOpenWorkOrder"
                 }
               }
             },
