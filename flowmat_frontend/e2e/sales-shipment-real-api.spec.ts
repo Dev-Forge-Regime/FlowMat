@@ -111,6 +111,8 @@ test('standalone ERP: quote, confirm, ship from LOT stock, delivery note, invoic
     // Invoiced from the shipment (ADR-056): 9,600 supply and 960 tax once the company's details are in.
     await api('PUT', `/billing-profiles/${projectId}`, { companyName: `Mill Works ${tag}`, businessNumber: '123-45-67891' })
     await page.goto(`/projects/${projectId}/billing`)
+    // Under 1400 px the entry form is opened from the screen's head.
+    await page.getByRole('button', { name: 'New invoice' }).click()
     const draft = page.getByRole('region', { name: 'New invoice' })
     await draft.getByLabel('Customer').selectOption(customer)
     await draft.getByLabel(/SH-0001/).check()
@@ -138,6 +140,8 @@ test('standalone ERP: quote, confirm, ship from LOT stock, delivery note, invoic
     await page.goto(`/projects/${projectId}/billing/receivables`)
     const owed = page.getByRole('table', { name: 'Receivables' })
     await expect(owed.getByRole('row', { name: new RegExp(`Corner Bakery ${tag}`) })).toContainText('9,240')
+    // Under 1400 px the entry form is opened from the screen's head.
+    await page.getByRole('button', { name: 'Record a payment' }).click()
     const payment = page.getByRole('form', { name: 'Record a payment' })
     await payment.getByRole('combobox', { name: 'Customer', exact: true }).selectOption(customer)
     await payment.getByLabel('Amount (won)').fill('6000')

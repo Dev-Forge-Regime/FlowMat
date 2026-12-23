@@ -36,6 +36,8 @@ test('standalone ERP: order, receive, record the supplier invoice, pay until not
     // The supplier's invoice for both receipts: 4,938 + 7,407 supply and 1,234 tax, its total checked.
     await page.goto(`/projects/${projectId}/billing/payables`)
     await expect(page.getByText('Nothing is owed to suppliers.')).toBeVisible({ timeout: 15_000 })
+    // Under 1400 px the entry form is opened from the screen's head.
+    await page.getByRole('button', { name: 'Record an invoice or payment' }).click()
     const bill = page.getByRole('form', { name: 'Record a supplier invoice' })
     await bill.getByRole('combobox', { name: 'Supplier', exact: true }).selectOption(supplier)
     await bill.getByLabel(new RegExp(`${order.orderNumber} · PP-FLOUR-${tag} · 4`)).check()
