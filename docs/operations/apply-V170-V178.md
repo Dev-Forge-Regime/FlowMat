@@ -1,10 +1,10 @@
-# V170~V176 적용 안내
+# V170~V178 적용 안내
 
-> **현행 문서** · 확인 2026-12-23(`dev` f610e05a, `main`은 V170까지). 운영 DB에는 사람이 적용한다. 절차의 바탕은 [업그레이드 리허설](backup-restore.md) §5와 [새 판 올리기](pilot-deployment.md) §6이다. 이 문서는 V170~V176에만 해당하는 것을 더한다. V176은 확인 시점의 `dev`에 지시선 서버 변경이 함께 들어간 것을 전제한다.
+> **현행 문서** · 확인 2026-12-23(`dev` 9e0e588, `main` 72b0d10d에는 V176까지 들어갔다. 운영 DB에 어디까지 적용됐는지는 확인한 것이 없으므로 §4의 적용 전 질의로 먼저 본다). 운영 DB에는 사람이 적용한다. 절차의 바탕은 [업그레이드 리허설](backup-restore.md) §5와 [새 판 올리기](pilot-deployment.md) §6이다. 이 문서는 V170~V178에만 해당하는 것을 더한다. V178은 확인 시점의 `dev`에 점·구성선 서버 변경이 함께 들어간 것을 전제한다.
 
 ## 1. 무엇이 더해지나
 
-있는 표·칸·행을 지우거나 고치는 문장은 없다. 요소 종류 검사(CHECK) 하나만 V170과 V176에서 지우고 더 넓게 다시 건다.
+있는 표·칸·행을 지우거나 고치는 문장은 없다. 요소 종류 검사(CHECK) 하나만 V170, V176, V178에서 지우고 더 넓게 다시 건다.
 
 | 버전 | 더해지는 것 | 잠금(있던 표) | 걸리는 시간이 늘어나는 조건 |
 |---|---|---|---|
@@ -15,6 +15,8 @@
 | V174 | 새 표 `supplier_payment_release`(기본 키, 유일 제약, 색인 1개) | `project`, `supplier_payment`, `purchase_invoice`에 `SHARE ROW EXCLUSIVE`(읽기는 되고 쓰기가 기다린다. 외래 키 때문) | 새 표가 비어 있어 짧다 |
 | V175 | 새 표 `sales_credit_note_allowance`(기본 키, 유일 제약, 색인 2개) | `sales_credit_note`, `sales_invoice_line`에 `SHARE ROW EXCLUSIVE`(읽기는 되고 쓰기가 기다린다. 외래 키 때문) | 새 표가 비어 있어 짧다 |
 | V176 | `element_type` 검사에 `leader`를 더해 다시 건다. 칸과 표는 더하지 않는다 | `workflow_editor_element`에 `ACCESS EXCLUSIVE` | **검사를 다시 걸 때 `workflow_editor_element` 전체를 읽는다** |
+| V177 | 새 표 `bank_payee_memory`(기본 키, 유일 제약) | `project`에 `SHARE ROW EXCLUSIVE` | 새 표가 비어 있어 짧다 |
+| V178 | `element_type` 검사에 `point`, `xline`, `ray`, `table`을 더해 다시 건다(`table`은 서버가 아직 받지 않는다. 검사를 두 번 바꾸지 않으려고 미리 넣었다). 칸과 표는 더하지 않는다 | `workflow_editor_element`에 `ACCESS EXCLUSIVE` | **검사를 다시 걸 때 `workflow_editor_element` 전체를 읽는다** |
 
 잠금은 빈 PostgreSQL 16에 앞 버전까지 올린 뒤 하나씩 적용하며 `pg_locks`에서 읽은 것이다. 빈 DB라서 걸리는 시간은 재지 않았다. 운영 크기의 시간은 §3의 사본 리허설에서 본다.
 
@@ -38,7 +40,7 @@ DB가 V169보다 앞이면 그 사이의 마이그레이션도 함께 적용된�
 DUMP=/path/to/flowmat.dump scripts/ops/upgrade-rehearsal.sh
 ```
 
-기대하는 결과: 실패한 마이그레이션 0, 사본 버전 176, 새 표 4개(`payment_release`, `bank_depositor_memory`, `supplier_payment_release`, `sales_credit_note_allowance`), 사라진 표 없음(`ALLOW_DROPPED` 불필요), 다시 띄우면 적용 0.
+기대하는 결과: 실패한 마이그레이션 0, 사본 버전 178, 새 표 5개(`payment_release`, `bank_depositor_memory`, `supplier_payment_release`, `sales_credit_note_allowance`, `bank_payee_memory`), 사라진 표 없음(`ALLOW_DROPPED` 불필요), 다시 띄우면 적용 0.
 
 ## 4. 적용 전후 확인(읽기 전용)
 
@@ -47,11 +49,11 @@ DUMP=/path/to/flowmat.dump scripts/ops/upgrade-rehearsal.sh
 적용 전:
 
 ```sql
--- 169 또는 170이고 success = t 여야 한다
+-- success = t 여야 한다. 여기 나온 버전 다음부터가 이번에 적용된다(169 이상이어야 이 문서가 다룬다)
 SELECT version, success FROM flyway_schema_history ORDER BY installed_rank DESC LIMIT 1;
 -- 적용 뒤와 견줄 값
 SELECT element_type, count(*) FROM workflow_editor_element GROUP BY 1 ORDER BY 1;
--- V170과 V176의 검사가 다시 읽는 행 수
+-- V170, V176, V178의 검사가 다시 읽는 행 수
 SELECT count(*) FROM workflow_editor_element;
 -- 열려 있는 트랜잭션. 오래된 것이 있으면 끝난 뒤에 올린다
 SELECT pid, state, now() - xact_start AS xact_age
@@ -63,7 +65,7 @@ SELECT pid, state, now() - xact_start AS xact_age
 적용 후:
 
 ```sql
--- 176, t
+-- 178, t
 SELECT version, success FROM flyway_schema_history ORDER BY installed_rank DESC LIMIT 1;
 -- 8줄, 모두 is_nullable = YES
 SELECT table_name, column_name, data_type, is_nullable FROM information_schema.columns
@@ -71,10 +73,10 @@ SELECT table_name, column_name, data_type, is_nullable FROM information_schema.c
    (table_name = 'workflow_editor_document' AND column_name IN ('units','drawing_scale','layers_json','extra_json','blocks_json')) OR
    (table_name = 'workflow_editor_element' AND column_name IN ('layer_id','by_layer_json','extra_json')))
  ORDER BY 1, 2;
--- 네 표 이름이 모두 나온다(NULL이 아니다)
+-- 다섯 표 이름이 모두 나온다(NULL이 아니다)
 SELECT to_regclass('payment_release'), to_regclass('bank_depositor_memory'), to_regclass('supplier_payment_release'),
-       to_regclass('sales_credit_note_allowance');
--- 목록 끝에 dimension, polyline, insert, leader가 있고 convalidated = t
+       to_regclass('sales_credit_note_allowance'), to_regclass('bank_payee_memory');
+-- 목록 끝에 dimension, polyline, insert, leader, point, xline, ray, table이 있고 convalidated = t
 SELECT pg_get_constraintdef(oid), convalidated FROM pg_constraint
  WHERE conname = 'workflow_editor_element_element_type_check';
 -- 적용 전과 같다(그 사이 사용자가 그리지 않았다면)
@@ -85,14 +87,16 @@ SELECT element_type, count(*) FROM workflow_editor_element GROUP BY 1 ORDER BY 1
 
 정해진 되돌리기는 **3번의 백업을 복원하고 앞 묶음을 다시 푸는 것**이다([새 판 올리기](pilot-deployment.md) §6). 그 사이에 들어온 자료는 잃는다.
 
-DB는 V176에 두고 앱만 되돌리는 것은 아래와 같다. 지시선 항목과 기동은 `dev`(d27d20a2, V175까지) 백엔드를 빈 DB에서 V176까지 올린 곳에 띄워 확인했다. 나머지는 코드로 본 것이고, **V169까지의 앞 판은 띄워 보지 않았다.** 쓰려면 사본에서 먼저 띄워 본다.
+DB는 V178에 두고 앱만 되돌리는 것은 아래와 같다. 지시선 항목과 기동은 `dev`(d27d20a2, V175까지) 백엔드를 빈 DB에서 V176까지 올린 곳에 띄워 확인했다(V177과 V178에서는 다시 띄워 보지 않았다). 나머지는 코드로 본 것이고, **V169까지의 앞 판은 띄워 보지 않았다.** 쓰려면 사본에서 먼저 띄워 본다.
 
 - **기동:** Flyway는 기본값으로 자기보다 새 버전이 적용돼 있는 것을 넘긴다(이 저장소는 그 설정을 바꾸지 않는다). Hibernate는 `ddl-auto: none`이라 모르는 표와 칸을 검사하지 않는다.
 - **지시선(V176):** 지시선이 든 도면은 읽기와 발행은 된다. 문서 전체 저장은 400(`Unsupported editor element type.`), **다른 요소의 변경도 500**이다(앞 판은 저장할 때 모든 요소의 종류를 알아야 한다). 화면은 `schemaVersion` 3을 모른다. 도면 화면은 "Unsupported EditorDocument schemaVersion: 3" 오류만 보이고, 작업 캔버스는 그리기 층이 비어 보인다(그 위의 저장은 판이 맞지 않아 409). 지시선을 만드는 화면은 아직 없으므로 API를 직접 부른 경우만 해당한다.
+- **점·구성선·광선(V178):** 지시선과 같은 길이다. 이 요소가 든 도면은 읽기와 발행은 되고, 문서 전체 저장은 400, **다른 요소의 변경은 500**이다(코드로 본 것). 화면은 `schemaVersion` 4를 모르므로 지시선 때처럼 보인다. 그리는 화면은 아직 없다.
 - **새 칸의 값:** 앞 판은 그 칸을 모르므로 도면을 저장해도 덮어쓰지 않는다.
 - **도면:** 새 판에서 블록을 놓았거나(`insert`, V170까지의 앱이 모른다) 일점쇄선(`dashdot`)을 쓴 도면은 앞 판이 그 요소를 저장할 때 거절한다. 화면이 도면을 어떻게 보이는지는 확인하지 않았다.
 - **입금:** 새 판에서 푼 배분(V172)은 앞 판에서도 맞게 읽힌다. 앞 판은 `released_at`이 빈 줄만 더하고, 푼 뒤 남는 양은 새 줄로 적혀 있다. `payment_release`의 기록은 앞 판 화면에 보이지 않는다.
 - **입금자 기억(V173):** 앞 판은 읽지 않는다. 표의 내용은 남는다.
+- **받는 분 기억(V177):** 앞 판은 읽지 않는다. 표의 내용은 남는다.
 - **지급:** 새 판에서 푼 배분(V174)도 입금과 같은 꼴로 적혀 있어 앞 판에서 맞게 읽힌다. `supplier_payment_release`의 기록은 앞 판 화면에 보이지 않는다.
 - **할인 마이너스 전표(V175):** 앞 판은 줄 없는 마이너스 전표로 읽는다. 잔액·미수·분개는 맞는다. 세금계산서 CSV의 품목 칸은 비고 메모는 `(returned goods)`로 나오므로, 되돌린 동안에는 그 CSV의 수정 줄을 확인한다. 앞 판의 수주 손익은 할인을 빼지 않는다. 앞 판에서는 할인한 줄의 반품을 전표 단가로 공제할 수 있어 청구액을 넘길 수 있다(남은 받을 돈까지인 제한은 그대로다).
 
@@ -100,10 +104,10 @@ DB는 V176에 두고 앱만 되돌리는 것은 아래와 같다. 지시선 항�
 
 ```sql
 SELECT count(*) FROM workflow_editor_element
- WHERE deleted_yn = 'N' AND (element_type IN ('insert', 'leader') OR style_json ->> 'strokeStyle' = 'dashdot');
--- 블록 안의 지시선
+ WHERE deleted_yn = 'N' AND (element_type IN ('insert', 'leader', 'point', 'xline', 'ray') OR style_json ->> 'strokeStyle' = 'dashdot');
+-- 블록 안의 지시선, 점, 구성선
 SELECT count(*) FROM workflow_editor_document
- WHERE jsonb_path_exists(blocks_json, '$[*].elements[*] ? (@.type == "leader")');
+ WHERE jsonb_path_exists(blocks_json, '$[*].elements[*] ? (@.type == "leader" || @.type == "point" || @.type == "xline" || @.type == "ray")');
 ```
 
 V170보다 앞선 앱으로 되돌리면 `dimension`, `polyline` 요소가 있는 도면도 같은 식으로 저장이 거절된다.

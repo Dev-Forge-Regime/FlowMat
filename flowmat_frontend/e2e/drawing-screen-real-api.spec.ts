@@ -126,6 +126,59 @@ test('what is drawn is saved as it is, stays undoable, and two people\'s shapes 
   }
 })
 
+test('a dimension keeps what it follows on the server, and follows after the drawing is opened again', async ({ browser }) => {
+  test.setTimeout(90_000)
+  const { page, headers } = await signIn(browser)
+  const made = await page.request.post('/api/workflows', { headers,
+    data: { projectId: 'prj_demo_main', workflowName: `Dimensions ${Date.now()}` } })
+  expect(made.ok()).toBe(true)
+  const workflowId = (await made.json()).data.workflowId as string
+  const stored = async () => (await (await page.request.get(`/api/workflows/${workflowId}/editor-document`, { headers }))
+    .json()).data as Stored
+  const dimension = async () => (await stored()).elements.find((element) => element.type === 'dimension') as unknown as
+    { geometry: { from: { x: number }; to: { x: number }; anchors?: Record<string, unknown> } }
+  const length = async () => {
+    const { geometry } = await dimension()
+    return Math.round(geometry.to.x - geometry.from.x)
+  }
+  try {
+    await open(page, workflowId)
+    await tool(page, 'Rectangle').click()
+    await press(page, 300, 300)
+    await press(page, 440, 390)
+    await saved(page)
+    await tool(page, 'Linear dimension').click()
+    await press(page, 300, 300)
+    await press(page, 440, 300)
+    await press(page, 370, 240)
+    await saved(page)
+    await expect.poll(async () => (await stored()).elements.length).toBe(2)
+    expect(Object.keys((await dimension()).geometry.anchors ?? {}).sort()).toEqual(['from', 'to'])
+    const before = await length()
+    const kept = content(await stored())
+
+    await page.reload()
+    await expect(shapes(page)).toHaveCount(2)
+    await saved(page)
+    expect(content(await stored())).toEqual(kept)
+
+    const id = (await stored()).elements.find((element) => element.type === 'rectangle')!.id
+    const box = (await surface(page).locator(`[data-element-id="${id}"]`).boundingBox())!
+    await tool(page, 'Select').click()
+    await page.mouse.click(box.x + 1, box.y + box.height / 2)
+    await page.mouse.move(box.x + box.width, box.y + box.height)
+    await page.mouse.down()
+    await page.mouse.move(box.x + box.width * 1.5, box.y + box.height, { steps: 5 })
+    await page.mouse.up()
+    await expect.poll(length).toBeGreaterThan(before)
+    await saved(page)
+    await expect(page.getByText('Changes someone else saved were added to your drawing.')).toHaveCount(0)
+  } finally {
+    await page.request.delete(`/api/workflows/${workflowId}`, { headers })
+    await page.context().close()
+  }
+})
+
 interface Stored { version: number; units?: string; layers?: unknown[]; blocks?: unknown[]
   elements: Array<Record<string, unknown> & { id: string; type: string }> }
 

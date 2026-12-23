@@ -618,7 +618,7 @@ export function FlowRunsPanel({
             }} className="ui-step-card">
               <div className="ui-wrap-row">
                 <strong>#{step.sequenceNo} {nodes.find((node) => node.processId === step.nodeId)?.processName ?? step.nodeId}</strong>
-                <span>{step.status}</span>
+                <span>{nameOf('stepStatus', step.status)}</span>
                 {passes.has(step.stepId) && <span>{t('Pass {pass}/{passes}', { pass: passes.get(step.stepId) ?? 1, passes: loops.passes })}</span>}
                 {/* A planned step that keeps its last failure waits to retry (docs/domain/flow-run-execution-policy.md EP10). */}
                 {step.status === 'planned' && step.errorCode && <span>{t('waiting to retry')}</span>}

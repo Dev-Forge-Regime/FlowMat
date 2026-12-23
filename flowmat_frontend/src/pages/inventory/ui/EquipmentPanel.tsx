@@ -152,7 +152,7 @@ export function EquipmentPanel({ projectId }: { projectId: string }) {
           setStatusFilter('')
         }}>{t('Clear the filter')}</button>
       </EmptyState>}
-      {!(all.length > 0 && shown.length === 0) && <table aria-label={t('Equipment')} data-width="full">
+      {shown.length > 0 && <table aria-label={t('Equipment')} data-width="full">
         <thead><tr><th>{t('Code')}</th><th>{t('Name')}</th><th>{t('Type')}</th><th>{t('Status')}</th><th>{t('Maker / model')}</th><th>{t('Location')}</th>
           <th>{t('Per hour')}</th><th>{t('Actions')}</th></tr></thead>
         <tbody>{shown.map((equipment) => <tr key={equipment.equipmentId}>

@@ -1,7 +1,7 @@
 // Saving one edit of the workflow canvas when others may have saved meanwhile. The edit is what changed between the
 // document it was made on and the one it left; that is merged into the server's drawing (entities/editor-document,
 // drawingMerge), so their new shapes stay, and so do mine when both made a shape with the same id.
-import type { EditorDocument } from '@dev-forge-regime/flowmat-editor'
+import { updateAnchoredDimensions, type EditorDocument } from '@dev-forge-regime/flowmat-editor'
 import { mergeDrawings, withLanded, type Renames, type SentSave } from '../../../entities/editor-document/model/drawingMerge'
 import type { ServerEditorDocument } from '../../../entities/editor-document/model/editorDocumentBackendAdapter'
 import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
@@ -35,12 +35,14 @@ export async function saveCanvasEdit(api: CanvasSaveApi, from: EditorDocument, t
   let base = sent.length > 0 ? await api.fetch() : latest
   let refusal: string | null = null
   for (let attempt = 0; ; attempt += 1) {
-    const { document, conflicts, renames } = mergeDrawings(withLanded(from, sent, base), to, base)
+    const began = withLanded(from, sent, base)
+    const { document, conflicts, renames } = mergeDrawings(began, to, base)
     const theirs = new Set(conflicts)
-    const merged = theirs.size === 0 ? document : { ...document, elements: [
+    // Where their shape is kept over mine, a dimension that had followed mine is measured again.
+    const merged = theirs.size === 0 ? document : updateAnchoredDimensions(began, { ...document, elements: [
       ...document.elements.filter((element) => !theirs.has(element.id)),
       ...base.elements.filter((element) => theirs.has(element.id)),
-    ] }
+    ] })
     try {
       sent.push({ against: base, document: merged })
       const saved = await api.patch(base, merged)

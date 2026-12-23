@@ -1,5 +1,6 @@
 import type { RunInstructionDto, WorkInstructionDto, WorkInstructionStepDto, WorkInstructionStepInput } from '../../../entities/production/api/useWorkInstructions'
 import type { InspectionStandardDto } from '../../../entities/quality/api/useInspectionStandards'
+import { t } from '../../../shared/i18n/t'
 
 /** Revisions per product, newest first (the order the server sends). */
 export function revisionsByItem(instructions: WorkInstructionDto[]): Map<string, WorkInstructionDto[]> {
@@ -20,8 +21,8 @@ export function shownRevision(revisions: WorkInstructionDto[]): WorkInstructionD
 export function instructionStatus(revisions: WorkInstructionDto[]): string {
   const released = revisions.find((one) => one.status === 'released')
   const draft = revisions.find((one) => one.status === 'draft')
-  const parts = [released && `released v${released.revisionNo}`, draft && `draft v${draft.revisionNo}`].filter(Boolean)
-  return parts.length > 0 ? parts.join(' · ') : 'none'
+  const parts = [released && t('released v{revision}', { revision: released.revisionNo }), draft && t('draft v{revision}', { revision: draft.revisionNo })].filter(Boolean)
+  return parts.length > 0 ? parts.join(' · ') : t('none')
 }
 
 export interface StepForm {
