@@ -46,7 +46,7 @@
   margin-left: auto;
 }
 
-.drawing-head__settings input:not([type="file"]) {
+.drawing-head__settings input {
   width: 72px;
 }
 
@@ -76,8 +76,7 @@
   margin: 0;
 }
 
-.drawing-editor,
-.drawing-viewer {
+.drawing-editor {
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -86,12 +85,75 @@
   gap: var(--space-1);
 }
 
+/*
+ * The drawing keeps its place and size whatever is selected: what the editor adds for a selection or a panel lies over the
+ * drawing's edges instead of pushing it (options top left, blocks bottom left, layers top right, print bottom right).
+ */
+.drawing-page .flowmat-drafting {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+}
+
+.drawing-page .flowmat-drafting > [role="toolbar"] {
+  grid-row: 1;
+}
+
+.drawing-page .flowmat-drafting > .flowmat-drafting-canvas,
+.drawing-page .flowmat-drafting > .flowmat-drafting-options,
+.drawing-page .flowmat-drafting > fieldset {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.drawing-page .flowmat-drafting > .flowmat-drafting-options,
+.drawing-page .flowmat-drafting > fieldset {
+  z-index: 1;
+  max-width: calc(100% - 2 * var(--space-2));
+  max-height: 55%;
+  margin: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  overflow: auto;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  box-shadow: var(--shadow);
+}
+
+.drawing-page .flowmat-drafting > .flowmat-drafting-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-self: start;
+  justify-self: start;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+
+.drawing-page .flowmat-drafting > .flowmat-drafting-options:empty {
+  display: none;
+}
+
+.drawing-page .flowmat-drafting > .flowmat-drafting-blocks {
+  align-self: end;
+  justify-self: start;
+}
+
+.drawing-page .flowmat-drafting > .flowmat-drafting-layers {
+  align-self: start;
+  justify-self: end;
+}
+
+.drawing-page .flowmat-drafting > .flowmat-drafting-sheet {
+  align-self: end;
+  justify-self: end;
+}
+
 /* The tools: each group fills two rows and the bar scrolls sideways, so it is never taller than two rows. */
 .drawing-page .flowmat-drafting [role="toolbar"] {
   flex: none;
   flex-wrap: nowrap;
   align-items: flex-start;
-  gap: var(--space-2);
+  gap: var(--space-1);
   overflow-x: auto;
   padding: 3px;
 }
@@ -105,10 +167,9 @@
   align-items: center;
 }
 
-.drawing-page .flowmat-drafting button:not([class]),
-.drawing-viewer button:not([class]) {
+.drawing-page .flowmat-drafting button:not([class]) {
   min-height: 28px;
-  padding: 2px 6px;
+  padding: 2px 4px;
   font-size: var(--font-caption);
   white-space: nowrap;
 }
@@ -127,13 +188,8 @@
   white-space: nowrap;
 }
 
-/* The editor's own Open DXF replaces the drawing without asking; the screen's one in the head is used instead. */
-.drawing-page .flowmat-drafting-group--file label {
-  display: none;
-}
-
 /* Open DXF looks like the other buttons: the browser's own file field lies over it, unseen. */
-.drawing-page .drawing-file {
+.drawing-page .flowmat-drafting-group--file label {
   position: relative;
   justify-content: center;
   min-height: 28px;
@@ -144,17 +200,17 @@
   overflow: hidden;
 }
 
-.drawing-page .drawing-file:hover {
+.drawing-page .flowmat-drafting-group--file label:hover {
   border-color: var(--accent-border);
   background: var(--control-hover);
 }
 
-.drawing-page .drawing-file:focus-within {
+.drawing-page .flowmat-drafting-group--file label:focus-within {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
-.drawing-page .drawing-file input[type="file"]:not([class]) {
+.drawing-page .flowmat-drafting input[type="file"]:not([class]) {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -162,26 +218,19 @@
   cursor: pointer;
 }
 
-.drawing-page .flowmat-drafting-options,
-.drawing-viewer .drawing-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-3);
+
+
+/* The drawing follows the app's theme: the editor draws dark ink light on a dark ground (prints stay light). */
+.drawing-page {
+  --flowmat-background: var(--bg);
+  --flowmat-paper: var(--bg);
+  --flowmat-ink: var(--text-h);
+  --flowmat-grid: var(--border);
+  --flowmat-selection: var(--accent);
+  --flowmat-window: var(--accent);
 }
 
-.drawing-page .flowmat-drafting fieldset {
-  flex: none;
-  max-height: 30%;
-  margin: 0;
-  overflow: auto;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-}
-
-/* The paper stays white in both themes: the colours stored in a drawing are chosen for paper. */
 .drawing-page .flowmat-drafting-canvas {
-  --surface: var(--on-accent);
   flex: 1;
   min-height: 240px;
   overflow: hidden;
