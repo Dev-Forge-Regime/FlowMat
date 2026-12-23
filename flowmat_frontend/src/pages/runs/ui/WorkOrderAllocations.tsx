@@ -5,7 +5,7 @@ import { errorMessage } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
 import type { WorkOrderDto } from '../../../shared/types/api'
 import { allocationPlace, canAllocateFromBom, hasOpen, planSummary } from '../model/allocationModel'
-import { t } from '../../../shared/i18n/t'
+import { t, nameOf } from '../../../shared/i18n/t'
 import { askConfirm } from '../../../shared/ui/ask'
 
 const cell = { padding: '4px 6px' } as const
@@ -61,7 +61,7 @@ export function WorkOrderAllocations({ order, projectId }: { order: WorkOrderDto
                   <td style={num}>{formatQty(allocation.consumedQuantity)}</td>
                   <td style={num}>{formatQty(allocation.releasedQuantity)}</td>
                   <td style={num}>{formatQty(allocation.remaining)}</td>
-                  <td style={cell}>{allocation.status}</td>
+                  <td style={cell}>{nameOf('allocationStatus', allocation.status)}</td>
                   <td style={cell}>
                     {allocation.status === 'open' && (
                       <button type="button" disabled={busy} data-act="tiny" onClick={() => release.mutate(allocation.allocationId)}>

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { ProductionRunDto } from '../../../shared/types/api'
-import { t } from '../../../shared/i18n/t'
+import { t, nameOf } from '../../../shared/i18n/t'
 
 /**
  * Chooses the production run shown over the canvas: each process then carries the mark of its latest step. View only;
@@ -40,7 +40,7 @@ export function RunPicker({ runs, loading, shownId, onShow, onClose }: {
         {runs.map((run, index) => (
           <button key={run.productionRunId} ref={index === 0 ? firstRef : undefined} type="button"
             aria-pressed={run.productionRunId === shownId} onClick={() => onShow(run.productionRunId)}>
-            {run.runNumber} <span className="canvas-reading-chip__hint">{run.runStatus}</span>
+            {run.runNumber} <span className="canvas-reading-chip__hint">{nameOf('runStatus', run.runStatus)}</span>
           </button>
         ))}
       </div>

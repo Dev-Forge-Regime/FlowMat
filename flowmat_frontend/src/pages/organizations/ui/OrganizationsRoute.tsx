@@ -228,7 +228,7 @@ function OrganizationProjects({ organization }: { organization: OrganizationDto 
             {projects.map((project) => (
               <tr key={project.projectId}>
                 <td>{project.projectName}</td>
-                <td>{project.projectStatus}</td>
+                <td>{nameOf('projectStatus', project.projectStatus)}</td>
                 <td>{project.ownerId}</td>
               </tr>
             ))}
