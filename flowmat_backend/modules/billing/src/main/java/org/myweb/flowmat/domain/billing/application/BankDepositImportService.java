@@ -242,7 +242,7 @@ public class BankDepositImportService {
         }
     }
 
-    private static BigDecimal amount(String typed) {
+    static BigDecimal amount(String typed) {
         if (typed == null) {
             return null;
         }
@@ -253,16 +253,16 @@ public class BankDepositImportService {
         return new BigDecimal(plain);
     }
 
-    private static String reference(String depositor, String memo) {
+    static String reference(String depositor, String memo) {
         String text = depositor == null ? memo : memo == null ? depositor : depositor + " · " + memo;
         return text == null ? null : text.length() > MAX_REFERENCE ? text.substring(0, MAX_REFERENCE) : text;
     }
 
-    private static String trimmed(String value) {
+    static String trimmed(String value) {
         return value == null || value.isBlank() ? null : value.trim();
     }
 
-    private static String digest(String text) {
+    static String digest(String text) {
         try {
             byte[] hash = MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(hash).substring(0, 40);

@@ -1,0 +1,181 @@
+import { useRef, useState } from 'react'
+import type { PartnerDto } from '../../../entities/partner/api/usePartners'
+import {
+  useBankWithdrawalImport, type BankWithdrawalImportDto, type BankWithdrawalRowInput, type BankWithdrawalRowResult,
+  type BankWithdrawalStatus,
+} from '../../../entities/billing/api/useBankWithdrawals'
+import type { PurchaseInvoiceDto } from '../../../entities/billing/api/usePurchases'
+import { translateServerMessage } from '../../../shared/i18n/serverMessages'
+import { t } from '../../../shared/i18n/t'
+import { errorMessage } from '../../../shared/lib/errorMessage'
+import { TableFileInput, type TableFile } from '../../../shared/ui/TableFileInput'
+import { won } from '../model/billingModel'
+import { planPayments, withdrawalRowsFromCsv, type PlannedPayment } from '../model/bankWithdrawalModel'
+import { openInvoices } from '../model/paymentModel'
+
+function statusText(status: BankWithdrawalStatus): string {
+  switch (status) {
+    case 'match': return t('matched')
+    case 'ambiguous': return t('choose')
+    case 'unmatched': return t('no match')
+    case 'error': return t('problem')
+    case 'recorded': return t('recorded')
+    case 'already': return t('already recorded')
+    case 'duplicate': return t('not recorded: the same payment is there')
+    case 'skipped': return t('not picked')
+  }
+}
+
+/** A row the check can be sure enough of to pick: the whole name, and no payment like it already there. */
+const sure = (one: BankWithdrawalRowResult) => one.status === 'match' && !one.needsConfirmation && !one.duplicateOf
+
+/**
+ * Withdrawals from a bank statement as supplier payments (docs/architecture/adr/ADR-095-bank-withdrawals.md): the file is checked
+ * first; only ticked rows are recorded. Wages, fees and other money that went to no supplier stay unticked.
+ */
+export function BankWithdrawalPanel({ projectId, suppliers, invoices }: {
+  projectId: string; suppliers: PartnerDto[]; invoices: PurchaseInvoiceDto[]
+}) {
+  const withdrawals = useBankWithdrawalImport(projectId)
+  const [rows, setRows] = useState<BankWithdrawalRowInput[]>([])
+  const [checked, setChecked] = useState<BankWithdrawalImportDto | null>(null)
+  /** The supplier the person chose over the check's own, by row. */
+  const [choices, setChoices] = useState<Record<number, string>>({})
+  const [picked, setPicked] = useState<ReadonlySet<number>>(new Set())
+  const [fileError, setFileError] = useState<string | null>(null)
+  const [done, setDone] = useState<BankWithdrawalImportDto | null>(null)
+  /** The latest file or choice; a slower answer to an earlier one says nothing. */
+  const latest = useRef(0)
+  const active = suppliers.filter((one) => one.active)
+  const shown = done ?? checked
+  const supplierOf = (one: BankWithdrawalRowResult) => choices[one.row] ?? one.partnerId ?? ''
+  const selectable = (one: BankWithdrawalRowResult) => one.status !== 'error' && one.status !== 'already' && Boolean(supplierOf(one))
+  const toRecord = checked?.rows.filter((one) => picked.has(one.row) && selectable(one)) ?? []
+  const plan = planPayments(toRecord.map((one) => ({ row: one.row, partnerId: supplierOf(one), amount: one.amount ?? 0 })),
+    (partnerId) => openInvoices(invoices, partnerId))
+
+  function check(sent: BankWithdrawalRowInput[], mine: number, then: (result: BankWithdrawalImportDto) => void) {
+    withdrawals.mutate({ rows: sent, dryRun: true }, { onSuccess: (result) => { if (mine === latest.current) then(result) } })
+  }
+
+  async function read(file: TableFile | undefined) {
+    const mine = ++latest.current
+    setChecked(null)
+    setDone(null)
+    setChoices({})
+    setPicked(new Set())
+    setFileError(null)
+    withdrawals.reset()
+    if (!file) return
+    let text: string
+    try {
+      text = await file.text()
+    } catch {
+      if (mine === latest.current) setFileError(t('The file could not be read. Choose it again.'))
+      return
+    }
+    if (mine !== latest.current) return
+    const parsed = withdrawalRowsFromCsv(text)
+    if (!parsed.ok) {
+      setFileError(parsed.error === 'noColumns' ? t('The file needs date, withdrawal amount and payee columns.')
+        : parsed.error === 'noRows' ? t('The file has no withdrawals.') : t('The file is not one that can be read.'))
+      return
+    }
+    setRows(parsed.rows)
+    check(parsed.rows, mine, (result) => {
+      setChecked(result)
+      setPicked(new Set(result.rows.filter(sure).map((one) => one.row)))
+    })
+  }
+
+  // Another supplier can have a payment like this already, so the choice is checked again before it is ticked.
+  function choose(row: number, partnerId: string) {
+    const next = { ...choices, [row]: partnerId }
+    setChoices(next)
+    const without = new Set(picked)
+    without.delete(row)
+    setPicked(without)
+    if (!partnerId) return
+    const mine = ++latest.current
+    check(rows.map((one, index) => ({ ...one, partnerId: next[index + 1] || null })), mine, (result) => {
+      setChecked(result)
+      const found = result.rows.find((one) => one.row === row)
+      if (found && found.status === 'match' && !found.duplicateOf) setPicked((now) => new Set(now).add(row))
+    })
+  }
+
+  function record() {
+    if (!checked) return
+    const ticked = new Map(toRecord.map((one) => [one.row, one]))
+    const sent = rows.map((row, index) => {
+      const one = ticked.get(index + 1)
+      return { ...row, partnerId: one ? supplierOf(one) : null, allowDuplicate: Boolean(one?.duplicateOf) }
+    })
+    withdrawals.mutate({ rows: sent, dryRun: false }, { onSuccess: setDone })
+  }
+
+  return <section aria-label={t('Bank withdrawals')} className="ui-grid billing-panel">
+    <h2 className="ui-flush">{t('Bank withdrawals')}</h2>
+    <p className="inspector-hint">{t('Choose a bank statement, as Excel (.xlsx) or CSV. Its withdrawals are matched to suppliers by the payee; tick the ones that paid a supplier, then record. Each pays the invoices that fall due first.')}</p>
+    <TableFileInput caption={t('Bank statement file for payments')} accepts={(csv) => withdrawalRowsFromCsv(csv).ok}
+      onFile={(file) => void read(file)} />
+    {fileError && <p role="alert">{fileError}</p>}
+    {withdrawals.isError && <p role="alert">{errorMessage(withdrawals.error)}</p>}
+    {withdrawals.isPending && <p>{t('Reading the withdrawals...')}</p>}
+    {shown && <>
+      <p role="status">{done
+        ? t('Recorded {recorded}; {already} were recorded before; {left} not recorded.',
+          { recorded: done.recorded, already: done.already, left: done.rows.length - done.recorded - done.already })
+        : t('{matched} matched a supplier, {unmatched} did not, {errors} with problems.',
+          { matched: shown.matched, unmatched: shown.unmatched, errors: shown.errors })}</p>
+      <div className="ui-scroller">
+        <table aria-label={t('Withdrawals')} data-width="full" className="billing-statement" data-align="left">
+          <thead><tr><th>{t('Record')}</th><th>{t('Paid on')}</th><th>{t('Amount')}</th><th>{t('Payee')}</th><th>{t('Supplier')}</th>
+            <th>{t('Status')}</th></tr></thead>
+          <tbody>{shown.rows.map((one) => <tr key={one.row}>
+            <td>{!done && <input type="checkbox" aria-label={t('Record withdrawal {n}', { n: one.row })}
+              disabled={!selectable(one) || withdrawals.isPending} checked={picked.has(one.row) && selectable(one)}
+              onChange={(event) => {
+                const next = new Set(picked)
+                if (event.target.checked) next.add(one.row)
+                else next.delete(one.row)
+                setPicked(next)
+              }} />}</td>
+            <td>{one.paidOn ?? '—'}</td>
+            <td>{one.amount == null ? '—' : won(one.amount)}</td>
+            <td>{one.payee ?? '—'}</td>
+            <td>{done || one.status === 'already' || !one.amount || !one.paidOn ? (one.partnerName ?? '—')
+              : <select aria-label={t('Supplier of withdrawal {n}', { n: one.row })} value={supplierOf(one)}
+                onChange={(event) => choose(one.row, event.target.value)}>
+                <option value="">{t('Choose a supplier')}</option>
+                {[...one.candidates.map((c) => c.partnerId), ...active.map((c) => c.partnerId)]
+                  .filter((id, at, all) => all.indexOf(id) === at)
+                  .map((id) => <option key={id} value={id}>{active.find((c) => c.partnerId === id)?.partnerName
+                    ?? one.candidates.find((c) => c.partnerId === id)?.partnerName}</option>)}
+              </select>}</td>
+            <td>
+              <span>{statusText(one.status)}{one.paymentNumber ? ` · ${one.paymentNumber}` : ''}</span>
+              {done && one.message && (one.status === 'error' || one.status === 'duplicate') &&
+                <span className="inspector-hint">{translateServerMessage(one.message)}</span>}
+              {!done && one.status === 'error' && one.message && <span className="inspector-hint">{translateServerMessage(one.message)}</span>}
+              {!done && one.needsConfirmation && <span className="inspector-hint">{t('part of the name; confirm')}</span>}
+              {!done && one.duplicateOf && <span className="inspector-hint">{t('{number} already paid this; tick to record it too.',
+                { number: one.duplicateOf })}</span>}
+              {!done && picked.has(one.row) && plan.has(one.row) && <PlanText plan={plan.get(one.row) as PlannedPayment} />}
+            </td>
+          </tr>)}</tbody>
+        </table>
+      </div>
+      {!done && <button type="button" data-align="start" disabled={withdrawals.isPending || toRecord.length === 0} onClick={record}>
+        {t('Record {count} payments', { count: toRecord.length })}</button>}
+    </>}
+  </section>
+}
+
+/** Where a ticked withdrawal would go; what no invoice takes is shown as such. */
+function PlanText({ plan }: { plan: PlannedPayment }) {
+  return <span className="inspector-hint">
+    {[...plan.shares.map((share) => `${share.invoiceNumber} ${won(share.amount)}`),
+      ...(plan.left > 0 ? [t('On no invoice: {amount}', { amount: won(plan.left) })] : [])].join(' · ')}
+  </span>
+}
