@@ -28,6 +28,8 @@ export interface BankDepositRowResult {
   message: string | null
   /** The customer was picked from what was remembered for the depositor's name (ADR-093). */
   remembered?: boolean
+  /** A suggestion, remembered or by part of the name, recorded only once a person confirms it. */
+  needsConfirmation?: boolean
 }
 
 export interface BankDepositImportDto {

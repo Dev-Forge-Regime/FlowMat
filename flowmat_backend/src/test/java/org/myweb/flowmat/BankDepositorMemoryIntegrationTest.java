@@ -175,6 +175,30 @@ class BankDepositorMemoryIntegrationTest extends IntegrationTestSupport {
         assertEquals(before, payments());
     }
 
+    @Test
+    void aPartialNameIsRecordedOnlyWhenSentBack() throws Exception {
+        String whole = "Daehan " + UUID.randomUUID().toString().substring(0, 8);
+        String trading = customer(whole + " Trading");
+        JsonNode suggested = deposit(true, whole, null);
+        assertEquals("match", suggested.path("status").asText());
+        assertEquals(trading, suggested.path("partnerId").asText());
+        assertTrue(suggested.path("needsConfirmation").asBoolean());
+        assertFalse(suggested.path("remembered").asBoolean());
+
+        long before = payments();
+        JsonNode unconfirmed = deposit(false, whole, null);
+        assertEquals("ambiguous", unconfirmed.path("status").asText());
+        assertEquals(trading, unconfirmed.path("candidates").get(0).path("partnerId").asText());
+        assertEquals(before, payments());
+        assertEquals("recorded", deposit(false, whole, trading).path("status").asText());
+        assertEquals(before + 1, payments());
+
+        // The whole name needs no yes, checking or recording.
+        String exact = whole + " Trading";
+        assertFalse(deposit(true, exact, null).path("needsConfirmation").asBoolean());
+        assertEquals("recorded", deposit(false, exact, null).path("status").asText());
+    }
+
     private long payments() {
         return jdbc.queryForObject("select count(*) from customer_payment where project_id = ?", Long.class, project);
     }
