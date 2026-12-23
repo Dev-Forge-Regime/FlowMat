@@ -10320,10 +10320,21 @@
       },
       "Job" : {
         "properties" : {
+          "dueDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
           "fixed" : {
             "type" : "boolean"
           },
           "item" : {
+            "type" : "string"
+          },
+          "lateAfter" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "lateBasis" : {
             "type" : "string"
           },
           "plannedEnd" : {
@@ -12231,6 +12242,9 @@
           },
           "end" : {
             "format" : "date-time",
+            "type" : "string"
+          },
+          "lateBasis" : {
             "type" : "string"
           },
           "lateMinutes" : {
