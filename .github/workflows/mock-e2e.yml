@@ -12,11 +12,13 @@ on:
     paths:
       - 'flowmat_frontend/**'
       - '.github/workflows/mock-e2e.yml'
+      - 'scripts/ci/install-playwright.sh'
   pull_request:
     branches: [ main, dev ]
     paths:
       - 'flowmat_frontend/**'
       - '.github/workflows/mock-e2e.yml'
+      - 'scripts/ci/install-playwright.sh'
   schedule:
     # Every spec, each night on main: catches what the selection cannot see (the date, a new browser, two pull requests
     # that passed apart).
@@ -106,7 +108,7 @@ jobs:
 
       - name: Install Playwright browser
         working-directory: flowmat_frontend
-        run: npx playwright install --with-deps chromium
+        run: ../scripts/ci/install-playwright.sh
 
       - name: Run mocked browser E2E
         working-directory: flowmat_frontend

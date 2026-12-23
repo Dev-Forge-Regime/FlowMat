@@ -126,7 +126,7 @@ test('standalone ERP: quote, confirm, ship from LOT stock, delivery note, invoic
     // The returned 1 comes off the invoice (ADR-070): 1,200 + 120 tax, so 9,240 is owed.
     // The row's less used actions are under More.
     await page.getByRole('button', { name: 'More actions for INV-0001' }).click()
-    await page.getByRole('button', { name: 'Credit returns on INV-0001' }).click()
+    await page.getByRole('button', { name: 'Credit note on INV-0001' }).click()
     const credit = page.getByRole('region', { name: 'Credit notes for INV-0001' })
     await credit.getByLabel(`RT-0001 · SH-0001 · SJ-BREAD-${tag} · 1 ea · 1,200`).check()
     await expect(credit.getByLabel('Credit amounts')).toHaveText('Supply 1,200 · Tax 120 · Total 1,320')

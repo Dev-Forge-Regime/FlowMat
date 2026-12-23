@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.billing.api.dto.request.CreditNoteRequest;
 import org.myweb.flowmat.domain.billing.api.dto.request.CreditPreviewRequest;
 import org.myweb.flowmat.domain.billing.api.dto.request.InvoiceCancelRequest;
+import org.myweb.flowmat.domain.billing.api.dto.response.AllowanceLineResponse;
 import org.myweb.flowmat.domain.billing.api.dto.response.CreditCandidateResponse;
 import org.myweb.flowmat.domain.billing.api.dto.response.CreditNoteResponse;
 import org.myweb.flowmat.domain.billing.api.dto.response.CreditPreviewResponse;
@@ -33,6 +34,12 @@ public class CreditNoteController {
     @GetMapping("/sales-invoices/{invoiceId}/credit-candidates")
     public ApiResponse<List<CreditCandidateResponse>> candidates(@PathVariable("invoiceId") String invoiceId) {
         return ApiResponse.ok(service.candidates(invoiceId));
+    }
+
+    /** The invoice's lines and what a price reduction can still take off each (ADR-094). */
+    @GetMapping("/sales-invoices/{invoiceId}/allowance-lines")
+    public ApiResponse<List<AllowanceLineResponse>> allowanceLines(@PathVariable("invoiceId") String invoiceId) {
+        return ApiResponse.ok(service.allowanceLines(invoiceId));
     }
 
     /** What a credit note would come to and which payments it would release, before issuing it (ADR-092). */
