@@ -39,6 +39,7 @@ import {
   SelectionOutline,
   SvgElementView,
 } from '@dev-forge-regime/flowmat-editor/react'
+import type { Renames } from '../../../entities/editor-document/model/drawingMerge'
 import { useEditorDocumentQuery } from '../../../entities/editor-document/api/editorDocumentApi'
 import type { CanvasAnnotationViewModel } from '../../../entities/workflow/model/types'
 import type { WorkflowPaletteTool } from '../../../entities/workflow/model/nodeCatalog'
@@ -65,6 +66,7 @@ import {
   addConnector,
   canvasReadOnlyIds,
   patchEditorElement,
+  renameHistory,
   restoreCanvasSnapshot,
   readElementRotations,
   reorderEditorElements,
@@ -209,8 +211,13 @@ export function WorkspaceEditorLayer({
     })
   }, [canRedoBackendDocument, canUndoBackendDocument, onSelectionChange, selectedElements, selectedIds, selectionCapabilities])
 
+  /** A new shape saved under another id is still the one selected, and undo still knows it. */
+  const followRenames = useCallback((renames: Renames) => {
+    setSelectedIds((current) => current.map((id) => toElementId(renames.elements.get(id) ?? id)))
+    setBackendHistory((current) => renameHistory(current, renames))
+  }, [])
   const { persistDocument, persistLayerChanges } = useEditorLayerPersistence({ workflowId, annotationByElementId, onError,
-    onUpdateAnnotation, onDeleteAnnotations })
+    onRenamed: followRenames, onUpdateAnnotation, onDeleteAnnotations })
 
   const pushBackendHistorySnapshot = useCallback((document: EditorDocument, ids: readonly ElementId[] = selectedIds) => {
     const snapshot = createBackendHistorySnapshot(document, ids)

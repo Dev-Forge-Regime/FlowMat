@@ -27,6 +27,7 @@ import {
   type ResizeHandle,
   type Vec2,
 } from '@dev-forge-regime/flowmat-editor'
+import { renameDocument, type Renames } from '../../../entities/editor-document/model/drawingMerge'
 import type { AlignDirection, DistributeAxis } from '../../../entities/canvas-annotation/model/annotationLayout'
 import type { CanvasAnnotationViewModel } from '../../../entities/workflow/model/types'
 import {
@@ -587,6 +588,15 @@ export function draggedDocuments(interaction: DragInteraction, point: Vec2, snap
         rotateElement(element, (interaction.initialRotations.get(element.id) ?? element.rotation) + delta))
     }
   }
+}
+
+/** The history under the ids its elements have now, after some were saved under others. */
+export function renameHistory(history: WorkspaceEditorHistoryState, renames: Renames): WorkspaceEditorHistoryState {
+  const renamed = (snapshot: WorkspaceEditorHistorySnapshot) => ({
+    document: renameDocument(snapshot.document, renames),
+    selectedIds: snapshot.selectedIds.map((id) => toElementId(renames.elements.get(id) ?? id)),
+  })
+  return { past: history.past.map(renamed), future: history.future.map(renamed) }
 }
 
 /** The history with a snapshot taken before a change: the redo list is dropped, and only the newest are kept. */

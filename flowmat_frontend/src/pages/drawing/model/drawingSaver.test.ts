@@ -13,7 +13,7 @@ import {
   type BackendEditorDocumentDto,
 } from '../../../entities/editor-document/model/editorDocumentBackendAdapter'
 import { draftingDrawingDto } from '../../../entities/editor-document/model/draftingDrawing.fixture'
-import { MAX_BLOCK_BYTES } from './drawingMerge'
+import { MAX_BLOCK_BYTES } from '../../../entities/editor-document/model/drawingMerge'
 import { DrawingSaver, type DrawingApi } from './drawingSaver'
 
 /** A server holding one drawing, answering as the API does (versions, 409). */
