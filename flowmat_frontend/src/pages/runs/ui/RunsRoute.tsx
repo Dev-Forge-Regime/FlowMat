@@ -22,6 +22,7 @@ import { WorkflowRevisionComparisonPanel } from './WorkflowRevisionComparisonPan
 import { useCurrentUserQuery } from '../../../entities/auth/api/useCurrentUserQuery'
 import { nameOf, t } from '../../../shared/i18n/t'
 import './runs.css'
+import { EmptyState, LoadingState } from '../../../shared/ui/States'
 
 const RUN_TYPES = ['actual', 'simulation']
 
@@ -188,12 +189,12 @@ export function RunsRoute() {
 
           <div className="ui-split ui-split--side-320">
             <section>
-              {runsQuery.isLoading && <p>{t('Loading runs...')}</p>}
+              {runsQuery.isLoading && <LoadingState message={t('Loading runs...')} />}
               {runsQuery.isError && (
                 <p className="ui-danger">{errorMessage(runsQuery.error, t('Failed to load runs.'))}</p>
               )}
               {!runsQuery.isLoading && runs.length === 0 && (
-                <p className="inspector-hint">{t('No runs for this workflow yet. Start one from the form on the right.')}</p>
+                <EmptyState message={t('No runs for this workflow yet. Start one from the form on the right.')} />
               )}
               {runs.length > 0 && (
                 <table aria-label={t('Run list')} data-width="full" data-density="cozy">

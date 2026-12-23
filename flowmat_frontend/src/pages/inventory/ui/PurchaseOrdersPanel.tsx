@@ -74,6 +74,7 @@ import { ReceivedLotChecks } from './ReceivedLotChecks'
 import { nameOf, t } from '../../../shared/i18n/t'
 import { StatusBadge } from '../../../shared/ui/StatusBadge'
 import { askConfirm, askText } from '../../../shared/ui/ask'
+import { LoadingState, EmptyState } from '../../../shared/ui/States'
 
 /**
  * Purchase orders (docs/architecture/adr/ADR-027-purchasing.md, docs/domain/purchasing.md): a draft lists what to buy from a
@@ -332,9 +333,11 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
           {PURCHASE_STATUSES.map((one) => <option key={one} value={one}>{nameOf('purchaseOrderStatus', one)}</option>)}
         </select>
       </label>
-      {query.isPending && <p>{t('Loading purchase orders...')}</p>}
+      {query.isPending && <LoadingState message={t('Loading purchase orders...')} />}
       {query.isError && <p role="alert">{errorMessage(query.error, 'Could not load the purchase orders.')}</p>}
-      {query.isSuccess && shown.length === 0 && <p className="inspector-hint">{t('No purchase orders')}{status ? ` ${status}` : ''}.</p>}
+      {query.isSuccess && shown.length === 0 && <EmptyState message={`${t('No purchase orders')}${status ? ` ${nameOf('purchaseOrderStatus', status)}` : ''}.`}>
+        {status && <button type="button" onClick={() => setStatus('')}>{t('Clear the filter')}</button>}
+      </EmptyState>}
       {shown.length > 0 && <table aria-label={t('Purchase orders')} data-width="full">
         <thead><tr><th>{t('Number')}</th><th>{t('Supplier')}</th><th>{t('Status')}</th><th>{t('Lines')}</th><th>{t('Expected')}</th></tr></thead>
         <tbody>{shown.map((one) => <tr key={one.purchaseOrderId} style={{ fontWeight: one.purchaseOrderId === selectedId ? 600 : 400 }}>

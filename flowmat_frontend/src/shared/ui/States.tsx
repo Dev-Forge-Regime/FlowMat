@@ -12,6 +12,11 @@ export function EmptyState({ message, children }: { message: string; children?: 
   )
 }
 
+/** Still being read: the same look in every list. */
+export function LoadingState({ message }: { message: string }) {
+  return <p className="loading-state">{message}</p>
+}
+
 /** What could not be loaded, where it would have been, with a way to ask again. */
 export function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (

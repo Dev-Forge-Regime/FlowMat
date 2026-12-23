@@ -37,7 +37,7 @@ import { WorkInstructionsPanel } from './WorkInstructionsPanel'
 import { nameOf, t } from '../../../shared/i18n/t'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { RowMenu } from '../../../shared/ui/RowMenu'
-import { EmptyState, ErrorState } from '../../../shared/ui/States'
+import { EmptyState, ErrorState, LoadingState } from '../../../shared/ui/States'
 import { StatusBadge } from '../../../shared/ui/StatusBadge'
 import { ITEM_STATUSES, ITEM_TYPE_SUGGESTIONS, RESOURCE_CATEGORIES } from '../model/itemOptions'
 import { askConfirm } from '../../../shared/ui/ask'
@@ -292,7 +292,7 @@ export function InventoryRoute() {
       <div className="ui-split ui-split--side-340">
         <section className="ui-field--shrink">
           <ItemCsvPanel projectId={projectId} items={items} units={units} />
-          {itemsQuery.isLoading && <p>{t('Loading items...')}</p>}
+          {itemsQuery.isLoading && <LoadingState message={t('Loading items...')} />}
           {itemsQuery.isError && <ErrorState message={t('Failed to load items.')} onRetry={() => void itemsQuery.refetch()} />}
           {deleteMutation.isError && (
             <p role="alert" className="ui-danger ui-small">
@@ -359,7 +359,7 @@ export function InventoryRoute() {
               <button type="button" onClick={() => setItemFilter(EMPTY_ITEM_FILTER)}>{t('Clear the filter')}</button>
             </EmptyState>
           )}
-          <div className="ui-scroll-x inv-item-table">
+          {!(items.length > 0 && shownItems.length === 0) && <div className="ui-scroll-x inv-item-table">
             <table aria-label={t('Item list')} data-width="full" data-density="cozy">
               <thead>
                 <tr className="ui-thead-row">
@@ -405,7 +405,7 @@ export function InventoryRoute() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </div>}
         </section>
 
         <section className="ui-panel">

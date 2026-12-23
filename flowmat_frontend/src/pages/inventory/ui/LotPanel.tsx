@@ -24,6 +24,7 @@ import { t, lotStatusWord } from '../../../shared/i18n/t'
 import { StatusBadge } from '../../../shared/ui/StatusBadge'
 import { askConfirm } from '../../../shared/ui/ask'
 import { FilterChips } from '../../../shared/ui/FilterChips'
+import { LoadingState, EmptyState } from '../../../shared/ui/States'
 
 export function LotPanel({ projectId, items }: { projectId: string; items: ItemDto[] }) {
   const lotsQuery = useLotsQuery(projectId)
@@ -53,7 +54,7 @@ export function LotPanel({ projectId, items }: { projectId: string; items: ItemD
   return (
     <div className="ui-split ui-split--side-380">
       <section>
-        {lotsQuery.isLoading && <p>{t('Loading LOTs...')}</p>}
+        {lotsQuery.isLoading && <LoadingState message={t('Loading LOTs...')} />}
         {lotsQuery.isError && <p className="ui-danger">{errorMessage(lotsQuery.error, 'Failed to load LOTs.')}</p>}
         {!lotsQuery.isLoading && lots.length === 0 && (
           <p className="inspector-hint">
@@ -127,7 +128,15 @@ export function LotPanel({ projectId, items }: { projectId: string; items: ItemD
             </button>
           </div>
         )}
-        {lots.length > 0 && (
+        {lots.length > 0 && shown.length === 0 && !(checking && !receiptCounts) && (
+          <EmptyState message={t('No LOTs match the filter.')}>
+            <button type="button" onClick={() => {
+              setFilter(EMPTY_LOT_FILTER)
+              setReceipt('any')
+            }}>{t('Clear the filter')}</button>
+          </EmptyState>
+        )}
+        {shown.length > 0 && (
           <table aria-label={t('LOTs')} data-width="full">
             <thead>
               <tr className="ui-thead-row">

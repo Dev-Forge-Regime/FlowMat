@@ -107,13 +107,13 @@ export function ShipPanel({ projectId, order }: { projectId: string; order: Sale
       </div>
     </div>}
     {(shipments.data ?? []).length > 0 && <div className="ui-scroll-x"><table aria-label={t('Shipments')} data-width="full" data-align="left">
-      <thead><tr><th>{t('Number')}</th><th>{t('Shipped on')}</th><th>{t('Status')}</th><th>{t('Value')}</th><th /></tr></thead>
+      <thead><tr><th>{t('Number')}</th><th>{t('Shipped on')}</th><th>{t('Status')}</th><th className="num">{t('Value')}</th><th /></tr></thead>
       <tbody>{(shipments.data ?? []).map((one) => <tr key={one.shipmentId} className={one.status === 'cancelled' ? 'is-off' : undefined}>
         <td>{one.shipmentNumber}</td>
         <td>{one.shippedOn}</td>
         <td title={one.creditOverrideReason ?? undefined}>{one.status === 'shipped' ? t('Shipped') : t('Cancelled')}
           {one.creditOverrideReason ? ` · ${t('over the credit limit')}` : ''}</td>
-        <td>{formatQty(one.shipmentValue)}</td>
+        <td className="num">{formatQty(one.shipmentValue)}</td>
         <td className="ui-cluster">
           <Link to={`/projects/${encodeURIComponent(projectId)}/sales/shipments/${encodeURIComponent(one.shipmentId)}`}>{t('Delivery note')}</Link>
           {one.status === 'shipped' && <>

@@ -19,16 +19,16 @@ export function PlanSuggestionsPanel({ projectId, onOpen }: { projectId: string;
         {t('Confirmed orders whose work orders and free stock do not cover them, earliest due first.')}</p>
       <table aria-label={t('Lines to plan')} data-width="full" data-align="left">
         <thead><tr>
-          <th>{t('Number')}</th><th>{t('Customer')}</th><th>{t('Due date')}</th><th>{t('Item')}</th><th>{t('Left to ship')}</th>
-          <th>{t('To plan')}</th><th />
+          <th>{t('Number')}</th><th>{t('Customer')}</th><th>{t('Due date')}</th><th>{t('Item')}</th><th className="num">{t('Left to ship')}</th>
+          <th className="num">{t('To plan')}</th><th />
         </tr></thead>
         <tbody>{toPlan.map((line) => <tr key={line.lineId}>
           <td>{line.orderNumber} · {line.lineNo}</td>
           <td>{line.partnerName}</td>
           <td>{line.dueDate ?? '—'}</td>
           <td>{line.itemCode} · {line.itemName}</td>
-          <td>{formatQty(line.leftToShip)} {line.unitCode ?? ''}</td>
-          <td><strong>{formatQty(line.toPlan)}</strong></td>
+          <td className="num">{formatQty(line.leftToShip)} {line.unitCode ?? ''}</td>
+          <td className="num"><strong>{formatQty(line.toPlan)}</strong></td>
           <td><button type="button" aria-label={t('Plan {number} line {n}', { number: line.orderNumber, n: line.lineNo })}
             onClick={() => onOpen(line.salesOrderId)}>{t('Plan')}</button></td>
         </tr>)}</tbody>
