@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { TableFileInput, type TableFile } from '../../../shared/ui/TableFileInput'
 import { useStockImportMutation } from '../../../entities/inventory/api/useStockImportMutation'
 import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
 import type { StockImportResultDto, StockImportRowDto } from '../../../shared/types/api'
@@ -21,10 +22,12 @@ export function StockImportPanel({ projectId }: { projectId: string }) {
   /** Rows left out of the import, by their number from 1. */
   const [leftOut, setLeftOut] = useState<number[]>([])
   const selectionGeneration = useRef(0)
+  /** A new value empties the file input and its sheet choice. */
+  const [picker, setPicker] = useState(0)
   const [check, setCheck] = useState<StockImportResultDto | null>(null)
   const [message, setMessage] = useState<{ error: boolean; text: string } | null>(null)
 
-  async function choose(file: File | undefined) {
+  async function choose(file: TableFile | undefined) {
     if (receiving) return
     const generation = ++selectionGeneration.current
     setRows(null)
@@ -141,11 +144,8 @@ export function StockImportPanel({ projectId }: { projectId: string }) {
           </button>
         </p>
         <div className="ui-wrap-row">
-          <input type="file" accept=".csv,text/csv" aria-label={t('Import stock file')} disabled={receiving || unconfirmed} onChange={(e) => {
-            const file = e.target.files?.[0]
-            void choose(file)
-            e.target.value = ''
-          }} />
+          <TableFileInput key={picker} label={t('Import stock file')} disabled={receiving || unconfirmed}
+            accepts={(csv) => stockRowsFromCsv(csv).ok} onFile={(file) => void choose(file)} />
           <input value={note} disabled={receiving || unconfirmed} onChange={(e) => setNote(e.target.value)} placeholder={t('note, e.g. opening balance')} aria-label={t('Import note')} />
         </div>
         {checking && <p role="status" className="ui-flush">{t('Reading and checking stock file...')}</p>}
@@ -210,7 +210,7 @@ export function StockImportPanel({ projectId }: { projectId: string }) {
           </div>
         )}
         {(checking || rows) && (
-          <button type="button" disabled={receiving} data-tone="ghost" data-align="start" onClick={() => void choose(undefined)}>
+          <button type="button" disabled={receiving} data-tone="ghost" data-align="start" onClick={() => { setPicker((n) => n + 1); void choose(undefined) }}>
             {t('Cancel')}
           </button>
         )}

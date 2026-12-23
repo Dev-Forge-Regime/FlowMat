@@ -27,10 +27,10 @@ export function FirstRunGuide({ canvas }: Props) {
   const published = (revisions.data ?? []).some((revision: { status?: string }) => revision.status === 'published')
   const steps = [
     { done: (items.data ?? []).length > 0, label: t('Add the items you buy and make'),
-      link: <><Link to={`/projects/${projectId}/inventory?${from}`}>{t('Items')}</Link> {t('(a spreadsheet: Import CSV there)')}</> },
+      link: <><Link to={`/projects/${projectId}/inventory?${from}`}>{t('Items')}</Link> {t('(a spreadsheet: Import Excel or CSV there)')}</> },
     { done: measured, label: t('Draw the steps and give their ports an item and a quantity per batch'), link: null },
     { done: (stock.data ?? []).length > 0, label: t('Enter the stock you have'),
-      link: <><Link to={`/projects/${projectId}/inventory?tab=stock&${from}`}>{t('Stock')}</Link> {t('(or import a stock CSV there)')}</> },
+      link: <><Link to={`/projects/${projectId}/inventory?tab=stock&${from}`}>{t('Stock')}</Link> {t('(or import a stock spreadsheet there)')}</> },
     { done: published, label: t('Publish the flow: plans read the published revision'), link: null },
   ]
   const done = steps.filter((step) => step.done).length

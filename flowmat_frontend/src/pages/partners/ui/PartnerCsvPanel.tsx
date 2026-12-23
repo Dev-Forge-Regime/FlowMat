@@ -7,6 +7,7 @@ import {
 } from '../../../entities/partner/api/usePartners'
 import { t } from '../../../shared/i18n/t'
 import { errorMessage } from '../../../shared/lib/errorMessage'
+import { TableFileInput, type TableFile } from '../../../shared/ui/TableFileInput'
 import { partnerRowsFromCsv, partnersCsv, type PartnerCsvRead } from '../model/partnerCsvModel'
 
 function download(text: string, name: string) {
@@ -53,8 +54,10 @@ export function PartnerCsvPanel({ projectId, partners }: { projectId: string; pa
   const [saving, setSaving] = useState(false)
   const [leftOut, setLeftOut] = useState<number[]>([])
   const generation = useRef(0)
+  /** A new value empties the file input and its sheet choice. */
+  const [picker, setPicker] = useState(0)
 
-  async function choose(chosen: File | undefined) {
+  async function choose(chosen: TableFile | undefined) {
     if (saving) return
     const mine = ++generation.current
     importMutation.reset()
@@ -142,13 +145,9 @@ export function PartnerCsvPanel({ projectId, partners }: { projectId: string; pa
         onClick={() => download(partnersCsv(partners), `partners-${new Date().toISOString().slice(0, 10)}.csv`)}>
         {t('Export CSV')}
       </button>
-      <label className="partner-csv-file">
-        <span>{t('Import CSV')}</span>
-        <input type="file" accept=".csv,text/csv" aria-label={t('Import partners file')} disabled={saving} onChange={(event) => {
-          void choose(event.target.files?.[0])
-          event.target.value = ''
-        }} />
-      </label>
+      <TableFileInput key={picker} className="partner-csv-file" caption={<span>{t('Import Excel or CSV')}</span>}
+        label={t('Import partners file')} disabled={saving} accepts={(csv) => partnerRowsFromCsv(csv).ok}
+        onFile={(file) => void choose(file)} />
       <span className="inspector-hint">{t('Found by code, or by name when there is no code; blank cells leave a value as it is. Korean headers such as 거래처명 and 사업자번호 are read too.')}</span>
     </div>
     {problem && <p role="alert" className="partner-csv-error">{problem}</p>}
@@ -190,7 +189,7 @@ export function PartnerCsvPanel({ projectId, partners }: { projectId: string; pa
         </>}
       </div>
     </div>}
-    {(checking || file) && <button type="button" disabled={saving} className="partner-csv-cancel" onClick={() => void choose(undefined)}>
+    {(checking || file) && <button type="button" disabled={saving} className="partner-csv-cancel" onClick={() => { setPicker((n) => n + 1); void choose(undefined) }}>
       {t('Cancel')}
     </button>}
   </section>
