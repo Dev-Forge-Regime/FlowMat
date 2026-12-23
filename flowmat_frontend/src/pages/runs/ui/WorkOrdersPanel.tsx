@@ -34,6 +34,7 @@ import { useEquipmentQuery } from '../../../entities/catalog/api/useEquipment'
 import { t } from '../../../shared/i18n/t'
 import { StatusBadge } from '../../../shared/ui/StatusBadge'
 import { dueState } from '../model/workOrderDue'
+import { askConfirm } from '../../../shared/ui/ask'
 
 const PRIORITIES = ['low', 'normal', 'high', 'urgent']
 
@@ -47,6 +48,13 @@ const ACTION_CONFIRM: Record<WorkOrderTransition, string> = {
   approve: 'Approve this work order? Draft fields are frozen; the owner can reschedule it with a reason. Runs can then start.',
   cancel: 'Cancel this work order? This cannot be undone.',
   complete: 'Mark this work order as completed?',
+}
+
+/** What the button that agrees says. */
+const ACTION_NAME: Record<WorkOrderTransition, string> = {
+  approve: 'Approve work order',
+  cancel: 'Cancel work order',
+  complete: 'Complete work order',
 }
 
 
@@ -266,8 +274,9 @@ export function WorkOrdersPanel({
     }
   }
 
-  function runAction(order: WorkOrderDto, action: WorkOrderTransition) {
-    if (!window.confirm(`${order.workOrderNumber}: ${t(ACTION_CONFIRM[action])}`)) return
+  async function runAction(order: WorkOrderDto, action: WorkOrderTransition) {
+    if (!await askConfirm({ message: `${order.workOrderNumber}: ${t(ACTION_CONFIRM[action])}`, action: t(ACTION_NAME[action]),
+      danger: action === 'cancel' })) return
     transitionMutation.mutate(
       { workOrderId: order.workOrderId, action },
       {

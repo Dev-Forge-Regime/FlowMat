@@ -37,6 +37,7 @@ import './runs.css'
 import { ItemScanInput } from '../../inventory/ui/ItemScanInput'
 import { stagingPlacesFor } from '../../inventory/model/warehouseTaskModel'
 import { nameOf, t } from '../../../shared/i18n/t'
+import { askConfirm, askEither, askText } from '../../../shared/ui/ask'
 
 
 const EMPTY_ITEM_FORM = {
@@ -182,13 +183,13 @@ export function RunDetailRoute() {
     }
   }
 
-  function handleFinish(e: FormEvent) {
+  async function handleFinish(e: FormEvent) {
     e.preventDefault()
     // An empty field finishes with what the field shows: the run's recorded output of its product, else the plan. The
     // order's produced quantity and the run's cost per unit count this number.
     const made = finishOutput(actualOutputQty, run?.targetItemId ?? null, runItems, Number(run?.plannedOutputQty ?? 0))
-    const question = `Finish this run with ${formatQty(made)} made? Items can no longer be recorded afterwards.`
-    if (!window.confirm([question, qualityWarning, byProductNote].filter(Boolean).join('\n\n'))) return
+    const question = t('Finish this run with {made} made? Items can no longer be recorded afterwards.', { made: formatQty(made) })
+    if (!await askConfirm({ message: [question, qualityWarning, byProductNote].filter(Boolean).join('\n\n'), action: t('Finish run') })) return
     finishMutation.mutate({
       productionRunId: runId,
       actualOutputQty: made,
@@ -330,12 +331,16 @@ export function RunDetailRoute() {
                             <button
                               type="button"
                               disabled={cancelMutation.isPending}
-                              onClick={() => {
-                                const reason = window.prompt('Why is this recording being cancelled? Its stock movement will be reversed.')
+                              onClick={async () => {
+                                const reason = await askText({
+                                  message: t('Why is this recording being cancelled? Its stock movement will be reversed.'), action: t('Cancel recording') })
                                 if (reason?.trim()) {
                                   // An input of a work order's run may go back to the order instead of free stock (R4).
-                                  const reallocate = canAllocateAgain(item, run) && window.confirm(
-                                    'Allocate the returned stock to the work order again?\n\nOK keeps it for the order. Cancel returns it to free stock.')
+                                  const reallocate = canAllocateAgain(item, run) ? await askEither({
+                                    message: t('Allocate the returned stock to the work order again?'),
+                                    action: t('Keep it for the order'), other: t('Return it to free stock') }) : false
+                                  // Neither answer (Escape, leaving the screen): the recording stays as it was.
+                                  if (reallocate === null) return
                                   setCancelNote(null)
                                   cancelMutation.mutate({ productionRunItemId: item.productionRunItemId, reason: reason.trim(), reallocate },
                                     { onSuccess: () => setCancelNote(reallocate ? t('Cancelled. The returned stock is allocated to the work order again.') : null) })

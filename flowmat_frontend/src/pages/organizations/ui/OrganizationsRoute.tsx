@@ -23,6 +23,7 @@ import {
   roleChangeBlock,
 } from '../model/organizationModel'
 import { t } from '../../../shared/i18n/t'
+import { askConfirm } from '../../../shared/ui/ask'
 
 /*
  * Organizations I belong to and their members (docs/domain/organization.md OR2-OR4). Membership here opens no project:
@@ -141,14 +142,16 @@ function MembersTable({ organization, me }: { organization: OrganizationDto; me:
       }))
   }
 
-  function leaveOrganization(member: OrganizationMemberDto) {
-    if (!window.confirm(t('Leave {organizationName}? Your memberships of its projects end too.', { organizationName: organization.organizationName }))) return
+  async function leaveOrganization(member: OrganizationMemberDto) {
+    if (!await askConfirm({ message: t('Leave {organizationName}? Your memberships of its projects end too.', { organizationName: organization.organizationName }),
+      action: t('Leave'), danger: true })) return
     void act(() => leave.mutateAsync(member.organizationMemberId), t('You left {organizationName}.', { organizationName: organization.organizationName }),
       () => navigate('/organizations'))
   }
 
-  function removeMember(member: OrganizationMemberDto) {
-    if (!window.confirm(t('Remove {userId}? Their memberships of this organization\'s projects end too.', { userId: member.userId }))) return
+  async function removeMember(member: OrganizationMemberDto) {
+    if (!await askConfirm({ message: t('Remove {userId}? Their memberships of this organization\'s projects end too.', { userId: member.userId }),
+      action: t('Remove'), danger: true })) return
     void act(() => remove.mutateAsync(member.organizationMemberId), t('Removed {userId}.', { userId: member.userId }))
   }
 

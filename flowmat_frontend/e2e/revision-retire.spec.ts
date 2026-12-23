@@ -1,5 +1,6 @@
 import { test, expect, type APIRequestContext, type Page } from '@playwright/test'
 import { uniqueSuffix } from './support/uniqueSuffix'
+import { onceAsk } from './support/ask'
 
 test.skip(!process.env.REAL_API_E2E, 'Needs the real backend and demo seed')
 
@@ -46,7 +47,7 @@ test('a published revision is retired and no longer offered for new runs', async
     await page.getByText(/^Revisions \(/).click()
     const list = page.getByRole('list', { name: 'Workflow revisions' })
     await expect(list.getByRole('listitem', { name: 'v1 published' })).toContainText('published by demo-owner')
-    page.once('dialog', (dialog) => void dialog.accept())
+    await onceAsk(page, (asked) => void asked.accept())
     await list.getByRole('listitem', { name: 'v1 published' }).getByRole('button', { name: 'Retire' }).click()
     await expect(list.getByRole('listitem', { name: 'v1 retired' })).toContainText('retired by demo-owner')
     await expect(revisionSelect).toBeDisabled()

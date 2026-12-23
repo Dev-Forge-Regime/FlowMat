@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
+import { onceAsk } from './support/ask'
 
 /**
  * Organization management against a mocked API (docs/domain/organization.md OR2-OR4): create a team, add a member,
@@ -98,7 +99,7 @@ test('an owner creates a team, adds a member, hands over ownership and leaves', 
   await team.getByRole('button', { name: 'Save role' }).click()
   await expect(team.getByText('kim is now owner.')).toBeVisible()
 
-  page.once('dialog', (dialog) => void dialog.accept())
+  await onceAsk(page, (asked) => void asked.accept())
   await team.getByRole('button', { name: 'Leave' }).click()
   await expect(page).toHaveURL(/\/organizations$/)
   await expect(page.getByRole('navigation', { name: 'Your organizations' })).not.toContainText('Plant team')

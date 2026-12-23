@@ -7,6 +7,7 @@ import type { HttpOperation, HttpProfileVersion } from '../../../entities/connec
 import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
 import { HTTPProfileReadinessCheck } from './HTTPProfileReadinessCheck'
 import { t } from '../../../shared/i18n/t'
+import { askConfirm } from '../../../shared/ui/ask'
 
 export function HTTPProfilesPanel({ projectId }: { projectId: string }) {
   const owner = useIsProjectOwner(projectId)
@@ -78,7 +79,8 @@ export function HTTPProfilesPanel({ projectId }: { projectId: string }) {
             catch (error) { setProblem(errorMessage(error, t('Could not change the HTTP profile status.'))) }
           }}>{t(profile.enabled ? 'Disable {name}' : 'Enable {name}', { name: profile.name })}</button>
           <button type="button" disabled={pending || Boolean(form)} onClick={async () => {
-            if (!window.confirm(t('Remove {name}? New HTTP requests using any of its revisions will be blocked.', { name: profile.name }))) return
+            if (!await askConfirm({ message: t('Remove {name}? New HTTP requests using any of its revisions will be blocked.', { name: profile.name }),
+              action: t('Remove'), danger: true })) return
             setProblem(null)
             try { await remove.mutateAsync({ profileId: profile.profileId, expectedVersion: profile.version }) }
             catch (error) { setProblem(errorMessage(error, t('Could not remove the HTTP profile.'))) }

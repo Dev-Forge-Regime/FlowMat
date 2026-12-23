@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { onceAsk } from './support/ask'
 
 test.skip(process.env.REAL_API_E2E !== '1' || process.env.FLOWMAT_LABOR_E2E_DISPOSABLE !== '1',
   'Requires an explicitly disposable backend for labor acceptance')
@@ -59,7 +60,7 @@ test('real worked time survives reload, replays once and cancels out of the work
   await expect(panel).toContainText('25 min: demo-owner 25')
   await expect(panel).toContainText('Timer check')
 
-  page.once('dialog', (dialog) => void dialog.accept('Wrong timer'))
+  await onceAsk(page, (asked) => void asked.accept('Wrong timer'))
   await panel.getByRole('button', { name: 'Cancel worked time', exact: true }).click()
   await expect(panel).toContainText('cancelled: Wrong timer')
   await expect(panel).toContainText('No worked time yet')

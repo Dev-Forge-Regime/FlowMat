@@ -67,6 +67,8 @@ import {
   type WorkspaceEditorSelectionSnapshot,
 } from './WorkspaceEditorLayer'
 import { nodeDisplayHeight } from '../model/nodeHeight'
+import { askText } from '../../../shared/ui/ask'
+import { t } from '../../../shared/i18n/t'
 
 const nodeTypes = { flowmatNode: CanvasNode }
 const edgeTypes = { flowmatEdge: CanvasEdge }
@@ -322,10 +324,10 @@ export function CanvasViewport({
   const [snapGuides, setSnapGuides] = useState<SnapGuide[]>([])
   const [nodesToUpdateInternals, setNodesToUpdateInternals] = useState<string[]>([])
 
-  const handleEditAnnotationText = useCallback((annotationId: string) => {
+  const handleEditAnnotationText = useCallback(async (annotationId: string) => {
     const annotation = annotations.find((item) => item.id === annotationId)
     if (!annotation) return
-    const nextText = window.prompt('Edit annotation text', annotation.textContent ?? '')
+    const nextText = await askText({ message: t('Edit annotation text'), action: t('Save'), initial: annotation.textContent ?? '' })
     if (nextText == null) return
     void onUpdateAnnotation(annotationId, {
       textContent: nextText,
