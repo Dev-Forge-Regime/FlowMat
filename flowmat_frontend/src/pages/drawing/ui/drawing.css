@@ -13,6 +13,7 @@
 }
 
 .drawing-stage {
+  position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -245,4 +246,35 @@
 
 .drawing-page .flowmat-drafting form input:not([class]) {
   width: min(360px, 100%);
+}
+
+/*
+ * The tools do not fit two rows of 1377px (a 1440px window less the menu strip), but the head has room: from there up,
+ * the View and File groups sit in it. Narrower windows scroll the tools sideways.
+ */
+@media (min-width: 1440px) {
+  .drawing-stage--edit .drawing-head {
+    min-height: 60px;
+  }
+
+  .drawing-stage--edit .drawing-head h1 {
+    max-width: 230px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .drawing-stage--edit .flowmat-drafting-group--view,
+  .drawing-stage--edit .flowmat-drafting-group--file {
+    position: absolute;
+    top: var(--space-2);
+  }
+
+  .drawing-stage--edit .flowmat-drafting-group--view {
+    left: 500px;
+  }
+
+  .drawing-stage--edit .flowmat-drafting-group--file {
+    left: 860px;
+  }
 }

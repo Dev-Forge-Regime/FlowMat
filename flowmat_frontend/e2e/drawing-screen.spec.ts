@@ -370,3 +370,26 @@ test('the workflow canvas has a Drawing link, and the drawing has a way back', a
   await expect(page).toHaveURL(new RegExp(`${ADDRESS}$`))
   await expect(shapes(page)).toHaveCount(1)
 })
+
+test('copy and paste go to the drawing, and the grid choice is remembered', async ({ page }) => {
+  const server = await serve(page, { elements: [rectangle] })
+  const box = (await shapes(page).first().boundingBox())!
+  await page.mouse.click(box.x + 1, box.y + box.height / 2)
+  await page.keyboard.press('Control+c')
+  await page.keyboard.press('Control+v')
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  await expect.poll(() => server.drawing.elements.length).toBe(2)
+  // A new id of its own, which no one else's new shape will have.
+  expect(server.drawing.elements.map((element) => element.id).filter((id) => /^shape-x[0-9a-f]{8}$/.test(id))).toHaveLength(1)
+
+  await page.locator('.flowmat-drafting').getByRole('checkbox', { name: 'Grid snap' }).check()
+  await page.reload()
+  await expect(page.locator('.flowmat-drafting').getByRole('checkbox', { name: 'Grid snap' })).toBeChecked()
+})
+
+test('the screen is in Korean when the app is', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('flowmat.language', 'ko'))
+  await serve(page)
+  await expect(tool(page, '사각형')).toBeVisible()
+  await expect(tool(page, '여러 줄 문자')).toBeVisible()
+})

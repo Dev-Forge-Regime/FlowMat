@@ -64,4 +64,21 @@ describe('a drawing with drafting content', () => {
     expect(saved.schemaVersion).toBe(1)
     expect(Object.keys(saved.elements[0])).not.toContain('layerId')
   })
+
+  it('keeps a text\'s lines, width and alignment, and a block\'s attribute definitions', () => {
+    const dto = draftingDrawingDto()
+    dto.elements.push({ ...dto.elements[0], id: 'shape-8', type: 'text', layerId: null, byLayer: undefined,
+      geometry: { text: 'first\nsecond', wrapWidth: 120, lineSpacing: 1.5, align: 'center' },
+      style: { color: '#111827', fontFamily: 'sans-serif', fontSize: 14, fontWeight: 400, opacity: 1 } })
+    dto.blocks![0] = { ...dto.blocks![0],
+      attributeDefinitions: [{ tag: 'NUMBER', prompt: 'Equipment number', default: '', at: { x: 0, y: 10 }, fontSize: 8,
+        visible: true }] } as never
+    const doc = backendDtoToEditorDocument(dto)
+    expect(doc.elements.find((element) => element.id === 'shape-8'))
+      .toMatchObject({ text: 'first\nsecond', wrapWidth: 120, lineSpacing: 1.5, align: 'center' })
+    const saved = editorDocumentToBackendSaveInput(doc)
+    expect(saved.elements.find((element) => element.id === 'shape-8')?.geometry)
+      .toEqual({ text: 'first\nsecond', wrapWidth: 120, lineSpacing: 1.5, align: 'center' })
+    expect(saved.blocks?.[0]).toMatchObject({ attributeDefinitions: [{ tag: 'NUMBER' }] })
+  })
 })

@@ -53,10 +53,17 @@ test('what is drawn is saved as it is, stays undoable, and two people\'s shapes 
     await tool(page, 'Insert block').click()
     await press(page, 601, 259)
     await saved(page)
+
+    await tool(page, 'Multiline text').click()
+    await press(page, 603, 401)
+    await press(page, 801, 449)
+    await page.getByRole('textbox', { name: 'Words' }).fill('원료 구역\n두 번째 줄')
+    await page.keyboard.press('Control+Enter')
+    await saved(page)
     await tool(page, 'Select').click()
 
     await expect.poll(async () => (await stored()).elements.map((element) => element.type).sort())
-      .toEqual(['dimension', 'insert', 'line', 'rectangle'])
+      .toEqual(['dimension', 'insert', 'line', 'rectangle', 'text'])
     const drawn = await stored()
     expect(drawn.units).toBe('mm')
     expect(drawn.layers).toHaveLength(1)
@@ -64,14 +71,14 @@ test('what is drawn is saved as it is, stays undoable, and two people\'s shapes 
     // None of the answers read as a change of someone else's.
     await expect(page.getByText('Changes someone else saved were added to your drawing.')).toHaveCount(0)
 
-    // Every step is still there to take back: the four elements, then the layer.
-    for (let step = 0; step < 5; step++) await tool(page, 'Undo').click()
+    // Every step is still there to take back: the five elements, then the layer.
+    for (let step = 0; step < 6; step++) await tool(page, 'Undo').click()
     await saved(page)
     await expect.poll(async () => {
       const now = await stored()
       return [now.elements.length, now.layers?.length ?? 0, now.blocks?.length ?? 0]
     }).toEqual([0, 0, 0])
-    for (let step = 0; step < 5; step++) await tool(page, 'Redo').click()
+    for (let step = 0; step < 6; step++) await tool(page, 'Redo').click()
     await saved(page)
     await expect.poll(async () => content(await stored())).toEqual(content(drawn))
 
@@ -90,19 +97,19 @@ test('what is drawn is saved as it is, stays undoable, and two people\'s shapes 
     await press(page, 200, 150)
     await press(page, 240, 150)
     await saved(page)
-    await expect.poll(async () => (await stored()).elements.length).toBe(5)
+    await expect.poll(async () => (await stored()).elements.length).toBe(6)
 
     await tool(second.page, 'Polygon').click()
     await press(second.page, 900, 150)
     await press(second.page, 940, 150)
     await expect(second.page.getByText('Changes someone else saved were added to your drawing.')).toBeVisible()
     await saved(second.page)
-    await expect.poll(async () => (await stored()).elements.length).toBe(6)
+    await expect.poll(async () => (await stored()).elements.length).toBe(7)
 
     // The second person's undo takes back their own shape only.
     await tool(second.page, 'Undo').click()
     await saved(second.page)
-    await expect.poll(async () => (await stored()).elements.length).toBe(5)
+    await expect.poll(async () => (await stored()).elements.length).toBe(6)
     expect((await stored()).elements.some((element) => element.type === 'ellipse')).toBe(true)
   } finally {
     await first.page.request.delete(`/api/workflows/${workflowId}`, { headers: first.headers })

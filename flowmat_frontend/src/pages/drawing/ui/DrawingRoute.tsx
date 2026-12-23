@@ -7,6 +7,7 @@ import {
   patchEditorElements,
   saveEditorDocument,
 } from '../../../entities/editor-document/api/editorDocumentApi'
+import { useCurrentUserQuery } from '../../../entities/auth/api/useCurrentUserQuery'
 import { useWorkflowCanvasQuery } from '../../../entities/workflow/api/useWorkflowCanvasQuery'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { t } from '../../../shared/i18n/t'
@@ -19,6 +20,7 @@ export function DrawingRoute() {
   const { projectId = '', workflowId = '' } = useParams<{ projectId: string; workflowId: string }>()
   const queryClient = useQueryClient()
   const workflow = useWorkflowCanvasQuery(workflowId)
+  const user = useCurrentUserQuery()
   // Read once when the screen opens: from then on the screen holds the drawing, and a refetch must not replace it.
   const drawing = useQuery({
     queryKey: ['workflow-drawing', workflowId],
@@ -47,7 +49,7 @@ export function DrawingRoute() {
 
   const back = `/projects/${projectId}/workflows/${workflowId}`
   const error = drawing.error ?? workflow.error
-  if (!drawing.data || !workflow.data) {
+  if (!drawing.data || !workflow.data || user.isLoading) {
     if (!error) return <div className="workspace-loading">{t('Loading the drawing...')}</div>
     return (
       <div className="app-page">
@@ -61,6 +63,7 @@ export function DrawingRoute() {
   const role = workflow.data.workflow.currentUserRole
   return (
     <DrawingScreen key={workflowId} api={api} loaded={drawing.data} title={workflow.data.workflow.workflowName} back={back}
-      canEdit={role === 'editor' || role === 'owner'} processes={processes} />
+      canEdit={role === 'editor' || role === 'owner'} processes={processes}
+      userId={user.data?.userId ?? ''} />
   )
 }
