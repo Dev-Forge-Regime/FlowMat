@@ -3818,4 +3818,9 @@ export const ko: Record<string, string> = {
   'This file was not opened: its blocks are larger than the 2 MiB a drawing can hold.': '이 파일은 열지 않았습니다. 블록이 도면에 담을 수 있는 2MiB보다 큽니다.',
   'Not read from the file': '파일에서 읽지 못한 항목',
   'Could not open the file': '파일을 열지 못했습니다',
+
+  // A screen that failed
+  'This screen could not be shown': '이 화면을 보여 줄 수 없습니다',
+  'A part of the app could not be loaded. A new version may have been released; reload to get it.': '화면의 일부를 받지 못했습니다. 새 판이 나왔을 수 있으니 새로 고치세요.',
+  'Something went wrong on this screen. What you saved before is kept.': '이 화면에서 문제가 생겼습니다. 전에 저장한 것은 그대로입니다.',
 }
