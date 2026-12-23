@@ -95,6 +95,33 @@ export async function fetchCreditCheck(salesOrderId: string): Promise<CreditChec
     `/sales-orders/${encodeURIComponent(salesOrderId)}/credit`))
 }
 
+/**
+ * An open work order made for an order's line (docs/architecture/adr/ADR-055-order-to-plan.md decision 6). `blockedBy` says why
+ * it cannot be cancelled with the order: it has `started`, or only the project owner may (`owner_only`); null when it can.
+ */
+export interface OpenWorkOrderDto {
+  lineNo: number
+  workOrderId: string
+  workOrderNumber: string | null
+  status: string
+  itemCode: string
+  itemName: string
+  unitCode: string | null
+  targetQuantity: number | null
+  producedQuantity: number
+  blockedBy: 'started' | 'owner_only' | null
+}
+
+/** Kept under the orders' key, so whatever reloads the orders reloads these too. */
+export function useOpenWorkOrdersQuery(projectId: string, salesOrderId: string, enabled: boolean) {
+  return useQuery<OpenWorkOrderDto[]>({
+    queryKey: ['sales-orders', projectId, 'open-work-orders', salesOrderId],
+    enabled: Boolean(projectId && salesOrderId) && enabled,
+    queryFn: async () => unwrapApiResponse(await httpClient.get<ApiEnvelope<OpenWorkOrderDto[]>>(
+      `/sales-orders/${encodeURIComponent(salesOrderId)}/open-work-orders`)),
+  })
+}
+
 export interface SalesOrderLineInput {
   itemId: string
   quantity: number
@@ -129,6 +156,14 @@ export function useSalesOrderMutations(projectId: string) {
     client.invalidateQueries({ queryKey: key(projectId) }),
     order ? client.invalidateQueries({ queryKey: ['sales-order', order.salesOrderId] }) : Promise.resolve(),
   ])
+  // Ending an order may cancel its work orders too (ADR-055 decision 6): only then does the request name them.
+  type End = { salesOrderId: string; expectedVersion: number; reason: string; cancelWorkOrderIds?: string[] }
+  const endBody = ({ expectedVersion, reason, cancelWorkOrderIds }: End) =>
+    cancelWorkOrderIds?.length ? { expectedVersion, reason, cancelWorkOrderIds } : { expectedVersion, reason }
+  const ended = (order: SalesOrderDto, sent: End) => Promise.all([refresh(order),
+    sent.cancelWorkOrderIds?.length ? client.invalidateQueries({ queryKey: ['work-orders', projectId] }) : Promise.resolve()])
+  // A refusal may be a work order that has moved on: the list is read again.
+  const refused = (_: unknown, sent: End) => sent.cancelWorkOrderIds?.length ? refresh() : undefined
   const path = (salesOrderId: string) => `/sales-orders/${encodeURIComponent(salesOrderId)}`
   return {
     create: useMutation({
@@ -151,15 +186,17 @@ export function useSalesOrderMutations(projectId: string) {
       onSuccess: (order: SalesOrderDto) => refresh(order),
     }),
     cancel: useMutation({
-      mutationFn: async ({ salesOrderId, expectedVersion, reason }: { salesOrderId: string; expectedVersion: number; reason: string }) =>
-        unwrapApiResponse(await httpClient.post<ApiEnvelope<SalesOrderDto>>(`${path(salesOrderId)}/cancel`, { expectedVersion, reason })),
-      onSuccess: (order: SalesOrderDto) => refresh(order),
+      mutationFn: async (input: End) =>
+        unwrapApiResponse(await httpClient.post<ApiEnvelope<SalesOrderDto>>(`${path(input.salesOrderId)}/cancel`, endBody(input))),
+      onSuccess: ended,
+      onError: refused,
     }),
     /** Gives up the rest of a confirmed order, saying why (ADR-067); what it holds is released. */
     close: useMutation({
-      mutationFn: async ({ salesOrderId, expectedVersion, reason }: { salesOrderId: string; expectedVersion: number; reason: string }) =>
-        unwrapApiResponse(await httpClient.post<ApiEnvelope<SalesOrderDto>>(`${path(salesOrderId)}/close`, { expectedVersion, reason })),
-      onSuccess: refresh,
+      mutationFn: async (input: End) =>
+        unwrapApiResponse(await httpClient.post<ApiEnvelope<SalesOrderDto>>(`${path(input.salesOrderId)}/close`, endBody(input))),
+      onSuccess: ended,
+      onError: refused,
     }),
     reopen: useMutation({
       mutationFn: async ({ salesOrderId, expectedVersion }: { salesOrderId: string; expectedVersion: number }) =>
