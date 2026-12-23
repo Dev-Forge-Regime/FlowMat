@@ -672,6 +672,19 @@ code {
   .workspace-body > .panel-resize-handle {
     display: none;
   }
+
+  /* The ribbon keeps each name on one line and is swiped sideways, instead of breaking names letter by letter. */
+  .ribbon-tabbar,
+  .ribbon-groups {
+    overflow-x: auto;
+  }
+
+  .ribbon-tab,
+  .ribbon-group,
+  .ribbon-button {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
 }
 
 .editor-demo {

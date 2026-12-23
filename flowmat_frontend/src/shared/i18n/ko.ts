@@ -3846,4 +3846,8 @@ export const ko: Record<string, string> = {
   'blocks': '블록',
   'other settings': '기타 설정',
   'shapes: {count}': '도형 {count}개',
+
+  // Opening a money screen's entry form
+  'Close the form': '양식 닫기',
+  'Record an invoice or payment': '매입 전표·지급 기록',
 }

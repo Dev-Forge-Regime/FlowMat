@@ -13,6 +13,8 @@ import { localToday } from '../../../shared/lib/localDate'
 import { customerPaymentInput, PAYMENT_METHODS } from '../model/paymentModel'
 import { AgingTable, PaymentTable, RecordPaymentForm } from './PaymentParts'
 import './billing.css'
+import { useEntryForm } from './useEntryForm'
+import { PageHeader } from '../../../shared/ui/PageHeader'
 import { BankDepositPanel } from './BankDepositPanel'
 import { RefundPanel } from './RefundPanel'
 
@@ -28,9 +30,10 @@ export function ReceivablesRoute() {
   const invoices = useInvoicesQuery(projectId).data ?? []
   const payments = useCustomerPaymentsQuery(projectId)
   const { record, apply, cancel } = usePaymentMutations(projectId)
+  const form = useEntryForm(t('Record a payment'))
   return <div className="billing-route app-page">
     <Link to={`/projects/${encodeURIComponent(projectId)}/billing`} className="ui-back-link">{t('Back to invoices')}</Link>
-    <h1>{t('Receivables')}</h1>
+    <PageHeader title={t('Receivables')}>{form.button}</PageHeader>
     <p className="inspector-hint">{t('What each customer owes, by how long it is past due. Record money as it comes in; it pays the invoices that fall due first unless you say otherwise.')}</p>
     <div className="billing-layout">
       <div className="ui-column ui-field--shrink">
@@ -45,12 +48,14 @@ export function ReceivablesRoute() {
         <RefundPanel projectId={projectId} payments={payments.data ?? []} />
         <BankDepositPanel projectId={projectId} customers={customers} />
       </div>
-      <RecordPaymentForm<PaymentMethod> formLabel={t('Record a payment')} partyLabel={t('Customer')} choosePartyText={t('Choose a customer')}
-        parties={customers} invoices={invoices} methods={PAYMENT_METHODS} defaultMethod="bank_transfer" dateLabel={t('Received on')}
-        referenceLabel={t('Payer or memo')}
-        noOpenText={t('This customer has no invoice left to pay; the money stays on no invoice until one is issued.')}
-        pending={record.isPending} error={record.error} recordedNumber={record.data?.paymentNumber ?? null}
-        onRecord={(draft, done) => record.mutate(customerPaymentInput(draft), { onSuccess: done })} />
+      <div ref={form.entry} className="billing-entry" data-open={form.open || undefined}>
+        <RecordPaymentForm<PaymentMethod> formLabel={t('Record a payment')} partyLabel={t('Customer')} choosePartyText={t('Choose a customer')}
+          parties={customers} invoices={invoices} methods={PAYMENT_METHODS} defaultMethod="bank_transfer" dateLabel={t('Received on')}
+          referenceLabel={t('Payer or memo')}
+          noOpenText={t('This customer has no invoice left to pay; the money stays on no invoice until one is issued.')}
+          pending={record.isPending} error={record.error} recordedNumber={record.data?.paymentNumber ?? null}
+          onRecord={(draft, done) => record.mutate(customerPaymentInput(draft), { onSuccess: done })} />
+      </div>
     </div>
   </div>
 }

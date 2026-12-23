@@ -93,7 +93,10 @@ test('sales invoices: company details, invoice from shipments, print, tax export
   expect(sent[0]).toEqual({ path: `/api/billing-profiles/${projectId}`, body: { companyName: 'Mill Works', businessNumber: '1234567891',
     representative: 'Lee', address: null, businessType: null, businessItem: null, email: null, expectedVersion: null } })
 
+  // Under 1400 px the entry form is opened from the screen's head.
+  await page.getByRole('button', { name: 'New invoice' }).click()
   const draft = page.getByRole('region', { name: 'New invoice' })
+  await expect(draft.getByLabel('Customer')).toBeFocused()
   await draft.getByLabel('Customer').selectOption('bakery')
   await draft.getByLabel(/SH-0001/).check()
   await draft.getByLabel(/SH-0002/).check()

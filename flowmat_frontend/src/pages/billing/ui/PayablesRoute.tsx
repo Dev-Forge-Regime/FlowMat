@@ -19,6 +19,8 @@ import { purchasePayload, purchaseTotals, type PurchaseForm } from '../model/pur
 import { OffsetForm } from './OffsetForm'
 import { AgingTable, newRequestId, PaymentTable, RecordPaymentForm } from './PaymentParts'
 import './billing.css'
+import { useEntryForm } from './useEntryForm'
+import { PageHeader } from '../../../shared/ui/PageHeader'
 import { StatusMark } from '../../../shared/ui/StatusBadge'
 
 /**
@@ -34,9 +36,10 @@ export function PayablesRoute() {
   const payments = useSupplierPaymentsQuery(projectId)
   const mutations = usePurchaseMutations(projectId)
   const { pay, apply, cancelPayment } = mutations
+  const form = useEntryForm(t('Record an invoice or payment'))
   return <div className="billing-route app-page">
     <Link to={`/projects/${encodeURIComponent(projectId)}/billing`} className="ui-back-link">{t('Back to invoices')}</Link>
-    <h1>{t('Payables')}</h1>
+    <PageHeader title={t('Payables')}>{form.button}</PageHeader>
     <p className="inspector-hint">{t('Record each supplier invoice from what was received, at the order prices, then what was paid. The balance shows how long each is past due.')}</p>
     <div className="billing-layout">
       <div className="ui-column ui-field--shrink">
@@ -50,7 +53,7 @@ export function PayablesRoute() {
           onApply={(paymentId, requestId, done) => apply.mutate({ paymentId, requestId }, { onSettled: done })}
           onCancel={(paymentId, reason) => cancelPayment.mutate({ paymentId, reason })} />
       </div>
-      <div className="ui-column">
+      <div ref={form.entry} className="ui-column billing-entry" data-open={form.open || undefined}>
         <NewPurchaseInvoice projectId={projectId} suppliers={suppliers} />
         <RecordPaymentForm<SupplierPaymentMethod> formLabel={t('Record a payment to a supplier')} partyLabel={t('Supplier')}
           choosePartyText={t('Choose a supplier')} parties={suppliers} invoices={invoices.data ?? []} methods={SUPPLIER_PAYMENT_METHODS}

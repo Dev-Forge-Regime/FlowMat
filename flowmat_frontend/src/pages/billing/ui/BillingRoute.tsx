@@ -18,6 +18,8 @@ import { AccountingExport } from './AccountingExport'
 import { CreditNotePanel } from './CreditNotePanel'
 import { WriteOffPanel } from './WriteOffPanel'
 import './billing.css'
+import { useEntryForm } from './useEntryForm'
+import { PageHeader } from '../../../shared/ui/PageHeader'
 import { StatusMark } from '../../../shared/ui/StatusBadge'
 import { RowMenu } from '../../../shared/ui/RowMenu'
 
@@ -31,9 +33,10 @@ function newRequestId(): string {
  */
 export function BillingRoute() {
   const { projectId = '' } = useParams<{ projectId: string }>()
+  const form = useEntryForm(t('New invoice'))
   return <div className="billing-route app-page">
     <Link to="/" className="ui-back-link">{t('Back to home')}</Link>
-    <h1>{t('Invoices')}</h1>
+    <PageHeader title={t('Invoices')}>{form.button}</PageHeader>
     <div className="ui-flex-12">
       <Link to={`/projects/${encodeURIComponent(projectId)}/billing/receivables`}>{t('Receivables and payments')}</Link>
       <Link to={`/projects/${encodeURIComponent(projectId)}/billing/payables`}>{t('Supplier invoices and payments')}</Link>
@@ -45,8 +48,10 @@ export function BillingRoute() {
         <TaxExport projectId={projectId} />
         <AccountingExport projectId={projectId} />
       </div>
-      <div className="ui-column">
-        <NewInvoice projectId={projectId} />
+      <div className="ui-column billing-side">
+        <div ref={form.entry} className="billing-entry" data-open={form.open || undefined}>
+          <NewInvoice projectId={projectId} />
+        </div>
         <CompanyDetails projectId={projectId} />
       </div>
     </div>
