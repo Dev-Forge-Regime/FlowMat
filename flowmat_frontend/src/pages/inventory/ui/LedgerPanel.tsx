@@ -6,6 +6,7 @@ import { formatQty } from '../../../shared/lib/formatQty'
 import type { InventoryTransactionDto, ItemDto } from '../../../shared/types/api'
 import { EMPTY_LEDGER_FILTER, LEDGER_TYPES, ledgerCsv, toSearchParams, type LedgerFilter } from '../model/ledgerModel'
 import { t } from '../../../shared/i18n/t'
+import { FilterChips } from '../../../shared/ui/FilterChips'
 
 const CSV_PAGE = 500
 const CSV_MAX_ROWS = 25_000
@@ -113,6 +114,17 @@ export function LedgerPanel({ projectId, items }: { projectId: string; items: It
         <button type="button" disabled={rows.length === 0 || exporting} onClick={() => void download()}>
           {exporting ? t('Preparing CSV...') : t('Download CSV')}
         </button>
+        <FilterChips chips={[
+          ...(filter.type ? [{ key: 'type', label: t('Type: {value}', { value: filter.type }), remove: () => update({ type: '' }) }] : []),
+          ...(filter.itemId ? [{ key: 'item', label: t('Item: {value}', { value: items.find((item) => item.itemId === filter.itemId)?.itemCode ?? filter.itemId }),
+            remove: () => update({ itemId: '' }) }] : []),
+          ...(filter.from ? [{ key: 'from', label: t('From {date}', { date: filter.from }), remove: () => update({ from: '' }) }] : []),
+          ...(filter.to ? [{ key: 'to', label: t('To {date}', { date: filter.to }), remove: () => update({ to: '' }) }] : []),
+          ...(textInput.trim() ? [{ key: 'text', label: t('Search: {text}', { text: textInput.trim() }), remove: () => {
+            setTextInput('')
+            update({ text: '' })
+          } }] : []),
+        ]} />
       </div>
       {exportNote && <p role="status" className="ui-flush ui-caption">{exportNote}</p>}
 

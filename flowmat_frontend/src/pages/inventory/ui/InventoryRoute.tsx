@@ -41,6 +41,7 @@ import { EmptyState, ErrorState } from '../../../shared/ui/States'
 import { StatusBadge } from '../../../shared/ui/StatusBadge'
 import { ITEM_STATUSES, ITEM_TYPE_SUGGESTIONS, RESOURCE_CATEGORIES } from '../model/itemOptions'
 import { askConfirm } from '../../../shared/ui/ask'
+import { FilterChips } from '../../../shared/ui/FilterChips'
 
 /** The tabs, gathered by kind of work (docs/design/ui-direction.md). */
 const TAB_GROUPS = [
@@ -333,6 +334,14 @@ export function InventoryRoute() {
                   <button type="button" data-act="tiny" onClick={() => setItemFilter(EMPTY_ITEM_FILTER)}>{t('Clear')}</button>
                 </span>
               )}
+              <FilterChips chips={[
+                ...(itemFilter.text.trim() ? [{ key: 'text', label: t('Search: {text}', { text: itemFilter.text.trim() }),
+                  remove: () => setItemFilter((f) => ({ ...f, text: '' })) }] : []),
+                ...(itemFilter.status ? [{ key: 'status', label: t('Status: {value}', { value: nameOf('itemStatus', itemFilter.status) }),
+                  remove: () => setItemFilter((f) => ({ ...f, status: '' })) }] : []),
+                ...(itemFilter.lotTrackedOnly ? [{ key: 'lot', label: t('LOT-tracked only'),
+                  remove: () => setItemFilter((f) => ({ ...f, lotTrackedOnly: false })) }] : []),
+              ]} />
             </div>
           )}
           {detailItem && (

@@ -14,6 +14,7 @@ import { EquipmentLoadBoard } from './EquipmentLoadBoard'
 import { HolidaysPanel } from './HolidaysPanel'
 import { t } from '../../../shared/i18n/t'
 import { askConfirm } from '../../../shared/ui/ask'
+import { FilterChips } from '../../../shared/ui/FilterChips'
 
 const emptyForm = { equipmentCode: '', equipmentName: '', equipmentType: '', equipmentStatus: 'active' }
 
@@ -139,6 +140,10 @@ export function EquipmentPanel({ projectId }: { projectId: string }) {
         </select>
         {shown.length !== all.length && <span className="inspector-hint">{t('{shown} of {all}', { shown: shown.length, all: all.length })}</span>}
         <button type="button" disabled={shown.length === 0} data-act="tiny" onClick={download}>{t('Download CSV')}</button>
+        <FilterChips chips={[
+          ...(search.trim() ? [{ key: 'text', label: t('Search: {text}', { text: search.trim() }), remove: () => setSearch('') }] : []),
+          ...(statusFilter ? [{ key: 'status', label: t('Status: {value}', { value: t(statusFilter) }), remove: () => setStatusFilter('') }] : []),
+        ]} />
       </div>}
       <table aria-label={t('Equipment')} data-width="full">
         <thead><tr><th>{t('Code')}</th><th>{t('Name')}</th><th>{t('Type')}</th><th>{t('Status')}</th><th>{t('Maker / model')}</th><th>{t('Location')}</th>

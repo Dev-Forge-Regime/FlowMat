@@ -3954,4 +3954,14 @@ export const ko: Record<string, string> = {
   'Materials, plan vs actual': '자재 계획 대비 실적',
   'Steps, plan vs actual': '단계 계획 대비 실적',
   'Planned materials': '계획 자재',
+
+  // Filter chips
+  'Applied filters': '거른 조건',
+  'Stop filtering by {label}': '조건 빼기: {label}',
+  'Search: {text}': '검색: {text}',
+  'Status: {value}': '상태: {value}',
+  'Type: {value}': '유형: {value}',
+  'Item: {value}': '품목: {value}',
+  'From {date}': '{date}부터',
+  'To {date}': '{date}까지',
 }

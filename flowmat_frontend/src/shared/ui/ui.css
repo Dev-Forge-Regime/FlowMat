@@ -207,3 +207,9 @@ tr.is-off > td {
   border-color: var(--danger);
   color: var(--danger);
 }
+
+/* The conditions a list is filtered by: a row of their own under the fields. */
+.filter-chips { display: flex; flex-wrap: wrap; flex-basis: 100%; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.filter-chips__chip { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 28px; max-width: 100%;
+  padding: 0 var(--space-3); border: 1px solid var(--accent); border-radius: 999px; background: transparent;
+  color: inherit; font: inherit; cursor: pointer; overflow-wrap: anywhere; }
