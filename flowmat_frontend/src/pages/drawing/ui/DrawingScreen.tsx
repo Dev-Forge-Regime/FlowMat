@@ -14,7 +14,7 @@ import type { ServerEditorDocument } from '../../../entities/editor-document/mod
 import { currentLanguage } from '../../../shared/i18n/language'
 import { t } from '../../../shared/i18n/t'
 import { StatusMark } from '../../../shared/ui/StatusBadge'
-import { overSaveLimit, ownNumberRange } from '../../../entities/editor-document/model/drawingMerge'
+import { overSaveLimit, ownNumberRange, type SaveLimit } from '../../../entities/editor-document/model/drawingMerge'
 import { DrawingSaver, type DrawingApi, type DrawingState, type SaveStatus } from '../model/drawingSaver'
 import { drawingKorean } from '../model/drawingKorean'
 import { downloadDxf } from '../model/drawingFiles'
@@ -224,10 +224,14 @@ function SaveState({ status }: { status: SaveStatus }) {
   )
 }
 
-function limitWords(limit: 'blocks-too-large' | 'layers-too-large'): string {
-  return limit === 'blocks-too-large'
-    ? t('The blocks of the drawing are larger than the 2 MiB it can hold.')
-    : t('The layers and layer settings of the drawing are larger than the 256 KiB it can hold.')
+function isSaveLimit(failure: unknown): boolean {
+  return failure === 'blocks-too-large' || failure === 'layers-too-large' || failure === 'drawing-too-large'
+}
+
+function limitWords(limit: SaveLimit): string {
+  if (limit === 'blocks-too-large') return t('The blocks of the drawing are larger than the 2 MiB it can hold.')
+  if (limit === 'drawing-too-large') return t('The drawing is larger than the 16 MiB it can hold.')
+  return t('The layers and layer settings of the drawing are larger than the 256 KiB it can hold.')
 }
 
 /** What both changed, in words: how many shapes, and which of the drawing's settings. */
@@ -260,12 +264,12 @@ function Attention({ state, saver, onExportDxf }: { state: DrawingState; saver: 
     )
   }
   if (state.status === 'failed') {
-    const tooLarge = state.failure === 'blocks-too-large' || state.failure === 'layers-too-large'
+    const tooLarge = isSaveLimit(state.failure)
     return (
       <div className="drawing-alert" role="alert">
         <p>
           {tooLarge
-            ? `${limitWords(state.failure as 'blocks-too-large' | 'layers-too-large')} ${t('It cannot be saved: undo, or remove some of it.')}`
+            ? `${limitWords(state.failure as SaveLimit)} ${t('It cannot be saved: undo, or remove some of it.')}`
             : `${state.failure} ${t('Your drawing is still on screen.')}`}
         </p>
         {!tooLarge && <button type="button" onClick={() => void saver.save()}>{t('Save again')}</button>}

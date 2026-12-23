@@ -13,7 +13,7 @@ import {
   type BackendEditorDocumentDto,
 } from '../../../entities/editor-document/model/editorDocumentBackendAdapter'
 import { draftingDrawingDto } from '../../../entities/editor-document/model/draftingDrawing.fixture'
-import { MAX_BLOCK_BYTES } from '../../../entities/editor-document/model/drawingMerge'
+import { MAX_BLOCK_BYTES, MAX_CARRIED_BYTES, MAX_DRAWING_BYTES, overSaveLimit } from '../../../entities/editor-document/model/drawingMerge'
 import { DrawingSaver, type DrawingApi } from './drawingSaver'
 
 /** A server holding one drawing, answering as the API does (versions, 409). */
@@ -179,14 +179,25 @@ describe('saving the drawing', () => {
   })
 })
 
-it('counts layers, layer ids and by-layer marks against their own limit', async () => {
+it('counts fields the server does not know against their own limit, but not layer ids and by-layer marks', async () => {
+  const { remote, saver } = await start()
+  const document = saver.snapshot().document
+  const layerId = 'l'.repeat(MAX_CARRIED_BYTES)
+  expect(overSaveLimit({ ...document, elements: [{ ...document.elements[0], layerId }] })).toBeNull()
+  await saver.edit({ ...document, extra: { note: 'x'.repeat(MAX_CARRIED_BYTES) } })
+  expect(remote.calls).toEqual([])
+  expect(saver.snapshot()).toMatchObject({ status: 'failed', failure: 'layers-too-large' })
+})
+
+it('does not send a drawing over the server\'s 16 MiB limit', async () => {
   const { remote, saver } = await start()
   const document = saver.snapshot().document
   const [first] = document.elements
-  const many = Array.from({ length: 6000 }, (_, index) => ({ ...first, id: toElementId(`shape-${100 + index}`), order: 100 + index }))
+  const layerId = 'l'.repeat(MAX_DRAWING_BYTES / 4)
+  const many = Array.from({ length: 4 }, (_, index) => ({ ...first, id: toElementId(`shape-${100 + index}`), order: 100 + index, layerId }))
   await saver.edit({ ...document, elements: [...document.elements, ...many] })
   expect(remote.calls).toEqual([])
-  expect(saver.snapshot()).toMatchObject({ status: 'failed', failure: 'layers-too-large' })
+  expect(saver.snapshot()).toMatchObject({ status: 'failed', failure: 'drawing-too-large' })
 })
 
 describe('two people drawing at once', () => {
