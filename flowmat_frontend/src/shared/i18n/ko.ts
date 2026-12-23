@@ -4025,4 +4025,15 @@ export const ko: Record<string, string> = {
   'Cancel work order': '작업지시 취소',
   'Complete work order': '작업지시 완료',
   'Edit annotation text': '주석 글 고치기',
+
+  // Filter chips
+  'Applied filters': '거른 조건',
+  'Stop filtering by {label}': '조건 빼기: {label}',
+  'Search: {text}': '검색: {text}',
+  'Status: {value}': '상태: {value}',
+  'Type: {value}': '유형: {value}',
+  'Item: {value}': '품목: {value}',
+  'From {date}': '{date}부터',
+  'To {date}': '{date}까지',
+  'Ctrl+Enter saves.': 'Ctrl+Enter를 누르면 저장합니다.',
 }

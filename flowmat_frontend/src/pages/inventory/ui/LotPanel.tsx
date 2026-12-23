@@ -23,6 +23,7 @@ import { lotOrigins, originText } from '../model/purchaseOrderModel'
 import { t } from '../../../shared/i18n/t'
 import { StatusBadge } from '../../../shared/ui/StatusBadge'
 import { askConfirm } from '../../../shared/ui/ask'
+import { FilterChips } from '../../../shared/ui/FilterChips'
 
 export function LotPanel({ projectId, items }: { projectId: string; items: ItemDto[] }) {
   const lotsQuery = useLotsQuery(projectId)
@@ -96,6 +97,17 @@ export function LotPanel({ projectId, items }: { projectId: string; items: ItemD
                 }}>{t('Clear')}</button>
               </span>
             )}
+            <FilterChips chips={[
+              ...(filter.text.trim() ? [{ key: 'text', label: t('Search: {text}', { text: filter.text.trim() }),
+                remove: () => setFilter((f) => ({ ...f, text: '' })) }] : []),
+              ...(filter.status !== 'all' ? [{ key: 'status', label: t('Status: {value}', { value: filter.status === 'open' ? t('not closed') : filter.status }),
+                remove: () => setFilter((f) => ({ ...f, status: 'all' })) }] : []),
+              ...(filter.expiry !== 'any' ? [{ key: 'expiry', label: filter.expiry === 'expired' ? t('expired')
+                : filter.expiry === 'soon' ? t('expires within {days} days', { days: EXPIRES_SOON_DAYS }) : t('no expiry date'),
+                remove: () => setFilter((f) => ({ ...f, expiry: 'any' })) }] : []),
+              ...(receipt !== 'any' ? [{ key: 'receipt', label: receipt === 'missing' ? t('required receipt check missing') : t('receipt check failed'),
+                remove: () => setReceipt('any') }] : []),
+            ]} />
             <button
               type="button"
               disabled={shown.length === 0}

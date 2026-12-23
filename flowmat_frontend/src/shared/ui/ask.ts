@@ -31,7 +31,10 @@ export function askEither(question: Question & { other: string }): Promise<boole
   return open(question, null).then((answer) => (answer === null ? null : answer !== OTHER))
 }
 
-/** What was typed, which may be empty; null when the person went back. */
+/**
+ * What was typed, which may be empty; null when the person went back. A first value of more than one line is edited in
+ * a box that keeps its lines, where Enter starts a new one and Ctrl+Enter agrees.
+ */
 export function askText(question: Question & { initial?: string }): Promise<string | null> {
   return open(question, question.initial ?? '')
 }
@@ -46,7 +49,13 @@ function open({ message, action, danger, other }: Question & { other?: string },
   dialog.setAttribute('aria-labelledby', id)
   // The keys belong to the question: a screen's own shortcuts would act behind it, and one that takes Escape would
   // keep it from closing.
-  dialog.addEventListener('keydown', (event) => event.stopPropagation())
+  dialog.addEventListener('keydown', (event) => {
+    event.stopPropagation()
+    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && input instanceof HTMLTextAreaElement) {
+      event.preventDefault()
+      form.requestSubmit(agree)
+    }
+  })
 
   const form = document.createElement('form')
   form.method = 'dialog'
@@ -55,15 +64,30 @@ function open({ message, action, danger, other }: Question & { other?: string },
   text.className = 'ask__message'
   text.textContent = message
   form.append(text)
-  let input: HTMLInputElement | null = null
+  let input: HTMLInputElement | HTMLTextAreaElement | null = null
+  let hint: HTMLParagraphElement | null = null
+  // An input would drop the line breaks of what it is given.
   if (initial !== null) {
-    input = document.createElement('input')
+    if (/[\r\n]/.test(initial)) {
+      input = document.createElement('textarea')
+      input.rows = Math.min(10, initial.split('\n').length + 1)
+      hint = document.createElement('p')
+      hint.id = `${id}-hint`
+      hint.className = 'ask__hint'
+      hint.textContent = t('Ctrl+Enter saves.')
+      input.setAttribute('aria-describedby', hint.id)
+    } else {
+      input = document.createElement('input')
+    }
     input.id = `${id}-text`
     input.value = initial
     input.className = 'ask__input'
     ;(text as HTMLLabelElement).htmlFor = input.id
     form.append(input)
+    if (hint) form.append(hint)
   }
+  // What the box shows for the first value, to give an unchanged one back exactly as it came.
+  const shown = input?.value
 
   const buttons = document.createElement('div')
   buttons.className = 'ask__buttons'
@@ -89,7 +113,7 @@ function open({ message, action, danger, other }: Question & { other?: string },
       window.removeEventListener('popstate', leave)
       dialog.remove()
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus()
-      resolve(dialog.returnValue === 'yes' ? input?.value ?? '' : dialog.returnValue === 'other' ? OTHER : null)
+      resolve(dialog.returnValue === 'yes' ? (input && input.value !== shown ? input.value : initial ?? '') : dialog.returnValue === 'other' ? OTHER : null)
     })
     // Another screen: the question was about the one left behind.
     window.addEventListener('popstate', leave)
