@@ -11,6 +11,7 @@ import type { UnitDto } from '../../../shared/types/api'
 import { UNIT_TYPES } from '../model/itemOptions'
 import { t, nameOf } from '../../../shared/i18n/t'
 import { askConfirm } from '../../../shared/ui/ask'
+import { LoadingState } from '../../../shared/ui/States'
 
 const EMPTY_FORM = { unitCode: '', unitName: '', unitType: 'count', baseUnitCode: '', conversionRate: '' }
 
@@ -93,7 +94,7 @@ export function UnitsPanel({ canManage }: { canManage: boolean }) {
           <input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />
           {t('Show inactive units')}
         </label>
-        {unitsQuery.isLoading && <p>{t('Loading units...')}</p>}
+        {unitsQuery.isLoading && <LoadingState message={t('Loading units...')} />}
         {unitsQuery.isError && <p className="ui-danger">{errorMessage(unitsQuery.error, 'Failed to load units.')}</p>}
         {units.length > 0 && (
           <table aria-label={t('Unit list')} data-width="full">

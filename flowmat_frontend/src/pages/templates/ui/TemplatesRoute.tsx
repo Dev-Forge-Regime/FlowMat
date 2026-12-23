@@ -12,6 +12,7 @@ import { errorMessage } from '../../../shared/lib/errorMessage'
 import type { ProcessTemplateDto } from '../../../shared/types/api'
 import { t, nameOf } from '../../../shared/i18n/t'
 import { askConfirm } from '../../../shared/ui/ask'
+import { EmptyState, LoadingState } from '../../../shared/ui/States'
 
 // Mirrors the backend NodeType enum.
 const NODE_TYPES = ['process', 'equipment', 'storage', 'input', 'output']
@@ -138,11 +139,11 @@ export function TemplatesRoute() {
 
       <div className={canManage ? 'ui-split ui-split--side-340' : 'ui-split'}>
         <section>
-          {templatesQuery.isLoading && <p>{t('Loading templates...')}</p>}
+          {templatesQuery.isLoading && <LoadingState message={t('Loading templates...')} />}
           {templatesQuery.isError && (
             <p className="ui-danger">{errorMessage(templatesQuery.error, t('Failed to load templates.'))}</p>
           )}
-          {!templatesQuery.isLoading && templates.length === 0 && <p className="inspector-hint">{t('No templates available.')}</p>}
+          {!templatesQuery.isLoading && templates.length === 0 && <EmptyState message={t('No templates available.')} />}
 
           <div className="ui-card-grid">
             {templates.map((template) => (

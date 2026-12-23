@@ -32,6 +32,7 @@ import { pickableItems } from '../model/itemStatusModel'
 import { t } from '../../../shared/i18n/t'
 import { StatusBadge } from '../../../shared/ui/StatusBadge'
 import { askConfirm, askText } from '../../../shared/ui/ask'
+import { EmptyState, LoadingState } from '../../../shared/ui/States'
 
 /** What an approved BOM could make from usable stock now; empty for other revisions. */
 function BuildableCell({ entry, itemLabel }: { entry: BuildableQuantityDto | undefined; itemLabel: Map<string, string> }) {
@@ -71,10 +72,10 @@ export function BomPanel({ projectId, items, units }: { projectId: string; items
   return (
     <div className="ui-split ui-split--side-380">
       <section>
-        {bomsQuery.isLoading && <p>{t('Loading BOMs...')}</p>}
+        {bomsQuery.isLoading && <LoadingState message={t('Loading BOMs...')} />}
         {bomsQuery.isError && <p className="ui-danger">{errorMessage(bomsQuery.error, 'Failed to load BOMs.')}</p>}
         {!bomsQuery.isLoading && boms.length === 0 && (
-          <p className="inspector-hint">{t('No BOMs yet. Create one for a product from the form on the right.')}</p>
+          <EmptyState message={t('No BOMs yet. Create one for a product from the form on the right.')} />
         )}
         {[...groups.entries()].map(([targetItemId, revisions]) => (
           <div key={targetItemId} className="ui-group">

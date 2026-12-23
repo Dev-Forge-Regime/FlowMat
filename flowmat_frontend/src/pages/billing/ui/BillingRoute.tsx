@@ -22,6 +22,7 @@ import { useEntryForm } from './useEntryForm'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { StatusMark } from '../../../shared/ui/StatusBadge'
 import { RowMenu } from '../../../shared/ui/RowMenu'
+import { EmptyState, LoadingState } from '../../../shared/ui/States'
 
 function newRequestId(): string {
   return typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `invoice-${Date.now()}-${Math.random()}`
@@ -144,9 +145,9 @@ function InvoiceList({ projectId }: { projectId: string }) {
   const [writingOff, setWritingOff] = useState<string | null>(null)
   const writtenOff = invoices.find((one) => one.invoiceId === writingOff) ?? null
   return <section aria-label={t('Invoice list')} className="ui-scroller ui-grid">
-    {query.isPending && <p>{t('Loading invoices...')}</p>}
+    {query.isPending && <LoadingState message={t('Loading invoices...')} />}
     {query.isError && <p role="alert">{errorMessage(query.error)}</p>}
-    {query.isSuccess && invoices.length === 0 && <p className="inspector-hint">{t('No invoices yet.')}</p>}
+    {query.isSuccess && invoices.length === 0 && <EmptyState message={t('No invoices yet.')} />}
     {invoices.length > 0 && <table aria-label={t('Invoices')} data-width="full" data-align="left">
       <thead><tr><th>{t('Number')}</th><th>{t('Customer')}</th><th>{t('Issue date')}</th><th>{t('Payment due')}</th><th className="num">{t('Supply')}</th>
         <th className="num">{t('Tax')}</th><th className="num">{t('Total')}</th><th className="num">{t('Received')}</th><th className="num">{t('Balance')}</th><th>{t('Status')}</th><th /></tr></thead>
