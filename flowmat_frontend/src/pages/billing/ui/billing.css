@@ -138,3 +138,46 @@
     min-width: 0;
   }
 }
+
+/* A phone: each statement row is a block, so that what will happen to it is never off the side of the screen. */
+@media (max-width: 600px) {
+  .billing-statement thead {
+    display: none;
+  }
+
+  .billing-statement tbody tr {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .billing-route.app-page .billing-statement td {
+    grid-column: 2 / -1;
+    border: 0;
+    padding: 2px 6px;
+  }
+
+  .billing-route.app-page .billing-statement td:nth-child(1) {
+    grid-column: 1;
+    grid-row: 1 / span 5;
+    padding-top: 6px;
+  }
+
+  .billing-route.app-page .billing-statement td:nth-child(2) {
+    grid-column: 2;
+  }
+
+  .billing-route.app-page .billing-statement td:nth-child(3) {
+    grid-column: 3;
+    font-weight: 600;
+  }
+
+  .billing-statement td .inspector-hint {
+    display: block;
+    margin: 0;
+  }
+
+  .billing-statement select {
+    max-width: 100%;
+  }
+}

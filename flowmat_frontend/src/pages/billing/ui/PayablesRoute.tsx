@@ -16,6 +16,7 @@ import { localToday } from '../../../shared/lib/localDate'
 import { taxTypeText, won } from '../model/billingModel'
 import { SUPPLIER_PAYMENT_METHODS, supplierPaymentInput } from '../model/paymentModel'
 import { purchasePayload, purchaseTotals, type PurchaseForm } from '../model/purchaseModel'
+import { BankWithdrawalPanel } from './BankWithdrawalPanel'
 import { OffsetForm } from './OffsetForm'
 import { AgingTable, newRequestId, PaymentTable, RecordPaymentForm } from './PaymentParts'
 import './billing.css'
@@ -53,6 +54,7 @@ export function PayablesRoute() {
           onRelease={(input, done) => release.mutate(input, { onSuccess: done })}
           onApply={(paymentId, requestId, done) => apply.mutate({ paymentId, requestId }, { onSettled: done })}
           onCancel={(paymentId, reason) => cancelPayment.mutate({ paymentId, reason })} />
+        <BankWithdrawalPanel projectId={projectId} suppliers={suppliers} invoices={invoices.data ?? []} />
       </div>
       <div ref={form.entry} className="ui-column billing-entry" data-open={form.open || undefined}>
         <NewPurchaseInvoice projectId={projectId} suppliers={suppliers} />

@@ -400,6 +400,20 @@
         },
         "type" : "object"
       },
+      "ApiResponseBankWithdrawalImportResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/BankWithdrawalImportResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseBillingProfileResponse" : {
         "properties" : {
           "data" : {
@@ -5035,6 +5049,57 @@
         },
         "type" : "object"
       },
+      "BankWithdrawalImportRequest" : {
+        "properties" : {
+          "dryRun" : {
+            "type" : "boolean"
+          },
+          "projectId" : {
+            "type" : "string"
+          },
+          "rows" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Row"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "BankWithdrawalImportResponse" : {
+        "properties" : {
+          "already" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "dryRun" : {
+            "type" : "boolean"
+          },
+          "errors" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "matched" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "recorded" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "rows" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RowResult"
+            },
+            "type" : "array"
+          },
+          "unmatched" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "Baseline" : {
         "properties" : {
           "changeoverMinutes" : {
@@ -5791,6 +5856,17 @@
             "type" : "string"
           },
           "updatedBy" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Candidate" : {
+        "properties" : {
+          "partnerId" : {
+            "type" : "string"
+          },
+          "partnerName" : {
             "type" : "string"
           }
         },
@@ -15438,58 +15514,22 @@
       },
       "Row" : {
         "properties" : {
-          "barcode" : {
+          "allowDuplicate" : {
+            "type" : "boolean"
+          },
+          "amount" : {
             "type" : "string"
           },
-          "description" : {
+          "memo" : {
             "type" : "string"
           },
-          "itemCode" : {
+          "paidOn" : {
             "type" : "string"
           },
-          "itemGroup" : {
+          "partnerId" : {
             "type" : "string"
           },
-          "itemName" : {
-            "type" : "string"
-          },
-          "itemStatus" : {
-            "type" : "string"
-          },
-          "itemType" : {
-            "type" : "string"
-          },
-          "leadTimeDays" : {
-            "type" : "string"
-          },
-          "lotTracked" : {
-            "type" : "string"
-          },
-          "purchaseUnit" : {
-            "type" : "string"
-          },
-          "purchaseUnitQty" : {
-            "type" : "string"
-          },
-          "resourceCategory" : {
-            "type" : "string"
-          },
-          "safetyStockQty" : {
-            "type" : "string"
-          },
-          "sku" : {
-            "type" : "string"
-          },
-          "spec" : {
-            "type" : "string"
-          },
-          "storageCondition" : {
-            "type" : "string"
-          },
-          "unitCode" : {
-            "type" : "string"
-          },
-          "unitCost" : {
+          "payee" : {
             "type" : "string"
           }
         },
@@ -15497,18 +15537,46 @@
       },
       "RowResult" : {
         "properties" : {
-          "action" : {
-            "type" : "string"
+          "amount" : {
+            "type" : "number"
           },
-          "itemCode" : {
+          "candidates" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Candidate"
+            },
+            "type" : "array"
+          },
+          "duplicateOf" : {
             "type" : "string"
           },
           "message" : {
             "type" : "string"
           },
+          "needsConfirmation" : {
+            "type" : "boolean"
+          },
+          "paidOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "partnerId" : {
+            "type" : "string"
+          },
+          "partnerName" : {
+            "type" : "string"
+          },
+          "payee" : {
+            "type" : "string"
+          },
+          "paymentNumber" : {
+            "type" : "string"
+          },
           "row" : {
             "format" : "int32",
             "type" : "integer"
+          },
+          "status" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -34860,6 +34928,32 @@
           }
         },
         "tags" : [ "purchase-invoice-controller" ]
+      }
+    },
+    "/supplier-payments/bank-import" : {
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BankWithdrawalImportRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseBankWithdrawalImportResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "bank-withdrawal-controller" ]
       }
     },
     "/supplier-payments/{paymentId}" : {
