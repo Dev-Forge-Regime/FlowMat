@@ -26,7 +26,7 @@ export function ReceivedLotChecks({
   const standards = useInspectionStandardsQuery(projectId).data ?? []
   if (receiptChecklist(standards, lot.itemId, []).length === 0) return null
   return (
-    <section aria-label={`Receipt checks for LOT ${lot.lotNo}`}
+    <section aria-label={t('Receipt checks for LOT {lotNo}', { lotNo: lot.lotNo })}
       className="ui-section--divided">
       <div className="ui-title-row">
         <h4 className="ui-mb6">{t('Received LOT')} <code>{lot.lotNo}</code></h4>

@@ -163,7 +163,7 @@ export function BomLineImport({ projectId, bomId }: { projectId: string; bomId: 
             <p className="ui-mb4 ui-warning">
               {check.skippedCurrent === 1
                 ? t('1 left-out line names a material this BOM has now. Replacing removes it, and it is not added back.')
-                : `${check.skippedCurrent} left-out lines name materials this BOM has now. Replacing removes them, and they are not added back.`}
+                : t('{skippedCurrent} left-out lines name materials this BOM has now. Replacing removes them, and they are not added back.', { skippedCurrent: check.skippedCurrent })}
             </p>
           )}
           <table data-width="full">
@@ -173,7 +173,7 @@ export function BomLineImport({ projectId, bomId }: { projectId: string; bomId: 
                   <td className="ui-cell--snug ui-cell--shrink">
                     <input
                       type="checkbox"
-                      aria-label={`Import line ${row.row + 1}`}
+                      aria-label={t('Import line {row}', { row: row.row + 1 })}
                       title={t('Untick to leave this line out of the import')}
                       checked={!leftOut.includes(row.row)}
                       disabled={checking || saving || (!leftOut.includes(row.row) && lastIn)}
@@ -198,7 +198,7 @@ export function BomLineImport({ projectId, bomId }: { projectId: string; bomId: 
           </table>
           <div className="ui-flex-row ui-follow--snug">
             <button type="button" disabled={check.errors > 0 || checking || saving} onClick={() => void save()}>
-              {replace ? t('Replace materials') : `Add ${plural(check.added, 'material')}`}
+              {replace ? t('Replace materials') : t('Add {added}', { added: plural(check.added, 'material') })}
             </button>
             {check.errors > 0 && (
               <button type="button" disabled={checking || saving || wrong.length >= rows.length - leftOut.length}

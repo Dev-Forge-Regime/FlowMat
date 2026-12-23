@@ -31,7 +31,7 @@ export function LaborPremiumsPanel({ projectId }: { projectId: string }) {
           {data.lines.map((line) => (
             <li key={line.ruleId}>
               {premiumRuleText(line)}
-              {line.state === 'upcoming' && <>{' '}<button type="button" aria-label={`Remove premiums from ${line.effectiveFrom}`}
+              {line.state === 'upcoming' && <>{' '}<button type="button" aria-label={t('Remove premiums from {effectiveFrom}', { effectiveFrom: line.effectiveFrom })}
                 disabled={remove.isPending} onClick={() => remove.mutate(line.ruleId)}>{t('Remove')}</button></>}
             </li>
           ))}

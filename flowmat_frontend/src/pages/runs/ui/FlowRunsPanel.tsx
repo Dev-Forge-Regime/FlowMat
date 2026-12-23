@@ -550,7 +550,7 @@ export function FlowRunsPanel({
       {selectedRun && (
         <>
           <div>Revision v{revisions.find((revision) => revision.workflowRevisionId === selectedRun.workflowRevisionId)?.revisionNo ?? '?'}
-            {' · '}Mode: {selectedRun.executionMode ?? 'manual'} · Status: {selectedRun.status}
+            {' · '}{t('Mode: {mode} · Status: {status}', { mode: nameOf('executionMode', selectedRun.executionMode ?? 'manual'), status: nameOf('flowRunStatus', selectedRun.status) })}
             {selectedRun.productionRunId && (
               <> · <Link to={`/projects/${projectId}/runs/${selectedRun.productionRunId}`}>{t('Open production run')}</Link></>
             )}
@@ -612,7 +612,7 @@ export function FlowRunsPanel({
             const mayReportManually = bindingVerified && !httpBinding && !(executor && requiresBindingCheck)
             const transfer = transferSummaries.get(step.stepId)
             return (
-            <div key={step.stepId} role="group" aria-label={`Flow step ${step.sequenceNo}`} ref={(node) => {
+            <div key={step.stepId} role="group" aria-label={t('Flow step {sequenceNo}', { sequenceNo: step.sequenceNo })} ref={(node) => {
               if (node) stepElements.current.set(step.stepId, node)
               else stepElements.current.delete(step.stepId)
             }} className="ui-step-card">

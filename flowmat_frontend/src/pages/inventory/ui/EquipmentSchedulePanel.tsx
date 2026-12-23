@@ -183,7 +183,7 @@ export function EquipmentSchedulePanel({ equipment, others = [], onClose }: {
   }
 
   return (
-    <section aria-label={`Schedule of ${name}`}
+    <section aria-label={t('Schedule of {name}', { name })}
       className="ui-detail ui-detail--boxed ui-stack--12 ui-caption">
       <div className="ui-baseline-split">
         <h3 className="ui-flush">{t('Schedule · {name}', { name })}</h3>
@@ -200,7 +200,7 @@ export function EquipmentSchedulePanel({ equipment, others = [], onClose }: {
         <form aria-label={t('Calendar')} onSubmit={saveCalendar} className="ui-toolbar-end">
           {form.shifts.map((shift, index) => {
             // The first shift keeps the plain labels; later ones are numbered.
-            const name = index === 0 ? 'Shift' : `Shift ${index + 1}`
+            const name = index === 0 ? 'Shift' : t('Shift {index}', { index: index + 1 })
             return <div key={index} role="group" aria-label={name}
               className="ui-toolbar-end ui-full-row">
               <label>{t('{name} start', { name })}<input type="time" value={shift.shiftStart} required
@@ -208,7 +208,7 @@ export function EquipmentSchedulePanel({ equipment, others = [], onClose }: {
               <label>{t('{name} end', { name })}<input type="time" value={shift.shiftEnd} required
                 onChange={(event) => setEditedCalendar(withShift(form, index, { shiftEnd: event.target.value }))} /></label>
               <fieldset className="ui-day-picks">
-                <legend>{index === 0 ? t('Work days') : `${name} days`}</legend>
+                <legend>{index === 0 ? t('Work days') : t('{name} days', { name })}</legend>
                 {DAYS.map(([day, label]) => <label key={day} className="ui-nowrap-text">
                   <input type="checkbox" checked={shift.workDays.includes(day)}
                     onChange={() => setEditedCalendar(withShift(form, index, { workDays: toggleDay(shift.workDays, day) }))} />{label}
@@ -226,7 +226,7 @@ export function EquipmentSchedulePanel({ equipment, others = [], onClose }: {
             onChange={(event) => setNote(event.target.value)} /></label>
           <button type="submit" disabled={setCalendar.isPending}>{setCalendar.isPending ? t('Saving...') : t('Save calendar')}</button>
           {hasShifts && <button type="button" disabled={clearCalendar.isPending}
-            onClick={removeCalendar}>{startsOn ? `Remove calendar from ${startsOn}` : t('Remove calendar')}</button>}
+            onClick={removeCalendar}>{startsOn ? t('Remove calendar from {startsOn}', { startsOn }) : t('Remove calendar')}</button>}
           <span className="inspector-hint ui-full-row">
             {t('Times are in {zone}. A shift that ends at or before its start runs past midnight; the same time is all day. Shifts may touch (06:00–14:00 and 14:00–22:00) but not overlap; up to {max} shifts. Leave Applies from empty for today; earlier dates keep the shifts they had.', { zone: schedule.timeZone, max: MAX_SHIFTS })}
           </span>
@@ -258,7 +258,7 @@ export function EquipmentSchedulePanel({ equipment, others = [], onClose }: {
               onChange={(event) => setDayForm({ ...dayForm, closed: event.target.checked })} />{t('Closed all day')}</label>
             {!dayForm.closed && dayForm.shifts.map((shift, index) => {
               const number = index === 0 ? '' : ` ${index + 1}`
-              return <span key={index} role="group" aria-label={`Day shift${number}`} className="ui-toolbar-end">
+              return <span key={index} role="group" aria-label={t('Day shift{number}', { number })} className="ui-toolbar-end">
                 <label>{t('From')}{number}<input type="time" value={shift.shiftStart} required
                   onChange={(event) => setDayForm(withDayShift(dayForm, index, { shiftStart: event.target.value }))} /></label>
                 <label>{t('Until')}{number}<input type="time" value={shift.shiftEnd} required
@@ -273,7 +273,7 @@ export function EquipmentSchedulePanel({ equipment, others = [], onClose }: {
             <label>{t('Note')}<input value={dayForm.note} maxLength={200}
               onChange={(event) => setDayForm({ ...dayForm, note: event.target.value })} /></label>
             <button type="submit" disabled={setDay.isPending}>
-              {setDay.isPending ? t('Saving...') : days > 1 ? `Save ${days} days` : t('Save day')}</button>
+              {setDay.isPending ? t('Saving...') : days > 1 ? t('Save {days} days', { days }) : t('Save day')}</button>
             <span className="inspector-hint ui-full-row">
               {t('A day\'s own shifts replace the calendar\'s for that date, on a project holiday too: close it, shorten it or work a day off. Give a last day (Through) to change every date up to it the same way, up to {max} days; untick days of the week to leave them out.', { max: MAX_RANGE_DAYS })}
             </span>
@@ -307,7 +307,7 @@ export function EquipmentSchedulePanel({ equipment, others = [], onClose }: {
               {others.map((one) => <option key={one.equipmentId} value={one.equipmentId}>{equipmentLabel(one)}</option>)}
             </select></label>
             <button type="submit" disabled={!copyTo || upcoming === 0 || copyDays.isPending}>
-              {copyDays.isPending ? t('Copying...') : `Copy ${upcoming} day change${upcoming === 1 ? '' : 's'}`}</button>
+              {copyDays.isPending ? t('Copying...') : upcoming === 1 ? t('Copy {upcoming} day change', { upcoming }) : t('Copy {upcoming} day changes', { upcoming })}</button>
             <span className="inspector-hint">{t('From today on; the same dates on the other equipment are replaced, its other dates stay.')}</span>
             {copied && <p role="status" className="ui-full-row ui-flush">{copied}</p>}
             {copyDays.isError && <p role="alert" className="ui-full-row ui-flush">{errorMessage(copyDays.error)}</p>}
@@ -426,9 +426,9 @@ function CalendarVersions({ versions, today, pending, onEdit, onDelete }: {
           <li key={line.scheduleId}>
             {versionText(line, today)}{line.reason ? ` · ${line.reason}` : ''}
             {versionUpcoming(line, today) && <>
-              {!line.alwaysRunning && <>{' '}<button type="button" aria-label={`Edit version from ${line.effectiveFrom}`}
+              {!line.alwaysRunning && <>{' '}<button type="button" aria-label={t('Edit version from {effectiveFrom}', { effectiveFrom: line.effectiveFrom ?? '' })}
                 onClick={() => onEdit(line)}>{t('Edit')}</button></>}
-              {' '}<button type="button" aria-label={`Delete version from ${line.effectiveFrom}`} disabled={pending}
+              {' '}<button type="button" aria-label={t('Delete version from {effectiveFrom}', { effectiveFrom: line.effectiveFrom ?? '' })} disabled={pending}
                 onClick={() => onDelete(line)}>{t('Delete')}</button>
             </>}
           </li>

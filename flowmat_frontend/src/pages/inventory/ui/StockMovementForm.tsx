@@ -132,7 +132,7 @@ export function StockMovementForm({
             maxLength={100}
             list={LOCATION_OPTIONS_ID}
             onChange={(e) => setToLocation(e.target.value)}
-            placeholder={`from ${inventory.location ?? 'no location'}, e.g. WH-B / Rack 2`}
+            placeholder={t('from {location}, e.g. WH-B / Rack 2', { location: inventory.location ?? 'no location' })}
             required
           />
         </label>
@@ -162,7 +162,7 @@ export function StockMovementForm({
         <label data-span="row" className="ui-inline--caption">
           <span>{t('or')}</span>
           <input
-            aria-label={`Receipt in ${packUnit}`}
+            aria-label={t('Receipt in {packUnit}', { packUnit })}
             type="number"
             min="0"
             step="any"

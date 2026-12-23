@@ -131,7 +131,7 @@ export function ProcessExecutionBindingSection({ processId, projectId, outputs }
       <button type="button" disabled={save.isPending || recovering} onClick={() => { void refreshAccess() }}>{t('Refresh HTTP binding')}</button>
     </>}
     {!accessDenied && binding && !form && <>
-      <p>{binding.profileVersionId ? `Operation ${binding.operationId} · profile revision ${binding.profileVersionId}` : 'No HTTP operation bound.'}</p>
+      <p>{binding.profileVersionId ? t('Operation {operationId} · profile revision {profileVersionId}', { operationId: binding.operationId ?? '', profileVersionId: binding.profileVersionId }) : 'No HTTP operation bound.'}</p>
       {mayEdit && <button type="button" onClick={edit}>{t('Edit HTTP binding')}</button>}
       {!mayEdit && <p>{t('Editors and the project owner can change this binding.')}</p>}
     </>}
@@ -144,7 +144,7 @@ export function ProcessExecutionBindingSection({ processId, projectId, outputs }
           set({ profileVersionId: '', operationId: '' })
         }}><option value="">{form.profileVersionId ? 'Keep pinned revision or choose a profile' : 'Choose a profile'}</option>
           {selectedProfileId && !profileOptions.some((profile) => profile.profileId === selectedProfileId)
-            && <option value={selectedProfileId} disabled>{selectedProfile?.name ?? 'Pinned profile'} (disabled or removed)</option>}
+            && <option value={selectedProfileId} disabled>{selectedProfile?.name ?? t('Pinned profile')} {t('(disabled or removed)')}</option>}
           {profileOptions.map((profile) => <option key={profile.profileId} value={profile.profileId}>{profile.name}</option>)}
         </select></label>
         {profiles.isPending && <p>{t('Loading HTTP profiles...')}</p>}
@@ -171,7 +171,7 @@ export function ProcessExecutionBindingSection({ processId, projectId, outputs }
         <label className="ui-field ui-field--shrink">{t('Approved operation')}<select value={form.operationId} onChange={(event) => set({ operationId: event.target.value })}>
           <option value="">{t('Choose an operation')}</option>
           {form.operationId && !operations.some((operation) => operation.operationId === form.operationId)
-            && <option value={form.operationId}>{form.operationId} (pinned)</option>}
+            && <option value={form.operationId}>{form.operationId} {t('(pinned)')}</option>}
           {operations.map((operation) => <option key={operation.operationId} value={operation.operationId}>
             {operation.operationId} · {operation.method} {operation.relativePath}
           </option>)}

@@ -156,7 +156,7 @@ export function WorkOrderBatchPlan({ projectId, orders }: { projectId: string; o
             {reorder.isPending ? 'Ordering...' : 'Suggest order'}
           </button>
           <button type="button" onClick={ask} disabled={picked.length === 0 || !from || suggest.isPending}>
-            {suggest.isPending ? 'Suggesting...' : `Suggest dates for ${picked.length} order${picked.length === 1 ? '' : 's'}`}
+            {suggest.isPending ? t('Suggesting...') : picked.length === 1 ? t('Suggest dates for {count} order', { count: picked.length }) : t('Suggest dates for {count} orders', { count: picked.length })}
           </button>
         </div>
         {orderNote && <p aria-label={t('Suggested order')} role="status" className="ui-caption">{orderNote}</p>}
@@ -176,7 +176,7 @@ export function WorkOrderBatchPlan({ projectId, orders }: { projectId: string; o
                   <span className="inspector-hint"> {t('· keeps its dates until the project owner reschedules it')}</span>
                 )}
                 {line.suggestion && planSchedule(line.suggestion).length > 0 && (
-                  <div role="group" aria-label={`Who works when for ${line.workOrderNumber}`} className="ui-nested">
+                  <div role="group" aria-label={t('Who works when for {workOrderNumber}', { workOrderNumber: line.workOrderNumber })} className="ui-nested">
                     {planSchedule(line.suggestion).map((text) => <div key={text}>{text}</div>)}
                   </div>
                 )}
@@ -186,7 +186,7 @@ export function WorkOrderBatchPlan({ projectId, orders }: { projectId: string; o
         )}
         {drafts.length > 0 && !done && (
           <button type="button" onClick={() => void applyDates()} disabled={saving}>
-            {saving ? 'Saving...' : `Use these dates for ${drafts.length} draft${drafts.length === 1 ? '' : 's'}`}
+            {saving ? t('Saving...') : drafts.length === 1 ? t('Use these dates for {count} draft', { count: drafts.length }) : t('Use these dates for {count} drafts', { count: drafts.length })}
           </button>
         )}
         {done && <p role="status" className="ui-caption">Saved the dates of {saved} draft{saved === 1 ? '' : 's'}.</p>}
@@ -208,7 +208,7 @@ export function WorkOrderBatchPlan({ projectId, orders }: { projectId: string; o
             </label>
             <button type="button" onClick={() => void applyReschedules()} disabled={rescheduling || !rescheduleReason.trim()}>
               {rescheduling ? 'Rescheduling...'
-                : `Reschedule ${toReschedule.length} approved order${toReschedule.length === 1 ? '' : 's'}`}
+                : toReschedule.length === 1 ? t('Reschedule {count} approved order', { count: toReschedule.length }) : t('Reschedule {count} approved orders', { count: toReschedule.length })}
             </button>
           </div>
         )}

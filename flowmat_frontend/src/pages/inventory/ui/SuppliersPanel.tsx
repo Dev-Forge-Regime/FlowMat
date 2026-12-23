@@ -131,7 +131,7 @@ export function SuppliersPanel({ projectId, items }: { projectId: string; items:
           <td>{one.contact ?? '—'}</td>
           <td>{leadTimeText(one.leadTimeDays) || '—'}</td>
           <td>{one.active ? 'active' : 'inactive'}</td>
-          <td><button type="button" aria-label={`Edit ${one.supplierName}`} onClick={() => start(one)}>{t('Edit')}</button></td>
+          <td><button type="button" aria-label={t('Edit {supplierName}', { supplierName: one.supplierName })} onClick={() => start(one)}>{t('Edit')}</button></td>
         </tr>)}</tbody>
       </table>}
       {deliveredEver.length > 0 && <>
@@ -147,9 +147,9 @@ export function SuppliersPanel({ projectId, items }: { projectId: string; items:
           <tbody>{delivery.map((one) => <tr key={one.supplierName}>
             <td>{one.supplierName}</td>
             <td className="num">{one.received}</td>
-            <td className="num">{one.received ? `${one.onTimeFirst} of ${one.received}` : '—'}</td>
-            <td className="num">{one.received ? `${one.onTimeLast} of ${one.received}` : '—'}</td>
-            <td className="num">{one.linesReceived ? `${one.linesOnTime} of ${one.linesReceived}` : '—'}</td>
+            <td className="num">{one.received ? t('{onTimeFirst} of {received}', { onTimeFirst: one.onTimeFirst, received: one.received }) : '—'}</td>
+            <td className="num">{one.received ? t('{onTimeLast} of {received}', { onTimeLast: one.onTimeLast, received: one.received }) : '—'}</td>
+            <td className="num">{one.linesReceived ? t('{linesOnTime} of {linesReceived}', { linesOnTime: one.linesOnTime, linesReceived: one.linesReceived }) : '—'}</td>
             <td className="num">{averageDaysLateText(one)}</td>
             <td className="num">{one.lateNow}</td>
           </tr>)}</tbody>
@@ -252,12 +252,12 @@ export function SuppliersPanel({ projectId, items }: { projectId: string; items:
       {setUsual.isSuccess && <p role="status" className="ui-caption">{t('Saved.')}</p>}
     </div>
 
-    <form onSubmit={submit} aria-label={editing ? `Edit supplier ${editing.supplierName}` : t('New supplier')}
+    <form onSubmit={submit} aria-label={editing ? t('Edit supplier {supplierName}', { supplierName: editing.supplierName }) : t('New supplier')}
       className="ui-stack">
-      <h3>{editing ? `Edit ${editing.supplierName}` : t('New supplier')}</h3>
+      <h3>{editing ? t('Edit {supplierName}', { supplierName: editing.supplierName }) : t('New supplier')}</h3>
       <label>{t('Name')}<input value={form.supplierName} maxLength={100} onChange={(event) => setForm({ ...form, supplierName: event.target.value })} /></label>
       <p className="inspector-hint" aria-label={t('Supplier contact')}>
-        {editing ? `Contact: ${editing.contact ?? 'none'}. ` : t('A supplier is a partner; its contact details are kept there.') + ' '}
+        {editing ? t('Contact: {contact}. ', { contact: editing.contact ?? 'none' }) : t('A supplier is a partner; its contact details are kept there.') + ' '}
         <Link to={`/projects/${encodeURIComponent(projectId)}/partners`}>{t('Change contact details under Partners')}</Link>
       </p>
       <label>{t('Lead time (days)')}<input type="number" min="0" max="365" step="1" value={form.leadTimeDays}

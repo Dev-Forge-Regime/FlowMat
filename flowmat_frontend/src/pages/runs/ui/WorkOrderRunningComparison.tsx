@@ -25,7 +25,7 @@ export function WorkOrderRunningComparison({ workOrderId }: { workOrderId: strin
     {value.plannedMinutes != null && value.runs > 0 && (
       <div className="inspector-hint">
         {value.actualMinutes - value.plannedMinutes === 0 ? 'As planned'
-          : `${Math.abs(value.actualMinutes - value.plannedMinutes)} min ${value.actualMinutes > value.plannedMinutes ? 'more' : 'less'} than planned`}
+          : t('{plannedMinutes} min {plannedMinutes2} than planned', { plannedMinutes: Math.abs(value.actualMinutes - value.plannedMinutes), plannedMinutes2: value.actualMinutes > value.plannedMinutes ? 'more' : 'less' })}
       </div>
     )}
   </section>

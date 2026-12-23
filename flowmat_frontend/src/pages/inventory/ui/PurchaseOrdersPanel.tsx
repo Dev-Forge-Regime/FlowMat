@@ -349,7 +349,7 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
         </tr>)}</tbody>
       </table>}
 
-      {selected && actions && <section aria-label={`Purchase order ${selected.orderNumber}`} className="ui-detail">
+      {selected && actions && <section aria-label={t('Purchase order {orderNumber}', { orderNumber: selected.orderNumber })} className="ui-detail">
         <h3>{selected.orderNumber} · {selected.supplierName} · {nameOf('purchaseOrderStatus', selected.status)}</h3>
         {contact && <p className="inspector-hint">{t('Contact: {contact}', { contact })}</p>}
         {selected.deliverTo && <p className="inspector-hint">{t('Deliver to {place}', { place: selected.deliverTo })}</p>}
@@ -364,7 +364,7 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
             const cost = costSuggestion(line, itemById.get(line.itemId))
             return <li key={line.lineId}>{lineText(line)}{linePriceText(line)}
               {cost && <>{' '}
-                <button type="button" disabled={updateItem.isPending} aria-label={`Use ${formatQty(cost.to)} as ${cost.itemCode}'s unit cost`}
+                <button type="button" disabled={updateItem.isPending} aria-label={t("Use {to} as {itemCode}'s unit cost", { to: formatQty(cost.to), itemCode: cost.itemCode })}
                   onClick={() => void takeAsCost(cost)}>{t('Use as unit cost')}</button>
               </>}
             </li>
@@ -395,13 +395,13 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
               if (!line) return null
               return <tr key={row.lineId}>
                 <td>{line.itemCode} ({t('{quantity} left', { quantity: formatQty(line.remainingQuantity) })})</td>
-                <td><input aria-label={`Receive ${line.itemCode}`} type="number" min="0" step="any" value={row.quantity} data-width="compact"
+                <td><input aria-label={t('Receive {itemCode}', { itemCode: line.itemCode })} type="number" min="0" step="any" value={row.quantity} data-width="compact"
                   onChange={(event) => setReceiveRow(index, { quantity: event.target.value })} /></td>
-                <td><input aria-label={`Location for ${line.itemCode}`} list={LOCATION_OPTIONS_ID} maxLength={100} value={row.location}
+                <td><input aria-label={t('Location for {itemCode}', { itemCode: line.itemCode })} list={LOCATION_OPTIONS_ID} maxLength={100} value={row.location}
                   onChange={(event) => setReceiveRow(index, { location: event.target.value })} /></td>
-                <td>{line.lotTracked ? <input aria-label={`LOT for ${line.itemCode}`} maxLength={100} value={row.lotNo}
+                <td>{line.lotTracked ? <input aria-label={t('LOT for {itemCode}', { itemCode: line.itemCode })} maxLength={100} value={row.lotNo}
                   onChange={(event) => setReceiveRow(index, { lotNo: event.target.value })} /> : '—'}</td>
-                <td>{line.lotTracked ? <input aria-label={`Expiry for ${line.itemCode}`} type="date" value={row.expiryDate}
+                <td>{line.lotTracked ? <input aria-label={t('Expiry for {itemCode}', { itemCode: line.itemCode })} type="date" value={row.expiryDate}
                   onChange={(event) => setReceiveRow(index, { expiryDate: event.target.value })} /> : '—'}</td>
               </tr>
             })}</tbody>
@@ -434,13 +434,13 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
             {ncrChoices.map((one) => <option key={one.nonconformityId} value={one.nonconformityId}>{ncrChoiceText(one)}</option>)}
           </select></label>}
           {linkedNcr && !ncrChoices.includes(linkedNcr) && <p role="note" aria-label={t('NCR')} className="inspector-hint ui-flush">
-            {`${linkedNcr.ncrNo} is not an open NCR with Return to supplier saved, so this return will not name it.`}
+            {t('{ncrNo} is not an open NCR with Return to supplier saved, so this return will not name it.', { ncrNo: linkedNcr.ncrNo })}
           </p>}
           <label><input type="checkbox" checked={returning.replacement} disabled={selected.status === 'closed'}
             onChange={(event) => setReturning({ ...returning, replacement: event.target.checked })} /> {t('Replace on this order')}</label>
           {selected.status === 'closed'
             ? <p role="note" aria-label={t('Replacement')} className="inspector-hint ui-flush">
-              {`${selected.orderNumber} is closed, so a replacement is ordered anew.`}
+              {t('{orderNumber} is closed, so a replacement is ordered anew.', { orderNumber: selected.orderNumber })}
             </p>
             : returning.replacement && <p className="inspector-hint ui-flush">
               {t('It is to come again on {order} and counts as on order until it has.', { order: selected.orderNumber })}
@@ -510,7 +510,7 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
             const lot = receiptLot(one, selected.lines.find((line) => line.lineId === one.lineId), stock)
             return <li key={one.receiptId}>{receiptText(one)}
               {lot && receiptChecklist(standards, lot.itemId, []).length > 0 && <>{' '}
-                <button type="button" aria-label={`Receipt checks for LOT ${lot.lotNo}`} onClick={() => setChecking(lot)}>{t('Receipt checks')}</button>
+                <button type="button" aria-label={t('Receipt checks for LOT {lotNo}', { lotNo: lot.lotNo })} onClick={() => setChecking(lot)}>{t('Receipt checks')}</button>
               </>}
             </li>
           })}
@@ -520,9 +520,9 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
       </section>}
     </section>
 
-    <form onSubmit={submit} aria-label={editing ? `Edit ${editing.orderNumber}` : t('New purchase order')}
+    <form onSubmit={submit} aria-label={editing ? t('Edit {orderNumber}', { orderNumber: editing.orderNumber }) : t('New purchase order')}
       className="ui-stack">
-      <h2>{editing ? `Edit ${editing.orderNumber}` : t('New purchase order')}</h2>
+      <h2>{editing ? t('Edit {orderNumber}', { orderNumber: editing.orderNumber }) : t('New purchase order')}</h2>
       <label>{t('Supplier')}<input value={form.supplierName} maxLength={100} list="purchase-supplier-options"
         onChange={(event) => setForm({ ...form, supplierName: event.target.value })} /></label>
       <datalist id="purchase-supplier-options">{suppliers.map((one) => <option key={one} value={one} />)}</datalist>
@@ -537,15 +537,15 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
         <legend>{t('Lines (quantity and price per each item\'s stock unit)')}</legend>
         {form.lines.map((line, index) => <div key={index}
           className="ui-order-line">
-          <select aria-label={`Line ${index + 1} item`} value={line.itemId} onChange={(event) => setLine(index, { itemId: event.target.value })}>
+          <select aria-label={t('Line {index} item', { index: index + 1 })} value={line.itemId} onChange={(event) => setLine(index, { itemId: event.target.value })}>
             <option value="">{t('Choose an item')}</option>
             {choices.map((item) => <option key={item.itemId} value={item.itemId}>{item.itemCode} · {item.itemName}</option>)}
           </select>
-          <input aria-label={`Line ${index + 1} quantity`} type="number" min="0" step="any" value={line.quantity}
+          <input aria-label={t('Line {index} quantity', { index: index + 1 })} type="number" min="0" step="any" value={line.quantity}
             onChange={(event) => setLine(index, { quantity: event.target.value })} />
-          <input aria-label={`Line ${index + 1} unit price`} type="number" min="0" step="any" placeholder={t('price')} value={line.unitPrice ?? ''}
+          <input aria-label={t('Line {index} unit price', { index: index + 1 })} type="number" min="0" step="any" placeholder={t('price')} value={line.unitPrice ?? ''}
             onChange={(event) => setLine(index, { unitPrice: event.target.value })} />
-          <button type="button" aria-label={`Remove line ${index + 1}`} disabled={form.lines.length === 1}
+          <button type="button" aria-label={t('Remove line {index}', { index: index + 1 })} disabled={form.lines.length === 1}
             onClick={() => setForm((current) => ({ ...current, lines: current.lines.filter((_, at) => at !== index) }))}>×</button>
         </div>)}
         <button type="button" onClick={() => setForm((current) => ({ ...current, lines: [...current.lines, EMPTY_LINE] }))}>{t('Add line')}</button>

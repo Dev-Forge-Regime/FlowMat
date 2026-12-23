@@ -121,7 +121,7 @@ function RouteProbePanel({ reading, still, onFind }: { reading: CanvasReading; s
                   data-endpoint={index === 0 ? 'start' : index === steps.length - 1 ? 'end' : undefined}
                   data-route-journey-state={at < 0 ? undefined : index < at ? 'past' : index > at ? 'future' : undefined}
                   aria-current={index === at ? 'step' : undefined}
-                  aria-label={`Route position ${index + 1} of ${steps.length}: ${reading.nameOf(processId)}`}
+                  aria-label={t('Route position {index} of {steps}: {processId}', { index: index + 1, steps: steps.length, processId: reading.nameOf(processId) })}
                   onClick={() => {
                     setPlaying(false)
                     setAt(index)

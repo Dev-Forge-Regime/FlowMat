@@ -121,7 +121,7 @@ function CountPlanRow({ line, label, baselineVisible, disabled, value, change, r
   value: string; change: (value: string) => void; record: (quantity: number) => void; recount: () => void
 }) {
   const [error, setError] = useState<string | null>(null)
-  return <form aria-label={`Count ${label}`} onSubmit={(event) => {
+  return <form aria-label={t('Count {label}', { label })} onSubmit={(event) => {
     event.preventDefault()
     if (disabled || line.requiresRecount) return
     try { const quantity = countPlanQuantity(value); setError(null); record(quantity) }

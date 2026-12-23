@@ -60,18 +60,18 @@ export function LoadOrderMove({ projectId, order, full, role }: {
   }
 
   if (!open) {
-    return <button type="button" aria-label={`Move ${order.workOrderNumber}`} disabled={draft && !full}
+    return <button type="button" aria-label={t('Move {workOrderNumber}', { workOrderNumber: order.workOrderNumber })} disabled={draft && !full}
       onClick={() => { setStart(localDateTimeInput(order.plannedStartAt)); setReason(''); setOpen(true) }}>{t('Move')}</button>
   }
   return (
-    <form aria-label={`Move ${order.workOrderNumber}`} onSubmit={submit} className="ui-entry-row ui-entry-row--fields">
+    <form aria-label={t('Move {workOrderNumber}', { workOrderNumber: order.workOrderNumber })} onSubmit={submit} className="ui-entry-row ui-entry-row--fields">
       <label className="ui-field ui-field--snug">{t('New start')}
-        <input type="datetime-local" aria-label={`New start of ${order.workOrderNumber}`} value={start}
+        <input type="datetime-local" aria-label={t('New start of {workOrderNumber}', { workOrderNumber: order.workOrderNumber })} value={start}
           onChange={(event) => setStart(event.target.value)} />
       </label>
       {!draft && (
         <label className="ui-field ui-field--snug">{t('Reason')}
-          <input aria-label={`Reason for moving ${order.workOrderNumber}`} maxLength={1000} value={reason}
+          <input aria-label={t('Reason for moving {workOrderNumber}', { workOrderNumber: order.workOrderNumber })} maxLength={1000} value={reason}
             onChange={(event) => setReason(event.target.value)} />
         </label>
       )}

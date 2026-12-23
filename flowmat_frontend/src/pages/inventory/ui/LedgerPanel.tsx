@@ -164,7 +164,7 @@ export function LedgerPanel({ projectId, items }: { projectId: string; items: It
                 <td className="ui-cell ui-right" style={{ color: row.quantityDelta < 0 ? 'var(--danger)' : row.quantityDelta > 0 ? 'var(--success)' : undefined }}>
                   {row.quantityDelta > 0 ? '+' : ''}
                   {formatQty(row.quantityDelta)}
-                  {row.reservedDelta !== 0 ? ` (res. ${row.reservedDelta > 0 ? '+' : ''}${formatQty(row.reservedDelta)})` : ''}
+                  {row.reservedDelta !== 0 ? ` ${t('(res. {reservedDelta}{reservedDelta2})', { reservedDelta: row.reservedDelta > 0 ? '+' : '', reservedDelta2: formatQty(row.reservedDelta) })}` : ''}
                 </td>
                 <td className="ui-cell ui-right">{formatQty(row.quantityAfter)}</td>
                 <td className="ui-cell">{row.referenceType ?? '-'}</td>

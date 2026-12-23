@@ -173,20 +173,20 @@ export function SemanticPassport({ reading, node, position, onMove, onClose, onF
           </div>
           <span className="relationship-lens-summary">
             {relations.out.length} outgoing · {relations.in.length} incoming
-            {relations.loop.length > 0 ? ` · ${relations.loop.length} loop` : ''}
+            {relations.loop.length > 0 ? ` · ${t('{loop} loop', { loop: relations.loop.length })}` : ''}
           </span>
           <div className="semantic-passport-reach">
             <span className="semantic-passport-reach-label">{t('Authored reach')}</span>
             <div className="semantic-passport-reach-actions" role="group" aria-label={t('Trace authored reachability')}>
               <button type="button" data-reach="upstream" aria-pressed={reach === 'upstream'} disabled={counts.upstream === 0}
                 aria-label={counts.upstream === 0 ? 'No upstream processes'
-                  : `Trace ${counts.upstream} upstream ${counts.upstream === 1 ? 'process' : 'processes'}`}
+                  : t('Trace {upstream} upstream {upstream2}', { upstream: counts.upstream, upstream2: counts.upstream === 1 ? 'process' : 'processes' })}
                 onClick={() => toggleReach('upstream')}>
                 <span>{t('Upstream')}</span><strong>{counts.upstream}</strong>
               </button>
               <button type="button" data-reach="downstream" aria-pressed={reach === 'downstream'} disabled={counts.downstream === 0}
                 aria-label={counts.downstream === 0 ? 'No downstream processes'
-                  : `Trace ${counts.downstream} downstream ${counts.downstream === 1 ? 'process' : 'processes'}`}
+                  : t('Trace {downstream} downstream {downstream2}', { downstream: counts.downstream, downstream2: counts.downstream === 1 ? 'process' : 'processes' })}
                 onClick={() => toggleReach('downstream')}>
                 <span>{t('Downstream')}</span><strong>{counts.downstream}</strong>
               </button>

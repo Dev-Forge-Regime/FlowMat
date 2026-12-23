@@ -41,8 +41,8 @@ export function EquipmentSetupChangeoversPanel({ equipmentId, projectId }: { equ
     <p className="inspector-hint ui-flush">{t('Exact item pairs apply first, then attribute rules in ascending priority, then item wildcards and the default. Every named attribute must match. A blank side matches any item.')}</p>
     {query.data?.map((value) => <div key={value.changeoverId} className="ui-entry-row">
       <span className="ui-long-text">{t('Priority {n}:', { n: value.priority })} {description(value.fromAttributes)} → {description(value.toAttributes)} · {t('{count} min', { count: value.minutes })} {value.note && `· ${value.note}`}</span>
-      <button type="button" disabled={locked} onClick={() => edit(value)} aria-label={`Edit setup rule ${value.priority}`}>{t('Edit')}</button>
-      <button type="button" disabled={locked} aria-label={`Delete setup rule ${value.priority}`} onClick={() => {
+      <button type="button" disabled={locked} onClick={() => edit(value)} aria-label={t('Edit setup rule {priority}', { priority: value.priority })}>{t('Edit')}</button>
+      <button type="button" disabled={locked} aria-label={t('Delete setup rule {priority}', { priority: value.priority })} onClick={() => {
         void askConfirm({ message: t('Delete setup rule {priority}?', { priority: value.priority }), action: t('Delete'), danger: true }).then((yes) => { if (yes) remove.mutate(value, { onSuccess: () => { if (draft.id === value.changeoverId) setDraft(fresh()) } }) })
       }}>{t('Delete')}</button>
     </div>)}

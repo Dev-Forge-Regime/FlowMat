@@ -65,7 +65,7 @@ export function StockAlerts({ projectId, onShowRow }: { projectId: string; onSho
           return (
             <li
               key={alert.stockAlertId}
-              aria-label={`${alert.alertType} stock ${alert.itemCode ?? alert.itemId}`}
+              aria-label={t('{alertType} stock {itemId}', { alertType: alert.alertType, itemId: alert.itemCode ?? alert.itemId })}
               className="ui-wrap-row"
               style={{ opacity: alert.resolved ? 0.6 : 1 }}
             >

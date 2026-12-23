@@ -107,9 +107,9 @@ export function ProcessFinder({ nodes, context, linksOf, onPick, onClose }: {
         {visible.map((node) => {
           const links = linksOf(node.processId)
           const badge = badges?.get(node.processId) ?? plural(links, 'connection')
-          const action = context.kind === 'route-source' ? `Choose ${node.name} as route start`
-            : context.kind === 'route-target' ? `Choose ${node.name} as route destination, ${badge}`
-              : `Focus ${node.name}, ${plural(links, 'related connection')}`
+          const action = context.kind === 'route-source' ? t('Choose {name} as route start', { name: node.name })
+            : context.kind === 'route-target' ? t('Choose {name} as route destination, {badge}', { name: node.name, badge })
+              : t('Focus {name}, {links}', { name: node.name, links: plural(links, 'related connection') })
           return (
             <button key={node.processId} type="button" className="node-finder-result" data-node-id={node.processId}
               aria-label={action} onClick={() => onPick(node.processId)}>
@@ -122,7 +122,7 @@ export function ProcessFinder({ nodes, context, linksOf, onPick, onClose }: {
       </div>
       {visible.length === 0 && <p className="node-finder-empty">{copy.empty}</p>}
       <p className="node-finder-status" id="node-finder-status" aria-live="polite">
-        {query.trim() ? `${visible.length} of ${available.length} ${copy.noun}` : `${available.length} ${copy.noun}`}
+        {query.trim() ? t('{visible} of {available} {noun}', { visible: visible.length, available: available.length, noun: copy.noun }) : `${available.length} ${copy.noun}`}
       </p>
     </div>
   )

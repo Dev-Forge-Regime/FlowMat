@@ -173,7 +173,7 @@ export function WarehouseTasksPanel({ projectId, items }: { projectId: string; i
                 <td>{task.workOrderNumber ?? '-'}</td>
                 <td>
                   {task.status === 'open' ? (
-                    <select aria-label={`Assignee of ${task.taskNo}`} value={task.assignedTo ?? ''} disabled={assign.isPending}
+                    <select aria-label={t('Assignee of {taskNo}', { taskNo: task.taskNo })} value={task.assignedTo ?? ''} disabled={assign.isPending}
                       onChange={(event) => assign.mutate({ taskId: task.taskId, assignedTo: event.target.value || null })}>
                       <option value="">—</option>
                       {assigneeChoices(members, me, task.assignedTo).map((userId) => <option key={userId} value={userId}>{userId}</option>)}
@@ -194,7 +194,7 @@ export function WarehouseTasksPanel({ projectId, items }: { projectId: string; i
                     </>
                   )}
                   {parting?.taskId === task.taskId && (
-                    <form aria-label={`Move part of ${task.taskNo}`} className="ui-chip-group" onSubmit={(event) => {
+                    <form aria-label={t('Move part of {taskNo}', { taskNo: task.taskNo })} className="ui-chip-group" onSubmit={(event) => {
                       event.preventDefault()
                       const part = partQuantity(task, partText)
                       setPartError(part.error)
@@ -217,7 +217,7 @@ export function WarehouseTasksPanel({ projectId, items }: { projectId: string; i
                     </form>
                   )}
                   {cancelling === task.taskId && (
-                    <form aria-label={`Cancel ${task.taskNo}`} className="ui-chip-group" onSubmit={(event) => {
+                    <form aria-label={t('Cancel {taskNo}', { taskNo: task.taskNo })} className="ui-chip-group" onSubmit={(event) => {
                       event.preventDefault()
                       cancel.mutate({ taskId: task.taskId, reason }, { onSuccess: () => setCancelling(null) })
                     }}>
@@ -289,13 +289,13 @@ export function WarehouseTasksPanel({ projectId, items }: { projectId: string; i
               <legend className="ui-caption">{t('Items, in each item\'s stock unit')}</legend>
               {pick.lines.map((line, index) => (
                 <div key={index} className="ui-pair ui-pair--fit">
-                  <select aria-label={`Item ${index + 1}`} value={line.itemId} onChange={(event) => setPick({
+                  <select aria-label={t('Item {index}', { index: index + 1 })} value={line.itemId} onChange={(event) => setPick({
                     ...pick, lines: pick.lines.map((one, at) => (at === index ? { ...one, itemId: event.target.value } : one)),
                   })}>
                     <option value="">{t('Choose...')}</option>
                     {items.map((item) => <option key={item.itemId} value={item.itemId}>{item.itemCode} · {item.itemName}</option>)}
                   </select>
-                  <input aria-label={`Quantity ${index + 1}`} inputMode="decimal" value={line.quantity} onChange={(event) => setPick({
+                  <input aria-label={t('Quantity {index}', { index: index + 1 })} inputMode="decimal" value={line.quantity} onChange={(event) => setPick({
                     ...pick, lines: pick.lines.map((one, at) => (at === index ? { ...one, quantity: event.target.value } : one)),
                   })} />
                 </div>

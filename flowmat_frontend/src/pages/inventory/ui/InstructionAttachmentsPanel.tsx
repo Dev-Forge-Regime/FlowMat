@@ -40,8 +40,8 @@ export function InstructionAttachmentsPanel({projectId,instructionId,editable=fa
   {query.isSuccess&&query.data.length===0&&<p>{t('No attachments.')}</p>}
   {(query.data??[]).map(row=><div key={row.attachmentId} className="ui-wrap-row ui-mb2">
    <span className="ui-long-text">{row.fileName} · {Math.ceil(row.sizeBytes/1024)} KB</span>
-   <button type="button" aria-label={`Download ${row.fileName}`} disabled={downloading!==null} onClick={()=>void download(row)}>{t('Download')}</button>
-   {canWrite&&<button type="button" aria-label={`Remove ${row.fileName}`} disabled={locked} onClick={()=>remove.mutate(row.attachmentId)}>{t('Remove')}</button>}
+   <button type="button" aria-label={t('Download {fileName}', { fileName: row.fileName })} disabled={downloading!==null} onClick={()=>void download(row)}>{t('Download')}</button>
+   {canWrite&&<button type="button" aria-label={t('Remove {fileName}', { fileName: row.fileName })} disabled={locked} onClick={()=>remove.mutate(row.attachmentId)}>{t('Remove')}</button>}
   </div>)}
   {canWrite&&<div className="ui-grid">
    <label>{t('Attachment file')} <input key={selected?.attachmentId??'empty'} type="file" disabled={locked} accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.txt,.csv" onChange={event=>{

@@ -159,7 +159,7 @@ export function EquipmentPanel({ projectId }: { projectId: string }) {
           <td>{equipment.equipmentCode ?? '—'}</td><td>{equipment.equipmentName}</td>
           <td>{equipment.equipmentType}</td><td>{nameOf('equipmentStatus', equipment.equipmentStatus)}
             {equipment.details?.concurrentWorkOrders && <div className="inspector-hint">{t('side by side')}
-              {equipment.details.concurrentLimit ? ` · up to ${equipment.details.concurrentLimit}` : ''}</div>}</td>
+              {equipment.details.concurrentLimit ? ` · ${t('up to {concurrentLimit}', { concurrentLimit: equipment.details.concurrentLimit })}` : ''}</div>}</td>
           <td>{makerModel(equipment.details) || '—'}
             {equipment.details?.serialNo && <div className="inspector-hint">S/N {equipment.details.serialNo}</div>}</td>
           <td>{equipment.details?.location ?? '—'}</td>

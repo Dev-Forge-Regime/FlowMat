@@ -58,7 +58,7 @@ export function BomCopyForm({
           </option>
         ))}
       </select>
-      <input value={name} onChange={(e) => setName(e.target.value)} placeholder={`name (default: ${bom.bomName})`} aria-label={t('New BOM name')} />
+      <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t('name (default: {bomName})', { bomName: bom.bomName })} aria-label={t('New BOM name')} />
       <div className="ui-tools">
         <button type="submit" disabled={!target || copyMutation.isPending}>
           {t('Copy as draft')}
