@@ -3170,21 +3170,21 @@ button[data-chip='search'] {
 
 /* Each column keeps the width of its track (S-2). A grid item is otherwise as wide as its widest content, so a select as
    wide as its longest option or a row of default-width inputs pushed the run detail's right column past the window. */
-:is(.ui-split--side-320, .ui-split--side-340, .ui-split--side-360) > * {
+:is(.ui-split--side-320, .ui-split--side-360) > * {
   min-width: 0;
 }
 
-:is(.ui-split--side-320, .ui-split--side-340, .ui-split--side-360) .ui-field {
+:is(.ui-split--side-320, .ui-split--side-360) .ui-field {
   grid-template-columns: minmax(0, 1fr);
 }
 
-:is(.ui-split--side-320, .ui-split--side-340, .ui-split--side-360) .ui-field > :is(input, select) {
+:is(.ui-split--side-320, .ui-split--side-360) .ui-field > :is(input, select) {
   min-width: 0;
   max-width: 100%;
 }
 
 @media (max-width: 900px) {
-  :is(.ui-split--side-320, .ui-split--side-340, .ui-split--side-360) {
+  :is(.ui-split--side-320, .ui-split--side-360) {
     grid-template-columns: minmax(0, 1fr);
   }
 }
