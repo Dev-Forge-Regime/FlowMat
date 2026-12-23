@@ -4,8 +4,9 @@
   {
    "id": "case-01",
    "calendar": "two shifts",
+   "dueDates": "all",
    "snapshot": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "projectId": "evaluation",
     "equipmentId": "case-01",
     "from": "2030-01-07T00:00:00+09:00",
@@ -105,7 +106,10 @@
       "productionSeconds": 8100,
       "plannedStart": "2030-01-07T06:00:00+09:00",
       "plannedEnd": "2030-01-07T07:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-08",
+      "lateAfter": "2030-01-09T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-01-02",
@@ -117,7 +121,10 @@
       "productionSeconds": 9000,
       "plannedStart": "2030-01-07T08:30:00+09:00",
       "plannedEnd": "2030-01-08T11:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-08",
+      "lateAfter": "2030-01-09T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-01-03",
@@ -129,7 +136,10 @@
       "productionSeconds": 16200,
       "plannedStart": "2030-01-07T11:45:00+09:00",
       "plannedEnd": "2030-01-07T18:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-06",
+      "lateAfter": "2030-01-07T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-01-04",
@@ -141,7 +151,10 @@
       "productionSeconds": 25200,
       "plannedStart": "2030-01-07T16:45:00+09:00",
       "plannedEnd": "2030-01-08T08:30:00+09:00",
-      "priority": "low"
+      "priority": "low",
+      "dueDate": "2030-01-11",
+      "lateAfter": "2030-01-12T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-01-05",
@@ -153,7 +166,10 @@
       "productionSeconds": 11700,
       "plannedStart": "2030-01-08T08:30:00+09:00",
       "plannedEnd": "2030-01-08T09:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-07",
+      "lateAfter": "2030-01-08T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-01-06",
@@ -165,7 +181,10 @@
       "productionSeconds": 27900,
       "plannedStart": "2030-01-08T12:15:00+09:00",
       "plannedEnd": "2030-01-08T19:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-07",
+      "lateAfter": "2030-01-08T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-01-07",
@@ -177,7 +196,10 @@
       "productionSeconds": 32400,
       "plannedStart": "2030-01-08T20:30:00+09:00",
       "plannedEnd": "2030-01-09T14:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-10",
+      "lateAfter": "2030-01-11T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-01-08",
@@ -189,7 +211,10 @@
       "productionSeconds": 35100,
       "plannedStart": "2030-01-09T14:15:00+09:00",
       "plannedEnd": "2030-01-10T08:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-10",
+      "lateAfter": "2030-01-11T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-01-09",
@@ -201,7 +226,10 @@
       "productionSeconds": 9900,
       "plannedStart": "2030-01-10T08:45:00+09:00",
       "plannedEnd": "2030-01-10T12:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-13",
+      "lateAfter": "2030-01-14T00:00:00+09:00",
+      "lateBasis": "due_date"
      }
     ],
     "changeovers": {
@@ -247,8 +275,9 @@
   {
    "id": "case-02",
    "calendar": "one shift",
+   "dueDates": "some",
    "snapshot": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "projectId": "evaluation",
     "equipmentId": "case-02",
     "from": "2030-01-07T00:00:00+09:00",
@@ -348,7 +377,10 @@
       "productionSeconds": 21600,
       "plannedStart": "2030-01-07T09:00:00+09:00",
       "plannedEnd": "2030-01-07T13:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-07T13:30:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-02-02",
@@ -360,7 +392,10 @@
       "productionSeconds": 37800,
       "plannedStart": "2030-01-07T16:30:00+09:00",
       "plannedEnd": "2030-01-09T06:30:00+09:00",
-      "priority": "low"
+      "priority": "low",
+      "dueDate": null,
+      "lateAfter": "2030-01-09T06:30:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-02-03",
@@ -372,7 +407,10 @@
       "productionSeconds": 15300,
       "plannedStart": "2030-01-09T12:30:00+09:00",
       "plannedEnd": "2030-01-10T10:45:00+09:00",
-      "priority": "low"
+      "priority": "low",
+      "dueDate": "2030-01-10",
+      "lateAfter": "2030-01-11T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-02-04",
@@ -384,7 +422,10 @@
       "productionSeconds": 36000,
       "plannedStart": "2030-01-10T10:45:00+09:00",
       "plannedEnd": "2030-01-11T07:45:00+09:00",
-      "priority": "low"
+      "priority": "low",
+      "dueDate": null,
+      "lateAfter": "2030-01-11T07:45:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-02-05",
@@ -396,7 +437,10 @@
       "productionSeconds": 19800,
       "plannedStart": "2030-01-11T13:45:00+09:00",
       "plannedEnd": "2030-01-14T12:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-13",
+      "lateAfter": "2030-01-14T00:00:00+09:00",
+      "lateBasis": "due_date"
      }
     ],
     "changeovers": {
@@ -453,8 +497,9 @@
   {
    "id": "case-03",
    "calendar": "one shift",
+   "dueDates": "none",
    "snapshot": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "projectId": "evaluation",
     "equipmentId": "case-03",
     "from": "2030-01-07T00:00:00+09:00",
@@ -554,7 +599,10 @@
       "productionSeconds": 20700,
       "plannedStart": "2030-01-07T09:00:00+09:00",
       "plannedEnd": "2030-01-07T22:45:00+09:00",
-      "priority": "urgent"
+      "priority": "urgent",
+      "dueDate": null,
+      "lateAfter": "2030-01-07T22:45:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-03-02",
@@ -566,7 +614,10 @@
       "productionSeconds": 36900,
       "plannedStart": "2030-01-07T14:45:00+09:00",
       "plannedEnd": "2030-01-10T09:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-10T09:30:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-03-03",
@@ -578,7 +629,10 @@
       "productionSeconds": 23400,
       "plannedStart": "2030-01-09T09:30:00+09:00",
       "plannedEnd": "2030-01-09T10:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-09T10:30:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-03-04",
@@ -590,7 +644,10 @@
       "productionSeconds": 3600,
       "plannedStart": "2030-01-09T16:00:00+09:00",
       "plannedEnd": "2030-01-09T17:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-09T17:00:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-03-05",
@@ -602,7 +659,10 @@
       "productionSeconds": 34200,
       "plannedStart": "2030-01-10T09:00:00+09:00",
       "plannedEnd": "2030-01-12T11:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-12T11:00:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-03-06",
@@ -614,7 +674,10 @@
       "productionSeconds": 9000,
       "plannedStart": "2030-01-11T11:00:00+09:00",
       "plannedEnd": "2030-01-11T17:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-11T17:00:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-03-07",
@@ -626,7 +689,10 @@
       "productionSeconds": 18000,
       "plannedStart": "2030-01-11T15:00:00+09:00",
       "plannedEnd": "2030-01-14T22:00:00+09:00",
-      "priority": "low"
+      "priority": "low",
+      "dueDate": null,
+      "lateAfter": "2030-01-14T22:00:00+09:00",
+      "lateBasis": "planned_end"
      }
     ],
     "changeovers": {
@@ -696,8 +762,9 @@
   {
    "id": "case-04",
    "calendar": "one shift",
+   "dueDates": "all",
    "snapshot": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "projectId": "evaluation",
     "equipmentId": "case-04",
     "from": "2030-01-07T00:00:00+09:00",
@@ -797,7 +864,10 @@
       "productionSeconds": 9900,
       "plannedStart": "2030-01-07T09:00:00+09:00",
       "plannedEnd": "2030-01-07T12:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-07",
+      "lateAfter": "2030-01-08T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-04-02",
@@ -809,7 +879,10 @@
       "productionSeconds": 32400,
       "plannedStart": "2030-01-07T12:30:00+09:00",
       "plannedEnd": "2030-01-08T13:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-08",
+      "lateAfter": "2030-01-09T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-04-03",
@@ -821,7 +894,10 @@
       "productionSeconds": 17100,
       "plannedStart": "2030-01-08T13:30:00+09:00",
       "plannedEnd": "2030-01-09T11:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-09",
+      "lateAfter": "2030-01-10T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-04-04",
@@ -833,7 +909,10 @@
       "productionSeconds": 20700,
       "plannedStart": "2030-01-09T11:45:00+09:00",
       "plannedEnd": "2030-01-11T11:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-12",
+      "lateAfter": "2030-01-13T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-04-05",
@@ -845,7 +924,10 @@
       "productionSeconds": 11700,
       "plannedStart": "2030-01-10T11:30:00+09:00",
       "plannedEnd": "2030-01-10T17:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-09",
+      "lateAfter": "2030-01-10T00:00:00+09:00",
+      "lateBasis": "due_date"
      }
     ],
     "changeovers": {
@@ -891,8 +973,9 @@
   {
    "id": "case-05",
    "calendar": "one shift",
+   "dueDates": "some",
    "snapshot": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "projectId": "evaluation",
     "equipmentId": "case-05",
     "from": "2030-01-07T00:00:00+09:00",
@@ -992,7 +1075,10 @@
       "productionSeconds": 20700,
       "plannedStart": "2030-01-07T09:00:00+09:00",
       "plannedEnd": "2030-01-07T15:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-07T15:15:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-05-02",
@@ -1004,7 +1090,10 @@
       "productionSeconds": 10800,
       "plannedStart": "2030-01-07T15:15:00+09:00",
       "plannedEnd": "2030-01-08T11:45:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": "2030-01-11",
+      "lateAfter": "2030-01-12T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-05-03",
@@ -1016,7 +1105,10 @@
       "productionSeconds": 25200,
       "plannedStart": "2030-01-08T11:45:00+09:00",
       "plannedEnd": "2030-01-09T07:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-09T07:45:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-05-04",
@@ -1028,7 +1120,10 @@
       "productionSeconds": 34200,
       "plannedStart": "2030-01-09T10:45:00+09:00",
       "plannedEnd": "2030-01-11T12:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-11T12:15:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-05-05",
@@ -1040,7 +1135,10 @@
       "productionSeconds": 9900,
       "plannedStart": "2030-01-10T12:15:00+09:00",
       "plannedEnd": "2030-01-10T14:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-11",
+      "lateAfter": "2030-01-12T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-05-06",
@@ -1052,7 +1150,10 @@
       "productionSeconds": 17100,
       "plannedStart": "2030-01-10T15:00:00+09:00",
       "plannedEnd": "2030-01-12T12:30:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": "2030-01-11",
+      "lateAfter": "2030-01-12T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-05-07",
@@ -1064,7 +1165,10 @@
       "productionSeconds": 24300,
       "plannedStart": "2030-01-11T12:30:00+09:00",
       "plannedEnd": "2030-01-14T09:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-17",
+      "lateAfter": "2030-01-18T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-05-08",
@@ -1076,7 +1180,10 @@
       "productionSeconds": 3600,
       "plannedStart": "2030-01-14T12:45:00+09:00",
       "plannedEnd": "2030-01-14T13:45:00+09:00",
-      "priority": "low"
+      "priority": "low",
+      "dueDate": null,
+      "lateAfter": "2030-01-14T13:45:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-05-09",
@@ -1088,7 +1195,10 @@
       "productionSeconds": 27000,
       "plannedStart": "2030-01-14T15:15:00+09:00",
       "plannedEnd": "2030-01-15T14:15:00+09:00",
-      "priority": "urgent"
+      "priority": "urgent",
+      "dueDate": null,
+      "lateAfter": "2030-01-15T14:15:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-05-10",
@@ -1100,7 +1210,10 @@
       "productionSeconds": 25200,
       "plannedStart": "2030-01-15T15:15:00+09:00",
       "plannedEnd": "2030-01-16T15:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-15",
+      "lateAfter": "2030-01-16T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-05-11",
@@ -1112,7 +1225,10 @@
       "productionSeconds": 10800,
       "plannedStart": "2030-01-16T15:45:00+09:00",
       "plannedEnd": "2030-01-18T11:30:00+09:00",
-      "priority": "low"
+      "priority": "low",
+      "dueDate": null,
+      "lateAfter": "2030-01-18T11:30:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-05-12",
@@ -1124,7 +1240,10 @@
       "productionSeconds": 31500,
       "plannedStart": "2030-01-17T11:30:00+09:00",
       "plannedEnd": "2030-01-19T13:15:00+09:00",
-      "priority": "low"
+      "priority": "low",
+      "dueDate": "2030-01-22",
+      "lateAfter": "2030-01-23T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-05-13",
@@ -1136,7 +1255,10 @@
       "productionSeconds": 33300,
       "plannedStart": "2030-01-18T13:15:00+09:00",
       "plannedEnd": "2030-01-21T17:00:00+09:00",
-      "priority": "low"
+      "priority": "low",
+      "dueDate": null,
+      "lateAfter": "2030-01-21T17:00:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-05-14",
@@ -1148,7 +1270,10 @@
       "productionSeconds": 5400,
       "plannedStart": "2030-01-21T15:00:00+09:00",
       "plannedEnd": "2030-01-22T10:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-22",
+      "lateAfter": "2030-01-23T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-05-15",
@@ -1160,7 +1285,10 @@
       "productionSeconds": 30600,
       "plannedStart": "2030-01-22T10:00:00+09:00",
       "plannedEnd": "2030-01-23T10:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-23T10:15:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-05-16",
@@ -1172,7 +1300,10 @@
       "productionSeconds": 3600,
       "plannedStart": "2030-01-23T11:15:00+09:00",
       "plannedEnd": "2030-01-24T12:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-27",
+      "lateAfter": "2030-01-28T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-05-17",
@@ -1184,7 +1315,10 @@
       "productionSeconds": 24300,
       "plannedStart": "2030-01-23T12:15:00+09:00",
       "plannedEnd": "2030-01-24T12:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-27",
+      "lateAfter": "2030-01-28T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-05-18",
@@ -1196,7 +1330,10 @@
       "productionSeconds": 4500,
       "plannedStart": "2030-01-24T12:30:00+09:00",
       "plannedEnd": "2030-01-24T21:45:00+09:00",
-      "priority": "urgent"
+      "priority": "urgent",
+      "dueDate": "2030-01-24",
+      "lateAfter": "2030-01-25T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-05-19",
@@ -1208,7 +1345,10 @@
       "productionSeconds": 14400,
       "plannedStart": "2030-01-24T13:45:00+09:00",
       "plannedEnd": "2030-01-25T09:45:00+09:00",
-      "priority": "low"
+      "priority": "low",
+      "dueDate": null,
+      "lateAfter": "2030-01-25T09:45:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-05-20",
@@ -1220,7 +1360,10 @@
       "productionSeconds": 3600,
       "plannedStart": "2030-01-25T09:45:00+09:00",
       "plannedEnd": "2030-01-25T11:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-25T11:30:00+09:00",
+      "lateBasis": "planned_end"
      }
     ],
     "changeovers": {
@@ -1257,8 +1400,9 @@
   {
    "id": "case-06",
    "calendar": "one shift with a stop",
+   "dueDates": "none",
    "snapshot": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "projectId": "evaluation",
     "equipmentId": "case-06",
     "from": "2030-01-07T00:00:00+09:00",
@@ -1362,7 +1506,10 @@
       "productionSeconds": 38700,
       "plannedStart": "2030-01-07T09:00:00+09:00",
       "plannedEnd": "2030-01-08T20:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-08T20:00:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-06-02",
@@ -1374,7 +1521,10 @@
       "productionSeconds": 32400,
       "plannedStart": "2030-01-08T12:00:00+09:00",
       "plannedEnd": "2030-01-09T21:00:00+09:00",
-      "priority": "urgent"
+      "priority": "urgent",
+      "dueDate": null,
+      "lateAfter": "2030-01-09T21:00:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-06-03",
@@ -1386,7 +1536,10 @@
       "productionSeconds": 20700,
       "plannedStart": "2030-01-09T13:00:00+09:00",
       "plannedEnd": "2030-01-10T10:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-10T10:30:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-06-04",
@@ -1398,7 +1551,10 @@
       "productionSeconds": 14400,
       "plannedStart": "2030-01-10T11:30:00+09:00",
       "plannedEnd": "2030-01-10T12:30:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": null,
+      "lateAfter": "2030-01-10T12:30:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-06-05",
@@ -1410,7 +1566,10 @@
       "productionSeconds": 7200,
       "plannedStart": "2030-01-10T15:30:00+09:00",
       "plannedEnd": "2030-01-11T09:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-11T09:45:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-06-06",
@@ -1422,7 +1581,10 @@
       "productionSeconds": 6300,
       "plannedStart": "2030-01-11T09:45:00+09:00",
       "plannedEnd": "2030-01-11T10:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-11T10:45:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-06-07",
@@ -1434,7 +1596,10 @@
       "productionSeconds": 38700,
       "plannedStart": "2030-01-11T11:30:00+09:00",
       "plannedEnd": "2030-01-15T04:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-15T04:00:00+09:00",
+      "lateBasis": "planned_end"
      }
     ],
     "changeovers": {
@@ -1464,8 +1629,9 @@
   {
    "id": "case-07",
    "calendar": "two shifts",
+   "dueDates": "all",
    "snapshot": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "projectId": "evaluation",
     "equipmentId": "case-07",
     "from": "2030-01-07T00:00:00+09:00",
@@ -1565,7 +1731,10 @@
       "productionSeconds": 30600,
       "plannedStart": "2030-01-07T06:00:00+09:00",
       "plannedEnd": "2030-01-07T11:45:00+09:00",
-      "priority": "low"
+      "priority": "low",
+      "dueDate": "2030-01-10",
+      "lateAfter": "2030-01-11T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-07-02",
@@ -1577,7 +1746,10 @@
       "productionSeconds": 22500,
       "plannedStart": "2030-01-07T14:45:00+09:00",
       "plannedEnd": "2030-01-07T21:00:00+09:00",
-      "priority": "low"
+      "priority": "low",
+      "dueDate": "2030-01-08",
+      "lateAfter": "2030-01-09T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-07-03",
@@ -1589,7 +1761,10 @@
       "productionSeconds": 26100,
       "plannedStart": "2030-01-07T21:00:00+09:00",
       "plannedEnd": "2030-01-09T12:45:00+09:00",
-      "priority": "low"
+      "priority": "low",
+      "dueDate": "2030-01-08",
+      "lateAfter": "2030-01-09T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-07-04",
@@ -1601,7 +1776,10 @@
       "productionSeconds": 6300,
       "plannedStart": "2030-01-08T12:45:00+09:00",
       "plannedEnd": "2030-01-08T16:30:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": "2030-01-08",
+      "lateAfter": "2030-01-09T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-07-05",
@@ -1613,7 +1791,10 @@
       "productionSeconds": 26100,
       "plannedStart": "2030-01-08T16:30:00+09:00",
       "plannedEnd": "2030-01-09T05:00:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": "2030-01-09",
+      "lateAfter": "2030-01-10T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-07-06",
@@ -1625,7 +1806,10 @@
       "productionSeconds": 10800,
       "plannedStart": "2030-01-09T08:00:00+09:00",
       "plannedEnd": "2030-01-09T10:00:00+09:00",
-      "priority": "urgent"
+      "priority": "urgent",
+      "dueDate": "2030-01-10",
+      "lateAfter": "2030-01-11T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-07-07",
@@ -1637,7 +1821,10 @@
       "productionSeconds": 34200,
       "plannedStart": "2030-01-09T13:00:00+09:00",
       "plannedEnd": "2030-01-11T07:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-10",
+      "lateAfter": "2030-01-11T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-07-08",
@@ -1649,7 +1836,10 @@
       "productionSeconds": 24300,
       "plannedStart": "2030-01-10T07:00:00+09:00",
       "plannedEnd": "2030-01-10T15:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-10",
+      "lateAfter": "2030-01-11T00:00:00+09:00",
+      "lateBasis": "due_date"
      }
     ],
     "changeovers": {
@@ -1706,8 +1896,9 @@
   {
    "id": "case-08",
    "calendar": "two shifts",
+   "dueDates": "some",
    "snapshot": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "projectId": "evaluation",
     "equipmentId": "case-08",
     "from": "2030-01-07T00:00:00+09:00",
@@ -1807,7 +1998,10 @@
       "productionSeconds": 23400,
       "plannedStart": "2030-01-07T06:00:00+09:00",
       "plannedEnd": "2030-01-07T12:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-07T12:30:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-08-02",
@@ -1819,7 +2013,10 @@
       "productionSeconds": 21600,
       "plannedStart": "2030-01-07T12:30:00+09:00",
       "plannedEnd": "2030-01-07T16:15:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": "2030-01-07",
+      "lateAfter": "2030-01-08T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-08-03",
@@ -1831,7 +2028,10 @@
       "productionSeconds": 3600,
       "plannedStart": "2030-01-07T19:15:00+09:00",
       "plannedEnd": "2030-01-07T20:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-07T20:15:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-08-04",
@@ -1843,7 +2043,10 @@
       "productionSeconds": 13500,
       "plannedStart": "2030-01-07T20:45:00+09:00",
       "plannedEnd": "2030-01-08T03:15:00+09:00",
-      "priority": "low"
+      "priority": "low",
+      "dueDate": "2030-01-08",
+      "lateAfter": "2030-01-09T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-08-05",
@@ -1855,7 +2058,10 @@
       "productionSeconds": 24300,
       "plannedStart": "2030-01-08T09:15:00+09:00",
       "plannedEnd": "2030-01-08T17:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-11",
+      "lateAfter": "2030-01-12T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-08-06",
@@ -1867,7 +2073,10 @@
       "productionSeconds": 36000,
       "plannedStart": "2030-01-08T17:00:00+09:00",
       "plannedEnd": "2030-01-09T10:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-09T10:45:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-08-07",
@@ -1879,7 +2088,10 @@
       "productionSeconds": 27000,
       "plannedStart": "2030-01-09T11:45:00+09:00",
       "plannedEnd": "2030-01-09T20:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-09T20:15:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-08-08",
@@ -1891,7 +2103,10 @@
       "productionSeconds": 9000,
       "plannedStart": "2030-01-09T20:15:00+09:00",
       "plannedEnd": "2030-01-10T05:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-10T05:45:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-08-09",
@@ -1903,7 +2118,10 @@
       "productionSeconds": 25200,
       "plannedStart": "2030-01-10T06:45:00+09:00",
       "plannedEnd": "2030-01-10T21:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-09",
+      "lateAfter": "2030-01-10T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-08-10",
@@ -1915,7 +2133,10 @@
       "productionSeconds": 37800,
       "plannedStart": "2030-01-10T13:45:00+09:00",
       "plannedEnd": "2030-01-12T09:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-11",
+      "lateAfter": "2030-01-12T00:00:00+09:00",
+      "lateBasis": "due_date"
      }
     ],
     "changeovers": {
@@ -1952,8 +2173,9 @@
   {
    "id": "case-09",
    "calendar": "round the clock",
+   "dueDates": "none",
    "snapshot": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "projectId": "evaluation",
     "equipmentId": "case-09",
     "from": "2030-01-07T00:00:00+09:00",
@@ -1977,7 +2199,10 @@
       "productionSeconds": 14400,
       "plannedStart": "2030-01-07T00:00:00+09:00",
       "plannedEnd": "2030-01-07T04:00:00+09:00",
-      "priority": "urgent"
+      "priority": "urgent",
+      "dueDate": null,
+      "lateAfter": "2030-01-07T04:00:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-09-02",
@@ -1989,7 +2214,10 @@
       "productionSeconds": 26100,
       "plannedStart": "2030-01-07T05:00:00+09:00",
       "plannedEnd": "2030-01-07T13:15:00+09:00",
-      "priority": "urgent"
+      "priority": "urgent",
+      "dueDate": null,
+      "lateAfter": "2030-01-07T13:15:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-09-03",
@@ -2001,7 +2229,10 @@
       "productionSeconds": 24300,
       "plannedStart": "2030-01-07T14:15:00+09:00",
       "plannedEnd": "2030-01-07T19:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-07T19:00:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-09-04",
@@ -2013,7 +2244,10 @@
       "productionSeconds": 9900,
       "plannedStart": "2030-01-07T22:00:00+09:00",
       "plannedEnd": "2030-01-08T10:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-08T10:45:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-09-05",
@@ -2025,7 +2259,10 @@
       "productionSeconds": 32400,
       "plannedStart": "2030-01-08T02:45:00+09:00",
       "plannedEnd": "2030-01-09T12:45:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": null,
+      "lateAfter": "2030-01-09T12:45:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-09-06",
@@ -2037,7 +2274,10 @@
       "productionSeconds": 19800,
       "plannedStart": "2030-01-08T12:45:00+09:00",
       "plannedEnd": "2030-01-08T18:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-08T18:00:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-09-07",
@@ -2049,7 +2289,10 @@
       "productionSeconds": 36900,
       "plannedStart": "2030-01-08T19:00:00+09:00",
       "plannedEnd": "2030-01-09T00:45:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": null,
+      "lateAfter": "2030-01-09T00:45:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-09-08",
@@ -2061,7 +2304,10 @@
       "productionSeconds": 30600,
       "plannedStart": "2030-01-09T06:45:00+09:00",
       "plannedEnd": "2030-01-10T15:30:00+09:00",
-      "priority": "low"
+      "priority": "low",
+      "dueDate": null,
+      "lateAfter": "2030-01-10T15:30:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-09-09",
@@ -2073,7 +2319,10 @@
       "productionSeconds": 23400,
       "plannedStart": "2030-01-09T15:30:00+09:00",
       "plannedEnd": "2030-01-09T20:00:00+09:00",
-      "priority": "urgent"
+      "priority": "urgent",
+      "dueDate": null,
+      "lateAfter": "2030-01-09T20:00:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-09-10",
@@ -2085,7 +2334,10 @@
       "productionSeconds": 25200,
       "plannedStart": "2030-01-09T23:00:00+09:00",
       "plannedEnd": "2030-01-10T07:30:00+09:00",
-      "priority": "low"
+      "priority": "low",
+      "dueDate": null,
+      "lateAfter": "2030-01-10T07:30:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-09-11",
@@ -2097,7 +2349,10 @@
       "productionSeconds": 13500,
       "plannedStart": "2030-01-10T07:30:00+09:00",
       "plannedEnd": "2030-01-10T10:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-10T10:15:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-09-12",
@@ -2109,7 +2364,10 @@
       "productionSeconds": 38700,
       "plannedStart": "2030-01-10T13:15:00+09:00",
       "plannedEnd": "2030-01-10T21:00:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": null,
+      "lateAfter": "2030-01-10T21:00:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-09-13",
@@ -2121,7 +2379,10 @@
       "productionSeconds": 27000,
       "plannedStart": "2030-01-11T00:00:00+09:00",
       "plannedEnd": "2030-01-11T02:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-11T02:30:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-09-14",
@@ -2133,7 +2394,10 @@
       "productionSeconds": 19800,
       "plannedStart": "2030-01-11T08:30:00+09:00",
       "plannedEnd": "2030-01-12T16:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-12T16:00:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-09-15",
@@ -2145,7 +2409,10 @@
       "productionSeconds": 23400,
       "plannedStart": "2030-01-11T16:00:00+09:00",
       "plannedEnd": "2030-01-11T22:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-11T22:30:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-09-16",
@@ -2157,7 +2424,10 @@
       "productionSeconds": 34200,
       "plannedStart": "2030-01-11T22:30:00+09:00",
       "plannedEnd": "2030-01-12T17:00:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": null,
+      "lateAfter": "2030-01-12T17:00:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-09-17",
@@ -2169,7 +2439,10 @@
       "productionSeconds": 26100,
       "plannedStart": "2030-01-12T09:00:00+09:00",
       "plannedEnd": "2030-01-12T13:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-12T13:45:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-09-18",
@@ -2181,7 +2454,10 @@
       "productionSeconds": 35100,
       "plannedStart": "2030-01-12T16:45:00+09:00",
       "plannedEnd": "2030-01-13T06:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-13T06:00:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-09-19",
@@ -2193,7 +2469,10 @@
       "productionSeconds": 8100,
       "plannedStart": "2030-01-13T04:00:00+09:00",
       "plannedEnd": "2030-01-13T16:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-13T16:15:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-09-20",
@@ -2205,7 +2484,10 @@
       "productionSeconds": 14400,
       "plannedStart": "2030-01-13T08:15:00+09:00",
       "plannedEnd": "2030-01-14T12:15:00+09:00",
-      "priority": "low"
+      "priority": "low",
+      "dueDate": null,
+      "lateAfter": "2030-01-14T12:15:00+09:00",
+      "lateBasis": "planned_end"
      }
     ],
     "changeovers": {
@@ -2262,8 +2544,9 @@
   {
    "id": "case-10",
    "calendar": "one shift with a stop",
+   "dueDates": "all",
    "snapshot": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "projectId": "evaluation",
     "equipmentId": "case-10",
     "from": "2030-01-07T00:00:00+09:00",
@@ -2367,7 +2650,10 @@
       "productionSeconds": 35100,
       "plannedStart": "2030-01-07T09:00:00+09:00",
       "plannedEnd": "2030-01-08T09:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-07",
+      "lateAfter": "2030-01-08T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-10-02",
@@ -2379,7 +2665,10 @@
       "productionSeconds": 3600,
       "plannedStart": "2030-01-08T10:45:00+09:00",
       "plannedEnd": "2030-01-08T11:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-08",
+      "lateAfter": "2030-01-09T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-10-03",
@@ -2391,7 +2680,10 @@
       "productionSeconds": 34200,
       "plannedStart": "2030-01-08T13:45:00+09:00",
       "plannedEnd": "2030-01-10T04:30:00+09:00",
-      "priority": "low"
+      "priority": "low",
+      "dueDate": "2030-01-11",
+      "lateAfter": "2030-01-12T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-10-04",
@@ -2403,7 +2695,10 @@
       "productionSeconds": 34200,
       "plannedStart": "2030-01-10T10:30:00+09:00",
       "plannedEnd": "2030-01-11T09:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-11",
+      "lateAfter": "2030-01-12T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-10-05",
@@ -2415,7 +2710,10 @@
       "productionSeconds": 7200,
       "plannedStart": "2030-01-11T12:45:00+09:00",
       "plannedEnd": "2030-01-11T17:00:00+09:00",
-      "priority": "urgent"
+      "priority": "urgent",
+      "dueDate": "2030-01-10",
+      "lateAfter": "2030-01-11T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-10-06",
@@ -2427,7 +2725,10 @@
       "productionSeconds": 8100,
       "plannedStart": "2030-01-11T15:00:00+09:00",
       "plannedEnd": "2030-01-14T06:15:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": "2030-01-14",
+      "lateAfter": "2030-01-15T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-10-07",
@@ -2439,7 +2740,10 @@
       "productionSeconds": 9000,
       "plannedStart": "2030-01-14T09:15:00+09:00",
       "plannedEnd": "2030-01-14T10:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-13",
+      "lateAfter": "2030-01-14T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-10-08",
@@ -2451,7 +2755,10 @@
       "productionSeconds": 23400,
       "plannedStart": "2030-01-14T12:30:00+09:00",
       "plannedEnd": "2030-01-15T08:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-16",
+      "lateAfter": "2030-01-17T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-10-09",
@@ -2463,7 +2770,10 @@
       "productionSeconds": 9900,
       "plannedStart": "2030-01-15T11:15:00+09:00",
       "plannedEnd": "2030-01-16T16:00:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": "2030-01-15",
+      "lateAfter": "2030-01-16T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-10-10",
@@ -2475,7 +2785,10 @@
       "productionSeconds": 37800,
       "plannedStart": "2030-01-15T16:00:00+09:00",
       "plannedEnd": "2030-01-17T12:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-17",
+      "lateAfter": "2030-01-18T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-10-11",
@@ -2487,7 +2800,10 @@
       "productionSeconds": 28800,
       "plannedStart": "2030-01-17T10:30:00+09:00",
       "plannedEnd": "2030-01-19T10:45:00+09:00",
-      "priority": "urgent"
+      "priority": "urgent",
+      "dueDate": "2030-01-20",
+      "lateAfter": "2030-01-21T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-10-12",
@@ -2499,7 +2815,10 @@
       "productionSeconds": 3600,
       "plannedStart": "2030-01-18T10:45:00+09:00",
       "plannedEnd": "2030-01-18T11:45:00+09:00",
-      "priority": "low"
+      "priority": "low",
+      "dueDate": "2030-01-18",
+      "lateAfter": "2030-01-19T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-10-13",
@@ -2511,7 +2830,10 @@
       "productionSeconds": 35100,
       "plannedStart": "2030-01-18T11:45:00+09:00",
       "plannedEnd": "2030-01-21T10:30:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": "2030-01-21",
+      "lateAfter": "2030-01-22T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-10-14",
@@ -2523,7 +2845,10 @@
       "productionSeconds": 11700,
       "plannedStart": "2030-01-21T13:30:00+09:00",
       "plannedEnd": "2030-01-22T09:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-21",
+      "lateAfter": "2030-01-22T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-10-15",
@@ -2535,7 +2860,10 @@
       "productionSeconds": 38700,
       "plannedStart": "2030-01-22T09:30:00+09:00",
       "plannedEnd": "2030-01-23T20:30:00+09:00",
-      "priority": "urgent"
+      "priority": "urgent",
+      "dueDate": "2030-01-26",
+      "lateAfter": "2030-01-27T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-10-16",
@@ -2547,7 +2875,10 @@
       "productionSeconds": 19800,
       "plannedStart": "2030-01-23T12:30:00+09:00",
       "plannedEnd": "2030-01-24T10:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-27",
+      "lateAfter": "2030-01-28T00:00:00+09:00",
+      "lateBasis": "due_date"
      }
     ],
     "changeovers": {
@@ -2584,8 +2915,9 @@
   {
    "id": "case-11",
    "calendar": "round the clock",
+   "dueDates": "some",
    "snapshot": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "projectId": "evaluation",
     "equipmentId": "case-11",
     "from": "2030-01-07T00:00:00+09:00",
@@ -2609,7 +2941,10 @@
       "productionSeconds": 11700,
       "plannedStart": "2030-01-07T00:00:00+09:00",
       "plannedEnd": "2030-01-07T03:30:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": "2030-01-07",
+      "lateAfter": "2030-01-08T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-11-02",
@@ -2621,7 +2956,10 @@
       "productionSeconds": 11700,
       "plannedStart": "2030-01-07T03:30:00+09:00",
       "plannedEnd": "2030-01-07T05:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-07",
+      "lateAfter": "2030-01-08T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-11-03",
@@ -2633,7 +2971,10 @@
       "productionSeconds": 24300,
       "plannedStart": "2030-01-07T06:45:00+09:00",
       "plannedEnd": "2030-01-07T14:15:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": null,
+      "lateAfter": "2030-01-07T14:15:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-11-04",
@@ -2645,7 +2986,10 @@
       "productionSeconds": 19800,
       "plannedStart": "2030-01-07T14:15:00+09:00",
       "plannedEnd": "2030-01-07T18:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-07T18:45:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-11-05",
@@ -2657,7 +3001,10 @@
       "productionSeconds": 4500,
       "plannedStart": "2030-01-07T19:45:00+09:00",
       "plannedEnd": "2030-01-08T05:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-08T05:00:00+09:00",
+      "lateBasis": "planned_end"
      }
     ],
     "changeovers": {
@@ -2687,8 +3034,9 @@
   {
    "id": "case-12",
    "calendar": "round the clock",
+   "dueDates": "none",
    "snapshot": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "projectId": "evaluation",
     "equipmentId": "case-12",
     "from": "2030-01-07T00:00:00+09:00",
@@ -2712,7 +3060,10 @@
       "productionSeconds": 10800,
       "plannedStart": "2030-01-07T00:00:00+09:00",
       "plannedEnd": "2030-01-07T01:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-07T01:00:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-12-02",
@@ -2724,7 +3075,10 @@
       "productionSeconds": 33300,
       "plannedStart": "2030-01-07T05:00:00+09:00",
       "plannedEnd": "2030-01-07T18:15:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": null,
+      "lateAfter": "2030-01-07T18:15:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-12-03",
@@ -2736,7 +3090,10 @@
       "productionSeconds": 3600,
       "plannedStart": "2030-01-07T16:15:00+09:00",
       "plannedEnd": "2030-01-07T17:15:00+09:00",
-      "priority": "low"
+      "priority": "low",
+      "dueDate": null,
+      "lateAfter": "2030-01-07T17:15:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-12-04",
@@ -2748,7 +3105,10 @@
       "productionSeconds": 3600,
       "plannedStart": "2030-01-07T18:45:00+09:00",
       "plannedEnd": "2030-01-07T19:45:00+09:00",
-      "priority": "low"
+      "priority": "low",
+      "dueDate": null,
+      "lateAfter": "2030-01-07T19:45:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-12-05",
@@ -2760,7 +3120,10 @@
       "productionSeconds": 33300,
       "plannedStart": "2030-01-07T19:45:00+09:00",
       "plannedEnd": "2030-01-08T14:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-08T14:00:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-12-06",
@@ -2772,7 +3135,10 @@
       "productionSeconds": 16200,
       "plannedStart": "2030-01-08T06:00:00+09:00",
       "plannedEnd": "2030-01-09T11:00:00+09:00",
-      "priority": "low"
+      "priority": "low",
+      "dueDate": null,
+      "lateAfter": "2030-01-09T11:00:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-12-07",
@@ -2784,7 +3150,10 @@
       "productionSeconds": 31500,
       "plannedStart": "2030-01-08T11:00:00+09:00",
       "plannedEnd": "2030-01-08T22:45:00+09:00",
-      "priority": "low"
+      "priority": "low",
+      "dueDate": null,
+      "lateAfter": "2030-01-08T22:45:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-12-08",
@@ -2796,7 +3165,10 @@
       "productionSeconds": 20700,
       "plannedStart": "2030-01-08T20:45:00+09:00",
       "plannedEnd": "2030-01-08T21:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-08T21:45:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-12-09",
@@ -2808,7 +3180,10 @@
       "productionSeconds": 35100,
       "plannedStart": "2030-01-09T02:45:00+09:00",
       "plannedEnd": "2030-01-09T10:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-09T10:30:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-12-10",
@@ -2820,7 +3195,10 @@
       "productionSeconds": 32400,
       "plannedStart": "2030-01-09T13:30:00+09:00",
       "plannedEnd": "2030-01-10T23:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-10T23:30:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-12-11",
@@ -2832,7 +3210,10 @@
       "productionSeconds": 33300,
       "plannedStart": "2030-01-09T23:30:00+09:00",
       "plannedEnd": "2030-01-10T12:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-10T12:45:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-12-12",
@@ -2844,7 +3225,10 @@
       "productionSeconds": 23400,
       "plannedStart": "2030-01-10T10:45:00+09:00",
       "plannedEnd": "2030-01-10T11:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-10T11:45:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-12-13",
@@ -2856,7 +3240,10 @@
       "productionSeconds": 10800,
       "plannedStart": "2030-01-10T17:15:00+09:00",
       "plannedEnd": "2030-01-10T20:15:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": null,
+      "lateAfter": "2030-01-10T20:15:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-12-14",
@@ -2868,7 +3255,10 @@
       "productionSeconds": 29700,
       "plannedStart": "2030-01-10T21:15:00+09:00",
       "plannedEnd": "2030-01-11T15:30:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": null,
+      "lateAfter": "2030-01-11T15:30:00+09:00",
+      "lateBasis": "planned_end"
      }
     ],
     "changeovers": {
@@ -2938,8 +3328,9 @@
   {
    "id": "case-13",
    "calendar": "one shift",
+   "dueDates": "all",
    "snapshot": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "projectId": "evaluation",
     "equipmentId": "case-13",
     "from": "2030-01-07T00:00:00+09:00",
@@ -3039,7 +3430,10 @@
       "productionSeconds": 9000,
       "plannedStart": "2030-01-07T09:00:00+09:00",
       "plannedEnd": "2030-01-07T12:00:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": "2030-01-08",
+      "lateAfter": "2030-01-09T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-13-02",
@@ -3051,7 +3445,10 @@
       "productionSeconds": 4500,
       "plannedStart": "2030-01-07T13:00:00+09:00",
       "plannedEnd": "2030-01-07T14:45:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": "2030-01-10",
+      "lateAfter": "2030-01-11T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-13-03",
@@ -3063,7 +3460,10 @@
       "productionSeconds": 4500,
       "plannedStart": "2030-01-07T14:45:00+09:00",
       "plannedEnd": "2030-01-07T16:45:00+09:00",
-      "priority": "urgent"
+      "priority": "urgent",
+      "dueDate": "2030-01-07",
+      "lateAfter": "2030-01-08T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-13-04",
@@ -3075,7 +3475,10 @@
       "productionSeconds": 31500,
       "plannedStart": "2030-01-07T16:45:00+09:00",
       "plannedEnd": "2030-01-09T17:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-09",
+      "lateAfter": "2030-01-10T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-13-05",
@@ -3087,7 +3490,10 @@
       "productionSeconds": 7200,
       "plannedStart": "2030-01-09T09:30:00+09:00",
       "plannedEnd": "2030-01-09T12:00:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": "2030-01-08",
+      "lateAfter": "2030-01-09T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-13-06",
@@ -3099,7 +3505,10 @@
       "productionSeconds": 16200,
       "plannedStart": "2030-01-09T12:00:00+09:00",
       "plannedEnd": "2030-01-10T04:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-11",
+      "lateAfter": "2030-01-12T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-13-07",
@@ -3111,7 +3520,10 @@
       "productionSeconds": 18900,
       "plannedStart": "2030-01-10T10:00:00+09:00",
       "plannedEnd": "2030-01-10T11:00:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": "2030-01-11",
+      "lateAfter": "2030-01-12T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-13-08",
@@ -3123,7 +3535,10 @@
       "productionSeconds": 36900,
       "plannedStart": "2030-01-10T15:15:00+09:00",
       "plannedEnd": "2030-01-14T09:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-13",
+      "lateAfter": "2030-01-14T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-13-09",
@@ -3135,7 +3550,10 @@
       "productionSeconds": 10800,
       "plannedStart": "2030-01-14T10:15:00+09:00",
       "plannedEnd": "2030-01-14T22:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-17",
+      "lateAfter": "2030-01-18T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-13-10",
@@ -3147,7 +3565,10 @@
       "productionSeconds": 12600,
       "plannedStart": "2030-01-14T14:15:00+09:00",
       "plannedEnd": "2030-01-15T18:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-14",
+      "lateAfter": "2030-01-15T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-13-11",
@@ -3159,7 +3580,10 @@
       "productionSeconds": 9900,
       "plannedStart": "2030-01-15T10:30:00+09:00",
       "plannedEnd": "2030-01-15T22:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-15",
+      "lateAfter": "2030-01-16T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-13-12",
@@ -3171,7 +3595,10 @@
       "productionSeconds": 26100,
       "plannedStart": "2030-01-15T14:45:00+09:00",
       "plannedEnd": "2030-01-16T13:00:00+09:00",
-      "priority": "urgent"
+      "priority": "urgent",
+      "dueDate": "2030-01-16",
+      "lateAfter": "2030-01-17T00:00:00+09:00",
+      "lateBasis": "due_date"
      }
     ],
     "changeovers": {
@@ -3228,8 +3655,9 @@
   {
    "id": "case-14",
    "calendar": "one shift with a stop",
+   "dueDates": "some",
    "snapshot": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "projectId": "evaluation",
     "equipmentId": "case-14",
     "from": "2030-01-07T00:00:00+09:00",
@@ -3333,7 +3761,10 @@
       "productionSeconds": 26100,
       "plannedStart": "2030-01-07T09:00:00+09:00",
       "plannedEnd": "2030-01-08T16:15:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": null,
+      "lateAfter": "2030-01-08T16:15:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-14-02",
@@ -3345,7 +3776,10 @@
       "productionSeconds": 9900,
       "plannedStart": "2030-01-07T16:15:00+09:00",
       "plannedEnd": "2030-01-08T05:45:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": "2030-01-08",
+      "lateAfter": "2030-01-09T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-14-03",
@@ -3357,7 +3791,10 @@
       "productionSeconds": 24300,
       "plannedStart": "2030-01-08T11:45:00+09:00",
       "plannedEnd": "2030-01-09T23:00:00+09:00",
-      "priority": "low"
+      "priority": "low",
+      "dueDate": "2030-01-09",
+      "lateAfter": "2030-01-10T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-14-04",
@@ -3369,7 +3806,10 @@
       "productionSeconds": 24300,
       "plannedStart": "2030-01-09T15:00:00+09:00",
       "plannedEnd": "2030-01-10T22:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-10T22:45:00+09:00",
+      "lateBasis": "planned_end"
      }
     ],
     "changeovers": {
@@ -3406,8 +3846,9 @@
   {
    "id": "case-15",
    "calendar": "one shift",
+   "dueDates": "none",
    "snapshot": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "projectId": "evaluation",
     "equipmentId": "case-15",
     "from": "2030-01-07T00:00:00+09:00",
@@ -3507,7 +3948,10 @@
       "productionSeconds": 18000,
       "plannedStart": "2030-01-07T09:00:00+09:00",
       "plannedEnd": "2030-01-07T23:30:00+09:00",
-      "priority": "low"
+      "priority": "low",
+      "dueDate": null,
+      "lateAfter": "2030-01-07T23:30:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-15-02",
@@ -3519,7 +3963,10 @@
       "productionSeconds": 35100,
       "plannedStart": "2030-01-07T15:30:00+09:00",
       "plannedEnd": "2030-01-09T07:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-09T07:15:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-15-03",
@@ -3531,7 +3978,10 @@
       "productionSeconds": 20700,
       "plannedStart": "2030-01-09T10:15:00+09:00",
       "plannedEnd": "2030-01-09T17:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-09T17:00:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-15-04",
@@ -3543,7 +3993,10 @@
       "productionSeconds": 36900,
       "plannedStart": "2030-01-10T09:00:00+09:00",
       "plannedEnd": "2030-01-11T08:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-11T08:15:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-15-05",
@@ -3555,7 +4008,10 @@
       "productionSeconds": 38700,
       "plannedStart": "2030-01-11T11:15:00+09:00",
       "plannedEnd": "2030-01-14T15:30:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": null,
+      "lateAfter": "2030-01-14T15:30:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-15-06",
@@ -3567,7 +4023,10 @@
       "productionSeconds": 9000,
       "plannedStart": "2030-01-14T15:30:00+09:00",
       "plannedEnd": "2030-01-15T09:00:00+09:00",
-      "priority": "low"
+      "priority": "low",
+      "dueDate": null,
+      "lateAfter": "2030-01-15T09:00:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-15-07",
@@ -3579,7 +4038,10 @@
       "productionSeconds": 37800,
       "plannedStart": "2030-01-15T10:00:00+09:00",
       "plannedEnd": "2030-01-16T15:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-16T15:30:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-15-08",
@@ -3591,7 +4053,10 @@
       "productionSeconds": 20700,
       "plannedStart": "2030-01-16T13:30:00+09:00",
       "plannedEnd": "2030-01-17T11:15:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": null,
+      "lateAfter": "2030-01-17T11:15:00+09:00",
+      "lateBasis": "planned_end"
      }
     ],
     "changeovers": {
@@ -3628,8 +4093,9 @@
   {
    "id": "case-16",
    "calendar": "two shifts",
+   "dueDates": "all",
    "snapshot": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "projectId": "evaluation",
     "equipmentId": "case-16",
     "from": "2030-01-07T00:00:00+09:00",
@@ -3729,7 +4195,10 @@
       "productionSeconds": 17100,
       "plannedStart": "2030-01-07T06:00:00+09:00",
       "plannedEnd": "2030-01-07T10:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-08",
+      "lateAfter": "2030-01-09T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-16-02",
@@ -3741,7 +4210,10 @@
       "productionSeconds": 10800,
       "plannedStart": "2030-01-07T10:45:00+09:00",
       "plannedEnd": "2030-01-07T11:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-07",
+      "lateAfter": "2030-01-08T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-16-03",
@@ -3753,7 +4225,10 @@
       "productionSeconds": 4500,
       "plannedStart": "2030-01-07T13:45:00+09:00",
       "plannedEnd": "2030-01-07T14:45:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": "2030-01-07",
+      "lateAfter": "2030-01-08T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-16-04",
@@ -3765,7 +4240,10 @@
       "productionSeconds": 27000,
       "plannedStart": "2030-01-07T15:30:00+09:00",
       "plannedEnd": "2030-01-09T09:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-08",
+      "lateAfter": "2030-01-09T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-16-05",
@@ -3777,7 +4255,10 @@
       "productionSeconds": 22500,
       "plannedStart": "2030-01-08T09:00:00+09:00",
       "plannedEnd": "2030-01-08T16:15:00+09:00",
-      "priority": "urgent"
+      "priority": "urgent",
+      "dueDate": "2030-01-08",
+      "lateAfter": "2030-01-09T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-16-06",
@@ -3789,7 +4270,10 @@
       "productionSeconds": 33300,
       "plannedStart": "2030-01-08T16:15:00+09:00",
       "plannedEnd": "2030-01-09T03:45:00+09:00",
-      "priority": "low"
+      "priority": "low",
+      "dueDate": "2030-01-10",
+      "lateAfter": "2030-01-11T00:00:00+09:00",
+      "lateBasis": "due_date"
      }
     ],
     "changeovers": {
@@ -3826,8 +4310,9 @@
   {
    "id": "case-17",
    "calendar": "two shifts",
+   "dueDates": "some",
    "snapshot": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "projectId": "evaluation",
     "equipmentId": "case-17",
     "from": "2030-01-07T00:00:00+09:00",
@@ -3927,7 +4412,10 @@
       "productionSeconds": 9900,
       "plannedStart": "2030-01-07T06:00:00+09:00",
       "plannedEnd": "2030-01-07T08:45:00+09:00",
-      "priority": "low"
+      "priority": "low",
+      "dueDate": "2030-01-06",
+      "lateAfter": "2030-01-07T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-17-02",
@@ -3939,7 +4427,10 @@
       "productionSeconds": 20700,
       "plannedStart": "2030-01-07T08:45:00+09:00",
       "plannedEnd": "2030-01-07T16:30:00+09:00",
-      "priority": "urgent"
+      "priority": "urgent",
+      "dueDate": "2030-01-07",
+      "lateAfter": "2030-01-08T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-17-03",
@@ -3951,7 +4442,10 @@
       "productionSeconds": 13500,
       "plannedStart": "2030-01-07T14:30:00+09:00",
       "plannedEnd": "2030-01-07T15:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-07T15:30:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-17-04",
@@ -3963,7 +4457,10 @@
       "productionSeconds": 29700,
       "plannedStart": "2030-01-07T18:30:00+09:00",
       "plannedEnd": "2030-01-08T12:45:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": null,
+      "lateAfter": "2030-01-08T12:45:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-17-05",
@@ -3975,7 +4472,10 @@
       "productionSeconds": 7200,
       "plannedStart": "2030-01-08T10:45:00+09:00",
       "plannedEnd": "2030-01-08T12:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-08",
+      "lateAfter": "2030-01-09T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-17-06",
@@ -3987,7 +4487,10 @@
       "productionSeconds": 37800,
       "plannedStart": "2030-01-08T12:45:00+09:00",
       "plannedEnd": "2030-01-09T09:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-09T09:15:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-17-07",
@@ -3999,7 +4502,10 @@
       "productionSeconds": 14400,
       "plannedStart": "2030-01-09T07:15:00+09:00",
       "plannedEnd": "2030-01-09T08:15:00+09:00",
-      "priority": "low"
+      "priority": "low",
+      "dueDate": "2030-01-10",
+      "lateAfter": "2030-01-11T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-17-08",
@@ -4011,7 +4517,10 @@
       "productionSeconds": 7200,
       "plannedStart": "2030-01-09T11:30:00+09:00",
       "plannedEnd": "2030-01-09T13:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-10",
+      "lateAfter": "2030-01-11T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-17-09",
@@ -4023,7 +4532,10 @@
       "productionSeconds": 35100,
       "plannedStart": "2030-01-09T13:45:00+09:00",
       "plannedEnd": "2030-01-10T06:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-13",
+      "lateAfter": "2030-01-14T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-17-10",
@@ -4035,7 +4547,10 @@
       "productionSeconds": 27000,
       "plannedStart": "2030-01-10T07:45:00+09:00",
       "plannedEnd": "2030-01-10T17:15:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": null,
+      "lateAfter": "2030-01-10T17:15:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-17-11",
@@ -4047,7 +4562,10 @@
       "productionSeconds": 36900,
       "plannedStart": "2030-01-10T15:15:00+09:00",
       "plannedEnd": "2030-01-11T03:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-11T03:30:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-17-12",
@@ -4059,7 +4577,10 @@
       "productionSeconds": 9000,
       "plannedStart": "2030-01-11T09:30:00+09:00",
       "plannedEnd": "2030-01-11T10:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-11T10:30:00+09:00",
+      "lateBasis": "planned_end"
      }
     ],
     "changeovers": {
@@ -4089,8 +4610,9 @@
   {
    "id": "case-18",
    "calendar": "one shift with a stop",
+   "dueDates": "none",
    "snapshot": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "projectId": "evaluation",
     "equipmentId": "case-18",
     "from": "2030-01-07T00:00:00+09:00",
@@ -4194,7 +4716,10 @@
       "productionSeconds": 12600,
       "plannedStart": "2030-01-07T09:00:00+09:00",
       "plannedEnd": "2030-01-07T15:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-07T15:30:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-18-02",
@@ -4206,7 +4731,10 @@
       "productionSeconds": 30600,
       "plannedStart": "2030-01-07T15:30:00+09:00",
       "plannedEnd": "2030-01-08T15:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-08T15:45:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-18-03",
@@ -4218,7 +4746,10 @@
       "productionSeconds": 27900,
       "plannedStart": "2030-01-08T16:45:00+09:00",
       "plannedEnd": "2030-01-09T19:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-09T19:00:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-18-04",
@@ -4230,7 +4761,10 @@
       "productionSeconds": 8100,
       "plannedStart": "2030-01-10T09:00:00+09:00",
       "plannedEnd": "2030-01-11T11:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-11T11:15:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-18-05",
@@ -4242,7 +4776,10 @@
       "productionSeconds": 22500,
       "plannedStart": "2030-01-10T11:15:00+09:00",
       "plannedEnd": "2030-01-11T18:15:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": null,
+      "lateAfter": "2030-01-11T18:15:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-18-06",
@@ -4254,7 +4791,10 @@
       "productionSeconds": 13500,
       "plannedStart": "2030-01-11T10:15:00+09:00",
       "plannedEnd": "2030-01-11T13:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-11T13:30:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-18-07",
@@ -4266,7 +4806,10 @@
       "productionSeconds": 17100,
       "plannedStart": "2030-01-11T14:30:00+09:00",
       "plannedEnd": "2030-01-14T19:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-14T19:15:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-18-08",
@@ -4278,7 +4821,10 @@
       "productionSeconds": 16200,
       "plannedStart": "2030-01-14T11:15:00+09:00",
       "plannedEnd": "2030-01-14T12:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-14T12:45:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-18-09",
@@ -4290,7 +4836,10 @@
       "productionSeconds": 38700,
       "plannedStart": "2030-01-14T15:45:00+09:00",
       "plannedEnd": "2030-01-16T05:15:00+09:00",
-      "priority": "low"
+      "priority": "low",
+      "dueDate": null,
+      "lateAfter": "2030-01-16T05:15:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-18-10",
@@ -4302,7 +4851,10 @@
       "productionSeconds": 36900,
       "plannedStart": "2030-01-16T11:15:00+09:00",
       "plannedEnd": "2030-01-17T14:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-17T14:00:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-18-11",
@@ -4314,7 +4866,10 @@
       "productionSeconds": 36900,
       "plannedStart": "2030-01-17T14:00:00+09:00",
       "plannedEnd": "2030-01-19T00:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-19T00:15:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-18-12",
@@ -4326,7 +4881,10 @@
       "productionSeconds": 10800,
       "plannedStart": "2030-01-18T16:15:00+09:00",
       "plannedEnd": "2030-01-22T12:00:00+09:00",
-      "priority": "low"
+      "priority": "low",
+      "dueDate": null,
+      "lateAfter": "2030-01-22T12:00:00+09:00",
+      "lateBasis": "planned_end"
      }
     ],
     "changeovers": {
@@ -4356,8 +4914,9 @@
   {
    "id": "case-19",
    "calendar": "one shift with a stop",
+   "dueDates": "all",
    "snapshot": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "projectId": "evaluation",
     "equipmentId": "case-19",
     "from": "2030-01-07T00:00:00+09:00",
@@ -4461,7 +5020,10 @@
       "productionSeconds": 9000,
       "plannedStart": "2030-01-07T09:00:00+09:00",
       "plannedEnd": "2030-01-07T11:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-10",
+      "lateAfter": "2030-01-11T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-19-02",
@@ -4473,7 +5035,10 @@
       "productionSeconds": 4500,
       "plannedStart": "2030-01-07T11:30:00+09:00",
       "plannedEnd": "2030-01-08T03:45:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": "2030-01-11",
+      "lateAfter": "2030-01-12T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-19-03",
@@ -4485,7 +5050,10 @@
       "productionSeconds": 8100,
       "plannedStart": "2030-01-08T09:45:00+09:00",
       "plannedEnd": "2030-01-08T14:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-07",
+      "lateAfter": "2030-01-08T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-19-04",
@@ -4497,7 +5065,10 @@
       "productionSeconds": 6300,
       "plannedStart": "2030-01-08T12:45:00+09:00",
       "plannedEnd": "2030-01-09T16:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-08",
+      "lateAfter": "2030-01-09T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-19-05",
@@ -4509,7 +5080,10 @@
       "productionSeconds": 17100,
       "plannedStart": "2030-01-08T16:30:00+09:00",
       "plannedEnd": "2030-01-09T13:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-10",
+      "lateAfter": "2030-01-11T00:00:00+09:00",
+      "lateBasis": "due_date"
      }
     ],
     "changeovers": {
@@ -4579,8 +5153,9 @@
   {
    "id": "case-20",
    "calendar": "round the clock",
+   "dueDates": "some",
    "snapshot": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "projectId": "evaluation",
     "equipmentId": "case-20",
     "from": "2030-01-07T00:00:00+09:00",
@@ -4604,7 +5179,10 @@
       "productionSeconds": 13500,
       "plannedStart": "2030-01-07T00:00:00+09:00",
       "plannedEnd": "2030-01-07T05:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-07T05:45:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-20-02",
@@ -4616,7 +5194,10 @@
       "productionSeconds": 20700,
       "plannedStart": "2030-01-07T03:45:00+09:00",
       "plannedEnd": "2030-01-08T11:30:00+09:00",
-      "priority": "low"
+      "priority": "low",
+      "dueDate": "2030-01-07",
+      "lateAfter": "2030-01-08T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-20-03",
@@ -4628,7 +5209,10 @@
       "productionSeconds": 29700,
       "plannedStart": "2030-01-07T11:30:00+09:00",
       "plannedEnd": "2030-01-07T21:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-06",
+      "lateAfter": "2030-01-07T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-20-04",
@@ -4640,7 +5224,10 @@
       "productionSeconds": 28800,
       "plannedStart": "2030-01-07T21:15:00+09:00",
       "plannedEnd": "2030-01-09T05:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-08",
+      "lateAfter": "2030-01-09T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-20-05",
@@ -4652,7 +5239,10 @@
       "productionSeconds": 28800,
       "plannedStart": "2030-01-08T05:15:00+09:00",
       "plannedEnd": "2030-01-08T22:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-08T22:45:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-20-06",
@@ -4664,7 +5254,10 @@
       "productionSeconds": 12600,
       "plannedStart": "2030-01-08T14:45:00+09:00",
       "plannedEnd": "2030-01-08T15:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-08T15:45:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-20-07",
@@ -4676,7 +5269,10 @@
       "productionSeconds": 22500,
       "plannedStart": "2030-01-08T18:45:00+09:00",
       "plannedEnd": "2030-01-08T23:00:00+09:00",
-      "priority": "urgent"
+      "priority": "urgent",
+      "dueDate": "2030-01-08",
+      "lateAfter": "2030-01-09T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-20-08",
@@ -4688,7 +5284,10 @@
       "productionSeconds": 37800,
       "plannedStart": "2030-01-09T02:00:00+09:00",
       "plannedEnd": "2030-01-09T16:30:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": null,
+      "lateAfter": "2030-01-09T16:30:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-20-09",
@@ -4700,7 +5299,10 @@
       "productionSeconds": 28800,
       "plannedStart": "2030-01-09T14:30:00+09:00",
       "plannedEnd": "2030-01-09T22:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-10",
+      "lateAfter": "2030-01-11T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-20-10",
@@ -4712,7 +5314,10 @@
       "productionSeconds": 34200,
       "plannedStart": "2030-01-09T22:30:00+09:00",
       "plannedEnd": "2030-01-10T09:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-10T09:30:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-20-11",
@@ -4724,7 +5329,10 @@
       "productionSeconds": 15300,
       "plannedStart": "2030-01-10T09:30:00+09:00",
       "plannedEnd": "2030-01-10T21:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-10T21:45:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-20-12",
@@ -4736,7 +5344,10 @@
       "productionSeconds": 18900,
       "plannedStart": "2030-01-10T13:45:00+09:00",
       "plannedEnd": "2030-01-10T19:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-13",
+      "lateAfter": "2030-01-14T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-20-13",
@@ -4748,7 +5359,10 @@
       "productionSeconds": 28800,
       "plannedStart": "2030-01-10T19:45:00+09:00",
       "plannedEnd": "2030-01-11T02:45:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": "2030-01-11",
+      "lateAfter": "2030-01-12T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-20-14",
@@ -4760,7 +5374,10 @@
       "productionSeconds": 23400,
       "plannedStart": "2030-01-11T05:45:00+09:00",
       "plannedEnd": "2030-01-11T13:15:00+09:00",
-      "priority": "urgent"
+      "priority": "urgent",
+      "dueDate": null,
+      "lateAfter": "2030-01-11T13:15:00+09:00",
+      "lateBasis": "planned_end"
      }
     ],
     "changeovers": {
@@ -4830,8 +5447,9 @@
   {
    "id": "case-21",
    "calendar": "round the clock",
+   "dueDates": "none",
    "snapshot": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "projectId": "evaluation",
     "equipmentId": "case-21",
     "from": "2030-01-07T00:00:00+09:00",
@@ -4855,7 +5473,10 @@
       "productionSeconds": 38700,
       "plannedStart": "2030-01-07T00:00:00+09:00",
       "plannedEnd": "2030-01-07T18:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-07T18:45:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-21-02",
@@ -4867,7 +5488,10 @@
       "productionSeconds": 20700,
       "plannedStart": "2030-01-07T10:45:00+09:00",
       "plannedEnd": "2030-01-08T00:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-08T00:30:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-21-03",
@@ -4879,7 +5503,10 @@
       "productionSeconds": 35100,
       "plannedStart": "2030-01-07T16:30:00+09:00",
       "plannedEnd": "2030-01-08T03:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-08T03:45:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-21-04",
@@ -4891,7 +5518,10 @@
       "productionSeconds": 9900,
       "plannedStart": "2030-01-08T03:45:00+09:00",
       "plannedEnd": "2030-01-09T06:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-09T06:30:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-21-05",
@@ -4903,7 +5533,10 @@
       "productionSeconds": 34200,
       "plannedStart": "2030-01-08T06:30:00+09:00",
       "plannedEnd": "2030-01-09T16:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-09T16:45:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-21-06",
@@ -4915,7 +5548,10 @@
       "productionSeconds": 7200,
       "plannedStart": "2030-01-08T16:45:00+09:00",
       "plannedEnd": "2030-01-08T21:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-08T21:30:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-21-07",
@@ -4927,7 +5563,10 @@
       "productionSeconds": 35100,
       "plannedStart": "2030-01-08T19:30:00+09:00",
       "plannedEnd": "2030-01-09T07:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-09T07:15:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-21-08",
@@ -4939,7 +5578,10 @@
       "productionSeconds": 36900,
       "plannedStart": "2030-01-09T07:15:00+09:00",
       "plannedEnd": "2030-01-09T18:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-09T18:15:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-21-09",
@@ -4951,7 +5593,10 @@
       "productionSeconds": 36900,
       "plannedStart": "2030-01-09T18:15:00+09:00",
       "plannedEnd": "2030-01-10T06:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-10T06:30:00+09:00",
+      "lateBasis": "planned_end"
      }
     ],
     "changeovers": {
@@ -4997,8 +5642,9 @@
   {
    "id": "case-22",
    "calendar": "one shift with a stop",
+   "dueDates": "all",
    "snapshot": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "projectId": "evaluation",
     "equipmentId": "case-22",
     "from": "2030-01-07T00:00:00+09:00",
@@ -5102,7 +5748,10 @@
       "productionSeconds": 22500,
       "plannedStart": "2030-01-07T09:00:00+09:00",
       "plannedEnd": "2030-01-08T11:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-11",
+      "lateAfter": "2030-01-12T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-22-02",
@@ -5114,7 +5763,10 @@
       "productionSeconds": 25200,
       "plannedStart": "2030-01-08T11:15:00+09:00",
       "plannedEnd": "2030-01-09T11:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-08",
+      "lateAfter": "2030-01-09T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-22-03",
@@ -5126,7 +5778,10 @@
       "productionSeconds": 25200,
       "plannedStart": "2030-01-09T11:15:00+09:00",
       "plannedEnd": "2030-01-10T06:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-13",
+      "lateAfter": "2030-01-14T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-22-04",
@@ -5138,7 +5793,10 @@
       "productionSeconds": 14400,
       "plannedStart": "2030-01-10T12:15:00+09:00",
       "plannedEnd": "2030-01-11T09:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-10",
+      "lateAfter": "2030-01-11T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-22-05",
@@ -5150,7 +5808,10 @@
       "productionSeconds": 33300,
       "plannedStart": "2030-01-11T09:15:00+09:00",
       "plannedEnd": "2030-01-15T10:30:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": "2030-01-15",
+      "lateAfter": "2030-01-16T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-22-06",
@@ -5162,7 +5823,10 @@
       "productionSeconds": 13500,
       "plannedStart": "2030-01-14T10:30:00+09:00",
       "plannedEnd": "2030-01-14T14:45:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": "2030-01-14",
+      "lateAfter": "2030-01-15T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-22-07",
@@ -5174,7 +5838,10 @@
       "productionSeconds": 15300,
       "plannedStart": "2030-01-14T14:45:00+09:00",
       "plannedEnd": "2030-01-15T12:00:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": "2030-01-15",
+      "lateAfter": "2030-01-16T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-22-08",
@@ -5186,7 +5853,10 @@
       "productionSeconds": 33300,
       "plannedStart": "2030-01-15T12:00:00+09:00",
       "plannedEnd": "2030-01-17T13:45:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": "2030-01-18",
+      "lateAfter": "2030-01-19T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-22-09",
@@ -5198,7 +5868,10 @@
       "productionSeconds": 9900,
       "plannedStart": "2030-01-16T13:45:00+09:00",
       "plannedEnd": "2030-01-16T17:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-15",
+      "lateAfter": "2030-01-16T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-22-10",
@@ -5210,7 +5883,10 @@
       "productionSeconds": 24300,
       "plannedStart": "2030-01-17T09:00:00+09:00",
       "plannedEnd": "2030-01-18T17:45:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": "2030-01-18",
+      "lateAfter": "2030-01-19T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-22-11",
@@ -5222,7 +5898,10 @@
       "productionSeconds": 5400,
       "plannedStart": "2030-01-18T09:45:00+09:00",
       "plannedEnd": "2030-01-18T11:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-18",
+      "lateAfter": "2030-01-19T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-22-12",
@@ -5234,7 +5913,10 @@
       "productionSeconds": 22500,
       "plannedStart": "2030-01-18T11:15:00+09:00",
       "plannedEnd": "2030-01-21T12:30:00+09:00",
-      "priority": "urgent"
+      "priority": "urgent",
+      "dueDate": "2030-01-21",
+      "lateAfter": "2030-01-22T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-22-13",
@@ -5246,7 +5928,10 @@
       "productionSeconds": 34200,
       "plannedStart": "2030-01-21T10:30:00+09:00",
       "plannedEnd": "2030-01-22T14:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-21",
+      "lateAfter": "2030-01-22T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-22-14",
@@ -5258,7 +5943,10 @@
       "productionSeconds": 32400,
       "plannedStart": "2030-01-22T12:30:00+09:00",
       "plannedEnd": "2030-01-23T12:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-26",
+      "lateAfter": "2030-01-27T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-22-15",
@@ -5270,7 +5958,10 @@
       "productionSeconds": 3600,
       "plannedStart": "2030-01-23T13:30:00+09:00",
       "plannedEnd": "2030-01-23T14:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-22",
+      "lateAfter": "2030-01-23T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-22-16",
@@ -5282,7 +5973,10 @@
       "productionSeconds": 17100,
       "plannedStart": "2030-01-23T15:00:00+09:00",
       "plannedEnd": "2030-01-24T11:45:00+09:00",
-      "priority": "low"
+      "priority": "low",
+      "dueDate": "2030-01-24",
+      "lateAfter": "2030-01-25T00:00:00+09:00",
+      "lateBasis": "due_date"
      }
     ],
     "changeovers": {
@@ -5319,8 +6013,9 @@
   {
    "id": "case-23",
    "calendar": "one shift",
+   "dueDates": "some",
    "snapshot": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "projectId": "evaluation",
     "equipmentId": "case-23",
     "from": "2030-01-07T00:00:00+09:00",
@@ -5420,7 +6115,10 @@
       "productionSeconds": 20700,
       "plannedStart": "2030-01-07T09:00:00+09:00",
       "plannedEnd": "2030-01-07T12:45:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": null,
+      "lateAfter": "2030-01-07T12:45:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-23-02",
@@ -5432,7 +6130,10 @@
       "productionSeconds": 3600,
       "plannedStart": "2030-01-07T15:45:00+09:00",
       "plannedEnd": "2030-01-07T16:45:00+09:00",
-      "priority": "low"
+      "priority": "low",
+      "dueDate": null,
+      "lateAfter": "2030-01-07T16:45:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-23-03",
@@ -5444,7 +6145,10 @@
       "productionSeconds": 17100,
       "plannedStart": "2030-01-08T09:00:00+09:00",
       "plannedEnd": "2030-01-08T13:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-08",
+      "lateAfter": "2030-01-09T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-23-04",
@@ -5456,7 +6160,10 @@
       "productionSeconds": 22500,
       "plannedStart": "2030-01-08T14:30:00+09:00",
       "plannedEnd": "2030-01-09T10:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-12",
+      "lateAfter": "2030-01-13T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-23-05",
@@ -5468,7 +6175,10 @@
       "productionSeconds": 35100,
       "plannedStart": "2030-01-09T13:15:00+09:00",
       "plannedEnd": "2030-01-11T15:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-11T15:00:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-23-06",
@@ -5480,7 +6190,10 @@
       "productionSeconds": 5400,
       "plannedStart": "2030-01-10T15:00:00+09:00",
       "plannedEnd": "2030-01-11T01:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-11",
+      "lateAfter": "2030-01-12T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-23-07",
@@ -5492,7 +6205,10 @@
       "productionSeconds": 27900,
       "plannedStart": "2030-01-11T09:00:00+09:00",
       "plannedEnd": "2030-01-14T08:15:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": null,
+      "lateAfter": "2030-01-14T08:15:00+09:00",
+      "lateBasis": "planned_end"
      }
     ],
     "changeovers": {
@@ -5549,8 +6265,9 @@
   {
    "id": "case-24",
    "calendar": "one shift",
+   "dueDates": "none",
    "snapshot": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "projectId": "evaluation",
     "equipmentId": "case-24",
     "from": "2030-01-07T00:00:00+09:00",
@@ -5650,7 +6367,10 @@
       "productionSeconds": 10800,
       "plannedStart": "2030-01-07T09:00:00+09:00",
       "plannedEnd": "2030-01-07T11:00:00+09:00",
-      "priority": "urgent"
+      "priority": "urgent",
+      "dueDate": null,
+      "lateAfter": "2030-01-07T11:00:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-24-02",
@@ -5662,7 +6382,10 @@
       "productionSeconds": 18900,
       "plannedStart": "2030-01-07T14:00:00+09:00",
       "plannedEnd": "2030-01-09T11:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-09T11:45:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-24-03",
@@ -5674,7 +6397,10 @@
       "productionSeconds": 33300,
       "plannedStart": "2030-01-08T11:45:00+09:00",
       "plannedEnd": "2030-01-09T16:00:00+09:00",
-      "priority": "urgent"
+      "priority": "urgent",
+      "dueDate": null,
+      "lateAfter": "2030-01-09T16:00:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-24-04",
@@ -5686,7 +6412,10 @@
       "productionSeconds": 30600,
       "plannedStart": "2030-01-09T14:00:00+09:00",
       "plannedEnd": "2030-01-10T18:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-10T18:30:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-24-05",
@@ -5698,7 +6427,10 @@
       "productionSeconds": 9900,
       "plannedStart": "2030-01-10T16:30:00+09:00",
       "plannedEnd": "2030-01-11T06:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-11T06:15:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-24-06",
@@ -5710,7 +6442,10 @@
       "productionSeconds": 36000,
       "plannedStart": "2030-01-11T12:15:00+09:00",
       "plannedEnd": "2030-01-14T22:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-14T22:15:00+09:00",
+      "lateBasis": "planned_end"
      }
     ],
     "changeovers": {
@@ -5767,8 +6502,9 @@
   {
    "id": "case-25",
    "calendar": "two shifts",
+   "dueDates": "all",
    "snapshot": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "projectId": "evaluation",
     "equipmentId": "case-25",
     "from": "2030-01-07T00:00:00+09:00",
@@ -5868,7 +6604,10 @@
       "productionSeconds": 36900,
       "plannedStart": "2030-01-07T06:00:00+09:00",
       "plannedEnd": "2030-01-07T16:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-10",
+      "lateAfter": "2030-01-11T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-25-02",
@@ -5880,7 +6619,10 @@
       "productionSeconds": 33300,
       "plannedStart": "2030-01-07T16:15:00+09:00",
       "plannedEnd": "2030-01-08T11:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-07",
+      "lateAfter": "2030-01-08T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-25-03",
@@ -5892,7 +6634,10 @@
       "productionSeconds": 23400,
       "plannedStart": "2030-01-08T11:30:00+09:00",
       "plannedEnd": "2030-01-08T15:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-07",
+      "lateAfter": "2030-01-08T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-25-04",
@@ -5904,7 +6649,10 @@
       "productionSeconds": 37800,
       "plannedStart": "2030-01-08T18:00:00+09:00",
       "plannedEnd": "2030-01-09T11:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-09",
+      "lateAfter": "2030-01-10T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-25-05",
@@ -5916,7 +6664,10 @@
       "productionSeconds": 34200,
       "plannedStart": "2030-01-09T12:30:00+09:00",
       "plannedEnd": "2030-01-10T06:45:00+09:00",
-      "priority": "low"
+      "priority": "low",
+      "dueDate": "2030-01-13",
+      "lateAfter": "2030-01-14T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-25-06",
@@ -5928,7 +6679,10 @@
       "productionSeconds": 35100,
       "plannedStart": "2030-01-10T06:45:00+09:00",
       "plannedEnd": "2030-01-11T00:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-14",
+      "lateAfter": "2030-01-15T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-25-07",
@@ -5940,7 +6694,10 @@
       "productionSeconds": 16200,
       "plannedStart": "2030-01-10T16:30:00+09:00",
       "plannedEnd": "2030-01-11T05:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-12",
+      "lateAfter": "2030-01-13T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-25-08",
@@ -5952,7 +6709,10 @@
       "productionSeconds": 5400,
       "plannedStart": "2030-01-10T21:00:00+09:00",
       "plannedEnd": "2030-01-12T06:30:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": "2030-01-13",
+      "lateAfter": "2030-01-14T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-25-09",
@@ -5964,7 +6724,10 @@
       "productionSeconds": 27900,
       "plannedStart": "2030-01-11T06:30:00+09:00",
       "plannedEnd": "2030-01-11T22:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-12",
+      "lateAfter": "2030-01-13T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-25-10",
@@ -5976,7 +6739,10 @@
       "productionSeconds": 4500,
       "plannedStart": "2030-01-11T14:15:00+09:00",
       "plannedEnd": "2030-01-11T17:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-11",
+      "lateAfter": "2030-01-12T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-25-11",
@@ -5988,7 +6754,10 @@
       "productionSeconds": 31500,
       "plannedStart": "2030-01-11T15:30:00+09:00",
       "plannedEnd": "2030-01-14T10:15:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": "2030-01-15",
+      "lateAfter": "2030-01-16T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-25-12",
@@ -6000,7 +6769,10 @@
       "productionSeconds": 21600,
       "plannedStart": "2030-01-14T10:15:00+09:00",
       "plannedEnd": "2030-01-14T11:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-14",
+      "lateAfter": "2030-01-15T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-25-13",
@@ -6012,7 +6784,10 @@
       "productionSeconds": 6300,
       "plannedStart": "2030-01-14T17:00:00+09:00",
       "plannedEnd": "2030-01-15T04:45:00+09:00",
-      "priority": "urgent"
+      "priority": "urgent",
+      "dueDate": "2030-01-15",
+      "lateAfter": "2030-01-16T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-25-14",
@@ -6024,7 +6799,10 @@
       "productionSeconds": 17100,
       "plannedStart": "2030-01-14T20:45:00+09:00",
       "plannedEnd": "2030-01-15T03:30:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": "2030-01-14",
+      "lateAfter": "2030-01-15T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-25-15",
@@ -6036,7 +6814,10 @@
       "productionSeconds": 17100,
       "plannedStart": "2030-01-15T09:30:00+09:00",
       "plannedEnd": "2030-01-15T11:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-14",
+      "lateAfter": "2030-01-15T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-25-16",
@@ -6048,7 +6829,10 @@
       "productionSeconds": 9000,
       "plannedStart": "2030-01-15T14:15:00+09:00",
       "plannedEnd": "2030-01-15T15:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-15",
+      "lateAfter": "2030-01-16T00:00:00+09:00",
+      "lateBasis": "due_date"
      }
     ],
     "changeovers": {
@@ -6078,8 +6862,9 @@
   {
    "id": "case-26",
    "calendar": "one shift with a stop",
+   "dueDates": "some",
    "snapshot": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "projectId": "evaluation",
     "equipmentId": "case-26",
     "from": "2030-01-07T00:00:00+09:00",
@@ -6183,7 +6968,10 @@
       "productionSeconds": 9000,
       "plannedStart": "2030-01-07T09:00:00+09:00",
       "plannedEnd": "2030-01-07T20:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-07T20:15:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-26-02",
@@ -6195,7 +6983,10 @@
       "productionSeconds": 38700,
       "plannedStart": "2030-01-07T12:15:00+09:00",
       "plannedEnd": "2030-01-09T15:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-08",
+      "lateAfter": "2030-01-09T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-26-03",
@@ -6207,7 +6998,10 @@
       "productionSeconds": 15300,
       "plannedStart": "2030-01-08T15:00:00+09:00",
       "plannedEnd": "2030-01-09T05:15:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": null,
+      "lateAfter": "2030-01-09T05:15:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-26-04",
@@ -6219,7 +7013,10 @@
       "productionSeconds": 3600,
       "plannedStart": "2030-01-09T11:15:00+09:00",
       "plannedEnd": "2030-01-09T22:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-12",
+      "lateAfter": "2030-01-13T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-26-05",
@@ -6231,7 +7028,10 @@
       "productionSeconds": 16200,
       "plannedStart": "2030-01-09T14:15:00+09:00",
       "plannedEnd": "2030-01-10T05:15:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": "2030-01-10",
+      "lateAfter": "2030-01-11T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-26-06",
@@ -6243,7 +7043,10 @@
       "productionSeconds": 18900,
       "plannedStart": "2030-01-10T11:15:00+09:00",
       "plannedEnd": "2030-01-10T12:15:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": null,
+      "lateAfter": "2030-01-10T12:15:00+09:00",
+      "lateBasis": "planned_end"
      }
     ],
     "changeovers": {
@@ -6280,8 +7083,9 @@
   {
    "id": "case-27",
    "calendar": "round the clock",
+   "dueDates": "none",
    "snapshot": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "projectId": "evaluation",
     "equipmentId": "case-27",
     "from": "2030-01-07T00:00:00+09:00",
@@ -6305,7 +7109,10 @@
       "productionSeconds": 18900,
       "plannedStart": "2030-01-07T00:00:00+09:00",
       "plannedEnd": "2030-01-07T07:15:00+09:00",
-      "priority": "low"
+      "priority": "low",
+      "dueDate": null,
+      "lateAfter": "2030-01-07T07:15:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-27-02",
@@ -6317,7 +7124,10 @@
       "productionSeconds": 32400,
       "plannedStart": "2030-01-07T05:15:00+09:00",
       "plannedEnd": "2030-01-07T15:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-07T15:00:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-27-03",
@@ -6329,7 +7139,10 @@
       "productionSeconds": 14400,
       "plannedStart": "2030-01-07T15:00:00+09:00",
       "plannedEnd": "2030-01-08T04:30:00+09:00",
-      "priority": "urgent"
+      "priority": "urgent",
+      "dueDate": null,
+      "lateAfter": "2030-01-08T04:30:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-27-04",
@@ -6341,7 +7154,10 @@
       "productionSeconds": 27000,
       "plannedStart": "2030-01-07T20:30:00+09:00",
       "plannedEnd": "2030-01-07T22:30:00+09:00",
-      "priority": "urgent"
+      "priority": "urgent",
+      "dueDate": null,
+      "lateAfter": "2030-01-07T22:30:00+09:00",
+      "lateBasis": "planned_end"
      }
     ],
     "changeovers": {
@@ -6411,8 +7227,9 @@
   {
    "id": "case-28",
    "calendar": "two shifts",
+   "dueDates": "all",
    "snapshot": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "projectId": "evaluation",
     "equipmentId": "case-28",
     "from": "2030-01-07T00:00:00+09:00",
@@ -6512,7 +7329,10 @@
       "productionSeconds": 36900,
       "plannedStart": "2030-01-07T06:00:00+09:00",
       "plannedEnd": "2030-01-07T13:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-06",
+      "lateAfter": "2030-01-07T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-28-02",
@@ -6524,7 +7344,10 @@
       "productionSeconds": 20700,
       "plannedStart": "2030-01-07T16:15:00+09:00",
       "plannedEnd": "2030-01-08T06:45:00+09:00",
-      "priority": "urgent"
+      "priority": "urgent",
+      "dueDate": "2030-01-07",
+      "lateAfter": "2030-01-08T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-28-03",
@@ -6536,7 +7359,10 @@
       "productionSeconds": 33300,
       "plannedStart": "2030-01-08T06:45:00+09:00",
       "plannedEnd": "2030-01-08T13:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-08",
+      "lateAfter": "2030-01-09T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-28-04",
@@ -6548,7 +7374,10 @@
       "productionSeconds": 32400,
       "plannedStart": "2030-01-08T16:15:00+09:00",
       "plannedEnd": "2030-01-09T12:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-09",
+      "lateAfter": "2030-01-10T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-28-05",
@@ -6560,7 +7389,10 @@
       "productionSeconds": 34200,
       "plannedStart": "2030-01-09T10:00:00+09:00",
       "plannedEnd": "2030-01-09T21:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-09",
+      "lateAfter": "2030-01-10T00:00:00+09:00",
+      "lateBasis": "due_date"
      }
     ],
     "changeovers": {
@@ -6617,8 +7449,9 @@
   {
    "id": "case-29",
    "calendar": "round the clock",
+   "dueDates": "some",
    "snapshot": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "projectId": "evaluation",
     "equipmentId": "case-29",
     "from": "2030-01-07T00:00:00+09:00",
@@ -6642,7 +7475,10 @@
       "productionSeconds": 35100,
       "plannedStart": "2030-01-07T00:00:00+09:00",
       "plannedEnd": "2030-01-07T11:45:00+09:00",
-      "priority": "low"
+      "priority": "low",
+      "dueDate": null,
+      "lateAfter": "2030-01-07T11:45:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-29-02",
@@ -6654,7 +7490,10 @@
       "productionSeconds": 31500,
       "plannedStart": "2030-01-07T09:45:00+09:00",
       "plannedEnd": "2030-01-08T03:15:00+09:00",
-      "priority": "low"
+      "priority": "low",
+      "dueDate": null,
+      "lateAfter": "2030-01-08T03:15:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-29-03",
@@ -6666,7 +7505,10 @@
       "productionSeconds": 5400,
       "plannedStart": "2030-01-07T19:15:00+09:00",
       "plannedEnd": "2030-01-07T21:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-08",
+      "lateAfter": "2030-01-09T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-29-04",
@@ -6678,7 +7520,10 @@
       "productionSeconds": 23400,
       "plannedStart": "2030-01-07T21:15:00+09:00",
       "plannedEnd": "2030-01-08T03:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-08",
+      "lateAfter": "2030-01-09T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-29-05",
@@ -6690,7 +7535,10 @@
       "productionSeconds": 21600,
       "plannedStart": "2030-01-08T03:45:00+09:00",
       "plannedEnd": "2030-01-08T09:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-11",
+      "lateAfter": "2030-01-12T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-29-06",
@@ -6702,7 +7550,10 @@
       "productionSeconds": 8100,
       "plannedStart": "2030-01-08T09:45:00+09:00",
       "plannedEnd": "2030-01-09T12:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-09T12:45:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-29-07",
@@ -6714,7 +7565,10 @@
       "productionSeconds": 26100,
       "plannedStart": "2030-01-08T12:45:00+09:00",
       "plannedEnd": "2030-01-09T20:15:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": null,
+      "lateAfter": "2030-01-09T20:15:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-29-08",
@@ -6726,7 +7580,10 @@
       "productionSeconds": 13500,
       "plannedStart": "2030-01-08T20:15:00+09:00",
       "plannedEnd": "2030-01-09T00:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-09",
+      "lateAfter": "2030-01-10T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-29-09",
@@ -6738,7 +7595,10 @@
       "productionSeconds": 8100,
       "plannedStart": "2030-01-09T00:45:00+09:00",
       "plannedEnd": "2030-01-09T01:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-09T01:45:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-29-10",
@@ -6750,7 +7610,10 @@
       "productionSeconds": 5400,
       "plannedStart": "2030-01-09T03:15:00+09:00",
       "plannedEnd": "2030-01-09T05:00:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": "2030-01-09",
+      "lateAfter": "2030-01-10T00:00:00+09:00",
+      "lateBasis": "due_date"
      }
     ],
     "changeovers": {
@@ -6807,8 +7670,9 @@
   {
    "id": "case-30",
    "calendar": "one shift",
+   "dueDates": "none",
    "snapshot": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "projectId": "evaluation",
     "equipmentId": "case-30",
     "from": "2030-01-07T00:00:00+09:00",
@@ -6908,7 +7772,10 @@
       "productionSeconds": 8100,
       "plannedStart": "2030-01-07T09:00:00+09:00",
       "plannedEnd": "2030-01-07T21:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-07T21:15:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-30-02",
@@ -6920,7 +7787,10 @@
       "productionSeconds": 18900,
       "plannedStart": "2030-01-07T13:15:00+09:00",
       "plannedEnd": "2030-01-08T18:30:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": null,
+      "lateAfter": "2030-01-08T18:30:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-30-03",
@@ -6932,7 +7802,10 @@
       "productionSeconds": 26100,
       "plannedStart": "2030-01-08T10:30:00+09:00",
       "plannedEnd": "2030-01-09T08:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-09T08:45:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-30-04",
@@ -6944,7 +7817,10 @@
       "productionSeconds": 20700,
       "plannedStart": "2030-01-09T11:45:00+09:00",
       "plannedEnd": "2030-01-10T08:30:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": null,
+      "lateAfter": "2030-01-10T08:30:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-30-05",
@@ -6956,7 +7832,10 @@
       "productionSeconds": 22500,
       "plannedStart": "2030-01-10T09:30:00+09:00",
       "plannedEnd": "2030-01-10T14:45:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": null,
+      "lateAfter": "2030-01-10T14:45:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-30-06",
@@ -6968,7 +7847,10 @@
       "productionSeconds": 9000,
       "plannedStart": "2030-01-10T15:45:00+09:00",
       "plannedEnd": "2030-01-11T12:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-11T12:15:00+09:00",
+      "lateBasis": "planned_end"
      }
     ],
     "changeovers": {
@@ -7005,8 +7887,9 @@
   {
    "id": "case-31",
    "calendar": "two shifts",
+   "dueDates": "all",
    "snapshot": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "projectId": "evaluation",
     "equipmentId": "case-31",
     "from": "2030-01-07T00:00:00+09:00",
@@ -7106,7 +7989,10 @@
       "productionSeconds": 33300,
       "plannedStart": "2030-01-07T06:00:00+09:00",
       "plannedEnd": "2030-01-07T14:15:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": "2030-01-08",
+      "lateAfter": "2030-01-09T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-31-02",
@@ -7118,7 +8004,10 @@
       "productionSeconds": 9900,
       "plannedStart": "2030-01-07T15:15:00+09:00",
       "plannedEnd": "2030-01-07T16:15:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": "2030-01-06",
+      "lateAfter": "2030-01-07T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-31-03",
@@ -7130,7 +8019,10 @@
       "productionSeconds": 27900,
       "plannedStart": "2030-01-07T18:00:00+09:00",
       "plannedEnd": "2030-01-08T07:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-08",
+      "lateAfter": "2030-01-09T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-31-04",
@@ -7142,7 +8034,10 @@
       "productionSeconds": 22500,
       "plannedStart": "2030-01-08T10:30:00+09:00",
       "plannedEnd": "2030-01-08T16:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-08",
+      "lateAfter": "2030-01-09T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-31-05",
@@ -7154,7 +8049,10 @@
       "productionSeconds": 20700,
       "plannedStart": "2030-01-08T16:45:00+09:00",
       "plannedEnd": "2030-01-09T03:30:00+09:00",
-      "priority": "low"
+      "priority": "low",
+      "dueDate": "2030-01-09",
+      "lateAfter": "2030-01-10T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-31-06",
@@ -7166,7 +8064,10 @@
       "productionSeconds": 27900,
       "plannedStart": "2030-01-09T06:30:00+09:00",
       "plannedEnd": "2030-01-09T14:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-09",
+      "lateAfter": "2030-01-10T00:00:00+09:00",
+      "lateBasis": "due_date"
      }
     ],
     "changeovers": {
@@ -7196,8 +8097,9 @@
   {
    "id": "case-32",
    "calendar": "round the clock",
+   "dueDates": "some",
    "snapshot": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "projectId": "evaluation",
     "equipmentId": "case-32",
     "from": "2030-01-07T00:00:00+09:00",
@@ -7221,7 +8123,10 @@
       "productionSeconds": 17100,
       "plannedStart": "2030-01-07T00:00:00+09:00",
       "plannedEnd": "2030-01-07T01:00:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": "2030-01-06",
+      "lateAfter": "2030-01-07T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-32-02",
@@ -7233,7 +8138,10 @@
       "productionSeconds": 11700,
       "plannedStart": "2030-01-07T05:45:00+09:00",
       "plannedEnd": "2030-01-07T06:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-07T06:45:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-32-03",
@@ -7245,7 +8153,10 @@
       "productionSeconds": 9900,
       "plannedStart": "2030-01-07T11:00:00+09:00",
       "plannedEnd": "2030-01-07T13:45:00+09:00",
-      "priority": "low"
+      "priority": "low",
+      "dueDate": "2030-01-08",
+      "lateAfter": "2030-01-09T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-32-04",
@@ -7257,7 +8168,10 @@
       "productionSeconds": 16200,
       "plannedStart": "2030-01-07T13:45:00+09:00",
       "plannedEnd": "2030-01-07T17:15:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": null,
+      "lateAfter": "2030-01-07T17:15:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-32-05",
@@ -7269,7 +8183,10 @@
       "productionSeconds": 27900,
       "plannedStart": "2030-01-07T18:15:00+09:00",
       "plannedEnd": "2030-01-07T21:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-07",
+      "lateAfter": "2030-01-08T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-32-06",
@@ -7281,7 +8198,10 @@
       "productionSeconds": 4500,
       "plannedStart": "2030-01-08T03:00:00+09:00",
       "plannedEnd": "2030-01-08T06:15:00+09:00",
-      "priority": "urgent"
+      "priority": "urgent",
+      "dueDate": "2030-01-08",
+      "lateAfter": "2030-01-09T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-32-07",
@@ -7293,7 +8213,10 @@
       "productionSeconds": 12600,
       "plannedStart": "2030-01-08T04:15:00+09:00",
       "plannedEnd": "2030-01-09T09:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-09T09:45:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-32-08",
@@ -7305,7 +8228,10 @@
       "productionSeconds": 36000,
       "plannedStart": "2030-01-08T09:45:00+09:00",
       "plannedEnd": "2030-01-09T19:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-09T19:45:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-32-09",
@@ -7317,7 +8243,10 @@
       "productionSeconds": 18000,
       "plannedStart": "2030-01-08T19:45:00+09:00",
       "plannedEnd": "2030-01-09T00:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-09T00:45:00+09:00",
+      "lateBasis": "planned_end"
      }
     ],
     "changeovers": {
@@ -7347,8 +8276,9 @@
   {
    "id": "case-33",
    "calendar": "one shift with a stop",
+   "dueDates": "none",
    "snapshot": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "projectId": "evaluation",
     "equipmentId": "case-33",
     "from": "2030-01-07T00:00:00+09:00",
@@ -7452,7 +8382,10 @@
       "productionSeconds": 21600,
       "plannedStart": "2030-01-07T09:00:00+09:00",
       "plannedEnd": "2030-01-07T15:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-07T15:00:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-33-02",
@@ -7464,7 +8397,10 @@
       "productionSeconds": 36000,
       "plannedStart": "2030-01-07T15:00:00+09:00",
       "plannedEnd": "2030-01-09T10:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-09T10:00:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-33-03",
@@ -7476,7 +8412,10 @@
       "productionSeconds": 24300,
       "plannedStart": "2030-01-09T11:00:00+09:00",
       "plannedEnd": "2030-01-10T09:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-10T09:00:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-33-04",
@@ -7488,7 +8427,10 @@
       "productionSeconds": 14400,
       "plannedStart": "2030-01-10T10:00:00+09:00",
       "plannedEnd": "2030-01-12T10:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-12T10:00:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-33-05",
@@ -7500,7 +8442,10 @@
       "productionSeconds": 17100,
       "plannedStart": "2030-01-11T10:00:00+09:00",
       "plannedEnd": "2030-01-11T11:00:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": null,
+      "lateAfter": "2030-01-11T11:00:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-33-06",
@@ -7512,7 +8457,10 @@
       "productionSeconds": 5400,
       "plannedStart": "2030-01-11T15:15:00+09:00",
       "plannedEnd": "2030-01-11T16:15:00+09:00",
-      "priority": "urgent"
+      "priority": "urgent",
+      "dueDate": null,
+      "lateAfter": "2030-01-11T16:15:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-33-07",
@@ -7524,7 +8472,10 @@
       "productionSeconds": 10800,
       "plannedStart": "2030-01-14T09:00:00+09:00",
       "plannedEnd": "2030-01-14T10:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-14T10:00:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-33-08",
@@ -7536,7 +8487,10 @@
       "productionSeconds": 19800,
       "plannedStart": "2030-01-14T12:15:00+09:00",
       "plannedEnd": "2030-01-15T19:45:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": null,
+      "lateAfter": "2030-01-15T19:45:00+09:00",
+      "lateBasis": "planned_end"
      }
     ],
     "changeovers": {
@@ -7593,8 +8547,9 @@
   {
    "id": "case-34",
    "calendar": "two shifts",
+   "dueDates": "all",
    "snapshot": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "projectId": "evaluation",
     "equipmentId": "case-34",
     "from": "2030-01-07T00:00:00+09:00",
@@ -7694,7 +8649,10 @@
       "productionSeconds": 36900,
       "plannedStart": "2030-01-07T06:00:00+09:00",
       "plannedEnd": "2030-01-07T15:15:00+09:00",
-      "priority": "low"
+      "priority": "low",
+      "dueDate": "2030-01-06",
+      "lateAfter": "2030-01-07T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-34-02",
@@ -7706,7 +8664,10 @@
       "productionSeconds": 21600,
       "plannedStart": "2030-01-07T16:15:00+09:00",
       "plannedEnd": "2030-01-08T09:00:00+09:00",
-      "priority": "urgent"
+      "priority": "urgent",
+      "dueDate": "2030-01-09",
+      "lateAfter": "2030-01-10T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-34-03",
@@ -7718,7 +8679,10 @@
       "productionSeconds": 27000,
       "plannedStart": "2030-01-08T07:00:00+09:00",
       "plannedEnd": "2030-01-08T18:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-08",
+      "lateAfter": "2030-01-09T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-34-04",
@@ -7730,7 +8694,10 @@
       "productionSeconds": 7200,
       "plannedStart": "2030-01-08T16:30:00+09:00",
       "plannedEnd": "2030-01-08T17:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-09",
+      "lateAfter": "2030-01-10T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-34-05",
@@ -7742,7 +8709,10 @@
       "productionSeconds": 16200,
       "plannedStart": "2030-01-08T18:30:00+09:00",
       "plannedEnd": "2030-01-09T01:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-09",
+      "lateAfter": "2030-01-10T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-34-06",
@@ -7754,7 +8724,10 @@
       "productionSeconds": 22500,
       "plannedStart": "2030-01-09T07:00:00+09:00",
       "plannedEnd": "2030-01-09T16:00:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": "2030-01-10",
+      "lateAfter": "2030-01-11T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-34-07",
@@ -7766,7 +8739,10 @@
       "productionSeconds": 27900,
       "plannedStart": "2030-01-09T14:00:00+09:00",
       "plannedEnd": "2030-01-09T21:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-08",
+      "lateAfter": "2030-01-09T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-34-08",
@@ -7778,7 +8754,10 @@
       "productionSeconds": 18000,
       "plannedStart": "2030-01-10T06:00:00+09:00",
       "plannedEnd": "2030-01-10T07:00:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": "2030-01-13",
+      "lateAfter": "2030-01-14T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-34-09",
@@ -7790,7 +8769,10 @@
       "productionSeconds": 5400,
       "plannedStart": "2030-01-10T11:45:00+09:00",
       "plannedEnd": "2030-01-10T15:30:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": "2030-01-09",
+      "lateAfter": "2030-01-10T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-34-10",
@@ -7802,7 +8784,10 @@
       "productionSeconds": 24300,
       "plannedStart": "2030-01-10T13:30:00+09:00",
       "plannedEnd": "2030-01-10T18:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-10",
+      "lateAfter": "2030-01-11T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-34-11",
@@ -7814,7 +8799,10 @@
       "productionSeconds": 27000,
       "plannedStart": "2030-01-10T21:00:00+09:00",
       "plannedEnd": "2030-01-12T14:30:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": "2030-01-12",
+      "lateAfter": "2030-01-13T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-34-12",
@@ -7826,7 +8814,10 @@
       "productionSeconds": 18000,
       "plannedStart": "2030-01-11T14:30:00+09:00",
       "plannedEnd": "2030-01-11T20:15:00+09:00",
-      "priority": "low"
+      "priority": "low",
+      "dueDate": "2030-01-10",
+      "lateAfter": "2030-01-11T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-34-13",
@@ -7838,7 +8829,10 @@
       "productionSeconds": 28800,
       "plannedStart": "2030-01-11T20:15:00+09:00",
       "plannedEnd": "2030-01-14T15:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-14",
+      "lateAfter": "2030-01-15T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-34-14",
@@ -7850,7 +8844,10 @@
       "productionSeconds": 36900,
       "plannedStart": "2030-01-14T13:15:00+09:00",
       "plannedEnd": "2030-01-15T02:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-14",
+      "lateAfter": "2030-01-15T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-34-15",
@@ -7862,7 +8859,10 @@
       "productionSeconds": 26100,
       "plannedStart": "2030-01-15T08:30:00+09:00",
       "plannedEnd": "2030-01-15T16:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-15",
+      "lateAfter": "2030-01-16T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-34-16",
@@ -7874,7 +8874,10 @@
       "productionSeconds": 15300,
       "plannedStart": "2030-01-15T16:30:00+09:00",
       "plannedEnd": "2030-01-16T06:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-19",
+      "lateAfter": "2030-01-20T00:00:00+09:00",
+      "lateBasis": "due_date"
      }
     ],
     "changeovers": {
@@ -7920,8 +8923,9 @@
   {
    "id": "case-35",
    "calendar": "round the clock",
+   "dueDates": "some",
    "snapshot": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "projectId": "evaluation",
     "equipmentId": "case-35",
     "from": "2030-01-07T00:00:00+09:00",
@@ -7945,7 +8949,10 @@
       "productionSeconds": 21600,
       "plannedStart": "2030-01-07T00:00:00+09:00",
       "plannedEnd": "2030-01-07T05:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-07T05:00:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-35-02",
@@ -7957,7 +8964,10 @@
       "productionSeconds": 22500,
       "plannedStart": "2030-01-07T06:00:00+09:00",
       "plannedEnd": "2030-01-07T12:45:00+09:00",
-      "priority": "low"
+      "priority": "low",
+      "dueDate": "2030-01-07",
+      "lateAfter": "2030-01-08T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-35-03",
@@ -7969,7 +8979,10 @@
       "productionSeconds": 10800,
       "plannedStart": "2030-01-07T12:45:00+09:00",
       "plannedEnd": "2030-01-07T16:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-07T16:00:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-35-04",
@@ -7981,7 +8994,10 @@
       "productionSeconds": 22500,
       "plannedStart": "2030-01-07T16:00:00+09:00",
       "plannedEnd": "2030-01-07T21:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-10",
+      "lateAfter": "2030-01-11T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-35-05",
@@ -7993,7 +9009,10 @@
       "productionSeconds": 23400,
       "plannedStart": "2030-01-07T22:15:00+09:00",
       "plannedEnd": "2030-01-08T04:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-08",
+      "lateAfter": "2030-01-09T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-35-06",
@@ -8005,7 +9024,10 @@
       "productionSeconds": 19800,
       "plannedStart": "2030-01-08T04:45:00+09:00",
       "plannedEnd": "2030-01-08T10:15:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": null,
+      "lateAfter": "2030-01-08T10:15:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-35-07",
@@ -8017,7 +9039,10 @@
       "productionSeconds": 36000,
       "plannedStart": "2030-01-08T10:15:00+09:00",
       "plannedEnd": "2030-01-08T20:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-08T20:45:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-35-08",
@@ -8029,7 +9054,10 @@
       "productionSeconds": 35100,
       "plannedStart": "2030-01-08T20:45:00+09:00",
       "plannedEnd": "2030-01-09T05:30:00+09:00",
-      "priority": "urgent"
+      "priority": "urgent",
+      "dueDate": null,
+      "lateAfter": "2030-01-09T05:30:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-35-09",
@@ -8041,7 +9069,10 @@
       "productionSeconds": 20700,
       "plannedStart": "2030-01-09T06:30:00+09:00",
       "plannedEnd": "2030-01-09T11:15:00+09:00",
-      "priority": "urgent"
+      "priority": "urgent",
+      "dueDate": "2030-01-10",
+      "lateAfter": "2030-01-11T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-35-10",
@@ -8053,7 +9084,10 @@
       "productionSeconds": 24300,
       "plannedStart": "2030-01-09T12:15:00+09:00",
       "plannedEnd": "2030-01-09T16:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-08",
+      "lateAfter": "2030-01-09T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-35-11",
@@ -8065,7 +9099,10 @@
       "productionSeconds": 4500,
       "plannedStart": "2030-01-09T19:00:00+09:00",
       "plannedEnd": "2030-01-10T04:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-10T04:30:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-35-12",
@@ -8077,7 +9114,10 @@
       "productionSeconds": 6300,
       "plannedStart": "2030-01-09T20:30:00+09:00",
       "plannedEnd": "2030-01-09T22:15:00+09:00",
-      "priority": "low"
+      "priority": "low",
+      "dueDate": "2030-01-08",
+      "lateAfter": "2030-01-09T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-35-13",
@@ -8089,7 +9129,10 @@
       "productionSeconds": 8100,
       "plannedStart": "2030-01-09T22:15:00+09:00",
       "plannedEnd": "2030-01-10T01:00:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": null,
+      "lateAfter": "2030-01-10T01:00:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-35-14",
@@ -8101,7 +9144,10 @@
       "productionSeconds": 11700,
       "plannedStart": "2030-01-10T01:00:00+09:00",
       "plannedEnd": "2030-01-11T04:30:00+09:00",
-      "priority": "urgent"
+      "priority": "urgent",
+      "dueDate": "2030-01-11",
+      "lateAfter": "2030-01-12T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-35-15",
@@ -8113,7 +9159,10 @@
       "productionSeconds": 34200,
       "plannedStart": "2030-01-10T04:30:00+09:00",
       "plannedEnd": "2030-01-10T13:30:00+09:00",
-      "priority": "low"
+      "priority": "low",
+      "dueDate": "2030-01-09",
+      "lateAfter": "2030-01-10T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-35-16",
@@ -8125,7 +9174,10 @@
       "productionSeconds": 38700,
       "plannedStart": "2030-01-10T14:30:00+09:00",
       "plannedEnd": "2030-01-11T00:15:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": null,
+      "lateAfter": "2030-01-11T00:15:00+09:00",
+      "lateBasis": "planned_end"
      }
     ],
     "changeovers": {
@@ -8155,8 +9207,9 @@
   {
    "id": "case-36",
    "calendar": "one shift with a stop",
+   "dueDates": "none",
    "snapshot": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "projectId": "evaluation",
     "equipmentId": "case-36",
     "from": "2030-01-07T00:00:00+09:00",
@@ -8260,7 +9313,10 @@
       "productionSeconds": 17100,
       "plannedStart": "2030-01-07T09:00:00+09:00",
       "plannedEnd": "2030-01-07T21:45:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": null,
+      "lateAfter": "2030-01-07T21:45:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-36-02",
@@ -8272,7 +9328,10 @@
       "productionSeconds": 23400,
       "plannedStart": "2030-01-07T13:45:00+09:00",
       "plannedEnd": "2030-01-08T22:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-08T22:15:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-36-03",
@@ -8284,7 +9343,10 @@
       "productionSeconds": 9000,
       "plannedStart": "2030-01-08T14:15:00+09:00",
       "plannedEnd": "2030-01-09T03:45:00+09:00",
-      "priority": "low"
+      "priority": "low",
+      "dueDate": null,
+      "lateAfter": "2030-01-09T03:45:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-36-04",
@@ -8296,7 +9358,10 @@
       "productionSeconds": 32400,
       "plannedStart": "2030-01-09T09:45:00+09:00",
       "plannedEnd": "2030-01-10T10:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-10T10:45:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-36-05",
@@ -8308,7 +9373,10 @@
       "productionSeconds": 18900,
       "plannedStart": "2030-01-10T10:45:00+09:00",
       "plannedEnd": "2030-01-11T10:00:00+09:00",
-      "priority": "urgent"
+      "priority": "urgent",
+      "dueDate": null,
+      "lateAfter": "2030-01-11T10:00:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-36-06",
@@ -8320,7 +9388,10 @@
       "productionSeconds": 30600,
       "plannedStart": "2030-01-11T10:00:00+09:00",
       "plannedEnd": "2030-01-14T22:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-14T22:30:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-36-07",
@@ -8332,7 +9403,10 @@
       "productionSeconds": 6300,
       "plannedStart": "2030-01-14T14:30:00+09:00",
       "plannedEnd": "2030-01-14T15:30:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": null,
+      "lateAfter": "2030-01-14T15:30:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-36-08",
@@ -8344,7 +9418,10 @@
       "productionSeconds": 30600,
       "plannedStart": "2030-01-14T16:15:00+09:00",
       "plannedEnd": "2030-01-16T12:45:00+09:00",
-      "priority": "low"
+      "priority": "low",
+      "dueDate": null,
+      "lateAfter": "2030-01-16T12:45:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-36-09",
@@ -8356,7 +9433,10 @@
       "productionSeconds": 27900,
       "plannedStart": "2030-01-16T10:45:00+09:00",
       "plannedEnd": "2030-01-17T19:30:00+09:00",
-      "priority": "urgent"
+      "priority": "urgent",
+      "dueDate": null,
+      "lateAfter": "2030-01-17T19:30:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-36-10",
@@ -8368,7 +9448,10 @@
       "productionSeconds": 11700,
       "plannedStart": "2030-01-17T11:30:00+09:00",
       "plannedEnd": "2030-01-17T16:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-17T16:45:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-36-11",
@@ -8380,7 +9463,10 @@
       "productionSeconds": 33300,
       "plannedStart": "2030-01-17T14:45:00+09:00",
       "plannedEnd": "2030-01-18T10:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-18T10:00:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-36-12",
@@ -8392,7 +9478,10 @@
       "productionSeconds": 14400,
       "plannedStart": "2030-01-18T16:00:00+09:00",
       "plannedEnd": "2030-01-21T16:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-21T16:00:00+09:00",
+      "lateBasis": "planned_end"
      }
     ],
     "changeovers": {
@@ -8422,8 +9511,9 @@
   {
    "id": "case-37",
    "calendar": "one shift with a stop",
+   "dueDates": "all",
    "snapshot": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "projectId": "evaluation",
     "equipmentId": "case-37",
     "from": "2030-01-07T00:00:00+09:00",
@@ -8527,7 +9617,10 @@
       "productionSeconds": 33300,
       "plannedStart": "2030-01-07T09:00:00+09:00",
       "plannedEnd": "2030-01-09T10:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-09",
+      "lateAfter": "2030-01-10T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-37-02",
@@ -8539,7 +9632,10 @@
       "productionSeconds": 37800,
       "plannedStart": "2030-01-08T10:15:00+09:00",
       "plannedEnd": "2030-01-09T10:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-10",
+      "lateAfter": "2030-01-11T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-37-03",
@@ -8551,7 +9647,10 @@
       "productionSeconds": 26100,
       "plannedStart": "2030-01-09T13:30:00+09:00",
       "plannedEnd": "2030-01-10T13:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-10",
+      "lateAfter": "2030-01-11T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-37-04",
@@ -8563,7 +9662,10 @@
       "productionSeconds": 17100,
       "plannedStart": "2030-01-10T14:45:00+09:00",
       "plannedEnd": "2030-01-11T23:15:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": "2030-01-10",
+      "lateAfter": "2030-01-11T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-37-05",
@@ -8575,7 +9677,10 @@
       "productionSeconds": 26100,
       "plannedStart": "2030-01-11T15:15:00+09:00",
       "plannedEnd": "2030-01-14T16:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-14",
+      "lateAfter": "2030-01-15T00:00:00+09:00",
+      "lateBasis": "due_date"
      }
     ],
     "changeovers": {
@@ -8645,8 +9750,9 @@
   {
    "id": "case-38",
    "calendar": "one shift with a stop",
+   "dueDates": "some",
    "snapshot": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "projectId": "evaluation",
     "equipmentId": "case-38",
     "from": "2030-01-07T00:00:00+09:00",
@@ -8750,7 +9856,10 @@
       "productionSeconds": 16200,
       "plannedStart": "2030-01-07T09:00:00+09:00",
       "plannedEnd": "2030-01-07T13:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-07T13:30:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-38-02",
@@ -8762,7 +9871,10 @@
       "productionSeconds": 31500,
       "plannedStart": "2030-01-07T13:30:00+09:00",
       "plannedEnd": "2030-01-08T08:15:00+09:00",
-      "priority": "low"
+      "priority": "low",
+      "dueDate": "2030-01-07",
+      "lateAfter": "2030-01-08T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-38-03",
@@ -8774,7 +9886,10 @@
       "productionSeconds": 14400,
       "plannedStart": "2030-01-08T14:15:00+09:00",
       "plannedEnd": "2030-01-09T07:15:00+09:00",
-      "priority": "low"
+      "priority": "low",
+      "dueDate": null,
+      "lateAfter": "2030-01-09T07:15:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-38-04",
@@ -8786,7 +9901,10 @@
       "productionSeconds": 7200,
       "plannedStart": "2030-01-09T10:15:00+09:00",
       "plannedEnd": "2030-01-09T21:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-09",
+      "lateAfter": "2030-01-10T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-38-05",
@@ -8798,7 +9916,10 @@
       "productionSeconds": 27000,
       "plannedStart": "2030-01-09T13:15:00+09:00",
       "plannedEnd": "2030-01-10T07:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-09",
+      "lateAfter": "2030-01-10T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-38-06",
@@ -8810,7 +9931,10 @@
       "productionSeconds": 25200,
       "plannedStart": "2030-01-10T13:00:00+09:00",
       "plannedEnd": "2030-01-11T17:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-11T17:15:00+09:00",
+      "lateBasis": "planned_end"
      }
     ],
     "changeovers": {
@@ -8867,8 +9991,9 @@
   {
    "id": "case-39",
    "calendar": "one shift",
+   "dueDates": "none",
    "snapshot": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "projectId": "evaluation",
     "equipmentId": "case-39",
     "from": "2030-01-07T00:00:00+09:00",
@@ -8968,7 +10093,10 @@
       "productionSeconds": 9000,
       "plannedStart": "2030-01-07T09:00:00+09:00",
       "plannedEnd": "2030-01-07T12:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-07T12:30:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-39-02",
@@ -8980,7 +10108,10 @@
       "productionSeconds": 16200,
       "plannedStart": "2030-01-07T13:30:00+09:00",
       "plannedEnd": "2030-01-09T10:00:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": null,
+      "lateAfter": "2030-01-09T10:00:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-39-03",
@@ -8992,7 +10123,10 @@
       "productionSeconds": 15300,
       "plannedStart": "2030-01-08T10:00:00+09:00",
       "plannedEnd": "2030-01-09T15:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-09T15:15:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-39-04",
@@ -9004,7 +10138,10 @@
       "productionSeconds": 36000,
       "plannedStart": "2030-01-08T15:15:00+09:00",
       "plannedEnd": "2030-01-11T11:15:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": null,
+      "lateAfter": "2030-01-11T11:15:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-39-05",
@@ -9016,7 +10153,10 @@
       "productionSeconds": 25200,
       "plannedStart": "2030-01-10T11:15:00+09:00",
       "plannedEnd": "2030-01-12T11:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-12T11:45:00+09:00",
+      "lateBasis": "planned_end"
      },
      {
       "workOrderId": "wo-39-06",
@@ -9028,7 +10168,10 @@
       "productionSeconds": 14400,
       "plannedStart": "2030-01-11T11:45:00+09:00",
       "plannedEnd": "2030-01-14T09:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": null,
+      "lateAfter": "2030-01-14T09:45:00+09:00",
+      "lateBasis": "planned_end"
      }
     ],
     "changeovers": {
@@ -9098,8 +10241,9 @@
   {
    "id": "case-40",
    "calendar": "one shift",
+   "dueDates": "all",
    "snapshot": {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "projectId": "evaluation",
     "equipmentId": "case-40",
     "from": "2030-01-07T00:00:00+09:00",
@@ -9199,7 +10343,10 @@
       "productionSeconds": 36900,
       "plannedStart": "2030-01-07T09:00:00+09:00",
       "plannedEnd": "2030-01-08T11:15:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": "2030-01-08",
+      "lateAfter": "2030-01-09T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-40-02",
@@ -9211,7 +10358,10 @@
       "productionSeconds": 31500,
       "plannedStart": "2030-01-08T11:15:00+09:00",
       "plannedEnd": "2030-01-09T14:30:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-08",
+      "lateAfter": "2030-01-09T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-40-03",
@@ -9223,7 +10373,10 @@
       "productionSeconds": 31500,
       "plannedStart": "2030-01-09T12:30:00+09:00",
       "plannedEnd": "2030-01-10T14:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-09",
+      "lateAfter": "2030-01-10T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-40-04",
@@ -9235,7 +10388,10 @@
       "productionSeconds": 15300,
       "plannedStart": "2030-01-10T15:15:00+09:00",
       "plannedEnd": "2030-01-11T09:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-12",
+      "lateAfter": "2030-01-13T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-40-05",
@@ -9247,7 +10403,10 @@
       "productionSeconds": 6300,
       "plannedStart": "2030-01-11T12:00:00+09:00",
       "plannedEnd": "2030-01-11T15:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-11",
+      "lateAfter": "2030-01-12T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-40-06",
@@ -9259,7 +10418,10 @@
       "productionSeconds": 27000,
       "plannedStart": "2030-01-11T15:45:00+09:00",
       "plannedEnd": "2030-01-14T23:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-13",
+      "lateAfter": "2030-01-14T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-40-07",
@@ -9271,7 +10433,10 @@
       "productionSeconds": 16200,
       "plannedStart": "2030-01-14T15:45:00+09:00",
       "plannedEnd": "2030-01-15T12:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-16",
+      "lateAfter": "2030-01-17T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-40-08",
@@ -9283,7 +10448,10 @@
       "productionSeconds": 30600,
       "plannedStart": "2030-01-15T12:15:00+09:00",
       "plannedEnd": "2030-01-16T11:45:00+09:00",
-      "priority": "urgent"
+      "priority": "urgent",
+      "dueDate": "2030-01-16",
+      "lateAfter": "2030-01-17T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-40-09",
@@ -9295,7 +10463,10 @@
       "productionSeconds": 34200,
       "plannedStart": "2030-01-16T14:45:00+09:00",
       "plannedEnd": "2030-01-17T18:15:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": "2030-01-17",
+      "lateAfter": "2030-01-18T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-40-10",
@@ -9307,7 +10478,10 @@
       "productionSeconds": 5400,
       "plannedStart": "2030-01-17T16:15:00+09:00",
       "plannedEnd": "2030-01-18T11:45:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-18",
+      "lateAfter": "2030-01-19T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-40-11",
@@ -9319,7 +10493,10 @@
       "productionSeconds": 36900,
       "plannedStart": "2030-01-18T09:45:00+09:00",
       "plannedEnd": "2030-01-21T12:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-20",
+      "lateAfter": "2030-01-21T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-40-12",
@@ -9331,7 +10508,10 @@
       "productionSeconds": 18000,
       "plannedStart": "2030-01-21T12:00:00+09:00",
       "plannedEnd": "2030-01-22T17:00:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-22",
+      "lateAfter": "2030-01-23T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-40-13",
@@ -9343,7 +10523,10 @@
       "productionSeconds": 22500,
       "plannedStart": "2030-01-22T09:00:00+09:00",
       "plannedEnd": "2030-01-22T15:45:00+09:00",
-      "priority": "low"
+      "priority": "low",
+      "dueDate": "2030-01-22",
+      "lateAfter": "2030-01-23T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-40-14",
@@ -9355,7 +10538,10 @@
       "productionSeconds": 23400,
       "plannedStart": "2030-01-22T15:45:00+09:00",
       "plannedEnd": "2030-01-23T22:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-23",
+      "lateAfter": "2030-01-24T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-40-15",
@@ -9367,7 +10553,10 @@
       "productionSeconds": 3600,
       "plannedStart": "2030-01-23T14:15:00+09:00",
       "plannedEnd": "2030-01-23T15:15:00+09:00",
-      "priority": "normal"
+      "priority": "normal",
+      "dueDate": "2030-01-26",
+      "lateAfter": "2030-01-27T00:00:00+09:00",
+      "lateBasis": "due_date"
      },
      {
       "workOrderId": "wo-40-16",
@@ -9379,7 +10568,10 @@
       "productionSeconds": 10800,
       "plannedStart": "2030-01-23T15:15:00+09:00",
       "plannedEnd": "2030-01-24T09:15:00+09:00",
-      "priority": "high"
+      "priority": "high",
+      "dueDate": "2030-01-23",
+      "lateAfter": "2030-01-24T00:00:00+09:00",
+      "lateBasis": "due_date"
      }
     ],
     "changeovers": {
