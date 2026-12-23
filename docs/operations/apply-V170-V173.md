@@ -1,0 +1,99 @@
+# V170~V173 적용 안내
+
+> **현행 문서** · 확인 2026-12-23(`dev` 641933aa, `main`은 V170까지). 운영 DB에는 사람이 적용한다. 절차의 바탕은 [업그레이드 리허설](backup-restore.md) §5와 [새 판 올리기](pilot-deployment.md) §6이다. 이 문서는 V170~V173에만 해당하는 것을 더한다.
+
+## 1. 무엇이 더해지나
+
+있는 표·칸·행을 지우거나 고치는 문장은 없다. V170의 종류 검사(CHECK) 하나만 지우고 더 넓게 다시 건다.
+
+| 버전 | 더해지는 것 | 잠금(있던 표) | 걸리는 시간이 늘어나는 조건 |
+|---|---|---|---|
+| V170 | `workflow_editor_document`에 `units`, `drawing_scale`, `layers_json`, `extra_json`. `workflow_editor_element`에 `layer_id`, `by_layer_json`, `extra_json`. 모두 NULL 허용, 기본값 없음. `element_type` 검사에 `dimension`, `polyline`, `insert`가 들어간 목록으로 다시 건다 | 두 표에 `ACCESS EXCLUSIVE`(읽기와 쓰기 모두 기다린다) | 칸 더하기는 행 수와 무관하다. **검사를 다시 걸 때 `workflow_editor_element` 전체를 읽는다** |
+| V171 | `workflow_editor_document.blocks_json`(NULL 허용) | 그 표에 `ACCESS EXCLUSIVE` | 행 수와 무관 |
+| V172 | 새 표 `payment_release`(기본 키, 유일 제약, 색인 1개) | `project`, `customer_payment`, `sales_invoice`, `sales_credit_note`에 `SHARE ROW EXCLUSIVE`(읽기는 되고 쓰기가 기다린다. 외래 키 때문) | 새 표가 비어 있어 짧다 |
+| V173 | 새 표 `bank_depositor_memory`(기본 키, 유일 제약) | `project`에 `SHARE ROW EXCLUSIVE` | 새 표가 비어 있어 짧다 |
+
+잠금은 빈 PostgreSQL 16에 V169까지 올린 뒤 하나씩 적용하며 `pg_locks`에서 읽은 것이다. 빈 DB라서 걸리는 시간은 재지 않았다. 운영 크기의 시간은 §3의 사본 리허설에서 본다.
+
+문장이 빨라도 **앞선 긴 트랜잭션**이 그 표를 잡고 있으면 마이그레이션이 기다리고, 그 뒤의 요청도 줄을 선다. 적용 전에 §4의 마지막 질의를 본다.
+
+## 2. 순서
+
+**SQL 파일을 손으로 실행하지 않는다.** 새 앱이 뜰 때 Flyway가 적용하고 `flyway_schema_history`에 적는다. 손으로 먼저 만들면 다음 기동 때 "이미 있다"로 실패한다.
+
+1. 사본 리허설(§3).
+2. §4의 적용 전 질의를 돌리고 결과를 남긴다.
+3. 백업을 뜬다([백업](backup-restore.md) §7의 명령을 손으로).
+4. 새 묶음을 풀고 앱을 띄운다([새 판 올리기](pilot-deployment.md) §6). DB가 먼저 올라가고(Flyway) 그 뒤에 앱이 요청을 받는다. 따로 DB만 먼저 올리는 단계는 없다.
+5. §4의 적용 후 질의를 돌린다.
+
+DB가 V169보다 앞이면 그 사이의 마이그레이션도 함께 적용된다. 이 문서는 그것을 다루지 않는다.
+
+## 3. 사본 리허설
+
+```bash
+DUMP=/path/to/flowmat.dump scripts/ops/upgrade-rehearsal.sh
+```
+
+기대하는 결과: 실패한 마이그레이션 0, 사본 버전 173, 새 표 2개(`payment_release`, `bank_depositor_memory`), 사라진 표 없음(`ALLOW_DROPPED` 불필요), 다시 띄우면 적용 0.
+
+## 4. 적용 전후 확인(읽기 전용)
+
+각 묶음은 `BEGIN READ ONLY; … COMMIT;` 안에서 돌릴 수 있다.
+
+적용 전:
+
+```sql
+-- 169 또는 170이고 success = t 여야 한다
+SELECT version, success FROM flyway_schema_history ORDER BY installed_rank DESC LIMIT 1;
+-- 적용 뒤와 견줄 값
+SELECT element_type, count(*) FROM workflow_editor_element GROUP BY 1 ORDER BY 1;
+-- V170 검사가 다시 읽는 행 수
+SELECT count(*) FROM workflow_editor_element;
+-- 열려 있는 트랜잭션. 오래된 것이 있으면 끝난 뒤에 올린다
+SELECT pid, state, now() - xact_start AS xact_age
+  FROM pg_stat_activity
+ WHERE datname = current_database() AND xact_start IS NOT NULL AND pid <> pg_backend_pid()
+ ORDER BY xact_start;
+```
+
+적용 후:
+
+```sql
+-- 173, t
+SELECT version, success FROM flyway_schema_history ORDER BY installed_rank DESC LIMIT 1;
+-- 8줄, 모두 is_nullable = YES
+SELECT table_name, column_name, data_type, is_nullable FROM information_schema.columns
+ WHERE table_schema = 'public' AND (
+   (table_name = 'workflow_editor_document' AND column_name IN ('units','drawing_scale','layers_json','extra_json','blocks_json')) OR
+   (table_name = 'workflow_editor_element' AND column_name IN ('layer_id','by_layer_json','extra_json')))
+ ORDER BY 1, 2;
+-- 두 표 이름이 모두 나온다(NULL이 아니다)
+SELECT to_regclass('payment_release'), to_regclass('bank_depositor_memory');
+-- 목록 끝에 dimension, polyline, insert가 있고 convalidated = t
+SELECT pg_get_constraintdef(oid), convalidated FROM pg_constraint
+ WHERE conname = 'workflow_editor_element_element_type_check';
+-- 적용 전과 같다(그 사이 사용자가 그리지 않았다면)
+SELECT element_type, count(*) FROM workflow_editor_element GROUP BY 1 ORDER BY 1;
+```
+
+## 5. 앱만 앞 판으로 되돌리기
+
+정해진 되돌리기는 **3번의 백업을 복원하고 앞 묶음을 다시 푸는 것**이다([새 판 올리기](pilot-deployment.md) §6). 그 사이에 들어온 자료는 잃는다.
+
+DB는 V173에 두고 앱만 되돌리는 것은 코드로 보면 아래와 같다. **앞 판 jar를 V173 DB에 띄워 보지는 않았다.** 쓰려면 사본에서 먼저 띄워 본다.
+
+- **기동:** Flyway는 기본값으로 자기보다 새 버전이 적용돼 있는 것을 넘긴다(이 저장소는 그 설정을 바꾸지 않는다). Hibernate는 `ddl-auto: none`이라 모르는 표와 칸을 검사하지 않는다.
+- **새 칸의 값:** 앞 판은 그 칸을 모르므로 도면을 저장해도 덮어쓰지 않는다.
+- **도면:** 새 판에서 블록을 놓았거나(`insert`, V170까지의 앱이 모른다) 일점쇄선(`dashdot`)을 쓴 도면은 앞 판이 그 요소를 저장할 때 거절한다. 화면이 도면을 어떻게 보이는지는 확인하지 않았다.
+- **입금:** 새 판에서 푼 배분(V172)은 앞 판에서도 맞게 읽힌다. 앞 판은 `released_at`이 빈 줄만 더하고, 푼 뒤 남는 양은 새 줄로 적혀 있다. `payment_release`의 기록은 앞 판 화면에 보이지 않는다.
+- **입금자 기억(V173):** 앞 판은 읽지 않는다. 표의 내용은 남는다.
+
+되돌리기 전에 아래가 0이면 위의 도면 항목은 해당하지 않는다.
+
+```sql
+SELECT count(*) FROM workflow_editor_element
+ WHERE deleted_yn = 'N' AND (element_type = 'insert' OR style_json ->> 'strokeStyle' = 'dashdot');
+```
+
+V170보다 앞선 앱으로 되돌리면 `dimension`, `polyline` 요소가 있는 도면도 같은 식으로 저장이 거절된다.
