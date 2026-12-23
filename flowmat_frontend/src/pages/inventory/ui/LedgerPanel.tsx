@@ -5,7 +5,7 @@ import { errorMessage } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
 import type { InventoryTransactionDto, ItemDto } from '../../../shared/types/api'
 import { EMPTY_LEDGER_FILTER, LEDGER_TYPES, ledgerCsv, toSearchParams, type LedgerFilter } from '../model/ledgerModel'
-import { t } from '../../../shared/i18n/t'
+import { t, nameOf } from '../../../shared/i18n/t'
 
 const CSV_PAGE = 500
 const CSV_MAX_ROWS = 25_000
@@ -79,7 +79,7 @@ export function LedgerPanel({ projectId, items }: { projectId: string; items: It
           <span>{t('Type')}</span>
           <select value={filter.type} onChange={(e) => update({ type: e.target.value })}>
             <option value="">{t('All types')}</option>
-            {LEDGER_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
+            {LEDGER_TYPES.map((type) => <option key={type} value={type}>{nameOf('ledgerType', type)}</option>)}
           </select>
         </label>
         <label className="ui-field">
@@ -138,7 +138,7 @@ export function LedgerPanel({ projectId, items }: { projectId: string; items: It
             {rows.map((row) => (
               <tr key={row.inventoryTransactionId} className="ui-row">
                 <td className="ui-cell">{row.createdAt ? new Date(row.createdAt).toLocaleString() : '-'}</td>
-                <td className="ui-cell">{row.transactionType}</td>
+                <td className="ui-cell">{nameOf('ledgerType', row.transactionType)}</td>
                 <td className="ui-cell">{itemLabel(row.itemId)}</td>
                 <td className="ui-cell">{place(row.inventoryId) || '-'}</td>
                 <td className="ui-cell ui-right" style={{ color: row.quantityDelta < 0 ? 'var(--danger)' : row.quantityDelta > 0 ? 'var(--success)' : undefined }}>

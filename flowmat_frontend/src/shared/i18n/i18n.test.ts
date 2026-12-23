@@ -1,3 +1,6 @@
+import { LEDGER_TYPES } from '../../pages/inventory/model/ledgerModel'
+import { DOWNTIME_TYPES } from '../../pages/inventory/model/equipmentScheduleModel'
+import { PURCHASE_STATUSES } from '../../pages/inventory/model/purchaseOrderModel'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -94,5 +97,26 @@ describe('Korean entries for names that come from configuration', () => {
       ...ITEM_STATUSES.map((status) => `itemStatus:${status}`),
     ]
     expect(keys.filter((key) => !(key in ko))).toEqual([])
+  })
+
+  // Each list is the server's: a code added there needs a word here.
+  it.each<[string, readonly string[]]>([
+    ['lotStatus', ['available', 'reserved', 'quarantined', 'inspection pending', 'consumed', 'closed']],
+    ['purchaseOrderStatus', PURCHASE_STATUSES],
+    ['ledgerType', LEDGER_TYPES],
+    ['downtimeType', DOWNTIME_TYPES],
+    ['equipmentStatus', ['active', 'inactive', 'maintenance']],
+    ['priority', ['low', 'normal', 'high', 'urgent']],
+    ['runEvent', ['run_started', 'run_finished', 'run_failed', 'step_created', 'step_scheduled', 'step_started', 'step_completed',
+      'step_failed', 'step_skipped', 'step_cancelled', 'step_retried', 'step_retry_scheduled', 'step_timed_out', 'step_overdue',
+      'connection_delay', 'connection_filtered', 'gateway_routed', 'transfer_loss']],
+    ['ruleTarget', ['project', 'workflow', 'process', 'process_io', 'process_connection', 'item', 'inventory', 'run']],
+    ['ruleCondition', ['expression', 'always', 'never']],
+    ['ruleAction', ['validate', 'block', 'reject']],
+    ['nodeType', ['process', 'equipment', 'storage', 'input', 'output', 'exclusive', 'join', 'split']],
+    ['role', ['owner', 'admin', 'editor', 'viewer', 'member']],
+    ['orgType', ['personal', 'team']],
+  ])('cover every %s code', (group, codes) => {
+    expect(codes.filter((code) => !(`${group}:${code}` in ko))).toEqual([])
   })
 })

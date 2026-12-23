@@ -20,7 +20,7 @@ import { ExpiryOutlook } from './ExpiryOutlook'
 import { ItemScanInput } from './ItemScanInput'
 import { pickableItems } from '../model/itemStatusModel'
 import { lotOrigins, originText } from '../model/purchaseOrderModel'
-import { t } from '../../../shared/i18n/t'
+import { t, lotStatusWord } from '../../../shared/i18n/t'
 import { StatusBadge } from '../../../shared/ui/StatusBadge'
 import { askConfirm } from '../../../shared/ui/ask'
 
@@ -72,7 +72,7 @@ export function LotPanel({ projectId, items }: { projectId: string; items: ItemD
               <option value="all">{t('any status')}</option>
               <option value="open">{t('not closed')}</option>
               {(['available', 'reserved', 'quarantined', 'inspection_pending', 'consumed', 'closed'] as const).map((status) => (
-                <option key={status} value={status}>{status}</option>
+                <option key={status} value={status}>{lotStatusWord(status)}</option>
               ))}
             </select>
             <select value={filter.expiry} onChange={(e) => setFilter((f) => ({ ...f, expiry: e.target.value as LotFilter['expiry'] }))} aria-label={t('LOT expiry')}>

@@ -32,7 +32,7 @@ import type {
 } from '../../../entities/workflow/model/types'
 import { declaredAttributes, useConditionCheck } from '../../../shared/lib/conditionLanguage'
 import { ConditionCheckNote, conditionProblem } from './ConditionCheckNote'
-import { t } from '../../../shared/i18n/t'
+import { t, nameOf } from '../../../shared/i18n/t'
 
 interface Props {
   node: CanvasNodeViewModel | null
@@ -199,7 +199,7 @@ export function NodeInspector({
       <h3 className="inspector__title">{node.name}</h3>
       <dl className="inspector__fields">
         <dt>{t('Type')}</dt>
-        <dd>{node.nodeType}</dd>
+        <dd>{nameOf('nodeType', node.nodeType)}</dd>
         <dt>{t('Status')}</dt>
         <dd>{node.status}</dd>
         <dt>{t('Color')}</dt>

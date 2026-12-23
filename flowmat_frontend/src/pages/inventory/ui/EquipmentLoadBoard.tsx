@@ -19,7 +19,7 @@ import {
 import { formatHours } from '../model/equipmentScheduleModel'
 import { LoadOrderMove } from './LoadOrderMove'
 import { LoadTimeline } from './LoadTimeline'
-import { t } from '../../../shared/i18n/t'
+import { t, nameOf } from '../../../shared/i18n/t'
 
 const TONE: Record<LoadTone, string> = { over: 'var(--danger)', high: 'var(--warning)', ok: 'var(--success)', idle: 'var(--border)' }
 
@@ -59,7 +59,7 @@ export function EquipmentLoadBoard({ projectId }: { projectId: string }) {
           const tone = loadTone(row)
           return <tr key={row.equipmentId} className="ui-row--top">
             <td className="ui-cell--snug inv-cell-top">{row.equipmentCode ?? row.equipmentName}
-              {row.equipmentStatus !== 'active' && <div className="inspector-hint">{row.equipmentStatus}</div>}
+              {row.equipmentStatus !== 'active' && <div className="inspector-hint">{nameOf('equipmentStatus', row.equipmentStatus)}</div>}
               {row.efficiencyPercent != null && row.efficiencyPercent !== 100
                 && <div className="inspector-hint">{t('{percent}% efficient', { percent: formatQty(row.efficiencyPercent) })}</div>}
               {row.concurrentWorkOrders && <div className="inspector-hint">

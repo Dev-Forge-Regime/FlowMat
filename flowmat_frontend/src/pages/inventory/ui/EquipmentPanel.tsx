@@ -12,7 +12,7 @@ import {
 import { EquipmentSchedulePanel } from './EquipmentSchedulePanel'
 import { EquipmentLoadBoard } from './EquipmentLoadBoard'
 import { HolidaysPanel } from './HolidaysPanel'
-import { t } from '../../../shared/i18n/t'
+import { t, nameOf } from '../../../shared/i18n/t'
 import { askConfirm } from '../../../shared/ui/ask'
 
 const emptyForm = { equipmentCode: '', equipmentName: '', equipmentType: '', equipmentStatus: 'active' }
@@ -145,7 +145,7 @@ export function EquipmentPanel({ projectId }: { projectId: string }) {
           <th>{t('Per hour')}</th><th>{t('Actions')}</th></tr></thead>
         <tbody>{shown.map((equipment) => <tr key={equipment.equipmentId}>
           <td>{equipment.equipmentCode ?? '—'}</td><td>{equipment.equipmentName}</td>
-          <td>{equipment.equipmentType}</td><td>{equipment.equipmentStatus}
+          <td>{equipment.equipmentType}</td><td>{nameOf('equipmentStatus', equipment.equipmentStatus)}
             {equipment.details?.concurrentWorkOrders && <div className="inspector-hint">{t('side by side')}
               {equipment.details.concurrentLimit ? ` · up to ${equipment.details.concurrentLimit}` : ''}</div>}</td>
           <td>{makerModel(equipment.details) || '—'}
