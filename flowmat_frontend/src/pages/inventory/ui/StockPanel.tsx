@@ -27,6 +27,7 @@ import { nameOf, t } from '../../../shared/i18n/t'
 import { RowMenu } from '../../../shared/ui/RowMenu'
 import { StatusBadge } from '../../../shared/ui/StatusBadge'
 import { askConfirm, askText } from '../../../shared/ui/ask'
+import { EmptyState, LoadingState } from '../../../shared/ui/States'
 
 // Quarantine is not a free-form status: it goes through a quarantine / release movement (whole LOT when there is one).
 const INVENTORY_STATUSES = ['available', 'hold']
@@ -183,12 +184,12 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
         />
         <StockImportPanel projectId={projectId} />
         <FefoIssuePanel projectId={projectId} items={items} />
-        {inventoriesQuery.isLoading && <p>{t('Loading stock...')}</p>}
+        {inventoriesQuery.isLoading && <LoadingState message={t('Loading stock...')} />}
         {inventoriesQuery.isError && (
           <p className="ui-danger">{errorMessage(inventoriesQuery.error, t('Failed to load stock.'))}</p>
         )}
         {!inventoriesQuery.isLoading && inventories.length === 0 && (
-          <p className="inspector-hint">{t('No stock records yet. Add one to track quantities and let runs consume it.')}</p>
+          <EmptyState message={t('No stock records yet. Add one to track quantities and let runs consume it.')} />
         )}
         {inventories.length > 0 && <StockValue value={stockValue(inventories, items)} />}
         {inventories.some((inv) => inv.stockLevel === 'low') && (

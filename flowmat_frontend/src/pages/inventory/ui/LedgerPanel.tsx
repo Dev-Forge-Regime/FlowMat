@@ -7,6 +7,7 @@ import type { InventoryTransactionDto, ItemDto } from '../../../shared/types/api
 import { EMPTY_LEDGER_FILTER, LEDGER_TYPES, ledgerCsv, toSearchParams, type LedgerFilter } from '../model/ledgerModel'
 import { t } from '../../../shared/i18n/t'
 import { FilterChips } from '../../../shared/ui/FilterChips'
+import { LoadingState, EmptyState } from '../../../shared/ui/States'
 
 const CSV_PAGE = 500
 const CSV_MAX_ROWS = 25_000
@@ -128,9 +129,16 @@ export function LedgerPanel({ projectId, items }: { projectId: string; items: It
       </div>
       {exportNote && <p role="status" className="ui-flush ui-caption">{exportNote}</p>}
 
-      {ledgerQuery.isLoading && <p>{t('Loading movements...')}</p>}
+      {ledgerQuery.isLoading && <LoadingState message={t('Loading movements...')} />}
       {ledgerQuery.isError && <p className="ui-danger">{errorMessage(ledgerQuery.error, 'Failed to load movements.')}</p>}
-      {!ledgerQuery.isLoading && rows.length === 0 && <p className="inspector-hint">{t('No movements match.')}</p>}
+      {ledgerQuery.isSuccess && rows.length === 0 && (textInput || Object.values(filter).some(Boolean)
+        ? <EmptyState message={t('No movements match.')}>
+          <button type="button" onClick={() => {
+            setTextInput('')
+            setFilter(EMPTY_LEDGER_FILTER)
+          }}>{t('Clear the filter')}</button>
+        </EmptyState>
+        : <EmptyState message={t('No stock has moved yet.')} />)}
       {rows.length > 0 && (
         <table data-width="full" data-size="caption">
           <thead>

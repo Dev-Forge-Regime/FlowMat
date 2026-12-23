@@ -26,6 +26,7 @@ import {
 } from '../model/locationModel'
 import { t } from '../../../shared/i18n/t'
 import { askConfirm } from '../../../shared/ui/ask'
+import { LoadingState, EmptyState } from '../../../shared/ui/States'
 
 /**
  * The project's places to keep stock (docs/domain/storage-location.md): sites, warehouses, zones, locations and bins as
@@ -141,7 +142,7 @@ export function LocationsPanel({ projectId }: { projectId: string }) {
       </p>}
       {all.length > 0 && <StorageConditionPolicy projectId={projectId} />}
       {adopt.isError && <p role="alert">{errorMessage(adopt.error)}</p>}
-      {locationsQuery.isPending && <p>{t('Loading locations...')}</p>}
+      {locationsQuery.isPending && <LoadingState message={t('Loading locations...')} />}
       {locationsQuery.isError && <p role="alert">{errorMessage(locationsQuery.error)}</p>}
       {toggle.isError && <p role="alert">{errorMessage(toggle.error)}</p>}
       {remove.isError && <p role="alert">{errorMessage(remove.error)}</p>}
@@ -156,7 +157,14 @@ export function LocationsPanel({ projectId }: { projectId: string }) {
         </button>
       </div>}
       {labelError && <p role="alert">{labelError}</p>}
-      {all.length > 0 && <table aria-label={t('Storage locations')} data-width="full">
+      {all.length > 0 && shown.length === 0 && (search.trim()
+        ? <EmptyState message={t('No places match the filter.')}>
+          <button type="button" onClick={() => setSearch('')}>{t('Clear the filter')}</button>
+        </EmptyState>
+        : <EmptyState message={t('Every place is inactive.')}>
+          <button type="button" onClick={() => setShowInactive(true)}>{t('Show inactive')}</button>
+        </EmptyState>)}
+      {shown.length > 0 && <table aria-label={t('Storage locations')} data-width="full">
         <thead><tr><th>{t('Code')}</th><th>{t('Name')}</th><th>{t('Kind')}</th><th>{t('Storage')}</th><th>{t('Path')}</th><th>{t('Stock')}</th><th>{t('Status')}</th><th>{t('Actions')}</th></tr></thead>
         <tbody>{shown.map((location) => <tr key={location.locationId} style={{ opacity: location.active ? 1 : 0.6 }}>
           <td style={{ paddingLeft: 6 + location.depth * 16 }}>{location.locationCode}</td>

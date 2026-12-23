@@ -161,13 +161,13 @@ export function WarehouseTasksPanel({ projectId, items }: { projectId: string; i
         {tasks.length === 0 && !tasksQuery.isPending && <p className="inspector-hint">{t('No tasks')}{status ? ` ${status}` : ''}.</p>}
         {tasks.length > 0 && (
           <table aria-label={t('Task list')} data-width="full">
-            <thead><tr><th>{t('No.')}</th><th>{t('Kind')}</th><th>{t('Item')}</th><th>{t('Qty')}</th><th>{t('From')}</th><th>{t('To')}</th><th>{t('Work order')}</th><th>{t('Assigned')}</th><th>{t('Status')}</th><th /></tr></thead>
+            <thead><tr><th>{t('No.')}</th><th>{t('Kind')}</th><th>{t('Item')}</th><th className="num">{t('Qty')}</th><th>{t('From')}</th><th>{t('To')}</th><th>{t('Work order')}</th><th>{t('Assigned')}</th><th>{t('Status')}</th><th /></tr></thead>
             <tbody>{tasks.map((task) => (
               <tr key={task.taskId}>
                 <td>{task.taskNo}</td>
                 <td>{task.taskType}</td>
                 <td>{task.itemCode ?? itemLabel(task.itemId)}{task.lotNo && <div className="inspector-hint">{t('LOT {lot}', { lot: task.lotNo })}</div>}</td>
-                <td>{formatQty(task.quantity)}{task.allocationId && <div className="inspector-hint">{t('Reserved for work order')}</div>}</td>
+                <td className="num">{formatQty(task.quantity)}{task.allocationId && <div className="inspector-hint">{t('Reserved for work order')}</div>}</td>
                 <td>{task.fromLocation ?? '-'}</td>
                 <td>{task.toLocation}</td>
                 <td>{task.workOrderNumber ?? '-'}</td>
@@ -318,12 +318,12 @@ export function WarehouseTasksPanel({ projectId, items }: { projectId: string; i
                 {shortageText(pickList.data.lines) && <span className="ui-warning"> {shortageText(pickList.data.lines)}</span>}
               </p>
               <table aria-label={t('Pick plan')} data-width="full" data-size="caption">
-                <thead><tr><th>{t('Item')}</th><th>{t('Needed')}</th><th>{t('At place')}</th><th>{t('Planned before')}</th><th>{t('Planned now')}</th><th>{t('Short')}</th></tr></thead>
+                <thead><tr><th>{t('Item')}</th><th className="num">{t('Needed')}</th><th className="num">{t('At place')}</th><th className="num">{t('Planned before')}</th><th className="num">{t('Planned now')}</th><th className="num">{t('Short')}</th></tr></thead>
                 <tbody>{pickList.data.lines.map((line) => (
                   <tr key={line.itemId}>
-                    <td>{line.itemCode}</td><td>{formatQty(line.required)}</td><td>{formatQty(line.atStaging)}</td>
-                    <td>{formatQty(line.alreadyPlanned)}</td><td>{formatQty(line.plannedNow)}</td>
-                    <td style={{ color: line.shortage > 0 ? 'var(--warning)' : undefined }}>{formatQty(line.shortage)}</td>
+                    <td>{line.itemCode}</td><td className="num">{formatQty(line.required)}</td><td className="num">{formatQty(line.atStaging)}</td>
+                    <td className="num">{formatQty(line.alreadyPlanned)}</td><td className="num">{formatQty(line.plannedNow)}</td>
+                    <td className="num" style={{ color: line.shortage > 0 ? 'var(--warning)' : undefined }}>{formatQty(line.shortage)}</td>
                   </tr>
                 ))}</tbody>
               </table>

@@ -35,6 +35,7 @@ import { t } from '../../../shared/i18n/t'
 import { StatusBadge } from '../../../shared/ui/StatusBadge'
 import { dueState } from '../model/workOrderDue'
 import { askConfirm } from '../../../shared/ui/ask'
+import { EmptyState, LoadingState } from '../../../shared/ui/States'
 
 const PRIORITIES = ['low', 'normal', 'high', 'urgent']
 
@@ -290,14 +291,12 @@ export function WorkOrdersPanel({
   return (
     <div className="ui-split ui-split--side-340">
       <section>
-        {ordersQuery.isLoading && <p>{t('Loading work orders...')}</p>}
+        {ordersQuery.isLoading && <LoadingState message={t('Loading work orders...')} />}
         {ordersQuery.isError && (
           <p className="ui-danger">{errorMessage(ordersQuery.error, t('Failed to load work orders.'))}</p>
         )}
         {!ordersQuery.isLoading && orders.length === 0 && (
-          <p className="inspector-hint">
-            {t('No work orders yet. Create a draft, have the project owner approve it, then start runs against it.')}
-          </p>
+          <EmptyState message={t('No work orders yet. Create a draft, have the project owner approve it, then start runs against it.')} />
         )}
         {orders.length > 0 && (
           <table data-width="full" data-density="cozy">

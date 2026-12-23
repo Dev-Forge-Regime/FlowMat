@@ -32,6 +32,7 @@ import {
   type SupplierForm,
 } from '../model/supplierModel'
 import { t } from '../../../shared/i18n/t'
+import { EmptyState, LoadingState } from '../../../shared/ui/States'
 
 /**
  * The suppliers a project buys from (docs/domain/purchasing.md PO18-PO21): the partners with the supplier role, whose name, contact
@@ -120,9 +121,9 @@ export function SuppliersPanel({ projectId, items }: { projectId: string; items:
     <div className="ui-scroll-x">
       <h2>{t('Suppliers')}</h2>
       <p className="inspector-hint">{t('Once a supplier is listed, purchase orders name an active one from this list. A lead time suggests when an order arrives.')}</p>
-      {query.isPending && <p>{t('Loading suppliers...')}</p>}
+      {query.isPending && <LoadingState message={t('Loading suppliers...')} />}
       {query.isError && <p role="alert">{errorMessage(query.error, 'Could not load the suppliers.')}</p>}
-      {query.isSuccess && all.length === 0 && <p className="inspector-hint">{t('No suppliers listed; purchase orders name any supplier.')}</p>}
+      {query.isSuccess && all.length === 0 && <EmptyState message={t('No suppliers listed; purchase orders name any supplier.')} />}
       {all.length > 0 && <table aria-label={t('Supplier list')} data-width="full">
         <thead><tr><th>{t('Name')}</th><th>{t('Contact')}</th><th>{t('Lead time')}</th><th>{t('Status')}</th><th /></tr></thead>
         <tbody>{all.map((one) => <tr key={one.supplierId} style={{ color: one.active ? undefined : '#6b7280' }}>
@@ -141,16 +142,16 @@ export function SuppliersPanel({ projectId, items }: { projectId: string; items:
           </select>
         </label>
         <table aria-label={t('Supplier delivery')} data-width="full">
-          <thead><tr><th>{t('Supplier')}</th><th>{t('Received')}</th><th>{t('On time (first date)')}</th><th>{t('On time (last date)')}</th><th>{t('Lines on time')}</th>
-            <th>{t('Avg days late')}</th><th>{t('Late now')}</th></tr></thead>
+          <thead><tr><th>{t('Supplier')}</th><th className="num">{t('Received')}</th><th className="num">{t('On time (first date)')}</th><th className="num">{t('On time (last date)')}</th><th className="num">{t('Lines on time')}</th>
+            <th className="num">{t('Avg days late')}</th><th className="num">{t('Late now')}</th></tr></thead>
           <tbody>{delivery.map((one) => <tr key={one.supplierName}>
             <td>{one.supplierName}</td>
-            <td>{one.received}</td>
-            <td>{one.received ? `${one.onTimeFirst} of ${one.received}` : '—'}</td>
-            <td>{one.received ? `${one.onTimeLast} of ${one.received}` : '—'}</td>
-            <td>{one.linesReceived ? `${one.linesOnTime} of ${one.linesReceived}` : '—'}</td>
-            <td>{averageDaysLateText(one)}</td>
-            <td>{one.lateNow}</td>
+            <td className="num">{one.received}</td>
+            <td className="num">{one.received ? `${one.onTimeFirst} of ${one.received}` : '—'}</td>
+            <td className="num">{one.received ? `${one.onTimeLast} of ${one.received}` : '—'}</td>
+            <td className="num">{one.linesReceived ? `${one.linesOnTime} of ${one.linesReceived}` : '—'}</td>
+            <td className="num">{averageDaysLateText(one)}</td>
+            <td className="num">{one.lateNow}</td>
           </tr>)}</tbody>
         </table>
         <p className="inspector-hint">{t('Fully received orders with an expected date, by the project day of their last receipt; the period counts those that came in within it. The first date is the order\'s own before any change. A line counts against its own date, or the order\'s; days late are averaged over orders in after the last date.')}</p>
@@ -165,14 +166,14 @@ export function SuppliersPanel({ projectId, items }: { projectId: string; items:
         </label>
         {spend.length === 0 ? <p className="inspector-hint">{t('Nothing was ordered in this period.')}</p>
           : <table aria-label={t('Supplier spend')} data-width="full">
-            <thead><tr><th>{t('Supplier')}</th><th>{t('Orders')}</th><th>{t('Ordered')}</th><th>{t('Received')}</th><th>{t('Returned')}</th><th>{t('Lines without a price')}</th></tr></thead>
+            <thead><tr><th>{t('Supplier')}</th><th className="num">{t('Orders')}</th><th className="num">{t('Ordered')}</th><th className="num">{t('Received')}</th><th className="num">{t('Returned')}</th><th className="num">{t('Lines without a price')}</th></tr></thead>
             <tbody>{spend.map((one) => <tr key={one.supplierName}>
               <td>{one.supplierName}</td>
-              <td>{one.orders}</td>
-              <td>{formatQty(one.ordered)}</td>
-              <td>{formatQty(one.received)}</td>
-              <td>{formatQty(one.returned)}</td>
-              <td>{one.unpriced}</td>
+              <td className="num">{one.orders}</td>
+              <td className="num">{formatQty(one.ordered)}</td>
+              <td className="num">{formatQty(one.received)}</td>
+              <td className="num">{formatQty(one.returned)}</td>
+              <td className="num">{one.unpriced}</td>
             </tr>)}</tbody>
           </table>}
         <p className="inspector-hint">{t('Orders ordered, received or closed in the period, at their agreed unit prices; lines without a price are only counted.')}</p>
@@ -181,12 +182,12 @@ export function SuppliersPanel({ projectId, items }: { projectId: string; items:
       {credits.length > 0 && <>
         <h3>{t('Credit due')}</h3>
         <table aria-label={t('Supplier credit due')} data-width="full">
-          <thead><tr><th>{t('Supplier')}</th><th>{t('Returns')}</th><th>{t('Due')}</th><th>{t('Returns without a price')}</th></tr></thead>
+          <thead><tr><th>{t('Supplier')}</th><th className="num">{t('Returns')}</th><th className="num">{t('Due')}</th><th className="num">{t('Returns without a price')}</th></tr></thead>
           <tbody>{credits.map((one) => <tr key={one.supplierName}>
             <td>{one.supplierName}</td>
-            <td>{one.returns}</td>
-            <td>{formatQty(one.due)}</td>
-            <td>{one.unpriced}</td>
+            <td className="num">{one.returns}</td>
+            <td className="num">{formatQty(one.due)}</td>
+            <td className="num">{one.unpriced}</td>
           </tr>)}</tbody>
         </table>
         <p className="inspector-hint">{t('Returns not sent to be replaced, and replacements a closed order will not bring, until their credit is recorded on the order.')}</p>
@@ -203,13 +204,13 @@ export function SuppliersPanel({ projectId, items }: { projectId: string; items:
         {priceItem && <>
           {prices.length === 0 ? <p className="inspector-hint">{t('No order placed for it has a price yet.')}</p>
             : <table aria-label={t('Item prices by supplier')} data-width="full">
-              <thead><tr><th>{t('Supplier')}</th><th>{t('Last price')}</th><th>{t('Last ordered')}</th><th>{t('Lowest')}</th><th>{t('Orders')}</th></tr></thead>
+              <thead><tr><th>{t('Supplier')}</th><th className="num">{t('Last price')}</th><th>{t('Last ordered')}</th><th className="num">{t('Lowest')}</th><th className="num">{t('Orders')}</th></tr></thead>
               <tbody>{prices.map((one) => <tr key={one.supplierName.toLowerCase()}>
                 <td>{one.supplierName}{usualOf && usualOf.supplierName.trim().toLowerCase() === one.supplierName.toLowerCase() ? ' ' + t('(usual)') : ''}</td>
-                <td>{formatQty(one.lastPrice)}</td>
+                <td className="num">{formatQty(one.lastPrice)}</td>
                 <td>{one.lastDate} · {one.lastOrder}</td>
-                <td>{formatQty(one.lowestPrice)}</td>
-                <td>{one.orders}</td>
+                <td className="num">{formatQty(one.lowestPrice)}</td>
+                <td className="num">{one.orders}</td>
               </tr>)}</tbody>
             </table>}
           {usualPriceText(usualOf) && <p className="inspector-hint">{usualPriceText(usualOf)}</p>}
