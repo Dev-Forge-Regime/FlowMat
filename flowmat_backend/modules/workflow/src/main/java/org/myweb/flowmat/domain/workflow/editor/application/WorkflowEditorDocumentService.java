@@ -389,7 +389,7 @@ public class WorkflowEditorDocumentService {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "Editor document request is required.");
         }
         int schemaVersion = request.schemaVersion() == null ? 1 : request.schemaVersion();
-        if (schemaVersion < 1 || schemaVersion > 3) {
+        if (schemaVersion < 1 || schemaVersion > 4) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "Unsupported editor document schemaVersion.");
         }
         if (request.camera() != null && !request.camera().isObject()) {

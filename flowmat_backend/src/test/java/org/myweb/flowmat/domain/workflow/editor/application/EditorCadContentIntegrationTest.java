@@ -161,6 +161,40 @@ class EditorCadContentIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
+    void pointsAndConstructionLinesMakeTheDocumentVersion4() throws Exception {
+        int version = 0;
+        for (Map<String, Object> element : List.of(point("p-1"), construction("x-1", "xline"), construction("r-1", "ray"))) {
+            // Sent as an older version, the content still says what it is.
+            JsonNode saved = save(version, Map.of("schemaVersion", 1), element, leader("note-1"));
+            assertThat(saved.path("schemaVersion").asInt()).isEqualTo(4);
+            assertThat(saved.path("elements").get(0).path("type").asText()).isEqualTo(element.get("type"));
+            assertThat(saved.path("elements").get(0).path("geometry")).isEqualTo(json(element.get("geometry")));
+            assertThat(document()).isEqualTo(saved);
+            JsonNode removed = data(DEMO_OWNER, patch(path() + "/elements"), Map.of("changes", List.of(
+                Map.of("deleteId", element.get("id"), "baseVersion", saved.path("elements").get(0).path("version").asInt()))));
+            assertThat(removed.path("schemaVersion").asInt()).isEqualTo(3);
+            version = removed.path("version").asInt();
+        }
+        JsonNode held = save(version, Map.of("blocks", List.of(block("mark", part(point("at"))))));
+        assertThat(held.path("schemaVersion").asInt()).isEqualTo(4);
+
+        for (String type : List.of("xline", "ray")) {
+            refusedElement(inside(construction("e", type), "geometry", "points", List.of(Map.of("x", 0, "y", 0))),
+                "geometry.points");
+            refusedElement(inside(construction("e", type), "geometry", "points",
+                List.of(Map.of("x", 0, "y", 0), Map.of("x", 1, "y", 0), Map.of("x", 2, "y", 0))), "geometry.points");
+            refusedElement(inside(construction("e", type), "geometry", "points",
+                List.of(Map.of("x", 3, "y", 4), Map.of("x", 3.0, "y", 4))), "two different points");
+            refusedElement(inside(construction("e", type), "geometry", "points",
+                List.of(Map.of("x", 0, "y", 0), Map.of("x", 1))), "geometry.points[1].y");
+        }
+        for (String field : List.of("stroke", "strokeWidth", "strokeStyle", "opacity", "startArrow")) {
+            refusedElement(inside(point("e"), "style", field, -2), "style." + field);
+            refusedElement(inside(construction("e", "ray"), "style", field, -2), "style." + field);
+        }
+    }
+
+    @Test
     void layerIdsAndByLayerMarksDoNotCountAsUnknownFields() throws Exception {
         String layerId = "l".repeat(WorkflowEditorDocumentService.MAX_CARRIED_BYTES / 2);
         Map<String, Object> first = with(rectangle("shape-1"), "layerId", layerId, "byLayer", Map.of("color", true));
@@ -187,7 +221,7 @@ class EditorCadContentIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void wrongValuesAreRefusedByName() throws Exception {
-        refusedSave(Map.of("schemaVersion", 4), "Unsupported editor document schemaVersion.");
+        refusedSave(Map.of("schemaVersion", 5), "Unsupported editor document schemaVersion.");
         refusedSave(Map.of("units", "km"), "units must be one of");
         refusedSave(Map.of("units", 1), "units must be one of");
         refusedSave(Map.of("drawingScale", 0), "drawingScale must be greater than 0.");
@@ -456,6 +490,17 @@ class EditorCadContentIntegrationTest extends IntegrationTestSupport {
     private static Map<String, Object> angular(String id) {
         return with(dimension(id), "geometry", Map.of("kind", "angular", "vertex", Map.of("x", 0, "y", 0),
             "from", Map.of("x", 100, "y", 0), "to", Map.of("x", 0, "y", 100), "offset", 40));
+    }
+
+    private static Map<String, Object> point(String id) {
+        return Map.of("id", id, "type", "point", "x", 5, "y", 6, "width", 0, "height", 0, "geometry", Map.of(),
+            "style", Map.of("stroke", "#111827", "strokeWidth", 1, "strokeStyle", "solid", "opacity", 1));
+    }
+
+    private static Map<String, Object> construction(String id, String type) {
+        return element(id, type, Map.of("points", List.of(Map.of("x", 0, "y", 0), Map.of("x", 100, "y", 60))),
+            Map.of("stroke", "#111827", "strokeWidth", 1, "strokeStyle", "dashed", "opacity", 1, "startArrow", "none",
+                "endArrow", "none"));
     }
 
     @SuppressWarnings("unchecked")
