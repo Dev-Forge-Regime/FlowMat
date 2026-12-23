@@ -46,7 +46,7 @@ export function WorkOrderAllocations({ order, projectId }: { order: WorkOrderDto
       {allocations.length === 0
         ? <span className="inspector-hint">{t('Nothing allocated yet; its stock can still go to other orders.')}</span>
         : (
-          <table aria-label={t('Allocations')} data-width="full">
+          <table className="wo-detail" aria-label={t('Allocations')} data-width="full">
             <thead>
               <tr className="ui-row ui-left">
                 <th style={cell}>{t('Material')}</th><th style={num}>{t('Allocated')}</th><th style={num}>{t('Used')}</th><th style={num}>{t('Released')}</th>
@@ -56,16 +56,16 @@ export function WorkOrderAllocations({ order, projectId }: { order: WorkOrderDto
             <tbody>
               {allocations.map((allocation) => (
                 <tr key={allocation.allocationId} style={{ borderBottom: '1px solid var(--border)', opacity: allocation.status === 'closed' ? 0.6 : 1 }}>
-                  <td style={cell}>{allocation.itemCode ?? allocation.itemId} · {allocationPlace(allocation)}</td>
-                  <td style={num}>{formatQty(allocation.quantity)}</td>
-                  <td style={num}>{formatQty(allocation.consumedQuantity)}</td>
-                  <td style={num}>{formatQty(allocation.releasedQuantity)}</td>
-                  <td style={num}>{formatQty(allocation.remaining)}</td>
-                  <td style={cell}>{nameOf('allocationStatus', allocation.status)}</td>
+                  <td className="wo-detail__name" style={cell}>{allocation.itemCode ?? allocation.itemId} · {allocationPlace(allocation)}</td>
+                  <td style={num} data-label={t('Allocated')}>{formatQty(allocation.quantity)}</td>
+                  <td style={num} data-label={t('Used')}>{formatQty(allocation.consumedQuantity)}</td>
+                  <td style={num} data-label={t('Released')}>{formatQty(allocation.releasedQuantity)}</td>
+                  <td style={num} data-label={t('Left')}>{formatQty(allocation.remaining)}</td>
+                  <td style={cell} data-label={t('Status')}>{nameOf('allocationStatus', allocation.status)}</td>
                   <td style={cell}>
                     {allocation.status === 'open' && (
                       <button type="button" disabled={busy} data-act="tiny" onClick={() => release.mutate(allocation.allocationId)}>
-                        Release
+                        {t('Release')}
                       </button>
                     )}
                     {allocation.status === 'open' && <button type="button" disabled={busy} onClick={() => setMoveId(allocation.allocationId)}>{t('Move allocated')}</button>}
