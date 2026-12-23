@@ -299,24 +299,24 @@ export function WorkOrdersPanel({
           <EmptyState message={t('No work orders yet. Create a draft, have the project owner approve it, then start runs against it.')} />
         )}
         {orders.length > 0 && (
-          <table className="wo-list" data-width="full" data-density="cozy">
-            <thead>
-              <tr className="ui-thead-row">
-                <th>{nameOf('workOrderColumn', 'Order')}</th>
-                <th>{t('Status')}</th>
-                <th>{t('Target')}</th>
-                <th>{t('Progress')}</th>
-                <th>{t('Planned')}</th>
-                <th></th>
+          <table role="table" className="wo-list" data-width="full" data-density="cozy">
+            <thead role="rowgroup">
+              <tr role="row" className="ui-thead-row">
+                <th role="columnheader">{nameOf('workOrderColumn', 'Order')}</th>
+                <th role="columnheader">{t('Status')}</th>
+                <th role="columnheader">{t('Target')}</th>
+                <th role="columnheader">{t('Progress')}</th>
+                <th role="columnheader">{t('Planned')}</th>
+                <th role="columnheader"></th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {orders.map((order) => {
                 const progress = workOrderProgress(order)
                 return (
                   <Fragment key={order.workOrderId}>
-                  <tr className={editing?.workOrderId === order.workOrderId ? 'ui-row ui-row--active' : 'ui-row'}>
-                    <td>
+                  <tr role="row" className={editing?.workOrderId === order.workOrderId ? 'ui-row ui-row--active' : 'ui-row'}>
+                    <td role="cell">
                       <div><code>{order.workOrderNumber}</code></div>
                       <div>{order.workOrderTitle}</div>
                       {safeHttpUrl(order.instructionUrl) && (
@@ -334,10 +334,10 @@ export function WorkOrdersPanel({
                         {order.workflowId ? workflowLabel.get(order.workflowId) ?? order.workflowId : t('any workflow')}
                       </div>
                     </td>
-                    <td data-label={t('Status')}>
+                    <td role="cell" data-label={t('Status')}>
                       <StatusBadge kind="workOrder" status={order.workOrderStatus} />
                     </td>
-                    <td className="ui-dim8" data-label={t('Target')}>
+                    <td role="cell" className="ui-dim8" data-label={t('Target')}>
                       <div>{order.targetItemId ? itemLabel.get(order.targetItemId) ?? order.targetItemId : '-'}</div>
                       <div className="ui-tiny-dim">
                         {formatQty(order.targetQuantity)}
@@ -346,7 +346,7 @@ export function WorkOrdersPanel({
                           && ` · with ${(order.optionalItemIds ?? []).map((id) => itemCode.get(id) ?? id).join(', ')}`}
                       </div>
                     </td>
-                    <td className="ui-td--min110" data-label={t('Progress')}>
+                    <td role="cell" className="ui-td--min110" data-label={t('Progress')}>
                       <div className="ui-caption">
                         {t('{quantity} produced · {count} run(s)', { quantity: formatQty(order.producedQuantity), count: order.runCount })}
                       </div>
@@ -361,13 +361,13 @@ export function WorkOrdersPanel({
                         </div>
                       )}
                     </td>
-                    <td className="ui-td--small-dim" data-label={t('Planned')}>
+                    <td role="cell" className="ui-td--small-dim" data-label={t('Planned')}>
                       <div>{formatDate(order.plannedStartAt)}</div>
                       <div>→ {formatDate(order.plannedEndAt)}</div>
                       <DueMark order={order} timeZone={timeZone} />
                       {order.equipmentId && <div>{t('on {equipment}', { equipment: equipmentCode.get(order.equipmentId) ?? order.equipmentId })}</div>}
                     </td>
-                    <td className="wo-actions">
+                    <td role="cell" className="wo-actions">
                       <button type="button" aria-expanded={scheduleFor === order.workOrderId}
                         onClick={() => setScheduleFor((current) => current === order.workOrderId ? null : order.workOrderId)}
                         data-act="gap">{t('Schedule')}</button>
@@ -401,13 +401,13 @@ export function WorkOrdersPanel({
                     </td>
                   </tr>
                   {scheduleFor === order.workOrderId && (
-                    <tr><td colSpan={6} className="ui-td--active">
+                    <tr role="row"><td role="cell" colSpan={6} className="ui-td--active">
                       <WorkOrderReschedule key={order.workOrderId} order={order} projectId={projectId} />
                     </td></tr>
                   )}
                   {readinessFor === order.workOrderId && (
-                    <tr className="ui-row">
-                      <td colSpan={6} className="ui-td--active">
+                    <tr role="row" className="ui-row">
+                      <td role="cell" colSpan={6} className="ui-td--active">
                         <WorkOrderEquipmentPicker order={order} projectId={projectId} />
                         <WorkOrderCrewPicker order={order} projectId={projectId} />
                         <WorkOrderPlanSuggestion order={order} projectId={projectId} />

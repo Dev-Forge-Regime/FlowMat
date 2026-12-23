@@ -8,9 +8,6 @@ import { allocationPlace, canAllocateFromBom, hasOpen, planSummary } from '../mo
 import { t, nameOf } from '../../../shared/i18n/t'
 import { askConfirm } from '../../../shared/ui/ask'
 
-const cell = { padding: '4px 6px' } as const
-const num = { ...cell, textAlign: 'right', whiteSpace: 'nowrap' } as const
-
 /**
  * Stock reserved for the work order (docs/domain/stock-allocation.md): what is allocated, what its runs used, what was
  * given back. Allocating takes the BOM's materials for what is still to make, expiring LOTs first.
@@ -46,23 +43,23 @@ export function WorkOrderAllocations({ order, projectId }: { order: WorkOrderDto
       {allocations.length === 0
         ? <span className="inspector-hint">{t('Nothing allocated yet; its stock can still go to other orders.')}</span>
         : (
-          <table className="wo-detail" aria-label={t('Allocations')} data-width="full">
-            <thead>
-              <tr className="ui-row ui-left">
-                <th style={cell}>{t('Material')}</th><th style={num}>{t('Allocated')}</th><th style={num}>{t('Used')}</th><th style={num}>{t('Released')}</th>
-                <th style={num}>{t('Left')}</th><th style={cell}>{t('Status')}</th><th style={cell} />
+          <table role="table" className="wo-detail" aria-label={t('Allocations')} data-width="full">
+            <thead role="rowgroup">
+              <tr role="row" className="ui-row ui-left">
+                <th role="columnheader" className="wo-cell">{t('Material')}</th><th role="columnheader" className="wo-cell num">{t('Allocated')}</th><th role="columnheader" className="wo-cell num">{t('Used')}</th><th role="columnheader" className="wo-cell num">{t('Released')}</th>
+                <th role="columnheader" className="wo-cell num">{t('Left')}</th><th role="columnheader" className="wo-cell">{t('Status')}</th><th role="columnheader" className="wo-cell" />
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {allocations.map((allocation) => (
-                <tr key={allocation.allocationId} style={{ borderBottom: '1px solid var(--border)', opacity: allocation.status === 'closed' ? 0.6 : 1 }}>
-                  <td className="wo-detail__name" style={cell}>{allocation.itemCode ?? allocation.itemId} · {allocationPlace(allocation)}</td>
-                  <td style={num} data-label={t('Allocated')}>{formatQty(allocation.quantity)}</td>
-                  <td style={num} data-label={t('Used')}>{formatQty(allocation.consumedQuantity)}</td>
-                  <td style={num} data-label={t('Released')}>{formatQty(allocation.releasedQuantity)}</td>
-                  <td style={num} data-label={t('Left')}>{formatQty(allocation.remaining)}</td>
-                  <td style={cell} data-label={t('Status')}>{nameOf('allocationStatus', allocation.status)}</td>
-                  <td style={cell}>
+                <tr role="row" key={allocation.allocationId} style={{ borderBottom: '1px solid var(--border)', opacity: allocation.status === 'closed' ? 0.6 : 1 }}>
+                  <td role="cell" className="wo-detail__name wo-cell">{allocation.itemCode ?? allocation.itemId} · {allocationPlace(allocation)}</td>
+                  <td role="cell" className="wo-cell num" data-label={t('Allocated')}>{formatQty(allocation.quantity)}</td>
+                  <td role="cell" className="wo-cell num" data-label={t('Used')}>{formatQty(allocation.consumedQuantity)}</td>
+                  <td role="cell" className="wo-cell num" data-label={t('Released')}>{formatQty(allocation.releasedQuantity)}</td>
+                  <td role="cell" className="wo-cell num" data-label={t('Left')}>{formatQty(allocation.remaining)}</td>
+                  <td role="cell" className="wo-cell" data-label={t('Status')}>{nameOf('allocationStatus', allocation.status)}</td>
+                  <td role="cell" className="wo-cell">
                     {allocation.status === 'open' && (
                       <button type="button" disabled={busy} data-act="tiny" onClick={() => release.mutate(allocation.allocationId)}>
                         {t('Release')}
