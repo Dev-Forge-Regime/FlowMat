@@ -8,6 +8,7 @@ import { formatQty } from '../../../shared/lib/formatQty'
 import { localToday } from '../../../shared/lib/localDate'
 import { won } from '../model/billingModel'
 import { creditNotePayload, creditTotals } from '../model/creditNoteModel'
+import { AllowanceForm } from './AllowanceForm'
 import { StatusMark } from '../../../shared/ui/StatusBadge'
 
 function newRequestId(): string {
@@ -16,7 +17,7 @@ function newRequestId(): string {
 
 /**
  * Takes customer returns off an issued invoice (docs/architecture/adr/ADR-070-sales-credit-notes.md): the returns that came back
- * for good, at the invoice's prices, up to what is still owed. Below, the invoice's credit notes, each with a way to cancel it.
+ * for good, at the invoice's prices, up to what is still owed; or a price reduction with nothing coming back (ADR-094). Below, the invoice's credit notes, each with a way to cancel it.
  */
 export function CreditNotePanel({ projectId, invoice, onClose }: { projectId: string; invoice: SalesInvoiceDto; onClose: () => void }) {
   const candidates = useCreditCandidatesQuery(invoice.status === 'issued' ? invoice.invoiceId : null)
@@ -37,6 +38,7 @@ export function CreditNotePanel({ projectId, invoice, onClose }: { projectId: st
   const plan = over && preview.data?.releasable ? preview.data : null
   /** What the last credit note left on no invoice. */
   const [freed, setFreed] = useState(0)
+  const [reducing, setReducing] = useState(false)
 
   function submit() {
     const releases = plan?.releases.map((one) => ({ paymentId: one.paymentId, amount: one.amount })) ?? []
@@ -53,7 +55,7 @@ export function CreditNotePanel({ projectId, invoice, onClose }: { projectId: st
     } })
   }
 
-  return <section aria-label={t('Credit notes for {number}', { number: invoice.invoiceNumber })} className="ui-stack--snug">
+  return <section aria-label={t('Credit notes for {number}', { number: invoice.invoiceNumber })} className="ui-stack--snug billing-panel">
     <h2 className="ui-panel-title">{t('Credit notes for {number}', { number: invoice.invoiceNumber })}</h2>
     <p className="inspector-hint ui-flush">{t('Goods the customer sent back for good come off the invoice at its prices, up to what is still owed.')}</p>
     {candidates.isSuccess && rows.length === 0 && invoice.status === 'issued' &&
@@ -89,10 +91,13 @@ export function CreditNotePanel({ projectId, invoice, onClose }: { projectId: st
     {shown && <p role="alert">{shown}</p>}
     {freed > 0 && <p role="status">{t('{amount} is now on no invoice.', { amount: won(freed) })}{' '}
       <Link to={`/projects/${projectId}/billing/receivables`}>{t('Refund it or put it on another invoice in Receivables')}</Link></p>}
+    {invoice.status === 'issued' && !reducing &&
+      <button type="button" data-align="start" onClick={() => setReducing(true)}>{t('Reduce the price instead')}</button>}
+    {invoice.status === 'issued' && reducing && <AllowanceForm projectId={projectId} invoice={invoice} />}
     {(notes.data ?? []).length > 0 && <table aria-label={t('Credit notes')} data-width="full" data-align="left">
       <thead><tr><th>{t('Number')}</th><th>{t('Issue date')}</th><th>{t('Total')}</th><th>{t('Status')}</th><th /></tr></thead>
       <tbody>{(notes.data ?? []).map((one) => <tr key={one.creditNoteId} className={one.status === 'cancelled' ? 'is-off' : undefined}>
-        <td>{one.creditNumber}</td><td>{one.issueDate}</td><td>{won(one.totalAmount)}</td>
+        <td>{one.creditNumber}{one.kind === 'allowance' ? ` · ${t('Price reduction')}` : ''}</td><td>{one.issueDate}</td><td>{won(one.totalAmount)}</td>
         <td><StatusMark tone={one.status === 'issued' ? 'good' : 'off'}>{one.status === 'issued' ? t('Issued') : t('Cancelled')}</StatusMark></td>
         <td className="ui-cluster">{one.status === 'issued' && <>
           <input aria-label={t('Reason to cancel {number}', { number: one.creditNumber })} value={reasons[one.creditNoteId] ?? ''}
