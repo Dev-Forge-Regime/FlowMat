@@ -85,19 +85,22 @@ export function BankDepositPanel({ projectId, customers }: { projectId: string; 
   function record() {
     // A suggestion nobody confirmed is sent without a customer, and so is not recorded.
     const unsure = new Set(checked?.rows.filter(waiting).map((one) => one.row))
-    const chosen = rows.map((row, index) => ({ ...row, partnerId: unsure.has(index + 1) ? null : choices[index + 1] ?? null,
-      ...(anyway.has(index + 1) ? { allowDuplicate: true } : {}) }))
+    const chosen = rows.map((row, index) => ({ ...row, partnerId: unsure.has(index + 1) ? null : choices[index + 1] || null }))
+    send(chosen, new Set(chosen.flatMap((row, index) => (row.partnerId && anyway.has(index + 1) ? [index + 1] : []))))
+  }
+
+  // What may be recorded twice goes with each sending, from the ticks as they are now; the rows kept never hold it.
+  function send(chosen: BankDepositRowInput[], allowed: ReadonlySet<number>) {
     setRows(chosen)
-    deposits.mutate({ rows: chosen, dryRun: false }, { onSuccess: (result) => { setAnyway(new Set()); setDone(result) } })
+    const sent = chosen.map((row, index) => (allowed.has(index + 1) ? { ...row, allowDuplicate: true } : row))
+    deposits.mutate({ rows: sent, dryRun: false }, { onSuccess: (result) => { setAnyway(new Set()); setDone(result) } })
   }
 
   // The rows refused as already there, sent again with the ticked ones allowed; the rest answer as recorded before.
   function recordAnyway() {
     const allowed = new Map(refused.filter((one) => anyway.has(one.row)).map((one) => [one.row, one.partnerId]))
-    const sent = rows.map((row, index) => (allowed.has(index + 1)
-      ? { ...row, partnerId: allowed.get(index + 1) ?? null, allowDuplicate: true } : row))
-    setRows(sent)
-    deposits.mutate({ rows: sent, dryRun: false }, { onSuccess: (result) => { setAnyway(new Set()); setDone(result) } })
+    send(rows.map((row, index) => (allowed.has(index + 1) ? { ...row, partnerId: allowed.get(index + 1) ?? null } : row)),
+      new Set(allowed.keys()))
   }
 
   const tick = (row: number, on: boolean) => {
@@ -133,6 +136,8 @@ export function BankDepositPanel({ projectId, customers }: { projectId: string; 
               onChange={(event) => {
                 setChoices({ ...choices, [one.row]: event.target.value })
                 setConfirmed(new Set(confirmed).add(one.row))
+                // "Record it too" was said about the customer chosen before.
+                tick(one.row, false)
               }}>
               <option value="">{t('Choose a customer')}</option>
               {[...one.candidates.map((c) => c.partnerId), ...active.map((c) => c.partnerId)]

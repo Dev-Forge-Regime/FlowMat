@@ -177,3 +177,50 @@ test('bank deposits: the same payment already there waits for a tick', async ({ 
   expect(sent[1].rows.map((one) => one.allowDuplicate)).toEqual([undefined, undefined])
   expect(sent[2].rows.map((one) => one.allowDuplicate)).toEqual([undefined, true])
 })
+
+// "Record it too" is said about one customer and one sending: another choice, or taking the tick back after a failed sending,
+// sends nothing that allows a second record.
+test('bank deposits: a tick to record twice does not outlive what it was said about', async ({ page }) => {
+  const sent: { dryRun: boolean; rows: { partnerId: string | null; allowDuplicate?: boolean }[] }[] = []
+  let fail = true
+  const partner = (partnerId: string, partnerName: string) => ({ partnerId, projectId: 'prj-tick', partnerName, customer: true,
+    supplier: false, active: true, version: 0 })
+  const row = (n: number) => ({ row: n, receivedOn: '2041-09-01', amount: 5000, depositor: 'Bakery Co', status: 'match',
+    partnerId: 'bakery', partnerName: 'Bakery Co', candidates: [], paymentNumber: null, message: null, duplicateOf: 'RCV-0001' })
+  await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
+    const request = route.request()
+    const { pathname } = new URL(request.url())
+    if (await answerAuth(route, pathname)) return
+    if (pathname === '/api/notifications/unread-count') return ok(route, { unread: 0 })
+    if (pathname === '/api/partners') return ok(route, [partner('bakery', 'Bakery Co'), partner('cafe', 'Cafe One')])
+    if (pathname === '/api/customer-payments/bank-import') {
+      const body = request.postDataJSON() as (typeof sent)[number]
+      sent.push(body)
+      if (!body.dryRun && fail) {
+        fail = false
+        return route.fulfill({ status: 500, contentType: 'application/json',
+          body: JSON.stringify({ success: false, data: null, message: 'Lost on the way.' }) })
+      }
+      return ok(route, { dryRun: body.dryRun, matched: 2, recorded: 0, already: 0, unmatched: 0, errors: 0,
+        rows: [row(1), row(2)] })
+    }
+    return ok(route, [])
+  })
+  await mockedLogin(page)
+  await page.goto('/projects/prj-tick/billing/receivables')
+  const panel = page.getByRole('region', { name: 'Bank deposits' })
+  await panel.getByLabel('Bank statement file').setInputFiles({ name: 'bank.csv', mimeType: 'text/csv',
+    buffer: Buffer.from('date,amount,depositor\n2041-09-01,5000,Bakery Co\n2041-09-01,5000,Bakery Co\n') })
+  await panel.getByLabel('Record deposit 1 too').check()
+  await panel.getByLabel('Record deposit 2 too').check()
+  // Row 1 goes to another customer.
+  await panel.getByLabel('Customer of deposit 1').selectOption('cafe')
+  await panel.getByRole('button', { name: 'Record 2 deposits' }).click()
+  await expect(panel.getByRole('alert')).toContainText('Lost on the way.')
+  expect(sent[1].rows.map((one) => [one.partnerId, one.allowDuplicate])).toEqual([['cafe', undefined], ['bakery', true]])
+  // The tick of row 2 is taken back before trying again.
+  await panel.getByLabel('Record deposit 2 too').uncheck()
+  await panel.getByRole('button', { name: 'Record 1 deposits' }).click()
+  await expect.poll(() => sent.length).toBe(3)
+  expect(sent[2].rows.map((one) => one.allowDuplicate)).toEqual([undefined, undefined])
+})

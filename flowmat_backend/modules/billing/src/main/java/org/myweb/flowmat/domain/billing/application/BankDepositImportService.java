@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
@@ -81,9 +82,12 @@ public class BankDepositImportService {
             invoices.lockKey(BillingLock.of(project));
         }
         Map<String, List<BankDepositorMemory>> remembered = memories.byKey(project);
-        // Money received that was there before this file; a cancelled payment received none.
+        // Money received that was there before this file, on the file's days; a cancelled payment received none.
         Map<String, List<CustomerPayment>> there = new HashMap<>();
-        for (CustomerPayment one : recorded.findAllByProjectId(project)) {
+        List<LocalDate> days = request.rows().stream().map(row -> date(row == null ? null : row.receivedOn()))
+            .filter(Objects::nonNull).sorted().toList();
+        for (CustomerPayment one : days.isEmpty() ? List.<CustomerPayment>of()
+            : recorded.findAllByProjectIdAndReceivedOnBetween(project, days.get(0), days.get(days.size() - 1))) {
             if (CustomerPayment.RECORDED.equals(one.getStatus())) {
                 there.computeIfAbsent(sameKey(one.getPartnerId(), one.getReceivedOn(), one.getAmount()), unused -> new ArrayList<>())
                     .add(one);
