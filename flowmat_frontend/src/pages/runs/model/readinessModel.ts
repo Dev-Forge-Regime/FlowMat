@@ -1,4 +1,5 @@
 import type { ReadinessCheckStatus, WorkOrderDto, WorkOrderReadinessDto } from '../../../shared/types/api'
+import { t } from '../../../shared/i18n/t'
 
 const ORDER: Record<ReadinessCheckStatus, number> = { fail: 0, warn: 1, ok: 2 }
 
@@ -13,11 +14,11 @@ export function orderedChecks(readiness: WorkOrderReadinessDto): WorkOrderReadin
 /** One line for the top of the readiness box, e.g. "Not ready: 2 problems". */
 export function readinessHeadline(readiness: WorkOrderReadinessDto): string {
   const count = (status: ReadinessCheckStatus) => readiness.checks.filter((check) => check.status === status).length
-  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
   const failures = count('fail')
-  if (failures > 0) return `Not ready: ${plural(failures, 'problem')}`
+  if (failures > 0) return t(failures === 1 ? 'Not ready: {count} problem' : 'Not ready: {count} problems', { count: failures })
   const warnings = count('warn')
-  return warnings > 0 ? `Ready, with ${plural(warnings, 'warning')}` : 'Ready to run'
+  if (warnings === 0) return t('Ready to run')
+  return t(warnings === 1 ? 'Ready, with {count} warning' : 'Ready, with {count} warnings', { count: warnings })
 }
 
 /**

@@ -1,4 +1,5 @@
 import type { WorkOrderCrewDto } from '../../../entities/production/api/useWorkOrderCrew'
+import { t } from '../../../shared/i18n/t'
 
 function hours(value: number): string {
   return `${Number(value.toFixed(2))} h`
@@ -9,7 +10,7 @@ function hours(value: number): string {
  * each id alone without a planned window; "No crew named" when there is none.
  */
 export function crewText(members: WorkOrderCrewDto['members']): string {
-  if (members.length === 0) return 'No crew named'
+  if (members.length === 0) return t('No crew named')
   return members.map((member) => {
     const share = member.sharePercent ?? 100
     const name = share < 100 ? `${member.userId} ${share}%` : member.userId
