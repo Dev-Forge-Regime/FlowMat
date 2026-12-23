@@ -179,6 +179,48 @@ test('a dimension keeps what it follows on the server, and follows after the dra
   }
 })
 
+test('a point, a construction line and a spline are kept by the server as they were drawn', async ({ browser }) => {
+  test.setTimeout(90_000)
+  const { page, headers } = await signIn(browser)
+  const made = await page.request.post('/api/workflows', { headers,
+    data: { projectId: 'prj_demo_main', workflowName: `Construction ${Date.now()}` } })
+  expect(made.ok()).toBe(true)
+  const workflowId = (await made.json()).data.workflowId as string
+  const stored = async () => (await (await page.request.get(`/api/workflows/${workflowId}/editor-document`, { headers }))
+    .json()).data as Stored
+  try {
+    await open(page, workflowId)
+    await tool(page, 'Point').click()
+    await press(page, 203, 121)
+    await saved(page)
+    await tool(page, 'Construction line').click()
+    await press(page, 303, 301)
+    await press(page, 421, 343)
+    await page.keyboard.press('Escape')
+    await saved(page)
+    await tool(page, 'Spline').click()
+    await press(page, 501, 303)
+    await press(page, 563, 207)
+    await press(page, 619, 301)
+    await page.keyboard.press('Enter')
+    await saved(page)
+    await expect.poll(async () => (await stored()).elements.map((element) => element.type).sort())
+      .toEqual(['point', 'polyline', 'xline'])
+    const drawn = await stored()
+    expect(drawn.elements.find((element) => element.type === 'polyline')).toHaveProperty('geometry.spline.fit')
+    await expect(page.getByText('Changes someone else saved were added to your drawing.')).toHaveCount(0)
+
+    await page.reload()
+    await expect(shapes(page)).toHaveCount(3)
+    await saved(page)
+    expect((await stored()).version).toBe(drawn.version)
+    expect(content(await stored())).toEqual(content(drawn))
+  } finally {
+    await page.request.delete(`/api/workflows/${workflowId}`, { headers })
+    await page.context().close()
+  }
+})
+
 interface Stored { version: number; units?: string; layers?: unknown[]; blocks?: unknown[]
   elements: Array<Record<string, unknown> & { id: string; type: string }> }
 

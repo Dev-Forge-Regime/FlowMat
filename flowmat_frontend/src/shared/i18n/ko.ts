@@ -3883,6 +3883,8 @@ export const ko: Record<string, string> = {
   'It cannot be saved: undo, or remove some of it.': '저장할 수 없습니다. 실행을 취소하거나 일부를 지워 주세요.',
   'The blocks of the drawing are larger than the 2 MiB it can hold.': '도면의 블록이 담을 수 있는 2MiB를 넘습니다.',
   'Replace the drawing': '도면 바꾸기',
+  'This drawing was saved by a newer screen. Reload the page.': '이 도면은 더 새 화면에서 저장했습니다. 새로 고침해 주세요.',
+  'Reload the page': '새로 고침',
   'Leave the drawing': '도면에서 나가기',
   'The drawing is larger than the 16 MiB it can hold.': '도면이 담을 수 있는 16MiB를 넘습니다.',
   'The layers and layer settings of the drawing are larger than the 256 KiB it can hold.': '도면층과 도면층 설정이 담을 수 있는 256KiB를 넘습니다.',

@@ -14,6 +14,7 @@ import type { DxfImportResult } from '@dev-forge-regime/flowmat-editor/dxf'
 import type { ServerEditorDocument } from '../../../entities/editor-document/model/editorDocumentBackendAdapter'
 import { currentLanguage } from '../../../shared/i18n/language'
 import { t } from '../../../shared/i18n/t'
+import { NewerDrawingError } from '../../../entities/editor-document/model/newerDrawing'
 import { StatusMark } from '../../../shared/ui/StatusBadge'
 import { askConfirm } from '../../../shared/ui/ask'
 import { overSaveLimit, type SaveLimit } from '../../../entities/editor-document/model/drawingMerge'
@@ -121,6 +122,8 @@ function Drawing({ api, loaded, title, back, canEdit, processes, userId, size }:
 
   const edit = useCallback((document: EditorDocument) => { void saver.edit(document) }, [saver])
 
+  // Someone saved it with a newer screen: nothing can be saved from here any more, so nothing more is edited.
+  const outdated = state.failure === new NewerDrawingError().message
   const exportDxf = useCallback(() => {
     const losses = downloadDxf(saver.snapshot().document, title)
     setNotice(losses ? `${t('Not in the DXF file as it was')}: ${losses}` : null)
@@ -193,7 +196,7 @@ function Drawing({ api, loaded, title, back, canEdit, processes, userId, size }:
       {notice && <p className="drawing-notice" role="status">{notice}</p>}
       <div ref={editorRef} className="drawing-editor">
         <DraftingEditor document={state.document} onChange={edit} width={size.width} height={size.height}
-          readOnly={!canEdit} onImport={beforeImport} references={processes} historyRef={history}
+          readOnly={!canEdit || outdated} onImport={beforeImport} references={processes} historyRef={history}
           nextId={newElementId} grid={grid} onGridChange={(next) => {
             setGrid(next)
             drawingPreferences.keepGrid(userId, next)
@@ -278,6 +281,15 @@ function Attention({ state, saver, onExportDxf }: { state: DrawingState; saver: 
       </div>
     )
   }
+  if (state.status === 'failed' && state.failure === new NewerDrawingError().message) {
+    return (
+      <div className="drawing-alert" role="alert">
+        <p>{state.failure}</p>
+        <button type="button" onClick={() => window.location.reload()}>{t('Reload the page')}</button>
+        <button type="button" onClick={onExportDxf}>{t('Export DXF')}</button>
+      </div>
+    )
+  }
   if (state.status === 'failed') {
     const tooLarge = isSaveLimit(state.failure)
     return (
@@ -304,39 +316,27 @@ function Attention({ state, saver, onExportDxf }: { state: DrawingState; saver: 
 }
 
 /**
- * The question of the Back button too. The app's question closes when the address moves, and the router moves it once
- * itself to put back the Back it is holding: a question closed that way was not answered, so it is asked again.
- */
-async function askToLeave(still: () => boolean): Promise<boolean> {
-  for (;;) {
-    let moved = false
-    const move = () => { moved = true }
-    window.addEventListener('popstate', move)
-    const leave = await askConfirm({ message: t('The drawing is not saved. Leave anyway?'), action: t('Leave the drawing'),
-      danger: true })
-    window.removeEventListener('popstate', move)
-    if (leave || !moved || !still()) return leave
-  }
-}
-
-/**
  * Asks before leaving with something unsaved. Going to another screen of the app first waits for a save on its way and
  * asks only if it did not succeed; closing the tab asks at once.
  */
 function useLeaveWarning(unsaved: boolean, saver: DrawingSaver) {
   const blocker = useBlocker(unsaved)
+  /** The move being held now: a second Back while the question is up holds it anew, and one answer serves it. */
+  const held = useRef(blocker)
+  const asking = useRef(false)
   useEffect(() => {
-    if (blocker.state !== 'blocked') return
-    let current = true
+    held.current = blocker
+    if (blocker.state !== 'blocked' || asking.current) return
+    asking.current = true
     void (async () => {
       if (saver.snapshot().status === 'saving') await saver.save()
-      if (!current) return
-      const leave = saver.snapshot().status === 'saved' || await askToLeave(() => current)
-      if (!current) return
-      if (leave) blocker.proceed()
-      else blocker.reset()
+      const leave = saver.snapshot().status === 'saved' || await askConfirm({
+        message: t('The drawing is not saved. Leave anyway?'), action: t('Leave the drawing'), danger: true, stays: true })
+      asking.current = false
+      if (held.current.state !== 'blocked') return
+      if (leave) held.current.proceed()
+      else held.current.reset()
     })()
-    return () => { current = false }
   }, [blocker, saver])
   useEffect(() => {
     if (!unsaved) return

@@ -52,7 +52,8 @@ async function listen(page: Page, entry: Entry) {
   const entries = [entry]
   pages.set(page, entries)
   await page.exposeFunction('answerAsk', async (type: 'confirm' | 'prompt', message: string, action: string) => {
-    const dialog = page.locator('dialog[data-ask]')
+    // Only the open one: a question just answered stays in the page until its close event.
+    const dialog = page.locator('dialog[data-ask][open]')
     const current = take(entries)
     const asked: Asked = {
       type: () => type,
