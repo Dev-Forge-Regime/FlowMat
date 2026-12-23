@@ -8,6 +8,7 @@ const workflow = { workflowId: 'wf-phone', projectId: 'prj-e2e', workflowName: '
 
 test('the flow editor shows its canvas on a 390 px screen', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 780 })
+  await page.addInitScript(() => localStorage.setItem('flowmat.language', 'ko'))
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const { pathname } = new URL(route.request().url())
     if (await answerAuth(route, pathname)) return
@@ -29,4 +30,18 @@ test('the flow editor shows its canvas on a 390 px screen', async ({ page }) => 
   const box = (await canvas.boundingBox())!
   expect(box.width).toBeGreaterThan(330)
   expect(box.height).toBeGreaterThan(300)
+
+  // Every name in the ribbon and the bar of views stays on one line; what does not fit is reached by swiping.
+  for (const label of await page.locator('.ribbon-button__label, .diagram-nav-mode').all()) {
+    const lines = await label.evaluate((element) => {
+      const range = document.createRange()
+      range.selectNodeContents(element)
+      return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size
+    })
+    expect(lines, await label.textContent() ?? '').toBeLessThanOrEqual(1)
+  }
+  const bar = (await page.locator('.diagram-nav').boundingBox())!
+  expect(bar.x).toBeGreaterThanOrEqual(0)
+  expect(bar.x + bar.width).toBeLessThanOrEqual(390)
+  expect(bar.y + bar.height).toBeLessThanOrEqual(box.y + box.height)
 })
