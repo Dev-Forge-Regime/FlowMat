@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import type { PartnerDto } from '../../../entities/partner/api/usePartners'
 import {
-  useBankWithdrawalImport, type BankWithdrawalImportDto, type BankWithdrawalRowInput, type BankWithdrawalRowResult,
+  useBankWithdrawalImport, usePayeeMemory, type BankWithdrawalImportDto, type BankWithdrawalRowInput, type BankWithdrawalRowResult,
   type BankWithdrawalStatus,
 } from '../../../entities/billing/api/useBankWithdrawals'
 import type { PurchaseInvoiceDto } from '../../../entities/billing/api/usePurchases'
@@ -158,7 +158,10 @@ export function BankWithdrawalPanel({ projectId, suppliers, invoices }: {
               {done && one.message && (one.status === 'error' || one.status === 'duplicate') &&
                 <span className="inspector-hint">{translateServerMessage(one.message)}</span>}
               {!done && one.status === 'error' && one.message && <span className="inspector-hint">{translateServerMessage(one.message)}</span>}
-              {!done && one.needsConfirmation && <span className="inspector-hint">{t('part of the name; confirm')}</span>}
+              {!done && one.needsConfirmation && <span className="inspector-hint">{one.remembered
+                ? t('the supplier chosen before; confirm')
+                : one.message === 'Another supplier was chosen for this name before; check it.'
+                  ? translateServerMessage(one.message) : t('part of the name; confirm')}</span>}
               {!done && one.duplicateOf && <span className="inspector-hint">{t('{number} already paid this; tick to record it too.',
                 { number: one.duplicateOf })}</span>}
               {!done && picked.has(one.row) && plan.has(one.row) && <PlanText plan={plan.get(one.row) as PlannedPayment} />}
@@ -169,7 +172,30 @@ export function BankWithdrawalPanel({ projectId, suppliers, invoices }: {
       {!done && <button type="button" data-align="start" disabled={withdrawals.isPending || toRecord.length === 0} onClick={record}>
         {t('Record {count} payments', { count: toRecord.length })}</button>}
     </>}
+    <RememberedPayees projectId={projectId} />
   </section>
+}
+
+/** The payee names remembered from earlier picks (ADR-097), each with a way to forget it. */
+function RememberedPayees({ projectId }: { projectId: string }) {
+  const [open, setOpen] = useState(false)
+  const { list, forget } = usePayeeMemory(projectId, open)
+  const rows = list.data ?? []
+  return <details aria-label={t('Remembered payee names')} onToggle={(event) => setOpen(event.currentTarget.open)}>
+    <summary className="ui-click">{t('Remembered payee names')}</summary>
+    <p className="inspector-hint">{t('A supplier you choose for a payee name is suggested next time, for you to tick. A name used for two suppliers is left for you to choose.')}</p>
+    {(list.isError || forget.isError) && <p role="alert">{errorMessage(list.error ?? forget.error)}</p>}
+    {list.isSuccess && rows.length === 0 && <p className="inspector-hint">{t('No name is remembered yet.')}</p>}
+    {rows.length > 0 && <table aria-label={t('Remembered payee names')} data-width="full" data-align="left">
+      <thead><tr><th>{t('Payee')}</th><th>{t('Supplier')}</th><th /></tr></thead>
+      <tbody>{rows.map((one) => <tr key={one.memoryId}>
+        <td>{one.payee}</td>
+        <td>{one.partnerName}{!one.active && <span className="ui-aside">· {t('switched off')}</span>}</td>
+        <td><button type="button" disabled={forget.isPending} aria-label={t('Forget {name} for {customer}',
+          { name: one.payee, customer: one.partnerName })} onClick={() => forget.mutate(one.memoryId)}>{t('Forget')}</button></td>
+      </tr>)}</tbody>
+    </table>}
+  </details>
 }
 
 /** Where a ticked withdrawal would go; what no invoice takes is shown as such. */

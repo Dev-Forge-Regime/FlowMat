@@ -16,9 +16,11 @@ public record BankWithdrawalImportResponse(boolean dryRun, int matched, int reco
     public record WithdrawalResult(int row, LocalDate paidOn, BigDecimal amount, String payee, String status, String partnerId,
                             String partnerName, List<BankDepositImportResponse.Candidate> candidates, String paymentNumber,
                             String message,
-                            /** The supplier matched by part of the name only: a suggestion, not picked by itself. */
+                            /** A suggestion (part of the name, or remembered): the screen does not tick it by itself. */
                             boolean needsConfirmation,
                             /** The number of a payment already there with this supplier, day and amount; null when none. */
-                            String duplicateOf) {
+                            String duplicateOf,
+                            /** The supplier is the one a person picked for this payee name before (ADR-097). */
+                            boolean remembered) {
     }
 }

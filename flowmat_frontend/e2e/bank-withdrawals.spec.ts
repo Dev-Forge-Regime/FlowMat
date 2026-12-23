@@ -64,3 +64,57 @@ test('record the ticked withdrawals of a bank statement as supplier payments', a
   expect(sent[1].rows.map((one) => [one.payee, one.partnerId, one.allowDuplicate])).toEqual([
     ['Mill', 'mill', false], ['Wages', null, false], ['Dairy', null, false], ['Mill', 'mill', true]])
 })
+
+// A name a person tied to a supplier before (ADR-097): suggested, said so, never ticked by itself, and forgettable.
+test('a remembered payee name is suggested, not ticked, and can be forgotten', async ({ page }) => {
+  const projectId = 'prj-payees'
+  const sent: { dryRun: boolean; rows: { partnerId: string | null }[] }[] = []
+  let forgotten = false
+  await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
+    const request = route.request()
+    const { pathname } = new URL(request.url())
+    if (await answerAuth(route, pathname)) return
+    if (pathname === '/api/notifications/unread-count') return ok(route, { unread: 0 })
+    if (pathname === '/api/partners') {
+      return ok(route, [{ partnerId: 'mill', partnerName: 'Mill', projectId, supplier: true, customer: false, active: true }])
+    }
+    if (pathname === '/api/supplier-payments/bank-import/payees/m-1' && request.method() === 'DELETE') {
+      forgotten = true
+      return ok(route, null)
+    }
+    if (pathname === '/api/supplier-payments/bank-import/payees') {
+      return ok(route, forgotten ? [] : [{ memoryId: 'm-1', payee: 'Kim Example', partnerId: 'mill', partnerName: 'Mill',
+        active: true, updatedAt: '2041-09-01T00:00:00Z' }])
+    }
+    if (pathname === '/api/supplier-payments/bank-import') {
+      const body = request.postDataJSON() as { dryRun: boolean; rows: { partnerId: string | null }[] }
+      sent.push(body)
+      const row = { row: 1, paidOn: '2041-09-01', amount: 900, payee: 'Kim Example', status: body.dryRun ? 'match' : 'recorded',
+        partnerId: 'mill', partnerName: 'Mill', candidates: [], paymentNumber: body.dryRun ? null : 'PAY-0001', message: null,
+        needsConfirmation: body.dryRun, duplicateOf: null, remembered: body.dryRun }
+      return ok(route, { dryRun: body.dryRun, matched: body.dryRun ? 1 : 0, recorded: body.dryRun ? 0 : 1, already: 0,
+        unmatched: 0, errors: 0, rows: [row] })
+    }
+    return ok(route, [])
+  })
+  await mockedLogin(page)
+  await page.goto(`/projects/${projectId}/billing/payables`)
+  const panel = page.getByRole('region', { name: 'Bank withdrawals' })
+  await panel.locator('input[type=file]').setInputFiles({ name: 'statement.csv', mimeType: 'text/csv',
+    buffer: Buffer.from('date,출금액,받는분\n2041-09-01,900,Kim Example\n') })
+  const table = panel.getByRole('table', { name: 'Withdrawals' })
+  await expect(table).toContainText('the supplier chosen before; confirm')
+  const tick = table.getByLabel('Record withdrawal 1')
+  await expect(tick).not.toBeChecked()
+  await expect(panel.getByRole('button', { name: 'Record 0 payments' })).toBeDisabled()
+  await tick.check()
+  await panel.getByRole('button', { name: 'Record 1 payments' }).click()
+  await expect(table).toContainText('recorded · PAY-0001')
+  expect(sent[1].rows[0].partnerId).toBe('mill')
+
+  await panel.getByText('Remembered payee names').click()
+  const names = panel.getByRole('table', { name: 'Remembered payee names' })
+  await expect(names).toContainText('Kim Example')
+  await names.getByRole('button', { name: 'Forget Kim Example for Mill' }).click()
+  await expect(panel).toContainText('No name is remembered yet.')
+})
