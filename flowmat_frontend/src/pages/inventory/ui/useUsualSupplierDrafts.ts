@@ -28,7 +28,7 @@ export function useUsualSupplierDrafts(projectId: string) {
     const groups: DraftGroup[] = [...plan.groups]
     if (groups.length > 0) {
       const list = groups.map((one) => `${one.supplierName} (${lineCount(one.lines.length)})`).join(', ')
-      const rest = plan.rest.length > 0 ? ` and ${lineCount(plan.rest.length)} without a usual supplier` : ''
+      const rest = plan.rest.length > 0 ? ` ${t('and {lines} without a usual supplier', { lines: lineCount(plan.rest.length) })}` : ''
       if (!await askConfirm({ message: t('Draft purchase orders for {list}?', { list: `${list}${rest}` }), action: t('Draft purchase orders') })) return null
     }
     if (plan.rest.length > 0) {
@@ -47,12 +47,11 @@ export function useUsualSupplierDrafts(projectId: string) {
         done.push({ orderNumber: order.orderNumber, supplierName: order.supplierName, lines: order.lines.length })
       }
       return done.length === 1
-        ? { error: false, text: `Drafted ${done[0].orderNumber} with ${lineCount(done[0].lines)}; check and order it on the Purchasing tab.` }
-        : { error: false, text: `Drafted ${done.map((one) => `${one.orderNumber} for ${one.supplierName} with ${lineCount(one.lines)}`).join(', ')}; `
-          + 'check and order them on the Purchasing tab.' }
+        ? { error: false, text: t('Drafted {order} with {lines}; check and order it on the Purchasing tab.', { order: done[0].orderNumber, lines: lineCount(done[0].lines) }) }
+        : { error: false, text: t('Drafted {orders}; check and order them on the Purchasing tab.', { orders: done.map((one) => t('{order} for {supplier} with {lines}', { order: one.orderNumber, supplier: one.supplierName, lines: lineCount(one.lines) })).join(', ') }) }
     } catch (error) {
-      const before = done.length > 0 ? `Drafted ${done.map((one) => one.orderNumber).join(', ')}; then: ` : ''
-      return { error: true, text: before + errorMessage(error, 'The draft purchase order was refused.') }
+      const before = done.length > 0 ? `${t('Drafted {orders}; then:', { orders: done.map((one) => one.orderNumber).join(', ') })} ` : ''
+      return { error: true, text: before + errorMessage(error, t('The draft purchase order was refused.')) }
     } finally {
       setBusy(false)
     }

@@ -3,6 +3,7 @@ import type { SupplierDto, SupplierInput, SupplierItemDto } from '../../../entit
 import { formatQty } from '../../../shared/lib/formatQty'
 import { projectToday } from './equipmentScheduleModel'
 import { isLate, knownSuppliers, owedQuantity, returnValue } from './purchaseOrderModel'
+import { t } from '../../../shared/i18n/t'
 
 /**
  * The supplier form as typed (docs/domain/purchasing.md PO18-PO19). The contact details are the partner's and are changed under
@@ -29,11 +30,11 @@ export function supplierForm(supplier: SupplierDto): SupplierForm {
 /** The body to save, or what is wrong with the form; the server checks again (PO18). */
 export function supplierPayload(form: SupplierForm): { input: SupplierInput | null; error: string | null } {
   const name = form.supplierName.trim()
-  if (!name) return { input: null, error: 'Name the supplier.' }
+  if (!name) return { input: null, error: t('Name the supplier.') }
   const typed = form.leadTimeDays.trim()
   const days = typed === '' ? null : Number(typed)
   if (days !== null && (!Number.isInteger(days) || days < 0 || days > 365)) {
-    return { input: null, error: 'Lead time is a whole number of days from 0 to 365.' }
+    return { input: null, error: t('Lead time is a whole number of days from 0 to 365.') }
   }
   return { input: { supplierName: name, leadTimeDays: days, note: form.note.trim() || null }, error: null }
 }
@@ -53,8 +54,8 @@ export function supplierChoices(suppliers: SupplierDto[], orders: PurchaseOrderD
 export function supplierProblem(suppliers: SupplierDto[], name: string): string | null {
   if (suppliers.length === 0 || !name.trim()) return null
   const found = findSupplier(suppliers, name)
-  if (!found) return `${name.trim()} is not in the supplier list.`
-  return found.active ? null : `${found.supplierName} is inactive.`
+  if (!found) return t('{name} is not in the supplier list.', { name: name.trim() })
+  return found.active ? null : t('{name} is inactive.', { name: found.supplierName })
 }
 
 /** The day a supplier's lead time puts arrival at, ordering on {@code today} (PO21); null without a lead time. */
@@ -336,12 +337,13 @@ export function itemPrices(orders: PurchaseOrderDto[], itemId: string, timeZone:
 /** "Usually from Mill Co at 2.4 agreed.", "Usually from Mill Co; no price agreed."; null without a usual supplier (PO38, PO49). */
 export function usualPriceText(usual: Pick<SupplierItemDto, 'supplierName' | 'unitPrice'> | undefined): string | null {
   if (!usual) return null
-  return usual.unitPrice == null ? `Usually from ${usual.supplierName}; no price agreed.`
-    : `Usually from ${usual.supplierName} at ${formatQty(usual.unitPrice)} agreed.`
+  return usual.unitPrice == null ? t('Usually from {supplier}; no price agreed.', { supplier: usual.supplierName })
+    : t('Usually from {supplier} at {price} agreed.', { supplier: usual.supplierName, price: formatQty(usual.unitPrice) })
 }
 
 /** "5 days", "1 day", "same day"; empty when not known. */
 export function leadTimeText(days: number | null): string {
   if (days == null) return ''
-  return days === 0 ? 'same day' : `${days} ${days === 1 ? 'day' : 'days'}`
+  if (days === 0) return t('same day')
+  return days === 1 ? t('1 day') : t('{days} days', { days })
 }
