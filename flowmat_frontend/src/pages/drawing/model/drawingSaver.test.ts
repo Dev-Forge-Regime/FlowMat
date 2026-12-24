@@ -180,6 +180,75 @@ describe('saving the drawing', () => {
   })
 })
 
+describe('a new drawing, shown in millimetres before anything is stored', () => {
+  const empty = () => server({ ...draftingDrawingDto(), elements: [], units: undefined, drawingScale: undefined,
+    layers: undefined, blocks: undefined })
+  async function open(remote: ReturnType<typeof server>, readOnly = false) {
+    const loaded = await remote.api.fetch()
+    return new DrawingSaver(remote.api, loaded, { ...loaded, units: 'mm' }, readOnly)
+  }
+  const firstShape = (units: 'mm' | 'cm') => (dto: BackendEditorDocumentDto) => {
+    dto.units = units
+    dto.elements.push({ ...draftingDrawingDto().elements[0], id: 'shape-9', version: 1 })
+  }
+
+  it('takes the unit someone else saved while it was only looked at, and sends nothing', async () => {
+    for (const readOnly of [false, true]) {
+      const remote = empty()
+      const saver = await open(remote, readOnly)
+      remote.change(firstShape('cm'))
+      await saver.refresh()
+      expect(saver.snapshot()).toMatchObject({ status: 'saved', conflicts: [], unitsTaken: 'cm' })
+      expect(saver.snapshot().document.units).toBe('cm')
+      expect(saver.snapshot().document.elements).toHaveLength(1)
+      expect(remote.calls).toEqual([])
+    }
+  })
+
+  it('takes their unit when its own first save is refused, and keeps both shapes', async () => {
+    const remote = empty()
+    const saver = await open(remote)
+    remote.change(firstShape('cm'))
+    await saver.edit(added(saver.snapshot().document, 'shape-30'))
+    expect(saver.snapshot()).toMatchObject({ status: 'saved', unitsTaken: 'cm' })
+    expect(remote.now().units).toBe('cm')
+    expect(remote.now().elements.map((element) => element.id).sort()).toEqual(['shape-30', 'shape-9'])
+  })
+
+  it('keeps millimetres while others save no unit and no shape, and stores them with the first shape', async () => {
+    const remote = empty()
+    const saver = await open(remote)
+    remote.change((dto) => { dto.drawingScale = 50 })
+    await saver.refresh()
+    expect(saver.snapshot().document).toMatchObject({ units: 'mm', drawingScale: 50 })
+    await saver.edit(added(saver.snapshot().document, 'shape-30'))
+    expect(remote.now().units).toBe('mm')
+    expect(saver.snapshot().unitsTaken).toBeNull()
+  })
+
+  it('still stops when a unit the person chose differs from theirs', async () => {
+    const remote = empty()
+    const saver = await open(remote)
+    remote.change(firstShape('cm'))
+    await saver.edit({ ...saver.snapshot().document, units: 'm' })
+    expect(saver.snapshot()).toMatchObject({ status: 'conflict', conflicts: ['units'] })
+  })
+})
+
+it('never sends what someone who may only read changed in their view, and shows theirs over it', async () => {
+  const remote = server()
+  const loaded = await remote.api.fetch()
+  const saver = new DrawingSaver(remote.api, loaded, loaded, true)
+  const [layer] = saver.snapshot().document.layers!
+  await saver.edit({ ...saver.snapshot().document,
+    layers: saver.snapshot().document.layers!.map((one) => (one.id === layer.id ? { ...one, visible: false } : one)) })
+  remote.change((dto) => { dto.layers = dto.layers!.map((one) => (one.id === layer.id ? { ...one, name: 'Theirs' } : one)) })
+  await saver.refresh()
+  expect(remote.calls).toEqual([])
+  expect(saver.snapshot()).toMatchObject({ status: 'saved', conflicts: [] })
+  expect(saver.snapshot().document.layers![0].name).toBe('Theirs')
+})
+
 it('counts fields the server does not know against their own limit, but not layer ids and by-layer marks', async () => {
   const { remote, saver } = await start()
   const document = saver.snapshot().document

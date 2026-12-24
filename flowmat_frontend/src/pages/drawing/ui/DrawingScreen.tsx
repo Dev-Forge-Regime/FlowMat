@@ -100,7 +100,7 @@ function openingCamera(document: ServerEditorDocument, processes: readonly Refer
 }
 
 function Drawing({ workflowId, api, loaded, title, back, canEdit, processes, userId, size }: Props & { size: { width: number; height: number } }) {
-  const [saver] = useState(() => new DrawingSaver(api, loaded, openedDocument(loaded)))
+  const [saver] = useState(() => new DrawingSaver(api, loaded, openedDocument(loaded), !canEdit))
   const editorRef = useRef<HTMLDivElement>(null)
   const history = useRef<DraftingHistory>(null)
   const state = useSyncExternalStore(saver.subscribe, saver.snapshot)
@@ -195,7 +195,9 @@ function Drawing({ workflowId, api, loaded, title, back, canEdit, processes, use
           </div>
         )}
       </header>
-      {canEdit && <Attention state={state} saver={saver} onExportDxf={exportDxf} />}
+      {canEdit
+        ? <Attention state={state} saver={saver} onExportDxf={exportDxf} />
+        : <ReaderAttention state={state} />}
       {notice && <p className="drawing-notice" role="status">{notice}</p>}
       <div ref={editorRef} className="drawing-editor">
         <DraftingEditor document={state.document} onChange={edit} width={size.width} height={size.height}
@@ -311,11 +313,24 @@ function Attention({ state, saver, onExportDxf }: { state: DrawingState; saver: 
     return (
       <div className="drawing-notice" role="status">
         {t('Changes someone else saved were added to your drawing.')}{' '}
+        {state.unitsTaken && `${t('The drawing is now in {unit}.', { unit: state.unitsTaken })} `}
         <button type="button" onClick={() => setDismissed(state.merged)}>{t('OK')}</button>
       </div>
     )
   }
   return null
+}
+
+/** Why someone who may only read no longer sees what others save; there is nothing of theirs to save or discard. */
+function ReaderAttention({ state }: { state: DrawingState }) {
+  if (state.status !== 'failed') return null
+  return (
+    <div className="drawing-alert" role="alert">
+      <p>{state.failure}</p>
+      {state.failure === new NewerDrawingError().message
+        && <button type="button" onClick={() => window.location.reload()}>{t('Reload the page')}</button>}
+    </div>
+  )
 }
 
 /**

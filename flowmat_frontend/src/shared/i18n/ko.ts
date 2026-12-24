@@ -4202,6 +4202,7 @@ export const ko: Record<string, string> = {
   'Your drawing is still on screen.': '그림은 화면에 그대로 있습니다.',
   'Save again': '다시 저장',
   'Changes someone else saved were added to your drawing.': '다른 사람이 저장한 변경을 내 도면에 더했습니다.',
+  'The drawing is now in {unit}.': '도면 단위는 이제 {unit}입니다.',
   'OK': '확인',
   'The drawing is not saved. Leave anyway?': '도면이 저장되지 않았습니다. 그래도 나갈까요?',
   'This file was not opened.': '파일을 열지 않았습니다.',
