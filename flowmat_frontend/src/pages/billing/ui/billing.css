@@ -197,3 +197,115 @@
     max-width: 100%;
   }
 }
+
+/* A partner's ledger (ADR-099): choices on the screen, a statement on paper. */
+.partner-ledger__choices {
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+
+.partner-ledger__confirm {
+  margin-top: 24px;
+  border: 1px solid #9ca3af;
+  padding: 8px 12px;
+  break-inside: avoid;
+}
+
+.partner-ledger__confirm .note-facts {
+  grid-template-columns: max-content minmax(0, 1fr);
+  row-gap: 18px;
+}
+
+.partner-ledger__confirm dd {
+  border-bottom: 1px solid #9ca3af;
+}
+
+.partner-ledger .num {
+  text-align: right;
+}
+
+.partner-ledger tr {
+  break-inside: avoid;
+}
+
+/* The totals and the closing balance are the period's: printed once, after the last entry, not at the foot of every sheet. */
+.partner-ledger tfoot {
+  display: table-row-group;
+}
+
+/* A phone: each entry is a block of two or three lines, so no amount or balance is off the side of the screen. */
+@media screen and (max-width: 600px) {
+  .partner-ledger thead,
+  .partner-ledger .ledger-sum td:empty,
+  .partner-ledger .ledger-totals :is(td, th):empty {
+    display: none;
+  }
+
+  .partner-ledger .ledger-totals {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .partner-ledger .ledger-totals th:nth-child(2) {
+    margin-right: auto;
+  }
+
+  .partner-ledger .ledger-totals th:nth-child(3)::before {
+    content: '+';
+  }
+
+  .partner-ledger .ledger-totals th:nth-child(4)::before {
+    content: '−';
+  }
+
+  .partner-ledger .ledger-entry {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr) auto;
+    column-gap: 8px;
+    border-bottom: 1px solid var(--border);
+    padding: 4px 0;
+  }
+
+  .billing-route.app-page.partner-ledger .ledger-entry td,
+  .partner-ledger .ledger-entry td {
+    border: 0;
+    padding: 0;
+  }
+
+  .partner-ledger .ledger-entry td:nth-child(3),
+  .partner-ledger .ledger-entry td:nth-child(4) {
+    grid-column: 2;
+  }
+
+  .partner-ledger .ledger-entry td:nth-child(5),
+  .partner-ledger .ledger-entry td:nth-child(6) {
+    grid-column: 3;
+    grid-row: 2;
+  }
+
+  .partner-ledger .ledger-entry td:nth-child(5):empty,
+  .partner-ledger .ledger-entry td:nth-child(6):empty {
+    display: none;
+  }
+
+  .partner-ledger .ledger-entry td:nth-child(5)::before {
+    content: '+';
+  }
+
+  .partner-ledger .ledger-entry td:nth-child(6)::before {
+    content: '−';
+  }
+
+  .partner-ledger .ledger-entry td:nth-child(7) {
+    grid-column: 3;
+    grid-row: 1;
+    font-weight: 600;
+  }
+
+  .partner-ledger .ledger-sum {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+}
