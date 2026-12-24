@@ -622,6 +622,15 @@ function layout(page: Page) {
       const down = Math.min(one.box.bottom, other.box.bottom) - Math.max(one.box.top, other.box.top)
       if (across > 0.5 && down > 0.5) over.push(`${one.name} / ${other.name}`)
     }))
+    // The panels that float over the drawing leave the head and the toolbar free.
+    for (const panel of document.querySelectorAll('.flowmat-drafting-panels > *')) {
+      const box = panel.getBoundingClientRect()
+      for (const one of controls) {
+        const across = Math.min(one.box.right, box.right) - Math.max(one.box.left, box.left)
+        const down = Math.min(one.box.bottom, box.bottom) - Math.max(one.box.top, box.top)
+        if (box.width > 0 && across > 0.5 && down > 0.5) over.push(`panel / ${one.name}`)
+      }
+    }
     const outside = controls.filter(({ box }) => box.left < 0 || box.right > window.innerWidth + 0.5).map(({ name }) => name)
     return { over, outside, sideways: bar.scrollWidth - bar.clientWidth }
   })
@@ -645,6 +654,13 @@ for (const language of ['en', 'ko']) {
         expect(found.outside, where).toEqual([])
       }
       expect((await surface(page).boundingBox())!.height, `${width}`).toBeGreaterThanOrEqual(300)
+      // With the print and find panels open too.
+      const korean = language === 'ko'
+      for (const name of [korean ? '인쇄' : 'Print', korean ? '찾아 바꾸기' : 'Find and replace']) {
+        await clickTool(page, name)
+        expect((await layout(page)).over, `${width}, ${name} open`).toEqual([])
+        await clickTool(page, name)
+      }
     }
   })
 }
@@ -676,4 +692,14 @@ test('the new commands are named in Korean, undone in one step and there when op
   await expect(page.getByRole('status', { name: '저장 상태' })).toHaveText('저장됨')
   await page.reload()
   await expect(shapes(page)).toHaveCount(4)
+})
+
+// What shows others' saves waits while a tool other than Select is in hand, which it reads from the toolbar.
+test('Select is the first toggle of the toolbar, on every tab', async ({ page }) => {
+  await serve(page)
+  const first = page.locator('.flowmat-drafting [role="toolbar"] button[aria-pressed]').first()
+  await expect(first).toHaveAccessibleName('Select')
+  await expect(first).toHaveAttribute('aria-pressed', 'true')
+  await clickTool(page, 'Line')
+  await expect(first).toHaveAttribute('aria-pressed', 'false')
 })
