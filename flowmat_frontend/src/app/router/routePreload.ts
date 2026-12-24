@@ -98,3 +98,10 @@ export function preloadCreditNotePrintRoute() {
   creditNotePrintRoutePromise ??= import('../../pages/billing/ui/CreditNotePrintRoute')
   return creditNotePrintRoutePromise
 }
+
+let partnerLedgerRoutePromise: Promise<typeof import('../../pages/billing/ui/PartnerLedgerRoute')> | null = null
+
+export function preloadPartnerLedgerRoute() {
+  partnerLedgerRoutePromise ??= import('../../pages/billing/ui/PartnerLedgerRoute')
+  return partnerLedgerRoutePromise
+}
