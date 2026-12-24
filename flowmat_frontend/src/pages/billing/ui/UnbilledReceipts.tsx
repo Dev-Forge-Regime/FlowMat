@@ -17,21 +17,23 @@ export function UnbilledReceipts({ projectId }: { projectId: string }) {
     {query.isPending && <LoadingState message={t('Loading...')} />}
     {query.isError && <p role="alert">{errorMessage(query.error)}</p>}
     {query.isSuccess && rows.length === 0 && <EmptyState message={t('Everything received is on an invoice.')} />}
-    {rows.length > 0 && <table aria-label={t('Receipts with no invoice by supplier')} data-width="full" data-align="left">
+    {rows.length > 0 && <table aria-label={t('Receipts with no invoice by supplier')} data-width="full" className="billing-unbilled" data-align="left">
       <thead><tr><th>{t('Supplier')}</th><th className="num">{t('Supply before tax')}</th><th>{t('Oldest arrival')}</th>
         <th>{t('Receipts')}</th></tr></thead>
       <tbody>{rows.map((row) => <tr key={row.partnerId ?? `name ${row.partnerName ?? ''}`}>
         <td>{row.partnerName ?? t('No supplier named')}</td>
         <td className="num">{won(row.supplyAmount)}{row.unpricedCount > 0
           && <div>{t('{count} with no price left out', { count: row.unpricedCount })}</div>}</td>
-        <td className="ui-nowrap-text">{row.oldestReceivedOn}</td>
+        <td className="ui-nowrap-text"><span className="billing-unbilled__label">{t('Oldest arrival')} </span>{row.oldestReceivedOn}</td>
         <td><details>
           <summary>{t('{count} receipts', { count: row.receiptCount })}</summary>
           <ul>{row.receipts.map((one) => <li key={one.receiptId}>
             {one.orderNumber} · {one.itemCode} · {one.quantity} {one.unitCode ?? ''} · {one.receivedOn} · {one.supplyAmount == null
               ? t('no price on the order') : won(one.supplyAmount)}{one.returnedOnLine > 0
-              ? ` · ${t('{quantity} returned on this line', { quantity: one.returnedOnLine })}` : ''}
+              ? ` · ${t('{quantity} returned on this line', { quantity: `${one.returnedOnLine} ${one.unitCode ?? ''}`.trim() })}` : ''}
           </li>)}</ul>
+          {row.receiptCount > row.receipts.length
+            && <p className="inspector-hint ui-flush">{t('and {count} more, newer', { count: row.receiptCount - row.receipts.length })}</p>}
         </details></td>
       </tr>)}</tbody>
     </table>}

@@ -20,7 +20,7 @@ test('payables: what was received with no invoice is listed by supplier and owed
     }
     if (pathname === '/api/purchase-invoices/unbilled') {
       return ok(route, [
-        { partnerId: 'mill', partnerName: 'Mill Co', receiptCount: 2, supplyAmount: 3000, unpricedCount: 1,
+        { partnerId: 'mill', partnerName: 'Mill Co', receiptCount: 53, supplyAmount: 3000, unpricedCount: 1,
           oldestReceivedOn: '2041-09-02', receipts: [receipt('a', 3000, 1), receipt('b', null)] },
         { partnerId: null, partnerName: null, receiptCount: 1, supplyAmount: 900, unpricedCount: 0,
           oldestReceivedOn: '2041-09-02', receipts: [receipt('c', 900)] },
@@ -42,9 +42,10 @@ test('payables: what was received with no invoice is listed by supplier and owed
   await expect(table).toContainText('Mill Co')
   await expect(table).toContainText('1 with no price left out')
   await expect(table).toContainText('No supplier named')
-  await table.getByText('2 receipts').click()
-  await expect(table).toContainText('1 returned on this line')
+  await table.getByText('53 receipts').click()
+  await expect(table).toContainText('1 kg returned on this line')
   await expect(table).toContainText('no price on the order')
+  await expect(table).toContainText('and 51 more, newer')
 
   await page.goto(`/projects/${projectId}/billing/ledger?side=payable&partner=mill&from=2041-09-01&to=2041-09-30`)
   const now = page.getByRole('region', { name: 'As of now' })

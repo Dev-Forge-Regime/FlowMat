@@ -110,7 +110,7 @@ function NewPurchaseInvoice({ projectId, suppliers }: { projectId: string; suppl
             : form.receiptIds.filter((id) => id !== one.receiptId) })} />
         <span>{one.orderNumber} · {one.itemCode} · {one.quantity} {one.unitCode ?? ''} · {one.receivedOn} · {one.supplyAmount == null
           ? t('no price on the order') : won(one.supplyAmount)}{one.returnedOnLine > 0
-          ? ` · ${t('{quantity} returned on this line', { quantity: one.returnedOnLine })}` : ''}</span>
+          ? ` · ${t('{quantity} returned on this line', { quantity: `${one.returnedOnLine} ${one.unitCode ?? ''}`.trim() })}` : ''}</span>
       </label>)}
     </fieldset>}
     <div className="ui-flex-row">

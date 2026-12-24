@@ -191,6 +191,25 @@ class PurchaseInvoiceIntegrationTest extends IntegrationTestSupport {
         call("unrelated-user", get("/purchase-invoices/unbilled").param("projectId", project), null, 403);
     }
 
+    /** Only the oldest 50 of a supplier's receipts are told one by one; the count, amount and unpriced count are of all. */
+    @Test
+    void aLongListOfReceiptsIsCutButCountedWhole() throws Exception {
+        String tag = UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        String project = call(DEMO_OWNER, post("/projects"), Map.of("projectName", "Unbilled many " + tag, "ownerId", DEMO_OWNER), 200)
+            .path("projectId").asText();
+        call(DEMO_OWNER, post("/partners"), Map.of("projectId", project, "partnerName", "Mill Co " + tag, "customer", false,
+            "supplier", true), 200);
+        JsonNode order = order(project, "Mill Co " + tag, item(project, "UB-MANY-" + tag), "60", new BigDecimal("0.6"));
+        String line = order.path("lines").get(0).path("lineId").asText();
+        for (int at = 0; at < 52; at++) receive(order, line, "1");
+
+        JsonNode row = unbilled(DEMO_OWNER, project).get(0);
+        assertEquals(52, row.path("receiptCount").asInt());
+        assertEquals(50, row.path("receipts").size());
+        // 0.6 won rounds to 1 receipt by receipt: 52, not the 31 that rounding the sum would give.
+        assertEquals(0, new BigDecimal("52").compareTo(row.path("supplyAmount").decimalValue()));
+    }
+
     private JsonNode unbilled(String user, String project) throws Exception {
         return call(user, get("/purchase-invoices/unbilled").param("projectId", project), null, 200);
     }
