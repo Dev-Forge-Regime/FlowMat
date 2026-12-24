@@ -171,12 +171,12 @@ export function WorkOrdersPanel({
       setBomPicked(false)
       setForm({
         ...EMPTY_FORM,
-        workOrderTitle: `${made.itemCode} for open work orders`,
+        workOrderTitle: t('{itemCode} for open work orders', { itemCode: made.itemCode }),
         targetItemId: made.itemId,
         bomId: approvedRevision(boms, made.itemId, zoneDay(timeZone))?.bomId ?? '',
         targetQuantity: searchParams.get('quantity') ?? '',
       })
-      setMadeFor('Filled in from open work order needs: what stock and open orders leave short. Check it, then create.')
+      setMadeFor(t('Filled in from open work order needs: what stock and open orders leave short. Check it, then create.'))
     }
   }
 
@@ -192,13 +192,13 @@ export function WorkOrdersPanel({
     saveMutation.reset()
     setForm({
       ...EMPTY_FORM,
-      workOrderTitle: `${material.itemCode} for ${order.workOrderNumber}`,
+      workOrderTitle: t('{itemCode} for {number}', { itemCode: material.itemCode, number: order.workOrderNumber }),
       targetItemId: material.itemId,
       bomId: approvedRevision(boms, material.itemId, zoneDay(timeZone))?.bomId ?? '',
       targetQuantity: String(quantity),
       plannedEndAt: toLocalInput(order.plannedStartAt),
     })
-    setMadeFor(`Filled in from ${order.workOrderNumber}'s readiness to make what it is short of before it starts. Check it, then create.`)
+    setMadeFor(t('Filled in from {number}\'s readiness to make what it is short of before it starts. Check it, then create.', { number: order.workOrderNumber }))
   }
 
   function selectTargetItem(targetItemId: string) {
@@ -496,13 +496,13 @@ export function WorkOrdersPanel({
                 <option value="">{hasApproved ? t('Select by planned start') : t('None — record materials by hand')}</option>
                 {bomChoices.map((bom) => (
                   <option key={bom.bomId} value={bom.bomId}>
-                    {bom.bomName} v{bom.bomVersion} ({bom.bomStatus.replace('_', ' ')})
+                    {bom.bomName} v{bom.bomVersion} ({nameOf('bomStatus', bom.bomStatus.replace('_', ' '))})
                   </option>
                 ))}
               </select>
               {chosenBom && chosenBom.bomStatus !== 'approved' && (
                 <span className="ui-tiny ui-warning">
-                  This BOM is {chosenBom.bomStatus.replace('_', ' ')}; approve it before approving the work order.
+                  {t('This BOM is {status}; approve it before approving the work order.', { status: nameOf('bomStatus', chosenBom.bomStatus.replace('_', ' ')) })}
                 </span>
               )}
               {!form.bomId && hasApproved && (
@@ -513,7 +513,7 @@ export function WorkOrdersPanel({
               )}
               {!form.bomId && hasApproved && plannedDay && effectiveBom.data?.bomId && (
                 <span data-testid="work-order-effective-bom" className="ui-tiny">
-                  On {plannedDay} ({timeZone}) that is v{effectiveBom.data.bomVersion}.
+                  {t('On {day} ({timeZone}) that is v{version}.', { day: plannedDay, timeZone: timeZone ?? '', version: effectiveBom.data.bomVersion ?? '' })}
                 </span>
               )}
               {!form.bomId && hasApproved && plannedDay && effectiveBom.isError && (
@@ -533,9 +533,9 @@ export function WorkOrdersPanel({
                     opacity: Number(form.targetQuantity) > Number(canMake.buildable) ? 1 : 0.7,
                   }}
                 >
-                  Stock can make {formatQty(canMake.buildable)} {canMake.targetUnit} now
+                  {t('Stock can make {quantity} {unit} now', { quantity: formatQty(canMake.buildable), unit: nameOf('unit', canMake.targetUnit ?? '') })}
                   {canMake.limitingItemId ? ` ${t('({limitingItemId} runs out first)', { limitingItemId: itemLabel.get(canMake.limitingItemId) ?? canMake.limitingItemId })}` : ''}
-                  {Number(form.targetQuantity) > Number(canMake.buildable) ? '; the rest needs more material.' : '.'}
+                  {Number(form.targetQuantity) > Number(canMake.buildable) ? t('; the rest needs more material.') : '.'}
                 </span>
               )}
             </label>
@@ -555,7 +555,7 @@ export function WorkOrdersPanel({
                         : f.optionalItemIds.filter((itemId) => itemId !== choice.childItemId),
                     }))}
                   />
-                  Take {itemLabel.get(choice.childItemId) ?? choice.childItemId} ({formatQty(choice.quantity)} {choice.unit} a batch)
+                  {t('Take {item} ({quantity} {unit} a batch)', { item: itemLabel.get(choice.childItemId) ?? choice.childItemId, quantity: formatQty(choice.quantity), unit: nameOf('unit', choice.unit) })}
                 </label>
               ))}
             </fieldset>

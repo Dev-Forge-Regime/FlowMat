@@ -38,7 +38,7 @@ export function WorkOrderLaborComparison({ workOrderId, workflowId, planOpen = f
     if (payload.steps) save.mutate(payload.steps, { onSuccess: () => { setEditing(false); setTyped({}); setTypedPeople({}) } })
   }
 
-  if (query.isError) return <p role="alert" className="ui-caption">{errorMessage(query.error, 'Could not compare the labor time.')}</p>
+  if (query.isError) return <p role="alert" className="ui-caption">{errorMessage(query.error, t('Could not compare the labor time.'))}</p>
   if (!value || (value.people.length === 0 && (value.steps ?? []).length === 0 && !canPlan)) return null
   return <section aria-label={t('Labor planned and actual')} className="ui-order-part">
     <strong>{t('Labor')}</strong>
@@ -50,11 +50,11 @@ export function WorkOrderLaborComparison({ workOrderId, workflowId, planOpen = f
       onClick={() => { setEditing(true); setTyped({}); setTypedPeople({}); setProblem(null); save.reset() }}>{t('Plan by step')}</button>}
     {editing && <form aria-label={t('Step plan')} noValidate onSubmit={submit} className="ui-stack--tight ui-mt1 ui-field--narrow">
       {processes.isLoading && <span className="inspector-hint">{t('Reading the workflow...')}</span>}
-      {processes.isError && <p role="alert">{errorMessage(processes.error, 'Could not read the workflow.')}</p>}
+      {processes.isError && <p role="alert">{errorMessage(processes.error, t('Could not read the workflow.'))}</p>}
       {rows.map((row) => <div key={row.nodeId} className="ui-stack--close">
         <label>{row.nodeName}
           <input aria-label={t('{nodeName} planned minutes', { nodeName: row.nodeName })} type="number" min="1" step="1" value={row.minutes} placeholder={splitTotal(row)}
-            data-width="short" data-gap="before" onChange={(event) => setTyped({ ...typed, [row.nodeId]: event.target.value })} /> min
+            data-width="short" data-gap="before" onChange={(event) => setTyped({ ...typed, [row.nodeId]: event.target.value })} /> {t('min')}
         </label>
         {row.people.length > 0 && <div className="ui-action-row ui-sub-row">
           {row.people.map((person) => <label key={person.userId}>{person.userId}
@@ -69,10 +69,10 @@ export function WorkOrderLaborComparison({ workOrderId, workflowId, planOpen = f
         <button type="submit" disabled={save.isPending || !processes.isSuccess}>{t('Save step plan')}</button>
         <button type="button" onClick={() => { setEditing(false); setProblem(null) }}>{t('Cancel')}</button>
       </div>
-      <span className="inspector-hint">Worker minutes for everyone on the process together; leave a process empty not to plan it.
+      <span className="inspector-hint">{t('Worker minutes for everyone on the process together; leave a process empty not to plan it.')}
         {rows.some((row) => row.people.length > 0) && ` ${t('Or split it among people: its minutes are then theirs added up.')}`}</span>
       {problem && <p role="alert">{problem}</p>}
-      {save.isError && <p role="alert">{errorMessage(save.error, 'The step plan was not saved.')}</p>}
+      {save.isError && <p role="alert">{errorMessage(save.error, t('The step plan was not saved.'))}</p>}
     </form>}
   </section>
 }
