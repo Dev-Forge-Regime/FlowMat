@@ -520,7 +520,13 @@
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 10px 28px -14px rgba(15, 23, 42, 0.28);
   backdrop-filter: blur(14px) saturate(1.2);
   font-family: var(--ax-font);
-  scrollbar-width: none;
+  /* Where the canvas is too narrow for every control the dock scrolls sideways, and says so with a thin bar. */
+  scrollbar-width: thin;
+}
+/* A control keeps its own width, so a word is never broken in two. */
+.diagram-nav > * {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 .diagram-nav button {
   min-width: 2rem;
@@ -541,7 +547,7 @@
   color: var(--ax-frontend-stroke);
   background: color-mix(in srgb, var(--ax-frontend-fill) 60%, transparent);
 }
-.diagram-nav .diagram-nav-mode { min-width: auto; padding-inline: 0.6rem; }
+.diagram-nav .diagram-nav-mode { min-width: auto; padding-inline: 0.5rem; }
 .diagram-nav .diagram-nav-find,
 .diagram-nav [data-view="out"] { position: relative; margin-left: 0.375rem; }
 .diagram-nav .diagram-nav-find::before {
@@ -1773,10 +1779,5 @@
     right: 0.5rem;
     bottom: 0.5rem;
     max-width: calc(100% - 1rem);
-  }
-
-  .diagram-nav > * {
-    flex-shrink: 0;
-    white-space: nowrap;
   }
 }

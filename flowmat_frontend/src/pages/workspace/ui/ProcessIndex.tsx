@@ -119,7 +119,7 @@ export function ProcessIndex({ nodes, currentId, previewId, onPreview, onChoose,
               </span>
             )}
             {group.nodes.map((node) => renaming?.id === node.id ? (
-              <input key={node.id} className="process-index-rename-input" aria-label={`New name for ${node.name}`}
+              <input key={node.id} className="process-index-rename-input" aria-label={t('New name for {name}', { name: node.name })}
                 value={renaming.draft} maxLength={100} autoFocus
                 onFocus={(event) => event.target.select()}
                 onChange={(event) => setRenaming({ id: node.id, draft: event.target.value })}

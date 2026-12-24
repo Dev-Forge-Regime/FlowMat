@@ -31,10 +31,10 @@ export function LoadTimeline({ rows, start, from, to }: { rows: EquipmentLoadRow
                   <span key={day} aria-hidden style={{ position: 'absolute', top: 0, bottom: 0, left: `${(day / 7) * 100}%`,
                     borderLeft: '1px solid var(--border)' }} />
                 ))}
-                <ul aria-label={`Timeline of ${name}`}>
+                <ul aria-label={t('Timeline of {name}', { name })}>
                   {bars.map((bar) => (
                     <li key={bar.workOrderId} title={bar.title}
-                      aria-label={`${bar.workOrderNumber}${bar.draft ? ' · draft' : ''}${bar.clash ? ' · clashes' : ''}`}
+                      aria-label={`${bar.workOrderNumber}${bar.draft ? ` · ${t('draft')}` : ''}${bar.clash ? ` · ${t('clashes')}` : ''}`}
                       style={{
                         position: 'absolute', left: `${bar.left}%`, width: `${bar.width}%`, top: bar.lane * LANE + 2, height: LANE - 4,
                         boxSizing: 'border-box', borderRadius: 3, fontSize: 10, lineHeight: `${LANE - 6}px`, padding: '0 3px',

@@ -80,8 +80,8 @@ export function FlowRunHttpExecutionPanel({ projectId, runId, stepId, sequenceNo
     }
   }
 
-  return <section aria-label={`HTTP execution for step ${sequenceNo}`} className="ui-step-part">
-    <h4 className="ui-flush">{accessDenied ? t('HTTP execution') : `HTTP operation: ${binding.operationId}`}</h4>
+  return <section aria-label={t('HTTP execution for step {sequenceNo}', { sequenceNo })} className="ui-step-part">
+    <h4 className="ui-flush">{accessDenied ? t('HTTP execution') : t('HTTP operation: {operationId}', { operationId: binding.operationId })}</h4>
     {!accessDenied && <span className="ui-long-text">Pinned profile revision: {binding.profileVersionId}</span>}
     {profileVersion.isPending && <p>{t('Checking the pinned HTTP destination...')}</p>}
     {profileVersion.isError && <p role="alert">{errorMessage(profileVersion.error, t('Could not verify the HTTP destination. Sending is blocked.'))}</p>}
@@ -96,7 +96,7 @@ export function FlowRunHttpExecutionPanel({ projectId, runId, stepId, sequenceNo
     {rows.map((row) => <article key={row.executionId} className="ui-stack--tight ui-field--shrink">
       <p role="status" className="ui-flush">{executionSummary(row)}</p>
       <small className="ui-long-text">Request ID: {row.requestId}</small>
-      <small>Started: {new Date(row.startedAt).toLocaleString()}{row.completedAt ? ` · Ended: ${new Date(row.completedAt).toLocaleString()}` : ''}</small>
+      <small>Started: {new Date(row.startedAt).toLocaleString()}{row.completedAt ? ` · ${t('Ended: {completedAt}', { completedAt: new Date(row.completedAt).toLocaleString() })}` : ''}</small>
       {row.errorCode && <span>{row.errorCode}</span>}
       {row.outputJson && <details><summary>{t('Mapped output')}</summary>
         <pre className="ui-preserve ui-long-text">{row.outputJson}</pre>
@@ -138,7 +138,7 @@ function HttpRequestPreview({ runId, stepId, disabled }: { runId: string; stepId
     {preview.isError && <p role="alert">{errorMessage(preview.error, t('Could not preview the HTTP request.'))}</p>}
     {result && <div aria-label={t('HTTP request preview')} className="ui-stack--tight ui-field--shrink">
       <strong className="ui-long-text">{result.method} {result.target}</strong>
-      <small className="ui-long-text">Profile revision: {result.profileVersionId} · Operation: {result.operationId}</small>
+      <small className="ui-long-text">{t('Profile revision: {revision} · Operation: {operation}', { revision: result.profileVersionId, operation: result.operationId })}</small>
       {result.hasRequestBody
         ? <pre aria-label={t('HTTP request preview JSON')} className="ui-flush ui-preserve ui-long-text">{result.requestJson}</pre>
         : <p className="ui-flush">{t('No request body (GET).')}</p>}

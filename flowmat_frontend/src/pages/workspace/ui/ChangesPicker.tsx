@@ -61,7 +61,7 @@ export function ChangesPicker({ revisions, loading, shownId, changes, nameOf, on
                   <button type="button" onClick={() => onReveal(processId)}>
                     {mark === 'added' ? '+' : 'Δ'} {nameOf(processId)}
                     <span className="canvas-reading-chip__hint">
-                      {mark === 'added' ? ' added' : ` ${(changes.fields.get(processId) ?? []).join(', ')}`}
+                      {mark === 'added' ? ` ${t('added')}` : ` ${(changes.fields.get(processId) ?? []).join(', ')}`}
                     </span>
                   </button>
                 </li>

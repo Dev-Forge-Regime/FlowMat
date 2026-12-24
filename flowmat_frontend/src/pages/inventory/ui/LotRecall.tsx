@@ -59,7 +59,7 @@ export function LotRecall({ projectId, lot }: { projectId: string; lot: LotDto }
                       {formatQty(line.onHand)} {line.unit ?? ''}
                     </td>
                     <td className="inv-cell-dense ui-right ui-nowrap-text" style={{ color: line.issued ? 'var(--danger)' : undefined }} title={t('Issued, not reversed')}>
-                      {line.issued ? `out ${formatQty(line.issued)}` : ''}
+                      {line.issued ? t('out {issued}', { issued: formatQty(line.issued) }) : ''}
                     </td>
                   </tr>
                 ))}

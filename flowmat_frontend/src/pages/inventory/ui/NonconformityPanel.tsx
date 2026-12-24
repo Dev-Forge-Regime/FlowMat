@@ -250,7 +250,7 @@ function NonconformityDetail({ projectId, ncr, onFollowUp }: {
   }
 
   return (
-    <article aria-label={`Nonconformity ${ncr.ncrNo}`} className="ui-record">
+    <article aria-label={t('Nonconformity {ncrNo}', { ncrNo: ncr.ncrNo })} className="ui-record">
       <h4 className="ui-mb4">{ncr.ncrNo} · {ncr.title} <span className="inspector-hint">({nameOf('ncrStatus', ncr.status)})</span></h4>
       <p className="inspector-hint ui-para">
         {ncr.severity}{subjectText(ncr) ? ` · ${subjectText(ncr)}` : ''} · {t('raised by {name}', { name: ncr.raisedBy })} {new Date(ncr.raisedAt).toLocaleString()}
@@ -275,7 +275,7 @@ function NonconformityDetail({ projectId, ncr, onFollowUp }: {
         <form aria-label={t('Check date')} onSubmit={saveCheckDate} className="ui-wrap-row ui-para">
           <span style={{ color: ncr.verificationOverdue ? 'var(--danger)' : undefined }}>
             {!ncr.verificationDueDate ? t('No check date')
-              : ncr.verificationOverdue ? `The check was due ${ncr.verificationDueDate}` : `Check by ${ncr.verificationDueDate}`}
+              : ncr.verificationOverdue ? t('The check was due {verificationDueDate}', { verificationDueDate: ncr.verificationDueDate }) : t('Check by {verificationDueDate}', { verificationDueDate: ncr.verificationDueDate })}
           </span>
           <input type="date" aria-label={t('New check date')} value={dueDraft} onChange={(event) => setDueDraft(event.target.value)} />
           <button type="submit" disabled={setVerificationDue.isPending || dueDraft === (ncr.verificationDueDate ?? '')}>
@@ -318,7 +318,7 @@ function NonconformityDetail({ projectId, ncr, onFollowUp }: {
         </label>
         {disposition === 'return_to_supplier' && (
           <p role="note" aria-label={t('Supplier')} className="inspector-hint ui-flush">
-            {supplier ? `LOT ${ncr.lotNo} came from ${supplier}.` : t('No purchase order brought this in; name the supplier in an action.')}
+            {supplier ? t('LOT {lotNo} came from {supplier}.', { lotNo: ncr.lotNo ?? '', supplier }) : t('No purchase order brought this in; name the supplier in an action.')}
           </p>
         )}
         {disposition === 'return_to_supplier' && backFrom.length > 0 && (

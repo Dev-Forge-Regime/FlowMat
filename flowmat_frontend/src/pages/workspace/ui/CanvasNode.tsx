@@ -323,7 +323,7 @@ export function CanvasNode({ data: node, selected }: CanvasNodeComponentProps) {
         )}
         <span className="canvas-node__type">{t(nodeDefinition.label)}</span>
         {node.editingByUserId && (
-          <span className="canvas-node__editing-badge" title={`${node.editingByUserId} is editing`}>
+          <span className="canvas-node__editing-badge" title={t('{editingByUserId} is editing', { editingByUserId: node.editingByUserId })}>
             Edit
           </span>
         )}

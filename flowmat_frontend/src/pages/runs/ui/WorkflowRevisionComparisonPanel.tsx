@@ -117,7 +117,7 @@ function Change({ item }: { item: WorkflowRevisionChange }) {
     && (item.kind === 'removed' || typeof item.afterJson === 'string')
   return <article aria-label={`${item.kind} ${item.section} ${item.entityId ?? ''} ${item.path}`} className="ui-change ui-long-text ui-bounded">
     <h3 className="ui-flush ui-long-text ui-bounded">{item.kind} · {item.section}{item.entityId === null ? '' : ` · ${item.entityId}`}</h3>
-    <code style={wrapped}>{item.path || '(whole value)'}</code>
+    <code style={wrapped}>{item.path || t('(whole value)')}</code>
     {!exact && <p role="alert">{t('Exact JSON is unavailable for this change.')}</p>}
     {exact && <div className="ui-change__sides">
       {([['Before', item.kind === 'added' ? t('Absent') : item.beforeJson], ['After', item.kind === 'removed' ? t('Absent') : item.afterJson]] as const)

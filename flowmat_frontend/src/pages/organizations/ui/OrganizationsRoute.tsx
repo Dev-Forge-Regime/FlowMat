@@ -173,7 +173,7 @@ function MembersTable({ organization, me }: { organization: OrganizationDto; me:
             const removeProblem = self ? null : removeBlock(organization.myRole, member, members)
             return (
               <tr key={member.organizationMemberId}>
-                <td>{member.userId}{self && <span className="inspector-hint"> (you)</span>}</td>
+                <td>{member.userId}{self && <span className="inspector-hint"> {t('(you)')}</span>}</td>
                 <td>
                   {owner ? (
                     <span className="ui-inline-flex">

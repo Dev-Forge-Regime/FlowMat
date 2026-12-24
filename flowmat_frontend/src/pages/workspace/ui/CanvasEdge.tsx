@@ -201,7 +201,7 @@ export function CanvasEdge({
 
       {tried && (
         <EdgeLabelRenderer>
-          <span className="canvas-flow-chip nodrag nopan" aria-label={`Tried: ${tried}`}
+          <span className="canvas-flow-chip nodrag nopan" aria-label={t('Tried: {tried}', { tried })}
             style={{ position: 'absolute', transform: `translate(-50%, 60%) translate(${labelX}px,${labelY}px)` }}>
             {tried}
           </span>

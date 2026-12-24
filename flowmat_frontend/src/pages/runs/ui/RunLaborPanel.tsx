@@ -103,7 +103,7 @@ export function RunLaborPanel({ projectId, runId, open }: { projectId: string; r
               <tr key={line.runLaborId} style={{ opacity: line.cancelled ? 0.5 : 1 }}>
                 <td>
                   {line.userId}{line.stepName ? ` · ${line.stepName}` : ''}{laborTimesText(line)}{line.note ? ` · ${line.note}` : ''}
-                  {line.cancelled && <span> · cancelled: {line.cancelReason}</span>}
+                  {line.cancelled && <span> · {t('cancelled: {reason}', { reason: line.cancelReason ?? '' })}</span>}
                 </td>
                 <td className="ui-right">{line.workedMinutes}</td>
                 <td>
