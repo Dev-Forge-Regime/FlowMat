@@ -10,6 +10,7 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogItemView;
 import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogQuery;
+import org.myweb.flowmat.domain.project.application.publicapi.ProjectAccess;
 import org.myweb.flowmat.domain.purchasing.application.publicapi.OrderSupplier;
 import org.myweb.flowmat.domain.purchasing.application.publicapi.PurchaseReceiptQuery;
 import org.myweb.flowmat.domain.purchasing.application.publicapi.ReceiptView;
@@ -34,6 +35,7 @@ public class PurchaseReceiptQueryImpl implements PurchaseReceiptQuery {
     private final PurchaseReceiptRepository receipts;
     private final PurchaseReturnRepository returns;
     private final CatalogQuery catalog;
+    private final ProjectAccess access;
 
     @Override
     public List<ReceiptView> receivedFrom(String projectId, String supplierId, String supplierName) {
@@ -45,6 +47,14 @@ public class PurchaseReceiptQueryImpl implements PurchaseReceiptQuery {
             .toList();
         return views(theirs, receipts.findAllByPurchaseOrderIdInOrderByReceivedAtAscReceiptIdAsc(
             theirs.stream().map(PurchaseOrder::getPurchaseOrderId).toList()));
+    }
+
+    @Override
+    public List<ReceiptView> all(String projectId) {
+        access.requireProjectReadAccess(projectId);
+        List<PurchaseOrder> every = orders.findAllByProjectIdOrderByCreatedAtDescPurchaseOrderIdDesc(projectId);
+        return views(every, receipts.findAllByPurchaseOrderIdInOrderByReceivedAtAscReceiptIdAsc(
+            every.stream().map(PurchaseOrder::getPurchaseOrderId).toList()));
     }
 
     @Override

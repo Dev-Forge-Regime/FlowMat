@@ -144,6 +144,57 @@ class PurchaseInvoiceIntegrationTest extends IntegrationTestSupport {
         call("unrelated-user", get("/payables").param("projectId", project), null, 403);
     }
 
+    /** What is received and on no invoice is listed by supplier, leaves when it is invoiced and returns when the invoice is cancelled. */
+    @Test
+    void receiptsWithNoInvoiceAreListedBySupplierAndOwedNowhere() throws Exception {
+        String tag = UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        String project = call(DEMO_OWNER, post("/projects"), Map.of("projectName", "Unbilled " + tag, "ownerId", DEMO_OWNER), 200)
+            .path("projectId").asText();
+        LocalDate today = calendar.today(project);
+        String mill = call(DEMO_OWNER, post("/partners"), Map.of("projectId", project, "partnerName", "Mill Co " + tag, "customer", false,
+            "supplier", true), 200).path("partnerId").asText();
+        String flour = item(project, "UB-FLOUR-" + tag);
+        assertEquals(0, unbilled(DEMO_OWNER, project).size());
+
+        // Two receipts from Mill Co at 1,000, one with no price, and one from a name that is no partner.
+        JsonNode priced = order(project, "Mill Co " + tag, flour, "10", new BigDecimal("1000"));
+        String pricedLine = priced.path("lines").get(0).path("lineId").asText();
+        receive(priced, pricedLine, "3");
+        receive(priced, pricedLine, "4");
+        JsonNode unpriced = order(project, "Mill Co " + tag, flour, "1", null);
+        receive(unpriced, unpriced.path("lines").get(0).path("lineId").asText(), "1");
+        JsonNode stranger = order(project, "Mill Co " + tag, flour, "2", new BigDecimal("500"));
+        receive(stranger, stranger.path("lines").get(0).path("lineId").asText(), "2");
+        // An older order can carry a name that no partner has; new ones must name a supplier, so it is set here.
+        assertEquals(1, jdbc.update("update purchase_order set supplier_id = null, supplier_name = ? where purchase_order_id = ?",
+            "Corner Shop " + tag, stranger.path("purchaseOrderId").asText()));
+
+        String viewer = member(project);
+        JsonNode rows = unbilled(viewer, project);
+        assertEquals(2, rows.size());
+        assertEquals(mill, rows.get(0).path("partnerId").asText());
+        assertEquals(3, rows.get(0).path("receiptCount").asInt());
+        assertEquals(1, rows.get(0).path("unpricedCount").asInt());
+        assertEquals(0, new BigDecimal("7000").compareTo(rows.get(0).path("supplyAmount").decimalValue()));
+        assertEquals(today.toString(), rows.get(0).path("oldestReceivedOn").asText());
+        assertTrue(rows.get(1).path("partnerId").isNull());
+        assertEquals("Corner Shop " + tag, rows.get(1).path("partnerName").asText());
+        assertEquals(0, new BigDecimal("1000").compareTo(rows.get(1).path("supplyAmount").decimalValue()));
+        assertEquals(0, owed(project, today).size());
+
+        String first = rows.get(0).path("receipts").get(0).path("receiptId").asText();
+        JsonNode pin = call(DEMO_OWNER, post("/purchase-invoices"), invoice(project, mill, List.of(first), today, null, null), 200);
+        assertEquals(0, new BigDecimal("4000").compareTo(unbilled(DEMO_OWNER, project).get(0).path("supplyAmount").decimalValue()));
+        call(DEMO_OWNER, post("/purchase-invoices/" + pin.path("invoiceId").asText() + "/cancel"), Map.of("reason", "Wrong"), 200);
+        assertEquals(0, new BigDecimal("7000").compareTo(unbilled(DEMO_OWNER, project).get(0).path("supplyAmount").decimalValue()));
+
+        call("unrelated-user", get("/purchase-invoices/unbilled").param("projectId", project), null, 403);
+    }
+
+    private JsonNode unbilled(String user, String project) throws Exception {
+        return call(user, get("/purchase-invoices/unbilled").param("projectId", project), null, 200);
+    }
+
     private void assertBalancesAddUp(String project, LocalDate on) throws Exception {
         BigDecimal recorded = jdbc.queryForObject("select coalesce(sum(total_amount),0) from purchase_invoice where project_id = ? and status = 'recorded'",
             BigDecimal.class, project);

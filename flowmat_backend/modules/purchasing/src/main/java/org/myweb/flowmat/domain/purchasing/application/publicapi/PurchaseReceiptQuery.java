@@ -14,4 +14,7 @@ public interface PurchaseReceiptQuery {
 
     /** These receipts, in whichever order, when they are on the project's purchase orders; others are left out. */
     List<ReceiptView> find(String projectId, Collection<String> receiptIds);
+
+    /** Every receipt of the project, the oldest first. */
+    List<ReceiptView> all(String projectId);
 }

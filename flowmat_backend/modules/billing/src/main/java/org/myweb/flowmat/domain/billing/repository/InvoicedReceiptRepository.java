@@ -9,4 +9,6 @@ public interface InvoicedReceiptRepository extends JpaRepository<InvoicedReceipt
     List<InvoicedReceipt> findAllByReceiptIdIn(Collection<String> receiptIds);
 
     List<InvoicedReceipt> findAllByInvoiceId(String invoiceId);
+
+    List<InvoicedReceipt> findAllByProjectId(String projectId);
 }
