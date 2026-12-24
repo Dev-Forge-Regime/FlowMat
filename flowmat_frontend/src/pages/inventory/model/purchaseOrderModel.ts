@@ -1,3 +1,4 @@
+import { currentLanguage } from '../../../shared/i18n/language'
 import type {
   PurchaseApprovalDto,
   PurchaseCreditChangeDto,
@@ -252,8 +253,10 @@ export function returnPayload(
  * (PO28, PO42, PO46).
  */
 export function returnText(back: PurchaseReturnDto): string {
-  const returned = t('{item} {quantity} back', { item: back.itemCode, quantity: formatQty(back.quantity) })
-  return `${savedAtText(back.returnedAt)} · ${returned}${back.location ? ` ${t('from {location}', { location: back.location })}` : ''}`
+  const values = { item: back.itemCode, quantity: formatQty(back.quantity) }
+  const returned = back.location ? t('{item} {quantity} back from {location}', { ...values, location: back.location })
+    : t('{item} {quantity} back', values)
+  return `${savedAtText(back.returnedAt)} · ${returned}`
     + `${back.lotNo ? ` · LOT ${back.lotNo}` : ''} · ${back.reason}${back.ncrNo ? ` · ${t('for {ncr}', { ncr: back.ncrNo })}` : ''}`
     + `${back.replacement ? ` · ${t('replacement on this order')}` : ''} · ${t('by {person}', { person: back.returnedBy })}`
 }
@@ -477,8 +480,11 @@ export function lineText(line: PurchaseOrderLineDto): string {
 
 /** "2041-09-02 10:00 · FLOUR 4 at WH-A · LOT L-1 · by kim". */
 export function receiptText(receipt: PurchaseReceiptDto): string {
-  return `${savedAtText(receipt.receivedAt)} · ${receipt.itemCode} ${formatQty(receipt.quantity)}`
-    + `${receipt.location ? ` ${t('at {location}', { location: receipt.location })}` : ''}${receipt.lotNo ? ` · LOT ${receipt.lotNo}` : ''} · ${t('by {person}', { person: receipt.receivedBy })}`
+  const quantity = formatQty(receipt.quantity)
+  const received = receipt.location ? t('{item} {quantity} at {location}', { item: receipt.itemCode, quantity, location: receipt.location })
+    : `${receipt.itemCode} ${quantity}`
+  return `${savedAtText(receipt.receivedAt)} · ${received}`
+    + `${receipt.lotNo ? ` · LOT ${receipt.lotNo}` : ''} · ${t('by {person}', { person: receipt.receivedBy })}`
 }
 
 /** What is left to receive on ordered purchase orders, by item (PO8); drafts and ended orders do not count. */
@@ -663,7 +669,7 @@ export function orderSheetHtml(order: PurchaseOrderDto, supplierCodes: Map<strin
     order.expectedDate ? t('Expected: {date}', { date: order.expectedDate }) : null, order.deliverTo ? t('Deliver to: {place}', { place: order.deliverTo }) : null, order.orderedAt ? t('Ordered: {date}', { date: savedAtText(order.orderedAt) }) : null]
     .filter((fact): fact is string => fact !== null)
   const value = orderValueText(order)
-  return '<!doctype html><html><head><meta charset="utf-8"><title>' + escapeHtml(order.orderNumber) + '</title><style>'
+  return '<!doctype html><html lang="' + currentLanguage() + '"><head><meta charset="utf-8"><title>' + escapeHtml(order.orderNumber) + '</title><style>'
     + 'body{font-family:system-ui,sans-serif;margin:15mm;color:#000;background:#fff}h1{font-size:18pt;margin:0 0 4mm}'
     + 'table{width:100%;border-collapse:collapse;margin-top:6mm}th,td{border-bottom:1px solid #ccc;padding:2mm;text-align:left}'
     + '.num{text-align:right}.facts p{margin:1mm 0}@media print{.noprint{display:none}}</style></head><body>'

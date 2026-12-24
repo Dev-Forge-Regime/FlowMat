@@ -219,7 +219,7 @@ export function InventoryRoute() {
   const isPending = createMutation.isPending || updateMutation.isPending
 
   return (
-    <div className="inventory-route app-page">
+    <main className="inventory-route app-page">
       {fromWorkflow && (
         <>
           <Link to={`/projects/${encodeURIComponent(projectId)}/workflows/${encodeURIComponent(fromWorkflow)}`} className="ui-back-link">{t('Back to the flow')}</Link>
@@ -553,6 +553,6 @@ export function InventoryRoute() {
         </section>
       </div>
       )}
-    </div>
+    </main>
   )
 }
