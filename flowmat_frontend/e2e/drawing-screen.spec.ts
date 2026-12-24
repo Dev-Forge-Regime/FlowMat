@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 import { onAsk, onceAsk } from './support/ask'
+import { clickTool, tool, toolbarField } from './support/drawingTools'
 
 /**
  * The drawing screen against a mocked API that keeps the drawing as the server would (element versions, 409): drawing
@@ -81,8 +82,6 @@ async function serve(page: Page, { elements = [] as Element[], role = 'owner', p
 
 const surface = (page: Page) => page.locator('.drawing-page .flowmat-editor-surface')
 const shapes = (page: Page) => surface(page).locator('[data-element-id]')
-const tool = (page: Page, name: string) => page.locator('.flowmat-drafting [role="toolbar"]')
-  .getByRole('button', { name, exact: true })
 const saveState = (page: Page) => page.getByRole('status', { name: 'Save state' })
 
 /** Answers the next question; what it returns waits until it was answered, and gives what was asked. */
@@ -102,7 +101,7 @@ async function press(page: Page, x: number, y: number) {
 }
 
 async function drawRectangle(page: Page, x: number, y: number) {
-  await tool(page, 'Rectangle').click()
+  await clickTool(page, 'Rectangle')
   await press(page, x, y)
   await press(page, x + 140, y + 90)
 }
@@ -127,7 +126,7 @@ test('what is drawn is saved and is there when the drawing is opened again', asy
 
 test('a hidden layer is not drawn, and stays hidden', async ({ page }) => {
   const server = await serve(page)
-  await tool(page, 'Layers').click()
+  await clickTool(page, 'Layers')
   await page.getByRole('button', { name: 'Add layer' }).click()
   await drawRectangle(page, 200, 140)
   await expect(shapes(page)).toHaveCount(1)
@@ -142,7 +141,7 @@ test('a hidden layer is not drawn, and stays hidden', async ({ page }) => {
 
 test('a built-in symbol is placed as a block', async ({ page }) => {
   const server = await serve(page)
-  await tool(page, 'Insert block').click()
+  await clickTool(page, 'Insert block')
   await press(page, 300, 200)
   await expect.poll(() => server.drawing.blocks?.map((block) => block.name)).toEqual(['tank'])
   expect(server.drawing.elements[0]).toMatchObject({ type: 'insert' })
@@ -157,7 +156,7 @@ test('someone else\'s change to the same shape stops saving until the person cho
   // The fitted view centres the one shape: press its outline, on the left.
   const box = (await shapes(page).first().boundingBox())!
   await page.mouse.click(box.x + 1, box.y + box.height / 2)
-  await tool(page, 'Erase').click()
+  await clickTool(page, 'Erase')
   await expect(page.getByRole('alert')).toContainText('Someone else changed the same part of this drawing.')
   await expect(page.getByRole('alert')).toContainText('(shapes: 1)')
   await expect(saveState(page)).toHaveText('Conflict')
@@ -212,11 +211,11 @@ test('someone who may only read can look, zoom, print and export, and changes no
   await expect(page.getByText('You can view, print and export this drawing.')).toBeVisible()
   for (const name of ['Rectangle', 'Erase', 'Undo']) await expect(tool(page, name)).toHaveCount(0)
   await expect(page.locator('input[type="file"]')).toHaveCount(0)
-  await tool(page, 'Print').click()
+  await clickTool(page, 'Print')
   await expect(page.getByRole('button', { name: 'Print or save as PDF' })).toBeVisible()
   const width = async () => (await shapes(page).first().boundingBox())!.width
   const before = await width()
-  await tool(page, 'Zoom out').click()
+  await clickTool(page, 'Zoom out')
   await expect.poll(width).toBeLessThan(before)
 
   const download = page.waitForEvent('download')
@@ -247,7 +246,7 @@ test('opening a DXF file asks before it replaces a drawing, and can be undone', 
   await expect(page.locator('.flowmat-drafting output')).toContainText('3DFACE × 1')
   await expect.poll(() => server.drawing.elements.map((element) => element.type)).toEqual(['line'])
   expect(await accepting.answered).toContain('Not read: 3DFACE × 1')
-  await tool(page, 'Undo').click()
+  await clickTool(page, 'Undo')
   await expect.poll(() => server.drawing.elements.map((element) => element.type)).toEqual(['rectangle'])
 })
 
@@ -272,7 +271,7 @@ test('a DXF file whose blocks are over the limit is not opened', async ({ page }
 test('exporting keeps blocks and Korean text, and says what the file does not hold', async ({ page }) => {
   await serve(page, { elements: [{ ...rectangle, id: 'shape-2', type: 'text', geometry: { text: '원료 구역' },
     style: { color: '#111827', fontFamily: 'sans-serif', fontSize: 20, fontWeight: 400, opacity: 1 } }] })
-  await tool(page, 'Insert block').click()
+  await clickTool(page, 'Insert block')
   await press(page, 300, 200)
   await expect(saveState(page)).toHaveText('Saved')
   await page.locator('.drawing-head').getByLabel('Scale 1:').fill('100')
@@ -304,11 +303,11 @@ test('someone else\'s shape arrives with my save, and undo still takes back only
   await drawRectangle(page, 200, 300)
   await expect(page.getByText('Changes someone else saved were added to your drawing.')).toBeVisible()
   // Their shape lies outside the view, and the editor draws what is in view.
-  await tool(page, 'Zoom extents').click()
+  await clickTool(page, 'Zoom extents')
   await expect(shapes(page)).toHaveCount(3)
   await expect.poll(() => server.drawing.elements.length).toBe(3)
 
-  await tool(page, 'Undo').click()
+  await clickTool(page, 'Undo')
   await expect(shapes(page)).toHaveCount(2)
   await expect.poll(() => server.drawing.elements.map((element) => element.id).sort()).toEqual(['shape-1', 'shape-2'])
   expect(server.drawing.elements.find((element) => element.id === 'shape-2')).toMatchObject({ x: 600 })
@@ -320,9 +319,9 @@ test('a change of units or scale is one step of undo, and keeps the steps before
   await page.locator('.drawing-head').getByLabel('Scale 1:').fill('50')
   await page.locator('.drawing-head').getByLabel('Scale 1:').press('Enter')
   await expect.poll(() => server.drawing.drawingScale).toBe(50)
-  await tool(page, 'Undo').click()
+  await clickTool(page, 'Undo')
   await expect.poll(() => server.drawing.drawingScale).toBeUndefined()
-  await tool(page, 'Undo').click()
+  await clickTool(page, 'Undo')
   await expect(shapes(page)).toHaveCount(0)
 })
 
@@ -408,15 +407,16 @@ test('copy and paste go to the drawing, and the grid choice is remembered', asyn
   // A new id of its own, which no one else's new shape will have.
   expect(server.drawing.elements.map((element) => element.id).filter((id) => /^shape-x[0-9a-f]{8}$/.test(id))).toHaveLength(1)
 
-  await page.locator('.flowmat-drafting').getByRole('checkbox', { name: 'Grid snap' }).check()
+  await (await toolbarField(page, 'checkbox', 'Grid snap')).check()
   await page.reload()
-  await expect(page.locator('.flowmat-drafting').getByRole('checkbox', { name: 'Grid snap' })).toBeChecked()
+  await expect(await toolbarField(page, 'checkbox', 'Grid snap')).toBeChecked()
 })
 
 test('the screen is in Korean when the app is', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('flowmat.language', 'ko'))
   await serve(page)
   await expect(tool(page, '사각형')).toBeVisible()
+  await page.getByRole('tab', { name: '주석·치수' }).click()
   await expect(tool(page, '여러 줄 문자')).toBeVisible()
 })
 
@@ -440,7 +440,7 @@ test('leaving by the Back button with something unsaved is possible after saying
 
 test('a leader is drawn with its note, saved, and there when the drawing is opened again', async ({ page }) => {
   const server = await serve(page)
-  await tool(page, 'Leader').click()
+  await clickTool(page, 'Leader')
   await press(page, 300, 300)
   await press(page, 420, 200)
   await page.keyboard.press('Enter')
@@ -478,7 +478,7 @@ function measuredAt(server: { drawing: Drawing }) {
 test('a dimension snapped to a rectangle follows it, goes back in one undo, and follows after reopening', async ({ page }) => {
   const server = await serve(page)
   await drawRectangle(page, 200, 200)
-  await tool(page, 'Linear dimension').click()
+  await clickTool(page, 'Linear dimension')
   await press(page, 200, 200)
   await press(page, 340, 200)
   await press(page, 270, 140)
@@ -491,7 +491,7 @@ test('a dimension snapped to a rectangle follows it, goes back in one undo, and 
   const widen = async () => {
     const id = server.drawing.elements.find((element) => element.type === 'rectangle')!.id
     const box = (await surface(page).locator(`[data-element-id="${id}"]`).boundingBox())!
-    await tool(page, 'Select').click()
+    await clickTool(page, 'Select')
     await page.mouse.click(box.x + 1, box.y + box.height / 2)
     // The grips are there once the rectangle is selected; a drag begun before that moves nothing.
     await expect(tool(page, 'Erase')).toBeEnabled()
@@ -506,7 +506,7 @@ test('a dimension snapped to a rectangle follows it, goes back in one undo, and 
 
   const rectangleWidth = () => Math.round((server.drawing.elements.find((element) => element.type === 'rectangle') as
     unknown as { width: number }).width)
-  await tool(page, 'Undo').click()
+  await clickTool(page, 'Undo')
   await expect.poll(() => [measuredAt(server)!.length, rectangleWidth()]).toEqual([before, before])
   await expect(words).toHaveText(written!)
 
@@ -519,13 +519,13 @@ test('a dimension snapped to a rectangle follows it, goes back in one undo, and 
 
 test('a point, a construction line and a spline are drawn, saved and there when opened again', async ({ page }) => {
   const server = await serve(page)
-  await tool(page, 'Point').click()
+  await clickTool(page, 'Point')
   await press(page, 200, 120)
-  await tool(page, 'Construction line').click()
+  await clickTool(page, 'Construction line')
   await press(page, 300, 300)
   await press(page, 420, 340)
   await page.keyboard.press('Escape')
-  await tool(page, 'Spline').click()
+  await clickTool(page, 'Spline')
   await press(page, 500, 300)
   await press(page, 560, 200)
   await press(page, 620, 300)
@@ -559,7 +559,7 @@ test('a drawing saved by a newer screen says to load the page again', async ({ p
 
 test('a table is made, its cells are written, saved, there when opened again and in the DXF and SVG files', async ({ page }) => {
   const server = await serve(page)
-  await tool(page, 'Table').click()
+  await clickTool(page, 'Table')
   await page.getByLabel('Rows').fill('2')
   await page.getByLabel('Columns').fill('2')
   await press(page, 300, 250)
@@ -567,7 +567,7 @@ test('a table is made, its cells are written, saved, there when opened again and
   await expect(saveState(page)).toHaveText('Saved')
   expect(server.drawing.schemaVersion).toBe(5)
 
-  await tool(page, 'Select').click()
+  await clickTool(page, 'Select')
   const box = (await shapes(page).first().boundingBox())!
   await page.mouse.click(box.x + 1, box.y + box.height / 4)
   await page.getByLabel('Cell text').fill('부품 A')
@@ -587,7 +587,7 @@ test('a table is made, its cells are written, saved, there when opened again and
   expect(written).toContain('INSERT')
   expect(written).toContain('부품 A')
 
-  await tool(page, 'Print').click()
+  await clickTool(page, 'Print')
   const svg = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Save SVG' }).click()
   expect(await readFile(await (await svg).path(), 'utf8')).toContain('부품 A')
@@ -596,14 +596,84 @@ test('a table is made, its cells are written, saved, there when opened again and
 test('a table is made on the Korean screen', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('flowmat.language', 'ko'))
   const server = await serve(page)
-  await tool(page, '표').click()
+  await clickTool(page, '표')
   await press(page, 300, 250)
   await expect.poll(() => server.drawing.elements.map((element) => element.type)).toEqual(['table'])
-  await tool(page, '선택').click()
+  await clickTool(page, '선택')
   const box = (await shapes(page).first().boundingBox())!
   await page.mouse.click(box.x + 1, box.y + box.height / 6)
   await page.getByLabel('칸 글').fill('품명')
   await page.getByRole('button', { name: '적용' }).click()
   await expect(shapes(page).first()).toContainText('품명')
   await page.screenshot({ path: 'test-results/table-korean.png' })
+})
+
+/** Every control in the head and the toolbar, and the pairs of them that lie over each other. */
+function layout(page: Page) {
+  return page.evaluate(() => {
+    const bar = document.querySelector('.flowmat-drafting [role="toolbar"]')!
+    const controls = [...document.querySelectorAll<HTMLElement>(
+      '.drawing-head button, .drawing-head select, .drawing-head input, .flowmat-drafting [role="toolbar"] :is(button, label)')]
+      .map((element) => ({ name: (element.textContent || element.tagName).trim(), box: element.getBoundingClientRect() }))
+      .filter(({ box }) => box.width > 0)
+    const over: string[] = []
+    controls.forEach((one, index) => controls.slice(index + 1).forEach((other) => {
+      const across = Math.min(one.box.right, other.box.right) - Math.max(one.box.left, other.box.left)
+      const down = Math.min(one.box.bottom, other.box.bottom) - Math.max(one.box.top, other.box.top)
+      if (across > 0.5 && down > 0.5) over.push(`${one.name} / ${other.name}`)
+    }))
+    const outside = controls.filter(({ box }) => box.left < 0 || box.right > window.innerWidth + 0.5).map(({ name }) => name)
+    return { over, outside, sideways: bar.scrollWidth - bar.clientWidth }
+  })
+}
+
+for (const language of ['en', 'ko']) {
+  test(`on every tab all tools are in sight and none lies over another, 1920 to 1024 wide (${language})`, async ({ page }) => {
+    test.setTimeout(90_000)
+    await page.addInitScript((value) => localStorage.setItem('flowmat.language', value), language)
+    await serve(page)
+    const tabs = page.locator('.flowmat-drafting [role="tab"]')
+    await expect(tabs).toHaveCount(8)
+    for (const [width, height] of [[1920, 1080], [1440, 900], [1280, 720], [1024, 768]]) {
+      await page.setViewportSize({ width, height })
+      for (let index = 0; index < 8; index++) {
+        await tabs.nth(index).click()
+        const where = `${width}, tab ${index}`
+        await expect.poll(async () => (await layout(page)).sideways, where).toBeLessThanOrEqual(0)
+        const found = await layout(page)
+        expect(found.over, where).toEqual([])
+        expect(found.outside, where).toEqual([])
+      }
+      expect((await surface(page).boundingBox())!.height, `${width}`).toBeGreaterThanOrEqual(300)
+    }
+  })
+}
+
+test('the new commands are named in Korean, undone in one step and there when opened again', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('flowmat.language', 'ko'))
+  const server = await serve(page)
+  await clickTool(page, '선')
+  await press(page, 300, 300)
+  await press(page, 540, 300)
+  await page.keyboard.press('Escape')
+  await expect.poll(() => server.drawing.elements.length).toBe(1)
+
+  // DIVIDE into four places three points; one undo takes all three back.
+  await clickTool(page, '등분')
+  await page.getByRole('textbox', { name: '등분 수' }).fill('4')
+  await press(page, 420, 300)
+  await expect.poll(() => server.drawing.elements.map((element) => element.type).sort())
+    .toEqual(['line', 'point', 'point', 'point'])
+  await tool(page, '실행 취소').click()
+  await expect.poll(() => server.drawing.elements.map((element) => element.type)).toEqual(['line'])
+  await tool(page, '다시 실행').click()
+  await expect.poll(() => server.drawing.elements.length).toBe(4)
+
+  for (const [tab, names] of [['고치기', ['경로 배열', '길이 분할', '길이 조정']], ['검사·정리', ['찾아 바꾸기', '빠른 선택', '겹침 정리']]] as const) {
+    await page.getByRole('tab', { name: tab }).click()
+    for (const name of names) await expect(tool(page, name)).toBeVisible()
+  }
+  await expect(page.getByRole('status', { name: '저장 상태' })).toHaveText('저장됨')
+  await page.reload()
+  await expect(shapes(page)).toHaveCount(4)
 })

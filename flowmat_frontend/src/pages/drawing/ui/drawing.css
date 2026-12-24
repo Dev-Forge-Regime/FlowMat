@@ -87,8 +87,8 @@
 }
 
 /*
- * The drawing keeps its place and size whatever is selected: what the editor adds for a selection or a panel lies over the
- * drawing's edges instead of pushing it (options top left, blocks bottom left, layers top right, print bottom right).
+ * The drawing keeps its place and size whatever is selected: the options of a selection lie over its top left, and the
+ * windows the editor opens (find, layers, blocks, print) over its side, instead of pushing it.
  */
 .drawing-page .flowmat-drafting {
   display: grid;
@@ -100,16 +100,20 @@
   grid-row: 1;
 }
 
-.drawing-page .flowmat-drafting > .flowmat-drafting-canvas,
-.drawing-page .flowmat-drafting > .flowmat-drafting-options,
-.drawing-page .flowmat-drafting > fieldset {
+.drawing-page .flowmat-drafting > .flowmat-drafting-stage,
+.drawing-page .flowmat-drafting > .flowmat-drafting-options {
   grid-column: 1;
   grid-row: 2;
 }
 
-.drawing-page .flowmat-drafting > .flowmat-drafting-options,
-.drawing-page .flowmat-drafting > fieldset {
+.drawing-page .flowmat-drafting > .flowmat-drafting-options {
   z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-self: start;
+  justify-self: start;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
   max-width: calc(100% - 2 * var(--space-2));
   max-height: 55%;
   margin: var(--space-2);
@@ -121,51 +125,44 @@
   box-shadow: var(--shadow);
 }
 
-.drawing-page .flowmat-drafting > .flowmat-drafting-options {
-  display: flex;
-  flex-wrap: wrap;
-  align-self: start;
-  justify-self: start;
-  align-items: center;
-  gap: var(--space-1) var(--space-3);
-}
-
 .drawing-page .flowmat-drafting > .flowmat-drafting-options:empty {
   display: none;
 }
 
-.drawing-page .flowmat-drafting > .flowmat-drafting-blocks {
-  align-self: end;
-  justify-self: start;
+.drawing-page .flowmat-drafting-panels {
+  border-color: var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  box-shadow: var(--shadow);
 }
 
-.drawing-page .flowmat-drafting > .flowmat-drafting-layers {
-  align-self: start;
-  justify-self: end;
-}
-
-.drawing-page .flowmat-drafting > .flowmat-drafting-sheet {
-  align-self: end;
-  justify-self: end;
-}
-
-/* The tools: each group fills two rows and the bar scrolls sideways, so it is never taller than two rows. */
+/* The tools: the editor's tabs, each with its commands on a line of their own that wraps when it has to. */
 .drawing-page .flowmat-drafting [role="toolbar"] {
-  flex: none;
-  flex-wrap: nowrap;
-  align-items: flex-start;
-  gap: var(--space-1);
-  overflow-x: auto;
+  gap: var(--space-1) var(--space-2);
   padding: 3px;
 }
 
 .drawing-page .flowmat-drafting-group {
-  display: grid;
-  flex: none;
-  grid-auto-flow: column;
-  grid-template-rows: repeat(2, auto);
   gap: 2px;
-  align-items: center;
+}
+
+/* A switch and a field with words of their own stand apart from the buttons beside them. */
+.drawing-page .flowmat-drafting-group > label {
+  margin-inline: var(--space-1);
+}
+
+.drawing-page .flowmat-drafting-tabs [role="tab"]:not([class]) {
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.drawing-page .flowmat-drafting-tabs [role="tab"][aria-selected="true"]:not([class]) {
+  border-bottom-color: var(--accent);
+  color: var(--text-h);
 }
 
 .drawing-page .flowmat-drafting button:not([class]) {
@@ -246,35 +243,4 @@
 
 .drawing-page .flowmat-drafting form input:not([class]) {
   width: min(360px, 100%);
-}
-
-/*
- * The tools do not fit two rows of 1377px (a 1440px window less the menu strip), but the head has room: from there up,
- * the View and File groups sit in it. Narrower windows scroll the tools sideways.
- */
-@media (min-width: 1440px) {
-  .drawing-stage--edit .drawing-head {
-    min-height: 60px;
-  }
-
-  .drawing-stage--edit .drawing-head h1 {
-    max-width: 230px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .drawing-stage--edit .flowmat-drafting-group--view,
-  .drawing-stage--edit .flowmat-drafting-group--file {
-    position: absolute;
-    top: var(--space-2);
-  }
-
-  .drawing-stage--edit .flowmat-drafting-group--view {
-    left: 500px;
-  }
-
-  .drawing-stage--edit .flowmat-drafting-group--file {
-    left: 860px;
-  }
 }
