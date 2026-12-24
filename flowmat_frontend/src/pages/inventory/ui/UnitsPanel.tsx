@@ -145,7 +145,7 @@ export function UnitsPanel({ canManage }: { canManage: boolean }) {
 
       {canManage && (
         <section className="ui-section">
-          <h3 className="ui-mt0">{editing ? `Edit ${editing.unitCode}` : t('Add Unit')}</h3>
+          <h3 className="ui-mt0">{editing ? t('Edit {unitCode}', { unitCode: editing.unitCode }) : t('Add Unit')}</h3>
           <form onSubmit={(e) => void handleSubmit(e)} className="ui-stack">
             {!editing && (
               <div className="ui-pair ui-pair--short-first">

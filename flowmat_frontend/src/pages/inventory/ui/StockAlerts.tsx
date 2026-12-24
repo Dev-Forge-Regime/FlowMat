@@ -6,7 +6,7 @@ import { formatQty } from '../../../shared/lib/formatQty'
 import type { StockAlertDto } from '../../../shared/types/api'
 import { codesWithin } from '../model/locationModel'
 import { alertsWithin, describeAlert, orderAlerts } from '../model/stockAlertModel'
-import { t } from '../../../shared/i18n/t'
+import { t, nameOf } from '../../../shared/i18n/t'
 
 const SEVERITY_STYLE: Record<StockAlertDto['severity'], { fg: string; bg: string }> = {
   critical: { fg: 'var(--danger)', bg: '#fee2e2' },
@@ -65,7 +65,7 @@ export function StockAlerts({ projectId, onShowRow }: { projectId: string; onSho
           return (
             <li
               key={alert.stockAlertId}
-              aria-label={`${alert.alertType} stock ${alert.itemCode ?? alert.itemId}`}
+              aria-label={t('{alertType} stock {itemId}', { alertType: nameOf('stockAlert', alert.alertType), itemId: alert.itemCode ?? alert.itemId })}
               className="ui-wrap-row"
               style={{ opacity: alert.resolved ? 0.6 : 1 }}
             >

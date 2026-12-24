@@ -90,7 +90,7 @@ export function RequirementsSection({ processId, projectId }: { processId: strin
       {rows && (
         <form aria-label={t('Edit requirements')} onSubmit={submit} className="ui-grid">
           {rows.map((row, index) => (
-            <fieldset key={index} aria-label={`Requirement ${index + 1}`} className="ws-requirement">
+            <fieldset key={index} aria-label={t('Requirement {index}', { index: index + 1 })} className="ws-requirement">
               <select aria-label={t('Kind')} value={row.kind} onChange={(event) => {
                 const kind = event.target.value as RequirementKind
                 set(index, { kind, ref: '', unit: kind === 'time' ? 'min' : '' })

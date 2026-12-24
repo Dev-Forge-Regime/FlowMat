@@ -85,7 +85,7 @@ export function StockMovementSummaryPanel({ projectId }: { projectId: string }) 
                 <td className="ui-cell ui-right ui-nowrap-text" style={{ color: line.consumed ? 'var(--danger)' : undefined }}>{qty(line.consumed)}</td>
                 <td className="ui-cell ui-right ui-nowrap-text">{qty(line.transferred)}</td>
                 <td className="ui-cell ui-right ui-nowrap-text">{qty(line.corrected)}</td>
-                <td className="ui-cell ui-right ui-nowrap-text ui-strong" title={line.unexplained ? `Does not add up by ${formatQty(line.unexplained)}` : undefined}>
+                <td className="ui-cell ui-right ui-nowrap-text ui-strong" title={line.unexplained ? t('Does not add up by {unexplained}', { unexplained: formatQty(line.unexplained) }) : undefined}>
                   {formatQty(line.closing)}
                   {line.unexplained !== 0 && <span className="ui-warning"> *</span>}
                 </td>

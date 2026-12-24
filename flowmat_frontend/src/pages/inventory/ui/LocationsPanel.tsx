@@ -175,7 +175,7 @@ export function LocationsPanel({ projectId }: { projectId: string }) {
           <td>{stockText({ records: location.stockRecords, items: location.itemCount })}
             {/* A place with places inside also counts what they hold. */}
             {hasInside.has(location.locationId) && (held.get(location.locationId)?.records ?? 0) > location.stockRecords
-              && ` · with places inside: ${stockText(held.get(location.locationId)!)}`}
+              && ` · ${t('with places inside: {locationId}', { locationId: stockText(held.get(location.locationId)!) })}`}
             {mismatches.has(location.locationId) && <div role="note" className="ui-caption ui-warning">
               {mismatchText(mismatches.get(location.locationId)!)}
             </div>}</td>
@@ -195,7 +195,7 @@ export function LocationsPanel({ projectId }: { projectId: string }) {
     </section>
     <form onSubmit={submit} aria-label={editing ? t('Edit location') : t('Add location')}
       className="ui-stack ui-page--start">
-      <h2>{editing ? `Edit ${editing.locationCode}` : t('Add location')}</h2>
+      <h2>{editing ? t('Edit {locationCode}', { locationCode: editing.locationCode }) : t('Add location')}</h2>
       <label>{t('Code')}<input value={form.locationCode} required maxLength={100}
         onChange={(event) => setForm({ ...form, locationCode: event.target.value })} /></label>
       {editing && editing.stockRecords > 0 && (

@@ -1,0 +1,13 @@
+/* The planned and the suggested order beside each other where both tables fit, one under the other where they do not. */
+.sequence-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); gap: var(--space-5); }
+.sequence-columns > section { min-width: 0; }
+.sequence-columns th { white-space: nowrap; }
+/* Columns keep apart, so "30 min" and "on time" are not read as one. */
+.sequence-result :is(th, td) { padding-inline: var(--space-2); }
+@media (max-width: 700px) { .sequence-columns :is(th, td) { padding-inline: var(--space-1); } }
+/* Words and work order numbers are not broken in two. */
+.sequence-result td { word-break: keep-all; }
+.sequence-result code { white-space: nowrap; }
+/* Room between the parts, so each heading belongs to what follows it. */
+.sequence-result { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); margin-top: var(--space-5); }
+.sequence-result h2 { margin-bottom: var(--space-2); }

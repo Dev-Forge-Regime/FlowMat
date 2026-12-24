@@ -48,7 +48,7 @@ export function WorkOrderReschedule({ order, projectId }: { order: WorkOrderDto;
     }
   }
   return (
-    <section aria-label={`Schedule ${order.workOrderNumber}`} className="ui-caption ui-inset">
+    <section aria-label={t('Schedule {workOrderNumber}', { workOrderNumber: order.workOrderNumber })} className="ui-caption ui-inset">
       <h4 className="ui-mt0">{t('Schedule and changes')}</h4>
       {editable ? (
         <form onSubmit={(event) => void submit(event)} className="ui-form ui-form--wide">

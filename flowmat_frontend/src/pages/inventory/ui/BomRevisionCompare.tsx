@@ -79,9 +79,9 @@ export function BomRevisionCompare({
       {comparison && older && newer && (
         <>
           <p className="ui-mb4 ui-follow ui-caption">
-            v{older.bomVersion} → v{newer.bomVersion}: {changed === 0 ? t('no material changes') : `${changed} material change${changed === 1 ? '' : 's'}`}
+            v{older.bomVersion} → v{newer.bomVersion}: {changed === 0 ? t('no material changes') : changed === 1 ? t('{changed} material change', { changed }) : t('{changed} material changes', { changed })}
             {comparison.baseChanged &&
-              ` · base ${formatQty(older.baseQuantity)} ${older.baseUnit} → ${formatQty(newer.baseQuantity)} ${newer.baseUnit}`}
+              ` · ${t('base {baseQuantity} {baseUnit} → {baseQuantity2} {baseUnit2}', { baseQuantity: formatQty(older.baseQuantity), baseUnit: older.baseUnit, baseQuantity2: formatQty(newer.baseQuantity), baseUnit2: newer.baseUnit })}`}
           </p>
           <table data-width="full" data-size="caption">
             <thead>

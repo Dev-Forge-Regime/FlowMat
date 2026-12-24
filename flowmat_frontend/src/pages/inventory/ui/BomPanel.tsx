@@ -45,7 +45,7 @@ function BuildableCell({ entry, itemLabel }: { entry: BuildableQuantityDto | und
   return (
     <span
       style={{ color: Number(entry.buildable) > 0 ? undefined : 'var(--danger)' }}
-      title={limiting ? `${limiting} runs out first` : undefined}
+      title={limiting ? t('{limiting} runs out first', { limiting }) : undefined}
     >
       {t('can make {quantity}', { quantity: `${formatQty(entry.buildable)} ${entry.targetUnit}` })}
     </span>
@@ -611,7 +611,7 @@ function BomDetail({
                     </td>
                     <td className="ui-cell ui-right">
                       + {formatQty(optional.requiredItemQuantity)} {optional.itemUnit}
-                      {optional.lineCost != null && ` (cost ${formatQty(optional.lineCost)})`}
+                      {optional.lineCost != null && ` ${t('(cost {lineCost})', { lineCost: formatQty(optional.lineCost) })}`}
                     </td>
                   </tr>
                 ))}

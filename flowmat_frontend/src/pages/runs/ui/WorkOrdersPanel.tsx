@@ -343,7 +343,7 @@ export function WorkOrdersPanel({
                         {formatQty(order.targetQuantity)}
                         {order.bomId && ` · BOM ${bomById.get(order.bomId) ? `v${bomById.get(order.bomId)!.bomVersion}` : ''}`}
                         {(order.optionalItemIds ?? []).length > 0
-                          && ` · with ${(order.optionalItemIds ?? []).map((id) => itemCode.get(id) ?? id).join(', ')}`}
+                          && ` · ${t('with {materials}', { materials: (order.optionalItemIds ?? []).map((id) => itemCode.get(id) ?? id).join(', ') })}`}
                       </div>
                     </td>
                     <td role="cell" className="ui-td--min110" data-label={t('Progress')}>
@@ -508,7 +508,7 @@ export function WorkOrdersPanel({
               {!form.bomId && hasApproved && (
                 <span className="ui-tiny-dim">
                   {t('The server selects the approved revision for the planned start in the project time zone.')}
-                  {!form.plannedStartAt && ' Set a planned start or pick a revision; without either the order has no BOM.'}
+                  {!form.plannedStartAt && ` ${t('Set a planned start or pick a revision; without either the order has no BOM.')}`}
                 </span>
               )}
               {!form.bomId && hasApproved && plannedDay && effectiveBom.data?.bomId && (
@@ -534,7 +534,7 @@ export function WorkOrdersPanel({
                   }}
                 >
                   Stock can make {formatQty(canMake.buildable)} {canMake.targetUnit} now
-                  {canMake.limitingItemId ? ` (${itemLabel.get(canMake.limitingItemId) ?? canMake.limitingItemId} runs out first)` : ''}
+                  {canMake.limitingItemId ? ` ${t('({limitingItemId} runs out first)', { limitingItemId: itemLabel.get(canMake.limitingItemId) ?? canMake.limitingItemId })}` : ''}
                   {Number(form.targetQuantity) > Number(canMake.buildable) ? '; the rest needs more material.' : '.'}
                 </span>
               )}

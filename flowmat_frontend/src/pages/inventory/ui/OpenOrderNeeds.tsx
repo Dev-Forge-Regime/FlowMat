@@ -108,10 +108,10 @@ export function OpenOrderNeeds({ projectId }: { projectId: string }) {
       <div className="ui-title-row">
         <strong style={{ fontSize: 13, color: short.length ? 'var(--danger)' : underSafety.length || tooLate.length ? 'var(--warning)' : undefined }}>
           {short.length === 0
-            ? `${needs.orders} open work order${needs.orders === 1 ? '' : 's'}: all ${needs.lines.length} materials covered`
-            : `${needs.orders} open work order${needs.orders === 1 ? '' : 's'}: ${short.length} material${short.length === 1 ? '' : 's'} short`}
-          {underSafety.length > 0 && ` · ${underSafety.length} left under safety stock`}
-          {tooLate.length > 0 && ` · ${tooLate.length} short before ${tooLate.length === 1 ? 'its order arrives' : 'their orders arrive'}`}
+            ? needs.orders === 1 ? t('{orders} open work order: all {lines} materials covered', { orders: needs.orders, lines: needs.lines.length }) : t('{orders} open work orders: all {lines} materials covered', { orders: needs.orders, lines: needs.lines.length })
+            : `${needs.orders === 1 ? t('{orders} open work order', { orders: needs.orders }) : t('{orders} open work orders', { orders: needs.orders })}: ${short.length === 1 ? t('{count} material short', { count: short.length }) : t('{count} materials short', { count: short.length })}`}
+          {underSafety.length > 0 && ` · ${t('{underSafety} left under safety stock', { underSafety: underSafety.length })}`}
+          {tooLate.length > 0 && ` · ${t(tooLate.length === 1 ? '{count} short before its order arrives' : '{count} short before their orders arrive', { count: tooLate.length })}`}
         </strong>
         {needs.lines.length > 0 && (
           <button type="button" data-act="tiny" onClick={download}>
@@ -130,13 +130,13 @@ export function OpenOrderNeeds({ projectId }: { projectId: string }) {
             <button type="button" data-act="tiny" disabled={drafting} onClick={() => void draftAll()}>
               {drafting
                 ? t('Drafting...')
-                : `Draft ${planned.drafts.length} work order${planned.drafts.length === 1 ? '' : 's'} for short sub-assemblies`}
+                : planned.drafts.length === 1 ? t('Draft {count} work order for short sub-assemblies', { count: planned.drafts.length }) : t('Draft {count} work orders for short sub-assemblies', { count: planned.drafts.length })}
             </button>
           )}
           {planned.skipped.length > 0 && <span className="inspector-hint">{t('Not drafted: {problems}', { problems: planned.skipped.join('; ') })}</span>}
           {buy.length > 0 && (
             <button type="button" data-act="tiny" disabled={drafts.busy} onClick={draftPurchaseOrder}>
-              {`Draft a purchase order for ${buy.length} short material${buy.length === 1 ? '' : 's'}`}
+              {buy.length === 1 ? t('Draft a purchase order for {count} short material', { count: buy.length }) : t('Draft a purchase order for {count} short materials', { count: buy.length })}
             </button>
           )}
         </div>
@@ -183,7 +183,7 @@ export function OpenOrderNeeds({ projectId }: { projectId: string }) {
                       {line.shortage > 0 && (
                         <>
                           {' · '}
-                          <Link aria-label={`Make ${line.itemCode} with a work order`}
+                          <Link aria-label={t('Make {itemCode} with a work order', { itemCode: line.itemCode ?? '' })}
                             to={`/projects/${encodeURIComponent(projectId)}/runs?view=work-orders&make=${encodeURIComponent(line.itemId)}&quantity=${line.shortage}`}>
                             {t('Make {quantity}', { quantity: formatQty(line.shortage) })}
                           </Link>
