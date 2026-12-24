@@ -1,3 +1,4 @@
+import { dateLocale } from '../../../shared/lib/dateLocale'
 import type { ProductionRunDto, ProductionRunItemDto } from '../../../shared/types/api'
 
 /**
@@ -21,7 +22,7 @@ export function recordedAgainstPlan(planned: ProductionRunItemDto, items: Produc
 /** Who cancelled a recording, when and why, for its row on the run screen; null when it was not cancelled. */
 export function cancelSummary(
   item: ProductionRunItemDto,
-  formatTime: (iso: string) => string = (iso) => new Date(iso).toLocaleString(),
+  formatTime: (iso: string) => string = (iso) => new Date(iso).toLocaleString(dateLocale()),
 ): string | null {
   if (!item.cancelled) return null
   const when = item.cancelledAt ? ` on ${formatTime(item.cancelledAt)}` : ''

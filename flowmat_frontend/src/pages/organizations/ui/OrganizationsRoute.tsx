@@ -1,3 +1,4 @@
+import { dateLocale } from '../../../shared/lib/dateLocale'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useCurrentUserQuery } from '../../../entities/auth/api/useCurrentUserQuery'
@@ -189,7 +190,7 @@ function MembersTable({ organization, me }: { organization: OrganizationDto; me:
                   ) : <Badge text={member.orgRole} />}
                   {draft !== member.orgRole && roleProblem && <div className="inspector-hint ui-caption">{roleProblem}</div>}
                 </td>
-                <td>{member.joinedAt ? new Date(member.joinedAt).toLocaleDateString() : ''}</td>
+                <td>{member.joinedAt ? new Date(member.joinedAt).toLocaleDateString(dateLocale()) : ''}</td>
                 <td>
                   {self ? (
                     <button type="button" disabled={busy || leaveProblem !== null} title={leaveProblem ?? undefined}

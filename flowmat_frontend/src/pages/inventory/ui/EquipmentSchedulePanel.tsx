@@ -1,3 +1,4 @@
+import { dateLocale } from '../../../shared/lib/dateLocale'
 import { useMemo, useState, type FormEvent } from 'react'
 import {
   fetchEquipmentCalendarVersion,
@@ -65,7 +66,7 @@ function withDayShift(form: DayForm, index: number, change: Partial<DayForm['shi
 }
 
 function when(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' })
+  return new Date(iso).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' })
 }
 
 /**

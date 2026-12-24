@@ -1,3 +1,4 @@
+import { dateLocale } from '../../../shared/lib/dateLocale'
 import { Link } from 'react-router-dom'
 import { useNotificationMutations, useNotificationsQuery, useUnreadNotificationCountQuery } from '../../../entities/notification/api/useNotifications'
 import { errorMessage } from '../../../shared/lib/errorMessage'
@@ -51,7 +52,7 @@ export function NotificationsPanel({ userId }: { userId: string }) {
                 <div className="flex flex-wrap items-baseline gap-2">
                   {!notification.read && <span className="text-[11px] font-semibold text-[var(--accent)]">{t('New')}</span>}
                   <strong className="text-[13px]">{notification.title}</strong>
-                  <span className="ml-auto text-[11px] text-[var(--hp-faint)]">{new Date(notification.createdAt).toLocaleString()}</span>
+                  <span className="ml-auto text-[11px] text-[var(--hp-faint)]">{new Date(notification.createdAt).toLocaleString(dateLocale())}</span>
                 </div>
                 {notification.body && <p className="mt-0.5 text-[12.5px] text-[var(--hp-muted)]">{notification.body}</p>}
                 <div className="mt-1 flex gap-3 text-[12px]">

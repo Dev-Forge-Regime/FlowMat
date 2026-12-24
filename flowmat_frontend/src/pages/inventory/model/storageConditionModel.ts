@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t'
 import type { StorageLocationDto } from '../../../entities/inventory/api/useStorageLocations'
 import type { InventoryDto, ItemDto } from '../../../shared/types/api'
 
@@ -32,7 +33,7 @@ export function effectiveCondition(
 export function conditionText(locations: StorageLocationDto[], location: StorageLocationDto): string {
   const { condition, from } = effectiveCondition(locations, location)
   if (!condition) return '—'
-  return from ? `${condition} (from ${from.locationCode})` : condition
+  return from ? t('{condition} (from {code})', { condition, code: from.locationCode }) : condition
 }
 
 /**
@@ -52,7 +53,7 @@ export function conditionWarning(
   if (!place) return null
   const { condition } = effectiveCondition(locations, place)
   if (!conditionKey(condition) || conditionKey(condition) === wanted) return null
-  return `${itemCode ?? 'This item'} is kept "${(itemCondition ?? '').trim()}"; ${place.locationCode} is "${condition}".`
+  return t('{item} is kept "{wanted}"; {place} is "{condition}".', { item: itemCode ?? t('This item'), wanted: (itemCondition ?? '').trim(), place: place.locationCode, condition: condition ?? '' })
 }
 
 export interface ConditionMismatch {
@@ -91,7 +92,9 @@ export function conditionMismatches(
 /** "1 record needs another condition: FISH (Frozen)". */
 export function mismatchText(mismatches: ConditionMismatch[]): string {
   const items = [...new Map(mismatches.map((one) => [one.itemCode, `${one.itemCode} (${one.itemCondition})`])).values()]
-  return `${mismatches.length} ${mismatches.length === 1 ? 'record needs' : 'records need'} another condition: ${items.join(', ')}`
+  const values = { count: mismatches.length, items: items.join(', ') }
+  return mismatches.length === 1 ? t('{count} record needs another condition: {items}', { ...values })
+    : t('{count} records need another condition: {items}', { ...values })
 }
 
 /** Conditions places and items use, each once as first written, sorted: suggestions for a place's condition. */

@@ -19,7 +19,6 @@ const NOT_YET: string[] = [
   'inventory/ui/CountPlansPanel.tsx',
   'inventory/ui/InspectionStandardsPanel.tsx',
   'inventory/ui/ItemDetail.tsx',
-  'inventory/ui/LocationsPanel.tsx',
   'inventory/ui/OpenOrderNeeds.tsx',
   'inventory/ui/QualityPanel.tsx',
   'inventory/ui/StockAlerts.tsx',

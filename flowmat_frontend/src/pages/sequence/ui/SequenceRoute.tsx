@@ -1,3 +1,4 @@
+import { dateLocale } from '../../../shared/lib/dateLocale'
 import { useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useEquipmentQuery } from '../../../entities/catalog/api/useEquipment'
@@ -13,7 +14,7 @@ import { dateInputValue, parseDateInput, shiftWeeks, weekRange, weekStart } from
 import { countDifference, durationText, endDifference, leftOutReason, minutesDifference, sameOrder, totals } from '../model/sequenceModel'
 import './sequence.css'
 
-const when = (value: string | null) => (value ? new Date(value).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' }) : '—')
+const when = (value: string | null) => (value ? new Date(value).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' }) : '—')
 
 /**
  * One equipment's week: the planned order of its work orders beside the order the current changeover rule suggests

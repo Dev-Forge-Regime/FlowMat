@@ -1,3 +1,4 @@
+import { dateLocale } from '../../../shared/lib/dateLocale'
 import { useLotReleaseHistoryQuery, type LotReleaseHistoryDto } from '../../../entities/inventory/api/useLots'
 import { t } from '../../../shared/i18n/t'
 
@@ -22,7 +23,7 @@ export function LotReleaseHistory({ lotId }: { lotId: string }) {
     <strong>{t('Release history')}</strong>
     <ul className="ui-list ui-under">
       {events.map((event, index) => <li key={`${event.at}-${index}`}>
-        {describe(event)}{' · '}{event.by} · {new Date(event.at).toLocaleString()}
+        {describe(event)}{' · '}{event.by} · {new Date(event.at).toLocaleString(dateLocale())}
         {(event.action === 'released' || event.action === 'held')
           && ` · ${event.stockRows === 1 ? t('{count} stock record', { count: event.stockRows }) : t('{count} stock records', { count: event.stockRows })}`}
       </li>)}

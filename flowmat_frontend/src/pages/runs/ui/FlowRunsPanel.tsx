@@ -1,3 +1,4 @@
+import { dateLocale } from '../../../shared/lib/dateLocale'
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -540,7 +541,7 @@ export function FlowRunsPanel({
             {!selectedRunId && <option value="">{t('Requested Flow Run is unavailable')}</option>}
             {runs.map((run) => (
               <option key={run.flowRunId} value={run.flowRunId}>
-                {run.flowRunId.slice(0, 8)} · {run.executionMode ?? 'manual'} · {run.runType} · {run.status} · {new Date(run.startedAt).toLocaleString()}
+                {run.flowRunId.slice(0, 8)} · {run.executionMode ?? 'manual'} · {run.runType} · {run.status} · {new Date(run.startedAt).toLocaleString(dateLocale())}
               </option>
             ))}
           </select>
@@ -622,7 +623,7 @@ export function FlowRunsPanel({
                 {passes.has(step.stepId) && <span>{t('Pass {pass}/{passes}', { pass: passes.get(step.stepId) ?? 1, passes: loops.passes })}</span>}
                 {/* A planned step that keeps its last failure waits to retry (docs/domain/flow-run-execution-policy.md EP10). */}
                 {step.status === 'planned' && step.errorCode && <span>{t('waiting to retry')}</span>}
-                {step.scheduledAt && <span>Scheduled: {new Date(step.scheduledAt).toLocaleString()}{delayLine(step, events)}</span>}
+                {step.scheduledAt && <span>Scheduled: {new Date(step.scheduledAt).toLocaleString(dateLocale())}{delayLine(step, events)}</span>}
                 {step.joinWaiting != null && <span>{joinLine(step, steps)}</span>}
                 {step.sourceStepId && step.joinWaiting == null && <span title={step.sourceStepId}>
                   from step #{steps.find((source) => source.stepId === step.sourceStepId)?.sequenceNo
@@ -765,12 +766,12 @@ export function FlowRunsPanel({
                   {(!attemptsQuery.isError ? attemptsQuery.data ?? [] : []).map((attempt) => (
                     <div key={attempt.attemptId} className="ui-follow--snug">
                       <strong>Attempt {attempt.attemptNo}: {attempt.status}{attempt.errorCode ? ` (${attempt.errorCode})` : ''}</strong>
-                      {attempt.startedAt && <div>Started: {new Date(attempt.startedAt).toLocaleString()}</div>}
-                      {attempt.endedAt && <div>Ended: {new Date(attempt.endedAt).toLocaleString()}</div>}
+                      {attempt.startedAt && <div>Started: {new Date(attempt.startedAt).toLocaleString(dateLocale())}</div>}
+                      {attempt.endedAt && <div>Ended: {new Date(attempt.endedAt).toLocaleString(dateLocale())}</div>}
                       {attempt.status === 'running' && attempt.timeoutAt
                         && <div>{selectedRun.productionRunId ? (attempt.overdueAt ? t('Late since') : t('Due by')) : t('Times out')}:{' '}
-                          {new Date(attempt.timeoutAt).toLocaleString()}</div>}
-                      {attempt.retryAt && <div>Retry scheduled: {new Date(attempt.retryAt).toLocaleString()}</div>}
+                          {new Date(attempt.timeoutAt).toLocaleString(dateLocale())}</div>}
+                      {attempt.retryAt && <div>Retry scheduled: {new Date(attempt.retryAt).toLocaleString(dateLocale())}</div>}
                       {attempt.errorMessage && <div>Reason: {attempt.errorMessage}</div>}
                     </div>
                   ))}

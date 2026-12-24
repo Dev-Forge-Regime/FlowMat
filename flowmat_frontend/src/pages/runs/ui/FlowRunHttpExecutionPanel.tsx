@@ -1,3 +1,4 @@
+import { dateLocale } from '../../../shared/lib/dateLocale'
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useHttpExecutions, useHttpExecutionMutations, useHttpRequestPreview, usePinnedHttpProfileVersion } from '../../../entities/connector/api/useHttpConnectors'
@@ -96,7 +97,7 @@ export function FlowRunHttpExecutionPanel({ projectId, runId, stepId, sequenceNo
     {rows.map((row) => <article key={row.executionId} className="ui-stack--tight ui-field--shrink">
       <p role="status" className="ui-flush">{executionSummary(row)}</p>
       <small className="ui-long-text">Request ID: {row.requestId}</small>
-      <small>Started: {new Date(row.startedAt).toLocaleString()}{row.completedAt ? ` · ${t('Ended: {completedAt}', { completedAt: new Date(row.completedAt).toLocaleString() })}` : ''}</small>
+      <small>Started: {new Date(row.startedAt).toLocaleString(dateLocale())}{row.completedAt ? ` · ${t('Ended: {completedAt}', { completedAt: new Date(row.completedAt).toLocaleString(dateLocale()) })}` : ''}</small>
       {row.errorCode && <span>{row.errorCode}</span>}
       {row.outputJson && <details><summary>{t('Mapped output')}</summary>
         <pre className="ui-preserve ui-long-text">{row.outputJson}</pre>

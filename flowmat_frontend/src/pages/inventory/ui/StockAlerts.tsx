@@ -1,3 +1,4 @@
+import { dateLocale } from '../../../shared/lib/dateLocale'
 import { useState } from 'react'
 import { useStockAlertsQuery } from '../../../entities/inventory/api/useStockAlerts'
 import { useStorageLocationsQuery } from '../../../entities/inventory/api/useStorageLocations'
@@ -73,7 +74,7 @@ export function StockAlerts({ projectId, onShowRow }: { projectId: string; onSho
                 {alert.resolved ? 'closed' : alert.severity}
               </span>
               <span className="ui-field--grow">{describeAlert(alert, formatQty)}</span>
-              <span className="ui-meta--faint">{new Date(alert.triggeredAt).toLocaleString()}</span>
+              <span className="ui-meta--faint">{new Date(alert.triggeredAt).toLocaleString(dateLocale())}</span>
               <button type="button" data-act="tiny" onClick={() => onShowRow(alert.inventoryId)}>
                 {t('Movements')}
               </button>

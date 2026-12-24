@@ -1,3 +1,4 @@
+import { dateLocale } from '../../../shared/lib/dateLocale'
 import { useRunStepActions, useRunStepsQuery } from '../../../entities/production/api/useRunSteps'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { stepDeadline, stepQuantityText, stepStartsFrom, stepWaitsFor } from '../model/runStepsModel'
@@ -30,10 +31,10 @@ export function RunStepsPanel({ runId, open }: { runId: string; open: boolean })
               <strong>{name}</strong> {nameOf('stepStatus', step.status)}
               {quantity && <span className="inspector-hint"> · {quantity}</span>}
               {startsFrom && <span className="inspector-hint">
-                {' '}· {t('from {when}', { when: new Date(startsFrom).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' }) })}
+                {' '}· {t('from {when}', { when: new Date(startsFrom).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' }) })}
                 {waitsFor && ` (${waitsFor})`}</span>}
               {deadline && <span className="inspector-hint" style={deadline.late ? { color: 'var(--warning)' } : undefined}>
-                {' '}· {t(deadline.late ? 'late since {time}' : 'due by {time}', { time: new Date(deadline.at).toLocaleTimeString() })}</span>}
+                {' '}· {t(deadline.late ? 'late since {time}' : 'due by {time}', { time: new Date(deadline.at).toLocaleTimeString(dateLocale()) })}</span>}
               {step.instructionRequired > 0 && <span className="inspector-hint">
                 {' '}· {t('{done} of {total} instruction steps confirmed', { done: step.instructionDone, total: step.instructionRequired })}</span>}
               {open && !step.gateway && step.status === 'planned' && (
