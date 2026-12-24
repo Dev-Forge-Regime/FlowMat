@@ -193,6 +193,7 @@ const GEOMETRY_KEYS: Record<EditorElementType, readonly string[]> = {
   point: [],
   xline: ['points'],
   ray: ['points'],
+  table: ['columns', 'rows', 'cells'],
 }
 
 const ELEMENT_KEYS = ['id', 'type', 'x', 'y', 'width', 'height', 'rotation', 'opacity', 'parentId', 'locked', 'hidden', 'order'] as const
