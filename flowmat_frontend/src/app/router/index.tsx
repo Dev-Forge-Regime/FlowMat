@@ -4,6 +4,7 @@ import {
   preloadInventoryRoute,
   preloadPartnersRoute,
   preloadRulesRoute,
+  preloadSequenceRoute,
   preloadRunDetailRoute,
   preloadRunsRoute,
   preloadSalesRoute,
@@ -109,6 +110,9 @@ const TemplatesRoute = lazy(() =>
 const ImportGuideRoute = lazy(() =>
   import('../../pages/import-guide/ui/ImportGuideRoute').then((m) => ({ default: m.ImportGuideRoute }))
 )
+const SequenceRoute = lazy(() =>
+  preloadSequenceRoute().then((m) => ({ default: m.SequenceRoute }))
+)
 const RulesRoute = lazy(() =>
   preloadRulesRoute().then((m) => ({ default: m.RulesRoute }))
 )
@@ -169,6 +173,7 @@ export const router = createBrowserRouter([{ errorElement: <RouteError />, child
               { path: '/projects/:projectId/runs', element: withSuspense(<RunsRoute />) },
               { path: '/projects/:projectId/runs/:runId', element: withSuspense(<RunDetailRoute />) },
               { path: '/projects/:projectId/templates', element: withSuspense(<TemplatesRoute />) },
+              { path: '/projects/:projectId/sequence', element: withSuspense(<SequenceRoute />) },
               { path: '/projects/:projectId/rules', element: withSuspense(<RulesRoute />) },
             ],
           },
