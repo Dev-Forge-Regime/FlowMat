@@ -3431,6 +3431,20 @@
         },
         "type" : "object"
       },
+      "ApiResponsePartnerLedgerResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/PartnerLedgerResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponsePartnerResponse" : {
         "properties" : {
           "data" : {
@@ -12824,6 +12838,96 @@
           "row" : {
             "format" : "int32",
             "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PartnerLedgerResponse" : {
+        "properties" : {
+          "closingBalance" : {
+            "type" : "number"
+          },
+          "current" : {
+            "$ref" : "#/components/schemas/PartnerLedgerResponseCurrent"
+          },
+          "entries" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PartnerLedgerResponseEntry"
+            },
+            "type" : "array"
+          },
+          "from" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "openingBalance" : {
+            "type" : "number"
+          },
+          "partnerId" : {
+            "type" : "string"
+          },
+          "partnerName" : {
+            "type" : "string"
+          },
+          "projectId" : {
+            "type" : "string"
+          },
+          "side" : {
+            "type" : "string"
+          },
+          "to" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PartnerLedgerResponseCurrent" : {
+        "properties" : {
+          "balance" : {
+            "type" : "number"
+          },
+          "invoiceBalance" : {
+            "type" : "number"
+          },
+          "unapplied" : {
+            "type" : "number"
+          },
+          "unusedReturnCredit" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "PartnerLedgerResponseEntry" : {
+        "properties" : {
+          "balance" : {
+            "type" : "number"
+          },
+          "cancellation" : {
+            "type" : "boolean"
+          },
+          "cancelled" : {
+            "type" : "boolean"
+          },
+          "date" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "decrease" : {
+            "type" : "number"
+          },
+          "increase" : {
+            "type" : "number"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "number" : {
+            "type" : "string"
+          },
+          "relatedNumber" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -23870,7 +23974,7 @@
       "url" : "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
     "title" : "FlowMat API",
-    "version" : "2.2.0"
+    "version" : "2.3.0"
   },
   "openapi" : "3.1.0",
   "paths" : {
@@ -31102,6 +31206,61 @@
           }
         },
         "tags" : [ "organization-controller" ]
+      }
+    },
+    "/partner-ledger" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "partnerId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "side",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponsePartnerLedgerResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "partner-ledger-controller" ]
       }
     },
     "/partners" : {
