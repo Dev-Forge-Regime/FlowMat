@@ -4413,7 +4413,7 @@ export const ko: Record<string, string> = {
   'No tasks.': '작업이 없습니다.',
   // Supplier table columns: nameOf('supplierColumn', …)
   'supplierColumn:Received': '입고',
-  'supplierColumn:Orders': '발주',
+  'supplierColumn:Orders': '발주 건수',
   'supplierColumn:Due': '받을 금액',
   '{quantity} produced · {count} run(s)': '생산 {quantity} · 실행 {count}건',
   'on {equipment}': '설비 {equipment}',
