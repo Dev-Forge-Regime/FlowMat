@@ -12,7 +12,9 @@ import { TableFileInput, type TableFile } from '../../../shared/ui/TableFileInpu
 import { won } from '../model/billingModel'
 import { forget, pickedCsv, remember, remembered, statementRows, type Picked } from '../model/columnChoice'
 import { ColumnPicker } from './ColumnPicker'
-import { planPayments, withdrawalRowsFromCsv, type PlannedPayment } from '../model/bankWithdrawalModel'
+import { ReversalNote } from './ReversalNote'
+import { reversals, type StatementLine } from '../model/reversals'
+import { planPayments, withdrawalOpposites, withdrawalRowsFromCsv, type PlannedPayment } from '../model/bankWithdrawalModel'
 import { openInvoices } from '../model/paymentModel'
 
 function statusText(status: BankWithdrawalStatus): string {
@@ -44,6 +46,8 @@ export function BankWithdrawalPanel({ projectId, suppliers, invoices }: {
   /** The supplier the person chose over the check's own, by row. */
   const [choices, setChoices] = useState<Record<number, string>>({})
   const [picked, setPicked] = useState<ReadonlySet<number>>(new Set())
+  /** The file's lines the other way (ADR-100); a row that came back is not ticked by itself. */
+  const [others, setOthers] = useState<StatementLine[]>([])
   const [fileError, setFileError] = useState<string | null>(null)
   /** The file's rows while its columns wait to be picked, and the columns in use once they are. */
   const [picking, setPicking] = useState<string[][] | null>(null)
@@ -53,6 +57,9 @@ export function BankWithdrawalPanel({ projectId, suppliers, invoices }: {
   const latest = useRef(0)
   const active = suppliers.filter((one) => one.active)
   const shown = done ?? checked
+  const backOf = (found: BankWithdrawalRowInput[], lines: StatementLine[]) =>
+    reversals(found.map((one) => ({ date: one.paidOn, amount: one.amount, name: one.payee, memo: one.memo })), lines)
+  const back = backOf(rows, others)
   const supplierOf = (one: BankWithdrawalRowResult) => choices[one.row] ?? one.partnerId ?? ''
   const selectable = (one: BankWithdrawalRowResult) => one.status !== 'error' && one.status !== 'already' && Boolean(supplierOf(one))
   const toRecord = checked?.rows.filter((one) => picked.has(one.row) && selectable(one)) ?? []
@@ -85,7 +92,9 @@ export function BankWithdrawalPanel({ projectId, suppliers, invoices }: {
     const table = statementRows(text)
     const parsed = withdrawalRowsFromCsv(text)
     if (parsed.ok) {
-      begin(parsed.rows, mine)
+      const lines = withdrawalOpposites(text)
+      setOthers(lines)
+      begin(parsed.rows, mine, lines)
       return
     }
     if (parsed.error === 'noColumns') {
@@ -104,7 +113,8 @@ export function BankWithdrawalPanel({ projectId, suppliers, invoices }: {
     setPicking(null)
     setFileError(null)
     setUsed({ rows: table, picked })
-    begin(parsed.rows, mine)
+    setOthers([])
+    begin(parsed.rows, mine, [])
     return true
   }
 
@@ -116,12 +126,14 @@ export function BankWithdrawalPanel({ projectId, suppliers, invoices }: {
     setPicked(new Set())
   }
 
-  function begin(found: typeof rows, mine: number) {
+  function begin(found: typeof rows, mine: number, lines: StatementLine[]) {
     clear()
     setRows(found)
     check(found, mine, (result) => {
       setChecked(result)
-      setPicked(new Set(result.rows.filter(sure).map((one) => one.row)))
+      const returned = backOf(found, lines)
+      setPicked(new Set(result.rows.filter((one) => sure(one) && returned.get(one.row - 1)?.kind !== 'returned')
+        .map((one) => one.row)))
     })
   }
 
@@ -137,7 +149,7 @@ export function BankWithdrawalPanel({ projectId, suppliers, invoices }: {
     check(rows.map((one, index) => ({ ...one, partnerId: next[index + 1] || null })), mine, (result) => {
       setChecked(result)
       const found = result.rows.find((one) => one.row === row)
-      if (found && found.status === 'match' && !found.duplicateOf) setPicked((now) => new Set(now).add(row))
+      if (found && found.status === 'match' && !found.duplicateOf && back.get(row - 1)?.kind !== 'returned') setPicked((now) => new Set(now).add(row))
     })
   }
 
@@ -213,6 +225,8 @@ export function BankWithdrawalPanel({ projectId, suppliers, invoices }: {
                   ? translateServerMessage(one.message) : t('part of the name; confirm')}</span>}
               {!done && one.duplicateOf && <span className="inspector-hint">{t('{number} already paid this; tick to record it too.',
                 { number: one.duplicateOf })}</span>}
+              {back.has(one.row - 1) && <ReversalNote found={back.get(one.row - 1)!}
+                recordedAs={one.status === 'already' || one.status === 'recorded' ? one.paymentNumber : null} />}
               {!done && picked.has(one.row) && plan.has(one.row) && <PlanText plan={plan.get(one.row) as PlannedPayment} />}
             </td>
           </tr>)}</tbody>
