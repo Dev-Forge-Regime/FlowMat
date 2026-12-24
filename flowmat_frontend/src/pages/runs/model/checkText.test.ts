@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { setLanguageForTest } from '../../../shared/i18n/language'
+import serverMessages from '../../../shared/i18n/serverMessages.ko.json'
+import { loadServerMessages } from '../../../shared/i18n/serverMessages'
 import { checkText } from './checkText'
 
 /** Every sentence WorkOrderReadinessService writes, with codes that are not Korean words (A, EQ-1, WO-1). */
@@ -58,6 +60,12 @@ describe('checkText', () => {
   it('leaves the English screen as the server wrote it', () => {
     setLanguageForTest('en')
     expect(MESSAGES.map(checkText)).toEqual(MESSAGES)
+  })
+
+  it('says why runs start without steps in Korean too', () => {
+    setLanguageForTest('ko')
+    loadServerMessages(serverMessages)
+    expect(leftover(checkText('Runs will start without process steps: Published revision has no executable graph.'))).toBeNull()
   })
 
   it('keeps a sentence it does not know', () => {
