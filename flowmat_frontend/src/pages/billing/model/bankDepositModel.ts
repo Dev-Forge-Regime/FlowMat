@@ -2,6 +2,8 @@ import type { BankDepositRowInput } from '../../../entities/billing/api/useBankD
 import { CsvParseError, parseCsv } from '../../inventory/model/itemCsvModel'
 
 import { directionOf, findColumns, findTitle, isMinus, isNotATransaction, isNothing, unread, unsigned, type FieldNames } from './statementTable'
+import { WITHDRAWN, statementRows } from './statementColumns'
+import type { StatementLine } from './reversals'
 
 type Field = 'receivedOn' | 'amount' | 'depositor' | 'memo' | 'single' | 'kind'
 
@@ -68,4 +70,29 @@ export function depositRowsFromCsv(text: string): BankCsvRead {
   }
   if (rows.length === 0) return { ok: false, error: 'noRows' }
   return { ok: true, rows, withdrawals }
+}
+
+/**
+ * The file's money that went out, read with the deposits' own name and memo columns, to find deposits that came back
+ * (ADR-100). Nothing for a file the deposits cannot be read from.
+ */
+export function depositOpposites(text: string): StatementLine[] {
+  const parsed = statementRows(text)
+  const table = findTitle(parsed, has('amount')) ?? findTitle(parsed, has('single'))
+  if (!table) return []
+  const at = findColumns(table.header, COLUMNS, 'file')
+  const last = (cells: string[], columns: number[]) => (columns.length ? (cells[columns[columns.length - 1]] ?? '').trim() : '')
+  const oneColumn = at.amount.length === 0
+  const out = oneColumn ? at.single : findColumns(table.header, [{ field: 'out', known: WITHDRAWN, also: ['지급'] }], 'names').out
+  const signed = oneColumn && table.data.some((cells) => isMinus(cells[at.single[0]] ?? ''))
+  return table.data.flatMap((cells) => {
+    const date = last(cells, at.receivedOn)
+    const amount = last(cells, out)
+    if (isNotATransaction(cells, date) || isNothing(amount)) return []
+    if (oneColumn) {
+      const { way, undone } = directionOf(amount, last(cells, at.kind), signed)
+      if (way !== 'out' || undone) return []
+    } else if (isMinus(amount)) return []
+    return [{ date, amount: unsigned(amount), name: last(cells, at.depositor), memo: last(cells, at.memo) }]
+  })
 }

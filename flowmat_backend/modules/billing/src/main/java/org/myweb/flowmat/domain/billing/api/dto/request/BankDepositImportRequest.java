@@ -20,7 +20,10 @@ public record BankDepositImportRequest(String projectId, Boolean dryRun, List<Ro
      * @param memo       the statement's memo, if any
      * @param partnerId  the customer chosen on the screen; empty to match by the depositor's name
      * @param allowDuplicate record it although a payment of this amount from this customer on this day is already there
+     * @param skip       do not record it, for instance because the file shows the money going back (ADR-100); the row is still
+     *                   sent, so that the rows after it keep their request ids
      */
-    public record Row(String receivedOn, String amount, String depositor, String memo, String partnerId, Boolean allowDuplicate) {
+    public record Row(String receivedOn, String amount, String depositor, String memo, String partnerId, Boolean allowDuplicate,
+                      Boolean skip) {
     }
 }

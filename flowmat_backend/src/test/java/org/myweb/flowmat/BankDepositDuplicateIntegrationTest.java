@@ -56,6 +56,20 @@ class BankDepositDuplicateIntegrationTest extends IntegrationTestSupport {
         assertEquals(4, ok(get("/customer-payments").param("projectId", project), null).size());
     }
 
+    /** A row the screen held back (ADR-100) is not recorded even under a whole name, and the twin after it keeps its own id. */
+    @Test
+    void aHeldBackRowIsNotRecordedAndKeepsItsPlace() throws Exception {
+        String tag = UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        String project = ok(post("/projects"), Map.of("projectName", "Back " + tag, "ownerId", DEMO_OWNER)).path("projectId").asText();
+        ok(post("/partners"), Map.of("projectId", project, "partnerName", "예시빵집", "customer", true));
+        List<Map<String, Object>> rows = new ArrayList<>(List.of(row("2041-09-06", "700"), row("2041-09-06", "700")));
+        rows.get(0).put("skip", true);
+        assertEquals(List.of("skipped", "recorded"), statuses(send(project, false, rows)));
+        // Sent again without holding back: only the first is new.
+        rows.get(0).put("skip", false);
+        assertEquals(List.of("recorded", "already"), statuses(send(project, false, rows)));
+    }
+
     private static Map<String, Object> row(String receivedOn, String amount) {
         return new HashMap<>(Map.of("receivedOn", receivedOn, "amount", amount, "depositor", "예시빵집"));
     }

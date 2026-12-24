@@ -5,8 +5,9 @@
  * The browser remembers only column numbers, under a hash of the title row: no name, amount or account is stored.
  */
 import { tableCsv } from '../../../shared/lib/xlsx/tableCsv'
-import { CsvParseError, parseCsv } from '../../inventory/model/itemCsvModel'
 import { isMinus, isNotATransaction, isNothing, squash, unsigned } from './statementTable'
+
+export { statementRows } from './statementColumns'
 
 export type StatementSide = 'deposit' | 'withdrawal'
 
@@ -33,15 +34,6 @@ export const MINUS_IS_OUT = -2
 const STORE = 'flowmat.statement-columns'
 /** The same rows the title is looked for in. */
 export const HEADER_CHOICES = 20
-
-export function statementRows(text: string): string[][] {
-  try {
-    return parseCsv(text.replace(/^\uFEFF/, ''))
-  } catch (error) {
-    if (error instanceof CsvParseError) return []
-    throw error
-  }
-}
 
 /** FNV-1a: enough to tell title rows apart, and nothing to read back. */
 function hash(text: string): string {
