@@ -86,7 +86,7 @@ export function StockAnalysisPanel({ projectId }: { projectId: string }) {
       </div>
 
       {analysisQuery.isError && (
-        <p className="ui-danger ui-caption">{errorMessage(analysisQuery.error, 'Failed to analyse stock.')}</p>
+        <p className="ui-danger ui-caption">{errorMessage(analysisQuery.error, t('Failed to analyse stock.'))}</p>
       )}
       {analysisQuery.data && (
         <p aria-label={t('Stock analysis summary')} className="ui-flush ui-small">
