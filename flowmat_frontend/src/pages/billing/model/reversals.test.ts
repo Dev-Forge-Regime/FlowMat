@@ -5,7 +5,7 @@ import { reversals, type StatementLine } from './reversals'
 
 const line = (date: string, amount: string, name: string, memo = ''): StatementLine => ({ date, amount, name, memo })
 const found = (lines: StatementLine[], others: StatementLine[]) =>
-  [...reversals(lines, others)].map(([at, one]) => [at, one.kind === 'returned' ? 'returned' : one.why])
+  [...reversals(lines, others)].map(([at, one]) => [at, one.kind === 'unsure' ? one.why : one.kind])
 
 describe('money that came back (ADR-100)', () => {
   it('pairs one line with the one line that takes it back soon after', () => {
@@ -15,11 +15,24 @@ describe('money that came back (ADR-100)', () => {
     expect(found([line('2041-09-01', '5,000', '예시빵집'), line('2041-09-02', '-5,000', '예시빵집')], [])).toEqual([[0, 'returned']])
   })
 
-  it('suggests nothing when another amount, name or earlier day, and says so when many or far', () => {
+  it('marks the line that is itself the money coming back, and says no direction for one day', () => {
+    const one = [line('2041-09-06', '8,000', '예시제분')]
+    expect(found(one, [line('2041-09-05', '8,000', '예시제분')])).toEqual([[0, 'came']])
+    expect(found(one, [line('2041-09-06', '8,000', '예시제분')])).toEqual([[0, 'sameDay']])
+    // Out, in, out: the one in between could belong to either side.
+    expect(found(one, [line('2041-09-05', '8,000', '예시제분'), line('2041-09-07', '8,000', '예시제분')])).toEqual([[0, 'many']])
+    expect(found([line('2041-09-05', '8,000', '예시제분'), line('2041-09-07', '8,000', '예시제분')], one))
+      .toEqual([[0, 'many'], [1, 'many']])
+    // A minus line before it undid something else.
+    expect(found([...one, line('2041-09-05', '-8,000', '예시제분')], [])).toEqual([])
+    expect(found(one, [line('2041-08-01', '8,000', '예시제분')])).toEqual([[0, 'far']])
+  })
+
+  it('suggests nothing when another amount or name, and says so when many or far', () => {
     const one = [line('2041-09-05', '5,000', '예시빵집')]
     expect(found(one, [line('2041-09-06', '4,000', '예시빵집')])).toEqual([])
     expect(found(one, [line('2041-09-06', '5,000', '예시제분')])).toEqual([])
-    expect(found(one, [line('2041-09-04', '5,000', '예시빵집')])).toEqual([])
+    expect(found(one, [line('2041-09-04', '5,000', '예시빵집')])).toEqual([[0, 'came']])
     expect(found(one, [line('2041-09-20', '5,000', '예시빵집')])).toEqual([[0, 'far']])
     expect(found(one, [line('2041-09-06', '5,000', '예시빵집'), line('2041-09-07', '5,000', '예시빵집')])).toEqual([[0, 'many']])
     // Two alike and one return: which of the two came back is not known.

@@ -61,3 +61,38 @@ for (const side of [
     await expect(panel).toContainText('This file shows it going back on 2041-09-02. Cancel PAY-0009 if it did.')
   })
 }
+
+// The line that is itself the money coming back is not a new payment either: here a customer who is also a supplier.
+test('the line that came back is not recorded as a new deposit, and its note sits under the status', async ({ page }) => {
+  type Sent = { dryRun: boolean; rows: { skip?: boolean }[] }
+  const sent: Sent[] = []
+  await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
+    const request = route.request()
+    const { pathname } = new URL(request.url())
+    if (await answerAuth(route, pathname)) return
+    if (pathname === '/api/notifications/unread-count') return ok(route, { unread: 0 })
+    if (pathname === '/api/customer-payments/bank-import') {
+      const body = request.postDataJSON() as Sent
+      sent.push(body)
+      return ok(route, { dryRun: body.dryRun, matched: 1, recorded: 0, already: 0, unmatched: 0, errors: 0,
+        rows: [{ row: 1, receivedOn: '2041-09-06', amount: 8000, depositor: 'Mill', status: 'match', partnerId: 'mill',
+          partnerName: 'Mill', candidates: [], paymentNumber: null, message: null, needsConfirmation: false, duplicateOf: null }] })
+    }
+    return ok(route, [])
+  })
+  await mockedLogin(page)
+  await page.setViewportSize({ width: 390, height: 800 })
+  await page.goto('/projects/prj-back/billing/receivables')
+  const panel = page.getByRole('region', { name: 'Bank deposits' })
+  await panel.getByLabel('Bank statement file').setInputFiles({ name: 'bank.csv', mimeType: 'text/csv',
+    buffer: Buffer.from('date,amount,출금액,depositor\n2041-09-05,,8000,Mill\n2041-09-06,8000,,Mill\n') })
+  const note = panel.getByText('This looks like money that went out on 2041-09-05 coming back, so it is not ticked to record.')
+  await expect(note).toBeVisible()
+  await expect(panel.getByRole('button', { name: 'Record 0 deposits' })).toBeDisabled()
+  // On a phone the note has the width of the line, not of one narrow column.
+  expect((await note.boundingBox())!.width).toBeGreaterThan(200)
+  await panel.getByLabel('Record deposit 1 although it went back').check()
+  await panel.getByRole('button', { name: 'Record 1 deposits' }).click()
+  await expect.poll(() => sent.length).toBe(2)
+  expect(sent[1].rows.map((one) => Boolean(one.skip))).toEqual([false])
+})

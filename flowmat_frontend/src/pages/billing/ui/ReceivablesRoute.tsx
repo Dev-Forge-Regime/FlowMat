@@ -32,8 +32,10 @@ export function ReceivablesRoute() {
   const { record, apply, cancel, release } = usePaymentMutations(projectId)
   const form = useEntryForm(t('Record a payment'))
   return <div className="billing-route app-page">
-    <Link to={`/projects/${encodeURIComponent(projectId)}/billing`} className="ui-back-link">{t('Back to invoices')}</Link>
-    <Link to={`/projects/${encodeURIComponent(projectId)}/billing/ledger?side=receivable`} className="ui-back-link">{t('Partner ledger')}</Link>
+    <div className="ui-flex-row">
+      <Link to={`/projects/${encodeURIComponent(projectId)}/billing`} className="ui-back-link">{t('Back to invoices')}</Link>
+      <Link to={`/projects/${encodeURIComponent(projectId)}/billing/ledger?side=receivable`} className="ui-back-link">{t('Partner ledger')}</Link>
+    </div>
     <PageHeader title={t('Receivables')}>{form.button}</PageHeader>
     <p className="inspector-hint">{t('What each customer owes, by how long it is past due. Record money as it comes in; it pays the invoices that fall due first unless you say otherwise.')}</p>
     <div className="billing-layout">

@@ -13,7 +13,7 @@ import { won } from '../model/billingModel'
 import { forget, pickedCsv, remember, remembered, statementRows, type Picked } from '../model/columnChoice'
 import { ColumnPicker } from './ColumnPicker'
 import { ReversalNote } from './ReversalNote'
-import { reversals, type StatementLine } from '../model/reversals'
+import { heldBack, reversals, type StatementLine } from '../model/reversals'
 import { planPayments, withdrawalOpposites, withdrawalRowsFromCsv, type PlannedPayment } from '../model/bankWithdrawalModel'
 import { openInvoices } from '../model/paymentModel'
 
@@ -132,7 +132,7 @@ export function BankWithdrawalPanel({ projectId, suppliers, invoices }: {
     check(found, mine, (result) => {
       setChecked(result)
       const returned = backOf(found, lines)
-      setPicked(new Set(result.rows.filter((one) => sure(one) && returned.get(one.row - 1)?.kind !== 'returned')
+      setPicked(new Set(result.rows.filter((one) => sure(one) && !heldBack(returned.get(one.row - 1)))
         .map((one) => one.row)))
     })
   }
@@ -149,7 +149,7 @@ export function BankWithdrawalPanel({ projectId, suppliers, invoices }: {
     check(rows.map((one, index) => ({ ...one, partnerId: next[index + 1] || null })), mine, (result) => {
       setChecked(result)
       const found = result.rows.find((one) => one.row === row)
-      if (found && found.status === 'match' && !found.duplicateOf && back.get(row - 1)?.kind !== 'returned') setPicked((now) => new Set(now).add(row))
+      if (found && found.status === 'match' && !found.duplicateOf && !heldBack(back.get(row - 1))) setPicked((now) => new Set(now).add(row))
     })
   }
 
@@ -225,7 +225,7 @@ export function BankWithdrawalPanel({ projectId, suppliers, invoices }: {
                   ? translateServerMessage(one.message) : t('part of the name; confirm')}</span>}
               {!done && one.duplicateOf && <span className="inspector-hint">{t('{number} already paid this; tick to record it too.',
                 { number: one.duplicateOf })}</span>}
-              {back.has(one.row - 1) && <ReversalNote found={back.get(one.row - 1)!}
+              {back.has(one.row - 1) && <ReversalNote found={back.get(one.row - 1)!} side="withdrawal"
                 recordedAs={one.status === 'already' || one.status === 'recorded' ? one.paymentNumber : null} />}
               {!done && picked.has(one.row) && plan.has(one.row) && <PlanText plan={plan.get(one.row) as PlannedPayment} />}
             </td>

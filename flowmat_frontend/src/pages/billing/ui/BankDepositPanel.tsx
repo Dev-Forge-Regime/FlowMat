@@ -10,7 +10,7 @@ import { won } from '../model/billingModel'
 import { forget, pickedCsv, remember, remembered, statementRows, type Picked } from '../model/columnChoice'
 import { ColumnPicker } from './ColumnPicker'
 import { ReversalNote } from './ReversalNote'
-import { reversals, type StatementLine } from '../model/reversals'
+import { heldBack, reversals, type StatementLine } from '../model/reversals'
 import { depositOpposites, depositRowsFromCsv } from '../model/bankDepositModel'
 
 function statusText(status: BankDepositStatus): string {
@@ -55,7 +55,7 @@ export function BankDepositPanel({ projectId, customers }: { projectId: string; 
   const waiting = (one: BankDepositImportDto['rows'][number]) => Boolean(one.needsConfirmation) && !confirmed.has(one.row)
   const back = reversals(rows.map((one) => ({ date: one.receivedOn, amount: one.amount, name: one.depositor, memo: one.memo })),
     others)
-  const held = (row: number) => back.get(row - 1)?.kind === 'returned' && !released.has(row)
+  const held = (row: number) => heldBack(back.get(row - 1)) && !released.has(row)
   // The warning is about the customer the check found; another choice is checked again on recording.
   const twice = (one: BankDepositImportDto['rows'][number]) =>
     Boolean(one.duplicateOf) && choices[one.row] === one.partnerId && !anyway.has(one.row)
@@ -164,7 +164,7 @@ export function BankDepositPanel({ projectId, customers }: { projectId: string; 
     setAnyway(next)
   }
 
-  return <section aria-label={t('Bank deposits')} className="ui-grid">
+  return <section aria-label={t('Bank deposits')} className="ui-grid billing-panel">
     <h2 className="ui-flush">{t('Bank deposits')}</h2>
     <p className="inspector-hint">{t('Choose a bank statement, as Excel (.xlsx) or CSV. Each deposit is matched to a customer by the depositor; check them, then record. It pays the invoices that fall due first.')}</p>
     <TableFileInput webTables caption={t('Bank statement file')} accepts={(csv) => depositRowsFromCsv(csv).ok}
@@ -190,7 +190,8 @@ export function BankDepositPanel({ projectId, customers }: { projectId: string; 
           { recorded: done.recorded, already: done.already, unmatched: done.unmatched })
         : t('{matched} matched, {unmatched} need a customer, {errors} with problems.',
           { matched: shown.matched, unmatched: shown.unmatched, errors: shown.errors })}</p>
-      <table aria-label={t('Deposits')} data-width="full" data-align="left">
+      <div className="ui-scroller">
+      <table aria-label={t('Deposits')} data-width="full" className="billing-statement" data-align="left">
         <thead><tr><th>#</th><th>{t('Received on')}</th><th>{t('Amount')}</th><th>{t('Depositor')}</th><th>{t('Customer')}</th><th>{t('Status')}</th></tr></thead>
         <tbody>{shown.rows.map((one) => <tr key={one.row}>
           <td>{one.row}</td>
@@ -226,9 +227,9 @@ export function BankDepositPanel({ projectId, customers }: { projectId: string; 
                 <input type="checkbox" aria-label={t('Record deposit {n} too', { n: one.row })} checked={anyway.has(one.row)}
                   onChange={(event) => tick(one.row, event.target.checked)} />
                 {t('{number} already has this; tick to record it too.', { number: one.duplicateOf ?? '' })}</label>}
-            {back.has(one.row - 1) && <ReversalNote found={back.get(one.row - 1)!}
+            {back.has(one.row - 1) && <ReversalNote found={back.get(one.row - 1)!} side="deposit"
               recordedAs={one.status === 'already' || one.status === 'recorded' ? one.paymentNumber : null} />}
-            {!done && one.status !== 'already' && one.status !== 'error' && back.get(one.row - 1)?.kind === 'returned'
+            {!done && one.status !== 'already' && one.status !== 'error' && heldBack(back.get(one.row - 1))
               && <label className="ui-check-tight">
                 <input type="checkbox" aria-label={t('Record deposit {n} although it went back', { n: one.row })}
                   checked={released.has(one.row)} onChange={(event) => {
@@ -237,9 +238,11 @@ export function BankDepositPanel({ projectId, customers }: { projectId: string; 
                     else next.delete(one.row)
                     setReleased(next)
                   }} />
-                {t('It did not go back; record it')}</label>}</td>
+                {back.get(one.row - 1)?.kind === 'returned' ? t('It did not go back; record it')
+                  : t('It is not returned money; record it')}</label>}</td>
         </tr>)}</tbody>
       </table>
+      </div>
       {!done && unconfirmed > 0 && <p className="inspector-hint">{t('{count} suggestions are not recorded until you confirm them.',
         { count: unconfirmed })}</p>}
       {!done && <button type="button" disabled={deposits.isPending || toRecord === 0} onClick={record}>
