@@ -10,6 +10,7 @@ import {
   preloadRulesRoute,
   preloadRunsRoute,
   preloadSalesRoute,
+  preloadSequenceRoute,
   preloadTemplatesRoute,
 } from '../router/routePreload'
 
@@ -62,6 +63,7 @@ export function navGroups(projectId: string, edition: ProjectEditionDto | undefi
       label: 'Production',
       items: [
         { label: 'Runs', module: 'flow', to: at('runs'), preload: preloadRunsRoute },
+        { label: 'Work order sequence', module: 'mes', to: at('sequence'), preload: preloadSequenceRoute },
         { label: 'Templates', module: 'flow', to: at('templates'), preload: preloadTemplatesRoute },
         { label: 'Rules', module: 'flow', to: at('rules'), preload: preloadRulesRoute },
       ],
