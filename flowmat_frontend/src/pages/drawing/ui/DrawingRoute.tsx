@@ -67,7 +67,7 @@ export function DrawingRoute() {
 
   const role = workflow.data.workflow.currentUserRole
   return (
-    <DrawingScreen key={workflowId} api={api} loaded={drawing.data} title={workflow.data.workflow.workflowName} back={back}
+    <DrawingScreen key={workflowId} workflowId={workflowId} api={api} loaded={drawing.data} title={workflow.data.workflow.workflowName} back={back}
       canEdit={role === 'editor' || role === 'owner'} processes={processes}
       userId={user.data?.userId ?? ''} />
   )

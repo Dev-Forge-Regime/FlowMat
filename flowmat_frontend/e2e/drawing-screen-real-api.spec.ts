@@ -221,6 +221,49 @@ test('a point, a construction line and a spline are kept by the server as they w
   }
 })
 
+test('what someone else saves appears while the drawing is open, once no tool is in use', async ({ browser }) => {
+  test.setTimeout(90_000)
+  const first = await signIn(browser)
+  const second = await signIn(browser)
+  const made = await first.page.request.post('/api/workflows', { headers: first.headers,
+    data: { projectId: 'prj_demo_main', workflowName: `Live ${Date.now()}` } })
+  expect(made.ok()).toBe(true)
+  const workflowId = (await made.json()).data.workflowId as string
+  const version = async () => ((await (await first.page.request.get(`/api/workflows/${workflowId}/editor-document`,
+    { headers: first.headers })).json()).data as Stored).version
+  const draw = async (page: Page, x: number) => {
+    await tool(page, 'Rectangle').click()
+    await press(page, x, 200)
+    await press(page, x + 100, 270)
+    await tool(page, 'Select').click()
+    await saved(page)
+  }
+  try {
+    await open(first.page, workflowId)
+    await open(second.page, workflowId)
+
+    await draw(second.page, 200)
+    await expect(shapes(first.page)).toHaveCount(1)
+    await expect(first.page.getByText('Changes someone else saved were added to your drawing.')).toBeVisible()
+    const after = await version()
+
+    // With a tool chosen, the drawing under it stays as it is until the person is back on Select.
+    await tool(first.page, 'Line').click()
+    await draw(second.page, 400)
+    await first.page.waitForTimeout(1500)
+    await expect(shapes(first.page)).toHaveCount(1)
+    await tool(first.page, 'Select').click()
+    await expect(shapes(first.page)).toHaveCount(2)
+    await saved(first.page)
+    // Showing it saved nothing: only the second person's shape moved the version on.
+    expect(await version()).toBe(after + 1)
+  } finally {
+    await first.page.request.delete(`/api/workflows/${workflowId}`, { headers: first.headers })
+    await first.page.context().close()
+    await second.page.context().close()
+  }
+})
+
 interface Stored { version: number; units?: string; layers?: unknown[]; blocks?: unknown[]
   elements: Array<Record<string, unknown> & { id: string; type: string }> }
 

@@ -336,3 +336,57 @@ it('keeps the leaders of both when two people drew one at the same time', async 
   expect(leaders.map((element) => element.x).sort((a, b) => a - b)).toEqual([0, 200])
   expect(new Set(leaders.map((element) => element.id)).size).toBe(2)
 })
+
+describe('what others save while the screen is open', () => {
+  it('is shown, without saving anything', async () => {
+    const { remote, saver } = await start()
+    const merged: EditorDocument[] = []
+    saver.onMerge = (document) => merged.push(document)
+    remote.moveElsewhere('shape-1', 500)
+
+    await saver.refresh()
+
+    expect(saver.snapshot()).toMatchObject({ status: 'saved', merged: 1 })
+    expect(saver.snapshot().document.elements.find((element) => element.id === 'shape-1')?.x).toBe(500)
+    expect(merged).toEqual([saver.snapshot().document])
+    expect(remote.calls).toEqual([])
+  })
+
+  it('leaves the screen as it is when nothing is newer, a new drawing\'s unsaved millimetres included', async () => {
+    const remote = server({ schemaVersion: 1, camera: { x: 0, y: 0, zoom: 1 }, nextElementSeq: 1, version: 1,
+      versionNonce: 1, elements: [] })
+    const opened = await remote.api.fetch()
+    const saver = new DrawingSaver(remote.api, opened, { ...opened, units: 'mm' })
+
+    await saver.refresh()
+
+    expect(remote.calls).toEqual([])
+    expect(saver.snapshot()).toMatchObject({ status: 'saved', merged: 0, document: { units: 'mm' } })
+  })
+
+  it('keeps and saves an edit made while their change was being read', async () => {
+    const { remote, saver } = await start()
+    remote.moveElsewhere('shape-1', 500)
+    const refreshing = saver.refresh()
+    const editing = saver.edit(added(saver.snapshot().document, 'shape-30'))
+
+    await Promise.all([refreshing, editing])
+
+    expect(remote.element('shape-30')).toBeDefined()
+    expect(remote.element('shape-1')?.x).toBe(500)
+    expect(saver.snapshot()).toMatchObject({ status: 'saved', conflicts: [] })
+  })
+
+  it('stops for the person\'s choice where they changed what is not saved here', async () => {
+    const { remote, saver } = await start()
+    vi.spyOn(remote.api, 'patch').mockRejectedValueOnce(new Error('offline'))
+    await saver.edit(moved(saver.snapshot().document, 'shape-1', 111))
+    remote.moveElsewhere('shape-1', 500)
+
+    await saver.refresh()
+
+    expect(saver.snapshot()).toMatchObject({ status: 'conflict', conflicts: ['shape-1'] })
+    expect(saver.snapshot().document.elements.find((element) => element.id === 'shape-1')?.x).toBe(111)
+    expect(remote.element('shape-1')?.x).toBe(500)
+  })
+})

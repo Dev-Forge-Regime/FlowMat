@@ -7,6 +7,7 @@ import {
   editorElementChanges,
   type ServerEditorDocument,
 } from '../../../entities/editor-document/model/editorDocumentBackendAdapter'
+import { isNewerDrawing } from '../../../entities/editor-document/model/newerDrawing'
 import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
 import { mergeDrawings, withLanded, overSaveLimit, sameDrawing, settingsChanged, type SentSave } from '../../../entities/editor-document/model/drawingMerge'
 
@@ -38,6 +39,8 @@ export class DrawingSaver {
   private base: ServerEditorDocument
   private state: DrawingState
   private running: Promise<void> | null = null
+  /** An edit was made that no save has taken up yet. */
+  private pending = false
   /** What was sent without an answer, in case it arrived. */
   private sent: SentSave[] = []
   /** Told the document on screen is about to take in someone else's change, before it is shown. */
@@ -70,6 +73,7 @@ export class DrawingSaver {
 
   /** An edit on screen: shown at once, and saved after whatever is being saved. */
   edit(document: EditorDocument): Promise<void> {
+    this.pending = true
     this.set({ document })
     // A conflict waits for the person's choice; the edit is kept.
     return this.state.status === 'conflict' ? Promise.resolve() : this.save()
@@ -79,6 +83,33 @@ export class DrawingSaver {
   save(): Promise<void> {
     this.running ??= this.run().finally(() => { this.running = null })
     return this.running
+  }
+
+  /**
+   * Someone else saved: brings their changes into the screen, keeping what is not saved yet, and saves that. Where both
+   * changed the same thing the status says so, as after a refused save. Nothing happens while the person has yet to
+   * choose; a drawing that could not be read now is read with the next save.
+   */
+  async refresh(): Promise<void> {
+    while (this.running) await this.running
+    if (this.state.status === 'conflict') return
+    this.running = this.takeIn().finally(() => { this.running = null })
+    return this.running
+  }
+
+  private async takeIn(): Promise<void> {
+    try {
+      const latest = await this.api.fetch()
+      if ((latest.version ?? 0) > (this.base.version ?? 0) && !this.rebase(this.base, latest)) return
+    } catch (error) {
+      if (isNewerDrawing(error)) {
+        this.set({ status: 'failed', failure: errorMessage(error, 'Failed to load the drawing.') })
+        return
+      }
+    }
+    // An edit made while the drawing was being read waited for this: save it. Nothing is saved otherwise, so that only
+    // looking changes nothing (a new drawing's millimetres are stored with its first shape).
+    if (this.pending) await this.run()
   }
 
   /** Gives up what is on screen and shows the server's drawing. */
@@ -127,6 +158,7 @@ export class DrawingSaver {
     }
     let rebases = 0
     for (;;) {
+      this.pending = false
       const sent = this.state.document
       try {
         if (sameDrawing(this.base, sent)) {
