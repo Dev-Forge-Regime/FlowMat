@@ -292,6 +292,55 @@ test('what someone else saves appears while the drawing is open, once no tool is
     await saved(first.page)
     // Showing it saved nothing: only the second person's shape moved the version on.
     expect(await version()).toBe(after + 1)
+
+    // My undo takes back my own shape, not the two that arrived.
+    await draw(first.page, 600)
+    await expect(shapes(second.page)).toHaveCount(3)
+    await tool(first.page, 'Undo').click()
+    await saved(first.page)
+    await expect(shapes(first.page)).toHaveCount(2)
+    await expect(shapes(second.page)).toHaveCount(2)
+  } finally {
+    await first.page.request.delete(`/api/workflows/${workflowId}`, { headers: first.headers })
+    await first.page.context().close()
+    await second.page.context().close()
+  }
+})
+
+test('what was saved while the connection was down appears when it comes back', async ({ browser }) => {
+  test.setTimeout(90_000)
+  const first = await signIn(browser)
+  const second = await signIn(browser)
+  const made = await first.page.request.post('/api/workflows', { headers: first.headers,
+    data: { projectId: 'prj_demo_main', workflowName: `Reconnect ${Date.now()}` } })
+  expect(made.ok()).toBe(true)
+  const workflowId = (await made.json()).data.workflowId as string
+  // The first person's channel goes through here, so it can be cut.
+  let down = false
+  const open_: Array<{ close(): Promise<void> }> = []
+  await first.page.routeWebSocket(/\/api\/ws\//, (socket) => {
+    if (down) {
+      void socket.close()
+      return
+    }
+    socket.connectToServer()
+    open_.push(socket)
+  })
+  try {
+    await open(first.page, workflowId)
+    await open(second.page, workflowId)
+    await expect.poll(() => open_.length).toBeGreaterThan(0)
+    down = true
+    await Promise.all(open_.splice(0).map((socket) => socket.close()))
+    await tool(second.page, 'Rectangle').click()
+    await press(second.page, 200, 200)
+    await press(second.page, 300, 270)
+    await saved(second.page)
+    await first.page.waitForTimeout(1000)
+    await expect(shapes(first.page)).toHaveCount(0)
+    down = false
+    await expect(shapes(first.page)).toHaveCount(1, { timeout: 20_000 })
+    await saved(first.page)
   } finally {
     await first.page.request.delete(`/api/workflows/${workflowId}`, { headers: first.headers })
     await first.page.context().close()

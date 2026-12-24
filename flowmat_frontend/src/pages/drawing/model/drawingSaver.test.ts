@@ -389,4 +389,17 @@ describe('what others save while the screen is open', () => {
     expect(saver.snapshot().document.elements.find((element) => element.id === 'shape-1')?.x).toBe(111)
     expect(remote.element('shape-1')?.x).toBe(500)
   })
+
+  it('says so when the person may no longer see the drawing, and shows nothing of it', async () => {
+    const { remote, saver } = await start()
+    const shown = saver.snapshot().document
+    remote.moveElsewhere('shape-1', 500)
+    vi.spyOn(remote.api, 'fetch').mockRejectedValueOnce(Object.assign(new Error('No access to this workflow.'), { httpStatus: 403 }))
+
+    await saver.refresh()
+
+    expect(saver.snapshot()).toMatchObject({ status: 'failed', failure: 'No access to this workflow.' })
+    expect(saver.snapshot().document).toBe(shown)
+    expect(remote.calls).toEqual([])
+  })
 })

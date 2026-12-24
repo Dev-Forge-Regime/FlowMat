@@ -102,7 +102,8 @@ export class DrawingSaver {
       const latest = await this.api.fetch()
       if ((latest.version ?? 0) > (this.base.version ?? 0) && !this.rebase(this.base, latest)) return
     } catch (error) {
-      if (isNewerDrawing(error)) {
+      // A newer screen's drawing, or one this person may no longer see: nothing more can be saved from here.
+      if (isNewerDrawing(error) || errorStatus(error) === 403 || errorStatus(error) === 404) {
         this.set({ status: 'failed', failure: errorMessage(error, 'Failed to load the drawing.') })
         return
       }
