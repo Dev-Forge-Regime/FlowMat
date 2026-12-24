@@ -5,6 +5,7 @@ import type { WorkOrderInput } from '../../../entities/production/api/useWorkOrd
 import type { WorkOrderRescheduleInput } from '../../../entities/production/api/useWorkOrderReschedule'
 import type { WorkOrderDto } from '../../../shared/types/api'
 import { crewDelayNote, crewNote } from './crewModel'
+import { t } from '../../../shared/i18n/t'
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
@@ -20,7 +21,7 @@ export function localInput(date: Date): string {
 /** "Mon 2030-01-07 09:00", in local time. */
 export function planStamp(iso: string): string {
   const date = new Date(iso)
-  return `${DAY_NAMES[date.getDay()]} ${localInput(date).replace('T', ' ')}`
+  return `${t(DAY_NAMES[date.getDay()])} ${localInput(date).replace('T', ' ')}`
 }
 
 /** Where a suggestion starts unless the user picks a time: the planned start if still ahead, else the next minute. */
@@ -31,7 +32,7 @@ export function defaultPlanFrom(order: Pick<WorkOrderDto, 'plannedStartAt'>, now
 }
 
 function hours(value: number): string {
-  return `${Number(value.toFixed(2))} h`
+  return t('{hours} h', { hours: Number(value.toFixed(2)) })
 }
 
 /**
@@ -40,11 +41,13 @@ function hours(value: number): string {
  */
 export function planSummary(plan: WorkOrderPlanSuggestionDto): string {
   const changeover = plan.changeoverHours > 0
-    ? ` (with ${hours(plan.changeoverHours)} changeover${plan.changeoverFrom ? ` after ${plan.changeoverFrom}` : ''})`
+    ? ` (${plan.changeoverFrom
+      ? t('with {hours} changeover after {order}', { hours: hours(plan.changeoverHours), order: plan.changeoverFrom })
+      : t('with {hours} changeover', { hours: hours(plan.changeoverHours) })})`
     : ''
-  const labor = plan.laborHours != null ? ` · labor ${hours(plan.laborHours)} for ${plan.laborMinutes ?? 0} worker min` : ''
-  const after = plan.movedPast.length > 0 ? ` · after ${plan.movedPast.join(', ')}` : ''
-  return `${planStamp(plan.plannedStartAt)} → ${planStamp(plan.plannedEndAt)} · needs ${hours(plan.neededHours)}${changeover}${labor}${after}`
+  const labor = plan.laborHours != null ? ` · ${t('labor {hours} for {minutes} worker min', { hours: hours(plan.laborHours), minutes: plan.laborMinutes ?? 0 })}` : ''
+  const after = plan.movedPast.length > 0 ? ` · ${t('after {orders}', { orders: plan.movedPast.join(", ") })}` : ''
+  return `${planStamp(plan.plannedStartAt)} → ${planStamp(plan.plannedEndAt)} · ${t('needs {hours}', { hours: hours(plan.neededHours) })}${changeover}${labor}${after}`
     + crewDelayNote(plan.waitedForCrew, plan.crewMovedPast) + crewNote(plan.crew)
 }
 
@@ -110,8 +113,8 @@ export function rescheduleInput(
 /** What a suggested order saves, e.g. "Reordered for fewer changeovers: 20 min instead of 120 min." (P16). */
 export function orderSummary(order: Pick<WorkOrderPlanOrderDto, 'changeoverMinutes' | 'givenChangeoverMinutes'>): string {
   return order.changeoverMinutes < order.givenChangeoverMinutes
-    ? `Reordered for fewer changeovers: ${order.changeoverMinutes} min instead of ${order.givenChangeoverMinutes} min.`
-    : `The ticked order already has the fewest changeovers: ${order.changeoverMinutes} min.`
+    ? t('Reordered for fewer changeovers: {minutes} min instead of {given} min.', { minutes: order.changeoverMinutes, given: order.givenChangeoverMinutes })
+    : t('The ticked order already has the fewest changeovers: {minutes} min.', { minutes: order.changeoverMinutes })
 }
 
 /** The draft as it is with the suggested dates; the update replaces every editable field, so all of them are sent. */
