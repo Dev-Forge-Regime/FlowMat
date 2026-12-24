@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -197,28 +198,86 @@ class EditorCadContentIntegrationTest extends IntegrationTestSupport {
         }
     }
 
-    /** The database already allows 'table' (V178); the server takes it only once it can check its cells. */
     @Test
-    void aTableIsNotTakenYet() throws Exception {
-        refusedElement(with(rectangle("e"), "type", "table"), "Unsupported editor element type.");
-        refusedSave(Map.of("blocks", List.of(block("a", part(with(rectangle("e"), "type", "table"))))), "type is not supported");
-        refusedSave(Map.of("schemaVersion", 5), "Unsupported editor document schemaVersion.");
+    void aTableMakesTheDocumentVersion5() throws Exception {
+        JsonNode saved = save(0, Map.of("schemaVersion", 1), table("t-1"), point("p-1"));
+        assertThat(saved.path("schemaVersion").asInt()).isEqualTo(5);
+        assertThat(saved.path("elements").get(0).path("geometry")).isEqualTo(json(table("t-1").get("geometry")));
+        assertThat(saved.path("elements").get(0).path("style")).isEqualTo(json(table("t-1").get("style")));
+        assertThat(document()).isEqualTo(saved);
+        JsonNode removed = data(DEMO_OWNER, patch(path() + "/elements"),
+            Map.of("changes", List.of(Map.of("deleteId", "t-1", "baseVersion", 1))));
+        assertThat(removed.path("schemaVersion").asInt()).isEqualTo(4);
+
+        JsonNode held = save(removed.path("version").asInt(), Map.of("blocks", List.of(block("title", part(table("in"))))));
+        assertThat(held.path("schemaVersion").asInt()).isEqualTo(5);
+        refusedSave(Map.of("blocks", List.of(block("a", part(inside(table("e"), "geometry", "columns", List.of()))))),
+            "geometry.columns");
+        refusedSave(Map.of("schemaVersion", 6), "Unsupported editor document schemaVersion.");
+    }
+
+    @Test
+    void aTableOutsideTheEditorsLimitsIsRefused() throws Exception {
+        // At the limits it is taken: 100 by 50 is 5000 cells, a 2000-character text, a merge to the last corner.
+        Map<String, Object> full = grid("full", Collections.nCopies(100, 1), Collections.nCopies(50, 1), List.of(
+            Map.of("row", 0, "col", 0, "text", "x".repeat(2000)),
+            Map.of("row", 48, "col", 98, "rowSpan", 2, "colSpan", 2, "text", "")));
+        data(DEMO_OWNER, patch(path() + "/elements"), Map.of("changes", List.of(Map.of("element", full))));
+        data(DEMO_OWNER, patch(path() + "/elements"), Map.of("changes", List.of(Map.of("element",
+            grid("tall", List.of(1), Collections.nCopies(500, 1), List.of())))));
+
+        List<Object> one = List.of(1);
+        refusedElement(grid("e", List.of(), one, List.of()), "geometry.columns");
+        refusedElement(grid("e", one, List.of(), List.of()), "geometry.rows");
+        refusedElement(grid("e", List.of(0), one, List.of()), "geometry.columns[0]");
+        refusedElement(grid("e", one, List.of(-1), List.of()), "geometry.rows[0]");
+        refusedElement(grid("e", List.of("1"), one, List.of()), "geometry.columns[0]");
+        refusedElement(grid("e", Collections.nCopies(101, 1), one, List.of()), "1 to 100");
+        refusedElement(grid("e", one, Collections.nCopies(501, 1), List.of()), "1 to 500");
+        refusedElement(grid("e", Collections.nCopies(100, 1), Collections.nCopies(51, 1), List.of()), "at most 5000 cells");
+        refusedElement(with(table("e"), "geometry", Map.of("columns", one, "rows", one)), "geometry.cells");
+
+        Map<String, Object> cell = Map.of("row", 0, "col", 0, "text", "a");
+        for (Map.Entry<String, Object> wrong : Map.<String, Object>of("row", -1, "col", 2, "rowSpan", 0, "colSpan", 3,
+            "text", 1, "align", "top").entrySet()) {
+            refusedElement(grid("e", List.of(1, 1), List.of(1, 1), List.of(with(cell, wrong.getKey(), wrong.getValue()))),
+                "geometry.cells[0]." + wrong.getKey());
+        }
+        refusedElement(grid("e", one, one, List.of(with(cell, "row", 0.5))), "geometry.cells[0].row");
+        refusedElement(grid("e", one, one, List.of(with(cell, "text", "x".repeat(2001)))), "geometry.cells[0].text");
+        refusedElement(grid("e", one, one, List.of(with(cell, "text", "a\u0000b"))), "cannot store");
+        refusedElement(grid("e", List.of(1, 1), List.of(1), List.of(with(cell, "colSpan", 2), with(cell, "col", 1))),
+            "overlaps another cell");
+        for (String field : List.of("stroke", "color", "fontFamily", "strokeWidth", "fontSize", "strokeStyle", "opacity", "fill")) {
+            refusedElement(inside(table("e"), "style", field, -2), "style." + field);
+        }
+        assertThat(document().path("elements")).hasSize(2);
     }
 
     /** A row of a type the database takes and this server does not: it reads it, and says why it will not change the rest. */
     @Test
     void anElementOfAnUnknownTypeIsReadAndCanBeDeletedButNothingElseChanges() throws Exception {
         save(0, Map.of(), rectangle("shape-1"), rectangle("shape-2"));
-        jdbc.update("update workflow_editor_element set element_type = 'table' where workflow_id = ? and element_id = ?",
-            workflowId, "shape-2");
-        JsonNode read = document();
-        assertThat(read.path("elements").get(1).path("type").asText()).isEqualTo("table");
+        // Every type the database takes is now known here, so its check is set aside for a type of a later version.
+        String check = "workflow_editor_element_element_type_check";
+        String definition = jdbc.queryForObject("select pg_get_constraintdef(oid) from pg_constraint where conname = ?",
+            String.class, check);
+        jdbc.execute("alter table workflow_editor_element drop constraint " + check);
+        try {
+            jdbc.update("update workflow_editor_element set element_type = 'hologram' where workflow_id = ? and element_id = ?",
+                workflowId, "shape-2");
+            JsonNode read = document();
+            assertThat(read.path("elements").get(1).path("type").asText()).isEqualTo("hologram");
 
-        refused(Map.of("changes", List.of(Map.of("element", rectangle("shape-3")))), "does not know: table.");
-        assertThat(document()).isEqualTo(read);
-        JsonNode removed = data(DEMO_OWNER, patch(path() + "/elements"), Map.of("changes", List.of(
-            Map.of("deleteId", "shape-2", "baseVersion", read.path("elements").get(1).path("version").asInt()))));
-        assertThat(removed.path("elements")).hasSize(1);
+            refused(Map.of("changes", List.of(Map.of("element", rectangle("shape-3")))), "does not know: hologram.");
+            assertThat(document()).isEqualTo(read);
+            JsonNode removed = data(DEMO_OWNER, patch(path() + "/elements"), Map.of("changes", List.of(
+                Map.of("deleteId", "shape-2", "baseVersion", read.path("elements").get(1).path("version").asInt()))));
+            assertThat(removed.path("elements")).hasSize(1);
+        } finally {
+            jdbc.update("delete from workflow_editor_element where element_type = 'hologram'");
+            jdbc.execute("alter table workflow_editor_element add constraint " + check + " " + definition);
+        }
     }
 
     @Test
@@ -248,7 +307,7 @@ class EditorCadContentIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void wrongValuesAreRefusedByName() throws Exception {
-        refusedSave(Map.of("schemaVersion", 5), "Unsupported editor document schemaVersion.");
+        refusedSave(Map.of("schemaVersion", 6), "Unsupported editor document schemaVersion.");
         refusedSave(Map.of("units", "km"), "units must be one of");
         refusedSave(Map.of("units", 1), "units must be one of");
         refusedSave(Map.of("drawingScale", 0), "drawingScale must be greater than 0.");
@@ -517,6 +576,19 @@ class EditorCadContentIntegrationTest extends IntegrationTestSupport {
     private static Map<String, Object> angular(String id) {
         return with(dimension(id), "geometry", Map.of("kind", "angular", "vertex", Map.of("x", 0, "y", 0),
             "from", Map.of("x", 100, "y", 0), "to", Map.of("x", 0, "y", 100), "offset", 40));
+    }
+
+    /** A table with a title across its first row. */
+    private static Map<String, Object> table(String id) {
+        return grid(id, List.of(40, 60.5), List.of(20, 20), List.of(
+            Map.of("row", 0, "col", 0, "colSpan", 2, "text", "부품표", "align", "center"),
+            Map.of("row", 1, "col", 1, "text", "2\n개")));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> grid(String id, List<?> columns, List<?> rows, List<?> cells) {
+        return element(id, "table", Map.of("columns", columns, "rows", rows, "cells", cells),
+            with((Map<String, Object>) dimension(id).get("style"), "fill", "#ffffff"));
     }
 
     private static Map<String, Object> point(String id) {

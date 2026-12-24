@@ -16,7 +16,7 @@
 | V175 | 새 표 `sales_credit_note_allowance`(기본 키, 유일 제약, 색인 2개) | `sales_credit_note`, `sales_invoice_line`에 `SHARE ROW EXCLUSIVE`(읽기는 되고 쓰기가 기다린다. 외래 키 때문) | 새 표가 비어 있어 짧다 |
 | V176 | `element_type` 검사에 `leader`를 더해 다시 건다. 칸과 표는 더하지 않는다 | `workflow_editor_element`에 `ACCESS EXCLUSIVE` | **검사를 다시 걸 때 `workflow_editor_element` 전체를 읽는다** |
 | V177 | 새 표 `bank_payee_memory`(기본 키, 유일 제약) | `project`에 `SHARE ROW EXCLUSIVE` | 새 표가 비어 있어 짧다 |
-| V178 | `element_type` 검사에 `point`, `xline`, `ray`, `table`을 더해 다시 건다(`table`은 서버가 아직 받지 않는다. 검사를 두 번 바꾸지 않으려고 미리 넣었다). 칸과 표는 더하지 않는다 | `workflow_editor_element`에 `ACCESS EXCLUSIVE` | **검사를 다시 걸 때 `workflow_editor_element` 전체를 읽는다** |
+| V178 | `element_type` 검사에 `point`, `xline`, `ray`, `table`을 더해 다시 건다(`table`은 검사를 두 번 바꾸지 않으려고 함께 넣었다. 서버는 마이그레이션 없는 뒤 판부터 받는다). 칸과 표는 더하지 않는다 | `workflow_editor_element`에 `ACCESS EXCLUSIVE` | **검사를 다시 걸 때 `workflow_editor_element` 전체를 읽는다** |
 
 잠금은 빈 PostgreSQL 16에 앞 버전까지 올린 뒤 하나씩 적용하며 `pg_locks`에서 읽은 것이다. 빈 DB라서 걸리는 시간은 재지 않았다. 운영 크기의 시간은 §3의 사본 리허설에서 본다.
 
@@ -92,6 +92,7 @@ DB는 V178에 두고 앱만 되돌리는 것은 아래와 같다. 지시선 항�
 - **기동:** Flyway는 기본값으로 자기보다 새 버전이 적용돼 있는 것을 넘긴다(이 저장소는 그 설정을 바꾸지 않는다). Hibernate는 `ddl-auto: none`이라 모르는 표와 칸을 검사하지 않는다.
 - **지시선(V176):** 지시선이 든 도면은 읽기와 발행은 된다. 문서 전체 저장은 400(`Unsupported editor element type.`), **다른 요소의 변경도 500**이다(앞 판은 저장할 때 모든 요소의 종류를 알아야 한다). 화면은 `schemaVersion` 3을 모른다. 도면 화면은 "Unsupported EditorDocument schemaVersion: 3" 오류만 보이고, 작업 캔버스는 그리기 층이 비어 보인다(그 위의 저장은 판이 맞지 않아 409). 지시선을 만드는 화면은 아직 없으므로 API를 직접 부른 경우만 해당한다.
 - **점·구성선·광선(V178):** 지시선과 같은 길이다. 이 요소가 든 도면은 읽기와 발행은 되고, 문서 전체 저장은 400, **다른 요소의 변경은 500**이다(코드로 본 것). 화면은 `schemaVersion` 4를 모르므로 지시선 때처럼 보인다. 그리는 화면은 아직 없다.
+- **표(V178 뒤, 마이그레이션 없음):** 표가 든 도면을 `table`을 모르는 V178 판 앱으로 되돌리면 읽기와 그 표 지우기는 되고, 다른 요소의 변경은 400(`does not know: table`), 문서 전체 저장은 400이다. V177 이하의 앱은 위의 점·구성선과 같다. 화면은 `schemaVersion` 5를 모르면 읽지 못한다.
 - **새 칸의 값:** 앞 판은 그 칸을 모르므로 도면을 저장해도 덮어쓰지 않는다.
 - **도면:** 새 판에서 블록을 놓았거나(`insert`, V170까지의 앱이 모른다) 일점쇄선(`dashdot`)을 쓴 도면은 앞 판이 그 요소를 저장할 때 거절한다. 화면이 도면을 어떻게 보이는지는 확인하지 않았다.
 - **입금:** 새 판에서 푼 배분(V172)은 앞 판에서도 맞게 읽힌다. 앞 판은 `released_at`이 빈 줄만 더하고, 푼 뒤 남는 양은 새 줄로 적혀 있다. `payment_release`의 기록은 앞 판 화면에 보이지 않는다.
@@ -104,10 +105,10 @@ DB는 V178에 두고 앱만 되돌리는 것은 아래와 같다. 지시선 항�
 
 ```sql
 SELECT count(*) FROM workflow_editor_element
- WHERE deleted_yn = 'N' AND (element_type IN ('insert', 'leader', 'point', 'xline', 'ray') OR style_json ->> 'strokeStyle' = 'dashdot');
--- 블록 안의 지시선, 점, 구성선
+ WHERE deleted_yn = 'N' AND (element_type IN ('insert', 'leader', 'point', 'xline', 'ray', 'table') OR style_json ->> 'strokeStyle' = 'dashdot');
+-- 블록 안의 지시선, 점, 구성선, 표
 SELECT count(*) FROM workflow_editor_document
- WHERE jsonb_path_exists(blocks_json, '$[*].elements[*] ? (@.type == "leader" || @.type == "point" || @.type == "xline" || @.type == "ray")');
+ WHERE jsonb_path_exists(blocks_json, '$[*].elements[*] ? (@.type == "leader" || @.type == "point" || @.type == "xline" || @.type == "ray" || @.type == "table")');
 ```
 
 V170보다 앞선 앱으로 되돌리면 `dimension`, `polyline` 요소가 있는 도면도 같은 식으로 저장이 거절된다.
