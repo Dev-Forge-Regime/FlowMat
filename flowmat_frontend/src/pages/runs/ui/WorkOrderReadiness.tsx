@@ -3,6 +3,7 @@ import { errorMessage } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
 import type { ReadinessCheckStatus, WorkOrderReadinessDto } from '../../../shared/types/api'
 import { orderedChecks, readinessHeadline, subAssemblyToMake } from '../model/readinessModel'
+import { checkText } from '../model/checkText'
 import { t } from '../../../shared/i18n/t'
 
 type Material = WorkOrderReadinessDto['materials'][number]
@@ -68,7 +69,7 @@ export function WorkOrderReadiness({ workOrderId, makeable, planned, onMake }: {
             <span aria-label={MARK[check.status].label} style={{ color: MARK[check.status].color, width: 12 }}>
               {MARK[check.status].symbol}
             </span>
-            {check.message}
+            {checkText(check.message)}
           </li>
         ))}
       </ul>
