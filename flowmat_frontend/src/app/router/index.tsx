@@ -10,6 +10,7 @@ import {
   preloadBillingRoute,
   preloadInvoicePrintRoute,
   preloadCreditNotePrintRoute,
+  preloadPartnerLedgerRoute,
   preloadReceivablesRoute,
   preloadPayablesRoute,
   preloadCrmRoute,
@@ -81,6 +82,9 @@ const InvoicePrintRoute = lazy(() =>
 const CreditNotePrintRoute = lazy(() =>
   preloadCreditNotePrintRoute().then((m) => ({ default: m.CreditNotePrintRoute }))
 )
+const PartnerLedgerRoute = lazy(() =>
+  preloadPartnerLedgerRoute().then((m) => ({ default: m.PartnerLedgerRoute }))
+)
 const ReceivablesRoute = lazy(() =>
   preloadReceivablesRoute().then((m) => ({ default: m.ReceivablesRoute }))
 )
@@ -132,6 +136,7 @@ export const router = createBrowserRouter([{ errorElement: <RouteError />, child
       // Printed pages stand alone, without the menu.
       { path: '/projects/:projectId/billing/invoices/:invoiceId', element: withSuspense(<InvoicePrintRoute />) },
       { path: '/projects/:projectId/billing/invoices/:invoiceId/credit-notes/:creditNoteId', element: withSuspense(<CreditNotePrintRoute />) },
+      { path: '/projects/:projectId/billing/ledger', element: withSuspense(<PartnerLedgerRoute />) },
       { path: '/projects/:projectId/sales/shipments/:shipmentId', element: withSuspense(<ShipmentNoteRoute />) },
       { path: '/projects/:projectId/sales/orders/:salesOrderId/quote', element: withSuspense(<QuotePrintRoute />) },
       {
