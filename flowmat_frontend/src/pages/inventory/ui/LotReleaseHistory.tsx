@@ -24,7 +24,7 @@ export function LotReleaseHistory({ lotId }: { lotId: string }) {
       {events.map((event, index) => <li key={`${event.at}-${index}`}>
         {describe(event)}{' · '}{event.by} · {new Date(event.at).toLocaleString()}
         {(event.action === 'released' || event.action === 'held')
-          && ` · ${event.stockRows} stock record${event.stockRows === 1 ? '' : 's'}`}
+          && ` · ${event.stockRows === 1 ? t('{count} stock record', { count: event.stockRows }) : t('{count} stock records', { count: event.stockRows })}`}
       </li>)}
     </ul>
   </section>

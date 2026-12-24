@@ -442,7 +442,7 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
           {available !== null && (
             <span className="ui-meta">
               {t('Available will be')} <strong>{formatQty(available)}</strong>
-              {editing && ` (was ${formatQty(editing.availableQuantity)})`}
+              {editing && ` ${t('(was {availableQuantity})', { availableQuantity: formatQty(editing.availableQuantity) })}`}
             </span>
           )}
           <div className="ui-cols-2">

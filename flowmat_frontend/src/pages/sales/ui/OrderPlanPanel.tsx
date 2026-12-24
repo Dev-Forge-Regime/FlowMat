@@ -91,7 +91,7 @@ function PlanForm({ projectId, order, line, initial, onDone }: { projectId: stri
   return <div className="ui-stack--tight">
     <label>{t('Flow and output')}<select value={target?.processIoId ?? ''} onChange={(event) => { setTargetId(event.target.value); setPlan(null) }}>
       {options.map((one) => <option key={one.processIoId} value={one.processIoId}>
-        {`${one.workflowName ?? one.workflowId} · ${one.processName ?? one.processId} · ${one.portName ?? one.processIoId} (rev ${one.revisionNo})`}
+        {t('{workflowId} · {processId} · {processIoId} (rev {revisionNo})', { workflowId: one.workflowName ?? one.workflowId, processId: one.processName ?? one.processId, processIoId: one.portName ?? one.processIoId, revisionNo: one.revisionNo })}
       </option>)}
     </select></label>
     <label>{t('Quantity to make')}<input inputMode="decimal" value={quantity} data-width="short"

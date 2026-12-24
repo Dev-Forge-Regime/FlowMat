@@ -78,7 +78,7 @@ export function RunEquipmentTimePanel({ projectId, runId, open }: { projectId: s
               <tr key={line.runEquipmentTimeId} style={{ opacity: line.cancelled ? 0.5 : 1 }}>
                 <td>
                   {line.equipmentLabel}{line.note ? ` · ${line.note}` : ''}
-                  {line.cancelled && <span> · cancelled: {line.cancelReason}</span>}
+                  {line.cancelled && <span> · {t('cancelled: {reason}', { reason: line.cancelReason ?? '' })}</span>}
                   {line.rateBasis === 'historical' && <span className="inspector-hint"> {t('· rate at the run\'s finish')}</span>}
                   {line.rateBasis === 'estimated' && <span className="inspector-hint"> {t('· estimated rate')}</span>}
                 </td>

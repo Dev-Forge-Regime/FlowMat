@@ -96,7 +96,7 @@ export function RunCorrectionsPanel({ projectId, run, runItems, items, inventori
           {corrections.map((correction) => (
             <li
               key={correction.productionRunCorrectionId}
-              aria-label={`Correction #${correction.correctionNo}`}
+              aria-label={t('Correction #{correctionNo}', { correctionNo: correction.correctionNo })}
               className="ui-preview ui-preview--roomy ui-caption"
             >
               <div className="ui-tile__head">

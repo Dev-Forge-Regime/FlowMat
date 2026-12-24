@@ -61,7 +61,7 @@ export function StockAnalysisPanel({ projectId }: { projectId: string }) {
           <select value={minIdle} onChange={(e) => setMinIdle(Number(e.target.value))}>
             {IDLE_FILTERS.map((value) => (
               <option key={value} value={value}>
-                {value === 0 ? t('all items') : `idle ${value}+ days`}
+                {value === 0 ? t('all items') : t('idle {value}+ days', { value })}
               </option>
             ))}
           </select>
@@ -81,7 +81,7 @@ export function StockAnalysisPanel({ projectId }: { projectId: string }) {
         )}
         <span className="inspector-hint">
           {t('Use counts issues and production inputs; transfers and adjustments are not use.')}
-          {place && ` Only stock at ${place} and the places inside it.`}
+          {place && ` ${t('Only stock at {place} and the places inside it.', { place })}`}
         </span>
       </div>
 
@@ -140,7 +140,7 @@ export function StockAnalysisPanel({ projectId }: { projectId: string }) {
                     className="ui-cell ui-right ui-nowrap-text" style={{ color: line.coverBelowLeadTime ? 'var(--warning)' : undefined, fontWeight: line.coverBelowLeadTime ? 600 : 400 }}
                     title={
                       line.coverBelowLeadTime
-                        ? `Runs out before a new order would arrive (lead time ${line.leadTimeDays} days).`
+                        ? t('Runs out before a new order would arrive (lead time {leadTimeDays} days).', { leadTimeDays: line.leadTimeDays ?? 0 })
                         : undefined
                     }
                   >
@@ -150,9 +150,9 @@ export function StockAnalysisPanel({ projectId }: { projectId: string }) {
                     className="ui-cell ui-right ui-nowrap-text"
                     title={
                       line.lastConsumedAt
-                        ? `Last used ${new Date(line.lastConsumedAt).toLocaleString()}`
+                        ? t('Last used {lastConsumedAt}', { lastConsumedAt: new Date(line.lastConsumedAt).toLocaleString() })
                         : line.lastReceivedAt
-                          ? `Never used; last received ${new Date(line.lastReceivedAt).toLocaleString()}`
+                          ? t('Never used; last received {lastReceivedAt}', { lastReceivedAt: new Date(line.lastReceivedAt).toLocaleString() })
                           : undefined
                     }
                   >
@@ -163,7 +163,7 @@ export function StockAnalysisPanel({ projectId }: { projectId: string }) {
                   </td>
                   <td
                     className="ui-cell ui-center" style={{ fontWeight: line.abcClass === 'A' ? 700 : 400 }}
-                    title={line.consumedValue === null ? t('No unit cost') : `Value used: ${formatQty(line.consumedValue)}`}
+                    title={line.consumedValue === null ? t('No unit cost') : t('Value used: {consumedValue}', { consumedValue: formatQty(line.consumedValue) })}
                   >
                     {line.abcClass ?? '-'}
                   </td>

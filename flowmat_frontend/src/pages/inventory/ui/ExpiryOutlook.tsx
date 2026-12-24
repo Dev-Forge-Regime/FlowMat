@@ -36,7 +36,7 @@ export function ExpiryOutlook({
       key={lot.lotId}
       type="button"
       onClick={() => onOpen(lot.lotId)}
-      title={`${itemLabel(lot.itemId)} · ${formatQty(lot.quantityOnHand)} on hand`}
+      title={t('{itemId} · {quantityOnHand} on hand', { itemId: itemLabel(lot.itemId), quantityOnHand: formatQty(lot.quantityOnHand) })}
       data-act="pick"
     >
       {lot.lotNo} ({lot.expiryDate})
@@ -115,7 +115,7 @@ function ExpiredWriteOff({ operation, expiredCount }: { operation: ReturnType<ty
       {(expiredCount > 0 || writeOff.isPending || unconfirmed) && (
         <div className="ui-wrap-row">
           <button type="button" data-act="tiny" disabled={writeOff.isPending} onClick={submit}>
-            {writeOff.isPending ? t('Writing off...') : unconfirmed ? t('Retry write-off') : `Write off expired stock (${expiredCount})`}
+            {writeOff.isPending ? t('Writing off...') : unconfirmed ? t('Retry write-off') : t('Write off expired stock ({expiredCount})', { expiredCount })}
           </button>
           <label className="ui-check-tight">
             <input type="checkbox" checked={closeLots} disabled={writeOff.isPending || unconfirmed} onChange={(e) => setCloseLots(e.target.checked)} />

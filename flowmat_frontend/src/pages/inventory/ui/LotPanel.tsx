@@ -282,7 +282,7 @@ function LotDetail({
         {lot.lotStatus === 'inspection_pending'
           ? ` · ${t('held until its receipt checks pass: record them below, then Release LOT')}`
           : ''}
-        {lot.expired ? ` · expired ${lot.expiryDate}: it cannot go into production or be reserved; issue it to scrap it` : ''}
+        {lot.expired ? ` · ${t('expired {expiryDate}: it cannot go into production or be reserved; issue it to scrap it', { expiryDate: lot.expiryDate ?? '' })}` : ''}
       </p>
       {origins.length > 0 && (
         <ul aria-label={t('LOT origin')} className="ui-caption ui-bullets">

@@ -174,7 +174,7 @@ export function StockImportPanel({ projectId }: { projectId: string }) {
                     <td className="ui-cell--snug ui-cell--shrink">
                       <input
                         type="checkbox"
-                        aria-label={`Import line ${row.row + 1}`}
+                        aria-label={t('Import line {row}', { row: row.row + 1 })}
                         title={t('Untick to leave this line out of the import')}
                         checked={!leftOut.includes(row.row)}
                         disabled={checking || receiving || unconfirmed || (!leftOut.includes(row.row) && lastIn)}

@@ -150,7 +150,7 @@ export function CountPanel({ projectId, items }: { projectId: string; items: Ite
         <label className="ui-check-row ui-caption">
           <input type="checkbox" checked={dueOnly} onChange={(e) => setDueOnly(e.target.checked)} />
           <span
-            title={`Counted again after ${ABC_COUNT_DAYS.A} days for A items, ${ABC_COUNT_DAYS.B} for B, ${ABC_COUNT_DAYS.C} for C and ${COUNT_DUE_DAYS} for items without an ABC class (last 90 days of use)`}
+            title={t('Counted again after {A} days for A items, {B} for B, {C} for C and {COUNT_DUE_DAYS} for items without an ABC class (last 90 days of use)', { A: ABC_COUNT_DAYS.A, B: ABC_COUNT_DAYS.B, C: ABC_COUNT_DAYS.C, COUNT_DUE_DAYS })}
           >
             {t('Due for a count ({due})', { due })}
           </span>
@@ -182,7 +182,7 @@ export function CountPanel({ projectId, items }: { projectId: string; items: Ite
           countMutation.reset()
         }}>{t('Clear counts')}</button>
         <button type="submit" disabled={countMutation.isPending || loadingSheet || typed === 0}>
-          {countMutation.isPending ? t('Applying...') : `Apply count (${typed})`}
+          {countMutation.isPending ? t('Applying...') : t('Apply count ({typed})', { typed })}
         </button>
       </div>
 
@@ -230,7 +230,7 @@ export function CountPanel({ projectId, items }: { projectId: string; items: Ite
                 <td className="ui-cell ui-right">{formatQty(row.reservedQuantity)}</td>
                 <td className="ui-cell ui-right">
                   <input
-                    aria-label={`Counted ${itemLabel(row.itemId)} at ${row.location ?? 'no location'}${row.lotNo ? ` LOT ${row.lotNo}` : ''}`}
+                    aria-label={t('Counted {item} at {place}', { item: itemLabel(row.itemId), place: `${row.location ?? t('no location')}${row.lotNo ? ` LOT ${row.lotNo}` : ''}` })}
                     inputMode="decimal"
                     value={entries[row.inventoryId] ?? ''} disabled={inputsLocked}
                     onChange={(e) => {
@@ -253,8 +253,8 @@ export function CountPanel({ projectId, items }: { projectId: string; items: Ite
                 </td>
                 <td
                   className="ui-cell ui-nowrap-text" style={{ opacity: row.lastCheckedAt ? 0.75 : 0.5 }}
-                  title={`${row.lastCheckedBy ? `by ${row.lastCheckedBy}; ` : ''}counted every ${intervalOf(row.itemId)} days${
-                    abcByItem.get(row.itemId) ? ` (class ${abcByItem.get(row.itemId)})` : ''
+                  title={`${row.lastCheckedBy ? `${t('by {name}', { name: row.lastCheckedBy })}; ` : ''}${t('counted every {days} days', { days: intervalOf(row.itemId) })}${
+                    abcByItem.get(row.itemId) ? ` (${t('class {grade}', { grade: abcByItem.get(row.itemId)! })})` : ''
                   }`}
                 >
                   {lastCountedLabel(row.lastCheckedAt)}

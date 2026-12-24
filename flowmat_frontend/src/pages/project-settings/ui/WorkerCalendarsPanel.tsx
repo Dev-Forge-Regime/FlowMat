@@ -160,7 +160,7 @@ function WorkerCalendarEditor({ projectId, worker, today, editable, copyTargets,
     <div className="ps-worker__body ps-worker__body--form">
       <div role="group" aria-label={t('Rota')} className="ui-entry-row">
         <label>{t('Repeats every')} <select aria-label={t('Rota weeks')} value={rotaWeeks} onChange={(event) => chooseWeeks(Number(event.target.value))}>
-          {ROTA_WEEKS.map((weeks) => <option key={weeks} value={weeks}>{weeks === 1 ? '1 week' : `${weeks} weeks`}</option>)}
+          {ROTA_WEEKS.map((weeks) => <option key={weeks} value={weeks}>{weeks === 1 ? t('1 week') : t('{weeks} weeks', { weeks })}</option>)}
         </select></label>
         {rotaWeeks > 1 && <label>{t('Week 1 starts')} <input aria-label={t('Rota starts')} type="date" value={rotaStart}
           onChange={(event) => setRotaStart(event.target.value)} /></label>}
@@ -290,7 +290,7 @@ function WorkerShiftCopy({ projectId, worker, today, targets }: { projectId: str
             <input type="checkbox" aria-label={t('Copy to {userId}', { userId })} checked={userId in chosen}
               onChange={(event) => toggle(userId, event.target.checked)} /> {userId}
           </label>
-          {weeks > 1 && userId in chosen && <label>{t('works week')} <select aria-label={`${userId} rota week`} value={chosen[userId]}
+          {weeks > 1 && userId in chosen && <label>{t('works week')} <select aria-label={t('{userId} rota week', { userId })} value={chosen[userId]}
             onChange={(event) => setChosen((current) => ({ ...current, [userId]: Number(event.target.value) }))}>
             {ROTA_WEEKS.slice(0, weeks).map((week) => <option key={week} value={week}>{week}</option>)}
           </select> {t('when {userId} works week 1', { userId: worker.userId })}</label>}

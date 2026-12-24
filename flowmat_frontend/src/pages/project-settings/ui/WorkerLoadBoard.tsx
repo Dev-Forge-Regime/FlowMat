@@ -41,7 +41,7 @@ export function WorkerLoadBoard({ projectId }: { projectId: string }) {
         <tbody>{rows.map((row) => {
           const tone = workerLoadTone(row)
           return <tr key={row.userId} className="ui-row--top">
-            <td>{row.userId}{row.owner ? ' (owner)' : ''}</td>
+            <td>{row.userId}{row.owner ? t(' (owner)') : ''}</td>
             <td>{row.calendarSet ? hours(row.shiftHours) : '—'}</td>
             <td>{row.calendarSet ? hours(row.plannedHours) : '—'}</td>
             <td>{row.calendarSet && row.draftHours > 0 ? hours(row.draftHours) : '—'}</td>
@@ -49,7 +49,7 @@ export function WorkerLoadBoard({ projectId }: { projectId: string }) {
               <div className="ui-bar ui-bar--flush">
                 <div style={{ width: `${Math.min(100, row.loadPercent ?? 0)}%`, background: TONE[tone] }} />
               </div>
-              <span style={{ color: tone === 'over' ? TONE.over : undefined }}>{workerLoadLabel(row)}{row.overloaded && ' · Overloaded'}</span>
+              <span style={{ color: tone === 'over' ? TONE.over : undefined }}>{workerLoadLabel(row)}{row.overloaded && ' ' + t('· Overloaded')}</span>
             </td>
             <td>
               {row.orders.map((order) => <div key={order.workOrderId}>{workerOrderLine(order, row.calendarSet)}</div>)}

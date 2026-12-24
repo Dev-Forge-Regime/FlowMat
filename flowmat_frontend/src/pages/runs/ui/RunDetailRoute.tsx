@@ -503,7 +503,7 @@ export function RunDetailRoute() {
                                 onSuccess: (recorded) => {
                                   const lotNo = new Map(lots.map((lot) => [lot.lotId, lot.lotNo]))
                                   setAllocation(
-                                    `Recorded from ${recorded.length} LOT${recorded.length === 1 ? '' : 's'}: `
+                                    `${recorded.length === 1 ? t('Recorded from {count} LOT', { count: recorded.length }) : t('Recorded from {count} LOTs', { count: recorded.length })}: `
                                       + recorded.map((row) => `${lotNo.get(row.lotId ?? '') ?? row.lotId} ${formatQty(row.actualQty)} ${row.unit}`).join(', '),
                                   )
                                   setItemForm((f) => (f === submitted ? EMPTY_ITEM_FORM : f))

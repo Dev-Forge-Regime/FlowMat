@@ -53,12 +53,12 @@ export function WorkOrderLaborComparison({ workOrderId, workflowId, planOpen = f
       {processes.isError && <p role="alert">{errorMessage(processes.error, 'Could not read the workflow.')}</p>}
       {rows.map((row) => <div key={row.nodeId} className="ui-stack--close">
         <label>{row.nodeName}
-          <input aria-label={`${row.nodeName} planned minutes`} type="number" min="1" step="1" value={row.minutes} placeholder={splitTotal(row)}
+          <input aria-label={t('{nodeName} planned minutes', { nodeName: row.nodeName })} type="number" min="1" step="1" value={row.minutes} placeholder={splitTotal(row)}
             data-width="short" data-gap="before" onChange={(event) => setTyped({ ...typed, [row.nodeId]: event.target.value })} /> min
         </label>
         {row.people.length > 0 && <div className="ui-action-row ui-sub-row">
           {row.people.map((person) => <label key={person.userId}>{person.userId}
-            <input aria-label={`${row.nodeName} · ${person.userId} minutes`} type="number" min="1" step="1" value={person.minutes}
+            <input aria-label={t('{nodeName} · {userId} minutes', { nodeName: row.nodeName, userId: person.userId })} type="number" min="1" step="1" value={person.minutes}
               data-width="tiny" data-gap="before-tight"
               onChange={(event) => setTypedPeople({ ...typedPeople, [personKey(row.nodeId, person.userId)]: event.target.value })} />
           </label>)}
@@ -70,7 +70,7 @@ export function WorkOrderLaborComparison({ workOrderId, workflowId, planOpen = f
         <button type="button" onClick={() => { setEditing(false); setProblem(null) }}>{t('Cancel')}</button>
       </div>
       <span className="inspector-hint">Worker minutes for everyone on the process together; leave a process empty not to plan it.
-        {rows.some((row) => row.people.length > 0) && ' Or split it among people: its minutes are then theirs added up.'}</span>
+        {rows.some((row) => row.people.length > 0) && ` ${t('Or split it among people: its minutes are then theirs added up.')}`}</span>
       {problem && <p role="alert">{problem}</p>}
       {save.isError && <p role="alert">{errorMessage(save.error, 'The step plan was not saved.')}</p>}
     </form>}

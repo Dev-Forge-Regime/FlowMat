@@ -46,7 +46,7 @@ export function ResourceCapacityPanel({ projectId }: { projectId: string }) {
     {rows.length > 0 && <div className="ui-scroll-x"><table>
       <thead><tr><th align="left">{t('Resource')}</th><th align="left">{t('Amount')}</th><th align="left">{t('Unit')}</th><th align="left">{t('Per')}</th><th /></tr></thead>
       <tbody>
-        {rows.map((row, index) => <tr key={index} aria-label={`Limit ${index + 1}`}>
+        {rows.map((row, index) => <tr key={index} aria-label={t('Limit {index}', { index: index + 1 })}>
           <td><select aria-label={t('Resource')} value={row.resourceType} disabled={!owner}
             onChange={(event) => change(index, { resourceType: event.target.value as Row['resourceType'] })}>
             <option value="energy">{t('Energy')}</option><option value="water">{t('Water')}</option>
