@@ -50,7 +50,7 @@ function SequenceComparison({ projectId }: { projectId: string }) {
     <div className="app-page">
       <PageHeader title={t('Work order sequence')} />
       <p className="ui-lede">
-        {t('Compares the planned order of one equipment\'s work orders in a week with the order that has the least changeover time. It is only a suggestion: nothing is changed.')}
+        {t('Compares the planned order of one equipment\'s work orders in a week with an order that cuts changeover time. It is only a suggestion: nothing is changed.')}
       </p>
       {equipment.isPending && <LoadingState message={t('Loading equipment...')} />}
       {equipment.isError && <ErrorState message={errorMessage(equipment.error, t('Equipment could not be loaded.'))}
@@ -157,6 +157,15 @@ function Result({ projectId, snapshot }: { projectId: string; snapshot: Sequence
       ) : (
         <section aria-label={t('Difference')}>
           <h2>{t('Difference')}</h2>
+          {/* Said in words above the figures: the rule does not look at dates, and can cost far more in lateness than it saves. */}
+          {(after.lateOrders > before.lateOrders || after.lateMinutes > before.lateMinutes) && (
+            <p role="note" className="ui-warning">
+              {after.lateOrders - before.lateOrders === 1 ? t('Following this suggestion, 1 more work order would be late.')
+                : after.lateOrders > before.lateOrders
+                  ? t('Following this suggestion, {count} more work orders would be late.', { count: after.lateOrders - before.lateOrders })
+                  : t('Following this suggestion, the work would be {duration} later in all.', { duration: durationText(after.lateMinutes - before.lateMinutes) })}
+            </p>
+          )}
           <div className="ui-scroll-x">
             <table aria-label={t('Difference')} data-width="full">
               <thead><tr><th>{t('Measure')}</th><th>{t('Planned order')}</th><th>{t('Suggested order')}</th><th>{t('Change')}</th></tr></thead>

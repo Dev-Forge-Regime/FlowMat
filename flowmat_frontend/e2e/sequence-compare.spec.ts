@@ -38,6 +38,7 @@ async function open(page: import('@playwright/test').Page, mes: boolean, answer:
 test('the two orders and how they differ are read side by side, and nothing is written', async ({ page }) => {
   const writes = await open(page, true, snapshot)
   const difference = page.getByRole('table', { name: 'Difference' })
+  await expect(page.getByText('Following this suggestion, 1 more work order would be late.')).toBeVisible()
   await expect(difference.getByRole('row', { name: /Changeover time/ })).toContainText('1 h less')
   await expect(difference.getByRole('row', { name: /Total lateness/ })).toContainText('45 min more')
   await expect(difference.getByRole('row', { name: /Late work orders/ })).toContainText('1 more')
