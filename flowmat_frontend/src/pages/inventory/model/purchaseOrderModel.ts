@@ -1,3 +1,4 @@
+import { currentLanguage } from '../../../shared/i18n/language'
 import type {
   PurchaseApprovalDto,
   PurchaseCreditChangeDto,
@@ -21,6 +22,7 @@ import { isActiveItem } from './itemStatusModel'
 import { escapeHtml } from './labelModel'
 import { packsFor } from './stockAlertModel'
 import { savedAtText } from './versionHistoryModel'
+import { nameOf, t } from '../../../shared/i18n/t'
 
 /** docs/domain/purchasing.md PO3-PO4, in the order they come. */
 export const PURCHASE_STATUSES: PurchaseOrderStatus[] = ['draft', 'ordered', 'received', 'closed', 'cancelled']
@@ -89,24 +91,24 @@ export function orderPayload(
   supplierId?: string,
 ): { input: PurchaseOrderInput; error: null } | { input: null; error: string } {
   const supplier = form.supplierName.trim()
-  if (!supplier) return { input: null, error: 'Name the supplier.' }
-  if (supplier.length > 100) return { input: null, error: 'The supplier is longer than 100 characters.' }
-  if (form.note.trim().length > 500) return { input: null, error: 'The note is longer than 500 characters.' }
+  if (!supplier) return { input: null, error: t('Name the supplier.') }
+  if (supplier.length > 100) return { input: null, error: t('The supplier is longer than 100 characters.') }
+  if (form.note.trim().length > 500) return { input: null, error: t('The note is longer than 500 characters.') }
   const deliverTo = form.deliverTo?.trim() ?? ''
-  if (deliverTo.length > 100) return { input: null, error: 'Deliver to is longer than 100 characters.' }
+  if (deliverTo.length > 100) return { input: null, error: t('Deliver to is longer than 100 characters.') }
   const filled = form.lines.filter((line) => line.itemId || line.quantity.trim())
-  if (filled.length === 0) return { input: null, error: 'Add at least one line.' }
+  if (filled.length === 0) return { input: null, error: t('Add at least one line.') }
   const seen = new Set<string>()
   const lines: PurchaseOrderInput['lines'] = []
   for (const [index, line] of filled.entries()) {
-    if (!line.itemId) return { input: null, error: `Choose the item on line ${index + 1}.` }
+    if (!line.itemId) return { input: null, error: t('Choose the item on line {line}.', { line: index + 1 }) }
     const quantity = typedQuantity(line.quantity)
-    if (quantity === null) return { input: null, error: `Line ${index + 1}: enter a quantity above 0 with at most four decimals. Use at most 10 digits before the decimal.` }
-    if (seen.has(line.itemId)) return { input: null, error: `${itemCode(line.itemId)} is on two lines; combine them.` }
+    if (quantity === null) return { input: null, error: t('Line {line}: enter a quantity above 0 with at most four decimals. Use at most 10 digits before the decimal.', { line: index + 1 }) }
+    if (seen.has(line.itemId)) return { input: null, error: t('{item} is on two lines; combine them.', { item: itemCode(line.itemId) }) }
     seen.add(line.itemId)
     const unitPrice = typedPrice(line.unitPrice)
     if (unitPrice === undefined) {
-      return { input: null, error: `Line ${index + 1}: enter a unit price of 0 or more with at most four decimals, or leave it empty. Use at most 10 digits before the decimal.` }
+      return { input: null, error: t('Line {line}: enter a unit price of 0 or more with at most four decimals, or leave it empty. Use at most 10 digits before the decimal.', { line: index + 1 }) }
     }
     lines.push({ itemId: line.itemId, quantity, expectedDate: null, note: null, ...(unitPrice !== null ? { unitPrice } : {}) })
   }
@@ -145,11 +147,11 @@ export function receivePayload(
     const line = byId.get(row.lineId)
     if (!line || !row.quantity.trim()) continue
     const quantity = typedQuantity(row.quantity)
-    if (quantity === null) return { input: null, error: `${line.itemCode}: enter a quantity above 0 with at most four decimals. Use at most 10 digits before the decimal.` }
+    if (quantity === null) return { input: null, error: t('{item}: enter a quantity above 0 with at most four decimals. Use at most 10 digits before the decimal.', { item: line.itemCode }) }
     if (quantity > line.remainingQuantity) {
-      return { input: null, error: `Only ${formatQty(line.remainingQuantity)} of ${line.itemCode} is left to receive.` }
+      return { input: null, error: t('Only {quantity} of {item} is left to receive.', { quantity: formatQty(line.remainingQuantity), item: line.itemCode }) }
     }
-    if (line.lotTracked && !row.lotNo.trim()) return { input: null, error: `${line.itemCode} is LOT-tracked; give the LOT number.` }
+    if (line.lotTracked && !row.lotNo.trim()) return { input: null, error: t('{item} is LOT-tracked; give the LOT number.', { item: line.itemCode }) }
     lines.push({
       lineId: line.lineId,
       quantity,
@@ -158,7 +160,7 @@ export function receivePayload(
       expiryDate: line.lotTracked && row.expiryDate ? row.expiryDate : null,
     })
   }
-  if (lines.length === 0) return { input: null, error: 'Enter what arrived on at least one line.' }
+  if (lines.length === 0) return { input: null, error: t('Enter what arrived on at least one line.') }
   return { input: { requestId, lines }, error: null }
 }
 
@@ -193,8 +195,8 @@ export function returnChoices(order: PurchaseOrderDto, stock: InventoryDto[]): R
 
 /** "WH-A · LOT L-1 · 5 free · quarantined". */
 export function stockChoiceText(row: InventoryDto): string {
-  return `${row.location ?? 'no location'}${row.lotNo ? ` · LOT ${row.lotNo}` : ''} · ${formatQty(round4(row.quantity - row.reservedQuantity))} free`
-    + `${row.inventoryStatus === 'quarantined' ? ' · quarantined' : ''}`
+  return `${row.location ?? t('no location')}${row.lotNo ? ` · LOT ${row.lotNo}` : ''} · ${t('{quantity} free', { quantity: formatQty(round4(row.quantity - row.reservedQuantity)) })}`
+    + `${row.inventoryStatus === 'quarantined' ? ` · ${t('quarantined')}` : ''}`
 }
 
 export interface ReturnForm {
@@ -231,16 +233,16 @@ export function returnPayload(
   requestId: string,
 ): { input: PurchaseReturnInput; error: null } | { input: null; error: string } {
   const choice = choices.find((one) => one.lineId === form.lineId)
-  if (!choice) return { input: null, error: 'Choose a line received on this order.' }
+  if (!choice) return { input: null, error: t('Choose a line received on this order.') }
   const record = choice.records.find((row) => row.inventoryId === form.inventoryId)
-  if (!record) return { input: null, error: `Choose the stock of ${choice.itemCode} to send back.` }
+  if (!record) return { input: null, error: t('Choose the stock of {item} to send back.', { item: choice.itemCode }) }
   const quantity = typedQuantity(form.quantity)
-  if (quantity === null) return { input: null, error: `${choice.itemCode}: enter a quantity above 0 with at most four decimals. Use at most 10 digits before the decimal.` }
-  if (quantity > choice.open) return { input: null, error: `Only ${formatQty(choice.open)} of ${choice.itemCode} can go back.` }
+  if (quantity === null) return { input: null, error: t('{item}: enter a quantity above 0 with at most four decimals. Use at most 10 digits before the decimal.', { item: choice.itemCode }) }
+  if (quantity > choice.open) return { input: null, error: t('Only {quantity} of {item} can go back.', { quantity: formatQty(choice.open), item: choice.itemCode }) }
   const free = round4(record.quantity - record.reservedQuantity)
-  if (quantity > free) return { input: null, error: `Only ${formatQty(free)} of ${choice.itemCode} there is not reserved.` }
+  if (quantity > free) return { input: null, error: t('Only {quantity} of {item} there is not reserved.', { quantity: formatQty(free), item: choice.itemCode }) }
   const reason = form.reason.trim()
-  if (!reason) return { input: null, error: 'Give a reason for the return.' }
+  if (!reason) return { input: null, error: t('Give a reason for the return.') }
   const input: PurchaseReturnInput = { requestId, lineId: choice.lineId, inventoryId: record.inventoryId, quantity, reason,
     replacement: form.replacement }
   return { input: form.nonconformityId ? { ...input, nonconformityId: form.nonconformityId } : input, error: null }
@@ -251,9 +253,12 @@ export function returnPayload(
  * (PO28, PO42, PO46).
  */
 export function returnText(back: PurchaseReturnDto): string {
-  return `${savedAtText(back.returnedAt)} · ${back.itemCode} ${formatQty(back.quantity)} back${back.location ? ` from ${back.location}` : ''}`
-    + `${back.lotNo ? ` · LOT ${back.lotNo}` : ''} · ${back.reason}${back.ncrNo ? ` · for ${back.ncrNo}` : ''}`
-    + `${back.replacement ? ' · replacement on this order' : ''} · by ${back.returnedBy}`
+  const values = { item: back.itemCode, quantity: formatQty(back.quantity) }
+  const returned = back.location ? t('{item} {quantity} back from {location}', { ...values, location: back.location })
+    : t('{item} {quantity} back', values)
+  return `${savedAtText(back.returnedAt)} · ${returned}`
+    + `${back.lotNo ? ` · LOT ${back.lotNo}` : ''} · ${back.reason}${back.ncrNo ? ` · ${t('for {ncr}', { ncr: back.ncrNo })}` : ''}`
+    + `${back.replacement ? ` · ${t('replacement on this order')}` : ''} · ${t('by {person}', { person: back.returnedBy })}`
 }
 
 /** The returns that name the NCR, oldest first, each with the order it went back on (PO43). */
@@ -265,8 +270,9 @@ export function ncrReturns(orders: PurchaseOrderDto[], nonconformityId: string):
 
 /** "2041-09-05 10:00 · YEAST 2 back on PO-0001 · LOT L-1 · replacement on the order · by kim" (PO43, PO46). */
 export function ncrReturnText(order: PurchaseOrderDto, back: PurchaseReturnDto): string {
-  return `${savedAtText(back.returnedAt)} · ${back.itemCode} ${formatQty(back.quantity)} back on ${order.orderNumber}`
-    + `${back.lotNo ? ` · LOT ${back.lotNo}` : ''}${back.replacement ? ' · replacement on the order' : ''} · by ${back.returnedBy}`
+  const returned = t('{item} {quantity} back on {order}', { item: back.itemCode, quantity: formatQty(back.quantity), order: order.orderNumber })
+  return `${savedAtText(back.returnedAt)} · ${returned}`
+    + `${back.lotNo ? ` · LOT ${back.lotNo}` : ''}${back.replacement ? ` · ${t('replacement on the order')}` : ''} · ${t('by {person}', { person: back.returnedBy })}`
 }
 
 /** What a return is worth at its line's price (PO47); null when the line has none. */
@@ -327,13 +333,13 @@ function formatCreditAmount(amount: string): string {
 export function creditText(order: PurchaseOrderDto, back: PurchaseReturnDto): string {
   if (back.creditedAt) {
     const amount = readCreditAmount(back.creditAmountText, back.creditAmount)
-    return ` · credited ${amount === null ? '(exact amount unavailable)' : formatCreditAmount(amount)}`
-      + `${back.creditNote ? ` · ${back.creditNote}` : ''} · by ${back.creditedBy ?? ''}`
+    return ` · ${t('credited {amount}', { amount: amount === null ? t('(exact amount unavailable)') : formatCreditAmount(amount) })}`
+      + `${back.creditNote ? ` · ${back.creditNote}` : ''} · ${t('by {person}', { person: back.creditedBy ?? '' })}`
   }
   const owed = owedQuantity(order, back)
   if (owed <= 0) return ''
   const value = returnValue(order, { lineId: back.lineId, quantity: owed })
-  return value == null ? ' · credit due (no price)' : ` · credit due ${formatQty(value)}`
+  return ` · ${value == null ? t('credit due (no price)') : t('credit due {amount}', { amount: formatQty(value) })}`
 }
 
 /** "Credit due 10 (1 return without a price)": what the supplier still owes back for the order's returns (PO47); null for none. */
@@ -350,9 +356,9 @@ export function orderCreditText(order: PurchaseOrderDto): string | null {
     else due = round4(due + value)
   }
   if (owing === 0) return null
-  const returns = (count: number) => `${count} ${count === 1 ? 'return' : 'returns'} without a price`
-  if (unpriced === owing) return `Credit due on ${returns(unpriced)}`
-  return `Credit due ${formatQty(due)}${unpriced ? ` (${returns(unpriced)})` : ''}`
+  const returns = (count: number) => (count === 1 ? t('1 return without a price') : t('{count} returns without a price', { count }))
+  if (unpriced === owing) return t('Credit due on {returns}', { returns: returns(unpriced) })
+  return `${t('Credit due {amount}', { amount: formatQty(due) })}${unpriced ? ` (${returns(unpriced)})` : ''}`
 }
 
 /** The credit of a return as typed (PO47); a change, with its reason, once one was kept (PO52). */
@@ -376,13 +382,13 @@ export function creditForm(order: PurchaseOrderDto, back: PurchaseReturnDto): Cr
   if (back.creditedAt) {
     const amount = readCreditAmount(back.creditAmountText, back.creditAmount)
     return { returnId: back.returnId, amount: amount ?? '', creditNote: back.creditNote ?? '', reason: '', change,
-      ...(amount === null ? { amountWarning: 'The saved credit amount could not be read exactly. Enter the correct amount before saving.' } : {}) }
+      ...(amount === null ? { amountWarning: t('The saved credit amount could not be read exactly. Enter the correct amount before saving.') } : {}) }
   }
   const value = returnValue(order, { lineId: back.lineId, quantity: owedQuantity(order, back) || back.quantity })
   const amount = readCreditAmount(undefined, value)
   return { returnId: back.returnId, amount: amount ?? '', creditNote: '', reason: '', change,
     ...(value != null && amount === null
-      ? { amountWarning: 'The suggested credit amount could not be calculated exactly. Enter the correct amount before saving.' } : {}) }
+      ? { amountWarning: t('The suggested credit amount could not be calculated exactly. Enter the correct amount before saving.') } : {}) }
 }
 
 /** The credit to send, with the reason for a change, or what is wrong (PO47, PO52); the server checks again. */
@@ -390,13 +396,13 @@ export function creditPayload(form: CreditForm):
   { input: PurchaseCreditInput & { reason?: string }; error: null } | { input: null; error: string } {
   const amount = form.amount.trim()
   if (!CREDIT_AMOUNT_PATTERN.test(amount)) {
-    return { input: null, error: 'Enter the amount credited: 0 or more with at most four decimals.' }
+    return { input: null, error: t('Enter the amount credited: 0 or more with at most four decimals.') }
   }
   if (typedCreditAmount(amount) === null) {
-    return { input: null, error: 'The amount credited is too large: use at most 20 whole digits.' }
+    return { input: null, error: t('The amount credited is too large: use at most 20 whole digits.') }
   }
   const reason = form.reason.trim()
-  if (form.change && !reason) return { input: null, error: 'Give a reason for the change.' }
+  if (form.change && !reason) return { input: null, error: t('Give a reason for the change.') }
   const creditNote = form.creditNote.trim()
   const input = creditNote ? { amount, creditNote } : { amount }
   return { input: form.change ? { ...input, reason } : input, error: null }
@@ -405,7 +411,7 @@ export function creditPayload(form: CreditForm):
 /** Withdrawing a kept credit, which leaves the return owed again, or what is wrong (PO52). */
 export function withdrawPayload(form: CreditForm): { input: PurchaseCreditChangeInput; error: null } | { input: null; error: string } {
   const reason = form.reason.trim()
-  if (!reason) return { input: null, error: 'Give a reason for withdrawing the credit.' }
+  if (!reason) return { input: null, error: t('Give a reason for withdrawing the credit.') }
   return { input: { amount: null, reason }, error: null }
 }
 
@@ -413,9 +419,9 @@ export function withdrawPayload(form: CreditForm): { input: PurchaseCreditChange
 export function creditChangeText(change: PurchaseCreditChangeDto): string {
   const withdrawn = change.amountText === null || (change.amountText === undefined && change.amount == null)
   const amount = readCreditAmount(change.amountText, change.amount)
-  const what = withdrawn ? 'credit withdrawn'
-    : `credit ${amount === null ? '(exact amount unavailable)' : formatCreditAmount(amount)}${change.creditNote ? ` · ${change.creditNote}` : ''}`
-  return `${savedAtText(change.changedAt)} · ${what} · ${change.reason} · by ${change.changedBy}`
+  const what = withdrawn ? t('credit withdrawn')
+    : `${t('credit {amount}', { amount: amount === null ? t('(exact amount unavailable)') : formatCreditAmount(amount) })}${change.creditNote ? ` · ${change.creditNote}` : ''}`
+  return `${savedAtText(change.changedAt)} · ${what} · ${change.reason} · ${t('by {person}', { person: change.changedBy })}`
 }
 
 /** The date form of an order being received: its own expected date and those of the lines still open (PO22). */
@@ -444,16 +450,17 @@ export function datesPayload(
     .filter((row) => (row.expectedDate || null) !== (before.get(row.lineId) ?? null))
     .map((row) => ({ lineId: row.lineId, expectedDate: row.expectedDate || null }))
   const expectedDate = form.expectedDate || null
-  if (expectedDate === order.expectedDate && lines.length === 0) return { input: null, error: 'Change a date first.' }
+  if (expectedDate === order.expectedDate && lines.length === 0) return { input: null, error: t('Change a date first.') }
   const reason = form.reason.trim()
-  if (!reason) return { input: null, error: 'Give a reason for the new dates.' }
+  if (!reason) return { input: null, error: t('Give a reason for the new dates.') }
   return { input: { expectedDate, lines, reason }, error: null }
 }
 
 /** "2041-09-12 10:00 · order 2041-09-10 → 2041-09-15 · Supplier delayed · by kim"; a line shows its item, no date "none" (PO23). */
 export function dateChangeText(change: PurchaseOrderDateChangeDto): string {
-  return `${savedAtText(change.changedAt)} · ${change.itemCode ?? 'order'} ${change.previousDate ?? 'none'} → ${change.expectedDate ?? 'none'}`
-    + ` · ${change.reason} · by ${change.changedBy}`
+  const none = t('none')
+  return `${savedAtText(change.changedAt)} · ${change.itemCode ?? t('order')} ${change.previousDate ?? none} → ${change.expectedDate ?? none}`
+    + ` · ${change.reason} · ${t('by {person}', { person: change.changedBy })}`
 }
 
 /**
@@ -465,16 +472,19 @@ export function lineText(line: PurchaseOrderLineDto): string {
   const replacing = line.replacementQuantity ?? 0
   const kept = round4(line.receivedQuantity - replacing)
   const amount = kept > 0
-    ? `${formatQty(kept)} of ${formatQty(line.quantity)}${unit} received`
+    ? t('{received} of {quantity} received', { received: formatQty(kept), quantity: `${formatQty(line.quantity)}${unit}` })
     : `${formatQty(line.quantity)}${unit}`
-  return `${line.itemCode} · ${amount}${line.returnedQuantity ? ` · ${formatQty(line.returnedQuantity)} returned` : ''}`
-    + `${replacing ? `, ${formatQty(replacing)} for replacement` : ''}${line.expectedDate ? ` · expected ${line.expectedDate}` : ''}`
+  return `${line.itemCode} · ${amount}${line.returnedQuantity ? ` · ${t('{quantity} returned', { quantity: formatQty(line.returnedQuantity) })}` : ''}`
+    + `${replacing ? `, ${t('{quantity} for replacement', { quantity: formatQty(replacing) })}` : ''}${line.expectedDate ? ` · ${t('expected {date}', { date: line.expectedDate })}` : ''}`
 }
 
 /** "2041-09-02 10:00 · FLOUR 4 at WH-A · LOT L-1 · by kim". */
 export function receiptText(receipt: PurchaseReceiptDto): string {
-  return `${savedAtText(receipt.receivedAt)} · ${receipt.itemCode} ${formatQty(receipt.quantity)}`
-    + `${receipt.location ? ` at ${receipt.location}` : ''}${receipt.lotNo ? ` · LOT ${receipt.lotNo}` : ''} · by ${receipt.receivedBy}`
+  const quantity = formatQty(receipt.quantity)
+  const received = receipt.location ? t('{item} {quantity} at {location}', { item: receipt.itemCode, quantity, location: receipt.location })
+    : `${receipt.itemCode} ${quantity}`
+  return `${savedAtText(receipt.receivedAt)} · ${received}`
+    + `${receipt.lotNo ? ` · LOT ${receipt.lotNo}` : ''} · ${t('by {person}', { person: receipt.receivedBy })}`
 }
 
 /** What is left to receive on ordered purchase orders, by item (PO8); drafts and ended orders do not count. */
@@ -517,13 +527,13 @@ function startingPrice(unitCost: number | null | undefined): { unitPrice?: numbe
 export function orderValueText(order: Pick<PurchaseOrderDto, 'lines' | 'orderValue' | 'valueComplete'>): string | null {
   const unpriced = order.lines.filter((line) => line.unitPrice == null).length
   if (unpriced === order.lines.length) return null
-  return `Order value ${formatQty(order.orderValue ?? 0)}${order.valueComplete || unpriced === 0 ? ''
-    : ` (${unpriced} ${unpriced === 1 ? 'line' : 'lines'} without a price)`}`
+  return `${t('Order value {value}', { value: formatQty(order.orderValue ?? 0) })}${order.valueComplete || unpriced === 0 ? ''
+    : ` (${unpriced === 1 ? t('1 line without a price') : t('{count} lines without a price', { count: unpriced })})`}`
 }
 
 /** " · 1.25 each = 12.5" for a priced line; empty without a price. */
 export function linePriceText(line: Pick<PurchaseOrderLineDto, 'unitPrice' | 'lineValue'>): string {
-  return line.unitPrice == null ? '' : ` · ${formatQty(line.unitPrice)} each = ${formatQty(line.lineValue ?? 0)}`
+  return line.unitPrice == null ? '' : ` · ${t('{price} each = {value}', { price: formatQty(line.unitPrice), value: formatQty(line.lineValue ?? 0) })}`
 }
 
 /**
@@ -600,7 +610,7 @@ export function lotOrigins(orders: PurchaseOrderDto[], lot: { lotNo: string; ite
 
 /** "Received on PO-0001 from Mill Co: 2 on 2041-09-02 10:00". */
 export function originText(origin: LotOrigin): string {
-  return `Received on ${origin.orderNumber} from ${origin.supplierName}: ${formatQty(origin.quantity)} on ${savedAtText(origin.receivedAt)}`
+  return t('Received on {order} from {supplier}: {quantity} on {date}', { order: origin.orderNumber, supplier: origin.supplierName, quantity: formatQty(origin.quantity), date: savedAtText(origin.receivedAt) })
 }
 
 /** "Mill Co (PO-0001)", "Mill Co (PO-0001, PO-0003), Salt Ltd (PO-0002)": who a LOT came from; empty when no order brought it. */
@@ -655,22 +665,22 @@ export function orderSheetHtml(order: PurchaseOrderDto, supplierCodes: Map<strin
     + `${coded ? cell(codeOf(line) ?? '') : ''}`
     + `${cell(`${formatQty(line.quantity)}${line.unitCode ? ` ${line.unitCode}` : ''}`, true)}`
     + `${cell(line.unitPrice == null ? '' : formatQty(line.unitPrice), true)}${cell(line.lineValue == null ? '' : formatQty(line.lineValue), true)}</tr>`)
-  const facts = [`Supplier: ${order.supplierName}`, `Status: ${order.status}`,
-    order.expectedDate ? `Expected: ${order.expectedDate}` : null, order.deliverTo ? `Deliver to: ${order.deliverTo}` : null, order.orderedAt ? `Ordered: ${savedAtText(order.orderedAt)}` : null]
+  const facts = [t('Supplier: {name}', { name: order.supplierName }), t('Status: {value}', { value: nameOf('purchaseOrderStatus', order.status) }),
+    order.expectedDate ? t('Expected: {date}', { date: order.expectedDate }) : null, order.deliverTo ? t('Deliver to: {place}', { place: order.deliverTo }) : null, order.orderedAt ? t('Ordered: {date}', { date: savedAtText(order.orderedAt) }) : null]
     .filter((fact): fact is string => fact !== null)
   const value = orderValueText(order)
-  return '<!doctype html><html><head><meta charset="utf-8"><title>' + escapeHtml(order.orderNumber) + '</title><style>'
+  return '<!doctype html><html lang="' + currentLanguage() + '"><head><meta charset="utf-8"><title>' + escapeHtml(order.orderNumber) + '</title><style>'
     + 'body{font-family:system-ui,sans-serif;margin:15mm;color:#000;background:#fff}h1{font-size:18pt;margin:0 0 4mm}'
     + 'table{width:100%;border-collapse:collapse;margin-top:6mm}th,td{border-bottom:1px solid #ccc;padding:2mm;text-align:left}'
     + '.num{text-align:right}.facts p{margin:1mm 0}@media print{.noprint{display:none}}</style></head><body>'
-    + '<p class="noprint"><button type="button" onclick="window.print()">Print</button></p>'
-    + `<h1>Purchase order ${escapeHtml(order.orderNumber)}</h1>`
+    + '<p class="noprint"><button type="button" onclick="window.print()">' + escapeHtml(t('Print')) + '</button></p>'
+    + `<h1>${escapeHtml(t('Purchase order {orderNumber}', { orderNumber: order.orderNumber }))}</h1>`
     + `<div class="facts">${facts.map((fact) => `<p>${escapeHtml(fact)}</p>`).join('')}</div>`
-    + `<table><thead><tr><th>#</th><th>Item</th><th>Name</th>${coded ? '<th>Their code</th>' : ''}<th class="num">Quantity</th>`
-    + '<th class="num">Unit price</th>'
-    + `<th class="num">Value</th></tr></thead><tbody>${rows.join('')}</tbody></table>`
+    + `<table><thead><tr><th>#</th><th>${escapeHtml(t('Item'))}</th><th>${escapeHtml(t('Name'))}</th>${coded ? `<th>${escapeHtml(t('Their code'))}</th>` : ''}<th class="num">${escapeHtml(t('Quantity'))}</th>`
+    + `<th class="num">${escapeHtml(t('Unit price'))}</th>`
+    + `<th class="num">${escapeHtml(t('Value'))}</th></tr></thead><tbody>${rows.join('')}</tbody></table>`
     + (value ? `<p><strong>${escapeHtml(value)}</strong></p>` : '')
-    + (order.note ? `<p>Note: ${escapeHtml(order.note)}</p>` : '')
+    + (order.note ? `<p>${escapeHtml(t('Note: {note}', { note: order.note }))}</p>` : '')
     + '</body></html>'
 }
 
@@ -683,8 +693,8 @@ export function approvalState(order: Pick<PurchaseOrderDto, 'status' | 'needsApp
 /** "Approved by kim 2041-09-02 10:00"; after approvals in turn, "Approved by kim 2041-09-02 10:00, then lee 2041-09-03 09:00" (PO50). */
 export function approvedText(order: Pick<PurchaseOrderDto, 'approvedBy' | 'approvedAt' | 'approvals'>): string {
   const given = (order.approvals ?? []).filter((step): step is PurchaseApprovalDto & { approvedAt: string } => step.approvedAt !== null)
-  if (given.length > 1) return `Approved by ${given.map((step) => `${step.approverId} ${savedAtText(step.approvedAt)}`).join(', then ')}`
-  return `Approved by ${order.approvedBy ?? 'the owner'}${order.approvedAt ? ` ${savedAtText(order.approvedAt)}` : ''}`
+  if (given.length > 1) return t('Approved by {people}', { people: given.map((step) => `${step.approverId} ${savedAtText(step.approvedAt)}`).join(t(', then ')) })
+  return t('Approved by {people}', { people: `${order.approvedBy ?? t('the owner')}${order.approvedAt ? ` ${savedAtText(order.approvedAt)}` : ''}` })
 }
 
 /**
@@ -694,10 +704,11 @@ export function approvedText(order: Pick<PurchaseOrderDto, 'approvedBy' | 'appro
 export function approvalNote(order: Pick<PurchaseOrderDto, 'approvals'>): string {
   const steps = order.approvals ?? []
   if (steps.length === 0 || (steps.length === 1 && steps[0].projectOwner && !steps[0].approvedAt)) {
-    return "Needs the project owner's approval before it is ordered."
+    return t("Needs the project owner's approval before it is ordered.")
   }
-  return `Needs approval in turn before it is ordered: ${steps.map((step) => `${step.projectOwner ? 'the project owner' : step.approverId}`
-    + `${step.approvedAt ? ` ✓ ${savedAtText(step.approvedAt)}` : ''}`).join(' → ')}`
+  const chain = steps.map((step) => `${step.projectOwner ? t('the project owner') : step.approverId}`
+    + `${step.approvedAt ? ` ✓ ${savedAtText(step.approvedAt)}` : ''}`).join(' → ')
+  return t('Needs approval in turn before it is ordered: {chain}', { chain })
 }
 
 /** Whether the signed-in user approves the draft now: the first approver it still waits for, or the owner when it names none (PO50). */
@@ -719,9 +730,9 @@ export function approvalStepsPayload(rows: ApprovalStepRow[]):
   const steps: { fromValue: number; approverId: string }[] = []
   for (const [index, row] of rows.entries()) {
     const value = typedPrice(row.fromValue)
-    if (value == null) return { steps: null, error: `Step ${index + 1}: enter the value it starts from, 0 or more with at most four decimals. Use at most 10 digits before the decimal.` }
-    if (!row.approverId) return { steps: null, error: `Step ${index + 1}: choose who approves.` }
-    if (steps.some((one) => one.approverId === row.approverId)) return { steps: null, error: `${row.approverId} is on two steps.` }
+    if (value == null) return { steps: null, error: t('Step {step}: enter the value it starts from, 0 or more with at most four decimals. Use at most 10 digits before the decimal.', { step: index + 1 }) }
+    if (!row.approverId) return { steps: null, error: t('Step {step}: choose who approves.', { step: index + 1 }) }
+    if (steps.some((one) => one.approverId === row.approverId)) return { steps: null, error: t('{person} is on two steps.', { person: row.approverId }) }
     steps.push({ fromValue: value, approverId: row.approverId })
   }
   return { steps: steps.sort((one, other) => one.fromValue - other.fromValue), error: null }
@@ -735,18 +746,17 @@ export function approvalRulesText(limit: number | null, steps: { fromValue: numb
   if (steps.length === 0) return approvalLimitText(limit)
   const rules = [
     ...steps.map((step) => ({ from: step.fromValue, owner: false,
-      who: `${step.approverId}${step.canApprove === false ? ' (cannot approve now)' : ''}` })),
-    ...(limit === null ? [] : [{ from: limit, owner: true, who: 'the project owner' }]),
+      who: `${step.approverId}${step.canApprove === false ? ` ${t('(cannot approve now)')}` : ''}` })),
+    ...(limit === null ? [] : [{ from: limit, owner: true, who: t('the project owner') }]),
   ].sort((one, other) => one.from - other.from || Number(one.owner) - Number(other.owner))
-  return `Purchase orders are approved in turn: ${rules.map((rule) => `from ${formatQty(rule.from)} by ${rule.who}`).join(', ')}`
-    + '; a line not priced yet needs every approval.'
+  return t('Purchase orders are approved in turn: {rules}; a line not priced yet needs every approval.', { rules: rules.map((rule) => t('from {value} by {who}', { value: formatQty(rule.from), who: rule.who })).join(', ') })
 }
 
 /** What the project's approval limit means (PO33). */
 export function approvalLimitText(limit: number | null): string {
   return limit === null
-    ? 'Purchase orders do not need approval.'
-    : `Purchase orders worth ${formatQty(limit)} or more, or with a line not priced yet, need the project owner's approval.`
+    ? t('Purchase orders do not need approval.')
+    : t("Purchase orders worth {limit} or more, or with a line not priced yet, need the project owner's approval.", { limit: formatQty(limit) })
 }
 
 /** What can be done with an order now (PO3-PO4). */

@@ -196,8 +196,8 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
     if (!await askConfirm({ message: t("Set {item}'s unit cost from {from} to {to}? Finished runs keep the costs they had.", { item: cost.itemCode, from: was, to: formatQty(cost.to) }), action: t('Set unit cost') })) return
     setCostNote(null)
     updateItem.mutate({ itemId: cost.itemId, projectId, unitCost: cost.to }, {
-      onSuccess: () => setCostNote({ error: false, text: `${cost.itemCode}'s unit cost is now ${formatQty(cost.to)}.` }),
-      onError: (error) => setCostNote({ error: true, text: errorMessage(error, 'The unit cost was not changed.') }),
+      onSuccess: () => setCostNote({ error: false, text: t("{item}'s unit cost is now {cost}.", { item: cost.itemCode, cost: formatQty(cost.to) }) }),
+      onError: (error) => setCostNote({ error: true, text: errorMessage(error, t('The unit cost was not changed.')) }),
     })
   }
 
@@ -334,7 +334,7 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
         </select>
       </label>
       {query.isPending && <LoadingState message={t('Loading purchase orders...')} />}
-      {query.isError && <p role="alert">{errorMessage(query.error, 'Could not load the purchase orders.')}</p>}
+      {query.isError && <p role="alert">{errorMessage(query.error, t('Could not load the purchase orders.'))}</p>}
       {query.isSuccess && shown.length === 0 && <EmptyState message={status ? t('No purchase orders {status}.', { status: nameOf('purchaseOrderStatus', status) }) : t('No purchase orders.')}>
         {status && <button type="button" onClick={() => setStatus('')}>{t('Clear the filter')}</button>}
       </EmptyState>}
@@ -411,7 +411,7 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
             <button type="button" onClick={() => setReceiving(null)}>{t('Close form')}</button>
           </div>
           {receiveError && <p role="alert">{receiveError}</p>}
-          {receive.isError && <p role="alert">{errorMessage(receive.error, 'The receipt was refused.')}</p>}
+          {receive.isError && <p role="alert">{errorMessage(receive.error, t('The receipt was refused.'))}</p>}
         </form>}
         {returning && <form aria-label={t('Return to supplier')} onSubmit={submitReturn} className="ui-subform ui-subform--wide">
           <label>{t('Line')}<select value={returning.lineId} onChange={(event) => {
@@ -450,7 +450,7 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
             <button type="button" onClick={() => setReturning(null)}>{t('Close return')}</button>
           </div>
           {returnError && <p role="alert">{returnError}</p>}
-          {giveBack.isError && <p role="alert">{errorMessage(giveBack.error, 'The return was refused.')}</p>}
+          {giveBack.isError && <p role="alert">{errorMessage(giveBack.error, t('The return was refused.'))}</p>}
         </form>}
         {(selected.returns ?? []).length > 0 && <ul aria-label={t('Returns')} className="ui-list ui-loose ui-caption">
           {(selected.returns ?? []).map((one) => <li key={one.returnId}>{returnText(one)}{creditText(selected, one)}
@@ -484,8 +484,8 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
             <button type="button" onClick={() => setCrediting(null)}>{t('Close credit')}</button>
           </div>
           {creditError && <p role="alert">{creditError}</p>}
-          {credit.isError && <p role="alert">{errorMessage(credit.error, 'The credit was refused.')}</p>}
-          {changeCredit.isError && <p role="alert">{errorMessage(changeCredit.error, 'The change was refused.')}</p>}
+          {credit.isError && <p role="alert">{errorMessage(credit.error, t('The credit was refused.'))}</p>}
+          {changeCredit.isError && <p role="alert">{errorMessage(changeCredit.error, t('The change was refused.'))}</p>}
         </form>}
         {dates && <form aria-label={t('Change dates')} onSubmit={submitDates} className="ui-subform">
           <label>{t('Order expected')}<input type="date" value={dates.expectedDate}
@@ -499,7 +499,7 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
             <button type="button" onClick={() => setDates(null)}>{t('Close dates')}</button>
           </div>
           {datesError && <p role="alert">{datesError}</p>}
-          {changeDates.isError && <p role="alert">{errorMessage(changeDates.error, 'The dates were not changed.')}</p>}
+          {changeDates.isError && <p role="alert">{errorMessage(changeDates.error, t('The dates were not changed.'))}</p>}
         </form>}
         {(selected.dateChanges ?? []).length > 0 && <ul aria-label={t('Date changes')} className="ui-list ui-loose ui-caption">
           {(selected.dateChanges ?? []).map((one) => <li key={one.changeId}>{dateChangeText(one)}</li>)}
