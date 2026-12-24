@@ -111,7 +111,7 @@ export function OpenOrderNeeds({ projectId }: { projectId: string }) {
             ? needs.orders === 1 ? t('{orders} open work order: all {lines} materials covered', { orders: needs.orders, lines: needs.lines.length }) : t('{orders} open work orders: all {lines} materials covered', { orders: needs.orders, lines: needs.lines.length })
             : `${needs.orders === 1 ? t('{orders} open work order', { orders: needs.orders }) : t('{orders} open work orders', { orders: needs.orders })}: ${short.length === 1 ? t('{count} material short', { count: short.length }) : t('{count} materials short', { count: short.length })}`}
           {underSafety.length > 0 && ` · ${t('{underSafety} left under safety stock', { underSafety: underSafety.length })}`}
-          {tooLate.length > 0 && ` · ${t('{tooLate} short before {tooLate2}', { tooLate: tooLate.length, tooLate2: tooLate.length === 1 ? 'its order arrives' : 'their orders arrive' })}`}
+          {tooLate.length > 0 && ` · ${t(tooLate.length === 1 ? '{count} short before its order arrives' : '{count} short before their orders arrive', { count: tooLate.length })}`}
         </strong>
         {needs.lines.length > 0 && (
           <button type="button" data-act="tiny" onClick={download}>

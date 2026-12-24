@@ -160,7 +160,7 @@ function WorkerCalendarEditor({ projectId, worker, today, editable, copyTargets,
     <div className="ps-worker__body ps-worker__body--form">
       <div role="group" aria-label={t('Rota')} className="ui-entry-row">
         <label>{t('Repeats every')} <select aria-label={t('Rota weeks')} value={rotaWeeks} onChange={(event) => chooseWeeks(Number(event.target.value))}>
-          {ROTA_WEEKS.map((weeks) => <option key={weeks} value={weeks}>{weeks === 1 ? '1 week' : t('{weeks} weeks', { weeks })}</option>)}
+          {ROTA_WEEKS.map((weeks) => <option key={weeks} value={weeks}>{weeks === 1 ? t('1 week') : t('{weeks} weeks', { weeks })}</option>)}
         </select></label>
         {rotaWeeks > 1 && <label>{t('Week 1 starts')} <input aria-label={t('Rota starts')} type="date" value={rotaStart}
           onChange={(event) => setRotaStart(event.target.value)} /></label>}

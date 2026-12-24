@@ -72,7 +72,7 @@ export function BomCostRollup({ projectId, onOpen }: { projectId: string; onOpen
                   </button>
                   {!line.complete && (
                     <span className="ui-block ui-tiny ui-warning">
-                      {line.missingCosts.length > 0 ? t('no unit cost: {join}', { join: line.missingCosts.join(', ') }) : ''}
+                      {line.missingCosts.length > 0 ? t('no unit cost: {items}', { items: line.missingCosts.join(', ') }) : ''}
                       {line.problems.length > 0 ? ` ${line.problems.join('; ')}` : ''}
                     </span>
                   )}

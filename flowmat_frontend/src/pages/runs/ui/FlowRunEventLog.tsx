@@ -120,7 +120,7 @@ export function FlowRunEventLog({
         <li key={event.eventId}><details>
           <summary>{new Date(event.occurredAt).toLocaleString()} · {nameOf('runEvent', event.eventType)}
             {filteredConnectionDetail(event, connections)}
-            {event.stepId ? ` · ${t('step #{slice}', { slice: steps.find((step) => step.stepId === event.stepId)?.sequenceNo
+            {event.stepId ? ` · ${t('step #{step}', { step: steps.find((step) => step.stepId === event.stepId)?.sequenceNo
               ?? event.stepId.slice(0, 8) })}` : ''} · {event.actorId}</summary>
           <div>Actor: {event.actorType ?? 'unknown'} · {event.actorId}</div>
           {event.requestId && <div>Request ID: {event.requestId}</div>}

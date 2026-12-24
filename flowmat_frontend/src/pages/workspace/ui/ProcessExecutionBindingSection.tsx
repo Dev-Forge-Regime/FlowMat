@@ -131,7 +131,7 @@ export function ProcessExecutionBindingSection({ processId, projectId, outputs }
       <button type="button" disabled={save.isPending || recovering} onClick={() => { void refreshAccess() }}>{t('Refresh HTTP binding')}</button>
     </>}
     {!accessDenied && binding && !form && <>
-      <p>{binding.profileVersionId ? t('Operation {operationId} · profile revision {profileVersionId}', { operationId: binding.operationId ?? '', profileVersionId: binding.profileVersionId }) : 'No HTTP operation bound.'}</p>
+      <p>{binding.profileVersionId ? t('Operation {operationId} · profile revision {profileVersionId}', { operationId: binding.operationId ?? '', profileVersionId: binding.profileVersionId }) : t('No HTTP operation bound.')}</p>
       {mayEdit && <button type="button" onClick={edit}>{t('Edit HTTP binding')}</button>}
       {!mayEdit && <p>{t('Editors and the project owner can change this binding.')}</p>}
     </>}

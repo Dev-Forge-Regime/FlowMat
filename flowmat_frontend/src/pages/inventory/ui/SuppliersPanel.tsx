@@ -257,7 +257,7 @@ export function SuppliersPanel({ projectId, items }: { projectId: string; items:
       <h3>{editing ? t('Edit {supplierName}', { supplierName: editing.supplierName }) : t('New supplier')}</h3>
       <label>{t('Name')}<input value={form.supplierName} maxLength={100} onChange={(event) => setForm({ ...form, supplierName: event.target.value })} /></label>
       <p className="inspector-hint" aria-label={t('Supplier contact')}>
-        {editing ? t('Contact: {contact}. ', { contact: editing.contact ?? 'none' }) : t('A supplier is a partner; its contact details are kept there.') + ' '}
+        {editing ? t('Contact: {contact}. ', { contact: editing.contact ?? t('none') }) : t('A supplier is a partner; its contact details are kept there.') + ' '}
         <Link to={`/projects/${encodeURIComponent(projectId)}/partners`}>{t('Change contact details under Partners')}</Link>
       </p>
       <label>{t('Lead time (days)')}<input type="number" min="0" max="365" step="1" value={form.leadTimeDays}

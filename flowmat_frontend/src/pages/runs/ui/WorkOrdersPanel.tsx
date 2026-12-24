@@ -343,7 +343,7 @@ export function WorkOrdersPanel({
                         {formatQty(order.targetQuantity)}
                         {order.bomId && ` · BOM ${bomById.get(order.bomId) ? `v${bomById.get(order.bomId)!.bomVersion}` : ''}`}
                         {(order.optionalItemIds ?? []).length > 0
-                          && ` · ${t('with {join}', { join: (order.optionalItemIds ?? []).map((id) => itemCode.get(id) ?? id).join(', ') })}`}
+                          && ` · ${t('with {materials}', { materials: (order.optionalItemIds ?? []).map((id) => itemCode.get(id) ?? id).join(', ') })}`}
                       </div>
                     </td>
                     <td role="cell" className="ui-td--min110" data-label={t('Progress')}>

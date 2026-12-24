@@ -179,14 +179,14 @@ export function SemanticPassport({ reading, node, position, onMove, onClose, onF
             <span className="semantic-passport-reach-label">{t('Authored reach')}</span>
             <div className="semantic-passport-reach-actions" role="group" aria-label={t('Trace authored reachability')}>
               <button type="button" data-reach="upstream" aria-pressed={reach === 'upstream'} disabled={counts.upstream === 0}
-                aria-label={counts.upstream === 0 ? 'No upstream processes'
-                  : t('Trace {upstream} upstream {upstream2}', { upstream: counts.upstream, upstream2: counts.upstream === 1 ? 'process' : 'processes' })}
+                aria-label={counts.upstream === 0 ? t('No upstream processes')
+                  : t(counts.upstream === 1 ? 'Trace 1 upstream process' : 'Trace {count} upstream processes', { count: counts.upstream })}
                 onClick={() => toggleReach('upstream')}>
                 <span>{t('Upstream')}</span><strong>{counts.upstream}</strong>
               </button>
               <button type="button" data-reach="downstream" aria-pressed={reach === 'downstream'} disabled={counts.downstream === 0}
-                aria-label={counts.downstream === 0 ? 'No downstream processes'
-                  : t('Trace {downstream} downstream {downstream2}', { downstream: counts.downstream, downstream2: counts.downstream === 1 ? 'process' : 'processes' })}
+                aria-label={counts.downstream === 0 ? t('No downstream processes')
+                  : t(counts.downstream === 1 ? 'Trace 1 downstream process' : 'Trace {count} downstream processes', { count: counts.downstream })}
                 onClick={() => toggleReach('downstream')}>
                 <span>{t('Downstream')}</span><strong>{counts.downstream}</strong>
               </button>

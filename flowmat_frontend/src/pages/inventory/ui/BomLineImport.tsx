@@ -198,7 +198,7 @@ export function BomLineImport({ projectId, bomId }: { projectId: string; bomId: 
           </table>
           <div className="ui-flex-row ui-follow--snug">
             <button type="button" disabled={check.errors > 0 || checking || saving} onClick={() => void save()}>
-              {replace ? t('Replace materials') : t('Add {added}', { added: plural(check.added, 'material') })}
+              {replace ? t('Replace materials') : t(check.added === 1 ? 'Add 1 material' : 'Add {count} materials', { count: check.added })}
             </button>
             {check.errors > 0 && (
               <button type="button" disabled={checking || saving || wrong.length >= rows.length - leftOut.length}

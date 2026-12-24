@@ -175,7 +175,7 @@ export function GuidedViewsPanel({
               title={chapters.length >= MAX_CHAPTERS ? t('A workflow takes at most {MAX_CHAPTERS} chapters', { MAX_CHAPTERS })
                 : selectedProcessIds.length === 0 ? 'Select the processes for the chapter on the canvas first'
                   : tooManySelected ? t('A chapter shows at most {MAX_PROCESSES} processes', { MAX_PROCESSES }) : undefined}
-              onClick={() => setForm({ mode: 'new', label: t('Chapter {chapters}', { chapters: chapters.length + 1 }), note: '' })}>
+              onClick={() => setForm({ mode: 'new', label: t('Chapter {number}', { number: chapters.length + 1 }), note: '' })}>
               New chapter from {count(selectedProcessIds.length, 'selected process', 'selected processes')}
             </button>
             {active && (
@@ -186,7 +186,7 @@ export function GuidedViewsPanel({
                   title={t('Show the processes selected on the canvas instead')}
                   onClick={() => void run(() => update.mutateAsync({ guidedViewId: active.id, version: active.version,
                     label: active.label, note: active.note, focusProcessIds: [...selectedProcessIds] }),
-                  t('Chapter {label} now shows {selectedProcessIds}', { label: active.label, selectedProcessIds: count(selectedProcessIds.length, 'process', 'processes') }))}>
+                  t(selectedProcessIds.length === 1 ? 'Chapter {label} now shows 1 process' : 'Chapter {label} now shows {count} processes', { label: active.label, count: selectedProcessIds.length }))}>
                   Use selection
                 </button>
                 <button type="button" aria-label={t('Move chapter up')} disabled={busy || activeIndex <= 0}

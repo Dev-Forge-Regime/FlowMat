@@ -132,7 +132,7 @@ export function StockMovementForm({
             maxLength={100}
             list={LOCATION_OPTIONS_ID}
             onChange={(e) => setToLocation(e.target.value)}
-            placeholder={t('from {location}, e.g. WH-B / Rack 2', { location: inventory.location ?? 'no location' })}
+            placeholder={t('from {location}, e.g. WH-B / Rack 2', { location: inventory.location ?? t('no location') })}
             required
           />
         </label>

@@ -200,7 +200,7 @@ export function EquipmentSchedulePanel({ equipment, others = [], onClose }: {
         <form aria-label={t('Calendar')} onSubmit={saveCalendar} className="ui-toolbar-end">
           {form.shifts.map((shift, index) => {
             // The first shift keeps the plain labels; later ones are numbered.
-            const name = index === 0 ? 'Shift' : t('Shift {index}', { index: index + 1 })
+            const name = index === 0 ? t('Shift') : t('Shift {index}', { index: index + 1 })
             return <div key={index} role="group" aria-label={name}
               className="ui-toolbar-end ui-full-row">
               <label>{t('{name} start', { name })}<input type="time" value={shift.shiftStart} required
