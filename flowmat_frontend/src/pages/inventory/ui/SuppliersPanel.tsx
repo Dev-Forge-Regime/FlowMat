@@ -122,7 +122,7 @@ export function SuppliersPanel({ projectId, items }: { projectId: string; items:
       <h2>{t('Suppliers')}</h2>
       <p className="inspector-hint">{t('Once a supplier is listed, purchase orders name an active one from this list. A lead time suggests when an order arrives.')}</p>
       {query.isPending && <LoadingState message={t('Loading suppliers...')} />}
-      {query.isError && <p role="alert">{errorMessage(query.error, 'Could not load the suppliers.')}</p>}
+      {query.isError && <p role="alert">{errorMessage(query.error, t('Could not load the suppliers.'))}</p>}
       {query.isSuccess && all.length === 0 && <EmptyState message={t('No suppliers listed; purchase orders name any supplier.')} />}
       {all.length > 0 && <table aria-label={t('Supplier list')} data-width="full">
         <thead><tr><th>{t('Name')}</th><th>{t('Contact')}</th><th>{t('Lead time')}</th><th>{t('Status')}</th><th /></tr></thead>
@@ -130,7 +130,7 @@ export function SuppliersPanel({ projectId, items }: { projectId: string; items:
           <td>{one.supplierName}</td>
           <td>{one.contact ?? '—'}</td>
           <td>{leadTimeText(one.leadTimeDays) || '—'}</td>
-          <td>{one.active ? 'active' : 'inactive'}</td>
+          <td>{nameOf('itemStatus', one.active ? 'active' : 'inactive')}</td>
           <td><button type="button" aria-label={t('Edit {supplierName}', { supplierName: one.supplierName })} onClick={() => start(one)}>{t('Edit')}</button></td>
         </tr>)}</tbody>
       </table>}
@@ -248,7 +248,7 @@ export function SuppliersPanel({ projectId, items }: { projectId: string; items:
         <button type="submit" disabled={!usualForm.itemId || setUsual.isPending}>{t('Save usual supplier')}</button>
       </form>
       {usualError && <p role="alert">{usualError}</p>}
-      {setUsual.isError && <p role="alert">{errorMessage(setUsual.error, 'The usual supplier was not saved.')}</p>}
+      {setUsual.isError && <p role="alert">{errorMessage(setUsual.error, t('The usual supplier was not saved.'))}</p>}
       {setUsual.isSuccess && <p role="status" className="ui-caption">{t('Saved.')}</p>}
     </div>
 

@@ -76,10 +76,10 @@ export function ReorderList({ projectId }: { projectId: string }) {
       return { itemId: row.line.itemId, quantity: orderQuantity(row), active: Boolean(item && isActiveItem(item)), unitPrice: row.unitCost }
     }), onOrder)
     if (draftLines.length === 0) {
-      setDrafted({ error: true, text: 'What is short is already on order.' })
+      setDrafted({ error: true, text: t('What is short is already on order.') })
       return
     }
-    void drafts.draft(draftLines, 'From the reorder list', chosen?.locationCode ?? null).then((result) => {
+    void drafts.draft(draftLines, t('From the reorder list'), chosen?.locationCode ?? null).then((result) => {
       if (result) setDrafted(result)
     })
   }
@@ -96,7 +96,7 @@ export function ReorderList({ projectId }: { projectId: string }) {
   // Without a location list there is nothing to pick, so the list shows only when something is short.
   if (places.length === 0) {
     if (reorderQuery.isError) {
-      return <p className="ui-danger ui-caption">{errorMessage(reorderQuery.error, 'Failed to load the reorder list.')}</p>
+      return <p className="ui-danger ui-caption">{errorMessage(reorderQuery.error, t('Failed to load the reorder list.'))}</p>
     }
     if (lines.length === 0) return null
   }
@@ -135,7 +135,7 @@ export function ReorderList({ projectId }: { projectId: string }) {
       </div>
       {drafted && <p role={drafted.error ? 'alert' : 'status'} className="ui-caption ui-tight">{drafted.text}</p>}
       {reorderQuery.isError && (
-        <p className="ui-danger ui-caption">{errorMessage(reorderQuery.error, 'Failed to load the reorder list.')}</p>
+        <p className="ui-danger ui-caption">{errorMessage(reorderQuery.error, t('Failed to load the reorder list.'))}</p>
       )}
       {lines.length > 0 && (
         <table aria-label={t('Reorder list')} data-width="full" data-size="caption" data-gap="above-snug">

@@ -43,7 +43,7 @@ export function WorkOrderCrewPicker({ order, projectId }: { order: WorkOrderDto;
     <div role="group" aria-label={t('Crew')} className="ui-caption ui-mb2">
       <strong>{t('Crew')}</strong>{' '}
       <span>{crewText(members)}</span>
-      {crew.isError && <p role="alert">{errorMessage(crew.error, 'Failed to load the crew.')}</p>}
+      {crew.isError && <p role="alert">{errorMessage(crew.error, t('Failed to load the crew.'))}</p>}
       {!closed && (
         <details className="ui-mt1">
           <summary>{t('Choose crew')}</summary>
@@ -72,11 +72,11 @@ export function WorkOrderCrewPicker({ order, projectId }: { order: WorkOrderDto;
               const submitted = chosen
               save.mutate(submitted, { onSuccess: () => setPicked(current => current === submitted ? null : current) })
             }}>
-            {save.isPending ? 'Saving...' : 'Save crew'}
+            {save.isPending ? t('Saving...') : t('Save crew')}
           </button>
         </details>
       )}
-      {save.isError && <p role="alert">{errorMessage(save.error, 'Failed to save the crew.')}</p>}
+      {save.isError && <p role="alert">{errorMessage(save.error, t('Failed to save the crew.'))}</p>}
     </div>
   )
 }

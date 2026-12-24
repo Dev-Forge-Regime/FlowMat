@@ -46,18 +46,18 @@ export function WorkOrderPlanSuggestion({ order, projectId }: { order: WorkOrder
     <div aria-label={t('Plan dates')}
       className="ui-wrap-row ui-caption ui-mb2">
       <label>
-        Plan from{' '}
+        {t('Plan from')}{' '}
         <input type="datetime-local" value={from} onChange={(event) => setFrom(event.target.value)} />
       </label>
       <button type="button" onClick={ask} disabled={!from || suggestion.isFetching}>
-        {suggestion.isFetching ? 'Suggesting...' : 'Suggest dates'}
+        {suggestion.isFetching ? t('Suggesting...') : t('Suggest dates')}
       </button>
       {plan && <span role="status">{planSummary(plan)}</span>}
       {plan && planSchedule(plan).length > 0 && <ul aria-label={t('Who works when')} className="ui-tight ui-indented ui-caption">
         {planSchedule(plan).map((line) => <li key={line}>{line}</li>)}
       </ul>}
       {plan && (order.workOrderStatus === 'draft'
-        ? <button type="button" onClick={apply} disabled={save.isPending}>{save.isPending ? 'Saving...' : 'Use these dates'}</button>
+        ? <button type="button" onClick={apply} disabled={save.isPending}>{save.isPending ? t('Saving...') : t('Use these dates')}</button>
         : <span className="inspector-hint">{t('Only a draft\'s planned dates can change.')}</span>)}
       {suggestion.isError && <span role="alert" className="ui-danger">{errorMessage(suggestion.error)}</span>}
       {save.isError && <span role="alert" className="ui-danger">{errorMessage(save.error)}</span>}
