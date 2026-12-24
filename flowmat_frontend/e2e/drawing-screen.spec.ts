@@ -607,3 +607,32 @@ test('a table is made on the Korean screen', async ({ page }) => {
   await expect(shapes(page).first()).toContainText('품명')
   await page.screenshot({ path: 'test-results/table-korean.png' })
 })
+
+test('someone who may only read sees what others save while the drawing is open', async ({ page }) => {
+  let tell = () => {}
+  // The workflow's channel, as far as this screen speaks it: STOMP frames end with a NUL.
+  await page.routeWebSocket(/\/api\/ws\//, (socket) => {
+    socket.onMessage((data) => {
+      const [command, ...lines] = String(data).split('\n')
+      const header = (name: string) => lines.find((line) => line.startsWith(`${name}:`))?.slice(name.length + 1)
+      if (command === 'CONNECT') socket.send('CONNECTED\nversion:1.2\nheart-beat:0,0\n\n\0')
+      const destination = header('destination')
+      if (command === 'SUBSCRIBE' && destination?.endsWith('/graph')) {
+        const subscription = header('id')
+        tell = () => socket.send(`MESSAGE\ndestination:${destination}\nsubscription:${subscription}\nmessage-id:1\n\n${
+          JSON.stringify({ changeType: 'EDITOR_DOCUMENT_UPDATED', workflowId: 'wf-draw', entityId: 'wf-draw', seq: 1 })}\0`)
+      }
+    })
+  })
+  const server = await serve(page, { role: 'viewer' })
+  await expect(shapes(page)).toHaveCount(0)
+  // Subscribed, and the read that follows connecting is over.
+  await page.waitForTimeout(500)
+
+  server.drawing.elements = [{ ...rectangle }]
+  server.drawing.version += 1
+  tell()
+
+  await expect(shapes(page)).toHaveCount(1)
+  expect(server.writes).toEqual([])
+})
