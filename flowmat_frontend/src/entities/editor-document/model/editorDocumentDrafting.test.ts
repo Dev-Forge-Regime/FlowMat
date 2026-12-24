@@ -164,7 +164,7 @@ describe('a table', () => {
     expect(saved.schemaVersion).toBe(5)
     const table = saved.elements.find((element) => element.id === 'table-1')!
     expect(table.geometry).toEqual(geometry)
-    expect(table.style).toEqual(dto().elements.at(-1)!.style)
+    expect(table.style).toEqual(dto().elements[dto().elements.length - 1].style)
     expect(editorElementChanges(doc, doc).changes).toEqual([])
   })
 })
