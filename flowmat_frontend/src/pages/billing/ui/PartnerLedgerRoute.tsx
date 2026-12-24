@@ -3,8 +3,10 @@ import { useBillingProfileQuery } from '../../../entities/billing/api/useBilling
 import { usePartnerLedgerQuery, type LedgerSide, type PartnerLedgerDto } from '../../../entities/billing/api/usePartnerLedger'
 import { usePartnersQuery, type PartnerDto } from '../../../entities/partner/api/usePartners'
 import { t } from '../../../shared/i18n/t'
+import { addressParams } from '../../../shared/lib/addressParams'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { localToday } from '../../../shared/lib/localDate'
+import { DateInput } from '../../../shared/ui/DateInput'
 import { won } from '../model/billingModel'
 import { balanceText, entryText, ledgerFileName, ledgerStatementCsv, ledgerTotals } from '../model/partnerLedgerModel'
 import './billing.css'
@@ -21,7 +23,8 @@ export function PartnerLedgerRoute() {
   const today = localToday(new Date())
   const from = params.get('from') ?? `${today.slice(0, 7)}-01`
   const to = params.get('to') ?? today
-  const set = (next: Record<string, string>) => setParams({ side, partner: partnerId, from, to, ...next }, { replace: true })
+  const set = (next: Record<string, string>) =>
+    setParams({ side, partner: partnerId, from, to, ...Object.fromEntries(addressParams()), ...next }, { replace: true })
   const partners = usePartnersQuery(projectId)
   const all = partners.data ?? []
   const choices = all.filter((one) => (side === 'receivable' ? one.customer : one.supplier) || one.partnerId === partnerId)
@@ -55,8 +58,8 @@ export function PartnerLedgerRoute() {
         {choices.map((one) => <option key={one.partnerId} value={one.partnerId}>
           {one.active ? one.partnerName : `${one.partnerName} (${t('switched off')})`}</option>)}
       </select></label>
-      <label>{t('First day')}<input type="date" value={from} onChange={(event) => set({ from: event.target.value })} /></label>
-      <label>{t('Last day')}<input type="date" value={to} onChange={(event) => set({ to: event.target.value })} /></label>
+      <label>{t('First day')}<DateInput value={from} onChange={(day) => set({ from: day })} /></label>
+      <label>{t('Last day')}<DateInput value={to} onChange={(day) => set({ to: day })} /></label>
     </form>
     {backwards && <p role="alert" className="no-print">{t('The last day cannot be before the first.')}</p>}
     {partners.isError && <p role="alert">{errorMessage(partners.error)}</p>}

@@ -60,6 +60,16 @@ test('overview: sales, purchases and what is owed by period and partner', async 
   await expect(tiles).toContainText('Purchases in the period4,000')
   await expect.poll(() => asOf).toContain('2041-08-31')
 
+  // Typed by key, month, day and year one after another, the day is the one typed; no half-typed year is asked for.
+  await filters.getByLabel('Period to').click({ position: { x: 14, y: 10 } })
+  await page.keyboard.type('08302041', { delay: 40 })
+  await expect(filters.getByLabel('Period to')).toHaveValue('2041-08-30')
+  await expect(page).toHaveURL(/from=2041-08-01.*to=2041-08-30/)
+  await page.keyboard.press('Tab')
+  await expect(filters.getByLabel('Period to')).toHaveValue('2041-08-30')
+  expect(asOf.filter((day) => !day.startsWith('2041-'))).toEqual([])
+  await filters.getByLabel('Period to').fill('2041-08-31')
+
   // Two customers are both called Bakery; choosing one leaves the other's invoice and balance out.
   const partner = filters.getByLabel('Customer or supplier')
   await expect(partner.getByRole('option', { name: 'Bakery (customer)' })).toHaveCount(2)
