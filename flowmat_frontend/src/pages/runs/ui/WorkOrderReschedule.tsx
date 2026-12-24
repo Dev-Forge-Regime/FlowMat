@@ -8,7 +8,7 @@ import type { WorkOrderDto } from '../../../shared/types/api'
 import { localDateInput, rescheduleDates } from '../model/workOrderReschedule'
 import { t } from '../../../shared/i18n/t'
 
-const showDate = (iso: string | null) => iso ? new Date(iso).toLocaleString() : 'Not planned'
+const showDate = (iso: string | null) => iso ? new Date(iso).toLocaleString() : t('Not planned')
 
 export function WorkOrderReschedule({ order, projectId }: { order: WorkOrderDto; projectId: string }) {
   const me = useCurrentUserQuery().data?.userId
@@ -34,17 +34,17 @@ export function WorkOrderReschedule({ order, projectId }: { order: WorkOrderDto;
     let input: WorkOrderRescheduleInput
     try {
       input = unconfirmed ?? { ...rescheduleDates(base, start, end), reason: reason.trim() }
-      if (!input.reason) throw new Error('A reason is required.')
+      if (!input.reason) throw new Error(t('A reason is required.'))
     } catch (error) { setMessage(errorMessage(error)); return }
     setMessage(null)
     try {
       const result = await mutation.mutateAsync(input)
-      setUnconfirmed(null); loadPlan(result.workOrder); setReason(''); setMessage('Schedule changed.')
+      setUnconfirmed(null); loadPlan(result.workOrder); setReason(''); setMessage(t('Schedule changed.'))
     } catch (error) {
       const status = typeof error === 'object' && error !== null && 'httpStatus' in error ? Number(error.httpStatus) : 0
       if (!status || status >= 500) setUnconfirmed(input)
       else setUnconfirmed(null)
-      setMessage(errorMessage(error, 'Failed to change schedule.'))
+      setMessage(errorMessage(error, t('Failed to change schedule.')))
     }
   }
   return (
@@ -60,22 +60,22 @@ export function WorkOrderReschedule({ order, projectId }: { order: WorkOrderDto;
           <label>{t('Reason *')} <textarea value={reason} required maxLength={1000} disabled={locked}
             onChange={(event) => setReason(event.target.value)} /></label>
           <div className="ui-flex-row">
-            <button type="submit" disabled={mutation.isPending}>{mutation.isPending ? 'Saving...' : unconfirmed ? 'Retry schedule change' : 'Change schedule'}</button>
+            <button type="submit" disabled={mutation.isPending}>{mutation.isPending ? t('Saving...') : unconfirmed ? t('Retry schedule change') : t('Change schedule')}</button>
             <button type="button" disabled={locked} onClick={() => { loadPlan(order); setMessage(null); mutation.reset() }}>{t('Reload current plan')}</button>
           </div>
         </form>
       ) : <p>{t('Only the project owner can change an approved or running order\'s schedule.')}</p>}
-      {members.isError && <p role="alert">{errorMessage(members.error, 'Failed to check your project role.')}</p>}
+      {members.isError && <p role="alert">{errorMessage(members.error, t('Failed to check your project role.'))}</p>}
       {message && <p role={mutation.isError ? 'alert' : 'status'}>{message}</p>}
       {unconfirmed && <p role="alert">{t('The result is unconfirmed. Retry the same schedule change before editing the plan.')}</p>}
       {history.isLoading && <p>{t('Loading schedule history...')}</p>}
-      {history.isError && <p role="alert">{errorMessage(history.error, 'Failed to load schedule history.')}</p>}
+      {history.isError && <p role="alert">{errorMessage(history.error, t('Failed to load schedule history.'))}</p>}
       {history.data?.length === 0 && <p>{t('No schedule changes recorded.')}</p>}
       <ol className="ui-indented">
         {history.data?.map((change) => <li key={change.changeId} className="ui-follow">
           <div>{showDate(change.changedAt)} · {change.changedBy}: {change.reason}</div>
           <div>{showDate(change.previousPlannedStartAt)} → {showDate(change.previousPlannedEndAt)}</div>
-          <div>Changed to: {showDate(change.plannedStartAt)} → {showDate(change.plannedEndAt)}</div>
+          <div>{t('Changed to: {start} → {end}', { start: showDate(change.plannedStartAt), end: showDate(change.plannedEndAt) })}</div>
         </li>)}
       </ol>
     </section>

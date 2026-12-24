@@ -9,7 +9,7 @@ import {
 import { useSaveWorkOrderMutation } from '../../../entities/production/api/useWorkOrders'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import type { WorkOrderDto } from '../../../shared/types/api'
-import { t } from '../../../shared/i18n/t'
+import { t, nameOf } from '../../../shared/i18n/t'
 import {
   batchApproved, batchDrafts, batchPlannable, defaultPlanFrom, orderSummary, planInput, planSchedule, planSummary, rescheduleInput,
 } from '../model/workOrderPlanModel'
@@ -130,8 +130,7 @@ export function WorkOrderBatchPlan({ projectId, orders }: { projectId: string; o
       <details>
         <summary>{t('Plan several orders')}</summary>
         <p className="inspector-hint">
-          Tick orders in the order they should run; each takes the earliest dates on its equipment after the ones ticked
-          before it. Nothing changes until drafts take the dates.
+          {t('Tick orders in the order they should run; each takes the earliest dates on its equipment after the ones ticked before it. Nothing changes until drafts take the dates.')}
         </p>
         {candidates.map((order) => {
           const place = picked.indexOf(order.workOrderId)
@@ -142,18 +141,18 @@ export function WorkOrderBatchPlan({ projectId, orders }: { projectId: string; o
                 checked={place >= 0}
                 onChange={(event) => toggle(order.workOrderId, event.target.checked)}
               />{' '}
-              {place >= 0 ? `${place + 1}. ` : ''}{order.workOrderNumber} {order.workOrderTitle} · {order.workOrderStatus}
+              {place >= 0 ? `${place + 1}. ` : ''}{order.workOrderNumber} {order.workOrderTitle} · {nameOf('workOrderStatus', order.workOrderStatus.replace('_', ' '))}
             </label>
           )
         })}
         <div className="ui-wrap-row ui-caption ui-follow--snug">
           <label>
-            Plan from{' '}
+            {t('Plan from')}{' '}
             <input aria-label={t('Plan several from')} type="datetime-local" value={from} onChange={(event) => setFrom(event.target.value)} />
           </label>
           <button type="button" onClick={suggestOrder} disabled={picked.length < 2 || reorder.isPending}
             title={t('Fewest changeovers on each piece of equipment')}>
-            {reorder.isPending ? 'Ordering...' : 'Suggest order'}
+            {reorder.isPending ? t('Ordering...') : t('Suggest order')}
           </button>
           <button type="button" onClick={ask} disabled={picked.length === 0 || !from || suggest.isPending}>
             {suggest.isPending ? t('Suggesting...') : picked.length === 1 ? t('Suggest dates for {count} order', { count: picked.length }) : t('Suggest dates for {count} orders', { count: picked.length })}
@@ -161,10 +160,10 @@ export function WorkOrderBatchPlan({ projectId, orders }: { projectId: string; o
         </div>
         {orderNote && <p aria-label={t('Suggested order')} role="status" className="ui-caption">{orderNote}</p>}
         {reorder.isError && (
-          <p role="alert" className="ui-danger ui-caption">{errorMessage(reorder.error, 'Failed to suggest an order.')}</p>
+          <p role="alert" className="ui-danger ui-caption">{errorMessage(reorder.error, t('Failed to suggest an order.'))}</p>
         )}
         {suggest.isError && (
-          <p role="alert" className="ui-danger ui-caption">{errorMessage(suggest.error, 'Failed to suggest dates.')}</p>
+          <p role="alert" className="ui-danger ui-caption">{errorMessage(suggest.error, t('Failed to suggest dates.'))}</p>
         )}
         {result && (
           <ol aria-label={t('Suggested dates')} className="ui-caption ui-indented">
@@ -189,10 +188,10 @@ export function WorkOrderBatchPlan({ projectId, orders }: { projectId: string; o
             {saving ? t('Saving...') : drafts.length === 1 ? t('Use these dates for {count} draft', { count: drafts.length }) : t('Use these dates for {count} drafts', { count: drafts.length })}
           </button>
         )}
-        {done && <p role="status" className="ui-caption">Saved the dates of {saved} draft{saved === 1 ? '' : 's'}.</p>}
+        {done && <p role="status" className="ui-caption">{saved === 1 ? t('Saved the dates of {count} draft.', { count: saved }) : t('Saved the dates of {count} drafts.', { count: saved ?? 0 })}</p>}
         {saveError !== null && (
           <p role="alert" className="ui-danger ui-caption">
-            {errorMessage(saveError, 'Failed to save the dates.')} {saved ?? 0} saved before it.
+            {errorMessage(saveError, t('Failed to save the dates.'))} {t('{count} saved before it.', { count: saved ?? 0 })}
           </p>
         )}
         {approved.length > 0 && !owner && (
@@ -202,24 +201,24 @@ export function WorkOrderBatchPlan({ projectId, orders }: { projectId: string; o
           <div role="group" aria-label={t('Reschedule approved orders')}
             className="ui-wrap-row ui-caption ui-follow">
             <label>
-              Reason *{' '}
+              {t('Reason *')}{' '}
               <input aria-label={t('Reschedule reason')} maxLength={1000} value={rescheduleReason} disabled={rescheduling}
                 onChange={(event) => setRescheduleReason(event.target.value)} />
             </label>
             <button type="button" onClick={() => void applyReschedules()} disabled={rescheduling || !rescheduleReason.trim()}>
-              {rescheduling ? 'Rescheduling...'
+              {rescheduling ? t('Rescheduling...')
                 : toReschedule.length === 1 ? t('Reschedule {count} approved order', { count: toReschedule.length }) : t('Reschedule {count} approved orders', { count: toReschedule.length })}
             </button>
           </div>
         )}
         {outcome && outcome.error === null && (
           <p role="status" aria-label={t('Rescheduled')} className="ui-caption">
-            Rescheduled {outcome.done.length} approved order{outcome.done.length === 1 ? '' : 's'}.
+            {outcome.done.length === 1 ? t('Rescheduled {count} approved order.', { count: outcome.done.length }) : t('Rescheduled {count} approved orders.', { count: outcome.done.length })}
           </p>
         )}
         {outcome && outcome.error !== null && (
           <p role="alert" className="ui-danger ui-caption">
-            {errorMessage(outcome.error, 'Failed to reschedule.')} {outcome.done.length} rescheduled before it.
+            {errorMessage(outcome.error, t('Failed to reschedule.'))} {t('{count} rescheduled before it.', { count: outcome.done.length })}
           </p>
         )}
       </details>
