@@ -221,6 +221,41 @@ test('a point, a construction line and a spline are kept by the server as they w
   }
 })
 
+test('a table and its cell text are kept by the server as they were written', async ({ browser }) => {
+  test.setTimeout(90_000)
+  const { page, headers } = await signIn(browser)
+  const made = await page.request.post('/api/workflows', { headers,
+    data: { projectId: 'prj_demo_main', workflowName: `Table ${Date.now()}` } })
+  expect(made.ok()).toBe(true)
+  const workflowId = (await made.json()).data.workflowId as string
+  const stored = async () => (await (await page.request.get(`/api/workflows/${workflowId}/editor-document`, { headers }))
+    .json()).data as Stored
+  try {
+    await open(page, workflowId)
+    await tool(page, 'Table').click()
+    await press(page, 303, 251)
+    await saved(page)
+    await tool(page, 'Select').click()
+    const box = (await shapes(page).first().boundingBox())!
+    await page.mouse.click(box.x + 1, box.y + box.height / 6)
+    await page.getByLabel('Cell text').fill('부품표\n두 줄')
+    await page.getByRole('button', { name: 'Apply' }).click()
+    await saved(page)
+    await expect.poll(async () => JSON.stringify((await stored()).elements)).toContain('부품표')
+    const written = await stored()
+    await expect(page.getByText('Changes someone else saved were added to your drawing.')).toHaveCount(0)
+
+    await page.reload()
+    await expect(shapes(page).first()).toContainText('부품표')
+    await saved(page)
+    expect((await stored()).version).toBe(written.version)
+    expect(content(await stored())).toEqual(content(written))
+  } finally {
+    await page.request.delete(`/api/workflows/${workflowId}`, { headers })
+    await page.context().close()
+  }
+})
+
 test('what someone else saves appears while the drawing is open, once no tool is in use', async ({ browser }) => {
   test.setTimeout(90_000)
   const first = await signIn(browser)

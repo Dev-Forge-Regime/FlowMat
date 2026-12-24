@@ -1,4 +1,4 @@
-import { EDITOR_DOCUMENT_CONSTRUCTION_SCHEMA_VERSION } from '@dev-forge-regime/flowmat-editor'
+import { EDITOR_DOCUMENT_TABLE_SCHEMA_VERSION } from '@dev-forge-regime/flowmat-editor'
 import { t } from '../../../shared/i18n/t'
 
 /**
@@ -15,5 +15,5 @@ export class NewerDrawingError extends Error {
 export const isNewerDrawing = (error: unknown): boolean => error instanceof NewerDrawingError
 
 export function refuseNewerDrawing(schemaVersion: number) {
-  if (schemaVersion > EDITOR_DOCUMENT_CONSTRUCTION_SCHEMA_VERSION) throw new NewerDrawingError()
+  if (schemaVersion > EDITOR_DOCUMENT_TABLE_SCHEMA_VERSION) throw new NewerDrawingError()
 }
