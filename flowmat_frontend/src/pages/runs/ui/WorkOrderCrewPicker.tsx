@@ -58,7 +58,7 @@ export function WorkOrderCrewPicker({ order, projectId }: { order: WorkOrderDto;
                 </label>
                 {mine && (
                   <label>
-                    <input aria-label={`${person.userId} share`} type="number" min={1} max={100} step={1} data-width="percent"
+                    <input aria-label={t('{userId} share', { userId: person.userId })} type="number" min={1} max={100} step={1} data-width="percent"
                       value={Number.isNaN(mine.sharePercent) ? '' : mine.sharePercent}
                       onChange={(event) => setShare(person.userId, event.target.valueAsNumber)} /> %
                   </label>

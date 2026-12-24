@@ -11,7 +11,7 @@ export function HTTPProfileReadinessCheck({ projectId, profileVersionId, profile
     && result.credentialValuesChecked === false && result.connectionTested === false
   const ready = valid && result.configurationReady && result.blockers.length === 0
   const messages = valid ? [...new Set(result.blockers.map(blockerMessage))] : []
-  return <section aria-label={`Execution configuration for ${profileName}`} className="ui-stack--snug ui-field--shrink">
+  return <section aria-label={t('Execution configuration for {profileName}', { profileName })} className="ui-stack--snug ui-field--shrink">
     <button type="button" disabled={disabled || check.isPending} onClick={() => { check.mutate() }}>
       {check.isPending ? 'Checking execution configuration...' : 'Check execution configuration'}
     </button>

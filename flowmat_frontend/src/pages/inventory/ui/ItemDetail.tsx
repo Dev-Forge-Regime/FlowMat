@@ -62,7 +62,7 @@ export function ItemDetail({
 
   return (
     <section
-      aria-label={`Item ${item.itemCode}`}
+      aria-label={t('Item {itemCode}', { itemCode: item.itemCode })}
       className="ui-record ui-grid ui-form--spaced"
     >
       <div className="ui-title-row">
@@ -88,10 +88,10 @@ export function ItemDetail({
           </span>
         )}
         {item.lotManageYn === 'Y' ? ' ' + t('· LOT-tracked') : ''}
-        {item.unitCost != null ? ` · unit cost ${formatQty(item.unitCost)}` : ''}
-        {item.purchaseUnit ? ` · bought in ${item.purchaseUnit} of ${formatQty(item.purchaseUnitQty)} ${unit}` : ''}
-        {item.safetyStockQty ? ` · safety stock ${formatQty(item.safetyStockQty)}` : ''}
-        {item.leadTimeDays != null ? ` · lead time ${item.leadTimeDays} d` : ''}
+        {item.unitCost != null ? ` · ${t('unit cost {unitCost}', { unitCost: formatQty(item.unitCost) })}` : ''}
+        {item.purchaseUnit ? ` · ${t('bought in {purchaseUnit} of {purchaseUnitQty} {unit}', { purchaseUnit: item.purchaseUnit, purchaseUnitQty: formatQty(item.purchaseUnitQty), unit })}` : ''}
+        {item.safetyStockQty ? ` · ${t('safety stock {safetyStockQty}', { safetyStockQty: formatQty(item.safetyStockQty) })}` : ''}
+        {item.leadTimeDays != null ? ` · ${t('lead time {leadTimeDays} d', { leadTimeDays: item.leadTimeDays })}` : ''}
       </p>
       {itemInfoLines(item.details).length > 0 && (
         <dl aria-label={t('Item details')} className="ui-facts">
@@ -158,7 +158,7 @@ export function ItemDetail({
           {lots.slice(0, 8).map((lot) => (
             <span key={lot.lotId} style={{ marginLeft: 8, color: lot.expired ? 'var(--danger)' : undefined }}>
               <code>{lot.lotNo}</code> {formatQty(lot.quantityOnHand)} · {lotStatusWord(lot.lotStatus)}
-              {lot.expiryDate ? ` · exp ${lot.expiryDate}` : ''}
+              {lot.expiryDate ? ` · ${t('exp {expiryDate}', { expiryDate: lot.expiryDate })}` : ''}
             </span>
           ))}
           {lots.length > 8 && <span className="inspector-hint"> {t('and {count} more on the LOTs tab', { count: lots.length - 8 })}</span>}

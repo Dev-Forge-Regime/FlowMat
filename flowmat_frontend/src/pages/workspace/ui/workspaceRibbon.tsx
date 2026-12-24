@@ -182,7 +182,7 @@ export function workspaceRibbonTabs(k: WorkspaceRibbonState) {
   // render location moves off the title bar and into the Collaborate tab's groups.
   const ribbonGroupContent: RibbonGroupContent = {
     presence: k.remoteCursors.size > 0 && (
-      <div className="presence-avatars" title={`${k.remoteCursors.size} collaborators online`}>
+      <div className="presence-avatars" title={t('{remoteCursors} collaborators online', { remoteCursors: k.remoteCursors.size })}>
         {[...k.remoteCursors.keys()]
           .filter((uid) => uid !== k.syncUserId)
           .slice(0, 5)

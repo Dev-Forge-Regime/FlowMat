@@ -20,19 +20,19 @@ export function WorkerLaborPremiums({ projectId, userId }: { projectId: string; 
     <details onToggle={(event) => setOpen(event.currentTarget.open)} className="ui-follow">
       <summary>{t('Own pay premiums')}</summary>
       {query.isError && <p role="alert">{errorMessage(query.error, "Could not load the worker's pay premiums.")}</p>}
-      {data && <p aria-label={t('Worker pay premiums')}>{own ? premiumRuleText(own) : `${userId} follows the project's pay premiums.`}</p>}
+      {data && <p aria-label={t('Worker pay premiums')}>{own ? premiumRuleText(own) : t("{userId} follows the project's pay premiums.", { userId })}</p>}
       {data && data.lines.length > 0 && (
         <ul aria-label={t('Worker pay premium history')} className="ui-tight ui-indented">
           {data.lines.map((line) => (
             <li key={line.ruleId}>
               {premiumRuleText(line)}
-              {line.state === 'upcoming' && <>{' '}<button type="button" aria-label={`Remove ${userId}'s premiums from ${line.effectiveFrom}`}
+              {line.state === 'upcoming' && <>{' '}<button type="button" aria-label={t("Remove {userId}'s premiums from {effectiveFrom}", { userId, effectiveFrom: line.effectiveFrom })}
                 disabled={remove.isPending} onClick={() => remove.mutate(line.ruleId)}>{t('Remove')}</button></>}
             </li>
           ))}
         </ul>
       )}
-      {data && <PremiumRuleForm label={`Set ${userId}'s pay premiums`} today={data.today} pending={set.isPending}
+      {data && <PremiumRuleForm label={t("Set {userId}'s pay premiums", { userId })} today={data.today} pending={set.isPending}
         onSave={(payload, saved) => set.mutate(payload, { onSuccess: saved })} />}
       {data && own && <button type="button" disabled={set.isPending} onClick={() => set.mutate({ followProject: true })}>
         Follow the project's premiums</button>}

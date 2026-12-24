@@ -121,7 +121,7 @@ export function GuidedViewsPanel({
       <div className="process-index-list">
         {chapters.length === 0 && (
           <p className="process-index-empty">
-            No chapters yet.{canEdit ? ' Select processes on the canvas and add one to walk a reader through the workflow.' : ''}
+            {t('No chapters yet.')}{canEdit ? ` ${t('Select processes on the canvas and add one to walk a reader through the workflow.')}` : ''}
           </p>
         )}
         <ol className="guided-views-chapters" aria-label={t('Chapters')}>
@@ -172,10 +172,10 @@ export function GuidedViewsPanel({
         {canEdit && !form && (
           <div className="guided-views-controls">
             <button type="button" disabled={busy || selectedProcessIds.length === 0 || tooManySelected || chapters.length >= MAX_CHAPTERS}
-              title={chapters.length >= MAX_CHAPTERS ? `A workflow takes at most ${MAX_CHAPTERS} chapters`
+              title={chapters.length >= MAX_CHAPTERS ? t('A workflow takes at most {MAX_CHAPTERS} chapters', { MAX_CHAPTERS })
                 : selectedProcessIds.length === 0 ? 'Select the processes for the chapter on the canvas first'
-                  : tooManySelected ? `A chapter shows at most ${MAX_PROCESSES} processes` : undefined}
-              onClick={() => setForm({ mode: 'new', label: `Chapter ${chapters.length + 1}`, note: '' })}>
+                  : tooManySelected ? t('A chapter shows at most {MAX_PROCESSES} processes', { MAX_PROCESSES }) : undefined}
+              onClick={() => setForm({ mode: 'new', label: t('Chapter {number}', { number: chapters.length + 1 }), note: '' })}>
               New chapter from {count(selectedProcessIds.length, 'selected process', 'selected processes')}
             </button>
             {active && (
@@ -186,26 +186,26 @@ export function GuidedViewsPanel({
                   title={t('Show the processes selected on the canvas instead')}
                   onClick={() => void run(() => update.mutateAsync({ guidedViewId: active.id, version: active.version,
                     label: active.label, note: active.note, focusProcessIds: [...selectedProcessIds] }),
-                  `Chapter ${active.label} now shows ${count(selectedProcessIds.length, 'process', 'processes')}`)}>
+                  t(selectedProcessIds.length === 1 ? 'Chapter {label} now shows 1 process' : 'Chapter {label} now shows {count} processes', { label: active.label, count: selectedProcessIds.length }))}>
                   Use selection
                 </button>
                 <button type="button" aria-label={t('Move chapter up')} disabled={busy || activeIndex <= 0}
                   onClick={() => {
                     const ids = chapters.map((chapter) => chapter.id)
                     ;[ids[activeIndex - 1], ids[activeIndex]] = [ids[activeIndex], ids[activeIndex - 1]]
-                    void run(() => reorder.mutateAsync(ids), `Moved ${active.label} up`)
+                    void run(() => reorder.mutateAsync(ids), t('Moved {label} up', { label: active.label }))
                   }}>&#8593;</button>
                 <button type="button" aria-label={t('Move chapter down')} disabled={busy || activeIndex >= chapters.length - 1}
                   onClick={() => {
                     const ids = chapters.map((chapter) => chapter.id)
                     ;[ids[activeIndex + 1], ids[activeIndex]] = [ids[activeIndex], ids[activeIndex + 1]]
-                    void run(() => reorder.mutateAsync(ids), `Moved ${active.label} down`)
+                    void run(() => reorder.mutateAsync(ids), t('Moved {label} down', { label: active.label }))
                   }}>&#8595;</button>
                 {confirmDelete ? (
                   <>
                     <button type="button" disabled={busy} onClick={() => {
                       const label = active.label
-                      void run(() => remove.mutateAsync(active.id), `Deleted chapter ${label}`).then((done) => {
+                      void run(() => remove.mutateAsync(active.id), t('Deleted chapter {label}', { label })).then((done) => {
                         if (done) onClear()
                       })
                     }}>Delete {active.label}</button>
@@ -235,7 +235,7 @@ export function GuidedViewsPanel({
                 onChange={(event) => setForm({ ...form, note: event.target.value })} />
             </label>
             {form.mode === 'new' && (
-              <small>Shows {selectedProcessIds.map(nameOf).join(', ')}, in that order.</small>
+              <small>{t('Shows {names}, in that order.', { names: selectedProcessIds.map(nameOf).join(', ') })}</small>
             )}
             <div className="guided-views-controls">
               <button type="submit" disabled={busy || !form.label.trim()}>{form.mode === 'new' ? 'Add chapter' : 'Save'}</button>

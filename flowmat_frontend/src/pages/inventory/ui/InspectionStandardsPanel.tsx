@@ -107,7 +107,7 @@ export function InspectionStandardsPanel({ projectId, items }: { projectId: stri
         </div>
         <form onSubmit={submit} aria-label={editing ? t('Edit standard') : t('Add standard')}
           className="ui-side-form">
-          <h4 className="ui-flush">{editing ? `Edit ${editing.inspectionType}` : t('Add standard')}</h4>
+          <h4 className="ui-flush">{editing ? t('Edit {inspectionType}', { inspectionType: editing.inspectionType }) : t('Add standard')}</h4>
           <label className="ui-field">{t('Item')}
             <select value={form.itemId} disabled={Boolean(editing)} onChange={(event) => setForm({ ...form, itemId: event.target.value })}>
               <option value="">{t('Choose...')}</option>

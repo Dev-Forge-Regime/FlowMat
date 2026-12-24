@@ -65,15 +65,15 @@ export function PurchaseApprovalLimit({ projectId }: { projectId: string }) {
       }}>{t('Change approval steps')}</button>}
     {owner && rows !== null && <form aria-label={t('Approval steps')} onSubmit={submitSteps} className="ui-steps">
       {rows.map((row, index) => <div key={index}>
-        <input aria-label={`Step ${index + 1} from`} type="number" min="0" step="any" value={row.fromValue} data-width="amount"
+        <input aria-label={t('Step {index} from', { index: index + 1 })} type="number" min="0" step="any" value={row.fromValue} data-width="amount"
           onChange={(event) => setRow(index, { fromValue: event.target.value })} />
-        <select aria-label={`Step ${index + 1} approver`} value={row.approverId} onChange={(event) => setRow(index, { approverId: event.target.value })}>
+        <select aria-label={t('Step {index} approver', { index: index + 1 })} value={row.approverId} onChange={(event) => setRow(index, { approverId: event.target.value })}>
           <option value="">{t('Choose who approves')}</option>
           {editors.map((member) => <option key={member.userId} value={member.userId}>{member.userId}</option>)}
           {row.approverId && !editors.some((member) => member.userId === row.approverId)
             && <option value={row.approverId}>{row.approverId} {t('(cannot approve now)')}</option>}
         </select>
-        <button type="button" aria-label={`Remove step ${index + 1}`}
+        <button type="button" aria-label={t('Remove step {index}', { index: index + 1 })}
           onClick={() => setRows(rows.filter((_, at) => at !== index))}>{t('Remove')}</button>
       </div>)}
       <div>

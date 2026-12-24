@@ -74,7 +74,7 @@ export function RunSetupPanel({ projectId, runId, open }: { projectId: string; r
               <tr key={line.runSetupId} style={{ opacity: line.cancelled ? 0.5 : 1 }}>
                 <td>
                   {line.equipmentLabel}{line.note ? ` · ${line.note}` : ''}
-                  {line.cancelled && <span> · cancelled: {line.cancelReason}</span>}
+                  {line.cancelled && <span> · {t('cancelled: {reason}', { reason: line.cancelReason ?? '' })}</span>}
                   {line.rateBasis === 'historical' && <span className="inspector-hint"> {t('· rate at the run\'s finish')}</span>}
                   {line.rateBasis === 'estimated' && <span className="inspector-hint"> {t('· estimated rate')}</span>}
                 </td>

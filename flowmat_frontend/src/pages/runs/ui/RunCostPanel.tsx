@@ -114,7 +114,7 @@ function UsageAgainstBom({ usage }: { usage: RunMaterialUsageDto }) {
         {usage.varianceCost === 0 && usage.varianceCostComplete
           ? t('Used as the BOM allows.')
           : t('Difference at unit cost: {value}', { value: `${usage.varianceCost > 0 ? '+' : ''}${formatQty(usage.varianceCost)}` })
-            + (usage.varianceCostComplete ? '' : ' (items without a unit cost left out)')}
+            + (usage.varianceCostComplete ? '' : ` ${t('(items without a unit cost left out)')}`)}
       </p>
     </div>
   )

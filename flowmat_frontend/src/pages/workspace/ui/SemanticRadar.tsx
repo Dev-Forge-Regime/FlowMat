@@ -245,7 +245,7 @@ export function SemanticRadar({ open, activeIds, onFocus, onClose }: {
                 rx={Math.max(2, Math.min(8, Math.min(box.width, box.height) * 0.1))}
                 data-radar-node-id={box.id} data-kind={box.kind}
                 data-radar-active={activeIds.has(box.id) ? 'true' : undefined}
-                tabIndex={0} role="button" aria-label={`Focus ${box.label} from Semantic Radar`}
+                tabIndex={0} role="button" aria-label={t('Focus {label} from Semantic Radar', { label: box.label })}
                 onClick={() => onFocus(box.id)} />
             ))}
           </g>

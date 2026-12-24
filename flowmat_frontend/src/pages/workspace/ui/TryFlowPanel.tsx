@@ -103,7 +103,7 @@ export function TryFlowPanel({ canvas, nameOf, onSelectProcess }: {
         <button type="submit">{t('Run through')}</button>
         <span className="inspector-hint">
           Each step passes on what it receives; gateways, Joins and connections act as in a run.
-          {workOrderId ? ' Steps wait for the work order’s equipment and crew as a production run would.' : ''}
+          {workOrderId ? ` ${t('Steps wait for the work order’s equipment and crew as a production run would.')}` : ''}
         </span>
       </form>
       {problem && <p role="alert">{problem}</p>}

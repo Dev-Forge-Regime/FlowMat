@@ -84,8 +84,10 @@ export function ProcessConnections({ relations, nameOf, pinnedId, onPin, onPrevi
                   type="button"
                   className="relationship-lens-pin"
                   aria-pressed={pinned}
-                  aria-label={`${pinned ? 'Unpin' : 'Pin'} the connection ${group.key === 'in' ? 'from' : 'to'} ${nameOf(relation.otherId)}`}
-                  title={pinned ? 'Unpin connection' : 'Pin connection and keep a link to it'}
+                  aria-label={t(group.key === 'in'
+                    ? (pinned ? 'Unpin the connection from {process}' : 'Pin the connection from {process}')
+                    : (pinned ? 'Unpin the connection to {process}' : 'Pin the connection to {process}'), { process: nameOf(relation.otherId) })}
+                  title={pinned ? t('Unpin connection') : t('Pin connection and keep a link to it')}
                   onClick={() => onPin(relation.connectionId)}
                 >
                   <span aria-hidden="true">{pinned ? '●' : '○'}</span>

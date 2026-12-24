@@ -48,7 +48,7 @@ export function BomScrapPerformance({ projectId, bomId, itemLabel }: {
                 <td className="ui-cell--snug ui-right">{percentLabel(line.plannedScrapRate)}</td>
                 <td style={{ color: gap ? TONE_COLOR[gap.tone] : undefined }} className="ui-cell--snug ui-right">
                   {line.actualLossRate == null ? '-' : percentLabel(line.actualLossRate)}
-                  {gap && gap.tone !== 'even' && ` (${gap.points > 0 ? '+' : ''}${gap.points} pts)`}
+                  {gap && gap.tone !== 'even' && ` ${t('({points}{points2} pts)', { points: gap.points > 0 ? '+' : '', points2: gap.points })}`}
                 </td>
                 <td className="ui-cell--snug ui-right ui-nowrap-text">
                   {t('{actual} of {net}', { actual: formatQty(line.actual), net: `${formatQty(line.net)} ${line.unit ?? ''}` })} · {t(line.runs === 1 ? '{count} run' : '{count} runs', { count: line.runs })}

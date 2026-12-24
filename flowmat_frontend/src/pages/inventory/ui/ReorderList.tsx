@@ -146,7 +146,7 @@ export function ReorderList({ projectId }: { projectId: string }) {
               <th className="ui-cell--snug ui-right">{t('Safety stock')}</th>
               <th className="ui-cell--snug ui-right">{t('Short')}</th>
               <th className="ui-cell--snug ui-right">{t('Lead time')}</th>
-              <th className="ui-cell--snug ui-right" title={`At the last ${USE_DAYS} days' use`}>
+              <th className="ui-cell--snug ui-right" title={t("At the last {USE_DAYS} days' use", { USE_DAYS })}>
                 {t('Lasts')}
               </th>
               <th className="ui-cell--snug ui-right" title={t('Shortfall plus what is used during the lead time')}>
@@ -221,7 +221,7 @@ function PlaceSafetyStocks({ projectId, place, items }: { projectId: string; pla
   }
 
   return (
-    <div role="group" aria-label={`Safety stock at ${place.locationCode}`} className="ui-follow ui-caption">
+    <div role="group" aria-label={t('Safety stock at {locationCode}', { locationCode: place.locationCode })} className="ui-follow ui-caption">
       <div className="inspector-hint">
         {t('{place} watches only the items given a safety stock here; stock in the places inside it counts.', { place: place.locationCode })}
       </div>
@@ -236,7 +236,7 @@ function PlaceSafetyStocks({ projectId, place, items }: { projectId: string; pla
           ))}
         </ul>
       )}
-      <form aria-label={`Set safety stock at ${place.locationCode}`} onSubmit={save}
+      <form aria-label={t('Set safety stock at {locationCode}', { locationCode: place.locationCode })} onSubmit={save}
         className="ui-entry-row ui-mt1">
         <select aria-label={t('Item to watch')} value={itemId} onChange={(event) => setItemId(event.target.value)}>
           <option value="">{t('Item...')}</option>
