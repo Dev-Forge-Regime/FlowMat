@@ -21,6 +21,7 @@ import { overSaveLimit, type SaveLimit } from '../../../entities/editor-document
 import { DrawingSaver, type DrawingApi, type DrawingState, type SaveStatus } from '../model/drawingSaver'
 import { drawingPreferences } from '../model/drawingPreferences'
 import { downloadDxf } from '../model/drawingFiles'
+import { moveInToolbar } from '../model/toolbarKeys'
 import './drawing.css'
 
 interface Props {
@@ -194,7 +195,7 @@ function Drawing({ api, loaded, title, back, canEdit, processes, userId, size }:
       </header>
       {canEdit && <Attention state={state} saver={saver} onExportDxf={exportDxf} />}
       {notice && <p className="drawing-notice" role="status">{notice}</p>}
-      <div ref={editorRef} className="drawing-editor">
+      <div ref={editorRef} className="drawing-editor" onKeyDownCapture={moveInToolbar}>
         <DraftingEditor document={state.document} onChange={edit} width={size.width} height={size.height}
           readOnly={!canEdit || outdated} onImport={beforeImport} references={processes} historyRef={history}
           nextId={newElementId} grid={grid} onGridChange={(next) => {

@@ -607,3 +607,56 @@ test('a table is made on the Korean screen', async ({ page }) => {
   await expect(shapes(page).first()).toContainText('품명')
   await page.screenshot({ path: 'test-results/table-korean.png' })
 })
+
+/** Every control of the toolbar and the head, and the pairs of them that lie over each other. */
+function layout(page: Page) {
+  return page.evaluate(() => {
+    const bar = document.querySelector('.flowmat-drafting [role="toolbar"]')!
+    const controls = [...document.querySelectorAll<HTMLElement>(
+      '.drawing-head button, .drawing-head select, .drawing-head input, .flowmat-drafting [role="toolbar"] :is(button, label)')]
+      .map((element) => ({ name: (element.textContent || element.tagName).trim(), box: element.getBoundingClientRect() }))
+      .filter(({ box }) => box.width > 0)
+    const over: string[] = []
+    controls.forEach((one, index) => controls.slice(index + 1).forEach((other) => {
+      const across = Math.min(one.box.right, other.box.right) - Math.max(one.box.left, other.box.left)
+      const down = Math.min(one.box.bottom, other.box.bottom) - Math.max(one.box.top, other.box.top)
+      if (across > 0.5 && down > 0.5) over.push(`${one.name} / ${other.name}`)
+    }))
+    const outside = controls.filter(({ box }) => box.left < 0 || box.right > window.innerWidth + 0.5).map(({ name }) => name)
+    return { over, outside, sideways: bar.scrollWidth - bar.clientWidth, controls: controls.length }
+  })
+}
+
+for (const language of ['en', 'ko']) {
+  test(`every tool is in sight and none lies over another, from 1920 to 1024 wide (${language})`, async ({ page }) => {
+    await page.addInitScript((value) => localStorage.setItem('flowmat.language', value), language)
+    await serve(page)
+    for (const [width, height] of [[1920, 1080], [1440, 900], [1280, 720], [1024, 768]]) {
+      await page.setViewportSize({ width, height })
+      await expect.poll(async () => (await layout(page)).sideways).toBeLessThanOrEqual(0)
+      const found = await layout(page)
+      expect(found.over, `${width}`).toEqual([])
+      expect(found.outside, `${width}`).toEqual([])
+      expect(found.controls).toBeGreaterThan(60)
+      expect((await surface(page).boundingBox())!.height, `${width}`).toBeGreaterThanOrEqual(230)
+    }
+  })
+}
+
+test('arrow keys move between the tools, and every group has a name', async ({ page }) => {
+  await serve(page, { elements: [rectangle] })
+  for (const name of ['Select', 'Draw', 'Edit', 'Dimension', 'View', 'File']) {
+    await expect(page.getByRole('group', { name, exact: true })).toBeVisible()
+  }
+  await tool(page, 'Select').focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(tool(page, 'Measure')).toBeFocused()
+  await page.keyboard.press('ArrowLeft')
+  await expect(tool(page, 'Select')).toBeFocused()
+  await page.keyboard.press('End')
+  await expect(tool(page, 'Print')).toBeFocused()
+  await page.keyboard.press('Home')
+  await expect(tool(page, 'Select')).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(tool(page, 'Select')).toHaveAttribute('aria-pressed', 'true')
+})

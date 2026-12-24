@@ -149,23 +149,66 @@
   justify-self: end;
 }
 
-/* The tools: each group fills two rows and the bar scrolls sideways, so it is never taller than two rows. */
+/*
+ * The tools: every command is in sight, without scrolling sideways. The editor's groups sit side by side, wrapping onto
+ * further lines, and each carries its name. A group asks for a share of the line that suits how many tools it holds.
+ */
 .drawing-page .flowmat-drafting [role="toolbar"] {
+  display: flex;
   flex: none;
-  flex-wrap: nowrap;
-  align-items: flex-start;
+  flex-wrap: wrap;
+  align-items: stretch;
   gap: var(--space-1);
-  overflow-x: auto;
   padding: 3px;
 }
 
 .drawing-page .flowmat-drafting-group {
-  display: grid;
-  flex: none;
-  grid-auto-flow: column;
-  grid-template-rows: repeat(2, auto);
-  gap: 2px;
+  display: flex;
+  flex: 1 1 11rem;
+  flex-wrap: wrap;
+  align-content: flex-start;
   align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 2px 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+/* The group's name, taken from what a screen reader is told; the empty alternative keeps it from being read twice. */
+.drawing-page .flowmat-drafting-group::after {
+  content: attr(aria-label) / "";
+  flex-basis: 100%;
+  order: 1;
+  margin-top: auto;
+  color: var(--text);
+  font-size: var(--font-caption);
+  text-align: center;
+}
+
+/* A switch and a field with words of their own stand apart from the buttons beside them. */
+.drawing-page .flowmat-drafting-group > label {
+  margin-inline: var(--space-1);
+}
+
+.drawing-page .flowmat-drafting-group--select {
+  flex: 0 1 10rem;
+}
+
+.drawing-page .flowmat-drafting-group--draw {
+  flex: 3 1 26rem;
+}
+
+.drawing-page .flowmat-drafting-group--modify {
+  flex: 6 1 38rem;
+}
+
+.drawing-page .flowmat-drafting-group--view {
+  flex: 2 1 22rem;
+}
+
+.drawing-page .flowmat-drafting-group--file {
+  flex: 0 1 9rem;
 }
 
 .drawing-page .flowmat-drafting button:not([class]) {
@@ -246,35 +289,4 @@
 
 .drawing-page .flowmat-drafting form input:not([class]) {
   width: min(360px, 100%);
-}
-
-/*
- * The tools do not fit two rows of 1377px (a 1440px window less the menu strip), but the head has room: from there up,
- * the View and File groups sit in it. Narrower windows scroll the tools sideways.
- */
-@media (min-width: 1440px) {
-  .drawing-stage--edit .drawing-head {
-    min-height: 60px;
-  }
-
-  .drawing-stage--edit .drawing-head h1 {
-    max-width: 230px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .drawing-stage--edit .flowmat-drafting-group--view,
-  .drawing-stage--edit .flowmat-drafting-group--file {
-    position: absolute;
-    top: var(--space-2);
-  }
-
-  .drawing-stage--edit .flowmat-drafting-group--view {
-    left: 500px;
-  }
-
-  .drawing-stage--edit .flowmat-drafting-group--file {
-    left: 860px;
-  }
 }
