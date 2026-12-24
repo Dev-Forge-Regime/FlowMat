@@ -91,6 +91,6 @@ export function PurchaseApprovalLimit({ projectId }: { projectId: string }) {
       <button type="button" onClick={() => { setTyped(null); setError(null) }}>{t('Cancel')}</button>
     </form>}
     {error && <p role="alert">{error}</p>}
-    {save.isError && <p role="alert">{errorMessage(save.error, 'The approval limit was not saved.')}</p>}
+    {save.isError && <p role="alert">{errorMessage(save.error, t('The approval limit was not saved.'))}</p>}
   </div>
 }

@@ -1,14 +1,15 @@
 import type { StockAnalysisLineDto } from '../../../shared/types/api'
+import { t } from '../../../shared/i18n/t'
 
 export const ANALYSIS_WINDOWS = [7, 30, 90, 180, 365] as const
 
 export type AnalysisSort = 'idle' | 'cover' | 'consumed' | 'value'
 
 export const ANALYSIS_SORTS: { value: AnalysisSort; label: string }[] = [
-  { value: 'idle', label: 'Idle longest' },
-  { value: 'cover', label: 'Runs out first' },
-  { value: 'consumed', label: 'Used most' },
-  { value: 'value', label: 'Most value used' },
+  { value: 'idle', get label() { return t('Idle longest') } },
+  { value: 'cover', get label() { return t('Runs out first') } },
+  { value: 'consumed', get label() { return t('Used most') } },
+  { value: 'value', get label() { return t('Most value used') } },
 ]
 
 const byCode = (a: StockAnalysisLineDto, b: StockAnalysisLineDto) => a.itemCode.localeCompare(b.itemCode)
@@ -32,14 +33,14 @@ export function filterIdle(lines: StockAnalysisLineDto[], minDays: number): Stoc
 /** "today", "1 day", "12 days", or a dash when nothing has come in or gone out. */
 export function idleLabel(days: number | null): string {
   if (days === null) return '\u2013'
-  if (days === 0) return 'today'
-  return days === 1 ? '1 day' : `${days} days`
+  if (days === 0) return t('today')
+  return days === 1 ? t('1 day') : t('{days} days', { days })
 }
 
 /** "105 days", or "not used" without consumption. */
 export function coverLabel(line: Pick<StockAnalysisLineDto, 'daysOfCover'>): string {
-  if (line.daysOfCover === null) return 'not used'
-  return `${Math.floor(line.daysOfCover)} days`
+  if (line.daysOfCover === null) return t('not used')
+  return t('{days} days', { days: Math.floor(line.daysOfCover) })
 }
 
 /** Headline numbers: stock idle for at least {@code idleDays} and its value, and items that run out within their lead time. */
