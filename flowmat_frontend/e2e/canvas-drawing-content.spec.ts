@@ -16,7 +16,9 @@ test.use({ viewport: { width: 1440, height: 1000 } })
 /** The fixture's elements spread out in two rows, so each can be pressed, with filled shapes to press inside. */
 function drawing() {
   const dto = draftingDrawingDto()
-  dto.schemaVersion = 3
+  dto.schemaVersion = 5
+  dto.elements.push({ ...dto.elements[1], id: 'table-9', type: 'table', order: 9, width: 90, height: 40,
+    geometry: { columns: [90], rows: [20, 20], cells: [{ row: 0, col: 0, text: 'BOM' }] } })
   dto.elements.push({ ...dto.elements[1], id: 'leader-8', type: 'leader', order: 8,
     geometry: { points: [{ x: 0, y: 40 }, { x: 60, y: 0 }], text: 'M8' } })
   dto.elements = dto.elements.map((element, index) => ({
@@ -88,6 +90,7 @@ test('draws dimensions, polylines and blocks, and leaves hidden layers out', asy
   await expect(shape(page, 'shape-6')).toBeVisible()
   await expect(shape(page, 'shape-5')).toHaveCount(0)
   await expect(shape(page, 'leader-8')).toContainText('M8')
+  await expect(shape(page, 'table-9')).toContainText('BOM')
 })
 
 test('moving and deleting a shape sends only that shape, and drawing content cannot be picked', async ({ page }) => {
@@ -100,7 +103,7 @@ test('moving and deleting a shape sends only that shape, and drawing content can
 
   // A dimension, a block and a shape on a locked layer take no press: Delete then has nothing to delete.
   await page.keyboard.press('Escape')
-  for (const id of ['shape-2', 'insert-4', 'shape-6', 'leader-8']) {
+  for (const id of ['shape-2', 'insert-4', 'shape-6', 'leader-8', 'table-9']) {
     const box = await shape(page, id).boundingBox()
     if (!box) throw new Error(`${id} is not drawn`)
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
