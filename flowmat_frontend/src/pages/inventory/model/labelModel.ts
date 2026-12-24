@@ -1,3 +1,5 @@
+import { t } from '../../../shared/i18n/t'
+import { currentLanguage } from '../../../shared/i18n/language'
 import type { StorageLocationDto } from '../../../entities/inventory/api/useStorageLocations'
 
 /*
@@ -78,7 +80,7 @@ export function labelSheetHtml(places: Pick<StorageLocationDto, 'locationCode' |
       + `<div class="code">${escapeHtml(place.locationCode)}</div>`
       + `<div class="path">${escapeHtml(place.path)} · ${escapeHtml(place.locationType)}</div></div>`
   })
-  return '<!doctype html><html><head><meta charset="utf-8"><title>Location labels</title><style>'
+  return '<!doctype html><html lang="' + currentLanguage() + '"><head><meta charset="utf-8"><title>' + escapeHtml(t('Location labels')) + '</title><style>'
     + 'body{font-family:system-ui,sans-serif;margin:12mm;color:#000;background:#fff}'
     + '.sheet{display:grid;grid-template-columns:repeat(auto-fill,minmax(62mm,1fr));gap:4mm}'
     + '.label{border:1px dashed #999;padding:3mm;break-inside:avoid;text-align:center}'

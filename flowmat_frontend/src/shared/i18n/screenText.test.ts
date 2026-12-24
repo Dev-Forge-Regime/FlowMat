@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 
 // Words written straight into a screen (JSX text, a visible attribute, a literal shown in JSX) stay English on the
 // Korean screen. New ones fail here. The files that still have some are listed below; a PR that translates one takes
-// it off the list. Sentences built in model files are not seen by this check.
+// it off the list. Sentences built in model files have their own check further down.
 
 const pages = join(__dirname, '..', '..', 'pages')
 /** Other work owns these screens. */
@@ -121,5 +121,119 @@ describe('text on the screens', () => {
 
   it('lists no file that is already done', () => {
     expect(NOT_YET.filter((name) => !found.get(name)?.length)).toEqual([])
+  })
+})
+
+// Sentences the model files build for the screens are seen here: a string with a space and two English words or more
+// that is not the text given to t(). Markup (SVG, print pages) is left out. Files still to be done are listed below.
+const MODEL_NOT_YET: string[] = [
+  'account/model/passwordChange.ts',
+  'home/model/notificationModel.ts',
+  'inventory/model/bomEffectivity.ts',
+  'inventory/model/bomExplosionModel.ts',
+  'inventory/model/bomLineTypeModel.ts',
+  'inventory/model/bomModel.ts',
+  'inventory/model/changeoverModel.ts',
+  'inventory/model/countModel.ts',
+  'inventory/model/countPlanModel.ts',
+  'inventory/model/countSheetModel.ts',
+  'inventory/model/disposalCostModel.ts',
+  'inventory/model/equipmentHourlyCostModel.ts',
+  'inventory/model/equipmentLoadModel.ts',
+  'inventory/model/equipmentModel.ts',
+  'inventory/model/equipmentScheduleModel.ts',
+  'inventory/model/itemCsvModel.ts',
+  'inventory/model/locationModel.ts',
+  'inventory/model/needsTimingModel.ts',
+  'inventory/model/nonconformityModel.ts',
+  'inventory/model/qualityOverviewModel.ts',
+  'inventory/model/setupAttributesModel.ts',
+  'inventory/model/stockAlertModel.ts',
+  'inventory/model/stockImportModel.ts',
+  'inventory/model/stockModel.ts',
+  'inventory/model/storageConditionModel.ts',
+  'inventory/model/transferAnalysisModel.ts',
+  'inventory/model/versionHistoryModel.ts',
+  'inventory/model/warehouseTaskModel.ts',
+  'inventory/model/workInstructionModel.ts',
+  'organizations/model/organizationModel.ts',
+  'project-settings/model/attendanceModel.ts',
+  'project-settings/model/premiumModel.ts',
+  'runs/model/correctionModel.ts',
+  'runs/model/delayText.ts',
+  'runs/model/flowRunEventsJson.ts',
+  'runs/model/flowRunJson.ts',
+  'runs/model/laborCostModel.ts',
+  'runs/model/revisionModel.ts',
+  'runs/model/runPlan.ts',
+  'runs/model/runStepsModel.ts',
+  'runs/model/runTiming.ts',
+  'runs/model/usageModel.ts',
+  'runs/model/zoneTime.ts',
+  'sequence/model/sequenceModel.ts',
+  'workspace/model/canvasActions.ts',
+  'workspace/model/canvasDeletion.ts',
+  'workspace/model/canvasReadingModel.ts',
+  'workspace/model/canvasSave.ts',
+  'workspace/model/issueMarks.ts',
+  'workspace/model/layoutChecks.ts',
+  'workspace/model/lossPercent.ts',
+  'workspace/model/processRelations.ts',
+  'workspace/model/revisionChanges.ts',
+  'workspace/model/runOverlay.ts',
+  'workspace/model/shareCard.ts',
+  'workspace/model/splitShare.ts',
+  'workspace/model/tryFlow.ts',
+  'workspace/model/useEditorDocumentActions.ts',
+  'workspace/model/useEditorLayerPersistence.ts',
+  'workspace/model/useRevisionChanges.ts',
+  'workspace/model/useRunOverlay.ts',
+  'workspace/model/useWorkflowCanvasActions.ts',
+  'workspace/model/useWorkspaceAnnotations.ts',
+  'workspace/model/useWorkspaceExport.ts',
+  'workspace/model/validationPanelModel.ts',
+  'workspace/model/workspaceEditorElements.ts',
+  'workspace/model/workspaceSelectionCommands.ts',
+  'workspace/model/workspaceTools.ts',
+]
+
+/** Markup, a style rule, a media query or a list of class names. */
+const notWords = /<|="|\{\s*[a-z-]+\s*:|^\(|^\s*([a-z]+-[a-z{}-]*(\s+|$))+$/
+
+function modelSentences(file: string): string[] {
+  const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true)
+  const found: string[] = []
+  const visit = (node: ts.Node) => {
+    // Imports, types and patterns are never shown; neither is the text t() looks up (its values are).
+    if (ts.isImportDeclaration(node) || ts.isTypeNode(node) || ts.isRegularExpressionLiteral(node)) return
+    if (ts.isCallExpression(node) && ['t', 'nameOf'].includes(node.expression.getText(source))) {
+      node.arguments.slice(1).forEach(visit)
+      return
+    }
+    const text = ts.isStringLiteralLike(node) ? node.text
+      : ts.isTemplateExpression(node) ? [node.head.text, ...node.templateSpans.map((span) => span.literal.text)].join('{}')
+        : null
+    if (text !== null && /\S \S/.test(text) && !notWords.test(text) && (text.match(/[A-Za-z]{2,}/g) ?? []).length >= 2) found.push(text)
+    ts.forEachChild(node, visit)
+  }
+  visit(source)
+  return found
+}
+
+describe('sentences in the model files', () => {
+  const found = new Map(files(pages)
+    .map((file) => file.slice(pages.length + 1))
+    .filter((name) => name.includes('/model/') && name.endsWith('.ts') && !name.includes('.test.')
+      && !elsewhere.some((folder) => name.startsWith(folder)))
+    .map((name) => [name, modelSentences(join(pages, name))] as const))
+
+  it('go through t(), except in the files still to be translated', () => {
+    const unexpected = [...found].filter(([name, words]) => words.length > 0 && !MODEL_NOT_YET.includes(name))
+      .map(([name, words]) => `${name}: ${words.slice(0, 5).join(' | ')}`)
+    expect(unexpected).toEqual([])
+  })
+
+  it('lists no file that is already done', () => {
+    expect(MODEL_NOT_YET.filter((name) => !found.get(name)?.length)).toEqual([])
   })
 })
