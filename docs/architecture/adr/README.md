@@ -99,6 +99,7 @@
 | [ADR-096](ADR-096-executor-settings-form.md) | 실행기 설정을 화면에서 고치기 | **Accepted** 2026-12-23 | 실행기가 설정의 칸(이름·형·범위·고를 값·연산에 따라 쓰는 칸)을 설명하고 화면이 양식을 그린다. 검사는 `validateConfig`. 초안만 바뀌고 발행판·실행은 그대로. 팩 견본 값으로 되돌리기. DB 변경 없음 |
 | [ADR-097](ADR-097-bank-payee-memory.md) | 통장 출금의 받는 분 이름 기억 | **Accepted** 2026-12-23 | V177. 입금 기억과 다른 표. 기록한 줄에서만 남기고, 제안만 하며 체크하지 않음. 온전히 같은 이름이 먼저 |
 | [ADR-098](ADR-098-bank-file-shapes.md) | 은행 파일의 모양 견디기 | **Accepted** 2026-12-23 | 안내 줄·합계 줄·두 줄 머리글·금액 한 칸·HTML `.xls`. 전에 읽던 파일은 똑같이 읽음. 은행별 열 이름은 대부분 확인 못 함 |
+| [ADR-099](ADR-099-partner-ledger.md) | 거래처 원장: 이월, 거래, 잔액 | **Accepted** 2026-12-23 | 마이그레이션 없음. 문서에서 읽음. 취소는 취소한 날의 반대 항목. 지금 잔액 = 전표 잔액 − 배분하지 않은 돈 |
 | [editor ADR-0001](../../editor/adr-0001-flowmat-editor-core-boundary.md) | 에디터 Core 경계 | Accepted 2026-08-12 | 순수 TypeScript editor core를 React Flow와 분리한다 |
 
 ## 규칙
