@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The whole drawing layer. {@code schemaVersion} may be 1 to 4; the server works out the version to store from the content.
+ * The whole drawing layer. {@code schemaVersion} may be 1 to 5; the server works out the version to store from the content.
  * Fields this server does not know are kept in {@code extra} and given back; what a response adds, and the editor's selection,
  * are not kept.
  */
