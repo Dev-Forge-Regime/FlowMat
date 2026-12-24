@@ -142,6 +142,29 @@ describe('points, construction lines and splines', () => {
   })
 
   it('refuses a drawing of a later version than it reads, saying to load the page again', () => {
-    expect(() => backendDtoToEditorDocument({ ...dto(), schemaVersion: 5 })).toThrow(NewerDrawingError)
+    expect(() => backendDtoToEditorDocument({ ...dto(), schemaVersion: 6 })).toThrow(NewerDrawingError)
+  })
+})
+
+describe('a table', () => {
+  const geometry = { columns: [40, 60], rows: [20, 20], cells: [{ row: 0, col: 0, colSpan: 2, text: '부품표', align: 'center' },
+    { row: 1, col: 1, text: '2\n개' }] }
+  function dto() {
+    const given = draftingDrawingDto()
+    const style = { ...(given.elements[1].style as object), fill: '#ffffff' }
+    given.elements.push({ ...given.elements[0], id: 'table-1', type: 'table' as never, order: 9, width: 100, height: 40, geometry,
+      style, layerId: undefined, byLayer: undefined })
+    return { ...given, schemaVersion: 5 }
+  }
+
+  it('is read and written back with its columns, rows, merged cells and fill', () => {
+    const doc = backendDtoToEditorDocument(dto())
+    expect(doc.elements.find((element) => element.id === 'table-1')).toMatchObject({ type: 'table', ...geometry })
+    const saved = editorDocumentToBackendSaveInput(doc)
+    expect(saved.schemaVersion).toBe(5)
+    const table = saved.elements.find((element) => element.id === 'table-1')!
+    expect(table.geometry).toEqual(geometry)
+    expect(table.style).toEqual(dto().elements[dto().elements.length - 1].style)
+    expect(editorElementChanges(doc, doc).changes).toEqual([])
   })
 })

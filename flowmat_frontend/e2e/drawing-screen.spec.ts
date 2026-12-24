@@ -545,7 +545,7 @@ test('a point, a construction line and a spline are drawn, saved and there when 
 
 test('a drawing saved by a newer screen says to load the page again', async ({ page }) => {
   const server = await serve(page)
-  server.drawing.schemaVersion = 5
+  server.drawing.schemaVersion = 6
   await page.reload()
   await expect(page.getByRole('alert')).toContainText('This drawing was saved by a newer screen. Reload the page.')
   await expect(page.getByRole('button', { name: 'Reload the page' })).toBeVisible()
@@ -555,4 +555,55 @@ test('a drawing saved by a newer screen says to load the page again', async ({ p
   await page.getByRole('tab', { name: 'Annotate' }).click()
   await expect(page.getByRole('button', { name: 'Rectangle', exact: true }).first()).toBeDisabled()
   expect(server.writes).toEqual([])
+})
+
+test('a table is made, its cells are written, saved, there when opened again and in the DXF and SVG files', async ({ page }) => {
+  const server = await serve(page)
+  await tool(page, 'Table').click()
+  await page.getByLabel('Rows').fill('2')
+  await page.getByLabel('Columns').fill('2')
+  await press(page, 300, 250)
+  await expect.poll(() => server.drawing.elements.map((element) => element.type)).toEqual(['table'])
+  await expect(saveState(page)).toHaveText('Saved')
+  expect(server.drawing.schemaVersion).toBe(5)
+
+  await tool(page, 'Select').click()
+  const box = (await shapes(page).first().boundingBox())!
+  await page.mouse.click(box.x + 1, box.y + box.height / 4)
+  await page.getByLabel('Cell text').fill('부품 A')
+  await page.getByRole('button', { name: 'Apply' }).click()
+  const cells = () => (server.drawing.elements[0] as unknown as { geometry: { cells: { text: string }[] } }).geometry.cells
+  await expect.poll(() => cells().map((cell) => cell.text)).toEqual(['부품 A'])
+  await expect(saveState(page)).toHaveText('Saved')
+
+  await page.reload()
+  await expect(shapes(page)).toHaveCount(1)
+  await expect(shapes(page).first()).toContainText('부품 A')
+  await expect(saveState(page)).toHaveText('Saved')
+
+  const dxf = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Export DXF' }).click()
+  const written = await readFile(await (await dxf).path(), 'utf8')
+  expect(written).toContain('INSERT')
+  expect(written).toContain('부품 A')
+
+  await tool(page, 'Print').click()
+  const svg = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Save SVG' }).click()
+  expect(await readFile(await (await svg).path(), 'utf8')).toContain('부품 A')
+})
+
+test('a table is made on the Korean screen', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('flowmat.language', 'ko'))
+  const server = await serve(page)
+  await tool(page, '표').click()
+  await press(page, 300, 250)
+  await expect.poll(() => server.drawing.elements.map((element) => element.type)).toEqual(['table'])
+  await tool(page, '선택').click()
+  const box = (await shapes(page).first().boundingBox())!
+  await page.mouse.click(box.x + 1, box.y + box.height / 6)
+  await page.getByLabel('칸 글').fill('품명')
+  await page.getByRole('button', { name: '적용' }).click()
+  await expect(shapes(page).first()).toContainText('품명')
+  await page.screenshot({ path: 'test-results/table-korean.png' })
 })
