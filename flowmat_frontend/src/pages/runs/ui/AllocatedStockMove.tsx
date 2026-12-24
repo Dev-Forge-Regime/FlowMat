@@ -27,16 +27,16 @@ export function AllocatedStockMove({ projectId, workOrderId, allocation, blocked
     let input: AllocatedStockTransferInput
     try {
       const text = quantity.trim()
-      if (!unconfirmed && !/^\d+(?:\.\d{1,4})?$/.test(text)) throw new Error('Use a positive quantity with at most four decimal places.')
+      if (!unconfirmed && !/^\d+(?:\.\d{1,4})?$/.test(text)) throw new Error(t('Use a positive quantity with at most four decimal places.'))
       const amount = unconfirmed ? unconfirmed.quantity : Number(text)
-      if (!unconfirmed && (!location.trim() || amount <= 0 || amount > allocation.remaining)) throw new Error('Choose a destination and an amount within the remaining allocation.')
+      if (!unconfirmed && (!location.trim() || amount <= 0 || amount > allocation.remaining)) throw new Error(t('Choose a destination and an amount within the remaining allocation.'))
       input = unconfirmed ?? { projectId, workOrderId, allocationId: allocation.allocationId,
         fromInventoryId: allocation.inventoryId, toLocation: location.trim(), quantity: amount, requestId: crypto.randomUUID() }
     } catch (error) { setFailed(true); setMessage(errorMessage(error)); return }
     setMessage(null)
     try {
       const result = await mutation.mutateAsync(input)
-      setUnconfirmed(null); setQuantity(''); setLocation(''); setMessage(`Allocated stock moved. Transfer: ${result.transferId}`)
+      setUnconfirmed(null); setQuantity(''); setLocation(''); setMessage(t('Allocated stock moved. Transfer: {id}', { id: result.transferId }))
     } catch (error) {
       setFailed(true)
       const status = errorStatus(error)
@@ -47,7 +47,7 @@ export function AllocatedStockMove({ projectId, workOrderId, allocation, blocked
     <p>{t('Moves stock and its reservation together. A partial move splits the allocation.')}</p>
     <label>{t('Allocated destination')}<input maxLength={100} value={location} disabled={locked || blocked || allocation.status !== 'open'} onChange={(event) => setLocation(event.target.value)} /></label>
     <label>{t('Allocated quantity')}<input inputMode="decimal" value={quantity} disabled={locked || blocked || allocation.status !== 'open'} onChange={(event) => setQuantity(event.target.value)} /></label>
-    <button disabled={mutation.isPending || blocked || (!unconfirmed && allocation.status !== 'open')}>{unconfirmed ? 'Retry allocated stock move' : 'Move reserved stock'}</button>
+    <button disabled={mutation.isPending || blocked || (!unconfirmed && allocation.status !== 'open')}>{unconfirmed ? t('Retry allocated stock move') : t('Move reserved stock')}</button>
     {unconfirmed && <p role="alert">{t('The result is unconfirmed. Retry the same move before changing the allocation.')}</p>}
     {message && <p role={failed ? 'alert' : 'status'}>{message}</p>}
   </form>
