@@ -5,6 +5,7 @@ import { updateAnchoredDimensions, type EditorDocument } from '@dev-forge-regime
 import { mergeDrawings, withLanded, type Renames, type SentSave } from '../../../entities/editor-document/model/drawingMerge'
 import type { ServerEditorDocument } from '../../../entities/editor-document/model/editorDocumentBackendAdapter'
 import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
+import { t } from '../../../shared/i18n/t'
 
 export interface CanvasSaveApi {
   fetch(): Promise<ServerEditorDocument>
@@ -47,13 +48,13 @@ export async function saveCanvasEdit(api: CanvasSaveApi, from: EditorDocument, t
       sent.push({ against: base, document: merged })
       const saved = await api.patch(base, merged)
       const notice = conflicts.length === 0 ? null
-        : `${refusal ?? errorMessage({ message: `${conflicts.join(', ')} was changed by someone else.` })} Their version is shown.`
+        : t('{reason} Their version is shown.', { reason: refusal ?? t('{names} was changed by someone else.', { names: conflicts.join(', ') }) })
       return { saved, renames, overtaken: conflicts, notice }
     } catch (error) {
       // Refused: nothing of this one reached the server.
       if (errorStatus(error) === 409) sent.pop()
       if (errorStatus(error) !== 409 || attempt === MOST_RETRIES) throw error
-      refusal = errorMessage(error, 'The drawing was changed by someone else.')
+      refusal = errorMessage(error, t('The drawing was changed by someone else.'))
       base = await api.fetch()
     }
   }
