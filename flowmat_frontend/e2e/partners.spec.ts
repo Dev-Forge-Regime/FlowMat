@@ -50,7 +50,7 @@ test('partners: add, filter by role, switch off', async ({ page }) => {
 
   await mockedLogin(page)
   await page.goto(`/projects/${projectId}/partners`)
-  await expect(page.getByText('No partners yet. Add the first one on the right.')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('No partners yet. Add the first one.')).toBeVisible({ timeout: 15_000 })
 
   const form = page.getByRole('form', { name: 'New partner' })
   await form.getByLabel('Name').fill('Mill Co')
@@ -66,7 +66,7 @@ test('partners: add, filter by role, switch off', async ({ page }) => {
   await form.getByRole('button', { name: 'Add partner' }).click()
   const list = page.getByRole('table', { name: 'Partners' })
   await expect(list.getByRole('row', { name: /Mill Co/ }).getByRole('cell'))
-    .toHaveText(['—', 'Mill Co', 'Customer · Supplier', '220-81-62517', '—', '—', 'active', 'Edit'])
+    .toHaveText(['—', 'Mill Co', 'Customer · Supplier', '220-81-62517', '—', '—', 'active'])
   expect(sent[0]).toEqual({ method: 'POST', body: expect.objectContaining({ projectId, partnerName: 'Mill Co', customer: true,
     supplier: true, businessNumber: '2208162517', paymentTermsDays: 30 }) })
 

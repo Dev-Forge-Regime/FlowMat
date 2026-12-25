@@ -76,7 +76,7 @@ export function BomPanel({ projectId, items, units }: { projectId: string; items
         {bomsQuery.isLoading && <LoadingState message={t('Loading BOMs...')} />}
         {bomsQuery.isError && <p className="ui-danger">{errorMessage(bomsQuery.error, 'Failed to load BOMs.')}</p>}
         {!bomsQuery.isLoading && boms.length === 0 && (
-          <EmptyState message={t('No BOMs yet. Create one for a product from the form on the right.')} />
+          <EmptyState message={t('No BOMs yet. Create one for a product with the form.')} />
         )}
         {[...groups.entries()].map(([targetItemId, revisions]) => (
           <div key={targetItemId} className="ui-group">

@@ -6,6 +6,7 @@ import { localToday } from '../../../shared/lib/localDate'
 import { won } from '../model/billingModel'
 import { fullCredits, offsetPayload, type CreditUses } from '../model/offsetModel'
 import { newRequestId } from './PaymentParts'
+import { ClosedDateNote, useClosedThrough } from './ClosedMonth'
 
 /**
  * Settles a supplier's invoices with what they credited for returns (docs/architecture/adr/ADR-068-return-credit-offset.md): the
@@ -20,6 +21,7 @@ export function OffsetForm({ projectId, suppliers, pending, error, recorded, onR
   const [uses, setUses] = useState<CreditUses>({})
   const [problem, setProblem] = useState<string | null>(null)
   const requestId = useRef(newRequestId('offset'))
+  const closed = useClosedThrough()
   const query = useSupplierCreditsQuery(projectId, partnerId)
   const credits = query.data ?? []
   const open = credits.filter((one) => one.leftAmount > 0)
@@ -43,6 +45,7 @@ export function OffsetForm({ projectId, suppliers, pending, error, recorded, onR
       {suppliers.map((one) => <option key={one.partnerId} value={one.partnerId}>{one.partnerName}</option>)}
     </select></label>
     <label>{t('Settled on')}<input type="date" value={paidOn} onChange={(event) => setPaidOn(event.target.value)} /></label>
+    <ClosedDateNote closedThrough={closed} date={paidOn} />
     {partnerId && query.isSuccess && open.length === 0 && <p className="inspector-hint">{t('This supplier has no return credit left to use.')}</p>}
     {query.isError && <p role="alert">{errorMessage(query.error)}</p>}
     {open.length > 0 && <fieldset aria-label={t('Credits to use')} className="ui-stack--close">
