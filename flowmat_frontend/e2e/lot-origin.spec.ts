@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
+import { purchaseOrderAnswer, readsPurchaseOrders } from './support/purchaseOrders'
 
 /** A LOT bought in shows the purchase orders it came on, back to the supplier (docs/domain/purchasing.md PO13), mocked. */
 // Times are shown in the browser's zone.
@@ -22,7 +23,7 @@ test('a LOT received on a purchase order shows where it came from', async ({ pag
     if (await answerAuth(route, pathname)) return
     if (request.method() !== 'GET') return route.fulfill({ status: 404 })
     if (pathname === '/api/lots') return ok(route, [lot])
-    if (pathname === '/api/purchase-orders') return ok(route, [order])
+    if (readsPurchaseOrders(request)) return ok(route, purchaseOrderAnswer(request.url(), [order]))
     // The LOT's stock, held, so it can be sent back (PO26, PO37).
     if (pathname === '/api/inventories') {
       return ok(route, [{ inventoryId: 'i1', projectId, itemId: 'yeast', quantity: 2, reservedQuantity: 0, availableQuantity: 2,

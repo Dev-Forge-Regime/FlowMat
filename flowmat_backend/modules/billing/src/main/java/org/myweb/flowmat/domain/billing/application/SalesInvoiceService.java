@@ -262,18 +262,18 @@ public class SalesInvoiceService {
         List<PaymentAllocation> paid = allocations.findAllByInvoiceIdInAndReleasedAtIsNull(List.of(invoiceId));
         if (!paid.isEmpty()) {
             String numbers = payments.findAllById(paid.stream().map(PaymentAllocation::getPaymentId).distinct().toList()).stream()
-                .map(CustomerPayment::getPaymentNumber).sorted().collect(Collectors.joining(", "));
+                .map(CustomerPayment::getPaymentNumber).sorted(DocumentNumbers.ORDER).collect(Collectors.joining(", "));
             throw new BusinessException(ErrorCode.CONFLICT, "Payment " + numbers + " is on this invoice; cancel the payment first.");
         }
         String notes = creditNotes.findAllByInvoiceIdIn(List.of(invoiceId)).stream()
             .filter(SalesCreditNote::issued)
-            .map(SalesCreditNote::getCreditNumber).sorted().collect(Collectors.joining(", "));
+            .map(SalesCreditNote::getCreditNumber).sorted(DocumentNumbers.ORDER).collect(Collectors.joining(", "));
         if (!notes.isEmpty()) {
             throw new BusinessException(ErrorCode.CONFLICT, "Credit note " + notes + " is on this invoice; cancel it first.");
         }
         String written = writeOffs.findAllByInvoiceIdIn(List.of(invoiceId)).stream()
             .filter(org.myweb.flowmat.domain.billing.domain.entity.SalesWriteOff::issued)
-            .map(org.myweb.flowmat.domain.billing.domain.entity.SalesWriteOff::getWriteOffNumber).sorted().collect(Collectors.joining(", "));
+            .map(org.myweb.flowmat.domain.billing.domain.entity.SalesWriteOff::getWriteOffNumber).sorted(DocumentNumbers.ORDER).collect(Collectors.joining(", "));
         if (!written.isEmpty()) {
             throw new BusinessException(ErrorCode.CONFLICT, "Write-off " + written + " is on this invoice; cancel it first.");
         }

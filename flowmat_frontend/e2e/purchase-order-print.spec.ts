@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
+import { purchaseOrderAnswer, readsPurchaseOrders } from './support/purchaseOrders'
 
 /** A purchase order opens as a page to print or hand to the supplier (docs/domain/purchasing.md PO16), mocked. */
 test.use({ timezoneId: 'UTC' })
@@ -16,7 +17,7 @@ test('a purchase order opens as a page to print', async ({ page }) => {
     const { pathname } = new URL(request.url())
     if (await answerAuth(route, pathname)) return
     if (request.method() !== 'GET') return route.fulfill({ status: 404 })
-    if (pathname === '/api/purchase-orders') return ok(route, [order])
+    if (readsPurchaseOrders(request)) return ok(route, purchaseOrderAnswer(request.url(), [order]))
     if (pathname === '/api/supplier-items') {
       return ok(route, [{ supplierItemId: 'si1', projectId, itemId: 'flour', itemCode: 'FLOUR', supplierId: 's1', supplierName: 'mill & co',
         supplierActive: true, supplierItemCode: 'MC-77', version: 0, updatedBy: 'demo-owner', updatedAt: '2041-09-01T10:00:00Z' }])

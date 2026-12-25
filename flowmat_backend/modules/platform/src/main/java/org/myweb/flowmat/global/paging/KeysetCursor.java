@@ -17,6 +17,8 @@ public record KeysetCursor(OffsetDateTime at, String id) {
 
     public static final int DEFAULT_LIMIT = 100;
     public static final int MAX_LIMIT = 500;
+    private static final int MAX_YEAR = 9999;
+    private static final int MAX_ID = 100;
 
     /** The rows of one page and the cursor of the next; no cursor at the end. */
     public record Page<T>(List<T> rows, String nextCursor) {
@@ -42,7 +44,13 @@ public record KeysetCursor(OffsetDateTime at, String id) {
             if (bar < 1 || bar == raw.length() - 1) {
                 throw new IllegalArgumentException();
             }
-            return new KeysetCursor(OffsetDateTime.parse(raw.substring(0, bar)), raw.substring(bar + 1));
+            KeysetCursor cursor = new KeysetCursor(OffsetDateTime.parse(raw.substring(0, bar)), raw.substring(bar + 1));
+            // What the database would refuse is refused here: a year it cannot hold, or a character no id has.
+            if (cursor.at.getYear() < 1 || cursor.at.getYear() > MAX_YEAR || cursor.id.length() > MAX_ID
+                || cursor.id.chars().anyMatch(one -> one < ' ' || one == '\uFFFD')) {
+                throw new IllegalArgumentException();
+            }
+            return cursor;
         } catch (IllegalArgumentException | DateTimeParseException e) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "The cursor is not valid; start from the first page.");
         }

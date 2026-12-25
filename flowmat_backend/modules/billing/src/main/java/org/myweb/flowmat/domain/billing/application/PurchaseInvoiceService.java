@@ -247,7 +247,7 @@ public class PurchaseInvoiceService {
         List<SupplierPaymentAllocation> paid = allocations.findAllByInvoiceIdInAndReleasedAtIsNull(List.of(invoiceId));
         if (!paid.isEmpty()) {
             String numbers = payments.findAllById(paid.stream().map(SupplierPaymentAllocation::getPaymentId).distinct().toList()).stream()
-                .map(SupplierPayment::getPaymentNumber).sorted().collect(Collectors.joining(", "));
+                .map(SupplierPayment::getPaymentNumber).sorted(DocumentNumbers.ORDER).collect(Collectors.joining(", "));
             throw conflict("Payment " + numbers + " is on this purchase invoice; cancel the payment first.");
         }
         invoiced.deleteAllInBatch(invoiced.findAllByInvoiceId(invoiceId));

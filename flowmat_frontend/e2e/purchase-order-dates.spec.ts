@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
+import { purchaseOrderAnswer, readsPurchaseOrders } from './support/purchaseOrders'
 
 /** An order being received moves its expected dates with a reason (docs/domain/purchasing.md PO22-PO23), mocked. */
 test.use({ timezoneId: 'UTC' })
@@ -28,7 +29,7 @@ test('an order being received moves its dates with a reason and shows each chang
       return ok(route, current)
     }
     if (request.method() !== 'GET') return route.fulfill({ status: 404 })
-    if (pathname === '/api/purchase-orders') return ok(route, [current])
+    if (readsPurchaseOrders(request)) return ok(route, purchaseOrderAnswer(request.url(), [current]))
     if (pathname === '/api/projects') return ok(route, [{ projectId, projectName: 'Dates', ownerId: 'demo-owner' }])
     if (pathname === `/api/projects/${projectId}`) return ok(route, { projectId, projectName: 'Dates', ownerId: 'demo-owner' })
     if (pathname.endsWith('/time-zone')) return ok(route, { projectId, timeZone: 'UTC', version: 0 })

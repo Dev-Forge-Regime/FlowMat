@@ -7,7 +7,7 @@ import {
   useSetPlaceSafetyStockMutation,
 } from '../../../entities/inventory/api/useStockAlerts'
 import { useStorageLocationsQuery, type StorageLocationDto } from '../../../entities/inventory/api/useStorageLocations'
-import { usePurchaseOrdersQuery } from '../../../entities/purchasing/api/usePurchaseOrders'
+import { useOpenPurchaseOrdersQuery } from '../../../entities/purchasing/api/usePurchaseOrders'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
 import type { ItemDto } from '../../../shared/types/api'
@@ -66,7 +66,7 @@ export function ReorderList({ projectId }: { projectId: string }) {
   const total = values.reduce<number>((sum, value) => sum + (value ?? 0), 0)
   const unpriced = values.filter((value) => value === null).length
   // At a place, only what is on order to arrive there or inside it (PO40).
-  const onOrder = onOrderByItem(usePurchaseOrdersQuery(projectId).data ?? [], chosen ? codesWithin(locations, chosen.locationId) : null)
+  const onOrder = onOrderByItem(useOpenPurchaseOrdersQuery(projectId).data ?? [], chosen ? codesWithin(locations, chosen.locationId) : null)
   const drafts = useUsualSupplierDrafts(projectId)
   const [drafted, setDrafted] = useState<{ error: boolean; text: string } | null>(null)
 

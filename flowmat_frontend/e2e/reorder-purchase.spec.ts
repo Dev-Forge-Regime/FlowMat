@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
+import { purchaseOrderAnswer, readsPurchaseOrders } from './support/purchaseOrders'
 import { onceAsk } from './support/ask'
 
 /**
@@ -34,7 +35,7 @@ test('the reorder list shows what is on order and drafts a purchase order for th
     }
     if (request.method() !== 'GET') return route.fulfill({ status: 404 })
     if (pathname === '/api/stock-alerts/reorder') return ok(route, reorder)
-    if (pathname === '/api/purchase-orders') return ok(route, [ordered])
+    if (readsPurchaseOrders(request)) return ok(route, purchaseOrderAnswer(request.url(), [ordered]))
     if (pathname === '/api/projects') return ok(route, [{ projectId, projectName: 'Reorder', ownerId: 'demo-owner' }])
     if (pathname === `/api/projects/${projectId}`) return ok(route, { projectId, projectName: 'Reorder', ownerId: 'demo-owner' })
     if (pathname === '/api/items') return ok(route, [item('flour', 'FLOUR'), item('salt', 'SALT')])

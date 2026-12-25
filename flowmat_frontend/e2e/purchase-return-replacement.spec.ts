@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
+import { purchaseOrderAnswer, readsPurchaseOrders } from './support/purchaseOrders'
 
 /** Stock sent back to be replaced comes again on the same order (docs/domain/purchasing.md PO46), mocked. */
 test.use({ timezoneId: 'UTC' })
@@ -41,7 +42,7 @@ async function serve(page: Page, first: Record<string, unknown>, sent: { path: s
       return ok(route, current)
     }
     if (request.method() !== 'GET') return route.fulfill({ status: 404 })
-    if (pathname === '/api/purchase-orders') return ok(route, [current])
+    if (readsPurchaseOrders(request)) return ok(route, purchaseOrderAnswer(request.url(), [current]))
     if (pathname === '/api/inventories') return ok(route, [stock])
     if (pathname === '/api/projects') return ok(route, [{ projectId, projectName: 'Replacements', ownerId: 'demo-owner' }])
     if (pathname === `/api/projects/${projectId}`) return ok(route, { projectId, projectName: 'Replacements', ownerId: 'demo-owner' })
