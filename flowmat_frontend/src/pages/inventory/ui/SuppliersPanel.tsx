@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { useProjectTimeZone } from '../../../entities/project/api/useProjectTimeZone'
-import { usePurchaseOrdersQuery } from '../../../entities/purchasing/api/usePurchaseOrders'
+import { usePurchaseItemPricesQuery, useSupplierPurchaseSummaryQuery } from '../../../entities/purchasing/api/usePurchaseOrders'
 import {
   useSetSupplierItemMutation,
   useSupplierItemsQuery,
@@ -12,22 +11,16 @@ import {
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
 import type { ItemDto } from '../../../shared/types/api'
-import { projectToday } from '../model/equipmentScheduleModel'
 import { pickableItems } from '../model/itemStatusModel'
 import { typedPrice } from '../model/purchaseOrderModel'
 import {
   EMPTY_SUPPLIER_FORM,
-  daysBefore,
-  itemPrices,
   leadTimeText,
+  pricesInOrder,
   averageDaysLateText,
-  priceHistory,
-  pricedItems,
-  supplierDelivery,
   supplierForm,
-  supplierCredits,
+  summaryInOrder,
   supplierPayload,
-  supplierSpend,
   usualPriceText,
   type SupplierForm,
 } from '../model/supplierModel'
@@ -48,24 +41,23 @@ export function SuppliersPanel({ projectId, items }: { projectId: string; items:
   const [form, setForm] = useState<SupplierForm>(EMPTY_SUPPLIER_FORM)
   const [formError, setFormError] = useState<string | null>(null)
   const all = query.data ?? []
-  const timeZone = useProjectTimeZone(projectId).query.data?.timeZone
-  const orders = usePurchaseOrdersQuery(projectId).data ?? []
-  const today = projectToday(timeZone, new Date())
   // Delivery over a period by when orders came in (PO44); all time unless chosen.
   const [deliveryPeriod, setDeliveryPeriod] = useState(0)
-  const deliveredEver = supplierDelivery(orders, timeZone, today)
-  const delivery = deliveryPeriod ? supplierDelivery(orders, timeZone, today, daysBefore(today, deliveryPeriod)) : deliveredEver
   // Spend over a period (PO41); the section shows once anything was ordered at all.
   const [period, setPeriod] = useState(90)
-  const spentEver = supplierSpend(orders, null, timeZone)
-  const credits = supplierCredits(orders)
-  const spend = period ? supplierSpend(orders, daysBefore(today, period), timeZone) : spentEver
+  // Added up over every order on the server (docs/architecture/adr/ADR-103-list-paging.md).
+  const summaryQuery = useSupplierPurchaseSummaryQuery(projectId, deliveryPeriod, period)
+  const summary = summaryQuery.data && summaryInOrder(summaryQuery.data)
+  const delivery = summary?.delivery ?? []
+  const spend = summary?.spend ?? []
+  const credits = summary?.credits ?? []
   const usual = useSupplierItemsQuery(projectId).data ?? []
   // One item's prices across suppliers and over time, from the orders placed (PO49).
-  const priced = pricedItems(orders)
+  const priced = summary?.pricedItems ?? []
   const [priceItem, setPriceItem] = useState('')
-  const prices = priceItem ? itemPrices(orders, priceItem, timeZone) : []
-  const history = priceItem ? priceHistory(orders, priceItem, timeZone).slice(0, 10) : []
+  const pricesQuery = usePurchaseItemPricesQuery(projectId, priceItem)
+  const prices = pricesInOrder(pricesQuery.data?.suppliers ?? [])
+  const history = pricesQuery.data?.history ?? []
   const usualOf = usual.find((one) => one.itemId === priceItem)
   const setUsual = useSetSupplierItemMutation(projectId)
   const [usualForm, setUsualForm] = useState({ itemId: '', supplierId: '', supplierItemCode: '', unitPrice: '' })
@@ -134,7 +126,8 @@ export function SuppliersPanel({ projectId, items }: { projectId: string; items:
           <td><button type="button" aria-label={t('Edit {supplierName}', { supplierName: one.supplierName })} onClick={() => start(one)}>{t('Edit')}</button></td>
         </tr>)}</tbody>
       </table>}
-      {deliveredEver.length > 0 && <>
+      {summaryQuery.isError && <p role="alert">{errorMessage(summaryQuery.error, t('Could not add up the suppliers\' orders.'))}</p>}
+      {summary?.anyDelivery && <>
         <h3>{t('Delivery')}</h3>
         <label className="ui-caption">{t('Period')}{' '}
           <select aria-label={t('Delivery period')} value={deliveryPeriod} onChange={(event) => setDeliveryPeriod(Number(event.target.value))}>
@@ -157,7 +150,7 @@ export function SuppliersPanel({ projectId, items }: { projectId: string; items:
         <p className="inspector-hint">{t('Fully received orders with an expected date, by the project day of their last receipt; the period counts those that came in within it. The first date is the order\'s own before any change. A line counts against its own date, or the order\'s; days late are averaged over orders in after the last date.')}</p>
       </>}
 
-      {spentEver.length > 0 && <>
+      {summary?.anySpend && <>
         <h3>{t('Spend')}</h3>
         <label className="ui-caption">{t('Period')}{' '}
           <select aria-label={t('Spend period')} value={period} onChange={(event) => setPeriod(Number(event.target.value))}>
@@ -202,7 +195,9 @@ export function SuppliersPanel({ projectId, items }: { projectId: string; items:
           </select>
         </label>
         {priceItem && <>
-          {prices.length === 0 ? <p className="inspector-hint">{t('No order placed for it has a price yet.')}</p>
+          {pricesQuery.isError && <p role="alert">{errorMessage(pricesQuery.error, t('Could not load the prices.'))}</p>}
+          {pricesQuery.isPending && <LoadingState message={t('Loading prices...')} />}
+          {pricesQuery.isSuccess && (prices.length === 0 ? <p className="inspector-hint">{t('No order placed for it has a price yet.')}</p>
             : <table aria-label={t('Item prices by supplier')} data-width="full">
               <thead><tr><th>{t('Supplier')}</th><th className="num">{t('Last price')}</th><th>{t('Last ordered')}</th><th className="num">{t('Lowest')}</th><th className="num">{nameOf('supplierColumn', 'Orders')}</th></tr></thead>
               <tbody>{prices.map((one) => <tr key={one.supplierName.toLowerCase()}>
@@ -212,7 +207,7 @@ export function SuppliersPanel({ projectId, items }: { projectId: string; items:
                 <td className="num">{formatQty(one.lowestPrice)}</td>
                 <td className="num">{one.orders}</td>
               </tr>)}</tbody>
-            </table>}
+            </table>)}
           {usualPriceText(usualOf) && <p className="inspector-hint">{usualPriceText(usualOf)}</p>}
           {history.length > 0 && <ul aria-label={t('Price history')} className="ui-list ui-tight ui-caption">
             {history.map((one) => <li key={one.orderNumber}>{`${one.date} · ${one.supplierName} · ${one.orderNumber} · ${formatQty(one.unitPrice)}`}</li>)}

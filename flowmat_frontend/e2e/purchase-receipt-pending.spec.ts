@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
+import { purchaseOrderAnswer, readsPurchaseOrders } from './support/purchaseOrders'
 
 test.use({ timezoneId: 'UTC', locale: 'en-US' })
 
@@ -87,7 +88,7 @@ async function serve(page: Page, options: { secondOrder?: boolean; loseFirstResp
       return ok(route, response)
     }
     if (request.method() === 'GET') {
-      if (pathname === '/api/purchase-orders') return ok(route, orders)
+      if (readsPurchaseOrders(request)) return ok(route, purchaseOrderAnswer(request.url(), orders))
       if (pathname === '/api/projects') return ok(route, [project])
       if (pathname === `/api/projects/${projectId}`) return ok(route, project)
       if (pathname === `/api/projects/${projectId}/time-zone`) return ok(route, { projectId, timeZone: 'UTC', version: 0 })
@@ -176,7 +177,7 @@ test('the previous receipt response cannot close a new receipt form on another o
     await second.form.getByLabel('Receive FLOUR').fill('2')
     await second.form.getByLabel('Location for FLOUR').fill('WH-B')
     const refreshed = page.waitForResponse((response) => response.request().method() === 'GET'
-      && new URL(response.url()).pathname === '/api/purchase-orders')
+      && new URL(response.url()).pathname === '/api/purchase-orders/search')
     fixture.releaseFirstResponse()
     await refreshed
     await expect(second.form.getByLabel('Receive FLOUR')).toHaveValue('2')

@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { httpClient } from '../../../shared/api/httpClient'
 import { unwrapApiResponse } from '../../../shared/api/unwrapApiResponse'
 import type { ApiEnvelope } from '../../../shared/types/api'
@@ -197,13 +197,158 @@ export interface PurchaseOrderDatesInput {
 const key = (projectId: string) => ['purchase-orders', projectId]
 const path = (purchaseOrderId: string) => `/purchase-orders/${encodeURIComponent(purchaseOrderId)}`
 
-/** The project's purchase orders, newest first (docs/architecture/adr/ADR-027-purchasing.md). */
-export function usePurchaseOrdersQuery(projectId: string) {
+/** One page of orders, newest first; nextCursor is null at the end (docs/architecture/adr/ADR-103-list-paging.md). */
+export interface PurchaseOrderPageDto {
+  items: PurchaseOrderDto[]
+  nextCursor: string | null
+}
+
+/** What the server looks for: text in the number, the supplier or an item, a received LOT of an item, or an NCR a return names. */
+export interface PurchaseOrderFilter {
+  status?: PurchaseOrderStatus
+  q?: string
+  lotNo?: string
+  itemId?: string
+  nonconformityId?: string
+}
+
+const WHOLE_PAGE = 500
+
+async function fetchPage(projectId: string, filter: PurchaseOrderFilter, cursor: string | null, limit: number): Promise<PurchaseOrderPageDto> {
+  const params = new URLSearchParams({ projectId, ...filter, limit: String(limit) })
+  if (cursor) params.set('cursor', cursor)
+  return unwrapApiResponse(await httpClient.get<ApiEnvelope<PurchaseOrderPageDto>>(`/purchase-orders/search?${params.toString()}`))
+}
+
+/** The orders that match, a page at a time: what is loaded is not all there is while there is a next page. */
+export function usePurchaseOrderPagesQuery(projectId: string, filter: PurchaseOrderFilter, pageSize = 100) {
+  return useInfiniteQuery({
+    queryKey: [...key(projectId), 'pages', filter, pageSize],
+    queryFn: ({ pageParam }) => fetchPage(projectId, filter, pageParam, pageSize),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => last.nextCursor,
+    enabled: Boolean(projectId),
+  })
+}
+
+/** Every order that matches a narrow filter, such as those that brought a LOT, read to the last page; not asked without one. */
+export function useMatchingPurchaseOrdersQuery(projectId: string, filter: PurchaseOrderFilter | null) {
   return useQuery<PurchaseOrderDto[]>({
-    queryKey: key(projectId),
+    queryKey: [...key(projectId), 'matching', filter],
+    enabled: Boolean(projectId) && filter !== null,
+    queryFn: async () => {
+      const all: PurchaseOrderDto[] = []
+      let cursor: string | null = null
+      do {
+        const page = await fetchPage(projectId, filter ?? {}, cursor, WHOLE_PAGE)
+        all.push(...page.items)
+        cursor = page.nextCursor
+      } while (cursor)
+      return all
+    },
+  })
+}
+
+/** Every order being received (ordered, not all in yet), for what is on order; finished ones are not sent. */
+export function useOpenPurchaseOrdersQuery(projectId: string) {
+  return useQuery<PurchaseOrderDto[]>({
+    queryKey: [...key(projectId), 'open'],
     enabled: Boolean(projectId),
     queryFn: async () => unwrapApiResponse(await httpClient.get<ApiEnvelope<PurchaseOrderDto[]>>(
-      `/purchase-orders?projectId=${encodeURIComponent(projectId)}`)),
+      `/purchase-orders?projectId=${encodeURIComponent(projectId)}&status=ordered`)),
+  })
+}
+
+/** One order, whichever page it is on; the row already loaded shows until it is in. */
+export function usePurchaseOrderQuery(projectId: string, purchaseOrderId: string | null, row?: PurchaseOrderDto) {
+  return useQuery<PurchaseOrderDto>({
+    queryKey: [...key(projectId), 'one', purchaseOrderId],
+    enabled: Boolean(projectId) && purchaseOrderId !== null,
+    placeholderData: row,
+    queryFn: async () => unwrapApiResponse(await httpClient.get<ApiEnvelope<PurchaseOrderDto>>(path(purchaseOrderId ?? ''))),
+  })
+}
+
+/** How a supplier's purchase orders arrived against their dates (PO24, PO44). */
+export interface SupplierDelivery {
+  supplierName: string
+  /** Fully received orders that had an expected date. */
+  received: number
+  /** Of those, all in by the first date the order was given. */
+  onTimeFirst: number
+  /** Of those, all in by the date last agreed. */
+  onTimeLast: number
+  /** Ordered, past the expected date and not all in yet. */
+  lateNow: number
+  /** Lines of those orders with a date (their own, or the order's), and of them all in by it. */
+  linesReceived: number
+  linesOnTime: number
+  /** Orders in after the last date, and their days late added up. */
+  lateArrivals: number
+  daysLate: number
+}
+
+/** What was bought from a supplier in a period, at agreed prices (PO41); lines without a price are only counted. */
+export interface SupplierSpend {
+  supplierName: string
+  orders: number
+  ordered: number
+  received: number
+  returned: number
+  unpriced: number
+}
+
+/** What a supplier still owes back for returns (PO48); returns on lines without a price are left out of due. */
+export interface SupplierCredit {
+  supplierName: string
+  returns: number
+  due: number
+  unpriced: number
+}
+
+export interface SupplierPurchaseSummaryDto {
+  /** Whether there is any delivery to tell of, or anything was ordered, over all time. */
+  anyDelivery: boolean
+  anySpend: boolean
+  delivery: SupplierDelivery[]
+  spend: SupplierSpend[]
+  credits: SupplierCredit[]
+  pricedItems: { itemId: string; itemCode: string }[]
+}
+
+/** The sums by supplier over every order, added up on the server; the last ones show while a period changes. 0 days: all time. */
+export function useSupplierPurchaseSummaryQuery(projectId: string, deliveryDays: number, spendDays: number) {
+  return useQuery<SupplierPurchaseSummaryDto>({
+    queryKey: [...key(projectId), 'supplier-summary', deliveryDays, spendDays],
+    enabled: Boolean(projectId),
+    placeholderData: keepPreviousData,
+    queryFn: async () => unwrapApiResponse(await httpClient.get<ApiEnvelope<SupplierPurchaseSummaryDto>>(
+      `/purchase-orders/supplier-summary?projectId=${encodeURIComponent(projectId)}&deliveryDays=${deliveryDays}&spendDays=${spendDays}`)),
+  })
+}
+
+/** What each supplier was paid for an item, the cheapest last price first, and the last ten prices, newest first (PO49). */
+export interface PurchaseItemPricesDto {
+  suppliers: { supplierName: string; lastPrice: number; lastDate: string; lastOrder: string; lowestPrice: number; orders: number }[]
+  history: { date: string; supplierName: string; orderNumber: string; unitPrice: number }[]
+}
+
+export function usePurchaseItemPricesQuery(projectId: string, itemId: string) {
+  return useQuery<PurchaseItemPricesDto>({
+    queryKey: [...key(projectId), 'item-prices', itemId],
+    enabled: Boolean(projectId) && Boolean(itemId),
+    queryFn: async () => unwrapApiResponse(await httpClient.get<ApiEnvelope<PurchaseItemPricesDto>>(
+      `/purchase-orders/item-prices?projectId=${encodeURIComponent(projectId)}&itemId=${encodeURIComponent(itemId)}`)),
+  })
+}
+
+/** The suppliers the project's orders already name, each once: suggestions while it lists none (PO10). */
+export function useOrderSupplierNamesQuery(projectId: string, enabled: boolean) {
+  return useQuery<string[]>({
+    queryKey: [...key(projectId), 'supplier-names'],
+    enabled: Boolean(projectId) && enabled,
+    queryFn: async () => unwrapApiResponse(await httpClient.get<ApiEnvelope<string[]>>(
+      `/purchase-orders/supplier-names?projectId=${encodeURIComponent(projectId)}`)),
   })
 }
 
@@ -216,7 +361,11 @@ export function usePurchaseOrderMutations(projectId: string) {
   return {
     create: useMutation({
       mutationFn: async (input: PurchaseOrderInput) => post('/purchase-orders', input),
-      onSuccess: refresh,
+      onSuccess: (saved) => {
+        // The new order opens at once, before the lists are read again.
+        client.setQueryData([...key(projectId), 'one', saved.purchaseOrderId], saved)
+        return refresh()
+      },
     }),
     update: useMutation({
       mutationFn: async ({ purchaseOrderId, input }: { purchaseOrderId: string; input: PurchaseOrderInput }) =>

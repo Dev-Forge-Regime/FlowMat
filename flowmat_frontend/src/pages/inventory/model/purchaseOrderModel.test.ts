@@ -25,7 +25,6 @@ import {
   datesForm,
   datesPayload,
   isLate,
-  knownSuppliers,
   linePriceText,
   lineText,
   lotOrigins,
@@ -129,9 +128,7 @@ describe('purchase orders', () => {
     expect(orderActions(order({ status: 'received' }))).toEqual({ edit: false, order: false, receive: false, close: false, cancel: false })
   })
 
-  it('suggests the suppliers already used, marks a late order and finds the LOT a receipt went into', () => {
-    expect(knownSuppliers([order({ supplierName: ' Mill Co ' }), order({ supplierName: 'mill co' }), order({ supplierName: 'Salt Ltd' })]))
-      .toEqual(['Mill Co', 'Salt Ltd'])
+  it('marks a late order and finds the LOT a receipt went into', () => {
     expect(isLate({ status: 'ordered', expectedDate: '2041-09-09' }, '2041-09-10')).toBe(true)
     expect(isLate({ status: 'ordered', expectedDate: '2041-09-10' }, '2041-09-10')).toBe(false)
     expect(isLate({ status: 'ordered', expectedDate: null }, '2041-09-10')).toBe(false)

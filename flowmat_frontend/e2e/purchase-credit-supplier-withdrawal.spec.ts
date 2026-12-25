@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
+import { EMPTY_SUMMARY, purchaseOrderAnswer, readsPurchaseOrders } from './support/purchaseOrders'
 
 test.use({ timezoneId: 'UTC', locale: 'en-US' })
 
@@ -51,9 +52,10 @@ test('withdrawing a kept credit restores the supplier amount and return count af
       }
     }
     if (request.method() === 'GET') {
-      if (pathname === '/api/purchase-orders') {
-        if (withdrawn) orderReadsAfterWithdrawal += 1
-        return ok(route, [withdrawn ? withdrawnOrder : order])
+      if (readsPurchaseOrders(request)) {
+        if (withdrawn && pathname === '/api/purchase-orders/search') orderReadsAfterWithdrawal += 1
+        return ok(route, purchaseOrderAnswer(request.url(), [withdrawn ? withdrawnOrder : order], { summary: () => ({ ...EMPTY_SUMMARY,
+          credits: withdrawn ? [{ supplierName: 'Mill Co', returns: 1, due: 10, unpriced: 0 }] : [] }) }))
       }
       if (pathname === '/api/suppliers') return ok(route, [supplier])
       if (pathname === '/api/projects') return ok(route, [project])

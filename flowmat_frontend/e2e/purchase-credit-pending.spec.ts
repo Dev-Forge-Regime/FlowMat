@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
+import { purchaseOrderAnswer, readsPurchaseOrders } from './support/purchaseOrders'
 
 type Mode = 'record' | 'change' | 'withdraw'
 interface CreditInput { amount: string | null; creditNote?: string; reason?: string }
@@ -102,7 +103,7 @@ async function serve(page: Page, mode: Mode, options: { loseFirstResponse?: bool
       return ok(route, current)
     }
     if (request.method() === 'GET') {
-      if (pathname === '/api/purchase-orders') return ok(route, [current])
+      if (readsPurchaseOrders(request)) return ok(route, purchaseOrderAnswer(request.url(), [current]))
       if (pathname === '/api/projects') return ok(route, [project])
       if (pathname === `/api/projects/${projectId}`) return ok(route, project)
       if (pathname.endsWith('/time-zone')) return ok(route, { projectId, timeZone: 'UTC', version: 0 })

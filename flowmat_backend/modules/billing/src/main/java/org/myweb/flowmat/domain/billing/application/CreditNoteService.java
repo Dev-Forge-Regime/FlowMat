@@ -434,7 +434,7 @@ public class CreditNoteService implements ReturnCancelGuard, ShipmentAllowanceSo
             .map(SalesCreditNoteAllowance::getCreditNoteId).collect(Collectors.toSet());
         return creditNotes.findAllByInvoiceIdIn(List.of(invoiceId)).stream()
             .filter(one -> one.issued() && notes.contains(one.getCreditNoteId()))
-            .map(SalesCreditNote::getCreditNumber).sorted().collect(Collectors.joining(", "));
+            .map(SalesCreditNote::getCreditNumber).sorted(DocumentNumbers.ORDER).collect(Collectors.joining(", "));
     }
 
     /** Cancels a credit note, saying why; its returns can be credited again and the invoice is owed again. A repeat answers it. */

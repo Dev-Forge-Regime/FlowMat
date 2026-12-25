@@ -31,7 +31,7 @@ public class PurchaseSupplyQueryImpl implements PurchaseSupplyQuery {
             return Collections.emptyMap();
         }
         Map<String, BigDecimal> onOrder = new HashMap<>();
-        for (PurchaseOrderLine line : lines.findAllByPurchaseOrderIdInOrderByLineNoAsc(ordered)) {
+        for (PurchaseOrderLine line : InBatches.of(ordered, lines::findAllByPurchaseOrderIdInOrderByLineNoAsc)) {
             if (line.remaining().signum() > 0) {
                 onOrder.merge(line.getItemId(), line.remaining(), BigDecimal::add);
             }

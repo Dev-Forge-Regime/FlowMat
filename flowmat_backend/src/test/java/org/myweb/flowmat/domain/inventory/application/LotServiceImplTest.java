@@ -12,6 +12,7 @@ import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.myweb.flowmat.domain.inventory.api.dto.response.LotResponse;
+import org.myweb.flowmat.domain.inventory.domain.entity.Inventory;
 import org.myweb.flowmat.domain.inventory.domain.entity.LotMaster;
 import org.myweb.flowmat.domain.inventory.repository.InventoryRepository;
 import org.myweb.flowmat.domain.inventory.repository.LotMasterRepository;
@@ -43,6 +44,28 @@ class LotServiceImplTest {
             org.assertj.core.groups.Tuple.tuple("past", true), org.assertj.core.groups.Tuple.tuple("last-day", false),
             org.assertj.core.groups.Tuple.tuple("no-date", false));
         verify(calendar, times(1)).today("prj");
+    }
+
+    /** PostgreSQL takes no more than 65,535 parameters in one statement. */
+    @Test
+    void stockIsAskedForABatchOfLotsAtATime() {
+        when(calendar.today("prj")).thenReturn(TODAY);
+        when(lots.findAllByProjectIdOrderByCreatedAtDesc("prj")).thenReturn(
+            java.util.stream.IntStream.range(0, 2500).mapToObj(at -> lot("lot-" + at, null)).toList());
+        when(stock.findAllByLotIdInAndDeletedYn(any(), eq("N"))).thenAnswer(call -> {
+            java.util.Collection<String> asked = call.getArgument(0);
+            assertThat(asked).hasSizeLessThanOrEqualTo(1000);
+            return asked.stream().map(id -> {
+                Inventory row = new Inventory();
+                row.setLotId(id);
+                row.setQuantity(java.math.BigDecimal.TEN);
+                return row;
+            }).toList();
+        });
+
+        assertThat(service.listLots("prj", null)).hasSize(2500)
+            .allSatisfy(lot -> assertThat(lot.quantityOnHand()).isEqualByComparingTo("10"));
+        verify(stock, times(3)).findAllByLotIdInAndDeletedYn(any(), eq("N"));
     }
 
     private static LotMaster lot(String id, LocalDate expiry) {
