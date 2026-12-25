@@ -50,7 +50,7 @@ test('partner import: check a Korean list, leave out the wrong line, save the re
 
   await mockedLogin(page)
   await page.goto(`/projects/${projectId}/partners`)
-  await expect(page.getByText('No partners yet. Add the first one on the right.')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('No partners yet. Add the first one.')).toBeVisible({ timeout: 15_000 })
   await page.getByLabel('Import partners file').setInputFiles({ name: 'partners.csv', mimeType: 'text/csv', buffer: Buffer.from(
     '﻿거래처코드,거래처명,구분,사업자등록번호,업태\r\nC-001,Dairy Co,고객,220-81-62517,제조\r\nS-001,Bottle Works,공급처,,도매\r\n'
     + 'C-002,Melon Mart,고객,220-81-62518,소매\r\n') })

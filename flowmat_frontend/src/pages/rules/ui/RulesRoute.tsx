@@ -196,7 +196,7 @@ export function RulesRoute() {
             ? <EmptyState message={t('No rules for this target.')}>
               <button type="button" onClick={() => setFilter('all')}>{t('Clear the filter')}</button>
             </EmptyState>
-            : <EmptyState message={t('No rules yet. Add one from the form on the right.')} />
+            : <EmptyState message={t('No rules yet. Add one with the form.')} />
           )}
           {visibleRules.length > 0 && (
             <table aria-label={t('Flow Rules')} data-width="full" data-density="cozy">
