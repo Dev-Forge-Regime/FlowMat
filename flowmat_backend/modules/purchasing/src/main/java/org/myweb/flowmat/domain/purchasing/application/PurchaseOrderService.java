@@ -841,19 +841,19 @@ public class PurchaseOrderService {
             return List.of();
         }
         List<String> orderIds = found.stream().map(PurchaseOrder::getPurchaseOrderId).toList();
-        Map<String, List<PurchaseOrderLine>> linesByOrder = lines.findAllByPurchaseOrderIdInOrderByLineNoAsc(orderIds).stream()
+        Map<String, List<PurchaseOrderLine>> linesByOrder = InBatches.of(orderIds, lines::findAllByPurchaseOrderIdInOrderByLineNoAsc).stream()
             .collect(Collectors.groupingBy(PurchaseOrderLine::getPurchaseOrderId));
-        Map<String, List<PurchaseReceipt>> receiptsByOrder = receipts.findAllByPurchaseOrderIdInOrderByReceivedAtAscReceiptIdAsc(orderIds)
+        Map<String, List<PurchaseReceipt>> receiptsByOrder = InBatches.of(orderIds, receipts::findAllByPurchaseOrderIdInOrderByReceivedAtAscReceiptIdAsc)
             .stream().collect(Collectors.groupingBy(PurchaseReceipt::getPurchaseOrderId));
-        Map<String, List<PurchaseOrderDateChange>> changesByOrder = dateChanges.findAllByPurchaseOrderIdIn(orderIds).stream()
+        Map<String, List<PurchaseOrderDateChange>> changesByOrder = InBatches.of(orderIds, dateChanges::findAllByPurchaseOrderIdIn).stream()
             .collect(Collectors.groupingBy(PurchaseOrderDateChange::getPurchaseOrderId));
-        Map<String, List<PurchaseReturn>> returnsByOrder = returns.findAllByPurchaseOrderIdIn(orderIds).stream()
+        Map<String, List<PurchaseReturn>> returnsByOrder = InBatches.of(orderIds, returns::findAllByPurchaseOrderIdIn).stream()
             .collect(Collectors.groupingBy(PurchaseReturn::getPurchaseOrderId));
         Map<String, BigDecimal> returnedByLine = returnsByOrder.values().stream().flatMap(List::stream)
             .collect(Collectors.toMap(PurchaseReturn::getLineId, PurchaseReturn::getQuantity, BigDecimal::add));
-        Map<String, PurchaseCredit> creditByReturn = credits.findAllByPurchaseOrderIdIn(orderIds).stream()
+        Map<String, PurchaseCredit> creditByReturn = InBatches.of(orderIds, credits::findAllByPurchaseOrderIdIn).stream()
             .collect(Collectors.toMap(PurchaseCredit::getReturnId, Function.identity()));
-        Map<String, List<PurchaseCreditChange>> changesByReturn = creditChanges.findAllByPurchaseOrderIdIn(orderIds).stream()
+        Map<String, List<PurchaseCreditChange>> changesByReturn = InBatches.of(orderIds, creditChanges::findAllByPurchaseOrderIdIn).stream()
             .sorted(Comparator.comparing(PurchaseCreditChange::getChangedAt).thenComparing(PurchaseCreditChange::getChangeId))
             .collect(Collectors.groupingBy(PurchaseCreditChange::getReturnId));
         Collection<String> itemIds = linesByOrder.values().stream().flatMap(List::stream).map(PurchaseOrderLine::getItemId)
@@ -861,7 +861,7 @@ public class PurchaseOrderService {
         Map<String, CatalogItemView> items = itemIds.isEmpty() ? Map.of() : catalog.findItems(itemIds);
         Map<String, List<ApprovalRule>> rules = new HashMap<>();
         found.stream().map(PurchaseOrder::getProjectId).distinct().forEach(project -> rules.put(project, settings.approvalRules(project)));
-        Map<String, List<PurchaseOrderApproval>> approvalsByOrder = approvals.findAllByPurchaseOrderIdIn(orderIds).stream()
+        Map<String, List<PurchaseOrderApproval>> approvalsByOrder = InBatches.of(orderIds, approvals::findAllByPurchaseOrderIdIn).stream()
             .collect(Collectors.groupingBy(PurchaseOrderApproval::getPurchaseOrderId));
         return found.stream().map(order -> {
             List<PurchaseOrderLine> orderLines = linesByOrder.getOrDefault(order.getPurchaseOrderId(), List.of());
