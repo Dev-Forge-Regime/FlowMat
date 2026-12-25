@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
   useOrderSupplierNamesQuery,
@@ -77,6 +77,7 @@ import { nameOf, t } from '../../../shared/i18n/t'
 import { StatusBadge } from '../../../shared/ui/StatusBadge'
 import { askConfirm, askText } from '../../../shared/ui/ask'
 import { LoadingState, EmptyState } from '../../../shared/ui/States'
+import { MoreRows, SearchBox, useSearchText } from '../../../shared/ui/PagedList'
 
 /**
  * Purchase orders (docs/architecture/adr/ADR-027-purchasing.md, docs/domain/purchasing.md): a draft lists what to buy from a
@@ -87,15 +88,9 @@ import { LoadingState, EmptyState } from '../../../shared/ui/States'
  */
 export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; items: ItemDto[] }) {
   const [status, setStatus] = useState<'' | PurchaseOrderStatus>('')
-  const [textInput, setTextInput] = useState('')
-  const [text, setText] = useState('')
-  // Search once typing pauses instead of on every key.
-  useEffect(() => {
-    const timer = setTimeout(() => setText(textInput.trim()), 300)
-    return () => clearTimeout(timer)
-  }, [textInput])
+  const search = useSearchText()
   // Filtered and paged on the server: an order not on a loaded page is still found (docs/architecture/adr/ADR-103-list-paging.md).
-  const query = usePurchaseOrderPagesQuery(projectId, { ...(status ? { status } : {}), ...(text ? { q: text } : {}) })
+  const query = usePurchaseOrderPagesQuery(projectId, { ...(status ? { status } : {}), ...(search.text ? { q: search.text } : {}) })
   const { create, update, order, cancel, close, receive, changeDates, giveBack, approve, credit, changeCredit } = usePurchaseOrderMutations(projectId)
   const owner = useIsProjectOwner(projectId)
   const me = useCurrentUserQuery().data?.userId
@@ -346,15 +341,12 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
           {PURCHASE_STATUSES.map((one) => <option key={one} value={one}>{nameOf('purchaseOrderStatus', one)}</option>)}
         </select>
       </label>{' '}
-      <label className="ui-caption">{t('Search')}{' '}
-        <input type="search" aria-label={t('Search purchase orders')} value={textInput} placeholder={t('number, supplier or item')}
-          onChange={(event) => setTextInput(event.target.value)} />
-      </label>
+      <SearchBox label={t('Search purchase orders')} placeholder={t('number, supplier or item')} search={search} />
       {query.isPending && <LoadingState message={t('Loading purchase orders...')} />}
       {query.isError && <p role="alert">{errorMessage(query.error, t('Could not load the purchase orders.'))}</p>}
-      {query.isSuccess && shown.length === 0 && <EmptyState message={text ? t('No purchase orders match.')
+      {query.isSuccess && shown.length === 0 && <EmptyState message={search.text ? t('No purchase orders match.')
         : status ? t('No purchase orders {status}.', { status: nameOf('purchaseOrderStatus', status) }) : t('No purchase orders.')}>
-        {(status || text) && <button type="button" onClick={() => { setStatus(''); setTextInput(''); setText('') }}>{t('Clear the filter')}</button>}
+        {(status || search.text) && <button type="button" onClick={() => { setStatus(''); search.clear() }}>{t('Clear the filter')}</button>}
       </EmptyState>}
       {shown.length > 0 && <table aria-label={t('Purchase orders')} data-width="full">
         <thead><tr><th>{t('Number')}</th><th>{t('Supplier')}</th><th>{t('Status')}</th><th>{t('Lines')}</th><th>{t('Expected')}</th></tr></thead>
@@ -366,12 +358,7 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
           <td>{one.expectedDate ?? '—'}{isLate(one, today) && <span className="ui-warning"> {t('· late')}</span>}</td>
         </tr>)}</tbody>
       </table>}
-      {query.hasNextPage && <p className="ui-caption">
-        {t('The newest {count} are shown; there are more.', { count: shown.length })}{' '}
-        <button type="button" disabled={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>
-          {query.isFetchingNextPage ? t('Loading...') : t('Show more')}
-        </button>
-      </p>}
+      <MoreRows query={query} shown={shown.length} />
       {selectedQuery.isError && <p role="alert">{errorMessage(selectedQuery.error, t('Could not load the purchase order.'))}</p>}
 
       {selected && actions && <section aria-label={t('Purchase order {orderNumber}', { orderNumber: selected.orderNumber })} className="ui-detail">

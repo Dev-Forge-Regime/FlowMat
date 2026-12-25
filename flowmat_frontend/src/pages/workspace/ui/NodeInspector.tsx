@@ -203,7 +203,7 @@ export function NodeInspector({
         <dt>{t('Status')}</dt>
         <dd>{nameOf('processStatus', node.status)}</dd>
         <dt>{t('Color')}</dt>
-        <dd>{node.colorScheme}</dd>
+        <dd>{nameOf('color', node.colorScheme)}</dd>
         <dt>{t('Position')}</dt>
         <dd>
           x {node.position.x.toFixed(0)} | y {node.position.y.toFixed(0)}
@@ -225,7 +225,7 @@ export function NodeInspector({
           <select value={nodeType} onChange={(event) => setNodeForm((current) => ({ ...current, nodeType: event.target.value }))}>
             {paletteDefinitions.map((definition) => (
               <option key={definition.nodeType} value={definition.nodeType}>
-                {definition.label}
+                {t(definition.label)}
               </option>
             ))}
           </select>
@@ -236,7 +236,7 @@ export function NodeInspector({
           <select value={colorScheme} onChange={(event) => setNodeForm((current) => ({ ...current, colorScheme: event.target.value }))}>
             {COLOR_OPTIONS.map((option) => (
               <option key={option} value={option}>
-                {option}
+                {nameOf('color', option)}
               </option>
             ))}
           </select>
@@ -397,7 +397,7 @@ export function NodeInspector({
                   }))}>
                     {IO_TYPE_OPTIONS.map((option) => (
                       <option key={option} value={option}>
-                        {option}
+                        {nameOf('ioType', option)}
                       </option>
                     ))}
                   </select>
@@ -437,7 +437,7 @@ export function NodeInspector({
                   <select value={portForm.colorScheme} onChange={(event) => setPortForm((current) => ({ ...current, colorScheme: event.target.value }))}>
                     {COLOR_OPTIONS.map((option) => (
                       <option key={option} value={option}>
-                        {option}
+                        {nameOf('color', option)}
                       </option>
                     ))}
                   </select>

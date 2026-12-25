@@ -21,7 +21,7 @@ export function EditorElementInspector({
   const firstElement = selection.elements[0] ?? null
   const summaryLabel = selectedCount === 1 && firstElement
     ? editorElementLabel(firstElement)
-    : `${selectedCount} editor elements`
+    : t('{count} editor elements', { count: selectedCount })
   const style = readEditorSelectionStyle(selection.elements)
   const supportsFill = selection.elements.some(isShapeEditorElement)
   const supportsStroke = selection.elements.some((element) => (
@@ -35,28 +35,28 @@ export function EditorElementInspector({
       <h2 className="inspector__title">{summaryLabel}</h2>
       <div className="editor-inspector__commands">
         <button type="button" onClick={() => commandsRef.current?.undo()} disabled={!commandsRef.current || !selection.canUndo}>
-          Undo
+          {t('Undo')}
         </button>
         <button type="button" onClick={() => commandsRef.current?.redo()} disabled={!commandsRef.current || !selection.canRedo}>
-          Redo
+          {t('Redo')}
         </button>
         <button type="button" onClick={() => commandsRef.current?.duplicateSelected()} disabled={!commandsRef.current}>
-          Duplicate
+          {t('Duplicate')}
         </button>
         <button type="button" onClick={() => commandsRef.current?.deleteSelected()} disabled={!commandsRef.current}>
-          Delete
+          {t('Delete')}
         </button>
         <button type="button" onClick={() => commandsRef.current?.groupSelected()} disabled={!commandsRef.current || selectedCount < 2}>
-          Group
+          {t('Group')}
         </button>
         <button type="button" onClick={() => commandsRef.current?.ungroupSelected()} disabled={!commandsRef.current || !grouped}>
-          Ungroup
+          {t('Ungroup')}
         </button>
         <button type="button" onClick={() => commandsRef.current?.sendSelectedToBack()} disabled={!commandsRef.current}>
-          Back
+          {t('Back')}
         </button>
         <button type="button" onClick={() => commandsRef.current?.bringSelectedToFront()} disabled={!commandsRef.current}>
-          Front
+          {t('Front')}
         </button>
       </div>
       <div className="inspector__section">

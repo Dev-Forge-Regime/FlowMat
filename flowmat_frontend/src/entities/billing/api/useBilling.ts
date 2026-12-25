@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { httpClient } from '../../../shared/api/httpClient'
+import { usePagedList } from '../../../shared/api/pagedList'
 import { unwrapApiResponse } from '../../../shared/api/unwrapApiResponse'
 import type { ApiEnvelope } from '../../../shared/types/api'
 
@@ -163,6 +164,17 @@ export interface ReceivableDto {
 }
 
 const profileKey = (projectId: string) => ['billing-profile', projectId]
+/** Supply amounts of a period, cancelled invoices left out; the months that have any, as yyyy-mm. */
+export interface InvoiceSupplyTotalsDto {
+  supplyAmount: number
+  months: { month: string; supplyAmount: number }[]
+}
+
+export interface InvoicePartnerDto {
+  partnerId: string
+  partnerName: string
+}
+
 const invoicesKey = (projectId: string) => ['sales-invoices', projectId]
 const paymentsKey = (projectId: string) => ['customer-payments', projectId]
 const receivablesKey = (projectId: string) => ['receivables', projectId]
@@ -189,12 +201,48 @@ export function useSaveBillingProfile(projectId: string) {
   })
 }
 
-export function useInvoicesQuery(projectId: string) {
+/** The invoices that match, a page at a time. */
+export function useInvoicePagesQuery(projectId: string, filter: { status?: string; q?: string }) {
+  return usePagedList<SalesInvoiceDto>(invoicesKey(projectId), '/sales-invoices', projectId, filter)
+}
+
+/** One of the invoices listed, whichever page it is on; the row already loaded shows until it is in. */
+export function useListedInvoiceQuery(projectId: string, invoiceId: string | null, row?: SalesInvoiceDto) {
+  return useQuery<SalesInvoiceDto>({
+    queryKey: [...invoicesKey(projectId), 'one', invoiceId],
+    enabled: Boolean(projectId) && invoiceId !== null,
+    placeholderData: row,
+    queryFn: async () => unwrapApiResponse(await httpClient.get<ApiEnvelope<SalesInvoiceDto>>(`/sales-invoices/${encodeURIComponent(invoiceId ?? '')}`)),
+  })
+}
+
+/** Every invoice with something left to pay, for putting money on them; paid and cancelled ones are not sent. */
+export function useOpenInvoicesQuery(projectId: string) {
   return useQuery<SalesInvoiceDto[]>({
-    queryKey: invoicesKey(projectId),
+    queryKey: [...invoicesKey(projectId), 'open'],
     enabled: Boolean(projectId),
     queryFn: async () => unwrapApiResponse(await httpClient.get<ApiEnvelope<SalesInvoiceDto[]>>(
-      `/sales-invoices?projectId=${encodeURIComponent(projectId)}`)),
+      `/sales-invoices/open?projectId=${encodeURIComponent(projectId)}`)),
+  })
+}
+
+/** Supply amounts from one day to another, both included, in all and by month; not asked while the period is backwards. */
+export function useInvoiceTotalsQuery(projectId: string, from: string, to: string, partnerId: string) {
+  return useQuery<InvoiceSupplyTotalsDto>({
+    queryKey: [...invoicesKey(projectId), 'supply-totals', from, to, partnerId],
+    enabled: Boolean(projectId) && from <= to,
+    queryFn: async () => unwrapApiResponse(await httpClient.get<ApiEnvelope<InvoiceSupplyTotalsDto>>(
+      `/sales-invoices/supply-totals?${new URLSearchParams({ projectId, from, to, ...(partnerId ? { partnerId } : {}) }).toString()}`)),
+  })
+}
+
+/** The customers with any invoice. */
+export function useInvoicePartnersQuery(projectId: string) {
+  return useQuery<InvoicePartnerDto[]>({
+    queryKey: [...invoicesKey(projectId), 'partners'],
+    enabled: Boolean(projectId),
+    queryFn: async () => unwrapApiResponse(await httpClient.get<ApiEnvelope<InvoicePartnerDto[]>>(
+      `/sales-invoices/partners?projectId=${encodeURIComponent(projectId)}`)),
   })
 }
 

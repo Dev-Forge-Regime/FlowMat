@@ -475,6 +475,20 @@
         },
         "type" : "object"
       },
+      "ApiResponseClosedReceiptPageResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/ClosedReceiptPageResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseConnectorProfileReadinessResponse" : {
         "properties" : {
           "data" : {
@@ -4546,6 +4560,20 @@
         },
         "type" : "object"
       },
+      "ApiResponseUnbilledStateResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/UnbilledStateResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseUnitResponse" : {
         "properties" : {
           "data" : {
@@ -6716,6 +6744,41 @@
         },
         "type" : "object"
       },
+      "ClosedReceiptPageResponse" : {
+        "properties" : {
+          "nextCursor" : {
+            "type" : "string"
+          },
+          "rows" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ClosedReceiptPageResponseRow"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "ClosedReceiptPageResponseRow" : {
+        "properties" : {
+          "closedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "closedBy" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "receipt" : {
+            "$ref" : "#/components/schemas/PurchaseCandidateResponse"
+          },
+          "supplierName" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "ConnectorProfileReadinessResponse" : {
         "properties" : {
           "blockers" : {
@@ -7834,6 +7897,9 @@
           "layers" : {
             "$ref" : "#/components/schemas/JsonNode"
           },
+          "layouts" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
           "nextElementSeq" : {
             "format" : "int32",
             "type" : "integer"
@@ -7879,6 +7945,9 @@
             "type" : "integer"
           },
           "layers" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
+          "layouts" : {
             "$ref" : "#/components/schemas/JsonNode"
           },
           "nextElementSeq" : {
@@ -16213,6 +16282,9 @@
       },
       "PurchaseCandidateResponse" : {
         "properties" : {
+          "closedReason" : {
+            "type" : "string"
+          },
           "itemCode" : {
             "type" : "string"
           },
@@ -16241,6 +16313,9 @@
           "receivedOn" : {
             "format" : "date",
             "type" : "string"
+          },
+          "replacementOnLine" : {
+            "type" : "number"
           },
           "returnedOnLine" : {
             "type" : "number"
@@ -21494,6 +21569,34 @@
           "version" : {
             "format" : "int64",
             "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "UnbilledCloseRequest" : {
+        "properties" : {
+          "projectId" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "requestId" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "UnbilledStateResponse" : {
+        "properties" : {
+          "closed" : {
+            "type" : "boolean"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "receiptId" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -37002,6 +37105,114 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ApiResponseListUnbilledSupplierResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "purchase-invoice-controller" ]
+      }
+    },
+    "/purchase-invoices/unbilled/closed" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseClosedReceiptPageResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "purchase-invoice-controller" ]
+      }
+    },
+    "/purchase-invoices/unbilled/{receiptId}/close" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "receiptId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UnbilledCloseRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseUnbilledStateResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "purchase-invoice-controller" ]
+      }
+    },
+    "/purchase-invoices/unbilled/{receiptId}/reopen" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "receiptId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UnbilledCloseRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseUnbilledStateResponse"
                 }
               }
             },

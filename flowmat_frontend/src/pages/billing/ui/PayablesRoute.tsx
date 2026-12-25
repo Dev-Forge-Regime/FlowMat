@@ -4,7 +4,8 @@ import type { TaxType } from '../../../entities/billing/api/useBilling'
 import {
   usePayablesQuery,
   usePurchaseCandidatesQuery,
-  usePurchaseInvoicesQuery,
+  useOpenPurchaseInvoicesQuery,
+  usePurchaseInvoicePagesQuery,
   usePurchaseMutations,
   useSupplierPaymentsQuery,
   type SupplierPaymentMethod,
@@ -25,6 +26,7 @@ import { useEntryForm } from './useEntryForm'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { StatusMark } from '../../../shared/ui/StatusBadge'
 import { EmptyState, LoadingState } from '../../../shared/ui/States'
+import { MoreRows, SearchBox, useSearchText } from '../../../shared/ui/PagedList'
 import { ClosedCancelNote, ClosedDateNote, useClosedThrough } from './ClosedMonth'
 import { inClosedMonth } from '../model/periodCloseModel'
 
@@ -37,7 +39,7 @@ export function PayablesRoute() {
   const [asOf, setAsOf] = useState(() => localToday(new Date()))
   const owed = usePayablesQuery(projectId, asOf)
   const suppliers = (usePartnersQuery(projectId).data ?? []).filter((one) => one.supplier)
-  const invoices = usePurchaseInvoicesQuery(projectId)
+  const invoices = useOpenPurchaseInvoicesQuery(projectId)
   const payments = useSupplierPaymentsQuery(projectId)
   const mutations = usePurchaseMutations(projectId)
   const { pay, apply, cancelPayment, release } = mutations
@@ -115,7 +117,8 @@ function NewPurchaseInvoice({ projectId, suppliers }: { projectId: string; suppl
             : form.receiptIds.filter((id) => id !== one.receiptId) })} />
         <span>{one.orderNumber} · {one.itemCode} · {one.quantity} {one.unitCode ?? ''} · {one.receivedOn} · {one.supplyAmount == null
           ? t('no price on the order') : won(one.supplyAmount)}{one.returnedOnLine > 0
-          ? ` · ${t('{quantity} returned on this line', { quantity: `${one.returnedOnLine} ${one.unitCode ?? ''}`.trim() })}` : ''}</span>
+          ? ` · ${t('{quantity} returned on this line', { quantity: `${one.returnedOnLine} ${one.unitCode ?? ''}`.trim() })}` : ''}{
+          one.closedReason ? ` · ${t('closed: {reason}', { reason: one.closedReason })}` : ''}</span>
       </label>)}
     </fieldset>}
     <div className="ui-flex-row">
@@ -140,22 +143,24 @@ function NewPurchaseInvoice({ projectId, suppliers }: { projectId: string; suppl
 }
 
 function PurchaseInvoiceList({ projectId }: { projectId: string }) {
-  const query = usePurchaseInvoicesQuery(projectId)
+  const search = useSearchText()
+  const query = usePurchaseInvoicePagesQuery(projectId, search.text ? { q: search.text } : {})
   const { cancelInvoice } = usePurchaseMutations(projectId)
   const [reasons, setReasons] = useState<Record<string, string>>({})
-  const invoices = query.data ?? []
+  const invoices = query.data?.pages.flatMap((page) => page.items) ?? []
   const closed = useClosedThrough()
   return <section aria-label={t('Supplier invoices')} className="ui-scroller">
     <h2 className="ui-flush">{t('Supplier invoices')}</h2>
+    <SearchBox label={t('Search supplier invoices')} placeholder={t('number, supplier, order or item')} search={search} />
     {query.isPending && <LoadingState message={t('Loading supplier invoices...')} />}
     {query.isError && <p role="alert">{errorMessage(query.error)}</p>}
-    {query.isSuccess && invoices.length === 0 && <EmptyState message={t('No supplier invoices yet.')} />}
+    {query.isSuccess && invoices.length === 0 && <EmptyState message={search.text ? t('No supplier invoices match.') : t('No supplier invoices yet.')} />}
     {invoices.length > 0 && <table aria-label={t('Supplier invoice list')} className="billing-documents" data-width="full" data-align="left">
       <thead><tr><th>{t('Number')}</th><th>{t('Supplier')}</th><th>{t("Supplier's number")}</th><th>{t('Issue date')}</th>
-        <th>{t('Payment due')}</th><th>{t('Total')}</th><th>{t('Paid')}</th><th>{t('Balance')}</th><th>{t('Status')}</th><th /></tr></thead>
+        <th>{t('Payment due')}</th><th className="num">{t('Total')}</th><th className="num">{t('Paid')}</th><th className="num">{t('Balance')}</th><th>{t('Status')}</th><th /></tr></thead>
       <tbody>{invoices.map((one) => <tr key={one.invoiceId} className={one.status === 'cancelled' ? 'is-off' : undefined}>
-        <td className="ui-nowrap-text">{one.invoiceNumber}</td><td>{one.partnerName}</td><td>{one.supplierInvoiceNumber ?? '—'}</td><td className="ui-nowrap-text">{one.issueDate}</td>
-        <td className="ui-nowrap-text">{one.dueDate}</td><td>{won(one.totalAmount)}</td><td>{won(one.paidAmount)}</td><td>{won(one.balance)}</td>
+        <td className="ui-nowrap-text">{one.invoiceNumber}</td><td>{one.partnerName}</td><td className="ui-nowrap-text">{one.supplierInvoiceNumber ?? '—'}</td><td className="ui-nowrap-text">{one.issueDate}</td>
+        <td className="ui-nowrap-text">{one.dueDate}</td><td className="num">{won(one.totalAmount)}</td><td className="num">{won(one.paidAmount)}</td><td className="num">{won(one.balance)}</td>
         <td><StatusMark tone={one.status === 'cancelled' ? 'off' : one.balance === 0 ? 'good' : 'doing'}>{one.status === 'cancelled' ? t('Cancelled') : one.balance === 0 ? t('Paid in full') : t('Recorded')}</StatusMark></td>
         <td className="ui-cluster">{one.status === 'recorded' && <>
           {inClosedMonth(closed, one.issueDate) ? <ClosedCancelNote closedThrough={closed!} /> : <>
@@ -169,6 +174,7 @@ function PurchaseInvoiceList({ projectId }: { projectId: string }) {
         </>}</td>
       </tr>)}</tbody>
     </table>}
+    <MoreRows query={query} shown={invoices.length} />
     {cancelInvoice.isError && <p role="alert">{errorMessage(cancelInvoice.error)}</p>}
   </section>
 }

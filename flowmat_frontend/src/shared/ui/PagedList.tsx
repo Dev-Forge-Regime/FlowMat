@@ -1,0 +1,33 @@
+import { useEffect, useState } from 'react'
+import { t } from '../i18n/t'
+
+/** Text typed into a search box: `text` follows once typing pauses, instead of on every key. */
+export function useSearchText() {
+  const [input, setInput] = useState('')
+  const [text, setText] = useState('')
+  useEffect(() => {
+    const timer = setTimeout(() => setText(input.trim()), 300)
+    return () => clearTimeout(timer)
+  }, [input])
+  return { input, setInput, text, clear: () => { setInput(''); setText('') } }
+}
+
+export function SearchBox({ label, placeholder, search }: { label: string; placeholder: string; search: ReturnType<typeof useSearchText> }) {
+  return <label className="ui-caption ui-nowrap-text">{t('Search')}{' '}
+    <input type="search" aria-label={label} value={search.input} placeholder={placeholder} onChange={(event) => search.setInput(event.target.value)} />
+  </label>
+}
+
+/** Under a list read a page at a time (docs/architecture/adr/ADR-103-list-paging.md): says that there is more, and loads it. */
+export function MoreRows({ query, shown }: {
+  query: { hasNextPage: boolean; isFetchingNextPage: boolean; fetchNextPage: () => unknown }
+  shown: number
+}) {
+  if (!query.hasNextPage) return null
+  return <p className="ui-caption">
+    {t('The newest {count} are shown; there are more.', { count: shown })}{' '}
+    <button type="button" disabled={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>
+      {query.isFetchingNextPage ? t('Loading...') : t('Show more')}
+    </button>
+  </p>
+}

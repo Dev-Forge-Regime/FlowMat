@@ -18,7 +18,6 @@ export interface CanvasActionContext {
 
 export interface CanvasAction {
   id: string
-  label: string
   keyTest(e: KeyboardEvent): boolean
   predicate(ctx: CanvasActionContext): boolean
   handler(ctx: CanvasActionContext): void | Promise<void>
@@ -27,21 +26,18 @@ export interface CanvasAction {
 export const CANVAS_ACTIONS: CanvasAction[] = [
   {
     id: 'undo',
-    label: 'Undo',
     keyTest: (e) => (e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey,
     predicate: () => true,
     handler: ({ undo }) => undo(),
   },
   {
     id: 'redo',
-    label: 'Redo',
     keyTest: (e) => (e.ctrlKey || e.metaKey) && ((e.key === 'z' && e.shiftKey) || e.key === 'y'),
     predicate: () => true,
     handler: ({ redo }) => redo(),
   },
   {
     id: 'delete-node',
-    label: 'Delete Node',
     keyTest: (e) => !e.ctrlKey && !e.metaKey && (e.key === 'Delete' || e.key === 'Backspace'),
     predicate: ({ selectedProcessId, isEditing }) => !!selectedProcessId && !isEditing,
     handler: ({ selectedProcessId, deleteSelection }) =>
@@ -49,7 +45,6 @@ export const CANVAS_ACTIONS: CanvasAction[] = [
   },
   {
     id: 'delete-edge',
-    label: 'Delete Connection',
     keyTest: (e) => !e.ctrlKey && !e.metaKey && (e.key === 'Delete' || e.key === 'Backspace'),
     predicate: ({ selectedConnectionId, selectedProcessId, isEditing }) =>
       !!selectedConnectionId && !selectedProcessId && !isEditing,
@@ -58,7 +53,6 @@ export const CANVAS_ACTIONS: CanvasAction[] = [
   },
   {
     id: 'duplicate',
-    label: 'Duplicate Node',
     keyTest: (e) => (e.ctrlKey || e.metaKey) && e.key === 'd',
     predicate: ({ selectedProcessId, isEditing }) => !!selectedProcessId && !isEditing,
     handler: ({ selectedProcessId, duplicateNode }) =>
@@ -66,14 +60,12 @@ export const CANVAS_ACTIONS: CanvasAction[] = [
   },
   {
     id: 'select-all',
-    label: 'Select All',
     keyTest: (e) => (e.ctrlKey || e.metaKey) && e.key === 'a',
     predicate: ({ isEditing }) => !isEditing,
     handler: ({ selectAll }) => selectAll(),
   },
   {
     id: 'escape',
-    label: 'Clear Selection',
     keyTest: (e) => e.key === 'Escape',
     predicate: () => true,
     handler: ({ clearSelection }) => clearSelection(),

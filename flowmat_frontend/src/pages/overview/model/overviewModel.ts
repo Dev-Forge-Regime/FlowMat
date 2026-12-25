@@ -1,5 +1,5 @@
-import type { ReceivableDto, SalesInvoiceDto } from '../../../entities/billing/api/useBilling'
-import type { PayableDto, PurchaseInvoiceDto } from '../../../entities/billing/api/usePurchases'
+import type { InvoiceSupplyTotalsDto, ReceivableDto } from '../../../entities/billing/api/useBilling'
+import type { PayableDto } from '../../../entities/billing/api/usePurchases'
 import type { OpportunityDto } from '../../../entities/crm/api/useCrm'
 import type { SalesOrderDto } from '../../../entities/sales/api/useSalesOrders'
 import { compareDocumentNumbers } from '../../../shared/lib/documentNumber'
@@ -27,29 +27,16 @@ export function forPartner<T extends { partnerId: string }>(rows: T[], partnerId
   return partnerId ? rows.filter((one) => one.partnerId === partnerId) : rows
 }
 
-function supplyOf(rows: (SalesInvoiceDto | PurchaseInvoiceDto)[], within: (issueDate: string) => boolean): number {
-  return rows.filter((one) => one.status !== 'cancelled' && within(one.issueDate)).reduce((sum, one) => sum + one.supplyAmount, 0)
+/** The months of the chart, oldest first, with what was invoiced in each; a month the server has nothing for is 0. */
+export function monthRows(months: string[], sales: InvoiceSupplyTotalsDto | undefined, purchases: InvoiceSupplyTotalsDto | undefined): MonthTotal[] {
+  const of = (totals: InvoiceSupplyTotalsDto | undefined, month: string) => totals?.months.find((one) => one.month === month)?.supplyAmount ?? 0
+  return months.map((month) => ({ month, sales: of(sales, month), purchases: of(purchases, month) }))
 }
 
-/**
- * Supply amounts of issued sales invoices and recorded purchase invoices by month of issue; cancelled ones do not count. With a
- * partner, only that customer's or supplier's invoices.
- */
-export function monthlyTotals(sales: SalesInvoiceDto[], purchases: PurchaseInvoiceDto[], months: string[], partnerId = ''): MonthTotal[] {
-  const ours = forPartner(sales, partnerId)
-  const theirs = forPartner(purchases, partnerId)
-  return months.map((month) => ({
-    month,
-    sales: supplyOf(ours, (issueDate) => issueDate.startsWith(month)),
-    purchases: supplyOf(theirs, (issueDate) => issueDate.startsWith(month)),
-  }))
-}
-
-/** Sales and purchases issued from `from` to `to`, both days included (yyyy-mm-dd), for one partner or all. */
-export function periodTotals(sales: SalesInvoiceDto[], purchases: PurchaseInvoiceDto[], from: string, to: string, partnerId = ''):
-  { sales: number; purchases: number } {
-  const within = (issueDate: string) => issueDate >= from && issueDate <= to
-  return { sales: supplyOf(forPartner(sales, partnerId), within), purchases: supplyOf(forPartner(purchases, partnerId), within) }
+/** The last day of a month given as yyyy-mm. */
+export function monthEnd(month: string): string {
+  const [year, number] = month.split('-').map(Number)
+  return `${month}-${String(new Date(Date.UTC(year, number, 0)).getUTCDate()).padStart(2, '0')}`
 }
 
 export interface PartnerChoice {
@@ -95,16 +82,6 @@ export function owedTotals(rows: (ReceivableDto | PayableDto)[]): { balance: num
     overdue: sum.overdue + row.days1To30 + row.days31To60 + row.days61To90 + row.over90,
     partners: sum.partners + (row.balance > 0 ? 1 : 0),
   }), { balance: 0, overdue: 0, partners: 0 })
-}
-
-/** Confirmed orders not shipped in full, and the value of what is left to ship at the order prices. */
-export function openOrders(orders: SalesOrderDto[]): { count: number; value: number } {
-  const open = orders.filter((one) => one.status === 'confirmed' && one.shipping !== 'full')
-  return {
-    count: open.length,
-    value: open.reduce((sum, one) => sum + one.lines.reduce((lines, line) =>
-      lines + Math.max(line.quantity - (line.shippedQuantity ?? 0), 0) * line.unitPrice, 0), 0),
-  }
 }
 
 export interface OrderMargin {

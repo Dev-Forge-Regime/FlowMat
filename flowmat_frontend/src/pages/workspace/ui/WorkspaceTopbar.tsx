@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import type { WorkflowHeaderViewModel } from '../../../entities/workflow/model/types'
 import type { WorkflowPaletteTool } from '../../../entities/workflow/model/nodeCatalog'
 import { getToolLabel } from '../model/workspaceTools'
-import { t } from '../../../shared/i18n/t'
+import { nameOf, t } from '../../../shared/i18n/t'
 
 interface Props {
   workflow: WorkflowHeaderViewModel
@@ -68,7 +68,7 @@ export function WorkspaceTopbar({ workflow, activeTool, paletteDefinitions, edit
             </span>
           )}
           <span className="workspace-topbar__status">
-            {workflow.workflowStatus} | {workflow.workflowType}
+            {nameOf('workflowStatus', workflow.workflowStatus)} | {nameOf('workflowType', workflow.workflowType)}
           </span>
         </div>
         {/* The workflow switcher, save status and presence are on the ribbon's Collaborate tab. */}

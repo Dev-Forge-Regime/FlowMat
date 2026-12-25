@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import type { KernelIssue, KernelValidation } from '../../../shared/lib/flowKernel'
+import { issueTitle, t } from '../../../shared/i18n/t'
 
 /** What the check as drawn says about one process or connection: counts and the codes, errors first. */
 export interface IssueMark {
@@ -42,10 +43,10 @@ export function issueMarks(report: KernelValidation | null): IssueMarks {
 /** How a mark reads to someone: "2 errors, 1 warning as drawn: CODE, CODE". */
 export function issueMarkLabel(mark: IssueMark): string {
   const parts = [
-    mark.errors > 0 ? `${mark.errors} ${mark.errors === 1 ? 'error' : 'errors'}` : null,
-    mark.warnings > 0 ? `${mark.warnings} ${mark.warnings === 1 ? 'warning' : 'warnings'}` : null,
+    mark.errors > 0 ? mark.errors === 1 ? t('1 error') : t('{count} errors', { count: mark.errors }) : null,
+    mark.warnings > 0 ? mark.warnings === 1 ? t('1 warning') : t('{count} warnings', { count: mark.warnings }) : null,
   ].filter(Boolean)
-  return `${parts.join(', ')} as drawn: ${mark.codes.join(', ')}`
+  return t('{counts} as drawn: {codes}', { counts: parts.join(', '), codes: mark.codes.map((code) => issueTitle(code) ?? code).join(', ') })
 }
 
 /** The marks the canvas shows, set by the workspace page from its check as drawn. */

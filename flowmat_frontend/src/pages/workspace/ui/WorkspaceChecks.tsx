@@ -19,6 +19,7 @@ import { LiveValidation, LiveValidationButton } from './LiveValidation'
 import { PlanPanel } from './PlanPanel'
 import { TryFlowPanel } from './TryFlowPanel'
 import { ValidationIssueList } from './ValidationIssueList'
+import { errorMessage } from '../../../shared/lib/errorMessage'
 import { t } from '../../../shared/i18n/t'
 import { issuePlace } from '../model/koreanPlaces'
 
@@ -95,8 +96,8 @@ export function WorkspaceChecks({ canvas, editable, measureLayout, nameOf, revea
         {showValidation && (
           <div role="status" className="ws-check-result">
             {validationQuery.isPending && <p>{t('Checking workflow...')}</p>}
-            {validationQuery.isError && <p role="alert">{validationQuery.error.message}</p>}
-            {updatePort.isError && <p role="alert">{updatePort.error.message}</p>}
+            {validationQuery.isError && <p role="alert">{errorMessage(validationQuery.error)}</p>}
+            {updatePort.isError && <p role="alert">{errorMessage(updatePort.error)}</p>}
             {validationQuery.data && (
               <>
                 <p>{t('{errors} errors, {warnings} warnings', { errors: validationQuery.data.errors, warnings: validationQuery.data.warnings })}</p>

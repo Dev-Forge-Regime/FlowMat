@@ -16,7 +16,6 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
-import org.myweb.flowmat.domain.billing.api.dto.response.PurchaseCandidateResponse;
 import org.myweb.flowmat.domain.billing.api.dto.response.UnbilledSupplierResponse;
 import org.myweb.flowmat.domain.billing.repository.InvoicedReceiptRepository;
 import org.myweb.flowmat.domain.partner.application.publicapi.PartnerQuery;
@@ -45,6 +44,7 @@ public class UnbilledReceiptService {
     private final PartnerQuery partners;
     private final ProjectCalendarQuery calendar;
     private final ProjectAccess access;
+    private final UnbilledCloseService closing;
 
     /**
      * One row per supplier, the largest amount first. Every receipt on no invoice is counted and added up; only each supplier's
@@ -57,8 +57,7 @@ public class UnbilledReceiptService {
         }
         String project = projectId.trim();
         access.requireProjectReadAccess(project);
-        Set<String> taken = new HashSet<>(invoiced.findReceiptIdsByProjectId(project));
-        List<ReceiptRef> waiting = receipts.refs(project).stream().filter(one -> !taken.contains(one.receiptId())).toList();
+        List<ReceiptRef> waiting = waiting(project);
         if (waiting.isEmpty()) {
             return List.of();
         }
@@ -98,29 +97,38 @@ public class UnbilledReceiptService {
             .stream().collect(Collectors.toMap(ReceiptView::receiptId, Function.identity()));
         return rows.values().stream()
             .map(row -> new UnbilledSupplierResponse(row.partnerId, row.name, row.count, row.supply, row.unpriced, row.oldest,
-                row.listed.stream().map(told::get).map(one -> candidate(project, one)).toList()))
+                row.listed.stream().map(told::get)
+                    .map(one -> Candidates.of(one, calendar.date(project, one.receivedAt().toInstant()), null)).toList()))
             .sorted(Comparator.comparing(UnbilledSupplierResponse::supplyAmount).reversed()
                 .thenComparing(UnbilledSupplierResponse::oldestReceivedOn)
                 .thenComparing(one -> one.partnerName() == null ? "" : one.partnerName()))
             .toList();
     }
 
-    private PurchaseCandidateResponse candidate(String project, ReceiptView one) {
-        return new PurchaseCandidateResponse(one.receiptId(), one.purchaseOrderId(), one.orderNumber(), one.lineNo(), one.itemCode(),
-            one.itemName(), one.unitCode(), one.quantity(), one.unitPrice(),
-            one.unitPrice() == null ? null : InvoiceAmounts.lineSupply(one.quantity(), one.unitPrice()), one.lotNo(),
-            calendar.date(project, one.receivedAt().toInstant()), one.returnedOnLine());
-    }
-
     /** How many receipts up to a day are on no invoice (ADR-102 shows it before closing). */
     @Transactional(readOnly = true)
     public long countReceivedBy(String projectId, LocalDate day) {
         access.requireProjectReadAccess(projectId);
-        Set<String> taken = new HashSet<>(invoiced.findReceiptIdsByProjectId(projectId));
         ZoneId zone = calendar.zone(projectId);
-        return receipts.refs(projectId).stream()
-            .filter(one -> !taken.contains(one.receiptId()) && !one.receivedAt().atZoneSameInstant(zone).toLocalDate().isAfter(day))
+        return waiting(projectId).stream()
+            .filter(one -> !one.receivedAt().atZoneSameInstant(zone).toLocalDate().isAfter(day))
             .count();
+    }
+
+    /**
+     * The receipts an invoice is still waited for: on no purchase invoice, not closed by a person, and not on a line that holds
+     * nothing any more (ADR-106). A line with a receipt on an invoice keeps the others.
+     */
+    private List<ReceiptRef> waiting(String project) {
+        Set<String> taken = new HashSet<>(invoiced.findReceiptIdsByProjectId(project));
+        Set<String> closed = closing.closed(project).keySet();
+        List<ReceiptRef> all = receipts.refs(project);
+        Set<String> billedLines = all.stream().filter(one -> taken.contains(one.receiptId())).map(ReceiptRef::lineId)
+            .collect(Collectors.toSet());
+        return all.stream()
+            .filter(one -> !taken.contains(one.receiptId()) && !closed.contains(one.receiptId())
+                && !(one.nothingHeld() && !billedLines.contains(one.lineId())))
+            .toList();
     }
 
     /** The one supplier an order that carries only a name means, or null when none or more than one goes by it. */
