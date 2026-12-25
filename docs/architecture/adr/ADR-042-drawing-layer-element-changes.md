@@ -58,7 +58,7 @@
 
 ## 배치 (2026-12-25)
 
-flowmat-editor `docs/cad-roadmap.md`의 배치(`layouts`)를 서버가 저장한다. 화면은 아직 만들지 않는다. V181은 `layouts_json` 칸을 더하기만 한다.
+flowmat-editor `docs/cad-roadmap.md`의 배치(`layouts`)를 서버가 저장한다. 화면은 아직 만들지 않는다. V180은 `layouts_json` 칸을 더하기만 한다.
 
 - **모양.** `{id, name, paper, landscape, viewports, elements}`의 목록. `paper`는 `A4`~`A0` 또는 `{width, height}`(mm, 0보다 큼). 뷰포트는 `{id, x, y, width, height, center: {x, y}, scale, hiddenLayerIds?, locked?}`이고 크기와 `scale`은 0보다 크다. `elements`는 블록의 요소와 같은 모양으로 같은 검사를 받으며 좌표는 종이 mm다. 배치의 id와 이름은 도면 안에서, 뷰포트의 id는 배치 안에서 하나다. 요소의 id는 모형과 모든 배치를 통틀어 하나다(`nextElementSeq`에서 받는다). 배치와 뷰포트는 32개까지다. 모르는 필드는 보존한다.
 - **겹치는 id.** 한 저장 안에서 겹치면 400이다. 저장된 배치의 id를 모형에 새로 쓰면(요소 변경의 더하기, `layouts` 없는 전체 저장) 409다.
