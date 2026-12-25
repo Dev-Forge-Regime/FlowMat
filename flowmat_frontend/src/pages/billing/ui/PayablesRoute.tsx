@@ -41,8 +41,10 @@ export function PayablesRoute() {
   const { pay, apply, cancelPayment, release } = mutations
   const form = useEntryForm(t('Record an invoice or payment'))
   return <div className="billing-route app-page">
-    <Link to={`/projects/${encodeURIComponent(projectId)}/billing`} className="ui-back-link">{t('Back to invoices')}</Link>
-    <Link to={`/projects/${encodeURIComponent(projectId)}/billing/ledger?side=payable`} className="ui-back-link">{t('Partner ledger')}</Link>
+    <div className="ui-flex-row">
+      <Link to={`/projects/${encodeURIComponent(projectId)}/billing`} className="ui-back-link">{t('Back to invoices')}</Link>
+      <Link to={`/projects/${encodeURIComponent(projectId)}/billing/ledger?side=payable`} className="ui-back-link">{t('Partner ledger')}</Link>
+    </div>
     <PageHeader title={t('Payables')}>{form.button}</PageHeader>
     <p className="inspector-hint">{t('Record each supplier invoice from what was received, at the order prices, then what was paid. The balance shows how long each is past due.')}</p>
     <div className="billing-layout">

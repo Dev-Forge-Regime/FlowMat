@@ -8,7 +8,7 @@
   - 서버 주소를 뺐다.
   - `operationId`를 뺐다. springdoc은 이름이 겹치는 메서드에 찾은 순서대로 번호를 붙이므로, 컨트롤러 하나가 늘면 다른 이름이 바뀐다.
   - 키와 태그를 정렬했다.
-- 판은 `OpenApiConfig.API_VERSION`이다. 지금은 2.5.0이다(2.5.0은 전표 없는 입고 `GET /purchase-invoices/unbilled`를 더한 것, 2.3.0은 거래처 원장 `GET /partner-ledger`를 더한 것, 2.1.0은 받는 분 이름 기억의 경로를, 2.2.0은 입금 가져오기의 `duplicateOf`·`allowDuplicate`를 더한 것).
+- 판은 `OpenApiConfig.API_VERSION`이다. 지금은 2.5.0이다(2.5.0은 전표 없는 입고 `GET /purchase-invoices/unbilled`를 더한 것, 2.4.0은 입금 가져오기의 `skip`을 더한 것, 2.3.0은 거래처 원장 `GET /partner-ledger`를 더한 것, 2.1.0은 받는 분 이름 기억의 경로를, 2.2.0은 입금 가져오기의 `duplicateOf`·`allowDuplicate`를 더한 것).
 
 ## 스키마 이름
 

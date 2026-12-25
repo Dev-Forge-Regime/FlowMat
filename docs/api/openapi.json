@@ -4964,6 +4964,9 @@
           },
           "receivedOn" : {
             "type" : "string"
+          },
+          "skip" : {
+            "type" : "boolean"
           }
         },
         "type" : "object"
