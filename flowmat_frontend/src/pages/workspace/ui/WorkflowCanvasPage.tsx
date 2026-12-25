@@ -5,6 +5,7 @@ import type {
   ConnectStartPayload,
   WorkflowCanvasViewModel,
 } from '../../../entities/workflow/model/types'
+import { useCommandHistory } from '../model/commandHistory'
 import { useWorkspaceStore } from '../model/workspaceStore'
 import { useWorkflowCanvasActions } from '../model/useWorkflowCanvasActions'
 import { WorkspaceChecks } from './WorkspaceChecks'
@@ -201,6 +202,12 @@ export function WorkflowCanvasPage({ canvas, projectId: _projectId }: Props) {
   const closeNodePicker = useCanvasInteractionStore((s) => s.closeNodePicker)
 
   const { past, future, undo, redo } = commandHistory
+  // The history and the selection outlive this screen, so leaving a workflow clears them: undoing in the next one opened
+  // would otherwise change this one.
+  useEffect(() => () => {
+    useCommandHistory.getState().clear()
+    useWorkspaceStore.getState().clearSelection()
+  }, [])
   const hasWorkflowSelection = Boolean(selectedProcessId || selectedConnectionId)
   const isEditorCommandContext = canEditAnnotations && !hasWorkflowSelection && (
     isWorkflowEditorTool(activeTool) ||
