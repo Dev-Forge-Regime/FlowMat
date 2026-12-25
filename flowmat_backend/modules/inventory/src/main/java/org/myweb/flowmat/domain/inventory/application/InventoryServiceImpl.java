@@ -25,6 +25,7 @@ import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
 import org.myweb.flowmat.global.id.IdGenerator;
 import org.myweb.flowmat.global.util.InBatches;
+import org.myweb.flowmat.global.util.StorableText;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -47,9 +48,12 @@ public class InventoryServiceImpl implements InventoryService {
     private final StorageLocationService storageLocationService;
 
     @Override
-    public List<InventoryResponse> listInventories(String projectId) {
+    public List<InventoryResponse> listInventories(String projectId, String itemId) {
         projectAccessService.requireProjectReadAccess(projectId);
-        List<Inventory> rows = inventoryRepository.findAllByProjectIdAndDeletedYnOrderByCreatedAtAsc(projectId, NOT_DELETED);
+        StorableText.require(itemId, "itemId");
+        List<Inventory> rows = itemId == null || itemId.isBlank()
+            ? inventoryRepository.findAllByProjectIdAndDeletedYnOrderByCreatedAtAsc(projectId, NOT_DELETED)
+            : inventoryRepository.findAllByProjectIdAndItemIdAndDeletedYnOrderByCreatedAtAsc(projectId, itemId.trim(), NOT_DELETED);
         Map<String, String> lotNos = InBatches.of(
                 rows.stream().map(Inventory::getLotId).filter(Objects::nonNull).distinct().toList(), lotMasterRepository::findAllById)
             .stream().collect(Collectors.toMap(LotMaster::getLotId, LotMaster::getLotNo));
@@ -334,7 +338,7 @@ public class InventoryServiceImpl implements InventoryService {
         return toResponse(inventory, lotNo);
     }
 
-    private static InventoryResponse toResponse(Inventory inventory, String lotNo) {
+    static InventoryResponse toResponse(Inventory inventory, String lotNo) {
         return new InventoryResponse(
             inventory.getInventoryId(),
             inventory.getProjectId(),

@@ -25,6 +25,13 @@ public final class ListPredicates {
             cb.or(cb.lessThan(at, cursor.at()), cb.lessThan(root.get(id), cursor.id())));
     }
 
+    /** What comes after the cursor in a list read oldest first by a time and an id. */
+    public static Predicate afterOldestFirst(CriteriaBuilder cb, Root<?> root, String time, String id, KeysetCursor cursor) {
+        Expression<OffsetDateTime> at = root.get(time);
+        return cb.and(cb.greaterThanOrEqualTo(at, cursor.at()),
+            cb.or(cb.greaterThan(at, cursor.at()), cb.greaterThan(root.get(id), cursor.id())));
+    }
+
     /** The text in any of the fields, ignoring case; % and _ stand for themselves. Refused with a character the database cannot hold. */
     public static Predicate contains(CriteriaBuilder cb, Root<?> root, String text, String... fields) {
         StorableText.require(text, "q");
