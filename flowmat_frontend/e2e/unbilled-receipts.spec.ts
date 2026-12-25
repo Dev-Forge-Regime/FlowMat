@@ -10,7 +10,8 @@ test('payables: what was received with no invoice is listed by supplier and owed
   const projectId = 'prj-unbilled'
   const receipt = (id: string, supplyAmount: number | null, returnedOnLine = 0) => ({ receiptId: id, purchaseOrderId: 'po',
     orderNumber: 'PO-0007', lineNo: 1, itemCode: 'FLOUR', itemName: 'Flour', unitCode: 'kg', quantity: 3,
-    unitPrice: supplyAmount == null ? null : supplyAmount / 3, supplyAmount, lotNo: null, receivedOn: '2041-09-02', returnedOnLine })
+    unitPrice: supplyAmount == null ? null : supplyAmount / 3, supplyAmount, lotNo: null, receivedOn: '2041-09-02', returnedOnLine,
+    replacementOnLine: 0, closedReason: null })
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const pathname = mockedPath(route.request())
     if (await answerAuth(route, pathname)) return
@@ -52,4 +53,50 @@ test('payables: what was received with no invoice is listed by supplier and owed
   const now = page.getByRole('region', { name: 'As of now' })
   await expect(now).toContainText('Received with no invoice now (in no balance)')
   await expect(now).toContainText('3,000')
+})
+
+// A receipt no invoice will come for is closed with why, listed apart, and opened again (ADR-106).
+test('payables: close a receipt with a reason and open it again', async ({ page }) => {
+  let closed: string | null = null
+  const sent: { path: string; reason?: string }[] = []
+  const receipt = { receiptId: 'r1', purchaseOrderId: 'po', orderNumber: 'PO-0009', lineNo: 1, itemCode: 'SALT', itemName: 'Salt',
+    unitCode: 'kg', quantity: 10, unitPrice: 100, supplyAmount: 1000, lotNo: null, receivedOn: '2041-09-02', returnedOnLine: 10,
+    replacementOnLine: 10, closedReason: null }
+  await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
+    const request = route.request()
+    const { pathname } = new URL(request.url())
+    if (await answerAuth(route, pathname)) return
+    if (pathname === '/api/notifications/unread-count') return ok(route, { unread: 0 })
+    if (pathname === '/api/purchase-invoices/unbilled') {
+      return ok(route, closed ? [] : [{ partnerId: 'mill', partnerName: 'Mill Co', receiptCount: 1, supplyAmount: 1000,
+        unpricedCount: 0, oldestReceivedOn: '2041-09-02', receipts: [receipt] }])
+    }
+    if (pathname === '/api/purchase-invoices/unbilled/closed') {
+      return ok(route, { nextCursor: null, rows: closed ? [{ receipt: { ...receipt, closedReason: closed }, supplierName: 'Mill Co',
+        reason: closed, closedBy: 'u', closedAt: '2041-09-05T00:00:00Z' }] : [] })
+    }
+    if (request.method() === 'POST' && pathname.startsWith('/api/purchase-invoices/unbilled/r1/')) {
+      const body = request.postDataJSON() as { reason?: string }
+      sent.push({ path: pathname, reason: body.reason })
+      closed = pathname.endsWith('/close') ? body.reason! : null
+      return ok(route, { receiptId: 'r1', closed: closed !== null, reason: closed })
+    }
+    return ok(route, [])
+  })
+  await mockedLogin(page)
+  await page.goto('/projects/prj-close/billing/payables')
+  const section = page.getByRole('region', { name: 'Received with no invoice' })
+  await section.getByText('1 receipts').click()
+  await expect(section).toContainText('10 kg of it to be replaced')
+  await section.getByRole('button', { name: 'Close PO-0009 SALT' }).click()
+  await section.getByLabel('Why no invoice will come for PO-0009 SALT').fill('Billed with the replacement')
+  await section.getByRole('button', { name: 'Close this receipt' }).click()
+  await expect(section).toContainText('No receipt is waiting for an invoice.')
+  await section.getByText('Closed receipts').click()
+  await expect(section.getByRole('list', { name: 'Closed receipts' })).toContainText('Billed with the replacement')
+  await section.getByRole('button', { name: 'Open PO-0009 SALT again' }).click()
+  await expect(section).toContainText('Mill Co')
+  await expect(section).toContainText('No receipt is closed.')
+  expect(sent).toEqual([{ path: '/api/purchase-invoices/unbilled/r1/close', reason: 'Billed with the replacement' },
+    { path: '/api/purchase-invoices/unbilled/r1/reopen', reason: undefined }])
 })
