@@ -171,17 +171,17 @@ export function SalesOrdersRoute() {
         {orders.length > 0 && <table aria-label={t('Sales orders')} data-width="full" data-align="left">
           <thead><tr>
             <th>{t('Number')}</th><th>{t('Customer')}</th><th>{t('Status')}</th><th>{t('Order date')}</th><th>{t('Due date')}</th>
-            <th className="num">{t('Value')}</th><th />
+            <th className="num">{t('Value')}</th>
           </tr></thead>
           <tbody>{orders.map((order) => <tr key={order.salesOrderId} data-row={order.salesOrderId} className={order.status === 'cancelled' ? 'is-off' : undefined}>
-            <td className="ui-nowrap-text">{order.orderNumber}</td>
+            <td className="ui-nowrap-text"><button type="button" data-tone="link" aria-label={t('Open {number}', { number: order.orderNumber })}
+              onClick={() => choose(order)}>{order.orderNumber}</button></td>
             <td>{order.partnerName}</td>
             <td><StatusMark tone={statusTone(order.status)}>{statusText(order.status)}{(order.status === 'confirmed' || order.status === 'closed') && order.shipping !== 'none'
               ? ` · ${order.shipping === 'full' ? t('shipped') : t('partly shipped')}` : ''}</StatusMark></td>
             <td className="ui-nowrap-text">{order.orderDate}</td>
             <td className="ui-nowrap-text">{order.dueDate ?? '—'}</td>
             <td className="num">{formatQty(order.orderValue)}</td>
-            <td><button type="button" aria-label={t('Open {number}', { number: order.orderNumber })} onClick={() => choose(order)}>{t('Open')}</button></td>
           </tr>)}</tbody>
         </table>}
         <PriceListPanel projectId={projectId} customers={customers} items={items} />

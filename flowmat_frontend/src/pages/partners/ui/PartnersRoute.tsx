@@ -124,17 +124,17 @@ export function PartnersRoute() {
         {shown.length > 0 && <table aria-label={t('Partners')} data-width="full" data-align="left">
           <thead><tr>
             <th>{t('Code')}</th><th>{t('Name')}</th><th>{t('Role')}</th><th>{t('Business number')}</th>
-            <th>{t('Contact person')}</th><th>{t('Phone')}</th><th>{t('Status')}</th><th />
+            <th>{t('Contact person')}</th><th>{t('Phone')}</th><th>{t('Status')}</th>
           </tr></thead>
           <tbody>{shown.map((one) => <tr key={one.partnerId} data-row={one.partnerId} className={one.active ? undefined : 'is-off'}>
             <td>{one.partnerCode ?? '—'}</td>
-            <td>{one.partnerName}</td>
+            <td><button type="button" data-tone="link" aria-label={t('Edit {name}', { name: one.partnerName })}
+              onClick={() => choose(one)}>{one.partnerName}</button></td>
             <td>{roleText(one)}</td>
             <td>{one.businessNumber ?? '—'}</td>
             <td>{one.contactName ?? '—'}</td>
             <td>{one.phone ?? '—'}</td>
             <td><StatusMark tone={one.active ? 'good' : 'off'}>{one.active ? t('active') : t('switched off')}</StatusMark></td>
-            <td><button type="button" aria-label={t('Edit {name}', { name: one.partnerName })} onClick={() => choose(one)}>{t('Edit')}</button></td>
           </tr>)}</tbody>
         </table>}
       </section>

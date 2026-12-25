@@ -7,7 +7,7 @@ import { answerAuth, mockedLogin, ok } from './support/mockApi'
  */
 const orders = Array.from({ length: 40 }, (_, index) => ({
   salesOrderId: `so-${index + 1}`, projectId: 'prj-e2e', orderNumber: `SO-${String(index + 1).padStart(4, '0')}`,
-  status: 'quote', partnerId: 'p1', partnerName: 'ACME', customerReference: null, orderDate: '2041-01-02', dueDate: null,
+  status: 'quote', partnerId: 'p1', partnerName: 'Hanbit Food Manufacturing and Distribution Co.', customerReference: null, orderDate: '2041-01-02', dueDate: null,
   note: null, orderValue: 1000, shipping: 'none', lines: [], version: 0, createdBy: 'demo-owner', createdAt: '2041-01-02T00:00:00Z',
 }))
 
@@ -45,3 +45,20 @@ test('below the list the screen goes to the form and back to the row', async ({ 
   await page.getByRole('region', { name: 'Sales order list' }).getByRole('button', { name: 'New quote' }).click()
   await expect(page.getByRole('heading', { name: 'New quote' })).toBeFocused()
 })
+
+// The number opens the order and stands in the first column, so no width needs the table pushed sideways.
+for (const width of [1280, 1024, 390]) {
+  test(`at ${width}px the first order opens without scrolling the table`, async ({ page }) => {
+    await openSales(page, width, 844)
+    const open = page.getByRole('button', { name: 'Open SO-0001' })
+    await open.scrollIntoViewIfNeeded()
+    await expect(open).toBeInViewport({ ratio: 1 })
+    // Not covered or cut off by the column it stands in: the point at each end of it is the button.
+    expect(await open.evaluate((button) => {
+      const box = button.getBoundingClientRect()
+      const list = button.closest('section')!
+      return list.scrollLeft === 0 && [box.left + 1, box.right - 1]
+        .every((x) => document.elementFromPoint(x, box.top + box.height / 2) === button)
+    })).toBe(true)
+  })
+}

@@ -110,7 +110,7 @@ test('sales orders: quote, change, confirm, cancel', async ({ page }) => {
       { itemId: 'bread', quantity: 10, unitPrice: 1500.5, note: null }, { itemId: 'cake', quantity: 2.5, unitPrice: 0, note: null }] } })
   const list = page.getByRole('table', { name: 'Sales orders' })
   await expect(list.getByRole('row', { name: /SO-0001/ }).getByRole('cell'))
-    .toHaveText(['SO-0001', 'Bakery', 'Quote', '2041-09-01', '2041-09-15', '15,005', 'Open'])
+    .toHaveText(['SO-0001', 'Bakery', 'Quote', '2041-09-01', '2041-09-15', '15,005'])
 
   // A changed quote is saved before it is confirmed, from the version it was opened at.
   await quote.getByLabel('Line 1 quantity').fill('12')
