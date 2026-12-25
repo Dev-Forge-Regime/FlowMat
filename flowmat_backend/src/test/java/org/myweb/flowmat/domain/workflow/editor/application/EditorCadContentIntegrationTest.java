@@ -213,7 +213,7 @@ class EditorCadContentIntegrationTest extends IntegrationTestSupport {
         assertThat(held.path("schemaVersion").asInt()).isEqualTo(5);
         refusedSave(Map.of("blocks", List.of(block("a", part(inside(table("e"), "geometry", "columns", List.of()))))),
             "geometry.columns");
-        refusedSave(Map.of("schemaVersion", 6), "Unsupported editor document schemaVersion.");
+        refusedSave(Map.of("schemaVersion", 7), "Unsupported editor document schemaVersion.");
     }
 
     @Test
@@ -307,7 +307,7 @@ class EditorCadContentIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void wrongValuesAreRefusedByName() throws Exception {
-        refusedSave(Map.of("schemaVersion", 6), "Unsupported editor document schemaVersion.");
+        refusedSave(Map.of("schemaVersion", 7), "Unsupported editor document schemaVersion.");
         refusedSave(Map.of("units", "km"), "units must be one of");
         refusedSave(Map.of("units", 1), "units must be one of");
         refusedSave(Map.of("drawingScale", 0), "drawingScale must be greater than 0.");
@@ -421,13 +421,14 @@ class EditorCadContentIntegrationTest extends IntegrationTestSupport {
     void aPublishedRevisionKeepsCadContentAndCanBePutBack() throws Exception {
         data(DEMO_OWNER, post("/processes"), Map.of("workflowId", workflowId, "processName", "Node"));
         JsonNode saved = save(0, Map.of("units", "mm", "blocks", List.of(block("pump", part(rectangle("body")))),
-            "layers", List.of(Map.of("id", "a", "name", "A", "visible", true, "locked", false))),
+            "layers", List.of(Map.of("id", "a", "name", "A", "visible", true, "locked", false)),
+            "layouts", List.of(layout("sheet", "Sheet", part(rectangle("frame"))))),
             with(dimension("dim-1"), "layerId", "a", "note", "keep me"), polyline("poly-1"), insert("pump-1", "pump"));
         JsonNode first = data(DEMO_OWNER, post("/workflows/" + workflowId + "/revisions"), null);
         JsonNode frozen = first.path("snapshot").path("editorDocument");
         assertThat(content(frozen)).isEqualTo(content(saved));
 
-        JsonNode plain = save(saved.path("version").asInt(), Map.of(), rectangle("shape-1"));
+        JsonNode plain = save(saved.path("version").asInt(), Map.of("layouts", List.of()), rectangle("shape-1"));
         JsonNode second = data(DEMO_OWNER, post("/workflows/" + workflowId + "/revisions"), null);
         assertThat(names(second.path("snapshot").path("editorDocument")))
             .containsExactly("schemaVersion", "camera", "nextElementSeq", "version", "versionNonce", "elements");
@@ -436,12 +437,103 @@ class EditorCadContentIntegrationTest extends IntegrationTestSupport {
             .param("toRevisionId", second.path("workflowRevisionId").asText()), null);
         List<String> paths = new ArrayList<>();
         compared.path("changes").forEach(change -> paths.add(change.path("path").asText()));
-        assertThat(paths).contains("/units", "/layers", "/blocks");
+        assertThat(paths).contains("/units", "/layers", "/blocks", "/layouts");
 
         // There is no restore call of its own: a client puts the revision's document back with a whole save.
         JsonNode restored = putBack(frozen, plain.path("version").asInt());
         assertThat(content(restored)).isEqualTo(content(saved));
-        assertThat(restored.path("schemaVersion").asInt()).isEqualTo(2);
+        assertThat(restored.path("schemaVersion").asInt()).isEqualTo(6);
+    }
+
+    @Test
+    void layoutsAreStoredAndKeptWhenASaveDoesNotNameThem() throws Exception {
+        List<Object> layouts = List.of(layout("l1", "A3 plan", part(rectangle("frame"))),
+            with(layout("l2", "Detail"), "paper", Map.of("width", 500, "height", 300), "viewports", List.of()));
+        JsonNode saved = save(0, Map.of("schemaVersion", 6, "layouts", layouts), rectangle("shape-1"));
+        assertThat(saved.path("schemaVersion").asInt()).isEqualTo(6);
+        assertThat(saved.path("layouts")).isEqualTo(json(layouts));
+        assertThat(document()).isEqualTo(saved);
+        assertThat(jdbc.queryForObject("select extra_json::text from workflow_editor_document where workflow_id = ?",
+            String.class, workflowId)).isNull();
+
+        // A screen that does not know layouts saves without them, and an element change does not touch them.
+        JsonNode kept = save(saved.path("version").asInt(), Map.of(), rectangle("shape-1"));
+        assertThat(kept.path("layouts")).isEqualTo(saved.path("layouts"));
+        assertThat(kept.path("schemaVersion").asInt()).isEqualTo(6);
+        JsonNode changed = data(DEMO_OWNER, patch(path() + "/elements"),
+            Map.of("changes", List.of(Map.of("element", rectangle("shape-2")))));
+        assertThat(changed.path("layouts")).isEqualTo(saved.path("layouts"));
+        assertThat(changed.path("schemaVersion").asInt()).isEqualTo(6);
+
+        JsonNode removed = save(changed.path("version").asInt(), Map.of("layouts", List.of()), rectangle("shape-1"));
+        assertThat(removed.has("layouts")).isFalse();
+        assertThat(removed.path("schemaVersion").asInt()).isEqualTo(1);
+    }
+
+    @Test
+    void aDimensionStyleMakesTheDocumentVersion2And6OnlyWhenItRewritesValues() throws Exception {
+        Map<String, Object> plain = Map.of("id", "plain", "name", "Plain", "textHeight", 3);
+        Map<String, Object> feet = Map.of("id", "feet", "name", "Feet", "textHeight", 3, "factor", 0.5);
+        JsonNode styled = save(0, Map.of("dimensionStyles", List.of(plain, feet)), rectangle("shape-1"));
+        assertThat(styled.path("schemaVersion").asInt()).isEqualTo(2);
+        assertThat(styled.path("dimensionStyles")).isEqualTo(json(List.of(plain, feet)));
+        JsonNode drawnPlain = save(styled.path("version").asInt(), Map.of("dimensionStyles", List.of(plain, feet)),
+            inside(dimension("dim-1"), "geometry", "styleId", "plain"));
+        assertThat(drawnPlain.path("schemaVersion").asInt()).isEqualTo(2);
+        JsonNode drawnFeet = data(DEMO_OWNER, patch(path() + "/elements"),
+            Map.of("changes", List.of(Map.of("element", inside(dimension("dim-2"), "geometry", "styleId", "feet")))));
+        assertThat(drawnFeet.path("schemaVersion").asInt()).isEqualTo(6);
+        JsonNode inBlock = save(drawnFeet.path("version").asInt(), Map.of("dimensionStyles", List.of(feet),
+            "blocks", List.of(block("b", part(inside(dimension("in"), "geometry", "styleId", "feet"))))));
+        assertThat(inBlock.path("schemaVersion").asInt()).isEqualTo(6);
+    }
+
+    @Test
+    void wrongLayoutsAreRefusedByName() throws Exception {
+        refusedSave(Map.of("layouts", "sheet"), "layouts must be a list.");
+        refusedSave(Map.of("layouts", List.of("sheet")), "layouts[0] must be a JSON object.");
+        refusedLayouts("layouts[1].id is used by another layout.", layout("a", "A"), layout("a", "B"));
+        refusedLayouts("layouts[1].name is used by another layout.", layout("a", "A"), layout("b", "A"));
+        refusedLayouts("layouts[0].paper must be one of", with(layout("a", "A"), "paper", "B5"));
+        refusedLayouts("layouts[0].paper.height", with(layout("a", "A"), "paper", Map.of("width", 100)));
+        refusedLayouts("layouts[0].landscape", with(layout("a", "A"), "landscape", "yes"));
+        refusedLayouts("layouts[0].viewports must be a list.", with(layout("a", "A"), "viewports", Map.of()));
+        Map<String, Object> viewport = viewport("v");
+        refusedLayouts("layouts[0].viewports[1].id is used", with(layout("a", "A"), "viewports", List.of(viewport, viewport)));
+        refusedLayouts("layouts[0].viewports[0].scale must be greater than 0.",
+            with(layout("a", "A"), "viewports", List.of(with(viewport, "scale", 0))));
+        refusedLayouts("layouts[0].viewports[0].center", with(layout("a", "A"), "viewports", List.of(with(viewport, "center", 1))));
+        refusedLayouts("layouts[0].viewports[0].hiddenLayerIds",
+            with(layout("a", "A"), "viewports", List.of(with(viewport, "hiddenLayerIds", List.of(1)))));
+        refusedLayouts("layouts[0].elements[0].type is not supported.",
+            layout("a", "A", with(part(rectangle("e")), "type", "cloud")));
+        refusedLayouts("layouts[0].elements[1].id is used by another element of the layout.",
+            layout("a", "A", part(rectangle("e")), part(rectangle("e"))));
+        refusedLayouts("layouts[0].elements[0].rotation", layout("a", "A", rectangle("e")));
+        refusedLayouts("the limit is", with(layout("a", "A"), "note", "x".repeat(EditorLayouts.MAX_BYTES)));
+        assertThat(document().has("layouts")).isFalse();
+    }
+
+    @Test
+    void aLeaderWithABlankNoteOrNoneIsSaved() throws Exception {
+        JsonNode saved = save(0, Map.of(), inside(leader("blank"), "geometry", "text", ""),
+            inside(leader("spaces"), "geometry", "text", "  "), leader("tip"));
+        assertThat(saved.path("elements")).hasSize(3);
+        assertThat(saved.path("elements").get(0).path("geometry").path("text").asText()).isEmpty();
+    }
+
+    private void refusedLayouts(String message, Object... layouts) throws Exception {
+        refusedSave(Map.of("layouts", List.of(layouts)), message);
+    }
+
+    private static Map<String, Object> viewport(String id) {
+        return Map.of("id", id, "x", 10, "y", 10, "width", 200, "height", 150, "center", Map.of("x", 0, "y", 0), "scale", 50);
+    }
+
+    @SafeVarargs
+    private static Map<String, Object> layout(String id, String name, Map<String, Object>... elements) {
+        return Map.of("id", id, "name", name, "paper", "A3", "landscape", true, "viewports", List.of(viewport("v1")),
+            "elements", List.of(elements));
     }
 
     private String path() {

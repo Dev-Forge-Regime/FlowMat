@@ -42,7 +42,7 @@
 - **블록.** 문서의 `blocks`는 `{id, name, base: {x, y}, elements}` 목록이고, `elements`는 API의 요소와 같은 모양(`geometry`, `style`)이다. 정의는 보낸 그대로 저장하므로 회전, 불투명도, 순서, 잠금, 숨김까지 있어야 한다. 요소 종류 `insert`가 블록을 놓는다: `geometry`의 `blockId`, `scale`(0보다 큼), `mirrored?`, `attributes?`(이름별 문자열, 빈 문자열 허용). 없는 블록을 가리키는 `insert`는 받는다(편집기가 자리 표시를 그린다). 자기를 품는 블록과 16단을 넘는 겹침은 400이다. 정의는 합쳐 2MiB까지다. 검사는 `EditorBlocks`에 있다.
 - **판은 서버가 내용으로 정한다.** `units`, `drawingScale`, 비어 있지 않은 `layers`와 `blocks`, `layerId`, `byLayer`, `dimension`, `polyline`, `insert`, `style.hatch`, `style.lineWeight`, 선 종류 `dashdot` 중 하나라도 있으면 2, 없으면 1이다. 전체 저장과 요소 변경 모두 그렇다. `leader`가 도면이나 블록 안에 있으면 3이다. 요청의 `schemaVersion`은 1, 2, 3만 받고 저장값을 정하지 않는다.
 - **따라가는 치수.** `dimension`의 `geometry.anchors`(`from?`·`to?`·`vertex?`, 각각 `elementId`와 `grip`)는 화면이 쓰는 값이고 서버는 그대로 저장한다(마이그레이션 없음, 판 2). 도형과 그 치수는 한 번의 요소 변경으로 함께 보낸다.
-- **판은 서버가 내용으로 정한다.** `units`, `drawingScale`, 비어 있지 않은 `layers`와 `blocks`, `layerId`, `byLayer`, `dimension`, `polyline`, `insert`, `style.hatch`, `style.lineWeight`, 선 종류 `dashdot` 중 하나라도 있으면 2, 없으면 1이다. 전체 저장과 요소 변경 모두 그렇다. `leader`가 도면이나 블록 안에 있으면 3, `point`·`xline`·`ray`가 있으면 4, `table`이 있으면 5다. 요청의 `schemaVersion`은 1~5만 받고 저장값을 정하지 않는다.
+- **판은 서버가 내용으로 정한다.** `units`, `drawingScale`, 비어 있지 않은 `layers`와 `blocks`, `layerId`, `byLayer`, `dimension`, `polyline`, `insert`, `style.hatch`, `style.lineWeight`, 선 종류 `dashdot` 중 하나라도 있으면 2, 없으면 1이다. 전체 저장과 요소 변경 모두 그렇다. `leader`가 도면이나 블록 안에 있으면 3, `point`·`xline`·`ray`가 있으면 4, `table`이 있으면 5다. 배치가 있거나 값을 달리 적는 치수 스타일을 쓰면 6이다("배치" 절). 요청의 `schemaVersion`은 1~6만 받고 저장값을 정하지 않는다.
 - **점과 구성선.** 종류 `point`·`xline`·`ray`(V178). `xline`·`ray`의 `geometry.points`는 서로 다른 점 정확히 2개(기준점과 지나는 점), `point`는 `geometry`가 비어도 된다. `style`은 선과 같다. 서버가 먼저 받고, 화면은 편집기 패키지를 올린 뒤에 쓴다. V178은 표(`table`)도 DB 검사에 넣어 두었다. 검사를 넓힐 때마다 표를 잠그고 전체를 읽으므로 한 번에 끝내기 위해서다.
 - **표.** 종류 `table`(V178의 검사가 이미 받는다. 새 마이그레이션 없음): `geometry`의 `columns`(열 너비 1~100개)·`rows`(행 높이 1~500개)는 0보다 크고 행×열은 5000 이하, `cells`는 `{row, col, text, rowSpan?, colSpan?, align?}` 목록(글 2000자 이하, 표를 넘지 않고 서로 겹치지 않음). `style`은 치수와 같고 `fill?`을 더한다. 편집기 패키지의 `tableProblem`·`TABLE_LIMITS`와 같은 한도다.
 - **지시선.** 종류 `leader`(V176): `geometry`의 `points`(2개 이상, 첫 점이 화살표 끝), `text?`(줄 바꿈 허용), `arrow?`(`arrow`·`none`). `style`은 치수와 같다. 도면 화면에서 그리고(편집기 75ed4f1), 작업 캔버스는 보이기만 한다.
@@ -55,6 +55,16 @@
 - **전체 저장은 바꿔 쓴다.** `PUT`에 없는 문서 항목은 지워진다. 요소 변경은 문서 항목(`units`, `drawingScale`, `layers`, `blocks`)을 건드리지 않고, 바꾸는 요소는 보낸 그대로가 된다.
 - **도면층은 권한이 아니다.** 잠긴 층의 요소도 저장한다.
 - **복원.** 서버에 복원 API는 없다. 발행 판의 `editorDocument`를 `PUT`으로 다시 보내면 같은 내용이 된다(`EditorCadContentIntegrationTest`가 발행, 비교, 다시 넣기를 본다).
+
+## 배치 (2026-12-25)
+
+flowmat-editor `docs/cad-roadmap.md`의 배치(`layouts`)를 서버가 저장한다. 화면은 아직 만들지 않는다. V181은 `layouts_json` 칸을 더하기만 한다.
+
+- **모양.** `{id, name, paper, landscape, viewports, elements}`의 목록. `paper`는 `A4`~`A0` 또는 `{width, height}`(mm, 0보다 큼). 뷰포트는 `{id, x, y, width, height, center: {x, y}, scale, hiddenLayerIds?, locked?}`이고 크기와 `scale`은 0보다 크다. `elements`는 블록의 요소와 같은 모양으로 같은 검사를 받으며 좌표는 종이 mm다. 배치의 id와 이름은 도면 안에서, 뷰포트와 요소의 id는 배치 안에서 하나다.
+- **전체 저장.** `layouts`가 **없으면**(또는 `null`) 저장된 배치를 그대로 두고, **빈 목록**이면 모두 지운다. 다른 문서 항목과 다르다. 배치를 모르는 화면이 저장해도 배치가 남게 하려는 것이다. 요소 변경(`PATCH`)은 배치를 건드리지 않는다.
+- **판.** 배치가 있으면 6이다. `factor`·`prefix`·`suffix`가 있는 치수 스타일을 쓰는 치수·지시선이 있어도 6이다. 옛 화면은 6인 도면을 열지 않는다. 치수 스타일(`dimensionStyles`, 서버가 모르는 필드로 보존)만 있고 그 밖에 판을 올릴 것이 없으면 2다.
+- **한도.** 배치는 합쳐 2MiB까지이고 도면 전체 16MiB에 든다. 모르는 필드의 256KiB에는 들지 않는다.
+- 게시한 revision의 도면에 배치가 함께 들어간다. 저장하면 다른 변경과 같이 `EDITOR_DOCUMENT_UPDATED`가 나간다. 1차에서 화면은 배치를 문서 항목 하나로 다루므로, 두 사람이 같은 배치를 고치면 충돌이다.
 
 ## 결과
 

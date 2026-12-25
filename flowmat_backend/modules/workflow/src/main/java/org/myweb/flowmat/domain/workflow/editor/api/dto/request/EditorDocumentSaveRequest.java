@@ -10,7 +10,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The whole drawing layer. {@code schemaVersion} may be 1 to 5; the server works out the version to store from the content.
+ * The whole drawing layer. {@code schemaVersion} may be 1 to 6; the server works out the version to store from the content.
+ * {@code layouts} left out keeps the stored ones, and an empty list removes them, so that a screen that does not know them
+ * does not lose them.
  * Fields this server does not know are kept in {@code extra} and given back; what a response adds, and the editor's selection,
  * are not kept.
  */
@@ -25,6 +27,7 @@ public record EditorDocumentSaveRequest(
     @Schema(implementation = Double.class) JsonNode drawingScale,
     JsonNode layers,
     JsonNode blocks,
+    JsonNode layouts,
     @Schema(hidden = true) @JsonAnySetter Map<String, JsonNode> extra
 ) {
     public EditorDocumentSaveRequest(
@@ -34,7 +37,7 @@ public record EditorDocumentSaveRequest(
         Integer nextElementSeq,
         List<EditorElementRequest> elements
     ) {
-        this(expectedVersion, schemaVersion, camera, nextElementSeq, elements, null, null, null, null, null);
+        this(expectedVersion, schemaVersion, camera, nextElementSeq, elements, null, null, null, null, null, null);
     }
 
     public EditorDocumentSaveRequest(

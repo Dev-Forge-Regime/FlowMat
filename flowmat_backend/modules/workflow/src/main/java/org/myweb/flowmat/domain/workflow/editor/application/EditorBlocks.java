@@ -43,14 +43,18 @@ final class EditorBlocks {
             }
             EditorFields.text(block.get("name"), field + ".name");
             EditorFields.point(block.get("base"), field + ".base");
-            elements(block.get("elements"), field + ".elements", element, held.get(block.get("id").textValue()));
+            elements(block.get("elements"), field + ".elements", "block", element, held.get(block.get("id").textValue()));
         }
         EditorFields.storable(blocks, "blocks");
         Map<String, Integer> heights = new HashMap<>();
         held.keySet().forEach(id -> height(id, held, heights, new HashSet<>()));
     }
 
-    private static void elements(JsonNode elements, String list, Consumer<JsonNode> check, Set<String> held) {
+    /**
+     * A list of elements kept as it was sent, in a block or a layout ({@code holder}): each has every field an element has
+     * and an id of its own in the list. The blocks its inserts place are added to {@code held}.
+     */
+    static void elements(JsonNode elements, String list, String holder, Consumer<JsonNode> check, Set<String> held) {
         if (elements == null || !elements.isArray()) {
             throw bad(list + " must be a list.");
         }
@@ -62,7 +66,7 @@ final class EditorBlocks {
                 throw bad(field + " must be a JSON object.");
             }
             if (!ids.add(EditorFields.text(element.get("id"), field + ".id"))) {
-                throw bad(field + ".id is used by another element of the block.");
+                throw bad(field + ".id is used by another element of the " + holder + ".");
             }
             String type = EditorFields.text(element.get("type"), field + ".type");
             if (!EditorElementRules.supports(type)) {
