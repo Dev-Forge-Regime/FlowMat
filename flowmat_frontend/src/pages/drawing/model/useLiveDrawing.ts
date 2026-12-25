@@ -15,8 +15,10 @@ export function editorBusy(editor: HTMLElement | null, pointerDown: boolean): bo
   if (pointerDown) return true
   if (!editor) return false
   if (editor.querySelector('.flowmat-drafting-grip--held')) return true
-  // Select is the first tool of the toolbar; someone who may only read has no other to be in the middle of.
-  const select = editor.querySelector('.flowmat-drafting [role="toolbar"] button[aria-pressed]')
+  // Select is the first tool of the toolbar; someone who may only read has no other to be in the middle of. While drawing
+  // on a layout's paper the editor in use is the one inside, after the model's, which stays out of sight.
+  const editors = editor.querySelectorAll('.flowmat-drafting')
+  const select = editors[editors.length - 1]?.querySelector('[role="toolbar"] button[aria-pressed]')
   return select?.getAttribute('aria-pressed') === 'false'
 }
 
