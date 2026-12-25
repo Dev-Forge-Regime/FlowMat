@@ -14,6 +14,8 @@ public record ProductionRunResponse(
     BigDecimal plannedOutputQty,
     BigDecimal actualOutputQty,
     String workOrderId,
+    /** The number of that work order; null for a run without one. */
+    String workOrderNumber,
     String bomId,
     Integer bomVersion,
     java.time.OffsetDateTime actualEndAt
