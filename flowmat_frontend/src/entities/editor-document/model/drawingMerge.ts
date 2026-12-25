@@ -20,7 +20,7 @@ export const MAX_DRAWING_BYTES = 16 * 1024 * 1024
 export const ELEMENT_BYTES = 200
 
 /** What belongs to the drawing as a whole. A change here needs a full save; element changes leave it alone. */
-const SETTINGS = ['units', 'drawingScale', 'layers', 'blocks', 'extra'] as const
+const SETTINGS = ['units', 'drawingScale', 'layers', 'blocks', 'dimensionStyles', 'extra'] as const
 type Setting = typeof SETTINGS[number]
 
 function settingKey(document: EditorDocument, setting: Setting): string {
@@ -31,6 +31,10 @@ function settingKey(document: EditorDocument, setting: Setting): string {
 export function settingsChanged(before: EditorDocument, after: EditorDocument): boolean {
   return SETTINGS.some((setting) => settingKey(before, setting) !== settingKey(after, setting))
 }
+
+/** The settings that are lists of things with ids, merged one by one. */
+const PARTS = ['layers', 'blocks', 'dimensionStyles'] as const
+type Part = typeof PARTS[number]
 
 type Keys = Map<string, string>
 
@@ -44,8 +48,8 @@ function elementKeys(document: EditorDocument): Keys {
   }))
 }
 
-/** Each layer's or block's content as one string, by id, as a save would send it. */
-function partKeys(document: EditorDocument, part: 'layers' | 'blocks'): Keys {
+/** Each layer's, block's or dimension style's content as one string, by id, as a save would send it. */
+function partKeys(document: EditorDocument, part: Part): Keys {
   return new Map((editorDocumentToBackendSaveInput(document)[part] ?? []).map((item) => [item.id, stableJson(item)]))
 }
 
@@ -77,7 +81,7 @@ function freeIds(clashing: readonly string[], taken: Set<string>, from: number):
 
 /**
  * An element with every id it holds renamed: its own, its group, what a line is bound to and a dimension follows (the
- * editor's `renameElementIds`), and its layer and block.
+ * editor's `renameElementIds`), and its layer, block and dimension style.
  */
 function renamed(element: EditorElement, ids: Renames): EditorElement {
   const of = <T extends string>(map: Map<string, string>, id: T) => (map.get(id) ?? id) as T
@@ -89,6 +93,9 @@ function renamed(element: EditorElement, ids: Renames): EditorElement {
   }
   if (next.layerId != null && ids.layers.has(next.layerId)) next = { ...next, layerId: of(ids.layers, next.layerId) }
   if (next.type === 'insert' && ids.blocks.has(next.blockId)) next = { ...next, blockId: of(ids.blocks, next.blockId) }
+  if ((next.type === 'dimension' || next.type === 'leader') && next.styleId && ids.dimensionStyles.has(next.styleId)) {
+    next = { ...next, styleId: of(ids.dimensionStyles, next.styleId) }
+  }
   return next
 }
 
@@ -97,6 +104,7 @@ export interface Renames {
   elements: Map<string, string>
   layers: Map<string, string>
   blocks: Map<string, string>
+  dimensionStyles: Map<string, string>
 }
 
 export function renameDocument(document: EditorDocument, ids: Renames): EditorDocument {
@@ -114,14 +122,18 @@ export function renameDocument(document: EditorDocument, ids: Renames): EditorDo
         // A block's own elements have ids of their own; only the layers and blocks they use are the drawing's.
         elements: block.elements.map((element) => renamed(element, { ...ids, elements: new Map() })),
       })) } : null),
+    ...(document.dimensionStyles ? { dimensionStyles: ids.dimensionStyles.size === 0 ? document.dimensionStyles
+      : document.dimensionStyles.map((style) => (ids.dimensionStyles.has(style.id)
+        ? { ...style, id: ids.dimensionStyles.get(style.id)! } : style)) } : null),
   }
 }
 
 /** My document with new things whose ids the other side also used given ids of their own, and which were renamed. */
 function withoutClashes(base: EditorDocument, mine: EditorDocument, theirs: EditorDocument):
   { document: EditorDocument; renames: Renames } {
-  const ids: Renames = { elements: new Map(), layers: new Map(), blocks: new Map() }
-  for (const part of ['layers', 'blocks'] as const) {
+  const none = (): Renames => ({ elements: new Map(), layers: new Map(), blocks: new Map(), dimensionStyles: new Map() })
+  const ids = none()
+  for (const part of PARTS) {
     const [was, my, their] = [base, mine, theirs].map((document) => partKeys(document, part))
     ids[part] = freeIds(clashes(was, my, their), new Set([...was.keys(), ...my.keys(), ...their.keys()]), 1)
   }
@@ -131,7 +143,7 @@ function withoutClashes(base: EditorDocument, mine: EditorDocument, theirs: Edit
   const elements = freeIds(clashes(was, my, their), new Set([...was.keys(), ...my.keys(), ...their.keys()]),
     mine.nextElementSeq)
   if (elements.size > 0) {
-    next = renameDocument(next, { elements, layers: new Map(), blocks: new Map() })
+    next = renameDocument(next, { ...none(), elements })
     const used = [...elements.values()].map((id) => Number(/-(\d+)$/.exec(id)?.[1] ?? 0))
     next = { ...next, nextElementSeq: Math.max(next.nextElementSeq, ...used.map((number) => number + 1)) }
   }
@@ -188,7 +200,7 @@ export function withLanded(from: EditorDocument, sent: readonly SentSave[], thei
     return [...byId.values()]
   }
   const next: EditorDocument = { ...from, elements: landed<EditorElement>(elementKeys, from.elements, theirs.elements) }
-  for (const part of ['layers', 'blocks'] as const) {
+  for (const part of PARTS) {
     const items = landed<{ id: string }>((document) => partKeys(document, part), from[part] ?? [], theirs[part] ?? [])
     if (items.length > 0) Object.assign(next, { [part]: items })
     else if (from[part]?.length) delete next[part]
@@ -263,7 +275,7 @@ export function mergeDrawings(base: EditorDocument, mineAsIs: EditorDocument, th
     nextElementSeq: mine.nextElementSeq,
   }
 
-  for (const part of ['layers', 'blocks'] as const) {
+  for (const part of PARTS) {
     const merged = mergeById<{ id: string }>(partKeys(base, part), partKeys(mine, part), partKeys(theirs, part),
       mine[part] ?? [], theirs[part] ?? [])
     if (merged.conflicts.length > 0) conflicts.push(part)
@@ -297,7 +309,8 @@ export function overSaveLimit(document: EditorDocument): SaveLimit | null {
   const elementKnown = new Set(['id', 'type', 'x', 'y', 'width', 'height', 'rotation', 'opacity', 'parentId', 'locked',
     'hidden', 'order', 'geometry', 'style', 'layerId', 'byLayer'])
   const documentExtra = document.extra ? size(document.extra) : 0
-  let carried = size(saved.layers) + documentExtra
+  // The server does not know dimension styles, so they count with the layers.
+  let carried = size(saved.layers) + size(saved.dimensionStyles) + documentExtra
   let total = carried + size(saved.blocks)
   for (const element of saved.elements) {
     const unknown = Object.entries(element).filter(([key]) => !elementKnown.has(key))

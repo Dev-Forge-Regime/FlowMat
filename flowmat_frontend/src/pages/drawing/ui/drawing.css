@@ -87,46 +87,18 @@
 }
 
 /*
- * The drawing keeps its place and size whatever is selected: the options of a selection lie over its top left, and the
- * windows the editor opens (find, layers, blocks, print) over its side, instead of pushing it.
+ * The drawing keeps its place and size whatever is selected: the editor lays the options of a selection over it (along
+ * the top, or the bottom when the top would cover what is chosen) and its windows over its side. Where they go is the
+ * editor's; only their look is set here.
  */
-.drawing-page .flowmat-drafting {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr) auto auto;
-}
-
-.drawing-page .flowmat-drafting > [role="toolbar"] {
-  grid-row: 1;
-}
-
-.drawing-page .flowmat-drafting > .flowmat-drafting-stage,
-.drawing-page .flowmat-drafting > .flowmat-drafting-options {
-  grid-column: 1;
-  grid-row: 2;
-}
-
-.drawing-page .flowmat-drafting > .flowmat-drafting-options {
-  z-index: 1;
-  display: flex;
-  flex-wrap: wrap;
-  align-self: start;
-  justify-self: start;
-  align-items: center;
+.drawing-page .flowmat-drafting-options {
   gap: var(--space-1) var(--space-3);
-  max-width: calc(100% - 2 * var(--space-2));
-  max-height: 55%;
   margin: var(--space-2);
   padding: var(--space-1) var(--space-2);
-  overflow: auto;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
   background: var(--bg);
   box-shadow: var(--shadow);
-}
-
-.drawing-page .flowmat-drafting > .flowmat-drafting-options:empty {
-  display: none;
 }
 
 .drawing-page .flowmat-drafting-panels {

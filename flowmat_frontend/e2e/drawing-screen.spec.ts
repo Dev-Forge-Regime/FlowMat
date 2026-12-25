@@ -734,6 +734,8 @@ function layout(page: Page) {
     const bar = document.querySelector('.flowmat-drafting [role="toolbar"]')!
     const controls = [...document.querySelectorAll<HTMLElement>(
       '.drawing-head button, .drawing-head select, .drawing-head input, .flowmat-drafting [role="toolbar"] :is(button, label)')]
+      // The other tabs' tools lie unseen behind the open one's, which keeps the toolbar one height.
+      .filter((element) => element.checkVisibility({ visibilityProperty: true }))
       .map((element) => ({ name: (element.textContent || element.tagName).trim(), box: element.getBoundingClientRect() }))
       .filter(({ box }) => box.width > 0)
     const over: string[] = []
@@ -822,4 +824,69 @@ test('Select is the first toggle of the toolbar, on every tab', async ({ page })
   await expect(first).toHaveAttribute('aria-pressed', 'true')
   await clickTool(page, 'Line')
   await expect(first).toHaveAttribute('aria-pressed', 'false')
+})
+
+test('a dimension style is saved, put on a dimension and there when the drawing is opened again (Korean)', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('flowmat.language', 'ko'))
+  const server = await serve(page)
+  await clickTool(page, '정렬 치수')
+  await press(page, 200, 300)
+  await press(page, 400, 300)
+  await press(page, 300, 240)
+  await expect.poll(() => server.drawing.elements.map((element) => element.type)).toEqual(['dimension'])
+  await clickTool(page, '선택')
+
+  await clickTool(page, '치수 스타일')
+  const panel = page.getByRole('group', { name: '치수 스타일' })
+  await panel.getByLabel('이름').fill('평면도')
+  await panel.getByLabel('종이 위 글자 높이 (mm)').fill('5')
+  await panel.getByRole('button', { name: '스타일 저장' }).click()
+  const styles = () => (server.drawing.dimensionStyles ?? []) as { id: string; name: string }[]
+  await expect.poll(() => styles().map((style) => style.name)).toEqual(['평면도'])
+
+  await still(page)
+  await shapes(page).first().locator('text').click()
+  await panel.getByRole('button', { name: '선택에 적용' }).click()
+  const styleId = () => (server.drawing.elements[0] as unknown as { geometry: { styleId?: string } }).geometry.styleId
+  await expect.poll(styleId).toBe(styles()[0].id)
+  await expect(page.getByRole('status', { name: '저장 상태' })).toHaveText('저장됨')
+
+  await page.reload()
+  await expect(shapes(page)).toHaveCount(1)
+  await clickTool(page, '치수 스타일')
+  await expect(panel.getByRole('combobox', { name: '스타일' }).locator('option')).toContainText(['(새 스타일)', '평면도'])
+  expect(styleId()).toBe(styles()[0].id)
+})
+
+test('choosing a shape neither moves the drawing nor lays its fields over the shape, and the style panel fits', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('flowmat.language', 'ko'))
+  // One shape high in the drawing, where the fields of a selection would otherwise lie.
+  const server = await serve(page, { elements: [{ ...rectangle, x: 20, y: 10, width: 120, height: 40 }] })
+  expect(server.drawing.elements).toHaveLength(1)
+  for (const [width, height] of [[1440, 900], [1024, 768], [390, 844]]) {
+    await page.setViewportSize({ width, height })
+    await clickTool(page, '선택')
+    await page.keyboard.press('Escape')
+    await still(page)
+    const before = (await surface(page).boundingBox())!
+    const shape = (await shapes(page).first().boundingBox())!
+    await page.mouse.click(shape.x + 1, shape.y + shape.height / 2)
+    const fields = page.locator('.flowmat-drafting-options')
+    await expect(fields).toBeVisible()
+    await still(page)
+    expect(await surface(page).boundingBox(), `${width}`).toEqual(before)
+    const chosen = (await shapes(page).first().boundingBox())!
+    const laid = (await fields.boundingBox())!
+    expect(laid.y >= chosen.y + chosen.height || laid.y + laid.height <= chosen.y
+      || laid.x >= chosen.x + chosen.width, `${width}: the fields lie over the shape`).toBe(true)
+
+    await clickTool(page, '치수 스타일')
+    const panel = page.getByRole('group', { name: '치수 스타일' })
+    await expect(panel).toBeVisible()
+    const box = (await panel.boundingBox())!
+    expect(box.x, `${width}`).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width, `${width}`).toBeLessThanOrEqual(width + 0.5)
+    await clickTool(page, '치수 스타일')
+    await expect(panel).toHaveCount(0)
+  }
 })

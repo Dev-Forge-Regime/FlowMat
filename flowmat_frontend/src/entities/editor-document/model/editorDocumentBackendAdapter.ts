@@ -6,6 +6,7 @@ import {
   type BlockDefinition,
   type ByLayer,
   type Camera,
+  type DimensionStyleDefinition,
   type EditorDocument,
   type EditorElement,
   type EditorElementType,
@@ -22,6 +23,8 @@ export interface BackendEditorDocumentSettings {
   drawingScale?: number
   layers?: EditorLayer[]
   blocks?: BackendEditorBlockDto[]
+  /** The API keeps these as a field it does not know. */
+  dimensionStyles?: DimensionStyleDefinition[]
 }
 
 /** A block definition. Its elements have the shape the API gives elements. */
@@ -124,7 +127,8 @@ export function editorElementChanges(base: ServerEditorDocument, next: EditorDoc
 }
 
 export function editorDocumentToBackendSaveInput(doc: EditorDocument): BackendEditorDocumentSaveInput {
-  const serialized = toSerializedEditorDocument(doc)
+  // The package writes the styles but its type of what it writes does not name them yet.
+  const serialized: SerializedEditorDocument & { dimensionStyles?: DimensionStyleDefinition[] } = toSerializedEditorDocument(doc)
   return {
     // Fields of the document this version does not know go back where they were: a full save replaces the document.
     ...unknownFields(serialized, DOCUMENT_KEYS),
@@ -137,6 +141,7 @@ export function editorDocumentToBackendSaveInput(doc: EditorDocument): BackendEd
     ...(serialized.drawingScale === undefined ? null : { drawingScale: serialized.drawingScale }),
     ...(serialized.layers === undefined ? null : { layers: serialized.layers }),
     ...(serialized.blocks === undefined ? null : { blocks: serialized.blocks.map(blockToBackend) }),
+    ...(serialized.dimensionStyles === undefined ? null : { dimensionStyles: serialized.dimensionStyles }),
   }
 }
 
@@ -158,6 +163,7 @@ export function backendDtoToEditorDocument(dto: BackendEditorDocumentDto): Serve
     ...(dto.drawingScale == null ? null : { drawingScale: dto.drawingScale }),
     ...(dto.layers == null ? null : { layers: dto.layers }),
     ...(dto.blocks == null ? null : { blocks: dto.blocks.map(blockFromBackend) }),
+    ...(dto.dimensionStyles == null ? null : { dimensionStyles: dto.dimensionStyles }),
   } as SerializedEditorDocument
   const document: ServerEditorDocument = {
     ...fromSerializedEditorDocument(serialized),
@@ -185,11 +191,11 @@ const GEOMETRY_KEYS: Record<EditorElementType, readonly string[]> = {
   freehand: ['points'],
   text: ['text', 'wrapWidth', 'lineSpacing', 'align'],
   group: ['childIds'],
-  dimension: ['kind', 'axis', 'vertex', 'from', 'to', 'offset', 'text', 'precision', 'anchors'],
+  dimension: ['kind', 'axis', 'vertex', 'from', 'to', 'offset', 'text', 'precision', 'anchors', 'styleId'],
   // `spline` is what the points are a curve of: left out, the saved curve would be a plain polyline.
   polyline: ['points', 'closed', 'spline'],
   insert: ['blockId', 'scale', 'mirrored', 'attributes'],
-  leader: ['points', 'text', 'arrow'],
+  leader: ['points', 'text', 'arrow', 'styleId'],
   point: [],
   xline: ['points'],
   ray: ['points'],
@@ -200,7 +206,8 @@ const ELEMENT_KEYS = ['id', 'type', 'x', 'y', 'width', 'height', 'rotation', 'op
 /** What a response adds to an element or a document: never sent back. */
 const RESPONSE_KEYS = ['version', 'versionNonce'] as const
 const DOCUMENT_KEYS = new Set<string>(['schemaVersion', 'camera', 'nextElementSeq', 'elements', 'selectedIds',
-  'units', 'drawingScale', 'layers', 'blocks', ...RESPONSE_KEYS])
+  'units', 'drawingScale', 'layers', 'blocks', 'dimensionStyles',
+  ...RESPONSE_KEYS])
 
 function unknownFields(value: object, known: ReadonlySet<string>): Record<string, unknown> {
   return Object.fromEntries(Object.entries(value).filter(([key, field]) => !known.has(key) && field !== undefined))
