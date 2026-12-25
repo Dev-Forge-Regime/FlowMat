@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { httpClient } from '../../../shared/api/httpClient'
 import { unwrapApiResponse } from '../../../shared/api/unwrapApiResponse'
 import { newRequestId } from '../../../shared/lib/requestId'
@@ -10,6 +10,26 @@ export function useLotsQuery(projectId: string) {
     queryFn: async () =>
       unwrapApiResponse(await httpClient.get<ApiEnvelope<LotDto[]>>(`/lots?projectId=${encodeURIComponent(projectId)}`)),
     enabled: Boolean(projectId),
+  })
+}
+
+const itemLots = (projectId: string, itemId: string) => ({
+  queryKey: ['lots', projectId, 'item', itemId],
+  queryFn: async () => unwrapApiResponse(await httpClient.get<ApiEnvelope<LotDto[]>>(
+    `/lots?projectId=${encodeURIComponent(projectId)}&itemId=${encodeURIComponent(itemId)}`)),
+  enabled: Boolean(projectId && itemId),
+})
+
+/** Every LOT of one item, newest first (docs/architecture/adr/ADR-103-list-paging.md). */
+export function useItemLotsQuery(projectId: string, itemId: string) {
+  return useQuery<LotDto[]>(itemLots(projectId, itemId))
+}
+
+/** The LOTs of a few items together; what is not in yet, or could not be read, is left out. */
+export function useLotsOfItems(projectId: string, itemIds: string[]): LotDto[] {
+  return useQueries({
+    queries: [...new Set(itemIds)].map((itemId) => itemLots(projectId, itemId)),
+    combine: (results) => results.flatMap((one) => one.data ?? []),
   })
 }
 

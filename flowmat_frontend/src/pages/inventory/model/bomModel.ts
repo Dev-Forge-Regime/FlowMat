@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t'
 import type { BomDto, BomLineDto, BomLineImportRowDto, BomStatus } from '../../../shared/types/api'
 import type { BomAction } from '../../../entities/bom/api/useBoms'
 import { CsvParseError, parseCsv } from './itemCsvModel'
@@ -182,16 +183,16 @@ function side(total: MaterialTotal): BomLineSide {
 export function scrapRateFromPercent(text: string): { ok: true; rate: number | undefined } | { ok: false; error: string } {
   const trimmed = text.trim()
   if (!trimmed) return { ok: true, rate: undefined }
-  if (!/^\d+(\.\d+)?$/.test(trimmed)) return { ok: false, error: 'Give scrap as a percent from 0 to 100.' }
+  if (!/^\d+(\.\d+)?$/.test(trimmed)) return { ok: false, error: t('Give scrap as a percent from 0 to 100.') }
   const percent = Number(trimmed)
-  if (percent > 100) return { ok: false, error: 'Scrap must be from 0% to 100%.' }
-  if (!/^\d+(\.\d{1,2})?$/.test(trimmed)) return { ok: false, error: 'Scrap takes at most 2 decimals (0.01%).' }
+  if (percent > 100) return { ok: false, error: t('Scrap must be from 0% to 100%.') }
+  if (!/^\d+(\.\d{1,2})?$/.test(trimmed)) return { ok: false, error: t('Scrap takes at most 2 decimals (0.01%).') }
   return { ok: true, rate: percent === 0 ? undefined : Math.round(percent * 100) / 10000 }
 }
 
 /** "5% scrap" for a line that plans scrap; empty when it plans none. */
 export function scrapLabel(rate: number | null | undefined): string {
-  return rate ? `${Math.round(rate * 10000) / 100}% scrap` : ''
+  return rate ? t('{percent}% scrap', { percent: Math.round(rate * 10000) / 100 }) : ''
 }
 
 /**
@@ -227,7 +228,7 @@ export function substituteLabel(line: BomLineDto, lines: BomLineDto[], label: (i
   const group = lines.filter((other) => other.substituteFor === line.substituteFor)
     .sort((a, b) => (a.priority ?? 0) - (b.priority ?? 0))
   const rank = group.length > 1 ? ` ${group.indexOf(line) + 1}` : ''
-  return `substitute${rank} for ${main ? label(main.childItemId) : 'another material'}`
+  return t('substitute{rank} for {material}', { rank, material: main ? label(main.childItemId) : t('another material') })
 }
 
 /**
@@ -307,28 +308,28 @@ export function bomLinesFromCsv(text: string): { ok: true; rows: BomLineImportRo
     throw error
   }
   const [header, ...data] = parsed
-  if (!header) return { ok: false, error: 'The file is empty.' }
+  if (!header) return { ok: false, error: t('The file is empty.') }
   const rateColumn = header.find((name) => SCRAP_RATE_COLUMNS.has(columnKey(name)))
   if (rateColumn) {
-    return { ok: false, error: `Give scrap as a percent in a scrap_percent column (5 means 5%), not ${rateColumn.trim()}.` }
+    return { ok: false, error: t('Give scrap as a percent in a scrap_percent column (5 means 5%), not {column}.', { column: rateColumn.trim() }) }
   }
   const substituteColumn = header.find((name) => SUBSTITUTE_COLUMN.test(columnKey(name)))
   if (substituteColumn) {
-    return { ok: false, error: `Substitute materials are added on screen, not by CSV yet; remove the ${substituteColumn.trim()} column.` }
+    return { ok: false, error: t('Substitute materials are added on screen, not by CSV yet; remove the {column} column.', { column: substituteColumn.trim() }) }
   }
   const optionalColumn = header.find((name) => OPTIONAL_COLUMN.test(columnKey(name)))
   if (optionalColumn) {
-    return { ok: false, error: `Optional materials are marked on screen, not by CSV yet; remove the ${optionalColumn.trim()} column.` }
+    return { ok: false, error: t('Optional materials are marked on screen, not by CSV yet; remove the {column} column.', { column: optionalColumn.trim() }) }
   }
   const fields = header.map((name) => BOM_LINE_COLUMNS[columnKey(name)] ?? null)
   const duplicate = fields.find((field, index) => field !== null && fields.indexOf(field) !== index)
   if (duplicate) {
-    return { ok: false, error: `Use only one ${header[fields.indexOf(duplicate)].trim()} column, including aliases.` }
+    return { ok: false, error: t('Use only one {column} column, including aliases.', { column: header[fields.indexOf(duplicate)].trim() }) }
   }
   for (const [needed, label] of [['itemCode', 'item_code'], ['quantity', 'quantity'], ['unit', 'unit']] as const) {
-    if (!fields.includes(needed)) return { ok: false, error: `The first line must name the columns, with a ${label} column.` }
+    if (!fields.includes(needed)) return { ok: false, error: t('The first line must name the columns, with a {column} column.', { column: label }) }
   }
-  if (data.length === 0) return { ok: false, error: 'The file has no materials under its header.' }
+  if (data.length === 0) return { ok: false, error: t('The file has no materials under its header.') }
   return {
     ok: true,
     rows: data.map((cells) => {

@@ -8,8 +8,8 @@ import { useRecordRunItemMutation } from '../../../entities/production/api/useRe
 import { useAllocateRunInputMutation } from '../../../entities/production/api/useAllocateRunInputMutation'
 import { useCancelRunItemMutation } from '../../../entities/production/api/useCancelRunItemMutation'
 import { useFinishProductionRunMutation } from '../../../entities/production/api/useFinishProductionRunMutation'
-import { useInventoriesQuery } from '../../../entities/inventory/api/useInventoriesQuery'
-import { useLotsQuery } from '../../../entities/inventory/api/useLots'
+import { useStockOfItems } from '../../../entities/inventory/api/useInventoriesQuery'
+import { useItemLotsQuery } from '../../../entities/inventory/api/useLots'
 import { useWarehouseTasksQuery } from '../../../entities/inventory/api/useWarehouseTasks'
 import { useUnitsQuery } from '../../../entities/catalog/api/useUnitsQuery'
 import { useRunQualityChecklistQuery } from '../../../entities/quality/api/useInspectionStandards'
@@ -17,7 +17,7 @@ import { finishQualityWarning } from '../../../entities/quality/model/standardMo
 import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
 import type { BomOutputDto, ProductionRunItemDto } from '../../../shared/types/api'
 import { canAllocateAgain, cancelSummary, recordedAgainstPlan, remainingOfPlan } from '../model/runPlan'
-import { inputLotOptions } from '../model/correctionModel'
+import { inputLotOptions, stockPlaceLabel } from '../model/correctionModel'
 import { RunCorrectionsPanel } from './RunCorrectionsPanel'
 import { RunQualityPanel } from './RunQualityPanel'
 import { RunCostPanel } from './RunCostPanel'
@@ -70,8 +70,6 @@ export function RunDetailRoute() {
     const unitCode = item?.unitId ? unitCodeById.get(item.unitId) : undefined
     setItemForm((f) => ({ ...f, itemId, inventoryId: '', unit: unitCode ?? f.unit }))
   }
-  const inventoriesQuery = useInventoriesQuery(projectId)
-  const lots = useLotsQuery(projectId).data ?? []
 
   /** Copies a BOM plan line into the record form: what is still unrecorded becomes the actual quantity. */
   function fillFromPlan(planned: ProductionRunItemDto) {
@@ -110,6 +108,7 @@ export function RunDetailRoute() {
   const qualityWarning = finishQualityWarning(useRunQualityChecklistQuery(projectId, runId).data)
 
   const [itemForm, setItemForm] = useState(EMPTY_ITEM_FORM)
+  const lots = useItemLotsQuery(projectId, itemForm.itemId).data ?? []
   const [actualOutputQty, setActualOutputQty] = useState('')
 
   const run = runQuery.data
@@ -122,7 +121,8 @@ export function RunDetailRoute() {
   )
   // The same lists from render to render until their queries change, so the totals and labels are not redone each time.
   const runItems = useMemo(() => runItemsQuery.data ?? [], [runItemsQuery.data])
-  const inventories = useMemo(() => inventoriesQuery.data ?? [], [inventoriesQuery.data])
+  // The stock of what the run recorded, for its places, and of the item being recorded, to choose from.
+  const inventories = useStockOfItems(projectId, [...runItems.map((item) => item.itemId), itemForm.itemId].filter(Boolean))
   const itemLabel = useMemo(
     () => new Map((itemsQuery.data ?? []).map((item) => [item.itemId, `${item.itemCode} · ${item.itemName}`])),
     [itemsQuery.data],
@@ -130,7 +130,7 @@ export function RunDetailRoute() {
   const inventoryLabel = useMemo(
     () =>
       new Map(
-        inventories.map((inv) => [inv.inventoryId, `${inv.location ?? inv.inventoryId}${inv.lotNo ? ` · LOT ${inv.lotNo}` : ''}`]),
+        inventories.map((inv) => [inv.inventoryId, stockPlaceLabel(inv)]),
       ),
     [inventories],
   )
@@ -583,7 +583,6 @@ export function RunDetailRoute() {
                       run={run}
                       runItems={runItems}
                       items={itemsQuery.data ?? []}
-                      inventories={inventories}
                       itemLabel={(itemId) => itemLabel.get(itemId) ?? itemId}
                       inventoryLabel={(inventoryId) => inventoryLabel.get(inventoryId) ?? inventoryId}
                       itemUnitCode={(itemId) => {

@@ -235,7 +235,7 @@ function InstructionDetail({ instruction, revisions, projectId }: {
 
       <div className="ui-wrap-row">
         {draft && <button type="button" disabled={mutations.release.isPending || instruction.steps.length === 0}
-          onClick={() => mutations.release.mutate(instruction.instructionId)}>{t('Release')}</button>}
+          onClick={() => mutations.release.mutate(instruction.instructionId)}>{nameOf('instructionAction', 'Release')}</button>}
         {draft && <button type="button" disabled={mutations.remove.isPending} onClick={() => {
           void askConfirm({ message: t('Delete draft v{revision}?', { revision: instruction.revisionNo }), action: t('Delete draft'), danger: true }).then((yes) => { if (yes) mutations.remove.mutate(instruction.instructionId) })
         }}>{t('Delete draft')}</button>}
