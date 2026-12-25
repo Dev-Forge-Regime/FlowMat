@@ -43,8 +43,7 @@ export function WorkspaceRoute() {
           </button>
         </div>
       )}
-      {/* Another workflow gets an editor of its own: undo, selection and drafts belong to the one they were made in. */}
-      <WorkflowCanvasPage key={canvas.workflow.workflowId} canvas={canvas} projectId={projectId} />
+      <WorkflowCanvasPage canvas={canvas} projectId={projectId} />
     </Suspense>
   )
 }

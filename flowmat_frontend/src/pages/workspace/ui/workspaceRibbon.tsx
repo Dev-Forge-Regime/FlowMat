@@ -206,7 +206,7 @@ export function workspaceRibbonTabs(k: WorkspaceRibbonState) {
         className="workflow-switcher"
         value={k.canvas.workflow.workflowId}
         onChange={(e) => {
-          k.navigate(`/projects/${k.canvas.workflow.projectId}/workflows/${e.target.value}`)
+          k.navigate(`/projects/${k.canvas.workflow.projectId}/k.workflows/${e.target.value}`)
         }}
         title={t('Switch workflow')}
       >
