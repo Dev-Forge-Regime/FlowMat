@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
+import { purchaseOrderAnswer, readsPurchaseOrders } from './support/purchaseOrders'
 
 /**
  * Following up purchase orders (docs/domain/purchasing.md PO10-PO11) against a mocked API: an ordered order past its expected
@@ -27,7 +28,7 @@ test('a late order is marked, a received LOT opens its receipt checks and suppli
     const { pathname } = new URL(request.url())
     if (await answerAuth(route, pathname)) return
     if (request.method() !== 'GET') return route.fulfill({ status: 404 })
-    if (pathname === '/api/purchase-orders') return ok(route, [draft, late])
+    if (readsPurchaseOrders(request)) return ok(route, purchaseOrderAnswer(request.url(), [draft, late]))
     if (pathname === '/api/inventories') return ok(route, [yeastStock])
     if (pathname === '/api/inspection-standards') return ok(route, [standard])
     if (pathname === '/api/projects') return ok(route, [{ projectId, projectName: 'Follow up', ownerId: 'demo-owner' }])

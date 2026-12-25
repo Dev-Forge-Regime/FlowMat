@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
+import { purchaseOrderAnswer, readsPurchaseOrders } from './support/purchaseOrders'
 
 test.use({ timezoneId: 'UTC', locale: 'en-US' })
 
@@ -69,7 +70,7 @@ async function openCredit(page: Page, credited: boolean, exactFields = true) {
       return ok(route, currentOrder())
     }
     if (request.method() === 'GET') {
-      if (pathname === '/api/purchase-orders') return ok(route, [currentOrder()])
+      if (readsPurchaseOrders(request)) return ok(route, purchaseOrderAnswer(request.url(), [currentOrder()]))
       if (pathname === '/api/projects') return ok(route, [project])
       if (pathname === `/api/projects/${projectId}`) return ok(route, project)
       if (pathname === `/api/projects/${projectId}/time-zone`) return ok(route, { projectId, timeZone: 'UTC', version: 0 })

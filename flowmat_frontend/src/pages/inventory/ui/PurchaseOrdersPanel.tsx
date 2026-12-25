@@ -1,8 +1,10 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
+  useOrderSupplierNamesQuery,
   usePurchaseOrderMutations,
-  usePurchaseOrdersQuery,
+  usePurchaseOrderPagesQuery,
+  usePurchaseOrderQuery,
   type PurchaseOrderDto,
   type PurchaseOrderStatus,
   type PurchaseReturnDto,
@@ -84,11 +86,19 @@ import { LoadingState, EmptyState } from '../../../shared/ui/States'
  * active ones are offered and a supplier's lead time suggests the expected date (PO20-PO21).
  */
 export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; items: ItemDto[] }) {
-  const query = usePurchaseOrdersQuery(projectId)
+  const [status, setStatus] = useState<'' | PurchaseOrderStatus>('')
+  const [textInput, setTextInput] = useState('')
+  const [text, setText] = useState('')
+  // Search once typing pauses instead of on every key.
+  useEffect(() => {
+    const timer = setTimeout(() => setText(textInput.trim()), 300)
+    return () => clearTimeout(timer)
+  }, [textInput])
+  // Filtered and paged on the server: an order not on a loaded page is still found (docs/architecture/adr/ADR-103-list-paging.md).
+  const query = usePurchaseOrderPagesQuery(projectId, { ...(status ? { status } : {}), ...(text ? { q: text } : {}) })
   const { create, update, order, cancel, close, receive, changeDates, giveBack, approve, credit, changeCredit } = usePurchaseOrderMutations(projectId)
   const owner = useIsProjectOwner(projectId)
   const me = useCurrentUserQuery().data?.userId
-  const [status, setStatus] = useState<'' | PurchaseOrderStatus>('')
   const [searchParams] = useSearchParams()
   // Opened from elsewhere, such as a nonconformity to send back (PO37), with that order chosen.
   const [selectedId, setSelectedId] = useState<string | null>(() => searchParams.get('order'))
@@ -108,17 +118,20 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
   const stock = useInventoriesQuery(projectId).data ?? []
   const standards = useInspectionStandardsQuery(projectId).data ?? []
   const today = projectToday(useProjectTimeZone(projectId).query.data?.timeZone, new Date())
-  const all = query.data ?? []
-  const shown = status ? all.filter((one) => one.status === status) : all
-  const selected = all.find((one) => one.purchaseOrderId === selectedId) ?? null
+  const shown = query.data?.pages.flatMap((page) => page.items) ?? []
+  // Read by itself, so that it stays open whatever the filter and the pages loaded.
+  const selectedQuery = usePurchaseOrderQuery(projectId, selectedId, shown.find((one) => one.purchaseOrderId === selectedId))
+  const selected = selectedQuery.data?.projectId === projectId ? selectedQuery.data : null
   const actions = selected ? orderActions(selected) : null
   const approval = selected ? approvalState(selected) : 'none'
   const returnable = selected ? returnChoices(selected, stock) : []
   const codes = new Map(items.map((item) => [item.itemId, item.itemCode]))
   const choices = pickableItems(items)
-  const listed = useSuppliersQuery(projectId).data ?? []
+  const suppliersQuery = useSuppliersQuery(projectId)
+  const listed = suppliersQuery.data ?? []
+  const usedNames = useOrderSupplierNamesQuery(projectId, suppliersQuery.isSuccess && listed.length === 0).data ?? []
   const usualItems = useSupplierItemsQuery(projectId).data ?? []
-  const suppliers = supplierChoices(listed, all)
+  const suppliers = supplierChoices(listed, usedNames)
   const chosen = findSupplier(listed, form.supplierName)
   const supplierNote = supplierProblem(listed, form.supplierName)
   const arrival = chosen?.active ? leadTimeDate(today, chosen) : null
@@ -332,22 +345,34 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
           <option value="">{t('all')}</option>
           {PURCHASE_STATUSES.map((one) => <option key={one} value={one}>{nameOf('purchaseOrderStatus', one)}</option>)}
         </select>
+      </label>{' '}
+      <label className="ui-caption">{t('Search')}{' '}
+        <input type="search" aria-label={t('Search purchase orders')} value={textInput} placeholder={t('number, supplier or item')}
+          onChange={(event) => setTextInput(event.target.value)} />
       </label>
       {query.isPending && <LoadingState message={t('Loading purchase orders...')} />}
       {query.isError && <p role="alert">{errorMessage(query.error, t('Could not load the purchase orders.'))}</p>}
-      {query.isSuccess && shown.length === 0 && <EmptyState message={status ? t('No purchase orders {status}.', { status: nameOf('purchaseOrderStatus', status) }) : t('No purchase orders.')}>
-        {status && <button type="button" onClick={() => setStatus('')}>{t('Clear the filter')}</button>}
+      {query.isSuccess && shown.length === 0 && <EmptyState message={text ? t('No purchase orders match.')
+        : status ? t('No purchase orders {status}.', { status: nameOf('purchaseOrderStatus', status) }) : t('No purchase orders.')}>
+        {(status || text) && <button type="button" onClick={() => { setStatus(''); setTextInput(''); setText('') }}>{t('Clear the filter')}</button>}
       </EmptyState>}
       {shown.length > 0 && <table aria-label={t('Purchase orders')} data-width="full">
         <thead><tr><th>{t('Number')}</th><th>{t('Supplier')}</th><th>{t('Status')}</th><th>{t('Lines')}</th><th>{t('Expected')}</th></tr></thead>
         <tbody>{shown.map((one) => <tr key={one.purchaseOrderId} style={{ fontWeight: one.purchaseOrderId === selectedId ? 600 : 400 }}>
-          <td><button type="button" onClick={() => select(one)}>{one.orderNumber}</button></td>
+          <td><button type="button" className="ui-nowrap-text" onClick={() => select(one)}>{one.orderNumber}</button></td>
           <td>{one.supplierName}</td>
           <td><StatusBadge kind="purchaseOrder" status={one.status} /></td>
           <td>{one.lines.length}</td>
           <td>{one.expectedDate ?? '—'}{isLate(one, today) && <span className="ui-warning"> {t('· late')}</span>}</td>
         </tr>)}</tbody>
       </table>}
+      {query.hasNextPage && <p className="ui-caption">
+        {t('The newest {count} are shown; there are more.', { count: shown.length })}{' '}
+        <button type="button" disabled={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>
+          {query.isFetchingNextPage ? t('Loading...') : t('Show more')}
+        </button>
+      </p>}
+      {selectedQuery.isError && <p role="alert">{errorMessage(selectedQuery.error, t('Could not load the purchase order.'))}</p>}
 
       {selected && actions && <section aria-label={t('Purchase order {orderNumber}', { orderNumber: selected.orderNumber })} className="ui-detail">
         <h3>{selected.orderNumber} · {selected.supplierName} · {nameOf('purchaseOrderStatus', selected.status)}</h3>
