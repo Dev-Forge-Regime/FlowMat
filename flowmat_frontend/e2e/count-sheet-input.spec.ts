@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 for (const mode of ['duplicate', 'duplicate-column', 'loading', 'read-error'] as const) {
@@ -12,7 +13,7 @@ for (const mode of ['duplicate', 'duplicate-column', 'loading', 'read-error'] as
     const commands: { lines: { inventoryId: string; countedQuantity: number; expectedQuantity: number }[] }[] = []
     await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
       const request = route.request()
-      const { pathname } = new URL(request.url())
+      const pathname = mockedPath(request)
       if (await answerAuth(route, pathname)) return
       if (request.method() === 'POST' && pathname === '/api/inventory-counts') {
         const body = request.postDataJSON() as (typeof commands)[number]
