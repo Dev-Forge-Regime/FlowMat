@@ -40,6 +40,7 @@ import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
 import org.myweb.flowmat.global.id.IdGenerator;
 import org.myweb.flowmat.global.util.DocumentNumbers;
+import org.myweb.flowmat.global.util.InBatches;
 import org.myweb.flowmat.global.util.StorableText;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -88,9 +89,13 @@ public class SalesInvoiceService {
             .filter(one -> status == null || status.isBlank() || status.trim().equals(one.getStatus()))
             .sorted(Comparator.comparing(SalesInvoice::getInvoiceNumber, DocumentNumbers.ORDER).reversed())
             .toList();
+        return responses(found);
+    }
+
+    /** The invoices given, in their order, with their lines and what is left to pay. */
+    List<SalesInvoiceResponse> responses(List<SalesInvoice> found) {
         List<String> foundIds = found.stream().map(SalesInvoice::getInvoiceId).toList();
-        Map<String, List<SalesInvoiceLine>> linesOf = found.isEmpty() ? Map.of()
-            : invoiceLines.findAllByInvoiceIdIn(foundIds).stream().collect(Collectors.groupingBy(SalesInvoiceLine::getInvoiceId));
+        Map<String, List<SalesInvoiceLine>> linesOf = InBatches.of(foundIds, invoiceLines::findAllByInvoiceIdIn).stream().collect(Collectors.groupingBy(SalesInvoiceLine::getInvoiceId));
         Map<String, BigDecimal> paidOf = paid(foundIds);
         Map<String, BigDecimal> creditedOf = credits.byInvoice(foundIds);
         return found.stream().map(one -> response(one, linesOf.getOrDefault(one.getInvoiceId(), List.of()).stream()
@@ -365,7 +370,7 @@ public class SalesInvoiceService {
 
     /** What the live allocations put on each of these invoices (ADR-057 decision 4). */
     private Map<String, BigDecimal> paid(List<String> invoiceIds) {
-        return invoiceIds.isEmpty() ? Map.of() : allocations.findAllByInvoiceIdInAndReleasedAtIsNull(invoiceIds).stream()
+        return InBatches.of(invoiceIds, allocations::findAllByInvoiceIdInAndReleasedAtIsNull).stream()
             .collect(Collectors.groupingBy(PaymentAllocation::getInvoiceId,
                 Collectors.reducing(BigDecimal.ZERO, PaymentAllocation::getAmount, BigDecimal::add)));
     }

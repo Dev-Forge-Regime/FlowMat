@@ -1,0 +1,38 @@
+package org.myweb.flowmat.global.paging;
+
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
+import java.time.OffsetDateTime;
+import java.util.Arrays;
+import java.util.Locale;
+
+/** The conditions paged lists share (docs/architecture/adr/ADR-103-list-paging.md). */
+public final class ListPredicates {
+
+    private ListPredicates() {
+    }
+
+    /** What comes after the cursor in a list read newest first by a time and an id. */
+    public static Predicate after(CriteriaBuilder cb, Root<?> root, String time, String id, KeysetCursor cursor) {
+        Expression<OffsetDateTime> at = root.get(time);
+        return cb.or(cb.lessThan(at, cursor.at()), cb.and(cb.equal(at, cursor.at()), cb.lessThan(root.get(id), cursor.id())));
+    }
+
+    /** The text in any of the fields, ignoring case; % and _ stand for themselves. */
+    public static Predicate contains(CriteriaBuilder cb, Root<?> root, String text, String... fields) {
+        String pattern = "%" + text.toLowerCase(Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+        return cb.or(Arrays.stream(fields).map(field -> cb.like(cb.lower(root.get(field)), pattern, '\\')).toArray(Predicate[]::new));
+    }
+
+    /** The text in any of the fields of a line of the document, whose id the line keeps in {@code document}. */
+    public static Predicate lineContains(CriteriaBuilder cb, CriteriaQuery<?> query, Root<?> root, Class<?> line, String document, String text,
+                                         String... fields) {
+        Subquery<Integer> lines = query.subquery(Integer.class);
+        Root<?> one = lines.from(line);
+        return cb.exists(lines.select(cb.literal(1)).where(cb.equal(one.get(document), root.get(document)), contains(cb, one, text, fields)));
+    }
+}

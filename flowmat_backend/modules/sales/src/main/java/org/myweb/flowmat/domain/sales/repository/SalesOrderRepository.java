@@ -5,11 +5,12 @@ import java.util.List;
 import java.util.Optional;
 import org.myweb.flowmat.domain.sales.domain.entity.SalesOrder;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-public interface SalesOrderRepository extends JpaRepository<SalesOrder, String> {
+public interface SalesOrderRepository extends JpaRepository<SalesOrder, String>, JpaSpecificationExecutor<SalesOrder> {
     List<SalesOrder> findAllByProjectId(String projectId);
 
     long countByProjectId(String projectId);
