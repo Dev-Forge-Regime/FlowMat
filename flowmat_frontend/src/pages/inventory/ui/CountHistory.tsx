@@ -1,3 +1,4 @@
+import { dateLocale } from '../../../shared/lib/dateLocale'
 import { useInventoryCountHistoryQuery } from '../../../entities/inventory/api/useInventoryCount'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
@@ -30,7 +31,7 @@ export function CountHistory({ projectId }: { projectId: string }) {
       {counts.map((count) => (
         <details key={count.countId} className="ui-log-entry">
           <summary className="ui-click">
-            {new Date(count.countedAt).toLocaleString()} · {count.countedBy ?? '?'} · {t(count.adjusted === 1 ? '{count} record changed' : '{count} records changed', { count: count.adjusted })} <span className="ui-success">+{formatQty(count.increase)}</span> /{' '}
+            {new Date(count.countedAt).toLocaleString(dateLocale())} · {count.countedBy ?? '?'} · {t(count.adjusted === 1 ? '{count} record changed' : '{count} records changed', { count: count.adjusted })} <span className="ui-success">+{formatQty(count.increase)}</span> /{' '}
             <span className="ui-danger">-{formatQty(count.decrease)}</span> · {t('value today')}{' '}
             <strong style={{ color: tone(count.valueChange) }}>{signed(count.valueChange)}</strong>
             {!count.valueComplete && <span className="ui-meta--faint"> {t('(some items have no unit cost)')}</span>}

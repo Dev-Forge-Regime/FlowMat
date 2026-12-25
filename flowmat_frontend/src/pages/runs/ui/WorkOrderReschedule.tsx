@@ -1,3 +1,4 @@
+import { dateLocale } from '../../../shared/lib/dateLocale'
 import { useState, type FormEvent } from 'react'
 import { useCurrentUserQuery } from '../../../entities/auth/api/useCurrentUserQuery'
 import { useProjectMembersQuery } from '../../../entities/project/api/useProjectMembersQuery'
@@ -8,7 +9,7 @@ import type { WorkOrderDto } from '../../../shared/types/api'
 import { localDateInput, rescheduleDates } from '../model/workOrderReschedule'
 import { t } from '../../../shared/i18n/t'
 
-const showDate = (iso: string | null) => iso ? new Date(iso).toLocaleString() : t('Not planned')
+const showDate = (iso: string | null) => iso ? new Date(iso).toLocaleString(dateLocale()) : t('Not planned')
 
 export function WorkOrderReschedule({ order, projectId }: { order: WorkOrderDto; projectId: string }) {
   const me = useCurrentUserQuery().data?.userId

@@ -1,3 +1,4 @@
+import { dateLocale } from '../../../shared/lib/dateLocale'
 import { useEffect, useMemo, useState } from 'react'
 import { useInventoriesQuery } from '../../../entities/inventory/api/useInventoriesQuery'
 import { fetchLedgerPage, useLedgerSearchQuery } from '../../../entities/inventory/api/useLedgerSearch'
@@ -157,7 +158,7 @@ export function LedgerPanel({ projectId, items }: { projectId: string; items: It
           <tbody>
             {rows.map((row) => (
               <tr key={row.inventoryTransactionId} className="ui-row">
-                <td className="ui-cell">{row.createdAt ? new Date(row.createdAt).toLocaleString() : '-'}</td>
+                <td className="ui-cell">{row.createdAt ? new Date(row.createdAt).toLocaleString(dateLocale()) : '-'}</td>
                 <td className="ui-cell">{nameOf('ledgerType', row.transactionType)}</td>
                 <td className="ui-cell">{itemLabel(row.itemId)}</td>
                 <td className="ui-cell">{place(row.inventoryId) || '-'}</td>

@@ -1,3 +1,4 @@
+import { dateLocale } from '../../../shared/lib/dateLocale'
 import { useState } from 'react'
 import { useStockAnalysisQuery } from '../../../entities/inventory/api/useStockAnalysis'
 import { useStorageLocationsQuery } from '../../../entities/inventory/api/useStorageLocations'
@@ -150,9 +151,9 @@ export function StockAnalysisPanel({ projectId }: { projectId: string }) {
                     className="ui-cell ui-right ui-nowrap-text"
                     title={
                       line.lastConsumedAt
-                        ? t('Last used {lastConsumedAt}', { lastConsumedAt: new Date(line.lastConsumedAt).toLocaleString() })
+                        ? t('Last used {lastConsumedAt}', { lastConsumedAt: new Date(line.lastConsumedAt).toLocaleString(dateLocale()) })
                         : line.lastReceivedAt
-                          ? t('Never used; last received {lastReceivedAt}', { lastReceivedAt: new Date(line.lastReceivedAt).toLocaleString() })
+                          ? t('Never used; last received {lastReceivedAt}', { lastReceivedAt: new Date(line.lastReceivedAt).toLocaleString(dateLocale()) })
                           : undefined
                     }
                   >

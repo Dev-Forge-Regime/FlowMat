@@ -1,3 +1,4 @@
+import { dateLocale } from '../../../shared/lib/dateLocale'
 import { InstructionAttachmentsPanel } from '../../inventory/ui/InstructionAttachmentsPanel'
 import { useState } from 'react'
 import { useRunInstructionMutations, useRunInstructionQuery } from '../../../entities/production/api/useWorkInstructions'
@@ -69,7 +70,7 @@ export function RunInstructionChecklist({ projectId, runId }: { projectId: strin
                     )
                   })()}
                   {confirmed.value && '· '}{confirmed.checkedBy} ·{' '}
-                  {new Date(confirmed.checkedAt).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' })}
+                  {new Date(confirmed.checkedAt).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' })}
                   {checklist.open && (
                     <button type="button" data-act="inline" disabled={uncheck.isPending}
                       onClick={() => uncheck.mutate(step.stepId)}>{t('Undo')}</button>

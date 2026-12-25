@@ -1,3 +1,4 @@
+import { dateLocale } from '../../../shared/lib/dateLocale'
 import { useState, type FormEvent } from 'react'
 import { useCurrentUserQuery } from '../../../entities/auth/api/useCurrentUserQuery'
 import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
@@ -112,7 +113,7 @@ function MembersPanel({ projectId, owner }: { projectId: string; owner: boolean 
                   )}
                 </td>
                 <td>
-                  {m.joinedAt ? new Date(m.joinedAt).toLocaleDateString() : '—'}
+                  {m.joinedAt ? new Date(m.joinedAt).toLocaleDateString(dateLocale()) : '—'}
                 </td>
                 <td>
                   {owner && m.projectRole !== 'owner' && (
@@ -237,7 +238,7 @@ function InvitesPanel({ projectId }: { projectId: string }) {
                 <td>{inv.invitedEmail}</td>
                 <td><RoleBadge role={inv.projectRole} /></td>
                 <td>
-                  {inv.expiredAt ? new Date(inv.expiredAt).toLocaleDateString() : '—'}
+                  {inv.expiredAt ? new Date(inv.expiredAt).toLocaleDateString(dateLocale()) : '—'}
                 </td>
                 <td>
                   <button

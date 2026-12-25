@@ -1,3 +1,4 @@
+import { dateLocale } from '../../../shared/lib/dateLocale'
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { httpClient } from '../../../shared/api/httpClient'
@@ -220,7 +221,7 @@ export function EquipmentPanel({ projectId }: { projectId: string }) {
             {(statusHistoryQuery.data ?? []).slice(0, 8).map((change, index) => (
               <li key={`${change.changedAt}-${index}`}>
                 {statusChangeText(change)}{' '}
-                <span className="inspector-hint">· {change.changedBy} · {new Date(change.changedAt).toLocaleString()}</span>
+                <span className="inspector-hint">· {change.changedBy} · {new Date(change.changedAt).toLocaleString(dateLocale())}</span>
               </li>
             ))}
           </ul>

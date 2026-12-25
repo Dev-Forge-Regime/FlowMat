@@ -1,3 +1,4 @@
+import { dateLocale } from '../../../shared/lib/dateLocale'
 import { useState, type FormEvent } from 'react'
 import { useLotsQuery } from '../../../entities/inventory/api/useLots'
 import { useEquipmentQuery } from '../../../entities/catalog/api/useEquipment'
@@ -110,12 +111,12 @@ export function RunCorrectionsPanel({ projectId, run, runItems, items, inventori
                 ))}
               </ul>
               <div className="ui-dim">
-                {t('Requested by {who} on {when}', { who: correction.requestedBy, when: new Date(correction.requestedAt).toLocaleString() })}
+                {t('Requested by {who} on {when}', { who: correction.requestedBy, when: new Date(correction.requestedAt).toLocaleString(dateLocale()) })}
                 {correction.decidedBy && correction.decidedAt && (
                   <>
                     <br />
                     {t('{decision} by {who} on', { decision: correction.status === 'applied' ? t('Approved') : t('Rejected'), who: correction.decidedBy })}{' '}
-                    {new Date(correction.decidedAt).toLocaleString()}
+                    {new Date(correction.decidedAt).toLocaleString(dateLocale())}
                     {correction.decisionNote ? `: ${correction.decisionNote}` : ''}
                   </>
                 )}

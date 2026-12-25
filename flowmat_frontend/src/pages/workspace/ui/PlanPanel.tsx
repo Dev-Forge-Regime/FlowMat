@@ -1,3 +1,4 @@
+import { dateLocale } from '../../../shared/lib/dateLocale'
 import { translateServerMessage } from '../../../shared/i18n/serverMessages'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { usePlanConfirmMutation, usePlanPreviewMutation, type PlanRequirement, type PlanTarget } from '../../../entities/production/api/usePlanPreview'
@@ -19,7 +20,7 @@ const amount = (value: number | null | undefined) => value == null ? '' : String
 const notStocked = (row: PlanRequirement) => row.resourceType === 'energy' || row.resourceType === 'water'
 const titleCase = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 const unknownCosts = (plan: { costs?: { unknown: number }[] }) => (plan.costs ?? []).reduce((sum, cost) => sum + cost.unknown, 0)
-const at = (iso: string) => new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+const at = (iso: string) => new Date(iso).toLocaleString(dateLocale(), { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
 
 /**
  * Planning from a target in the editor (docs/status/ROADMAP-2026-11-23.md §8 week 3, ADR-043): pick an output and a

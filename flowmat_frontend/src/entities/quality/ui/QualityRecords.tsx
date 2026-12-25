@@ -1,3 +1,4 @@
+import { dateLocale } from '../../../shared/lib/dateLocale'
 import { useRef, useState, type FormEvent } from 'react'
 import { formatQty } from '../../../shared/lib/formatQty'
 import type {
@@ -70,7 +71,7 @@ export function InspectionList({
             </div>
             {item.note && <div>{item.note}</div>}
             <div className="ui-dim">
-              {item.inspectedBy} · {new Date(item.inspectedAt).toLocaleString()}
+              {item.inspectedBy} · {new Date(item.inspectedAt).toLocaleString(dateLocale())}
             </div>
             {onLogDefect && item.resultStatus === 'fail' && (
               <button type="button" data-act="record" onClick={() => onLogDefect(item)}>
@@ -126,11 +127,11 @@ export function DefectList({
           </div>
           {item.reason && <div>{item.reason}</div>}
           <div className="ui-dim">
-            {t('Logged by {name}', { name: item.loggedBy })} · {new Date(item.loggedAt).toLocaleString()}
+            {t('Logged by {name}', { name: item.loggedBy })} · {new Date(item.loggedAt).toLocaleString(dateLocale())}
             {item.resolved && item.resolvedAt && (
               <>
                 <br />
-                {t('Resolved by {name}', { name: item.resolvedBy ?? '' })} · {new Date(item.resolvedAt).toLocaleString()}: {item.actionTaken}
+                {t('Resolved by {name}', { name: item.resolvedBy ?? '' })} · {new Date(item.resolvedAt).toLocaleString(dateLocale())}: {item.actionTaken}
               </>
             )}
           </div>
