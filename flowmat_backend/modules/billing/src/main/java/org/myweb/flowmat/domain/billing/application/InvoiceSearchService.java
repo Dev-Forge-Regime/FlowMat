@@ -42,6 +42,7 @@ public class InvoiceSearchService {
 
     private static final Sort NEWEST_FIRST = Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("invoiceId"));
     private static final int MAX_YEARS = 10;
+    private static final int MAX_YEAR = 9999;
 
     private final SalesInvoiceRepository sales;
     private final SalesInvoiceService salesService;
@@ -139,7 +140,9 @@ public class InvoiceSearchService {
     }
 
     private static void checkPeriod(LocalDate from, LocalDate to) {
-        if (from == null || to == null || from.isAfter(to) || from.plusYears(MAX_YEARS).isBefore(to)) {
+        // The years are looked at first: a day far enough out cannot be added to, nor kept by the database.
+        if (from == null || to == null || from.getYear() < 1 || to.getYear() > MAX_YEAR || from.isAfter(to)
+            || from.plusYears(MAX_YEARS).isBefore(to)) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "Give a period of at most " + MAX_YEARS + " years, from its first day to its last.");
         }
     }
