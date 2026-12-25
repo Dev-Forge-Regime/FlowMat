@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t'
 import { formatQty } from '../../../shared/lib/formatQty'
 import type { StockTransferAnalysisDto } from '../../../shared/types/api'
 
@@ -5,7 +6,7 @@ type Route = StockTransferAnalysisDto['routes'][number]
 
 /** "DOCK → SHELF", with "no place" for stock kept without one (docs/domain/stock-analysis.md "위치 간 이동"). */
 export function routeText(route: Pick<Route, 'fromLocation' | 'toLocation'>): string {
-  return `${route.fromLocation ?? 'no place'} → ${route.toLocation ?? 'no place'}`
+  return `${route.fromLocation ?? t('no place')} → ${route.toLocation ?? t('no place')}`
 }
 
 /** "BOLT 5 kg (2), NUT 5 ea": each item's quantity, with its moves when more than one. */

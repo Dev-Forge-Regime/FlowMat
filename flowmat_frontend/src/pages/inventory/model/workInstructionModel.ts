@@ -43,8 +43,8 @@ export const EMPTY_STEP: StepForm = { text: '', required: true, recordsValue: fa
 
 export function stepPayload(form: StepForm): { input: WorkInstructionStepInput; error: null } | { input: null; error: string } {
   const text = form.text.trim()
-  if (!text) return { input: null, error: 'Write what the step is.' }
-  if (text.length > 500) return { input: null, error: 'A step can be at most 500 characters.' }
+  if (!text) return { input: null, error: t('Write what the step is.') }
+  if (text.length > 500) return { input: null, error: t('A step can be at most 500 characters.') }
   const label = form.recordsValue ? form.valueLabel.trim() : ''
   const standardId = form.recordsValue ? form.standardId ?? '' : ''
   const process = form.processId ? { processId: form.processId } : {}
@@ -56,10 +56,10 @@ export function stepPayload(form: StepForm): { input: WorkInstructionStepInput; 
   const valueMin = limit(form.valueMin)
   const valueMax = limit(form.valueMax)
   if ((valueMin !== null && !Number.isFinite(valueMin)) || (valueMax !== null && !Number.isFinite(valueMax))) {
-    return { input: null, error: 'Limits are numbers.' }
+    return { input: null, error: t('Limits are numbers.') }
   }
   if (valueMin !== null && valueMax !== null && valueMin > valueMax) {
-    return { input: null, error: 'The lower limit must not be above the upper one.' }
+    return { input: null, error: t('The lower limit must not be above the upper one.') }
   }
   return {
     input: {
@@ -88,12 +88,12 @@ export function standardNote(
   step: Pick<WorkInstructionStepDto, 'standardName' | 'standardStatus'>,
   draft: boolean,
 ): string {
-  const name = step.standardName ? `the ${step.standardName} standard` : 'the standard'
+  const name = step.standardName ? t('the {name} standard', { name: step.standardName }) : t('the standard')
   if (step.standardStatus === 'changed') {
-    return draft ? `The limits of ${name} changed; releasing takes them.` : `The limits of ${name} changed; make a new revision to follow them.`
+    return draft ? t('The limits of {name} changed; releasing takes them.', { name }) : t('The limits of {name} changed; make a new revision to follow them.', { name })
   }
   if (step.standardStatus === 'inactive') {
-    return draft ? `${capitalize(name)} is no longer active; remove this step to release.` : `${capitalize(name)} is no longer active.`
+    return draft ? t('{name} is no longer active; remove this step to release.', { name: capitalize(name) }) : t('{name} is no longer active.', { name: capitalize(name) })
   }
   return ''
 }
@@ -133,15 +133,15 @@ export function documentUrlProblem(value: string): string | null {
   } catch {
     // Refused below.
   }
-  return 'The document link must be an http or https address.'
+  return t('The document link must be an http or https address.')
 }
 
 /** The note next to Finish while required steps are open, or null; stronger when the instruction blocks finishing. */
 export function finishNote(checklist: RunInstructionDto): string | null {
   if (!checklist.instruction || checklist.complete) return null
   const left = checklist.requiredSteps - checklist.requiredDone
-  const steps = `${left} required instruction step${left === 1 ? '' : 's'}`
-  return checklist.instruction.blocksFinish ? `Confirm ${steps} before finishing.` : `${steps} not confirmed yet.`
+  const steps = left === 1 ? t('{count} required instruction step', { count: left }) : t('{count} required instruction steps', { count: left })
+  return checklist.instruction.blocksFinish ? t('Confirm {steps} before finishing.', { steps }) : t('{steps} not confirmed yet.', { steps })
 }
 
 /** "All 2 required steps done", "1 of 2 required steps done", or "No required steps". */
@@ -154,13 +154,13 @@ function stamp(iso: string): string {
 /** e.g. "Step 1 (220) · confirmed by kim 2026-10-03 07:05 · undone by lee 2026-10-03 07:09", in local time. */
 export function undoneLine(entry: RunInstructionDto['undone'][number]): string {
   const value = entry.value ? ` (${entry.value})` : ''
-  return `Step ${entry.stepNo}${value} · confirmed by ${entry.checkedBy} ${stamp(entry.checkedAt)} · undone by ${entry.undoneBy} ${stamp(entry.undoneAt)}`
+  return t('Step {step}{value} · confirmed by {checker} {checkedAt} · undone by {undoer} {undoneAt}', { step: entry.stepNo, value, checker: entry.checkedBy, checkedAt: stamp(entry.checkedAt), undoer: entry.undoneBy ?? '', undoneAt: stamp(entry.undoneAt) })
 }
 
 export function progressText(checklist: RunInstructionDto): string {
-  if (checklist.requiredSteps === 0) return 'No required steps'
-  if (checklist.complete) return `All ${checklist.requiredSteps} required step${checklist.requiredSteps === 1 ? '' : 's'} done`
-  return `${checklist.requiredDone} of ${checklist.requiredSteps} required steps done`
+  if (checklist.requiredSteps === 0) return t('No required steps')
+  if (checklist.complete) return checklist.requiredSteps === 1 ? t('All {count} required step done', { count: checklist.requiredSteps }) : t('All {count} required steps done', { count: checklist.requiredSteps })
+  return t('{done} of {count} required steps done', { done: checklist.requiredDone, count: checklist.requiredSteps })
 }
 
 /**

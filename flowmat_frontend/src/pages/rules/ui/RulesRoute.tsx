@@ -192,7 +192,7 @@ export function RulesRoute() {
         <section ref={listRef}>
           <button type="button" data-stacked-only onClick={() => { resetForm(); showForm(formRef.current) }}>{t('Add Rule')}</button>
           <label className="ui-filter">
-            <span>{t('Target')}</span>
+            <span>{nameOf('ruleColumn', 'Target')}</span>
             <select value={filter} onChange={(e) => setFilter(e.target.value as 'all' | TargetType)}>
               <option value="all">{t('all')} ({rules.length})</option>
               {TARGET_TYPES.map((type) => (
@@ -219,7 +219,7 @@ export function RulesRoute() {
                 <tr className="ui-thead-row">
                   <th>{t('On')}</th>
                   <th>{t('Name')}</th>
-                  <th>{t('Target')}</th>
+                  <th>{nameOf('ruleColumn', 'Target')}</th>
                   <th>{t('Condition')}</th>
                   <th>{t('Action')}</th>
                   <th>{t('Priority')}</th>

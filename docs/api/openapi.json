@@ -11214,6 +11214,26 @@
           },
           "nextCursor" : {
             "type" : "string"
+          },
+          "places" : {
+            "items" : {
+              "$ref" : "#/components/schemas/InventoryTransactionPageResponsePlace"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "InventoryTransactionPageResponsePlace" : {
+        "properties" : {
+          "inventoryId" : {
+            "type" : "string"
+          },
+          "location" : {
+            "type" : "string"
+          },
+          "lotNo" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -24943,7 +24963,7 @@
       "url" : "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
     "title" : "FlowMat API",
-    "version" : "2.15.0"
+    "version" : "2.17.0"
   },
   "openapi" : "3.1.0",
   "paths" : {

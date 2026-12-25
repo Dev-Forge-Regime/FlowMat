@@ -3,7 +3,7 @@ import { useFefoIssueMutation } from '../../../entities/inventory/api/useFefoIss
 import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
 import type { FefoIssueDto, ItemDto } from '../../../shared/types/api'
-import { t } from '../../../shared/i18n/t'
+import { nameOf, t } from '../../../shared/i18n/t'
 
 /**
  * Issues or reserves a quantity of a LOT-tracked item from the LOTs that expire first, over as many stock records as it
@@ -73,7 +73,7 @@ export function FefoIssuePanel({ projectId, items }: { projectId: string; items:
       </p>
       {result && (
         <p role="status" className="ui-success ui-caption ui-flush ui-follow--snug">
-          {result.action === 'reserve' ? t('Reserved') : t('Issued')} {formatQty(result.quantity)} {result.unit ?? ''}:{' '}
+          {result.action === 'reserve' ? t('Reserved') : nameOf('stockMovement', 'Issued')} {formatQty(result.quantity)} {result.unit ?? ''}:{' '}
           {result.lines
             .map((line) =>
               result.action === 'reserve'
