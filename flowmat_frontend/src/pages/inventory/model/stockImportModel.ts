@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t'
 import type { StockImportRowDto } from '../../../shared/types/api'
 import { CsvParseError, parseCsv } from './itemCsvModel'
 
@@ -32,17 +33,17 @@ export function stockRowsFromCsv(text: string): { ok: true; rows: StockImportRow
     throw error
   }
   const [header, ...data] = parsed
-  if (!header) return { ok: false, error: 'The file is empty.' }
+  if (!header) return { ok: false, error: t('The file is empty.') }
   const fields = header.map((name) => COLUMNS[name.trim().toLowerCase().replace(/[\s-]+/g, '_')] ?? null)
   const duplicate = fields.find((field, index) => field !== null && fields.indexOf(field) !== index)
   if (duplicate) {
-    return { ok: false, error: `Use only one ${header[fields.indexOf(duplicate)].trim()} column, including aliases.` }
+    return { ok: false, error: t('Use only one {column} column, including aliases.', { column: header[fields.indexOf(duplicate)].trim() }) }
   }
-  if (!fields.includes('itemCode')) return { ok: false, error: 'The first line must name the columns, with an item_code column.' }
+  if (!fields.includes('itemCode')) return { ok: false, error: t('The first line must name the columns, with an item_code column.') }
   if (!fields.includes('quantity') && !fields.includes('packs')) {
-    return { ok: false, error: 'The first line must name the columns, with a quantity or packs column.' }
+    return { ok: false, error: t('The first line must name the columns, with a quantity or packs column.') }
   }
-  if (data.length === 0) return { ok: false, error: 'The file has no stock rows under its header.' }
+  if (data.length === 0) return { ok: false, error: t('The file has no stock rows under its header.') }
   return {
     ok: true,
     rows: data.map((cells) => {
@@ -56,4 +57,4 @@ export function stockRowsFromCsv(text: string): { ok: true; rows: StockImportRow
 }
 
 /** The stock receipt's name on the stock tab; the import guide names it with the same words, in either language. */
-export const STOCK_IMPORT_TITLE = 'Receive stock from a spreadsheet'
+export const stockImportTitle = () => t('Receive stock from a spreadsheet')

@@ -244,7 +244,7 @@ export function TemplatesRoute() {
                   <span>{t('Visible to all users')}</span>
                 </label>
                 <label className="ui-field">
-                  <span>{t('Order')}</span>
+                  <span>{nameOf('sortColumn', 'Order')}</span>
                   <input
                     type="number"
                     value={form.sortOrder}

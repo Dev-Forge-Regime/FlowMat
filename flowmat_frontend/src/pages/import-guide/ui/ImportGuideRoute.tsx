@@ -12,7 +12,7 @@ import {
   type ImportGuideStepKey,
 } from '../../../features/import-guide/model/importGuide'
 import { t } from '../../../shared/i18n/t'
-import { STOCK_IMPORT_TITLE } from '../../inventory/model/stockImportModel'
+import { stockImportTitle } from '../../inventory/model/stockImportModel'
 
 const STEP_TEXT: Record<ImportGuideStepKey, { title: string; how: string; link: string }> = {
   items: {
@@ -82,7 +82,7 @@ export function ImportGuideRoute() {
                 <li key={step.key} aria-label={t(text.title)} aria-current={step.key === current ? 'step' : undefined}
                   style={{ marginBottom: 12, opacity: step.done ? 0.7 : 1 }}>
                   <strong>{t(text.title)}</strong> · <span data-testid="import-step-state">{state}</span>
-                  <div className="ui-small">{t(text.how, { tab: t(STOCK_IMPORT_TITLE) })}</div>
+                  <div className="ui-small">{t(text.how, { tab: stockImportTitle() })}</div>
                   <Link to={`/projects/${encodeURIComponent(projectId)}/inventory?${tab}${back}`}
                     className="ui-small ui-accent">{t(text.link)}</Link>
                 </li>
