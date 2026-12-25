@@ -1,4 +1,5 @@
 import type { RunStepDto } from '../../../entities/production/api/useRunSteps'
+import { nameOf, t } from '../../../shared/i18n/t'
 
 /** How a process stands in the run shown over the canvas; each has its own mark shape as well as colour. */
 export type RunMark = 'waiting' | 'running' | 'completed' | 'failed' | 'skipped' | 'cancelled'
@@ -42,8 +43,9 @@ export function runOverlay(steps: Pick<RunStepDto, 'nodeId' | 'status' | 'sequen
 export function runSummary(runNumber: string, runStatus: string, overlay: RunOverlay): string {
   const counts = new Map<RunMark, number>()
   for (const mark of overlay.marks.values()) counts.set(mark, (counts.get(mark) ?? 0) + 1)
-  const parts = ORDER.filter((mark) => counts.has(mark)).map((mark) => `${counts.get(mark)} ${mark}`)
+  const parts = ORDER.filter((mark) => counts.has(mark)).map((mark) => t('{count} {noun}', { count: counts.get(mark) ?? 0, noun: nameOf('runMark', mark) }))
   const gone = overlay.missing === 0 ? ''
-    : `; ${overlay.missing} ${overlay.missing === 1 ? 'process' : 'processes'} no longer on the canvas`
-  return `Run ${runNumber} (${runStatus}): ${parts.length > 0 ? parts.join(', ') : 'no steps yet'}${gone}`
+    : overlay.missing === 1 ? t('; 1 process no longer on the canvas') : t('; {count} processes no longer on the canvas', { count: overlay.missing })
+  return t('Run {number} ({status}): {counts}', { number: runNumber, status: nameOf('runStatus', runStatus),
+    counts: parts.length > 0 ? parts.join(', ') : t('no steps yet') }) + gone
 }

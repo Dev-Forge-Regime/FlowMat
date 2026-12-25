@@ -80,6 +80,9 @@ test('sales returns: take part of a shipment back and cancel the return', async 
     returnedOn: '2041-09-05', reason: 'Torn bag', requestId: expect.any(String) } })
 
   await list.getByLabel('Reason to cancel RT-0001').fill('Kept it')
+  // At 1280px the button stays inside the form's column, with nothing to push sideways.
+  expect(await list.getByRole('button', { name: 'Cancel return' }).evaluate((button) =>
+    button.getBoundingClientRect().right <= button.closest('.ui-scroll-x')!.getBoundingClientRect().right + 1)).toBe(true)
   await list.getByRole('button', { name: 'Cancel return' }).click()
   await expect(list).toContainText('Cancelled')
   expect(sent[1]).toEqual({ path: '/api/sales-returns/rt-1/cancel', body: { reason: 'Kept it' } })

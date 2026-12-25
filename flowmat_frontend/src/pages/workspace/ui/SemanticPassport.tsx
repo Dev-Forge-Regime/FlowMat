@@ -132,7 +132,7 @@ export function SemanticPassport({ reading, node, position, onMove, onClose, onF
   const pinnedId = reading.pinned && (reading.pinned.from === processId || reading.pinned.to === processId)
     ? reading.pinned.connectionId : null
   const receipt = reach || pinnedId ? reading.view?.text ?? null : null
-  const kind = getWorkflowNodeDefinition(node.nodeType).label
+  const kind = t(getWorkflowNodeDefinition(node.nodeType).label)
 
   function toggleReach(direction: 'upstream' | 'downstream') {
     if (reach === direction) reading.focus(processId)
@@ -172,7 +172,7 @@ export function SemanticPassport({ reading, node, position, onMove, onClose, onF
             <code data-passport="id">{processId}</code>
           </div>
           <span className="relationship-lens-summary">
-            {relations.out.length} outgoing · {relations.in.length} incoming
+            {t('{outgoing} outgoing · {incoming} incoming', { outgoing: relations.out.length, incoming: relations.in.length })}
             {relations.loop.length > 0 ? ` · ${t('{loop} loop', { loop: relations.loop.length })}` : ''}
           </span>
           <div className="semantic-passport-reach">
@@ -198,9 +198,9 @@ export function SemanticPassport({ reading, node, position, onMove, onClose, onF
           <button type="button" className="relationship-lens-close" aria-label={t('Close semantic passport')} title={t('Close')}
             onClick={onClose}>&#215;</button>
           <button type="button" className="relationship-lens-copy-link"
-            aria-label={pinnedId ? 'Copy link to pinned connection' : 'Copy link to focused process'}
+            aria-label={pinnedId ? t('Copy link to pinned connection') : t('Copy link to focused process')}
             onClick={() => void copyLink()}>
-            {copied === 'copied' ? 'Copied' : copied === 'failed' ? 'Copy failed' : 'Copy link'}
+            {copied === 'copied' ? t('Copied') : copied === 'failed' ? t('Copy failed') : t('Copy link')}
           </button>
         </div>
       </div>

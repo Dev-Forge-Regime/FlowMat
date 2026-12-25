@@ -137,7 +137,7 @@ class WorkOrderSearchIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void badRequestsAndOutsidersAreRefused() throws Exception {
-        for (String[] bad : new String[][] {{"limit", "0"}, {"limit", "501"}, {"cursor", "nonsense"}, {"status", "lost"}}) {
+        for (String[] bad : new String[][] {{"limit", "0"}, {"limit", "501"}, {"cursor", "nonsense"}, {"status", "lost"}, {"q", "a\0b"}}) {
             assertThat(status(request("/work-orders/search", bad), DEMO_OWNER)).as(bad[0]).isEqualTo(400);
         }
         for (String path : List.of("/work-orders/search", "/work-orders/open", "/work-orders/totals")) {

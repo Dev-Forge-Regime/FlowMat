@@ -246,7 +246,7 @@ class SalesAndInvoiceSearchIntegrationTest extends IntegrationTestSupport {
     @Test
     void badRequestsAndOutsidersAreRefused() throws Exception {
         for (String path : List.of("/sales-orders/search", "/sales-invoices/search", "/purchase-invoices/search")) {
-            for (String[] bad : new String[][] {{"limit", "0"}, {"cursor", "nonsense"}, {"status", "lost"}}) {
+            for (String[] bad : new String[][] {{"limit", "0"}, {"cursor", "nonsense"}, {"status", "lost"}, {"q", "a\0b"}}) {
                 assertThat(status(request(path, bad), DEMO_OWNER)).as(path + " " + bad[0]).isEqualTo(400);
             }
         }

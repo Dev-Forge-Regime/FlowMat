@@ -227,10 +227,12 @@ export function SalesOrdersRoute() {
             <label>{t('Order date')}<input type="date" value={form.orderDate} onChange={(event) => change({ ...form, orderDate: event.target.value })} /></label>
             <label>{t('Due date')}<input type="date" value={form.dueDate} onChange={(event) => change({ ...form, dueDate: event.target.value })} /></label>
           </div>
-          <div className="ui-scroll-x"><table aria-label={t('Lines')} data-width="full" data-align="left">
-            <thead><tr><th>{t('Item')}</th><th>{t('Quantity')}</th><th>{t('Unit price')}</th><th>{t('Value')}</th><th /></tr></thead>
-            <tbody>{form.lines.map((line, at) => <tr key={at}>
-              <td><select aria-label={t('Line {n} item', { n: at + 1 })} value={line.itemId} data-width="item"
+          <div className="ui-scroll-x"><table aria-label={t('Lines')} className="sales-lines" role="table" data-width="full" data-align="left">
+            {/* Laid out as a grid (sales.css): the roles keep it a table to a screen reader. */}
+            <thead role="rowgroup"><tr role="row"><th role="columnheader">{t('Item')}</th><th role="columnheader">{t('Quantity')}</th>
+              <th role="columnheader">{t('Unit price')}</th><th role="columnheader">{t('Value')}</th><th role="columnheader" /></tr></thead>
+            <tbody role="rowgroup">{form.lines.map((line, at) => <tr role="row" key={at}>
+              <td role="cell"><select aria-label={t('Line {n} item', { n: at + 1 })} value={line.itemId} data-width="item"
                 onChange={(event) => {
                   const listed = line.unitPrice.trim() ? null : listedPrice(prices, event.target.value)
                   changeLine(at, listed === null ? { itemId: event.target.value } : { itemId: event.target.value, unitPrice: listed })
@@ -240,12 +242,12 @@ export function SalesOrdersRoute() {
                   .slice(0, 1).map((saved) => <option key={saved.itemId} value={saved.itemId}>{saved.itemCode}</option>)}
                 {items.map((item) => <option key={item.itemId} value={item.itemId}>{item.itemCode} · {item.itemName}</option>)}
               </select></td>
-              <td><input aria-label={t('Line {n} quantity', { n: at + 1 })} inputMode="decimal" value={line.quantity} data-width="tiny"
+              <td role="cell"><input aria-label={t('Line {n} quantity', { n: at + 1 })} inputMode="decimal" value={line.quantity} data-width="tiny"
                 onChange={(event) => changeLine(at, { quantity: event.target.value })} /></td>
-              <td><input aria-label={t('Line {n} unit price', { n: at + 1 })} inputMode="decimal" value={line.unitPrice} data-width="compact"
+              <td role="cell"><input aria-label={t('Line {n} unit price', { n: at + 1 })} inputMode="decimal" value={line.unitPrice} data-width="compact"
                 onChange={(event) => changeLine(at, { unitPrice: event.target.value })} /></td>
-              <td>{lineValue(line) === null ? '—' : formatQty(lineValue(line))}</td>
-              <td>{form.lines.length > 1 && <button type="button" aria-label={t('Remove line {n}', { n: at + 1 })}
+              <td role="cell">{lineValue(line) === null ? '—' : formatQty(lineValue(line))}</td>
+              <td role="cell">{form.lines.length > 1 && <button type="button" aria-label={t('Remove line {n}', { n: at + 1 })}
                 onClick={() => change({ ...form, lines: form.lines.filter((_, i) => i !== at) })}>×</button>}</td>
             </tr>)}</tbody>
           </table></div>

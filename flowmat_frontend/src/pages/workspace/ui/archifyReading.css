@@ -1780,4 +1780,9 @@
     bottom: 0.5rem;
     max-width: calc(100% - 1rem);
   }
+
+  /* Beside the space a wide screen keeps free, a process's card would be too narrow for its words. */
+  .focus-chip {
+    width: min(18rem, calc(100% - 2rem));
+  }
 }
