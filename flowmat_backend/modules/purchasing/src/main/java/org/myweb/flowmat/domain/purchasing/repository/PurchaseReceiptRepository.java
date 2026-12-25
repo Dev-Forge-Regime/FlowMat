@@ -25,4 +25,8 @@ public interface PurchaseReceiptRepository extends JpaRepository<PurchaseReceipt
         order by r.receivedAt, r.receiptId
         """)
     List<ReceiptRef> findRefsByProjectId(@Param("projectId") String projectId);
+
+    /** Every one of the project, in one joined read without order ids. */
+    @Query("select x from PurchaseReceipt x, PurchaseOrder o where o.purchaseOrderId = x.purchaseOrderId and o.projectId = :projectId")
+    List<PurchaseReceipt> findAllOfProject(@Param("projectId") String projectId);
 }
