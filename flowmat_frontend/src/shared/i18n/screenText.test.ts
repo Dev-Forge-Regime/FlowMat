@@ -128,8 +128,6 @@ const MODEL_NOT_YET: string[] = [
   'account/model/passwordChange.ts',
   'home/model/notificationModel.ts',
   'inventory/model/bomEffectivity.ts',
-  'inventory/model/bomExplosionModel.ts',
-  'inventory/model/bomLineTypeModel.ts',
   'inventory/model/bomModel.ts',
   'inventory/model/countModel.ts',
   'inventory/model/countPlanModel.ts',

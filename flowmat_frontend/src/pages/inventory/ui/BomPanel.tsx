@@ -406,7 +406,7 @@ function BomDetail({
             value={line.lineType}
             onChange={(e) => setLine((l) => ({ ...l, lineType: e.target.value as BomLineType }))} data-span="row" data-size="caption"
           >
-            {LINE_TYPE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+            {LINE_TYPE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{t(option.label)}</option>)}
           </select>
           <select
             aria-label={t('Material')}
