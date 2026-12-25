@@ -7,12 +7,14 @@ import java.security.NoSuchAlgorithmException;
 import java.text.Normalizer;
 import java.time.DateTimeException;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.Locale;
 import java.util.Map;
@@ -55,6 +57,7 @@ public class BankDepositImportService {
     private final CustomerPaymentService payments;
     private final CustomerPaymentRepository recorded;
     private final PartnerQuery partners;
+    private final ClosedMonths closedMonths;
     private final ProjectAccess access;
     private final DepositorMemories memories;
     private final SalesInvoiceRepository invoices;
@@ -82,6 +85,7 @@ public class BankDepositImportService {
             invoices.lockKey(BillingLock.of(project));
         }
         Map<String, List<BankDepositorMemory>> remembered = memories.byKey(project);
+        Optional<YearMonth> closed = closedMonths.through(project);
         // Money received that was there before this file, on the file's days; a cancelled payment received none.
         Map<String, List<CustomerPayment>> there = new HashMap<>();
         List<LocalDate> days = request.rows().stream().map(row -> date(row == null ? null : row.receivedOn()))
@@ -137,6 +141,12 @@ public class BankDepositImportService {
                 results.add(new RowResult(number, on, amount, depositor, "already", earlier.get().getPartnerId(),
                     earlier.get().getPartnerName(), List.of(), earlier.get().getPaymentNumber(), "Recorded from an earlier file.",
                     false, false, null));
+                continue;
+            }
+            if (ClosedMonths.holds(closed, on)) {
+                errors++;
+                results.add(new RowResult(number, on, amount, depositor, "error", null, null, List.of(), null,
+                    ClosedMonths.refusal(closed.get()), false, false, null));
                 continue;
             }
             if (!dryRun && Boolean.TRUE.equals(row.skip())) {

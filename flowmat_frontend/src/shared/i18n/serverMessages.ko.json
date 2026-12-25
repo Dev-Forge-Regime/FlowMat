@@ -1364,5 +1364,13 @@
 "config.{0} is not a setting of {1}.": "config.{0}은(는) {1}의 설정이 아닙니다.",
 "config.{0} must be a whole number from {1} to {2}.": "config.{0}은(는) {1}에서 {2}까지의 정수여야 합니다.",
 "config.{0} must be text of 1 to 100 characters.": "config.{0}은(는) 1~100자의 글자여야 합니다.",
-"expectedVersion changed; reload the node's executor before saving.": "expectedVersion이 바뀌었습니다. 저장하기 전에 노드의 실행기를 다시 불러오세요."
+"expectedVersion changed; reload the node's executor before saving.": "expectedVersion이 바뀌었습니다. 저장하기 전에 노드의 실행기를 다시 불러오세요.",
+"Closed through {0}; only the project owner can reopen it.": "{0}까지 마감됐습니다. 프로젝트 소유자만 마감을 풀 수 있습니다.",
+"Already closed through {0}.": "이미 {0}까지 마감됐습니다.",
+"Only a month that has ended can be closed.": "끝난 달만 마감할 수 있습니다.",
+"Reopen to a month before the last closed one.": "마지막으로 마감한 달보다 앞선 달까지로만 풀 수 있습니다.",
+"Say why the month is reopened.": "마감을 푸는 이유를 적으세요.",
+"Send the month.": "마감할 달을 보내세요.",
+"This request id already did something else.": "이 요청 번호는 이미 다른 일에 쓰였습니다.",
+"throughMonth is like 2041-09.": "마감할 달은 2041-09처럼 적습니다."
 }

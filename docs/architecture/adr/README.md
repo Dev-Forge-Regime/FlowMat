@@ -102,6 +102,7 @@
 | [ADR-099](ADR-099-partner-ledger.md) | 거래처 원장: 이월, 거래, 잔액 | **Accepted** 2026-12-23 | 마이그레이션 없음. 문서에서 읽음. 취소는 취소한 날의 반대 항목. 지금 잔액 = 전표 잔액 − 배분하지 않은 돈 |
 | [ADR-100](ADR-100-bank-reversals.md) | 통장 파일의 되돌아온 돈 짝 알리기 | **Accepted** 2026-12-24 | 같은 금액·반대 방향·같은 이름·7일 안이 하나일 때만. 기록하지 않는 쪽이 기본, 자동 취소 없음. API 2.4.0 |
 | [ADR-101](ADR-101-unbilled-receipts.md) | 전표 없는 입고를 공급처별로 따로 보임 | **Accepted** 2026-12-24 | 마이그레이션 없음. 읽기만. 부가세 전, 반품은 빼지 않고 적어 둠. 어느 잔액에도 넣지 않음 |
+| [ADR-102](ADR-102-month-close.md) | 월 마감: 마감한 달의 전표·입금·지급을 막음 | **Accepted** 2026-12-25 | 발행일·받은 날 기준, 소유자만, 풀기는 사유와 기록. V179는 더하기만 |
 | [ADR-103](ADR-103-list-paging.md) | 큰 목록을 쪽으로 나누기 | **Accepted** 2026-12-25 | 목록 19개와 계산 목록 5개를 3,000·30,000건에서 잰 값. 새 주소 `/search`가 `limit`·`cursor`를 받고 옛 목록은 그대로. 차례는 (만든 때, id). 목록 전체로 계산하던 화면을 먼저 열린 것만·서버 합계로 옮김. 첫 목록은 발주 |
 | [editor ADR-0001](../../editor/adr-0001-flowmat-editor-core-boundary.md) | 에디터 Core 경계 | Accepted 2026-08-12 | 순수 TypeScript editor core를 React Flow와 분리한다 |
 

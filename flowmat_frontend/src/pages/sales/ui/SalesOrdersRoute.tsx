@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, useRef } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { linkQuote } from '../../../entities/crm/api/useCrm'
@@ -37,6 +37,7 @@ import {
 import { hasOpenWorkOrders, stillChosen } from '../model/openWorkOrders'
 import './sales.css'
 import { StatusMark } from '../../../shared/ui/StatusBadge'
+import { showForm, showRow } from '../../../shared/ui/stackedForm'
 import { statusTone } from '../../../shared/ui/statusTone'
 import { EmptyState, LoadingState } from '../../../shared/ui/States'
 
@@ -75,6 +76,9 @@ export function SalesOrdersRoute() {
   const [chosen, setChosen] = useState<string[]>([])
   const [cancelledWith, setCancelledWith] = useState<string[]>([])
   const orders = query.data ?? []
+  // Stacked (a phone), the form is below the list: the screen goes to it and back (shared/ui/stackedForm.ts).
+  const listRef = useRef<HTMLElement>(null)
+  const formRef = useRef<HTMLDivElement>(null)
   const current = open ? orders.find((one) => one.salesOrderId === open.salesOrderId) ?? open : null
   const asksWorkOrders = Boolean(current && (open?.status === 'confirmed' || open?.status === 'closed') && editionAllows(edition.data, 'mes')
     && hasOpenWorkOrders(current))
@@ -100,6 +104,12 @@ export function SalesOrdersRoute() {
     setChosen([])
     setCancelledWith([])
     mutations.forEach((one) => one.reset())
+  }
+
+  /** Chosen from the list: the form shows it, wherever the form stands. */
+  function choose(order: SalesOrderDto | null) {
+    start(order)
+    showForm(formRef.current)
   }
 
   /** Cancels or closes the open order, with the work orders chosen. */
@@ -148,37 +158,40 @@ export function SalesOrdersRoute() {
     <p className="inspector-hint">{t('Write a quote for a customer and confirm it when they order; it keeps its number.')}{' '}
       <Link to={`/projects/${encodeURIComponent(projectId)}/partners`}>{t('Customers are kept under Partners.')}</Link></p>
     <div className="sales-layout">
-      <section aria-label={t('Sales order list')} className="ui-scroll-x">
+      <section ref={listRef} aria-label={t('Sales order list')} className="ui-scroll-x">
+        <button type="button" data-stacked-only onClick={() => choose(null)}>{t('New quote')}</button>
         {editionAllows(edition.data, 'mes') && <PlanSuggestionsPanel projectId={projectId} onOpen={(salesOrderId) => {
           const found = orders.find((one) => one.salesOrderId === salesOrderId)
-          if (found) start(found)
+          if (found) choose(found)
         }} />}
         <SalesMarginPanel projectId={projectId} />
         {query.isPending && <LoadingState message={t('Loading sales orders...')} />}
         {query.isError && <p role="alert">{errorMessage(query.error, t('Could not load the sales orders.'))}</p>}
-        {query.isSuccess && orders.length === 0 && <EmptyState message={t('No quotes yet. Write the first one on the right.')} />}
+        {query.isSuccess && orders.length === 0 && <EmptyState message={t('No quotes yet. Write the first one.')} />}
         {orders.length > 0 && <table aria-label={t('Sales orders')} data-width="full" data-align="left">
           <thead><tr>
             <th>{t('Number')}</th><th>{t('Customer')}</th><th>{t('Status')}</th><th>{t('Order date')}</th><th>{t('Due date')}</th>
-            <th className="num">{t('Value')}</th><th />
+            <th className="num">{t('Value')}</th>
           </tr></thead>
-          <tbody>{orders.map((order) => <tr key={order.salesOrderId} className={order.status === 'cancelled' ? 'is-off' : undefined}>
-            <td className="ui-nowrap-text">{order.orderNumber}</td>
+          <tbody>{orders.map((order) => <tr key={order.salesOrderId} data-row={order.salesOrderId} className={order.status === 'cancelled' ? 'is-off' : undefined}>
+            <td className="ui-nowrap-text"><button type="button" data-tone="link" aria-label={t('Open {number}', { number: order.orderNumber })}
+              onClick={() => choose(order)}>{order.orderNumber}</button></td>
             <td>{order.partnerName}</td>
             <td><StatusMark tone={statusTone(order.status)}>{statusText(order.status)}{(order.status === 'confirmed' || order.status === 'closed') && order.shipping !== 'none'
               ? ` · ${order.shipping === 'full' ? t('shipped') : t('partly shipped')}` : ''}</StatusMark></td>
             <td className="ui-nowrap-text">{order.orderDate}</td>
             <td className="ui-nowrap-text">{order.dueDate ?? '—'}</td>
             <td className="num">{formatQty(order.orderValue)}</td>
-            <td><button type="button" aria-label={t('Open {number}', { number: order.orderNumber })} onClick={() => start(order)}>{t('Open')}</button></td>
           </tr>)}</tbody>
         </table>}
         <PriceListPanel projectId={projectId} customers={customers} items={items} />
       </section>
 
-      <div className="ui-field--shrink">
+      <div ref={formRef} className="ui-field--shrink">
       <form onSubmit={submit} aria-label={open ? open.orderNumber : t('New quote')} className="ui-stack ui-page--start">
         <h2 className="ui-flush">{open ? `${open.orderNumber} · ${statusText(open.status)}` : t('New quote')}</h2>
+        {open && <button type="button" data-stacked-only onClick={() => showRow(listRef.current, open.salesOrderId)}>
+          {t('Back to the list')}</button>}
         {open?.status === 'cancelled' && <p className="inspector-hint">{t('Cancelled: {reason}', { reason: open.cancelReason ?? '' })}</p>}
         {open?.status === 'closed' && <p className="inspector-hint">{t('Closed: {reason}', { reason: open.closeReason ?? '' })}</p>}
         {open && open.status !== 'cancelled' && <Link to={`/projects/${encodeURIComponent(projectId)}/sales/orders/${encodeURIComponent(open.salesOrderId)}/quote`}

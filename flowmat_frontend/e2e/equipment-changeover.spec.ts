@@ -15,7 +15,7 @@ const NEXT_ITEM = `CO-B-${suffix}`
 const CODE = `EQ-CO-${suffix}`
 // A select's label text includes all of its options, so getByLabel('To') also matched From once the suffix had "TO" in
 // it. The role name leaves the select's own options out.
-const side = (scope: Locator, name: 'From' | 'To') => scope.getByRole('combobox', { name, exact: true })
+const side = (scope: Locator, name: 'From item' | 'To item') => scope.getByRole('combobox', { name, exact: true })
 
 async function api(request: APIRequestContext) {
   const login = await request.post('/api/auth/login', { data: { userIdOrEmail: 'demo-owner', password: 'demo1234' } })
@@ -69,8 +69,8 @@ test('a changeover from the previous order on the equipment is added to the time
     const changeovers = page.getByRole('group', { name: 'Changeovers' })
     await expect(changeovers).toContainText('No changeover times set')
 
-    await side(changeovers, 'From').selectOption({ label: `${FIRST_ITEM} · changeover e2e ${FIRST_ITEM}` })
-    await side(changeovers, 'To').selectOption({ label: `${NEXT_ITEM} · changeover e2e ${NEXT_ITEM}` })
+    await side(changeovers, 'From item').selectOption({ label: `${FIRST_ITEM} · changeover e2e ${FIRST_ITEM}` })
+    await side(changeovers, 'To item').selectOption({ label: `${NEXT_ITEM} · changeover e2e ${NEXT_ITEM}` })
     await changeovers.getByLabel('Minutes').fill('90')
     await changeovers.getByLabel('Note').fill('Line flush')
     await changeovers.getByRole('button', { name: 'Add changeover' }).click()
@@ -78,8 +78,8 @@ test('a changeover from the previous order on the equipment is added to the time
     await expect(rule).toContainText('1 h 30 min')
 
     // The same pair again is refused before it is sent; the time is changed on the row instead.
-    await side(changeovers, 'From').selectOption({ label: `${FIRST_ITEM} · changeover e2e ${FIRST_ITEM}` })
-    await side(changeovers, 'To').selectOption({ label: `${NEXT_ITEM} · changeover e2e ${NEXT_ITEM}` })
+    await side(changeovers, 'From item').selectOption({ label: `${FIRST_ITEM} · changeover e2e ${FIRST_ITEM}` })
+    await side(changeovers, 'To item').selectOption({ label: `${NEXT_ITEM} · changeover e2e ${NEXT_ITEM}` })
     await changeovers.getByLabel('Minutes').fill('30')
     await changeovers.getByRole('button', { name: 'Add changeover' }).click()
     await expect(changeovers.getByRole('alert')).toContainText('This pair already has a changeover')

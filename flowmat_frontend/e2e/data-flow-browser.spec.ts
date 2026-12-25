@@ -275,7 +275,7 @@ test('Data Flow: UI creates, publishes and completes File → Transform → Data
     })
     await test.step('DF13: manufacturing lists stay empty', async () => {
       await page.getByRole('tab', { name: 'Runs', exact: true }).click()
-      await expect(page.getByText('No runs for this workflow yet. Start one from the form on the right.', { exact: true })).toBeVisible()
+      await expect(page.getByText('No runs for this workflow yet. Start one with the form.', { exact: true })).toBeVisible()
       await page.getByRole('tab', { name: 'Work Orders (0)', exact: true }).click()
       await expect(page.getByText(/No work orders yet/)).toBeVisible()
       await page.goto(`/projects/${projectId}/inventory`)

@@ -34,11 +34,11 @@ export function StockMovementSummaryPanel({ projectId }: { projectId: string }) 
     <section aria-label={t('Stock summary by item')} className="ui-stack--12">
       <div className="ui-toolbar-end ui-toolbar-end--roomy ui-caption">
         <label className="ui-field">
-          <span>{t('From')}</span>
+          <span>{t('From date')}</span>
           <input type="date" value={dates.fromDate} onChange={(e) => setDates((d) => ({ ...d, fromDate: e.target.value }))} />
         </label>
         <label className="ui-field">
-          <span>{t('To')}</span>
+          <span>{t('To date')}</span>
           <input type="date" value={dates.toDate} onChange={(e) => setDates((d) => ({ ...d, toDate: e.target.value }))} />
         </label>
         <button type="button" disabled={lines.length === 0} onClick={download}>
