@@ -8,6 +8,7 @@ import org.myweb.flowmat.domain.billing.api.dto.request.PaymentApplyRequest;
 import org.myweb.flowmat.domain.billing.api.dto.request.PaymentCancelRequest;
 import org.myweb.flowmat.domain.billing.api.dto.request.PurchaseInvoiceRequest;
 import org.myweb.flowmat.domain.billing.api.dto.request.SupplierPaymentRequest;
+import org.myweb.flowmat.domain.billing.api.dto.request.UnbilledCloseManyRequest;
 import org.myweb.flowmat.domain.billing.api.dto.request.UnbilledCloseRequest;
 import org.myweb.flowmat.domain.billing.api.dto.response.ClosedReceiptPageResponse;
 import org.myweb.flowmat.domain.billing.api.dto.response.UnbilledStateResponse;
@@ -68,6 +69,12 @@ public class PurchaseInvoiceController {
     public ApiResponse<UnbilledStateResponse> close(@PathVariable("receiptId") String receiptId,
                                                     @RequestBody(required = false) UnbilledCloseRequest request) {
         return ApiResponse.ok(closing.close(receiptId, request));
+    }
+
+    /** Closes several receipts with one reason, all or none (ADR-106 decision 9). */
+    @PostMapping("/purchase-invoices/unbilled/close")
+    public ApiResponse<List<UnbilledStateResponse>> closeMany(@RequestBody(required = false) UnbilledCloseManyRequest request) {
+        return ApiResponse.ok(closing.closeMany(request));
     }
 
     @PostMapping("/purchase-invoices/unbilled/{receiptId}/reopen")

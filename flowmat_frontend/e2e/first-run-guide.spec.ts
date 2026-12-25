@@ -27,7 +27,7 @@ test('the Start here guide counts what is done and leads to the rest', async ({ 
         currentUserRole: 'owner' })
     }
     if (pathname === '/api/workflows/wf-start/editor-document') {
-      return ok(route, { schemaVersion: 1, camera: { x: 0, y: 0, z: 1 }, nextElementSeq: 1, version: 0, versionNonce: 0, elements: [] })
+      return ok(route, { schemaVersion: 1, camera: { x: 0, y: 0, zoom: 1 }, nextElementSeq: 1, version: 0, versionNonce: 0, elements: [] })
     }
     if (pathname === '/api/items') return ok(route, [{ itemId: 'itm-mix', projectId: 'prj-e2e', itemCode: 'MIX', itemName: 'Mix' }])
     if (pathname === '/api/workflows') return ok(route, [workflow])

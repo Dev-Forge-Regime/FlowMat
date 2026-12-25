@@ -276,7 +276,7 @@ export function PaymentTable({ side, partyLabel, dateLabel, rows, finding, more,
           {one.status === 'recorded' && <>
             {inClosedMonth(closed, one.date) ? <ClosedCancelNote closedThrough={closed!} /> : <>
               <input aria-label={t('Reason to cancel {number}', { number: one.paymentNumber })} value={reasons[one.paymentId] ?? ''}
-                maxLength={500} data-width="reason"
+                maxLength={500} data-width="reason" placeholder={t('Reason to cancel')}
                 onChange={(event) => setReasons({ ...reasons, [one.paymentId]: event.target.value })} />
               <button type="button" disabled={cancelling || !(reasons[one.paymentId] ?? '').trim()}
                 onClick={() => onCancel(one.paymentId, (reasons[one.paymentId] ?? '').trim())}>{words.cancel}</button>

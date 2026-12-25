@@ -1,5 +1,6 @@
 import { expect, test, type Page, type Response } from '@playwright/test'
 import { onceAsk } from './support/ask'
+import { home } from './support/home'
 
 test.skip(!process.env.REAL_API_E2E || process.env.FLOWMAT_ORG_E2E_DISPOSABLE !== '1',
   'Requires explicit disposable DB opt-in: FLOWMAT_ORG_E2E_DISPOSABLE=1')
@@ -66,15 +67,15 @@ test('real organization UI validates membership and chooses personal or team pro
     await expect(add.getByRole('alert')).toContainText('already a member')
 
     await page.goto('/')
-    const form = page.locator('form').filter({ has: page.getByPlaceholder('프로젝트 이름', { exact: true }) })
-    await expect(form.getByLabel('조직')).toHaveValue('')
+    const form = page.locator('form').filter({ has: page.getByPlaceholder(home.projectName, { exact: true }) })
+    await expect(form.getByLabel(home.organization)).toHaveValue('')
     for (const organizationId of ['', id]) {
       const projectName = `${name}-${organizationId ? 'team' : 'personal'}`
-      await form.getByLabel('조직').selectOption(organizationId)
-      await form.getByPlaceholder('프로젝트 이름', { exact: true }).fill(projectName)
+      await form.getByLabel(home.organization).selectOption(organizationId)
+      await form.getByPlaceholder(home.projectName, { exact: true }).fill(projectName)
       const created = response(page, 'POST', '/projects')
       const firstWorkflow = response(page, 'POST', '/workflows')
-      await form.getByRole('button', { name: '만들기', exact: true }).click()
+      await form.getByRole('button', { name: home.create, exact: true }).click()
       const reply = await created
       const data = await payload(reply)
       projects.push(data.projectId)
@@ -91,7 +92,7 @@ test('real organization UI validates membership and chooses personal or team pro
         expect(data.organizationId).toBeTruthy()
         expect(data.organizationId).not.toBe(id)
       }
-      await expect(form.getByPlaceholder('프로젝트 이름', { exact: true })).toHaveValue('')
+      await expect(form.getByPlaceholder(home.projectName, { exact: true })).toHaveValue('')
     }
     await page.goto(`/organizations/${id}`)
     const metadata = team.getByRole('region', { name: 'Organization projects' })

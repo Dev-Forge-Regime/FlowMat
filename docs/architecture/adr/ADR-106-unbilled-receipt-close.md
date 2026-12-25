@@ -32,6 +32,7 @@
 7. **API(더하기만, 2.10.0).** `POST /purchase-invoices/unbilled/{receiptId}/close` `{projectId, reason, requestId}`, `.../reopen` `{projectId, requestId}`, `GET /purchase-invoices/unbilled/closed?projectId&limit&cursor`([ADR-103](ADR-103-list-paging.md)의 모양). 후보와 내역 응답에 `replacementOnLine`, `closedReason`(없으면 null)을 더한다.
    - 닫기와 열기는 청구 잠금 안에서 그 입고가 이 프로젝트의 것인지(아니면 404), 이미 전표에 있지 않은지(409) 본다. 같은 `requestId`는 지금 상태로 답하고, 다른 입고에 쓴 `requestId`는 409다.
 8. **화면.** 전표 없는 입고의 내역마다 "전표 안 옴"(사유 칸), 아래에 "닫은 입고" 목록과 "다시 열기". 교체 반품이 있는 줄은 반품 수량 옆에 "그중 N은 교체"를 적는다. 두 번 보이는 까닭을 알아야 어느 것을 닫을지 정할 수 있다.
+9. **여러 건을 한 번에 닫기(2026-12-25).** `POST /purchase-invoices/unbilled/close` `{projectId, receiptIds, reason, requestId}`는 한 사유로 여러 입고를 **한 거래 안에서** 닫는다. 하나라도 이 프로젝트의 것이 아니거나(404), 전표에 있거나, 이미 닫혔으면(409) 아무것도 닫지 않고, 409는 걸린 입고를 발주 번호, 품목, 입고일로 알려 준다. 화면은 고른 표시와 사유를 그대로 둔다. 한 번에 200건까지다. 입고마다 지금처럼 한 줄을 적고, 요청 id는 `requestId:차례`(입고 id 순)라 새 표나 칸이 없다. 같은 요청을 다시 보내면 지금 상태로 답하고, 같은 `requestId`에 다른 입고들이면 409다. `requestId`는 96자까지다. 화면은 공급처의 내역에 고르는 칸과 "고른 입고 닫기"를 둔다. 여러 건을 한 번에 **다시 열기**는 두지 않는다. 잘못 닫은 것은 하나씩 연다.
 
 ## 한계
 
@@ -48,4 +49,3 @@
 ## 결정하지 않은 것
 
 - 입고 건과 반품을 잇기(교체의 두 번 보임을 없애려면 필요)
-- 여러 건을 한 번에 닫기
