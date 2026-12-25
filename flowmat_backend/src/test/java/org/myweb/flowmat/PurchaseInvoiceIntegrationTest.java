@@ -304,6 +304,59 @@ class PurchaseInvoiceIntegrationTest extends IntegrationTestSupport {
         assertEquals(3, unbilled(DEMO_OWNER, project).get(0).path("receiptCount").asInt());
     }
 
+    /** Several receipts are closed with one reason, all of them or none (ADR-106 decision 9). */
+    @Test
+    void severalReceiptsCloseTogetherOrNotAtAll() throws Exception {
+        String tag = UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        String project = call(DEMO_OWNER, post("/projects"), Map.of("projectName", "Many " + tag, "ownerId", DEMO_OWNER), 200)
+            .path("projectId").asText();
+        LocalDate today = calendar.today(project);
+        String mill = call(DEMO_OWNER, post("/partners"), Map.of("projectId", project, "partnerName", "Mill Co " + tag, "customer", false,
+            "supplier", true), 200).path("partnerId").asText();
+        JsonNode order = order(project, "Mill Co " + tag, item(project, "MN-" + tag), "4", new BigDecimal("100"));
+        String line = order.path("lines").get(0).path("lineId").asText();
+        for (int at = 0; at < 4; at++) receive(order, line, "1");
+        List<String> ids = unbilled(DEMO_OWNER, project).get(0).path("receipts").findValuesAsText("receiptId");
+        call(DEMO_OWNER, post("/purchase-invoices"), invoice(project, mill, List.of(ids.get(0)), today, null, null), 200);
+        String path = "/purchase-invoices/unbilled/close";
+        String request = UUID.randomUUID().toString();
+
+        // One billed, one unknown or a viewer: nothing is closed.
+        // The one in the way is named.
+        String refused = message(post(path), Map.of("projectId", project, "receiptIds", ids, "reason", "x", "requestId", request), 409);
+        assertTrue(refused.startsWith("PO-0001 MN-" + tag + " (" + today + ") is on a purchase invoice already"), refused);
+        call(DEMO_OWNER, post(path), Map.of("projectId", project, "receiptIds", List.of(ids.get(1), "nobody"), "reason", "x",
+            "requestId", request), 404);
+        call(member(project), post(path), Map.of("projectId", project, "receiptIds", ids.subList(1, 3), "reason", "x",
+            "requestId", request), 403);
+        call(DEMO_OWNER, post(path), Map.of("projectId", project, "receiptIds", List.of(), "reason", "x", "requestId", request), 400);
+        call(DEMO_OWNER, post(path), Map.of("projectId", project, "receiptIds", ids.subList(1, 3), "reason", "x",
+            "requestId", "r".repeat(97)), 400);
+        assertEquals(3, unbilled(DEMO_OWNER, project).get(0).path("receiptCount").asInt());
+
+        Map<String, Object> two = Map.of("projectId", project, "receiptIds", ids.subList(1, 3), "reason", "Not billed", "requestId",
+            request);
+        assertEquals(2, call(DEMO_OWNER, post(path), two, 200).size());
+        // Sent again, in another order, it answers the same; with other receipts the request id is refused.
+        assertEquals(2, call(DEMO_OWNER, post(path), Map.of("projectId", project, "receiptIds", List.of(ids.get(2), ids.get(1)),
+            "reason", "Not billed", "requestId", request), 200).size());
+        call(DEMO_OWNER, post(path), Map.of("projectId", project, "receiptIds", List.of(ids.get(1)), "reason", "x",
+            "requestId", request), 409);
+        call(DEMO_OWNER, post(path), Map.of("projectId", project, "receiptIds", ids.subList(1, 4), "reason", "x",
+            "requestId", request), 409);
+        call(DEMO_OWNER, post(path), Map.of("projectId", project, "receiptIds", ids.subList(2, 4), "reason", "x",
+            "requestId", UUID.randomUUID().toString()), 409);
+        assertEquals(1, unbilled(DEMO_OWNER, project).get(0).path("receiptCount").asInt());
+    }
+
+    private String message(MockHttpServletRequestBuilder request, Object body, int expected) throws Exception {
+        request.header("Authorization", "Bearer " + jwt.generateAccessToken(DEMO_OWNER))
+            .contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsBytes(body));
+        var response = mvc.perform(request).andReturn().getResponse();
+        assertEquals(expected, response.getStatus(), response.getContentAsString());
+        return mapper.readTree(response.getContentAsString()).path("message").asText();
+    }
+
     private String returnAll(String project, String supplier, String itemId, String price, boolean replacement) throws Exception {
         return returnSome(project, supplier, itemId, "10", "10", price, replacement);
     }

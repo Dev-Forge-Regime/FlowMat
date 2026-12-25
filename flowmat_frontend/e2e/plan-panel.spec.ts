@@ -65,7 +65,7 @@ test('the Plan panel plans from a target and lights a material’s path', async 
         connections, annotations: [], currentUserRole: 'owner' })
     }
     if (pathname === '/api/workflows/wf-plan/editor-document') {
-      return ok(route, { schemaVersion: 1, camera: { x: 0, y: 0, z: 1 }, nextElementSeq: 1, version: 0, versionNonce: 0, elements: [] })
+      return ok(route, { schemaVersion: 1, camera: { x: 0, y: 0, zoom: 1 }, nextElementSeq: 1, version: 0, versionNonce: 0, elements: [] })
     }
     if (pathname === '/api/workflows') return ok(route, [workflow])
     if (pathname === '/api/workflows/wf-plan/plan-confirmations') {

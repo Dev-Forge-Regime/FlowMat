@@ -92,7 +92,7 @@ export function RefundPanel({ projectId }: { projectId: string }) {
         <td>{one.status === 'issued' && <span className="ui-cluster">
           {inClosedMonth(closed, one.refundedOn) ? <ClosedCancelNote closedThrough={closed!} /> : <>
             <input aria-label={t('Reason to cancel {number}', { number: one.refundNumber })} value={reasons[one.refundId] ?? ''}
-              maxLength={500} data-width="reason"
+              maxLength={500} data-width="reason" placeholder={t('Reason to cancel')}
               onChange={(event) => setReasons({ ...reasons, [one.refundId]: event.target.value })} />
             <button type="button" disabled={cancel.isPending || !(reasons[one.refundId] ?? '').trim()}
               onClick={() => cancel.mutate({ refundId: one.refundId, reason: (reasons[one.refundId] ?? '').trim() })}>
