@@ -50,6 +50,19 @@ export interface PurchaseCandidateDto {
   returnedOnLine: number
 }
 
+/** What was received from one supplier and is on no purchase invoice yet; it is in no payable balance (ADR-101). */
+export interface UnbilledSupplierDto {
+  /** Null when the order names no partner of the project. */
+  partnerId: string | null
+  partnerName: string | null
+  receiptCount: number
+  /** Before tax, of the receipts whose order line has a price. */
+  supplyAmount: number
+  unpricedCount: number
+  oldestReceivedOn: string
+  receipts: PurchaseCandidateDto[]
+}
+
 export interface PurchaseInvoiceInput {
   partnerId: string
   receiptIds: string[]
@@ -156,6 +169,15 @@ export function usePurchaseCandidatesQuery(projectId: string, partnerId: string)
   })
 }
 
+export function useUnbilledReceiptsQuery(projectId: string, enabled = true) {
+  return useQuery<UnbilledSupplierDto[]>({
+    queryKey: ['purchase-unbilled', projectId],
+    enabled: Boolean(projectId) && enabled,
+    queryFn: async () => unwrapApiResponse(await httpClient.get<ApiEnvelope<UnbilledSupplierDto[]>>(
+      `/purchase-invoices/unbilled?projectId=${encodeURIComponent(projectId)}`)),
+  })
+}
+
 export function useSupplierPaymentsQuery(projectId: string) {
   return useQuery<SupplierPaymentDto[]>({
     queryKey: paymentsKey(projectId),
@@ -188,6 +210,7 @@ export function usePurchaseMutations(projectId: string) {
   const refresh = () => Promise.all([
     client.invalidateQueries({ queryKey: invoicesKey(projectId) }),
     client.invalidateQueries({ queryKey: ['purchase-candidates', projectId] }),
+    client.invalidateQueries({ queryKey: ['purchase-unbilled', projectId] }),
     client.invalidateQueries({ queryKey: paymentsKey(projectId) }),
     client.invalidateQueries({ queryKey: payablesKey(projectId) }),
     client.invalidateQueries({ queryKey: ['supplier-credits', projectId] }),

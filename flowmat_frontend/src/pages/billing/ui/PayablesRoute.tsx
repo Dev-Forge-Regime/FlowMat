@@ -20,6 +20,7 @@ import { BankWithdrawalPanel } from './BankWithdrawalPanel'
 import { OffsetForm } from './OffsetForm'
 import { AgingTable, newRequestId, PaymentTable, RecordPaymentForm } from './PaymentParts'
 import './billing.css'
+import { UnbilledReceipts } from './UnbilledReceipts'
 import { useEntryForm } from './useEntryForm'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { StatusMark } from '../../../shared/ui/StatusBadge'
@@ -51,6 +52,7 @@ export function PayablesRoute() {
         <AgingTable title={t('What is owed to suppliers')} tableLabel={t('Payables')} partyLabel={t('Supplier')} invoicedLabel={t('Purchased')} settledLabel={t('Paid')}
           emptyText={t('Nothing is owed to suppliers.')} rows={owed.data?.map((row) => ({ ...row, settled: row.paid }))}
           isPending={owed.isPending} error={owed.error} asOf={asOf} onAsOf={setAsOf} />
+        <UnbilledReceipts projectId={projectId} />
         <PurchaseInvoiceList projectId={projectId} />
         <PaymentTable side="paid" partyLabel={t('Supplier')} dateLabel={t('Paid on')} isPending={payments.isPending} error={payments.error}
           rows={payments.data?.map((one) => ({ ...one, date: one.paidOn }))} applying={apply.isPending}
@@ -110,7 +112,7 @@ function NewPurchaseInvoice({ projectId, suppliers }: { projectId: string; suppl
             : form.receiptIds.filter((id) => id !== one.receiptId) })} />
         <span>{one.orderNumber} · {one.itemCode} · {one.quantity} {one.unitCode ?? ''} · {one.receivedOn} · {one.supplyAmount == null
           ? t('no price on the order') : won(one.supplyAmount)}{one.returnedOnLine > 0
-          ? ` · ${t('{quantity} returned on this line', { quantity: one.returnedOnLine })}` : ''}</span>
+          ? ` · ${t('{quantity} returned on this line', { quantity: `${one.returnedOnLine} ${one.unitCode ?? ''}`.trim() })}` : ''}</span>
       </label>)}
     </fieldset>}
     <div className="ui-flex-row">

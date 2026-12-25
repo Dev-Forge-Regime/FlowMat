@@ -199,6 +199,42 @@
   }
 }
 
+/* Received with no invoice: a phone shows each supplier as a block, so that its name is not broken up. */
+.billing-unbilled__label {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .billing-unbilled thead {
+    display: none;
+  }
+
+  .billing-unbilled tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .billing-route.app-page .billing-unbilled td {
+    grid-column: 1 / -1;
+    border: 0;
+    padding: 2px 6px;
+  }
+
+  .billing-route.app-page .billing-unbilled td:nth-child(1) {
+    grid-column: 1;
+    font-weight: 600;
+  }
+
+  .billing-route.app-page .billing-unbilled td:nth-child(2) {
+    grid-column: 2;
+  }
+
+  .billing-unbilled__label {
+    display: inline;
+  }
+}
+
 /* A partner's ledger (ADR-099): choices on the screen, a statement on paper. */
 .partner-ledger__choices {
   flex-wrap: wrap;

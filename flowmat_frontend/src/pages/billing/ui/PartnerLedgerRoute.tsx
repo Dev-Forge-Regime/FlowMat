@@ -1,5 +1,6 @@
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useBillingProfileQuery } from '../../../entities/billing/api/useBilling'
+import { useUnbilledReceiptsQuery } from '../../../entities/billing/api/usePurchases'
 import { usePartnerLedgerQuery, type LedgerSide, type PartnerLedgerDto } from '../../../entities/billing/api/usePartnerLedger'
 import { usePartnersQuery, type PartnerDto } from '../../../entities/partner/api/usePartners'
 import { t } from '../../../shared/i18n/t'
@@ -75,6 +76,8 @@ function Statement({ projectId, ledger, partner }: { projectId: string; ledger: 
   const company = useBillingProfileQuery(projectId).data
   const { side } = ledger
   const totals = ledgerTotals(ledger.entries)
+  const unbilled = useUnbilledReceiptsQuery(projectId, side === 'payable')
+  const waiting = unbilled.data?.find((one) => one.partnerId === ledger.partnerId)
   return <>
     <h1>{side === 'receivable' ? t('Partner ledger: money owed to us') : t('Partner ledger: money we owe')}</h1>
     <div className="ui-cols-2 ui-cols-2--roomy">
@@ -128,6 +131,9 @@ function Statement({ projectId, ledger, partner }: { projectId: string; ledger: 
         <dt>{t('Money on no invoice now')}</dt><dd>{won(ledger.current.unapplied)}</dd>
         {side === 'payable' && <><dt>{t('Unused return credits now (in no balance)')}</dt>
           <dd>{won(ledger.current.unusedReturnCredit)}</dd></>}
+        {side === 'payable' && unbilled.data && <><dt>{t('Received with no invoice now (in no balance)')}</dt>
+          <dd>{won(waiting?.supplyAmount ?? 0)}{waiting && waiting.unpricedCount > 0
+            ? ` · ${t('{count} with no price left out', { count: waiting.unpricedCount })}` : ''}</dd></>}
       </dl>
     </section>
 
