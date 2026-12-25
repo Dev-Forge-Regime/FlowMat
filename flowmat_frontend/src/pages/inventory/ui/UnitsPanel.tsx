@@ -95,7 +95,7 @@ export function UnitsPanel({ canManage }: { canManage: boolean }) {
           {t('Show inactive units')}
         </label>
         {unitsQuery.isLoading && <LoadingState message={t('Loading units...')} />}
-        {unitsQuery.isError && <p className="ui-danger">{errorMessage(unitsQuery.error, 'Failed to load units.')}</p>}
+        {unitsQuery.isError && <p className="ui-danger">{errorMessage(unitsQuery.error, t('Failed to load units.'))}</p>}
         {units.length > 0 && (
           <table aria-label={t('Unit list')} data-width="full">
             <thead>
@@ -139,7 +139,7 @@ export function UnitsPanel({ canManage }: { canManage: boolean }) {
           </table>
         )}
         {actionError && (
-          <p className="ui-danger ui-caption">{errorMessage(actionError, 'Failed to update unit.')}</p>
+          <p className="ui-danger ui-caption">{errorMessage(actionError, t('Failed to update unit.'))}</p>
         )}
       </section>
 
@@ -198,7 +198,7 @@ export function UnitsPanel({ canManage }: { canManage: boolean }) {
             {(editing ? editing.baseUnitCode : form.baseUnitCode) && (
               <label className="ui-field">
                 <span>
-                  1 {form.unitCode || 'unit'} = ? {editing?.baseUnitCode ?? form.baseUnitCode} *
+                  1 {form.unitCode || t('unit')} = ? {editing?.baseUnitCode ?? form.baseUnitCode} *
                 </span>
                 <input
                   type="number"
@@ -221,7 +221,7 @@ export function UnitsPanel({ canManage }: { canManage: boolean }) {
               )}
             </div>
             {saveError && (
-              <p className="ui-danger ui-caption ui-flush">{errorMessage(saveError, 'Failed to save unit.')}</p>
+              <p className="ui-danger ui-caption ui-flush">{errorMessage(saveError, t('Failed to save unit.'))}</p>
             )}
           </form>
         </section>
