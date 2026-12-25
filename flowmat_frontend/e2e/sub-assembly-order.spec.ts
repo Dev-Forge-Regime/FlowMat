@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 // Planned dates are shown in the planning zone (Asia/Seoul by default).
@@ -44,7 +45,7 @@ test('a short sub-assembly fills in a work order for what open orders do not mak
 
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const request = route.request()
-    const { pathname } = new URL(request.url())
+    const pathname = mockedPath(request)
     const method = request.method()
     if (await answerAuth(route, pathname)) return
     if (method !== 'GET') {

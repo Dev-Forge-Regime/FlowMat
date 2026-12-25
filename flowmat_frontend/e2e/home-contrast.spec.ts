@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { home } from './support/home'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 /**
@@ -17,7 +18,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await mockedLogin(page)
     await page.goto('/')
     const greeting = page.getByRole('heading', { level: 1 })
-    await expect(greeting).toContainText('안녕하세요')
+    await expect(greeting).toContainText(home.greetingStart)
     const colors = await greeting.evaluate((heading) => {
       const page = heading.closest('.home-page') as HTMLElement
       return { heading: getComputedStyle(heading).color, page: getComputedStyle(page).color }

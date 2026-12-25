@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Response } from '@playwright/test'
+import { home } from './support/home'
 
 test.skip(!process.env.REAL_API_E2E, 'Needs the real backend and demo login')
 test.use({ viewport: { width: 1920, height: 1080 }, trace: 'off', acceptDownloads: true })
@@ -32,11 +33,11 @@ test('a software and data flow goes from drawing to a downloaded result without 
       const login = posted(page, '/auth/login')
       await page.getByRole('button', { name: 'Log in', exact: true }).click()
       token = (await data(await login)).accessToken
-      const form = page.locator('form').filter({ has: page.getByPlaceholder('프로젝트 이름', { exact: true }) })
-      await form.getByPlaceholder('프로젝트 이름', { exact: true }).fill(`Pack flow ${Date.now()}`)
+      const form = page.locator('form').filter({ has: page.getByPlaceholder(home.projectName, { exact: true }) })
+      await form.getByPlaceholder(home.projectName, { exact: true }).fill(`Pack flow ${Date.now()}`)
       const created = posted(page, '/projects')
       const firstWorkflow = posted(page, '/workflows')
-      await form.getByRole('button', { name: '만들기', exact: true }).click()
+      await form.getByRole('button', { name: home.create, exact: true }).click()
       projectId = (await data(await created)).projectId
       workflowId = (await data(await firstWorkflow)).workflowId
     })

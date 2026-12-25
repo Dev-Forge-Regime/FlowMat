@@ -3707,10 +3707,20 @@ input[data-width='note-wide'] {
 }
 
 /* One purchase order line: item, quantity, price, remove. */
+/* The item on a row of its own, so its name is read; quantity, price and × under it. */
 .ui-order-line {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 70px 70px auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
   gap: var(--space-1);
+}
+
+.ui-order-line > select {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.ui-order-line > input {
+  min-width: 0;
 }
 
 /* A line or list with a small gap above and below. */

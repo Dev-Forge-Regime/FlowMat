@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 for (const scenario of ['partial', 'retry', 'viewer'] as const) {
@@ -15,7 +16,7 @@ for (const scenario of ['partial', 'retry', 'viewer'] as const) {
     const gate=new Promise<void>((resolve)=>{release=resolve})
     let moves=0
     await page.route(/^https?:\/\/[^/]+\/api\//,async(route)=>{
-      const request=route.request();const {pathname}=new URL(request.url())
+      const request=route.request();const pathname = mockedPath(request)
       if(await answerAuth(route,pathname))return
       if(pathname==='/api/project-members')return ok(route,[{projectMemberId:'pm-1',projectId,userId:'demo-owner',projectRole:scenario==='viewer'?'viewer':'editor',memberStatus:'active'}])
       if(pathname==='/api/work-orders')return ok(route,[order])

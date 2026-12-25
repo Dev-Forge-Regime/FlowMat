@@ -1,5 +1,6 @@
 import type { ItemDto } from '../../../shared/types/api'
 import type { CanvasPortViewModel, CreateProcessIoInput, UpdateProcessIoInput } from './types'
+import { t } from '../../../shared/i18n/t'
 
 export interface PortFormState {
   processIoId: string | null
@@ -202,14 +203,14 @@ function parseSchemaJson(value: string): Record<string, unknown> | undefined {
   if (!value.trim()) return undefined
   const parsed: unknown = JSON.parse(value)
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-    throw new Error('Port schema must be a JSON object.')
+    throw new Error(t('Port schema must be a JSON object.'))
   }
   return parsed as Record<string, unknown>
 }
 
 function normalizeQuantity(value: string): number {
   if (!isValidQuantity(value)) {
-    throw new Error('Port quantity must fit 10 integer and 4 decimal digits.')
+    throw new Error(t('Port quantity must fit 10 integer and 4 decimal digits.'))
   }
   return Number(value)
 }

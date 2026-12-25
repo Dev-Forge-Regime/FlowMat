@@ -152,7 +152,7 @@ export function LedgerPanel({ projectId, items }: { projectId: string; items: It
               <th className="ui-cell ui-right">{t('After')}</th>
               <th className="ui-cell">{t('Reference')}</th>
               <th className="ui-cell">{t('Note')}</th>
-              <th className="ui-cell">{t('By')}</th>
+              <th className="ui-cell">{nameOf('ledgerColumn', 'By')}</th>
             </tr>
           </thead>
           <tbody>

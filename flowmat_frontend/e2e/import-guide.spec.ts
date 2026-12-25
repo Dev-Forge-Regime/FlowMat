@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { home } from './support/home'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 test.use({ locale: 'en-US' })
@@ -118,9 +119,9 @@ test('the import guide turns items, BOM and stock done in order in a new project
 
   await mockedLogin(page)
   await page.goto('/?then=import#new-project')
-  await page.getByPlaceholder('프로젝트 이름').fill('My plant')
+  await page.getByPlaceholder(home.projectName).fill('My plant')
   await expect(page.getByText('Opens the guide for bringing in your items, BOMs and stock.')).toBeVisible()
-  await page.getByRole('button', { name: '만들기' }).first().click()
+  await page.getByRole('button', { name: home.create }).first().click()
   await expect(page).toHaveURL(/\/projects\/prj-own\/start$/, { timeout: 15_000 })
 
   const states = async (target: Page) => target.getByTestId('import-step-state').allTextContents()

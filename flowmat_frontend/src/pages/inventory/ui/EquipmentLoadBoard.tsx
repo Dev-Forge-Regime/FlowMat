@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useEquipmentLoadQuery } from '../../../entities/production/api/useEquipmentLoad'
-import { useWorkOrdersQuery } from '../../../entities/production/api/useWorkOrders'
+import { useProjectOpenWorkOrdersQuery } from '../../../entities/production/api/useWorkOrders'
 import { useProjectRole } from '../../../entities/project/api/useProjectRole'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
@@ -34,7 +34,7 @@ export function EquipmentLoadBoard({ projectId }: { projectId: string }) {
   const query = useEquipmentLoadQuery(projectId, range.from, range.to, true)
   const rows = query.data?.equipment ?? []
   const role = useProjectRole(projectId)
-  const orders = useWorkOrdersQuery(projectId).data
+  const orders = useProjectOpenWorkOrdersQuery(projectId).data
   const byId = new Map((Array.isArray(orders) ? orders : []).map((order) => [order.workOrderId, order]))
 
   return (

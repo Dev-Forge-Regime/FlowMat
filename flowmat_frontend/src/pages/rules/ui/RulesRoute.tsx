@@ -31,12 +31,21 @@ const CONDITION_TYPES = ['expression', 'always', 'never']
 // validate/block/reject reject the request when the condition matches; other action types are stored but not enforced yet.
 const ACTION_TYPES = ['validate', 'block', 'reject']
 
-const FACT_HINTS = [
+/** The facts a condition can read, by when they are there. Read at render so the words follow the language. */
+const factHints = () => [
   'operation (run_start · run_item_record · run_finish)',
-  'plannedOutputQty · runType — run start',
-  'requestQuantity · direction · item.itemCode — item record',
-  'actualOutputQty · finishedBy — run finish',
+  `plannedOutputQty · runType — ${t('run start')}`,
+  `requestQuantity · direction · item.itemCode — ${t('item record')}`,
+  `actualOutputQty · finishedBy — ${t('run finish')}`,
 ]
+
+/** A translated sentence with its {names} standing as code. */
+function withCode(text: string, code: Record<string, string>) {
+  return text.split(/(\{\w+\})/).map((part, index) => {
+    const name = part.slice(1, -1)
+    return name in code ? <code key={index}>{code[name]}</code> : part
+  })
+}
 
 interface RuleForm {
   ruleName: string
@@ -183,7 +192,7 @@ export function RulesRoute() {
         <section ref={listRef}>
           <button type="button" data-stacked-only onClick={() => { resetForm(); showForm(formRef.current) }}>{t('Add Rule')}</button>
           <label className="ui-filter">
-            <span>{t('Target')}</span>
+            <span>{nameOf('ruleColumn', 'Target')}</span>
             <select value={filter} onChange={(e) => setFilter(e.target.value as 'all' | TargetType)}>
               <option value="all">{t('all')} ({rules.length})</option>
               {TARGET_TYPES.map((type) => (
@@ -210,7 +219,7 @@ export function RulesRoute() {
                 <tr className="ui-thead-row">
                   <th>{t('On')}</th>
                   <th>{t('Name')}</th>
-                  <th>{t('Target')}</th>
+                  <th>{nameOf('ruleColumn', 'Target')}</th>
                   <th>{t('Condition')}</th>
                   <th>{t('Action')}</th>
                   <th>{t('Priority')}</th>
@@ -281,11 +290,11 @@ export function RulesRoute() {
             {t('Back to the list')}</button>}
           <form onSubmit={(e) => void handleSubmit(e)} className="ui-stack">
             <label className="ui-field">
-              <span>Name *</span>
+              <span>{t('Name *')}</span>
               <input
                 value={form.ruleName}
                 onChange={(e) => setForm((f) => ({ ...f, ruleName: e.target.value }))}
-                placeholder="e.g. Cap planned output"
+                placeholder={t('e.g. Cap planned output')}
                 required
               />
             </label>
@@ -308,7 +317,7 @@ export function RulesRoute() {
             </label>
             {form.targetType !== 'project' && (
               <label className="ui-field">
-                <span>Target *</span>
+                <span>{t('Target *')}</span>
                 {options ? (
                   <select
                     value={form.targetId}
@@ -336,20 +345,19 @@ export function RulesRoute() {
             </label>
             {form.conditionType === 'expression' && (
               <label className="ui-field">
-                <span>Blocks when *</span>
+                <span>{t('Blocks when *')}</span>
                 <input
                   value={form.conditionExpression}
                   onChange={(e) => setForm((f) => ({ ...f, conditionExpression: e.target.value }))}
-                  placeholder="plannedOutputQty > 1000"
+                  placeholder={t('plannedOutputQty > 1000')}
                   data-font="mono"
                   required
                 />
                 <span className="ui-hint">
-                  Comparisons <code>fact op value</code> with ==, !=, &gt;, &gt;=, &lt;, &lt;=, combined with
-                  {' '}<code>&amp;&amp;</code>/<code>and</code>, <code>||</code>/<code>or</code>, <code>!</code>/<code>not</code> and ( ).
-                  Quote text that contains spaces: <code>status == 'on hold'</code>.
+                  {withCode(t('Comparisons {form} with ==, !=, >, >=, <, <=, combined with {andSign}/{and}, {orSign}/{or}, {notSign}/{not} and ( ).'), { form: 'fact op value', andSign: '&&', and: 'and', orSign: '||', or: 'or', notSign: '!', not: 'not' })}
+                  {' '}{withCode(t('Quote text that contains spaces: {example}.'), { example: "status == 'on hold'" })}
                   <br />
-                  Facts: {FACT_HINTS.join('; ')}
+                  {t('Facts: {facts}', { facts: factHints().join('; ') })}
                 </span>
               </label>
             )}

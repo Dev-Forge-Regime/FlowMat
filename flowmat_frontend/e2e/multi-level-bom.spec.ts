@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 import { onceAsk } from './support/ask'
 
@@ -36,7 +37,7 @@ test('a sub-assembly is marked, exploded and shown in open order needs', async (
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const request = route.request()
     const url = new URL(request.url())
-    const { pathname } = url
+    const pathname = mockedPath(request)
     const method = request.method()
     if (await answerAuth(route, pathname)) return
     if (method === 'POST' && pathname === '/api/work-orders') {

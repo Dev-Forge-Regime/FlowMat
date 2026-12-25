@@ -20,7 +20,7 @@ import { formatQty } from '../../../shared/lib/formatQty'
 import type { ApiEnvelope, DefectDto, ItemDto, QualityInspectionDto } from '../../../shared/types/api'
 import { defectsCsv, inspectionsCsv } from '../model/qualityExportModel'
 import { QUALITY_PERIODS, formatRate, qualityTargets, windowStart } from '../model/qualityOverviewModel'
-import { t } from '../../../shared/i18n/t'
+import { nameOf, t } from '../../../shared/i18n/t'
 
 /**
  * The project's quality at a glance (docs/domain/quality-inspection.md, summary): how many inspections passed, which
@@ -198,7 +198,7 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
                     <tr>
                       <th className="ui-cell inv-col-rule">{t('Type')}</th>
                       <th className="ui-cell inv-col-rule ui-right">{t('Logged')}</th>
-                      <th className="ui-cell inv-col-rule ui-right">{t('Open')}</th>
+                      <th className="ui-cell inv-col-rule ui-right">{nameOf('qualityColumn', 'Open')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -223,7 +223,7 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
                     <th className="ui-cell inv-col-rule">{t('Item')}</th>
                     <th className="ui-cell inv-col-rule ui-right">{t('Failed checks')}</th>
                     <th className="ui-cell inv-col-rule ui-right">{t('Defects')}</th>
-                    <th className="ui-cell inv-col-rule ui-right">{t('Open')}</th>
+                    <th className="ui-cell inv-col-rule ui-right">{nameOf('qualityColumn', 'Open')}</th>
                     <th className="ui-cell inv-col-rule ui-right">{t('Defective qty')}</th>
                   </tr>
                 </thead>

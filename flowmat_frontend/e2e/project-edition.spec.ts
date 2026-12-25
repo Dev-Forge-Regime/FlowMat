@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { home } from './support/home'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 test.use({ timezoneId: 'UTC', locale: 'en-US' })
@@ -39,7 +40,7 @@ test('project edition: an ERP project starts without process flows', async ({ pa
   })
 
   await mockedLogin(page)
-  const start = page.getByRole('region', { name: 'ERP로 시작하기' })
+  const start = page.getByRole('region', { name: home.erpStart })
   await expect(start).toBeVisible({ timeout: 15_000 })
   await expect(start.getByRole('link', { name: 'Partners' })).toBeVisible()
   for (const name of ['Sales', 'Invoices', 'Receivables', 'Payables', 'Inventory', 'Settings']) {
@@ -48,12 +49,12 @@ test('project edition: an ERP project starts without process flows', async ({ pa
   for (const name of ['Runs', 'Templates', 'Rules']) {
     await expect(page.getByRole('link', { name, exact: true })).toHaveCount(0)
   }
-  await expect(page.getByRole('heading', { name: '공정도' })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: home.workflows })).toHaveCount(0)
 
-  await page.getByPlaceholder('프로젝트 이름').fill('Second shop')
-  await page.getByRole('combobox', { name: '쓰임' }).selectOption('erp')
-  await expect(page.getByText('공정도 없이 거래처 화면을 엽니다.')).toBeVisible()
-  await page.getByRole('button', { name: '만들기' }).first().click()
+  await page.getByPlaceholder(home.projectName).fill('Second shop')
+  await page.getByRole('combobox', { name: home.usage }).selectOption('erp')
+  await expect(page.getByText(home.erpHint)).toBeVisible()
+  await page.getByRole('button', { name: home.create }).first().click()
   await expect(page).toHaveURL(/\/projects\/prj-new\/partners$/)
   expect(editions).toEqual([{ erp: true, mes: false, flow: false, expectedVersion: 0 }])
   expect(unexpectedApi).toEqual([])

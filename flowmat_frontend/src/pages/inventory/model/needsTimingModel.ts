@@ -70,7 +70,7 @@ export function firstShort(
       date: need.workOrderId ? starts.get(need.workOrderId) ?? null : null,
       rank: 1,
       change: -need.required,
-      label: need.viaItemCode ? `via ${need.viaItemCode}` : need.workOrderTitle ?? t('a work order'),
+      label: need.viaItemCode ? t('via {item}', { item: need.viaItemCode }) : need.workOrderTitle ?? t('a work order'),
     })),
   ].sort((left, right) => Number(left.date === null) - Number(right.date === null)
     || (left.date ?? '').localeCompare(right.date ?? '') || left.rank - right.rank)
