@@ -73,6 +73,7 @@ public class SalesInvoiceService {
     private final SalesCreditNoteRepository creditNotes;
     private final SalesShipmentQuery shipments;
     private final PartnerQuery partners;
+    private final ClosedMonths closedMonths;
     private final ProjectAccess access;
     private final IdGenerator ids;
 
@@ -152,6 +153,7 @@ public class SalesInvoiceService {
         if (request.issueDate() == null) {
             throw bad("issueDate is required.");
         }
+        closedMonths.requireOpen(projectId, request.issueDate());
         List<String> wanted = new ArrayList<>(new LinkedHashSet<>(request.shipmentIds() == null ? List.of() : request.shipmentIds()));
         if (wanted.isEmpty()) {
             throw bad("Choose at least one shipment.");
@@ -251,6 +253,7 @@ public class SalesInvoiceService {
         if (SalesInvoice.CANCELLED.equals(invoice.getStatus())) {
             return response(invoice, invoiceLines.findAllByInvoiceIdOrderByLineNo(invoiceId), BigDecimal.ZERO, BigDecimal.ZERO);
         }
+        closedMonths.requireOpen(projectId, invoice.getIssueDate());
         String reason = request == null ? null : text(request.reason(), "reason", MAX_NOTE);
         if (reason == null) {
             throw bad("Say why the invoice is cancelled.");

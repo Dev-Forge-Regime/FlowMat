@@ -45,6 +45,7 @@ public class RefundService {
     private final PaymentAllocationRepository allocations;
     private final PaymentRefunds paymentRefunds;
     private final SalesInvoiceRepository invoices;
+    private final ClosedMonths closedMonths;
     private final ProjectAccess access;
     private final IdGenerator ids;
 
@@ -82,6 +83,7 @@ public class RefundService {
         if (request.refundedOn() == null) {
             throw bad("refundedOn is required.");
         }
+        closedMonths.requireOpen(projectId, request.refundedOn());
         if (request.refundedOn().isBefore(payment.getReceivedOn())) {
             throw bad("refundedOn cannot be before " + payment.getPaymentNumber() + " came in on " + payment.getReceivedOn() + ".");
         }
@@ -138,6 +140,7 @@ public class RefundService {
         if (!refund.issued()) {
             return responses(List.of(refund)).get(0);
         }
+        closedMonths.requireOpen(projectId, refund.getRefundedOn());
         String reason = request == null ? null : text(request.reason(), "reason", MAX_NOTE);
         if (reason == null) {
             throw bad("Say why the refund is cancelled.");

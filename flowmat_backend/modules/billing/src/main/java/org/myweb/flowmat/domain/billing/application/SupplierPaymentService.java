@@ -67,6 +67,7 @@ public class SupplierPaymentService {
     private final SalesInvoiceRepository locks;
     private final PartnerQuery partners;
     private final PurchaseCreditQuery creditQuery;
+    private final ClosedMonths closedMonths;
     private final ProjectAccess access;
     private final IdGenerator ids;
 
@@ -112,6 +113,7 @@ public class SupplierPaymentService {
         if (request.paidOn() == null) {
             throw bad("paidOn is required.");
         }
+        closedMonths.requireOpen(projectId, request.paidOn());
         BigDecimal amount = Allocations.won(request.amount());
         if (amount == null) {
             throw bad("amount is whole won, more than 0 and at most " + Allocations.MAX_AMOUNT.toPlainString() + ".");
@@ -244,6 +246,7 @@ public class SupplierPaymentService {
         if (SupplierPayment.CANCELLED.equals(payment.getStatus())) {
             return responses(List.of(payment)).get(0);
         }
+        closedMonths.requireOpen(payment.getProjectId(), payment.getPaidOn());
         String reason = request == null ? null : text(request.reason(), "reason", MAX_NOTE);
         if (reason == null) {
             throw bad("Say why the payment is cancelled.");
