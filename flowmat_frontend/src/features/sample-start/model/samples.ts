@@ -32,8 +32,8 @@ export interface SampleSpec {
 export const SAMPLES: SampleSpec[] = [
   {
     key: 'melon-milk',
-    title: '메론우유',
-    summary: '원유 입고 → 배합 → 충전 → 포장. 1,000병에는 원유가 모자란다.',
+    title: 'Melon milk',
+    summary: 'Receive milk → mix → fill → pack. Raw milk is short for 1,000 bottles.',
     projectName: 'Melon milk sample',
     workflowName: 'Melon milk',
     target: 'Ask the Plan panel for 1,000 bottles.',
@@ -69,8 +69,8 @@ export const SAMPLES: SampleSpec[] = [
   },
   {
     key: 'stool',
-    title: '의자 조립',
-    summary: '재단 → 샌딩 → 조립 → 포장. 200개에는 나사가 모자란다.',
+    title: 'Stool assembly',
+    summary: 'Cut → sand → assemble → pack. Screws are short for 200.',
     projectName: 'Stool assembly sample',
     workflowName: 'Stool',
     target: 'Ask the Plan panel for 200 stools.',
