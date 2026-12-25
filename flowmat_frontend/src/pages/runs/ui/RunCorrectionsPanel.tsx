@@ -1,6 +1,6 @@
 import { dateLocale } from '../../../shared/lib/dateLocale'
 import { useState, type FormEvent } from 'react'
-import { useLotsQuery } from '../../../entities/inventory/api/useLots'
+import { useLotsOfItems } from '../../../entities/inventory/api/useLots'
 import { useEquipmentQuery } from '../../../entities/catalog/api/useEquipment'
 import {
   useDecideRunCorrectionMutation,
@@ -46,13 +46,13 @@ export function RunCorrectionsPanel({ projectId, run, runItems, items, inventori
   const correctionsQuery = useRunCorrectionsQuery(runId)
   const requestMutation = useRequestRunCorrectionMutation(runId)
   const decideMutation = useDecideRunCorrectionMutation(runId, projectId)
-  const lotsQuery = useLotsQuery(projectId)
   const equipmentList = useEquipmentQuery(projectId).data
   const equipmentLabel = (equipmentId: string) => {
     const one = (equipmentList ?? []).find((equipment) => equipment.equipmentId === equipmentId)
     return one ? one.equipmentCode ?? one.equipmentName : equipmentId
   }
   const [draft, setDraft] = useState<CorrectionDraft>(EMPTY_DRAFT)
+  const addedLots = useLotsOfItems(projectId, draft.adds.map((add) => add.itemId).filter(Boolean))
   const [formError, setFormError] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
 
@@ -269,7 +269,7 @@ export function RunCorrectionsPanel({ projectId, run, runItems, items, inventori
                       onChange={(e) => updateAdd(index, { inventoryId: e.target.value })}
                     >
                       <option value="" disabled={lotTracked}>{lotTracked ? t('Select LOT') : t("Don't adjust stock")}</option>
-                      {orderStockForPick(stock, lotsQuery.data ?? []).map(({ inventory: inv, expiryDate, expired }) => (
+                      {orderStockForPick(stock, addedLots).map(({ inventory: inv, expiryDate, expired }) => (
                         <option
                           key={inv.inventoryId}
                           value={inv.inventoryId}

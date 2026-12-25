@@ -5,7 +5,7 @@ import { useCreateInventoryMutation } from '../../../entities/inventory/api/useC
 import { useUpdateInventoryMutation } from '../../../entities/inventory/api/useUpdateInventoryMutation'
 import { useDeleteInventoryMutation } from '../../../entities/inventory/api/useDeleteInventoryMutation'
 import { useInventoryTransactionsQuery } from '../../../entities/inventory/api/useInventoryTransactionsQuery'
-import { useLotsQuery, useQuarantineMutation } from '../../../entities/inventory/api/useLots'
+import { useItemLotsQuery, useQuarantineMutation } from '../../../entities/inventory/api/useLots'
 import { useReverseTransactionMutation } from '../../../entities/inventory/api/useStockMovements'
 import { canReverse, reversedIds, stockValue } from '../model/stockModel'
 import { StockMovementForm } from './StockMovementForm'
@@ -147,7 +147,8 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
     })
   }
 
-  const lots = useLotsQuery(projectId).data ?? []
+  const itemLots = useItemLotsQuery(projectId, form.itemId)
+  const historyLots = useItemLotsQuery(projectId, historyInventory?.itemId ?? '').data ?? []
   const quarantineMutation = useQuarantineMutation(projectId)
   const reverseMutation = useReverseTransactionMutation(projectId)
   const reversed = reversedIds(transactionsQuery.data ?? [])
@@ -156,8 +157,8 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
   const places = useStorageLocationsQuery(projectId).data ?? []
   const addConditionNote = conditionWarning(places, form.location, formItem?.itemCode, formItem?.details?.storageCondition)
   const lotTracked = formItem?.lotManageYn === 'Y'
-  const selectableLots = lots.filter(
-    (lot) => lot.itemId === form.itemId && lot.lotStatus !== 'closed' && lot.lotStatus !== 'quarantined',
+  const selectableLots = (itemLots.data ?? []).filter(
+    (lot) => lot.lotStatus !== 'closed' && lot.lotStatus !== 'quarantined',
   )
 
   const isPending = createMutation.isPending || updateMutation.isPending
@@ -294,7 +295,7 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
               {t('History — {item}', { item: historyInventory ? itemLabel.get(historyInventory.itemId) ?? historyInventory.itemId : historyFor })}
             </h3>
             {historyInventory && (() => {
-              const earlier = earlierToIssue(historyInventory, inventories, lots)
+              const earlier = earlierToIssue(historyInventory, inventories, historyLots)
               const historyItem = items.find((item) => item.itemId === historyInventory.itemId)
               return (
                 // No key: switching to the sooner LOT keeps the movement and quantity already typed.
@@ -412,7 +413,7 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
                   </option>
                 ))}
               </select>
-              {selectableLots.length === 0 && (
+              {itemLots.isSuccess && selectableLots.length === 0 && (
                 <span className="ui-meta--tiny">{t('This item tracks LOTs. Register one on the LOTs tab first.')}</span>
               )}
             </label>

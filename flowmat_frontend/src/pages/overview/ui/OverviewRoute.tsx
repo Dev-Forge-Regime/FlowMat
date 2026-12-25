@@ -2,7 +2,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useInvoicePartnersQuery, useInvoiceTotalsQuery, useReceivablesQuery } from '../../../entities/billing/api/useBilling'
 import { usePayablesQuery, usePurchaseInvoicePartnersQuery, usePurchaseInvoiceTotalsQuery } from '../../../entities/billing/api/usePurchases'
 import { useItemsQuery } from '../../../entities/catalog/api/useItemsQuery'
-import { useInventoriesQuery } from '../../../entities/inventory/api/useInventoriesQuery'
+import { useInventoryTotalsQuery } from '../../../entities/inventory/api/useInventoriesQuery'
 import { useReorderListQuery } from '../../../entities/inventory/api/useStockAlerts'
 import { useOpportunitiesQuery } from '../../../entities/crm/api/useCrm'
 import { useWorkOrderTotalsQuery } from '../../../entities/production/api/useWorkOrders'
@@ -15,7 +15,6 @@ import { DateInput } from '../../../shared/ui/DateInput'
 import { won } from '../../billing/model/billingModel'
 import {
   dayOr, forPartner, lastMonths, monthEnd, monthRows, monthStart, openPipeline, orderMargins, owedTotals, partnerChoices,
-  stockTotals,
 } from '../model/overviewModel'
 import { MonthlyChart } from './MonthlyChart'
 import './overview.css'
@@ -83,9 +82,11 @@ export function OverviewRoute() {
   const stockProject = erp || mes ? projectId : ''
   const itemsQuery = useItemsQuery(stockProject)
   const items = itemsQuery.data ?? []
-  const stockQuery = useInventoriesQuery(stockProject)
+  const stockQuery = useInventoryTotalsQuery(stockProject)
   const reorderQuery = useReorderListQuery(stockProject)
-  const stock = stockTotals(stockQuery.data ?? [], items, reorderQuery.data ?? [])
+  // Not a value when an item in stock has no cost, rather than one that leaves that stock out.
+  const stockCosted = stockQuery.data?.uncosted === 0
+  const below = (reorderQuery.data ?? []).filter((line) => line.shortageQuantity > 0).length
   const workQuery = useWorkOrderTotalsQuery(mes ? projectId : '')
   const work = workQuery.data ?? { open: 0, inProgress: 0, late: 0 }
   const totals = monthRows(months, salesByMonth.data, purchasesByMonth.data)
@@ -126,9 +127,9 @@ export function OverviewRoute() {
         <Tile label={t('Orders to ship')} value={read(String(toShip.count), toShipQuery)} sub={t('{amount} left to ship', { amount: read(won(toShip.value), toShipQuery) })} />
         <Tile label={t('Open deals')} value={read(String(deals.count), dealsQuery)} sub={t('{amount} expected', { amount: read(won(deals.amount), dealsQuery) })} />
       </>}
-      {(erp || mes) && <Tile label={t('Stock at standard cost')} value={stock.value == null ? '—' : read(won(stock.value), stockQuery, itemsQuery)} late={stock.below > 0}
-        sub={stock.value == null && !stockQuery.isError && !itemsQuery.isError ? t('{count} below safety stock · an item in stock has no cost', { count: read(String(stock.below), reorderQuery) })
-          : t('{count} below safety stock', { count: read(String(stock.below), reorderQuery) })} />}
+      {(erp || mes) && <Tile label={t('Stock at standard cost')} value={stockCosted ? read(won(Math.round(stockQuery.data!.value)), stockQuery) : '—'} late={below > 0}
+        sub={stockQuery.isSuccess && !stockCosted ? t('{count} below safety stock · an item in stock has no cost', { count: read(String(below), reorderQuery) })
+          : t('{count} below safety stock', { count: read(String(below), reorderQuery) })} />}
       {mes && <Tile label={t('Work orders open')} value={read(String(work.open), workQuery)} late={work.late > 0}
         sub={t('{running} running · {late} late', { running: read(String(work.inProgress), workQuery), late: read(String(work.late), workQuery) })} />}
     </dl></section>

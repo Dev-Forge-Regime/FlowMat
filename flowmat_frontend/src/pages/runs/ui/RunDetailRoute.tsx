@@ -9,7 +9,7 @@ import { useAllocateRunInputMutation } from '../../../entities/production/api/us
 import { useCancelRunItemMutation } from '../../../entities/production/api/useCancelRunItemMutation'
 import { useFinishProductionRunMutation } from '../../../entities/production/api/useFinishProductionRunMutation'
 import { useInventoriesQuery } from '../../../entities/inventory/api/useInventoriesQuery'
-import { useLotsQuery } from '../../../entities/inventory/api/useLots'
+import { useItemLotsQuery } from '../../../entities/inventory/api/useLots'
 import { useWarehouseTasksQuery } from '../../../entities/inventory/api/useWarehouseTasks'
 import { useUnitsQuery } from '../../../entities/catalog/api/useUnitsQuery'
 import { useRunQualityChecklistQuery } from '../../../entities/quality/api/useInspectionStandards'
@@ -71,7 +71,6 @@ export function RunDetailRoute() {
     setItemForm((f) => ({ ...f, itemId, inventoryId: '', unit: unitCode ?? f.unit }))
   }
   const inventoriesQuery = useInventoriesQuery(projectId)
-  const lots = useLotsQuery(projectId).data ?? []
 
   /** Copies a BOM plan line into the record form: what is still unrecorded becomes the actual quantity. */
   function fillFromPlan(planned: ProductionRunItemDto) {
@@ -110,6 +109,7 @@ export function RunDetailRoute() {
   const qualityWarning = finishQualityWarning(useRunQualityChecklistQuery(projectId, runId).data)
 
   const [itemForm, setItemForm] = useState(EMPTY_ITEM_FORM)
+  const lots = useItemLotsQuery(projectId, itemForm.itemId).data ?? []
   const [actualOutputQty, setActualOutputQty] = useState('')
 
   const run = runQuery.data
