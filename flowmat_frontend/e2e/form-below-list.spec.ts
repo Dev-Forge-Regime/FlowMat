@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
+import { purchaseOrderAnswer, readsPurchaseOrders } from './support/purchaseOrders'
 
 /**
  * A list and its form (shared/ui/stackedForm.ts). On a phone the form stands below the list: choosing a row goes to it and
@@ -93,3 +94,46 @@ for (const rows of [5, 40]) {
     await expect(add).toHaveCSS('border-top-style', 'solid')
   })
 }
+
+const items = Array.from({ length: 40 }, (_, index) => ({ itemId: `i-${index + 1}`, projectId: 'prj-e2e',
+  itemCode: `ITEM-${index + 1}`, itemName: `Item ${index + 1}`, itemType: 'material', resourceCategory: 'material', unitId: null,
+  itemStatus: 'active', lotManageYn: 'N', unitCost: null }))
+const purchases = Array.from({ length: 100 }, (_, index) => ({ purchaseOrderId: `po-${index + 1}`, projectId: 'prj-e2e',
+  orderNumber: `PO-${String(index + 1).padStart(4, '0')}`, status: 'ordered', supplierName: 'Mill Co', expectedDate: null, note: null,
+  createdBy: 'demo-owner', createdAt: '2041-01-02T00:00:00Z', orderedBy: null, orderedAt: null, endedBy: null, endedAt: null,
+  endReason: null, lines: [], receipts: [] }))
+
+async function openInventory(page: Page, tab: string, width: number) {
+  await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
+    const request = route.request()
+    const { pathname } = new URL(request.url())
+    if (await answerAuth(route, pathname)) return
+    if (readsPurchaseOrders(request)) return ok(route, purchaseOrderAnswer(request.url(), purchases))
+    if (pathname === '/api/items') return ok(route, items)
+    return ok(route, [])
+  })
+  await mockedLogin(page)
+  await page.setViewportSize({ width, height: 844 })
+  await page.goto(`/projects/prj-e2e/inventory?tab=${tab}`)
+}
+
+for (const width of [1280, 390]) {
+  test(`at ${width}px a purchase order chosen from a long list comes into view and leads back`, async ({ page }) => {
+    await openInventory(page, 'purchasing', width)
+    const number = page.getByRole('button', { name: 'PO-0001', exact: true })
+    await number.click()
+    const heading = page.getByRole('heading', { name: /PO-0001 · Mill Co/ })
+    await expectUncovered(heading)
+    await expect(heading).toBeFocused()
+    await page.getByRole('region', { name: 'Purchase order PO-0001' }).getByRole('button', { name: 'Back to the list' }).click()
+    await expect(number).toBeFocused()
+    await expect(number).toBeInViewport()
+  })
+}
+
+test('on a phone an item chosen to edit is shown in the form', async ({ page }) => {
+  await openInventory(page, 'items', 390)
+  await page.getByRole('button', { name: 'More actions for ITEM-1', exact: true }).click()
+  await page.getByRole('button', { name: 'Edit', exact: true }).click()
+  await expectUncovered(page.getByRole('heading', { name: 'Edit Item' }))
+})

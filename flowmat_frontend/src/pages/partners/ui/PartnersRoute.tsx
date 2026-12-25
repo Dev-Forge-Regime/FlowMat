@@ -95,7 +95,7 @@ export function PartnersRoute() {
     <h1>{t('Partners')}</h1>
     <p className="inspector-hint">{t('The customers you sell to and the suppliers you buy from, in one list. A partner can be both.')}</p>
     <PartnerCsvPanel projectId={projectId} partners={all} />
-    <div className="partners-layout">
+    <div className="partners-layout" data-list-form="760">
       <section ref={listRef} aria-label={t('Partner list')} className="ui-scroll-x">
         <button type="button" data-stacked-only onClick={() => choose(null)}>{t('New partner')}</button>
         <div className="ui-toolbar-end ui-mb2">
