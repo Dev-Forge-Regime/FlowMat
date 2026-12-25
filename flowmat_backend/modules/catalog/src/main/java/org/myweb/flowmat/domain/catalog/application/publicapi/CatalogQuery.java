@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 
 /**
  * Catalog reads for other bounded contexts, which use this instead of the catalog repositories
@@ -44,6 +45,12 @@ public interface CatalogQuery {
 
     /** Items by id, deleted ones included so old references still show a code; ids that do not exist are left out. */
     Map<String, CatalogItemView> findItems(Collection<String> itemIds);
+
+    /**
+     * The project's items with the text in their code or name, ignoring case; deleted ones included, as old references still show
+     * them.
+     */
+    Set<String> findItemIdsByText(String projectId, String text);
 
     /** Items by id that are not deleted, whatever their project; ids that do not exist or are deleted are left out. */
     Map<String, CatalogItemView> findActiveItems(Collection<String> itemIds);

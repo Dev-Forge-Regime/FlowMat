@@ -27,6 +27,13 @@ public interface ItemRepository extends JpaRepository<Item, String> {
         String getStorageCondition();
     }
 
+    /** @param pattern in lower case, with \\ before a % or _ that is meant as itself */
+    @Query("""
+        select i.itemId from Item i where i.projectId = :projectId
+          and (lower(i.itemCode) like :pattern escape '\\' or lower(i.itemName) like :pattern escape '\\')
+        """)
+    List<String> findIdsByText(@Param("projectId") String projectId, @Param("pattern") String pattern);
+
     /** Whether an active item already uses the code; codes are kept unique per project by the service. */
     boolean existsByProjectIdAndItemCodeAndDeletedYn(String projectId, String itemCode, String deletedYn);
 
