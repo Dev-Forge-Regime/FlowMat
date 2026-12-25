@@ -3507,6 +3507,34 @@
         },
         "type" : "object"
       },
+      "ApiResponsePeriodClosePreviewResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/PeriodClosePreviewResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponsePeriodCloseResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/PeriodCloseResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponsePickListResponse" : {
         "properties" : {
           "data" : {
@@ -13328,6 +13356,103 @@
             "type" : "string"
           },
           "userId" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PeriodClosePreviewResponse" : {
+        "properties" : {
+          "customerPayments" : {
+            "$ref" : "#/components/schemas/PeriodClosePreviewResponseSum"
+          },
+          "fromMonth" : {
+            "type" : "string"
+          },
+          "purchaseInvoices" : {
+            "$ref" : "#/components/schemas/PeriodClosePreviewResponseSum"
+          },
+          "salesInvoices" : {
+            "$ref" : "#/components/schemas/PeriodClosePreviewResponseSum"
+          },
+          "supplierPayments" : {
+            "$ref" : "#/components/schemas/PeriodClosePreviewResponseSum"
+          },
+          "throughMonth" : {
+            "type" : "string"
+          },
+          "unbilledReceipts" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PeriodClosePreviewResponseSum" : {
+        "properties" : {
+          "count" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "total" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "PeriodCloseRequest" : {
+        "properties" : {
+          "projectId" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "requestId" : {
+            "type" : "string"
+          },
+          "throughMonth" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PeriodCloseResponse" : {
+        "properties" : {
+          "canManage" : {
+            "type" : "boolean"
+          },
+          "closedThrough" : {
+            "type" : "string"
+          },
+          "history" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PeriodCloseResponseEvent"
+            },
+            "type" : "array"
+          },
+          "latestClosable" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PeriodCloseResponseEvent" : {
+        "properties" : {
+          "actedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "actedBy" : {
+            "type" : "string"
+          },
+          "action" : {
+            "type" : "string"
+          },
+          "closedThrough" : {
+            "type" : "string"
+          },
+          "reason" : {
             "type" : "string"
           }
         },
@@ -31839,6 +31964,113 @@
           }
         },
         "tags" : [ "payment-controller" ]
+      }
+    },
+    "/period-closes" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponsePeriodCloseResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "period-close-controller" ]
+      },
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PeriodCloseRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponsePeriodCloseResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "period-close-controller" ]
+      }
+    },
+    "/period-closes/preview" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "throughMonth",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponsePeriodClosePreviewResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "period-close-controller" ]
+      }
+    },
+    "/period-closes/reopen" : {
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PeriodCloseRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponsePeriodCloseResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "period-close-controller" ]
       }
     },
     "/plan-targets" : {

@@ -89,7 +89,7 @@ class ProjectAccessStructureTest {
         UNUSED
     }
 
-    private static final int EXCEPTION_COUNT = 89;
+    private static final int EXCEPTION_COUNT = 90;
 
     /**
      * The methods taking a project id that do not check themselves, by {@code context.package.Class.method(ParameterTypes)}.
@@ -106,6 +106,7 @@ class ProjectAccessStructureTest {
         entry("bom.application.BomServiceImpl.requirementsForRun(String,String,String,BigDecimal,LocalDate,Collection)", Reason.CALLERS_CHECK),
         entry("bom.application.BomStructureQueryImpl.approvedBomIdByItem(String,LocalDate)", Reason.CALLERS_CHECK),
         entry("bom.application.BomStructureQueryImpl.approvedChildren(String)", Reason.CALLERS_CHECK),
+        entry("catalog.application.CatalogQueryImpl.findItemIdsByText(String,String)", Reason.CALLERS_CHECK),
         entry("catalog.application.CatalogQueryImpl.findProjectEquipment(String,String)", Reason.CALLERS_CHECK),
         entry("catalog.application.CatalogQueryImpl.findProjectEquipments(String)", Reason.CALLERS_CHECK),
         entry("catalog.application.CatalogQueryImpl.findProjectItem(String,String)", Reason.CALLERS_CHECK),

@@ -2,12 +2,14 @@ package org.myweb.flowmat.domain.billing.application;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.billing.api.dto.request.BankWithdrawalImportRequest;
@@ -41,6 +43,7 @@ public class BankWithdrawalImportService {
     private final SupplierPaymentService payments;
     private final SupplierPaymentRepository recorded;
     private final PartnerQuery partners;
+    private final ClosedMonths closedMonths;
     private final ProjectAccess access;
     private final SalesInvoiceRepository locks;
     private final PayeeMemories memories;
@@ -77,6 +80,7 @@ public class BankWithdrawalImportService {
             }
         }
         Map<String, List<BankPayeeMemory>> remembered = memories.byKey(project);
+        Optional<YearMonth> closed = closedMonths.through(project);
         Map<String, Integer> seen = new HashMap<>();
         Set<String> fromThisFile = new HashSet<>();
         List<String> requestIds = new ArrayList<>();
@@ -121,6 +125,12 @@ public class BankWithdrawalImportService {
                 results.add(new WithdrawalResult(number, on, amount, payee, "already", earlier.get().getPartnerId(),
                     earlier.get().getPartnerName(), List.of(), earlier.get().getPaymentNumber(), "Recorded from an earlier file.",
                     false, null, false));
+                continue;
+            }
+            if (ClosedMonths.holds(closed, on)) {
+                errors++;
+                results.add(new WithdrawalResult(number, on, amount, payee, "error", null, null, List.of(), null,
+                    ClosedMonths.refusal(closed.get()), false, null, false));
                 continue;
             }
             String chosen = BankDepositImportService.trimmed(row.partnerId());
