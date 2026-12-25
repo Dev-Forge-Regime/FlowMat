@@ -5287,6 +5287,8 @@ export const ko: Record<string, string> = {
   'layers': '도면층',
   'blocks': '블록',
   'dimension styles': '치수 스타일',
+  'layouts': '배치',
+  'The layouts of the drawing are larger than the 2 MiB they can take.': '도면의 배치가 2MiB를 넘습니다.',
   'other settings': '기타 설정',
   'shapes: {count}': '도형 {count}개',
 

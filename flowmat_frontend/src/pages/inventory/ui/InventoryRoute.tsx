@@ -1,5 +1,6 @@
+import { showDetail, showForm, showRow } from '../../../shared/ui/stackedForm'
 import { IMPORT_GUIDE_PARAM, IMPORT_GUIDE_VALUE, importGuidePath } from '../../../features/import-guide/model/importGuide'
-import { useRef, useState, type FormEvent, type SetStateAction } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type SetStateAction } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import './inventory.css'
 import { useItemsQuery } from '../../../entities/catalog/api/useItemsQuery'
@@ -99,6 +100,17 @@ export function InventoryRoute() {
   const [detailItemId, setDetailItemId] = useState<string | null>(null)
   // Derived after the state it reads: a callback in .find runs at once, so declaration order matters here.
   const detailItem = items.find((item) => item.itemId === detailItemId) ?? null
+  // The form and an item's details can be out of sight when a row is chosen (shared/ui/stackedForm.ts).
+  const formRef = useRef<HTMLElement>(null)
+  const detailRef = useRef<HTMLDivElement>(null)
+  const tableRef = useRef<HTMLDivElement>(null)
+  const wantedDetail = useRef<string | null>(null)
+  const shownDetailId = detailItem?.itemId
+  useEffect(() => {
+    if (!shownDetailId || wantedDetail.current !== shownDetailId) return
+    wantedDetail.current = null
+    showDetail(detailRef.current)
+  }, [shownDetailId])
   const EMPTY_ITEM_FORM = {
     itemCode: '',
     itemName: '',
@@ -121,6 +133,13 @@ export function InventoryRoute() {
   function setForm(next: SetStateAction<typeof EMPTY_ITEM_FORM>) {
     formRevision.current += 1
     updateForm(next)
+  }
+
+  function openDetails(itemId: string) {
+    // Already open: it will not be drawn again, so go to it now.
+    if (itemId === detailItemId) showDetail(detailRef.current)
+    else wantedDetail.current = itemId
+    setDetailItemId(itemId)
   }
 
   function resetForm() {
@@ -289,8 +308,9 @@ export function InventoryRoute() {
       {tab === 'locations' && <LocationsPanel projectId={projectId} />}
 
       {tab === 'items' && (
-      <div className="ui-split ui-split--side-340">
+      <div className="ui-split ui-split--side-340" data-list-form="899">
         <section className="ui-field--shrink">
+          <button type="button" data-stacked-only onClick={() => { resetForm(); showForm(formRef.current) }}>{t('Add Item')}</button>
           <ItemCsvPanel projectId={projectId} items={items} units={units} />
           {itemsQuery.isLoading && <LoadingState message={t('Loading items...')} />}
           {itemsQuery.isError && <ErrorState message={t('Failed to load items.')} onRetry={() => void itemsQuery.refetch()} />}
@@ -345,21 +365,23 @@ export function InventoryRoute() {
             </div>
           )}
           {detailItem && (
+            <div ref={detailRef}>
             <ItemDetail
               key={detailItem.itemId}
               projectId={projectId}
               item={detailItem}
               unit={detailItem.unitId ? (unitLabel.get(detailItem.unitId) ?? '') : ''}
-              onEdit={() => startEdit(detailItem)}
-              onClose={() => setDetailItemId(null)}
+              onEdit={() => { startEdit(detailItem); showForm(formRef.current) }}
+              onClose={() => { setDetailItemId(null); showRow(tableRef.current, detailItem.itemId) }}
             />
+            </div>
           )}
           {items.length > 0 && shownItems.length === 0 && (
             <EmptyState message={t('No items match the filter.')}>
               <button type="button" onClick={() => setItemFilter(EMPTY_ITEM_FILTER)}>{t('Clear the filter')}</button>
             </EmptyState>
           )}
-          {!(items.length > 0 && shownItems.length === 0) && <div className="ui-scroll-x inv-item-table">
+          {!(items.length > 0 && shownItems.length === 0) && <div ref={tableRef} className="ui-scroll-x inv-item-table">
             <table aria-label={t('Item list')} data-width="full" data-density="cozy">
               <thead>
                 <tr className="ui-thead-row">
@@ -376,6 +398,7 @@ export function InventoryRoute() {
                 {shownItems.map((item) => (
                   <tr
                     key={item.itemId}
+                    data-row={item.itemId}
                     style={{
                       borderBottom: '1px solid var(--border)',
                       background: editingItem?.itemId === item.itemId ? 'var(--accent-bg)' : undefined,
@@ -393,11 +416,11 @@ export function InventoryRoute() {
                     <td className="ui-dim">{item.lotManageYn === 'Y' ? t('tracked') : '-'}</td>
                     <td><StatusBadge kind="item" status={item.itemStatus} /></td>
                     <td className="ui-nowrap-text">
-                      <button type="button" onClick={() => setDetailItemId(item.itemId)} data-act="gap">
+                      <button type="button" onClick={() => openDetails(item.itemId)} data-act="gap">
                         {t('Details')}
                       </button>
                       <RowMenu name={item.itemCode} actions={[
-                        { label: t('Edit'), onSelect: () => startEdit(item) },
+                        { label: t('Edit'), onSelect: () => { startEdit(item); showForm(formRef.current) } },
                         { label: t('Delete'), onSelect: () => void handleDelete(item.itemId), danger: true },
                       ]} />
                     </td>
@@ -408,7 +431,7 @@ export function InventoryRoute() {
           </div>}
         </section>
 
-        <section className="ui-panel">
+        <section ref={formRef} className="ui-panel">
           <h3 className="ui-mt0">{editingItem ? t('Edit Item') : t('Add Item')}</h3>
           <form onSubmit={(e) => void handleSubmit(e)} className="ui-stack">
             <label className="ui-field">

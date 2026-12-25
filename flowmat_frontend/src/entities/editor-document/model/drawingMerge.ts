@@ -16,11 +16,12 @@ import {
 export const MAX_BLOCK_BYTES = 2 * 1024 * 1024
 export const MAX_CARRIED_BYTES = 256 * 1024
 export const MAX_DRAWING_BYTES = 16 * 1024 * 1024
+export const MAX_LAYOUT_BYTES = 2 * 1024 * 1024
 /** What an element's fixed fields count for toward the drawing limit. */
 export const ELEMENT_BYTES = 200
 
 /** What belongs to the drawing as a whole. A change here needs a full save; element changes leave it alone. */
-const SETTINGS = ['units', 'drawingScale', 'layers', 'blocks', 'dimensionStyles', 'extra'] as const
+const SETTINGS = ['units', 'drawingScale', 'layers', 'blocks', 'dimensionStyles', 'layouts', 'extra'] as const
 type Setting = typeof SETTINGS[number]
 
 function settingKey(document: EditorDocument, setting: Setting): string {
@@ -33,7 +34,7 @@ export function settingsChanged(before: EditorDocument, after: EditorDocument): 
 }
 
 /** The settings that are lists of things with ids, merged one by one. */
-const PARTS = ['layers', 'blocks', 'dimensionStyles'] as const
+const PARTS = ['layers', 'blocks', 'dimensionStyles', 'layouts'] as const
 type Part = typeof PARTS[number]
 
 type Keys = Map<string, string>
@@ -48,7 +49,7 @@ function elementKeys(document: EditorDocument): Keys {
   }))
 }
 
-/** Each layer's, block's or dimension style's content as one string, by id, as a save would send it. */
+/** Each layer's, block's, dimension style's or layout's content as one string, by id, as a save would send it. */
 function partKeys(document: EditorDocument, part: Part): Keys {
   return new Map((editorDocumentToBackendSaveInput(document)[part] ?? []).map((item) => [item.id, stableJson(item)]))
 }
@@ -105,6 +106,7 @@ export interface Renames {
   layers: Map<string, string>
   blocks: Map<string, string>
   dimensionStyles: Map<string, string>
+  layouts: Map<string, string>
 }
 
 export function renameDocument(document: EditorDocument, ids: Renames): EditorDocument {
@@ -125,13 +127,28 @@ export function renameDocument(document: EditorDocument, ids: Renames): EditorDo
     ...(document.dimensionStyles ? { dimensionStyles: ids.dimensionStyles.size === 0 ? document.dimensionStyles
       : document.dimensionStyles.map((style) => (ids.dimensionStyles.has(style.id)
         ? { ...style, id: ids.dimensionStyles.get(style.id)! } : style)) } : null),
+    ...(document.layouts ? { layouts: Object.values(ids).every((map) => map.size === 0) ? document.layouts
+      : document.layouts.map((layout) => ({
+        ...layout,
+        id: ids.layouts.get(layout.id) ?? layout.id,
+        // What a viewport hides goes by the layer's id, and what is drawn on the sheet by the drawing's ids.
+        viewports: layout.viewports.map((viewport) => (viewport.hiddenLayerIds
+          ? { ...viewport, hiddenLayerIds: viewport.hiddenLayerIds.map((id) => ids.layers.get(id) ?? id) } : viewport)),
+        elements: layout.elements.map((element) => renamed(element, ids)),
+      })) } : null),
   }
+}
+
+/** The ids of what is drawn on the layouts: they are numbered with the model's, so a new element may not take one. */
+function sheetKeys(document: EditorDocument): Keys {
+  return new Map((document.layouts ?? []).flatMap((layout) => layout.elements.map((element) => [element.id, 'on a layout'] as const)))
 }
 
 /** My document with new things whose ids the other side also used given ids of their own, and which were renamed. */
 function withoutClashes(base: EditorDocument, mine: EditorDocument, theirs: EditorDocument):
   { document: EditorDocument; renames: Renames } {
-  const none = (): Renames => ({ elements: new Map(), layers: new Map(), blocks: new Map(), dimensionStyles: new Map() })
+  const none = (): Renames => ({ elements: new Map(), layers: new Map(), blocks: new Map(), dimensionStyles: new Map(),
+    layouts: new Map() })
   const ids = none()
   for (const part of PARTS) {
     const [was, my, their] = [base, mine, theirs].map((document) => partKeys(document, part))
@@ -139,8 +156,8 @@ function withoutClashes(base: EditorDocument, mine: EditorDocument, theirs: Edit
   }
   let next = renameDocument(mine, ids)
   // Elements are compared with their layers and blocks already renamed.
-  const [was, my, their] = [base, next, theirs].map(elementKeys)
-  const elements = freeIds(clashes(was, my, their), new Set([...was.keys(), ...my.keys(), ...their.keys()]),
+  const [was, my, their] = [base, next, theirs].map((document) => new Map([...sheetKeys(document), ...elementKeys(document)]))
+  const elements = freeIds(clashes(was, elementKeys(next), their), new Set([...was.keys(), ...my.keys(), ...their.keys()]),
     mine.nextElementSeq)
   if (elements.size > 0) {
     next = renameDocument(next, { ...none(), elements })
@@ -280,6 +297,8 @@ export function mergeDrawings(base: EditorDocument, mineAsIs: EditorDocument, th
       mine[part] ?? [], theirs[part] ?? [])
     if (merged.conflicts.length > 0) conflicts.push(part)
     if (merged.items.length > 0) Object.assign(document, { [part]: merged.items })
+    // A save without layouts keeps the stored ones, so that the last one gone has to be said with an empty list.
+    else if (part === 'layouts' && (mine.layouts || theirs.layouts)) document.layouts = []
     else if (mine[part]?.length !== 0) delete document[part]
   }
 
@@ -295,7 +314,7 @@ export function mergeDrawings(base: EditorDocument, mineAsIs: EditorDocument, th
   return { document: updateAnchoredDimensions(base, document), conflicts, renames }
 }
 
-export type SaveLimit = 'blocks-too-large' | 'layers-too-large' | 'drawing-too-large'
+export type SaveLimit = 'blocks-too-large' | 'layouts-too-large' | 'layers-too-large' | 'drawing-too-large'
 
 /**
  * The limit of the server a drawing is over, or null. Blocks count on their own; layers and fields the server does not
@@ -306,12 +325,13 @@ export function overSaveLimit(document: EditorDocument): SaveLimit | null {
   const size = (value: unknown) => value === undefined ? 0 : new TextEncoder().encode(
     typeof value === 'string' ? value : JSON.stringify(value)).length
   if (size(saved.blocks) > MAX_BLOCK_BYTES) return 'blocks-too-large'
+  if (size(saved.layouts) > MAX_LAYOUT_BYTES) return 'layouts-too-large'
   const elementKnown = new Set(['id', 'type', 'x', 'y', 'width', 'height', 'rotation', 'opacity', 'parentId', 'locked',
     'hidden', 'order', 'geometry', 'style', 'layerId', 'byLayer'])
   const documentExtra = document.extra ? size(document.extra) : 0
   // The server does not know dimension styles, so they count with the layers.
   let carried = size(saved.layers) + size(saved.dimensionStyles) + documentExtra
-  let total = carried + size(saved.blocks)
+  let total = carried + size(saved.blocks) + size(saved.layouts)
   for (const element of saved.elements) {
     const unknown = Object.entries(element).filter(([key]) => !elementKnown.has(key))
     const extra = unknown.length ? size(Object.fromEntries(unknown)) : 0
