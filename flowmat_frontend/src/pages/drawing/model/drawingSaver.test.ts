@@ -319,6 +319,59 @@ it('counts dimension styles with the layers toward the limit of what the server 
   expect(saver.snapshot()).toMatchObject({ status: 'failed', failure: 'layers-too-large' })
 })
 
+describe('layouts, which this screen does not show yet', () => {
+  const sheet = (id: string, name: string, elements: unknown[] = []) => ({ id, name, paper: 'A3', landscape: true,
+    viewports: [{ id: 'v1', x: 10, y: 10, width: 200, height: 150, center: { x: 0, y: 0 }, scale: 50 }], elements })
+  const withSheets = (layouts: unknown[] | undefined) => server({ ...draftingDrawingDto(),
+    ...(layouts === undefined ? null : { layouts: layouts as BackendEditorDocumentDto['layouts'] }) })
+  const onSheet = (id: string) => ({ ...draftingDrawingDto().elements[0], id })
+
+  it('sends none when the drawing has none: neither left out ones nor an empty list appear', async () => {
+    const { remote, saver } = await start(withSheets(undefined))
+    const put = vi.spyOn(remote.api, 'put')
+    await saver.edit({ ...saver.snapshot().document, drawingScale: 50 })
+    expect(editorDocumentToBackendSaveInput(put.mock.calls[0][0])).not.toHaveProperty('layouts')
+  })
+
+  it('sends stored layouts back as they were with a full save, their elements included', async () => {
+    const stored = [sheet('layout-1', 'Plan', [onSheet('shape-90')])]
+    const { remote, saver } = await start(withSheets(stored))
+    await saver.edit({ ...saver.snapshot().document, drawingScale: 50 })
+    expect(remote.calls).toEqual(['put'])
+    expect(remote.now().layouts).toMatchObject([{ id: 'layout-1', name: 'Plan', viewports: stored[0].viewports,
+      elements: [{ id: 'shape-90', geometry: stored[0].elements[0] && (stored[0].elements[0] as { geometry: object }).geometry }] }])
+    await saver.edit(moved(saver.snapshot().document, 'shape-1', 500))
+    expect(remote.calls).toEqual(['put', 'patch'])
+    expect(remote.now().layouts).toHaveLength(1)
+  })
+
+  it('keeps an empty list an empty list', async () => {
+    const { remote, saver } = await start(withSheets([]))
+    await saver.edit({ ...saver.snapshot().document, drawingScale: 50 })
+    expect(remote.now().layouts).toEqual([])
+  })
+
+  it('merges layouts by id, and says there are none when both removed what was left', async () => {
+    const two = [sheet('layout-1', 'Plan'), sheet('layout-2', 'Detail')]
+    const { remote, saver } = await start(withSheets(two))
+    remote.change((dto) => { dto.layouts = [dto.layouts![0]] })
+    const document = saver.snapshot().document
+    await saver.edit({ ...document, layouts: document.layouts!.slice(1) })
+    expect(saver.snapshot()).toMatchObject({ status: 'saved', conflicts: [] })
+    expect(remote.now().layouts).toEqual([])
+  })
+
+  it('gives a new shape another id when a layout saved meanwhile uses it', async () => {
+    const { remote, saver } = await start(withSheets(undefined))
+    remote.change((dto) => { dto.layouts = [sheet('layout-1', 'Plan', [onSheet('shape-30')])] as never })
+    await saver.edit({ ...added(saver.snapshot().document, 'shape-30'), drawingScale: 50 })
+    expect(saver.snapshot().status).toBe('saved')
+    expect(remote.element('shape-30')).toBeUndefined()
+    expect(remote.now().layouts![0].elements[0].id).toBe('shape-30')
+    expect(remote.now().elements.length).toBe(draftingDrawingDto().elements.length + 1)
+  })
+})
+
 it('counts fields the server does not know against their own limit, but not layer ids and by-layer marks', async () => {
   const { remote, saver } = await start()
   const document = saver.snapshot().document

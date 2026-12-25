@@ -301,6 +301,33 @@ test('a dimension style and the dimension put in it are kept by the server', asy
   }
 })
 
+test('stored layouts stay through a full save from the drawing screen', async ({ browser }) => {
+  test.setTimeout(90_000)
+  const { page, headers } = await signIn(browser)
+  const made = await page.request.post('/api/workflows', { headers,
+    data: { projectId: 'prj_demo_main', workflowName: `Layout ${Date.now()}` } })
+  expect(made.ok()).toBe(true)
+  const workflowId = (await made.json()).data.workflowId as string
+  const address = `/api/workflows/${workflowId}/editor-document`
+  const stored = async () => (await (await page.request.get(address, { headers })).json()).data as Stored
+  const layouts = [{ id: 'layout-1', name: 'Plan', paper: 'A3', landscape: true,
+    viewports: [{ id: 'v1', x: 10, y: 10, width: 200, height: 150, center: { x: 0, y: 0 }, scale: 50 }], elements: [] }]
+  try {
+    const put = await page.request.put(address, { headers,
+      data: { expectedVersion: 0, schemaVersion: 6, elements: [], layouts } })
+    expect(put.ok()).toBe(true)
+
+    await open(page, workflowId)
+    await page.getByRole('combobox', { name: 'Units' }).selectOption('cm')
+    await saved(page)
+    await expect.poll(async () => (await stored()).units).toBe('cm')
+    expect((await stored()).layouts).toEqual(layouts)
+  } finally {
+    await page.request.delete(`/api/workflows/${workflowId}`, { headers })
+    await page.context().close()
+  }
+})
+
 test('what someone else saves appears while the drawing is open, once no tool is in use', async ({ browser }) => {
   test.setTimeout(90_000)
   const first = await signIn(browser)
@@ -393,7 +420,7 @@ test('what was saved while the connection was down appears when it comes back', 
   }
 })
 
-interface Stored { version: number; units?: string; layers?: unknown[]; blocks?: unknown[]; dimensionStyles?: unknown[]
+interface Stored { version: number; units?: string; layers?: unknown[]; blocks?: unknown[]; dimensionStyles?: unknown[]; layouts?: unknown[]
   elements: Array<Record<string, unknown> & { id: string; type: string }> }
 
 /** What the drawing holds, without the versions saving moves on. */

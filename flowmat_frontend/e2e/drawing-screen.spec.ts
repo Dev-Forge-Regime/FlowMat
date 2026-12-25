@@ -890,3 +890,26 @@ test('choosing a shape neither moves the drawing nor lays its fields over the sh
     await expect(panel).toHaveCount(0)
   }
 })
+
+// The screen does not show layouts yet; a full save must neither drop the stored ones nor say there are none.
+test('a change on the screen leaves the stored layouts as they are, and makes none', async ({ page }) => {
+  const layouts = [{ id: 'layout-1', name: 'Plan', paper: 'A3', landscape: true, viewports: [],
+    elements: [{ ...rectangle, id: 'shape-90' }] }]
+  const server = await serve(page, { elements: [{ ...rectangle }] })
+  savedElsewhere(server.drawing, { layouts, schemaVersion: 6 })
+  await page.reload()
+  await expect(shapes(page)).toHaveCount(1)
+  await expect(page.getByRole('tab', { name: 'Model' })).toHaveCount(0)
+
+  await page.getByRole('combobox', { name: 'Units' }).selectOption('cm')
+  await expect.poll(() => server.writes).toEqual(['PUT'])
+  await expect(saveState(page)).toHaveText('Saved')
+  expect(server.drawing.layouts).toMatchObject([{ id: 'layout-1', name: 'Plan', elements: [{ id: 'shape-90' }] }])
+
+  delete server.drawing.layouts
+  await page.reload()
+  await expect(shapes(page)).toHaveCount(1)
+  await page.getByRole('combobox', { name: 'Units' }).selectOption('m')
+  await expect.poll(() => server.writes).toEqual(['PUT', 'PUT'])
+  expect(server.drawing).not.toHaveProperty('layouts')
+})
