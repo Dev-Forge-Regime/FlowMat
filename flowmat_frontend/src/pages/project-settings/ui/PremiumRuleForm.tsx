@@ -44,7 +44,7 @@ export function PremiumRuleForm({ label, today, pending, onSave }: {
         </label>
         <label className="ui-field">Week starts
           <select aria-label={t('Week starts on')} {...field('weekStartsOn')}>
-            {WEEKDAYS.map((name, index) => <option key={name} value={String(index + 1)}>{name}</option>)}
+            {WEEKDAYS.map((name, index) => <option key={name} value={String(index + 1)}>{t(name)}</option>)}
           </select>
         </label>
         <label className="ui-field">Night from

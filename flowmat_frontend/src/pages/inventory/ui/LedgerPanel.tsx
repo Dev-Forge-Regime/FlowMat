@@ -93,11 +93,11 @@ export function LedgerPanel({ projectId, items }: { projectId: string; items: It
           </select>
         </label>
         <label className="ui-field">
-          <span>{t('From')}</span>
+          <span>{t('From date')}</span>
           <input type="date" value={filter.from} onChange={(e) => update({ from: e.target.value })} />
         </label>
         <label className="ui-field">
-          <span>{t('To')}</span>
+          <span>{t('To date')}</span>
           <input type="date" value={filter.to} onChange={(e) => update({ to: e.target.value })} />
         </label>
         <label className="ui-field ui-field--fill">

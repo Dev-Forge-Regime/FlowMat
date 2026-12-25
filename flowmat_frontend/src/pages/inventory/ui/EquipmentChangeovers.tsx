@@ -54,11 +54,11 @@ export function EquipmentChangeovers({ equipment }: { equipment: EquipmentDto })
       </span>
       {rulesQuery.isError && <p role="alert">{errorMessage(rulesQuery.error)}</p>}
       <form aria-label={t('Add changeover')} onSubmit={submit} className="ui-toolbar-end">
-        <label>{t('From')}<select value={form.fromItemId} onChange={(event) => setForm({ ...form, fromItemId: event.target.value })}>
+        <label>{t('From item')}<select value={form.fromItemId} onChange={(event) => setForm({ ...form, fromItemId: event.target.value })}>
           <option value="">{t('Any item')}</option>
           {items.map((item) => <option key={item.itemId} value={item.itemId}>{changeoverSide(item.itemCode, item.itemName)}</option>)}
         </select></label>
-        <label>{t('To')}<select value={form.toItemId} onChange={(event) => setForm({ ...form, toItemId: event.target.value })}>
+        <label>{t('To item')}<select value={form.toItemId} onChange={(event) => setForm({ ...form, toItemId: event.target.value })}>
           <option value="">{t('Any item')}</option>
           {items.map((item) => <option key={item.itemId} value={item.itemId}>{changeoverSide(item.itemCode, item.itemName)}</option>)}
         </select></label>
@@ -73,7 +73,7 @@ export function EquipmentChangeovers({ equipment }: { equipment: EquipmentDto })
       {rules.length === 0
         ? <p className="inspector-hint">{t('No changeover times set for item pairs or the default.')}</p>
         : <table aria-label={t('Changeover list')} data-width="full">
-          <thead><tr><th className="ui-cell--snug">{t('From')}</th><th className="ui-cell--snug">{t('To')}</th><th className="ui-cell--snug">{t('Time')}</th><th className="ui-cell--snug">{t('Note')}</th>
+          <thead><tr><th className="ui-cell--snug">{t('From item')}</th><th className="ui-cell--snug">{t('To item')}</th><th className="ui-cell--snug">{t('Time')}</th><th className="ui-cell--snug">{t('Note')}</th>
             <th className="ui-cell--snug">{t('Actions')}</th></tr></thead>
           <tbody>{rules.map((rule) => {
             const isEditing = editing?.changeoverId === rule.changeoverId

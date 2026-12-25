@@ -212,7 +212,7 @@ export function EquipmentSchedulePanel({ equipment, others = [], onClose }: {
                 <legend>{index === 0 ? t('Work days') : t('{name} days', { name })}</legend>
                 {DAYS.map(([day, label]) => <label key={day} className="ui-nowrap-text">
                   <input type="checkbox" checked={shift.workDays.includes(day)}
-                    onChange={() => setEditedCalendar(withShift(form, index, { workDays: toggleDay(shift.workDays, day) }))} />{label}
+                    onChange={() => setEditedCalendar(withShift(form, index, { workDays: toggleDay(shift.workDays, day) }))} />{t(label)}
                 </label>)}
               </fieldset>
               {form.shifts.length > 1 && <button type="button"
@@ -251,7 +251,7 @@ export function EquipmentSchedulePanel({ equipment, others = [], onClose }: {
                   <label key={number} className="ui-nowrap-text"><input type="checkbox"
                     checked={(dayForm.weekDays ?? ALL_WEEK_DAYS).includes(number)}
                     onChange={() => setDayForm({ ...dayForm, weekDays: toggleDay([...(dayForm.weekDays ?? ALL_WEEK_DAYS)], number) })} />
-                    {label}</label>
+                    {t(label)}</label>
                 ))}
               </span>
             )}
@@ -260,7 +260,7 @@ export function EquipmentSchedulePanel({ equipment, others = [], onClose }: {
             {!dayForm.closed && dayForm.shifts.map((shift, index) => {
               const number = index === 0 ? '' : ` ${index + 1}`
               return <span key={index} role="group" aria-label={t('Day shift{number}', { number })} className="ui-toolbar-end">
-                <label>{t('From')}{number}<input type="time" value={shift.shiftStart} required
+                <label>{t('From time')}{number}<input type="time" value={shift.shiftStart} required
                   onChange={(event) => setDayForm(withDayShift(dayForm, index, { shiftStart: event.target.value }))} /></label>
                 <label>{t('Until')}{number}<input type="time" value={shift.shiftEnd} required
                   onChange={(event) => setDayForm(withDayShift(dayForm, index, { shiftEnd: event.target.value }))} /></label>
