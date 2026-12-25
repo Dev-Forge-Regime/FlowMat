@@ -17,10 +17,8 @@ const NOT_YET: string[] = [
   'inventory/ui/BomExplosion.tsx',
   'inventory/ui/BomWhereUsed.tsx',
   'inventory/ui/CountPlansPanel.tsx',
-  'inventory/ui/InspectionStandardsPanel.tsx',
   'inventory/ui/ItemDetail.tsx',
   'inventory/ui/OpenOrderNeeds.tsx',
-  'inventory/ui/QualityPanel.tsx',
   'inventory/ui/StockAlerts.tsx',
   'inventory/ui/StockValueTrend.tsx',
   'inventory/ui/UnitsPanel.tsx',
@@ -95,6 +93,9 @@ function untranslated(file: string): string[] {
     else if (ts.isBinaryExpression(node) && ['&&', '||', '??'].includes(node.operatorToken.getText(source))) shown(node.right)
   }
   const visit = (node: ts.Node) => {
+    // A table of names (X_LABELS[key]) shown as it is stays English.
+    if (ts.isElementAccessExpression(node) && /_LABELS$/.test(node.expression.getText(source))
+      && ts.isJsxExpression(node.parent)) found.push(node.getText(source))
     if (ts.isJsxText(node)) { if (word.test(node.text)) found.push(node.text.replace(/\s+/g, ' ').trim()) }
     else if (ts.isJsxExpression(node) && (ts.isJsxElement(node.parent) || ts.isJsxFragment(node.parent))) shown(node.expression)
     else if (ts.isJsxAttribute(node) && visibleAttributes.test(node.name.getText(source)) && node.initializer) {
@@ -133,23 +134,12 @@ const MODEL_NOT_YET: string[] = [
   'inventory/model/bomExplosionModel.ts',
   'inventory/model/bomLineTypeModel.ts',
   'inventory/model/bomModel.ts',
-  'inventory/model/changeoverModel.ts',
   'inventory/model/countModel.ts',
   'inventory/model/countPlanModel.ts',
   'inventory/model/countSheetModel.ts',
-  'inventory/model/disposalCostModel.ts',
-  'inventory/model/equipmentHourlyCostModel.ts',
-  'inventory/model/equipmentLoadModel.ts',
-  'inventory/model/equipmentModel.ts',
-  'inventory/model/equipmentScheduleModel.ts',
   'inventory/model/itemCsvModel.ts',
   'inventory/model/needsTimingModel.ts',
-  'inventory/model/nonconformityModel.ts',
-  'inventory/model/qualityOverviewModel.ts',
-  'inventory/model/setupAttributesModel.ts',
-  'inventory/model/stockAlertModel.ts',
   'inventory/model/stockImportModel.ts',
-  'inventory/model/stockModel.ts',
   'inventory/model/transferAnalysisModel.ts',
   'inventory/model/versionHistoryModel.ts',
   'inventory/model/workInstructionModel.ts',
@@ -203,6 +193,8 @@ function modelSentences(file: string): string[] {
   const visit = (node: ts.Node) => {
     // Imports, types and patterns are never shown; neither is the text t() looks up (its values are).
     if (ts.isImportDeclaration(node) || ts.isTypeNode(node) || ts.isRegularExpressionLiteral(node)) return
+    // Tables of names are looked up with t(name) where they are shown.
+    if (ts.isVariableDeclaration(node) && /(_LABELS|^NUMBERS)$/.test(node.name.getText(source))) return
     if (ts.isCallExpression(node) && ['t', 'nameOf'].includes(node.expression.getText(source))) {
       node.arguments.slice(1).forEach(visit)
       return

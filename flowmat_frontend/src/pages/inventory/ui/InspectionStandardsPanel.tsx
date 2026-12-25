@@ -15,7 +15,7 @@ import {
 } from '../../../entities/quality/model/standardModel'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import type { ItemDto } from '../../../shared/types/api'
-import { t } from '../../../shared/i18n/t'
+import { nameOf, t } from '../../../shared/i18n/t'
 import { askConfirm } from '../../../shared/ui/ask'
 
 /**
@@ -84,10 +84,10 @@ export function InspectionStandardsPanel({ projectId, items }: { projectId: stri
                 <tr key={standard.standardId} style={{ opacity: standard.active ? 1 : 0.6 }}>
                   <td>{standard.itemCode ?? standard.itemId}</td>
                   <td>{standard.inspectionType}</td>
-                  <td>{STAGE_LABELS[standard.stage]}</td>
+                  <td>{t(STAGE_LABELS[standard.stage])}</td>
                   <td>{limitsText(standard.standardMin, standard.standardMax, standard.unit)}</td>
-                  <td>{standard.required ? 'yes' : 'no'}</td>
-                  <td>{standard.active ? 'active' : 'inactive'}</td>
+                  <td>{standard.required ? t('yes') : t('no')}</td>
+                  <td>{nameOf('locationStatus', standard.active ? 'active' : 'inactive')}</td>
                   <td className="ui-nowrap-text">
                     <button type="button" onClick={() => startEdit(standard)}>{t('Edit')}</button>{' '}
                     <button type="button" disabled={toggle.isPending} onClick={() => toggle.mutate(standard)}>
@@ -120,7 +120,7 @@ export function InspectionStandardsPanel({ projectId, items }: { projectId: stri
           </label>
           <label className="ui-field">{t('Stage')}
             <select value={form.stage} onChange={(event) => setForm({ ...form, stage: event.target.value as InspectionStage })}>
-              {STAGES.map((stage) => <option key={stage} value={stage}>{STAGE_LABELS[stage]}</option>)}
+              {STAGES.map((stage) => <option key={stage} value={stage}>{t(STAGE_LABELS[stage])}</option>)}
             </select>
           </label>
           <div className="ui-limit-fields">
