@@ -4,7 +4,8 @@ import { useSearchParams } from 'react-router-dom'
 import {
   useSaveWorkOrderMutation,
   useWorkOrderTransitionMutation,
-  useWorkOrdersQuery,
+  useProjectOpenWorkOrdersQuery,
+  useWorkOrderPages,
   type WorkOrderTransition,
 } from '../../../entities/production/api/useWorkOrders'
 import { errorMessage } from '../../../shared/lib/errorMessage'
@@ -33,6 +34,7 @@ import { WorkOrderAllocations } from './WorkOrderAllocations'
 import { WorkOrderReschedule } from './WorkOrderReschedule'
 import { useEquipmentQuery } from '../../../entities/catalog/api/useEquipment'
 import { t, nameOf } from '../../../shared/i18n/t'
+import { MoreRows, SearchBox, useSearchText } from '../../../shared/ui/PagedList'
 import { StatusBadge } from '../../../shared/ui/StatusBadge'
 import { dueState } from '../model/workOrderDue'
 import { askConfirm } from '../../../shared/ui/ask'
@@ -117,7 +119,10 @@ export function WorkOrdersPanel({
   items: ItemDto[]
 }) {
   const [scheduleFor, setScheduleFor] = useState<string | null>(null)
-  const ordersQuery = useWorkOrdersQuery(projectId)
+  const [status, setStatus] = useState('')
+  const search = useSearchText()
+  const ordersQuery = useWorkOrderPages(projectId, { status, q: search.text })
+  const openQuery = useProjectOpenWorkOrdersQuery(projectId)
   const saveMutation = useSaveWorkOrderMutation(projectId)
   const transitionMutation = useWorkOrderTransitionMutation(projectId)
 
@@ -136,7 +141,8 @@ export function WorkOrdersPanel({
   const makeItemId = searchParams.get('make')
   const [madeFrom, setMadeFrom] = useState<string | null>(null)
 
-  const orders = ordersQuery.data ?? []
+  const orders = ordersQuery.data?.pages.flatMap((page) => page.items) ?? []
+  const openOrders = openQuery.data ?? []
   const itemLabel = useMemo(() => new Map(items.map((item) => [item.itemId, `${item.itemCode} · ${item.itemName}`])), [items])
   const itemCode = useMemo(() => new Map(items.map((item) => [item.itemId, item.itemCode])), [items])
   const workflowLabel = useMemo(() => new Map(workflows.map((wf) => [wf.workflowId, wf.workflowName])), [workflows])
@@ -292,12 +298,22 @@ export function WorkOrdersPanel({
   return (
     <div className="ui-split ui-split--side-340 wo-layout">
       <section className="wo-orders">
+        <label className="ui-caption">{t('Status')}{' '}
+          <select aria-label={t('Work order status')} value={status} onChange={(event) => setStatus(event.target.value)}>
+            <option value="">{t('all')}</option>
+            {(['draft', 'approved', 'in_progress', 'completed', 'cancelled'] as const).map((one) => <option key={one} value={one}>{nameOf('workOrderStatus', one.replace('_', ' '))}</option>)}
+          </select>
+        </label>{' '}
+        <SearchBox label={t('Search work orders')} placeholder={t('number or title')} search={search} />
         {ordersQuery.isLoading && <LoadingState message={t('Loading work orders...')} />}
         {ordersQuery.isError && (
           <p className="ui-danger">{errorMessage(ordersQuery.error, t('Failed to load work orders.'))}</p>
         )}
-        {!ordersQuery.isLoading && orders.length === 0 && (
-          <EmptyState message={t('No work orders yet. Create a draft, have the project owner approve it, then start runs against it.')} />
+        {ordersQuery.isSuccess && orders.length === 0 && (status || search.text
+          ? <EmptyState message={t('No work orders match.')}>
+            <button type="button" onClick={() => { setStatus(''); search.clear() }}>{t('Clear the filter')}</button>
+          </EmptyState>
+          : <EmptyState message={t('No work orders yet. Create a draft, have the project owner approve it, then start runs against it.')} />
         )}
         {orders.length > 0 && (
           <table role="table" className="wo-list" data-width="full" data-density="cozy">
@@ -412,8 +428,8 @@ export function WorkOrdersPanel({
                         <WorkOrderEquipmentPicker order={order} projectId={projectId} />
                         <WorkOrderCrewPicker order={order} projectId={projectId} />
                         <WorkOrderPlanSuggestion order={order} projectId={projectId} />
-                        <WorkOrderReadiness workOrderId={order.workOrderId} makeable={makeable}
-                          planned={plannedSupply(orders, order.workOrderId)}
+                        <WorkOrderReadiness workOrderId={order.workOrderId} makeable={openQuery.isSuccess ? makeable : undefined}
+                          planned={plannedSupply(openOrders, order.workOrderId)}
                           onMake={(material, quantity) => makeSubAssembly(order, material, quantity)} />
                         <WorkOrderAllocations order={order} projectId={projectId} />
                         <WorkOrderWasteEstimate workOrderId={order.workOrderId} />
@@ -436,7 +452,9 @@ export function WorkOrdersPanel({
             {errorMessage(transitionMutation.error, t('Failed to update work order.'))}
           </p>
         )}
-        <WorkOrderBatchPlan projectId={projectId} orders={orders} />
+        <MoreRows query={ordersQuery} shown={orders.length} />
+        {openQuery.isError && <p className="ui-danger ui-caption">{t('Could not load the open work orders.')}</p>}
+        <WorkOrderBatchPlan projectId={projectId} orders={openOrders} />
       </section>
 
       <section className="ui-panel">

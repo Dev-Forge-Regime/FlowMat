@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 // Planned dates are shown in the planning zone (Asia/Seoul by default).
@@ -33,7 +34,7 @@ test('ticked orders are planned in sequence and the drafts take their dates', as
 
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const request = route.request()
-    const { pathname } = new URL(request.url())
+    const pathname = mockedPath(request)
     const method = request.method()
     if (await answerAuth(route, pathname)) return
     if (method === 'POST' && pathname === '/api/work-orders/plan-suggestions') {
@@ -127,7 +128,7 @@ test('the project owner reschedules the approved orders to their suggestions wit
 
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const request = route.request()
-    const { pathname } = new URL(request.url())
+    const pathname = mockedPath(request)
     const method = request.method()
     if (await answerAuth(route, pathname)) return
     if (method === 'POST' && pathname === '/api/work-orders/plan-suggestions') {
@@ -200,7 +201,7 @@ test('Suggest order puts the ticked orders in the order with the fewest changeov
 
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const request = route.request()
-    const { pathname } = new URL(request.url())
+    const pathname = mockedPath(request)
     const method = request.method()
     if (await answerAuth(route, pathname)) return
     if (method === 'POST' && pathname === '/api/work-orders/plan-order') {

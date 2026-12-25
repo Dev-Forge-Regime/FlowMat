@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { SalesOrderDto } from '../../../entities/sales/api/useSalesOrders'
-import type { InventoryDto, ItemDto, ReorderLineDto, WorkOrderDto } from '../../../shared/types/api'
+import type { InventoryDto, ItemDto, ReorderLineDto } from '../../../shared/types/api'
 import {
   dayOr, forPartner, lastMonths, monthEnd, monthRows, monthStart, orderMargins, owedTotals, partnerChoices, stockTotals,
-  workOrderTotals,
 } from './overviewModel'
 
 describe('overviewModel', () => {
@@ -38,12 +37,6 @@ describe('overviewModel', () => {
   it('splits what is owed into past due and counts late work orders', () => {
     expect(owedTotals([{ balance: 1300, days1To30: 300, days31To60: 0, days61To90: 0, over90: 100 } as never,
       { balance: 0, days1To30: 0, days31To60: 0, days61To90: 0, over90: 0 } as never])).toEqual({ balance: 1300, overdue: 400, partners: 1 })
-    const orders = [
-      { workOrderStatus: 'in_progress', plannedEndAt: '2026-11-01T00:00:00Z' },
-      { workOrderStatus: 'approved', plannedEndAt: '2026-12-31T00:00:00Z' },
-      { workOrderStatus: 'completed', plannedEndAt: '2026-10-01T00:00:00Z' },
-    ] as WorkOrderDto[]
-    expect(workOrderTotals(orders, new Date('2026-11-29T00:00:00Z'))).toEqual({ open: 2, inProgress: 1, late: 1 })
   })
 
   it('values stock at standard cost and gives no value when a held item has no cost', () => {

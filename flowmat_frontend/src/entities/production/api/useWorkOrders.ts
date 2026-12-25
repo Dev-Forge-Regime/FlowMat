@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { httpClient } from '../../../shared/api/httpClient'
+import { usePagedList } from '../../../shared/api/pagedList'
 import { unwrapApiResponse } from '../../../shared/api/unwrapApiResponse'
 import type { ApiEnvelope, WorkOrderDto } from '../../../shared/types/api'
 
@@ -28,16 +29,36 @@ export interface WorkOrderInput {
 
 export type WorkOrderTransition = 'approve' | 'cancel' | 'complete'
 
-async function fetchWorkOrders(projectId: string): Promise<WorkOrderDto[]> {
-  return unwrapApiResponse(
-    await httpClient.get<ApiEnvelope<WorkOrderDto[]>>(`/work-orders?projectId=${encodeURIComponent(projectId)}`),
-  )
+/** How many orders a project has; open ones are neither completed nor cancelled, late ones are open past their planned end. */
+export interface WorkOrderTotalsDto {
+  total: number
+  open: number
+  inProgress: number
+  late: number
 }
 
-export function useWorkOrdersQuery(projectId: string) {
+/** The orders a page at a time, newest first; `q` is looked for in the number and the title (ADR-103). */
+export function useWorkOrderPages(projectId: string, filter: { status: string; q: string }) {
+  return usePagedList<WorkOrderDto>(['work-orders', projectId], '/work-orders', projectId, {
+    ...(filter.status && { status: filter.status }), ...(filter.q && { q: filter.q }),
+  })
+}
+
+/** Every order neither completed nor cancelled, newest first. */
+export function useProjectOpenWorkOrdersQuery(projectId: string) {
   return useQuery<WorkOrderDto[]>({
-    queryKey: ['work-orders', projectId],
-    queryFn: () => fetchWorkOrders(projectId),
+    queryKey: ['work-orders', projectId, 'open'],
+    queryFn: async () => unwrapApiResponse(
+      await httpClient.get<ApiEnvelope<WorkOrderDto[]>>(`/work-orders/open?projectId=${encodeURIComponent(projectId)}`)),
+    enabled: Boolean(projectId),
+  })
+}
+
+export function useWorkOrderTotalsQuery(projectId: string) {
+  return useQuery<WorkOrderTotalsDto>({
+    queryKey: ['work-orders', projectId, 'totals'],
+    queryFn: async () => unwrapApiResponse(
+      await httpClient.get<ApiEnvelope<WorkOrderTotalsDto>>(`/work-orders/totals?projectId=${encodeURIComponent(projectId)}`)),
     enabled: Boolean(projectId),
   })
 }

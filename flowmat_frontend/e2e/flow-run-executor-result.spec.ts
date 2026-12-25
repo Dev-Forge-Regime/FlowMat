@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 // A step that runs through its node's executor (ADR-082), the reason the run failed, and the result file
@@ -17,7 +18,8 @@ test('a step runs through its executor, the failure says why, and the result dow
 
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const request = route.request()
-    const { pathname, searchParams } = new URL(request.url())
+    const { searchParams } = new URL(request.url())
+    const pathname = mockedPath(request)
     const method = request.method()
     if (await answerAuth(route, pathname)) return
     if (pathname === '/api/projects') return ok(route, [])

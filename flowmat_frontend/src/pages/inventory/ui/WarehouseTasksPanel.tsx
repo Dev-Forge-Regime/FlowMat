@@ -7,7 +7,7 @@ import {
   type WarehouseTaskCompletionInput,
   type WarehouseTaskStatus,
 } from '../../../entities/inventory/api/useWarehouseTasks'
-import { useWorkOrdersQuery } from '../../../entities/production/api/useWorkOrders'
+import { useProjectOpenWorkOrdersQuery } from '../../../entities/production/api/useWorkOrders'
 import { useCurrentUserQuery } from '../../../entities/auth/api/useCurrentUserQuery'
 import { useProjectMembersQuery } from '../../../entities/project/api/useProjectMembersQuery'
 import { errorMessage } from '../../../shared/lib/errorMessage'
@@ -50,7 +50,7 @@ export function WarehouseTasksPanel({ projectId, items }: { projectId: string; i
   const tasksQuery = useWarehouseTasksQuery(projectId, status || null)
   const openQuery = useWarehouseTasksQuery(projectId, 'open')
   const inventoriesQuery = useInventoriesQuery(projectId)
-  const workOrdersQuery = useWorkOrdersQuery(projectId)
+  const workOrdersQuery = useProjectOpenWorkOrdersQuery(projectId)
   const { create, pickList, complete, cancel, assign } = useWarehouseTaskMutations(projectId)
   // Who does a task (W7): the signed-in user and the project's members can be given open tasks.
   const me = useCurrentUserQuery().data?.userId ?? null
