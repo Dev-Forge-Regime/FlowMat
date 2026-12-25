@@ -150,7 +150,8 @@ function Drawing({ workflowId, api, loaded, title, back, canEdit, processes, use
       return list.length > 0 ? `${label}: ${list.join(', ')}` : ''
     }
     const lost = [counted(t('Not read'), skipped), counted(t('Read approximately'), approximated)].filter(Boolean)
-    if (read.elements.length === 0) {
+    // A file may hold only sheets of paper.
+    if (read.elements.length === 0 && !read.layouts?.length) {
       setNotice([t('Nothing in this file could be read, so the drawing was left as it was.'), ...lost].join(' '))
       return false
     }
@@ -159,7 +160,8 @@ function Drawing({ workflowId, api, loaded, title, back, canEdit, processes, use
       setNotice(`${t('This file was not opened.')} ${limitWords(tooLarge)}`)
       return false
     }
-    return saver.snapshot().document.elements.length === 0
+    const { elements, layouts } = saver.snapshot().document
+    return (elements.length === 0 && !layouts?.length)
       || askConfirm({ message: [t('Opening a DXF file replaces the whole drawing. Continue?'), ...lost].join('\n'),
         action: t('Replace the drawing'), danger: true })
   }
@@ -202,7 +204,7 @@ function Drawing({ workflowId, api, loaded, title, back, canEdit, processes, use
       <div ref={editorRef} className="drawing-editor">
         <DraftingEditor document={state.document} onChange={edit} width={size.width} height={size.height}
           readOnly={!canEdit || outdated} onImport={beforeImport} references={processes} historyRef={history}
-          nextId={newElementId} grid={grid} onGridChange={(next) => {
+          nextId={newElementId} layouts grid={grid} onGridChange={(next) => {
             setGrid(next)
             drawingPreferences.keepGrid(userId, next)
           }}

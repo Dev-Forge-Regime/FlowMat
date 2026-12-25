@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 for(const scenario of ['partial','released'] as const){
@@ -10,7 +11,7 @@ for(const scenario of ['partial','released'] as const){
       note:null,createdBy:'demo-owner',createdAt:'2026-10-05T12:00:00Z',finishedBy:null,finishedAt:null,transferId:null,cancelReason:null,assignedTo:null,allocationId:'allocation-reserved'}
     const tasks=[task];const completeRequests:Record<string,unknown>[]=[]
     await page.route(/^https?:\/\/[^/]+\/api\//,async(route)=>{
-      const request=route.request();const url=new URL(request.url());const pathname=url.pathname
+      const request=route.request();const url=new URL(request.url());const pathname=mockedPath(request)
       if(await answerAuth(route,pathname))return
       if(pathname==='/api/items')return ok(route,[{itemId:'raw',itemCode:'RAW',itemName:'Material',itemStatus:'active'}])
       if(pathname==='/api/work-orders')return ok(route,[order])

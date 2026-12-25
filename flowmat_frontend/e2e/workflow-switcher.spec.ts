@@ -41,7 +41,7 @@ test('another workflow of the project opens from the Collaborate tab, with a his
         currentUserRole: 'owner' })
     }
     if (pathname.endsWith('/editor-document')) {
-      return ok(route, { schemaVersion: 1, camera: { x: 0, y: 0, z: 1 }, nextElementSeq: 1, version: 0, versionNonce: 0, elements: [] })
+      return ok(route, { schemaVersion: 1, camera: { x: 0, y: 0, zoom: 1 }, nextElementSeq: 1, version: 0, versionNonce: 0, elements: [] })
     }
     if (pathname === '/api/workflows') return ok(route, workflows)
     return ok(route, [])

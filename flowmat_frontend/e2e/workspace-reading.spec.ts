@@ -47,7 +47,7 @@ async function openBakery(page: Page, hash = '') {
           connection('conn-bp', 'proc-bake', 'proc-pack')], annotations: [], currentUserRole: 'owner' })
     }
     if (pathname === '/api/workflows/wf-read/editor-document') {
-      return ok(route, { schemaVersion: 1, camera: { x: 0, y: 0, z: 1 }, nextElementSeq: 1, version: 0, versionNonce: 0, elements: [] })
+      return ok(route, { schemaVersion: 1, camera: { x: 0, y: 0, zoom: 1 }, nextElementSeq: 1, version: 0, versionNonce: 0, elements: [] })
     }
     if (pathname === '/api/workflows') return ok(route, [workflow])
     // R-0001 is running: Mix done, Bake retried after a failure, Cool waiting, and a step for a process removed since.

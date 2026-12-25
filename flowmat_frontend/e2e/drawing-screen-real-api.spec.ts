@@ -328,6 +328,43 @@ test('stored layouts stay through a full save from the drawing screen', async ({
   }
 })
 
+test('a layout made and drawn on is kept by the server and there when opened again', async ({ browser }) => {
+  test.setTimeout(90_000)
+  const { page, headers } = await signIn(browser)
+  const made = await page.request.post('/api/workflows', { headers,
+    data: { projectId: 'prj_demo_main', workflowName: `Sheet ${Date.now()}` } })
+  expect(made.ok()).toBe(true)
+  const workflowId = (await made.json()).data.workflowId as string
+  const stored = async () => (await (await page.request.get(`/api/workflows/${workflowId}/editor-document`, { headers }))
+    .json()).data as Stored
+  type Sheet = { elements: unknown[]; viewports: unknown[] }
+  try {
+    await open(page, workflowId)
+    await page.getByRole('button', { name: 'New layout' }).click()
+    await saved(page)
+    await page.getByRole('button', { name: 'Draw on the paper' }).click()
+    await clickTool(page, 'Rectangle')
+    // The paper's drawing is the one in use, after the model's.
+    const paper = page.locator('.drawing-page .flowmat-editor-surface').last()
+    const box = (await paper.boundingBox())!
+    await page.mouse.click(box.x + box.width / 4, box.y + box.height / 4)
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+    await saved(page)
+    await expect.poll(async () => ((await stored()).layouts as Sheet[] | undefined)?.[0].elements.length).toBe(1)
+    const written = await stored()
+    await expect(page.getByText('Changes someone else saved were added to your drawing.')).toHaveCount(0)
+
+    await page.reload()
+    await page.getByRole('tab', { name: 'Layout1' }).click()
+    await saved(page)
+    expect((await stored()).version).toBe(written.version)
+    expect((await stored()).layouts).toEqual(written.layouts)
+  } finally {
+    await page.request.delete(`/api/workflows/${workflowId}`, { headers })
+    await page.context().close()
+  }
+})
+
 test('what someone else saves appears while the drawing is open, once no tool is in use', async ({ browser }) => {
   test.setTimeout(90_000)
   const first = await signIn(browser)

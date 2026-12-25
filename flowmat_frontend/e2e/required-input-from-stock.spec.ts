@@ -35,7 +35,7 @@ test('a required input with nothing connected is taken from stock in one click',
         currentUserRole: 'owner' })
     }
     if (pathname === '/api/workflows/wf-stock/editor-document') {
-      return ok(route, { schemaVersion: 1, camera: { x: 0, y: 0, z: 1 }, nextElementSeq: 1, version: 0, versionNonce: 0, elements: [] })
+      return ok(route, { schemaVersion: 1, camera: { x: 0, y: 0, zoom: 1 }, nextElementSeq: 1, version: 0, versionNonce: 0, elements: [] })
     }
     if (pathname === '/api/workflows/wf-stock/validation') {
       return ok(route, milk.requiredYn === 'Y'

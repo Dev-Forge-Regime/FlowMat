@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 /**
@@ -16,7 +17,7 @@ test('the crew is chosen and readiness says their time', async ({ page }) => {
 
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const request = route.request()
-    const { pathname } = new URL(request.url())
+    const pathname = mockedPath(request)
     if (await answerAuth(route, pathname)) return
     if (pathname === '/api/work-orders/wo-1/crew' && request.method() === 'PUT') {
       const body = request.postDataJSON() as { members: { userId: string; sharePercent: number }[] }
