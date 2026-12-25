@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 test.use({ timezoneId: 'UTC', locale: 'en-US' })
@@ -27,7 +28,7 @@ test('sales credit notes: take a return off an invoice and cancel the credit not
     createdAt: '2041-09-07T09:00:00Z', cancelledBy: null, cancelledAt: null, cancelReason: null })
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const request = route.request()
-    const { pathname } = new URL(request.url())
+    const pathname = mockedPath(request)
     if (await answerAuth(route, pathname)) return
     const method = request.method()
     if (method === 'GET' && ['/api/projects', '/api/organizations', '/api/notifications', '/api/partners',
@@ -96,7 +97,7 @@ test('sales credit notes: release a payment to credit a paid invoice', async ({ 
     cancelledBy: null, cancelledAt: null, cancelReason: null, creditedAmount: issued ? 2200 : 0 })
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const request = route.request()
-    const { pathname } = new URL(request.url())
+    const pathname = mockedPath(request)
     if (await answerAuth(route, pathname)) return
     if (pathname === '/api/notifications/unread-count') return ok(route, { unread: 0 })
     if (pathname === `/api/billing-profiles/${projectId}` || pathname === `/api/accounting-profiles/${projectId}`) return ok(route, null)
