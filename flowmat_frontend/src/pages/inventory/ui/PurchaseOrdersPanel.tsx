@@ -359,7 +359,7 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
       {shown.length > 0 && <table aria-label={t('Purchase orders')} data-width="full">
         <thead><tr><th>{t('Number')}</th><th>{t('Supplier')}</th><th>{t('Status')}</th><th>{t('Lines')}</th><th>{t('Expected')}</th></tr></thead>
         <tbody>{shown.map((one) => <tr key={one.purchaseOrderId} style={{ fontWeight: one.purchaseOrderId === selectedId ? 600 : 400 }}>
-          <td><button type="button" onClick={() => select(one)}>{one.orderNumber}</button></td>
+          <td><button type="button" className="ui-nowrap-text" onClick={() => select(one)}>{one.orderNumber}</button></td>
           <td>{one.supplierName}</td>
           <td><StatusBadge kind="purchaseOrder" status={one.status} /></td>
           <td>{one.lines.length}</td>

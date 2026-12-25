@@ -19,8 +19,12 @@ export function readsPurchaseOrders(request: Request): boolean {
   return request.method() === 'GET' && READS.test(new URL(request.url()).pathname)
 }
 
-/** What the server answers such a read when the project has these orders, newest first (docs/domain/purchasing.md PO53-PO54). */
-export function purchaseOrderAnswer(url: string, orders: Order[], extra: Extra = {}): unknown {
+/**
+ * What the server answers such a read when the project has these orders, newest first (docs/domain/purchasing.md PO53-PO54).
+ * They can be any objects: a spec types its orders as it likes, or not at all.
+ */
+export function purchaseOrderAnswer(url: string, given: readonly unknown[], extra: Extra = {}): unknown {
+  const orders = given as Order[]
   const { pathname, searchParams } = new URL(url)
   const what = READS.exec(pathname)?.[1]
   const asked = (name: string) => searchParams.get(name)?.trim().toLowerCase() || null
