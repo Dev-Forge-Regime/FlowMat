@@ -1,4 +1,4 @@
-import { showForm } from '../../../shared/ui/stackedForm'
+import { showForm, showRow } from '../../../shared/ui/stackedForm'
 import { dateLocale } from '../../../shared/lib/dateLocale'
 import { useMemo, useState, type FormEvent, useRef } from 'react'
 import {
@@ -91,12 +91,16 @@ export function BomPanel({ projectId, items, units }: { projectId: string; items
                 {revisions.map((bom) => (
                   <tr
                     key={bom.bomId}
+                    data-row={bom.bomId}
                     onClick={() => { setSelectedId(bom.bomId); showForm(panelRef.current) }}
                     className="ui-row ui-click"
                     style={{ background: bom.bomId === selectedId ? 'var(--accent-bg)' : undefined }}
                   >
                     <td className="ui-cell">
-                      <code>v{bom.bomVersion}</code>
+                      {/* The keyboard's way in; the press reaches the row, which opens it. */}
+                      <button type="button" data-tone="link" aria-label={t('Open {number}', { number: `${bom.bomName} v${bom.bomVersion}` })}>
+                        <code>v{bom.bomVersion}</code>
+                      </button>
                       {(bom.effectiveFrom || bom.effectiveTo) && (
                         <span className="ui-tiny-dim"> {periodLabel(bom)}</span>
                       )}
@@ -123,7 +127,7 @@ export function BomPanel({ projectId, items, units }: { projectId: string; items
       </section>
 
       <section ref={panelRef} className="ui-panel">
-        {selected && <button type="button" data-stacked-only onClick={() => listRef.current?.scrollIntoView({ block: 'start' })}>
+        {selected && <button type="button" data-stacked-only onClick={() => showRow(listRef.current, selected.bomId)}>
           {t('Back to the list')}</button>}
         {selected ? (
           <BomDetail

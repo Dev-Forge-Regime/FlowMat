@@ -192,7 +192,7 @@ export function RunsRoute() {
           </label>
 
           <div className="ui-split ui-split--side-320" data-list-form="900">
-            <section>
+            <section className="ui-scroll-x">
               <button type="button" data-stacked-only onClick={() => showForm(startRef.current)}>{t('Start Run')}</button>
               {runsQuery.isLoading && <LoadingState message={t('Loading runs...')} />}
               {runsQuery.isError && (
@@ -205,19 +205,19 @@ export function RunsRoute() {
                 <table aria-label={t('Run list')} data-width="full" data-density="cozy">
                   <thead>
                     <tr className="ui-thead-row">
-                      <th>{t('Run')}</th>
-                      <th>{t('Workflow revision')}</th>
-                      <th>{t('Status')}</th>
-                      <th>{t('Type')}</th>
-                      <th>{t('Target item')}</th>
-                      <th className="ui-right">{t('Planned')}</th>
-                      <th className="ui-right">{t('Actual')}</th>
+                      <th className="ui-nowrap-text">{t('Run')}</th>
+                      <th className="ui-nowrap-text">{t('Workflow revision')}</th>
+                      <th className="ui-nowrap-text">{t('Status')}</th>
+                      <th className="ui-nowrap-text">{t('Type')}</th>
+                      <th className="ui-nowrap-text">{t('Target item')}</th>
+                      <th className="ui-right ui-nowrap-text">{t('Planned')}</th>
+                      <th className="ui-right ui-nowrap-text">{t('Actual')}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {runs.map((run) => (
                       <tr key={run.productionRunId} className="ui-row">
-                        <td>
+                        <td className="ui-nowrap-text">
                           <Link
                             to={`/projects/${projectId}/runs/${run.productionRunId}`}
                             className="ui-accent"

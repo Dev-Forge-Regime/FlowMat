@@ -1,6 +1,6 @@
 import { showDetail, showForm, showRow } from '../../../shared/ui/stackedForm'
 import { IMPORT_GUIDE_PARAM, IMPORT_GUIDE_VALUE, importGuidePath } from '../../../features/import-guide/model/importGuide'
-import { useRef, useState, type FormEvent, type SetStateAction } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type SetStateAction } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import './inventory.css'
 import { useItemsQuery } from '../../../entities/catalog/api/useItemsQuery'
@@ -104,6 +104,13 @@ export function InventoryRoute() {
   const formRef = useRef<HTMLElement>(null)
   const detailRef = useRef<HTMLDivElement>(null)
   const tableRef = useRef<HTMLDivElement>(null)
+  const wantedDetail = useRef<string | null>(null)
+  const shownDetailId = detailItem?.itemId
+  useEffect(() => {
+    if (!shownDetailId || wantedDetail.current !== shownDetailId) return
+    wantedDetail.current = null
+    showDetail(detailRef.current)
+  }, [shownDetailId])
   const EMPTY_ITEM_FORM = {
     itemCode: '',
     itemName: '',
@@ -126,6 +133,13 @@ export function InventoryRoute() {
   function setForm(next: SetStateAction<typeof EMPTY_ITEM_FORM>) {
     formRevision.current += 1
     updateForm(next)
+  }
+
+  function openDetails(itemId: string) {
+    // Already open: it will not be drawn again, so go to it now.
+    if (itemId === detailItemId) showDetail(detailRef.current)
+    else wantedDetail.current = itemId
+    setDetailItemId(itemId)
   }
 
   function resetForm() {
@@ -402,7 +416,7 @@ export function InventoryRoute() {
                     <td className="ui-dim">{item.lotManageYn === 'Y' ? t('tracked') : '-'}</td>
                     <td><StatusBadge kind="item" status={item.itemStatus} /></td>
                     <td className="ui-nowrap-text">
-                      <button type="button" onClick={() => { setDetailItemId(item.itemId); showDetail(detailRef.current ?? tableRef.current) }} data-act="gap">
+                      <button type="button" onClick={() => openDetails(item.itemId)} data-act="gap">
                         {t('Details')}
                       </button>
                       <RowMenu name={item.itemCode} actions={[

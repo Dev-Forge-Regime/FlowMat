@@ -110,6 +110,9 @@ async function openInventory(page: Page, tab: string, width: number) {
     if (await answerAuth(route, pathname)) return
     if (readsPurchaseOrders(request)) return ok(route, purchaseOrderAnswer(request.url(), purchases))
     if (pathname === '/api/items') return ok(route, items)
+    // What an item's details read beside its own record.
+    if (pathname === '/api/stock-analysis' || pathname === '/api/stock-waste') return ok(route, { lines: [] })
+    if (/ledger|transactions\/search/.test(pathname)) return ok(route, { items: [], hasMore: false, nextCursor: null })
     return ok(route, [])
   })
   await mockedLogin(page)
@@ -136,4 +139,35 @@ test('on a phone an item chosen to edit is shown in the form', async ({ page }) 
   await page.getByRole('button', { name: 'More actions for ITEM-1', exact: true }).click()
   await page.getByRole('button', { name: 'Edit', exact: true }).click()
   await expectUncovered(page.getByRole('heading', { name: 'Edit Item' }))
+})
+
+for (const width of [1280, 390]) {
+  test(`at ${width}px the first details opened from the end of a long item list are on screen`, async ({ page }) => {
+    await openInventory(page, 'items', width)
+    const row = page.getByRole('row', { name: /ITEM-40 / })
+    await row.getByRole('button', { name: 'Details' }).click()
+    const heading = page.getByRole('heading', { name: 'ITEM-40 Item 40' })
+    await expectUncovered(heading)
+    await expect(heading).toBeFocused()
+  })
+}
+
+test('a BOM opens from the keyboard and the way back returns to it', async ({ page }) => {
+  await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
+    const { pathname } = new URL(route.request().url())
+    if (await answerAuth(route, pathname)) return
+    if (pathname === '/api/items') return ok(route, items)
+    if (pathname === '/api/boms') {
+      return ok(route, [{ bomId: 'b1', projectId: 'prj-e2e', bomName: 'Bread', bomVersion: 1, targetItemId: 'i-1', bomStatus: 'draft',
+        baseQuantity: 1, baseUnit: 'ea', effectiveFrom: null, effectiveTo: null, lines: [], version: 0 }])
+    }
+    return ok(route, [])
+  })
+  await mockedLogin(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/projects/prj-e2e/inventory?tab=boms')
+  const open = page.getByRole('button', { name: 'Open Bread v1' })
+  await open.press('Enter')
+  await page.getByRole('button', { name: 'Back to the list' }).click()
+  await expect(open).toBeFocused()
 })
