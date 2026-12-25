@@ -17,7 +17,6 @@ const screenFiles = () => [
 /** Other work owns these screens. */
 const elsewhere = ['billing/', 'drawing/', 'editor-demo/']
 const NOT_YET: string[] = [
-  'admin/ui/AdminRoute.tsx',
   'home/ui/HomeRoute.tsx',
   'inventory/ui/BomCostRollup.tsx',
   'inventory/ui/BomExplosion.tsx',
@@ -28,9 +27,6 @@ const NOT_YET: string[] = [
   'inventory/ui/StockAlerts.tsx',
   'inventory/ui/StockValueTrend.tsx',
   'inventory/ui/UnitsPanel.tsx',
-  'organizations/ui/OrganizationsRoute.tsx',
-  'rules/ui/RulesRoute.tsx',
-  'templates/ui/TemplatesRoute.tsx',
   'workspace/ui/CanvasEdge.tsx',
   'workspace/ui/CanvasNode.tsx',
   'workspace/ui/ConnectionInspector.tsx',
@@ -143,7 +139,6 @@ const MODEL_NOT_YET: string[] = [
   'inventory/model/stockImportModel.ts',
   'inventory/model/transferAnalysisModel.ts',
   'inventory/model/workInstructionModel.ts',
-  'organizations/model/organizationModel.ts',
   'sequence/model/sequenceModel.ts',
   'workspace/model/canvasActions.ts',
   'workspace/model/canvasDeletion.ts',
