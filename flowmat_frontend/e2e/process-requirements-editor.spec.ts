@@ -33,7 +33,7 @@ test('the node inspector edits what a run takes', async ({ page }) => {
         currentUserRole: 'owner' })
     }
     if (pathname === '/api/workflows/wf-req/editor-document') {
-      return ok(route, { schemaVersion: 1, camera: { x: 0, y: 0, z: 1 }, nextElementSeq: 1, version: 0, versionNonce: 0, elements: [] })
+      return ok(route, { schemaVersion: 1, camera: { x: 0, y: 0, zoom: 1 }, nextElementSeq: 1, version: 0, versionNonce: 0, elements: [] })
     }
     if (pathname === '/api/processes/proc-mix/requirements') return ok(route, requirements)
     if (pathname === '/api/equipments') {

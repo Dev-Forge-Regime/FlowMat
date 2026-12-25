@@ -26,7 +26,7 @@ async function setup(page: Page, handler: (pathname: string, method: string, rou
     if (pathname === '/api/workflows') return ok(route, [workflow])
     if (pathname === `/api/workflows/${workflow.workflowId}/canvas`) return ok(route, {
       workflow, graphSeq: 0, processes: [process], processIos: [port], connections: [], annotations: [], currentUserRole: role })
-    if (pathname.endsWith('/editor-document')) return ok(route, { schemaVersion: 1, camera: { x: 0, y: 0, z: 1 },
+    if (pathname.endsWith('/editor-document')) return ok(route, { schemaVersion: 1, camera: { x: 0, y: 0, zoom: 1 },
       nextElementSeq: 1, version: 0, versionNonce: 0, elements: [] })
     if (pathname.endsWith('/execution-policy')) return ok(route, { processId: process.processId, version: 0 })
     if (pathname === `/api/projects/${projectId}/http-profiles`) return ok(route, [profile])
