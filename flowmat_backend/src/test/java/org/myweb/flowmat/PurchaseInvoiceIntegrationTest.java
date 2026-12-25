@@ -278,6 +278,10 @@ class PurchaseInvoiceIntegrationTest extends IntegrationTestSupport {
         call(member(project), post(path + "/close"), close, 403);
         call(DEMO_OWNER, post(path + "/close"), Map.of("projectId", other, "reason", "x", "requestId", UUID.randomUUID().toString()), 404);
         call(DEMO_OWNER, post(path + "/close"), Map.of("projectId", project, "reason", " ", "requestId", UUID.randomUUID().toString()), 400);
+        // Text the database cannot keep is refused as bad input, not as a conflict.
+        call(DEMO_OWNER, post(path + "/close"), Map.of("projectId", project, "reason", "a\u0000b", "requestId",
+            UUID.randomUUID().toString()), 400);
+        call(DEMO_OWNER, post(path + "/close"), Map.of("projectId", project, "reason", "x", "requestId", "a\u0000b"), 400);
         assertTrue(call(DEMO_OWNER, post(path + "/close"), close, 200).path("closed").asBoolean());
         assertTrue(call(DEMO_OWNER, post(path + "/close"), close, 200).path("closed").asBoolean());
         call(DEMO_OWNER, post("/purchase-invoices/unbilled/" + rows.path("receipts").get(1).path("receiptId").asText() + "/close"),

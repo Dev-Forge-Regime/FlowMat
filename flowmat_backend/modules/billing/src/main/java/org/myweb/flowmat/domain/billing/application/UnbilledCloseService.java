@@ -21,6 +21,7 @@ import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
 import org.myweb.flowmat.global.id.IdGenerator;
 import org.myweb.flowmat.global.paging.KeysetCursor;
+import org.myweb.flowmat.global.util.StorableText;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -58,10 +59,8 @@ public class UnbilledCloseService {
         }
         String project = required(request.projectId(), "projectId");
         access.requireProjectWriteAccess(project);
-        String requestId = required(request.requestId(), "requestId");
-        if (requestId.length() > MAX_REQUEST_ID) {
-            throw bad("requestId is at most " + MAX_REQUEST_ID + " characters.");
-        }
+        StorableText.require(receiptId, "receiptId");
+        String requestId = Fields.text(required(request.requestId(), "requestId"), "requestId", MAX_REQUEST_ID);
         closes.lockKey(BillingLock.of(project));
         UnbilledReceiptClose earlier = closes.findByProjectIdAndRequestId(project, requestId).orElse(null);
         if (earlier != null) {
@@ -75,12 +74,9 @@ public class UnbilledCloseService {
         }
         boolean closed = state(receiptId).closed();
         if (UnbilledReceiptClose.CLOSE.equals(action)) {
-            String reason = request.reason() == null ? "" : request.reason().trim();
-            if (reason.isEmpty()) {
+            String reason = Fields.text(request.reason(), "reason", MAX_REASON);
+            if (reason == null) {
                 throw bad("Say why no invoice will come for it.");
-            }
-            if (reason.length() > MAX_REASON) {
-                throw bad("reason is at most " + MAX_REASON + " characters.");
             }
             if (!invoiced.findAllByReceiptIdIn(List.of(receiptId)).isEmpty()) {
                 throw conflict("It is on a purchase invoice already.");
