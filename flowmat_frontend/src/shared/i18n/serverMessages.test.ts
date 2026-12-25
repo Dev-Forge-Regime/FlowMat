@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setLanguageForTest } from './language'
 import { loadServerMessages, translateServerMessage } from './serverMessages'
 
@@ -94,5 +94,22 @@ describe('server messages in Korean', () => {
     const english = results.map(translateServerMessage)
       .filter((korean) => (korean.replace(/HTTP|FlowMat/g, '').match(/[A-Za-z]{3,}/g) ?? []).length > 0)
     expect(english).toEqual([])
+  })
+
+  it('reads a few joined sentences and gives a long message of unknown text back at once', () => {
+    loadServerMessages(table)
+    setLanguageForTest('ko')
+    const three = 'The source sent no records. The schedule has no more times. The run stopped on an unexpected error.'
+    expect(translateServerMessage(three)).not.toMatch(/[A-Za-z]{3,}/)
+
+    // Counted rather than timed: at most one look through the templates for each full stop, and one for the whole.
+    const looks = vi.spyOn(RegExp.prototype, 'exec')
+    translateServerMessage('A note somebody typed.')
+    const oneLook = looks.mock.calls.length
+    looks.mockClear()
+    const long = Array.from({ length: 30 }, (_, index) => `A note somebody typed about line ${index}.`).join(' ')
+    expect(translateServerMessage(long)).toBe(long)
+    expect(looks.mock.calls.length).toBeLessThanOrEqual(31 * oneLook)
+    looks.mockRestore()
   })
 })

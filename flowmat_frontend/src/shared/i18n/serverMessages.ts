@@ -47,24 +47,13 @@ const SENTENCE_SLOTS: Record<string, number[]> = {
   'The response has no list of records at {0}.': [0],
 }
 
-/** A message the server put together from two sentences, both of which are known; null otherwise. */
-function joined(message: string): string | null {
-  for (let at = message.indexOf('. '); at >= 0; at = message.indexOf('. ', at + 2)) {
-    const first = translateServerMessage(message.slice(0, at + 1))
-    const rest = translateServerMessage(message.slice(at + 2))
-    if (first !== message.slice(0, at + 1) && rest !== message.slice(at + 2)) return `${first} ${rest}`
-  }
-  return null
-}
+/** How many sentences one message is read as at most; a run's result joins two. */
+const MAX_SENTENCES = 4
 
-/** The message in the screens' language: Korean when chosen and known, otherwise as the server sent it. */
-export function translateServerMessage(message: string): string {
-  if (currentLanguage() !== 'ko' || exact === null) return message
-  const whole = exact.get(message)
+/** One message of the table: whole by its text, else by the first template that fits; null when neither does. */
+function known(message: string): string | null {
+  const whole = exact?.get(message)
   if (whole !== undefined) return whole
-  // Before the templates: one whose first value can be anything would take the sentence before it into that value.
-  const both = joined(message)
-  if (both !== null) return both
   for (const one of patterns) {
     const match = one.pattern.exec(message)
     if (!match) continue
@@ -75,7 +64,34 @@ export function translateServerMessage(message: string): string {
     })
     return one.korean.replace(/\{(\d+)\}/g, (_, slot: string) => values[Number(slot)] ?? '')
   }
-  return message
+  return null
+}
+
+/**
+ * A message the server put together from known sentences; null otherwise. The first piece is only looked up, never split
+ * again, and the rest is read only when it is known, so a long message of unknown text costs one look per full stop.
+ */
+function joined(message: string, sentences: number): string | null {
+  for (let at = message.indexOf('. '); at >= 0; at = message.indexOf('. ', at + 2)) {
+    const first = known(message.slice(0, at + 1))
+    if (first === null) continue
+    const rest = read(message.slice(at + 2), sentences - 1)
+    if (rest !== null) return `${first} ${rest}`
+  }
+  return null
+}
+
+function read(message: string, sentences: number): string | null {
+  const whole = exact?.get(message)
+  if (whole !== undefined) return whole
+  // Before the templates: one whose first value can be anything would take the sentence before it into that value.
+  return (sentences > 1 ? joined(message, sentences) : null) ?? known(message)
+}
+
+/** The message in the screens' language: Korean when chosen and known, otherwise as the server sent it. */
+export function translateServerMessage(message: string): string {
+  if (currentLanguage() !== 'ko' || exact === null) return message
+  return read(message, MAX_SENTENCES) ?? message
 }
 
 /** Loads the Korean table in the background when the screens speak Korean; until it arrives, messages stay English. */
