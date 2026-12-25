@@ -216,6 +216,11 @@
   align-content: center;
 }
 
+/* The reason for closing a receipt goes under its line when there is no room beside it. */
+.billing-close {
+  flex-wrap: wrap;
+}
+
 /* Received with no invoice: a phone shows each supplier as a block, so that its name is not broken up. */
 .billing-unbilled__label {
   display: none;

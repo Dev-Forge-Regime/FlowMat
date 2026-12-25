@@ -1372,5 +1372,11 @@
 "Say why the month is reopened.": "마감을 푸는 이유를 적으세요.",
 "Send the month.": "마감할 달을 보내세요.",
 "This request id already did something else.": "이 요청 번호는 이미 다른 일에 쓰였습니다.",
-"throughMonth is like 2041-09.": "마감할 달은 2041-09처럼 적습니다."
+"throughMonth is like 2041-09.": "마감할 달은 2041-09처럼 적습니다.",
+"Say why no invoice will come for it.": "전표를 받지 않는 이유를 적으세요.",
+"It is on a purchase invoice already.": "이미 매입 전표에 올라 있습니다.",
+"It is closed already.": "이미 닫았습니다.",
+"It is not closed.": "닫은 입고가 아닙니다.",
+"reason is at most {0} characters.": "이유는 {0}자 이하로 적으세요.",
+"requestId is at most {0} characters.": "요청 번호는 {0}자 이하입니다."
 }
