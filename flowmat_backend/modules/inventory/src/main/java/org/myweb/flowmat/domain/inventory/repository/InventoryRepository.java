@@ -8,14 +8,17 @@ import java.util.List;
 import java.util.Optional;
 import org.myweb.flowmat.domain.inventory.domain.entity.Inventory;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-public interface InventoryRepository extends JpaRepository<Inventory, String> {
+public interface InventoryRepository extends JpaRepository<Inventory, String>, JpaSpecificationExecutor<Inventory> {
 
     List<Inventory> findAllByProjectIdAndDeletedYnOrderByCreatedAtAsc(String projectId, String deletedYn);
+
+    List<Inventory> findAllByProjectIdAndItemIdAndDeletedYnOrderByCreatedAtAsc(String projectId, String itemId, String deletedYn);
 
     Optional<Inventory> findByInventoryIdAndDeletedYn(String inventoryId, String deletedYn);
 
@@ -33,6 +36,25 @@ public interface InventoryRepository extends JpaRepository<Inventory, String> {
          group by i.itemId
         """)
     List<ItemOnHand> onHandByItem(@Param("projectId") String projectId);
+
+    interface ItemStock {
+        String getItemId();
+        BigDecimal getQuantity();
+        long getStockRows();
+        /** Records with stock on hand. */
+        long getHeldRows();
+        /** Records whose available stock is below their minimum, as InventoryServiceImpl.stockLevel says it. */
+        long getLowRows();
+    }
+
+    @Query("""
+        select i.itemId as itemId, coalesce(sum(i.quantity), 0) as quantity, count(i) as stockRows,
+               count(case when i.quantity <> 0 then 1 end) as heldRows,
+               count(case when i.minThreshold > 0 and coalesce(i.availableQuantity, 0) < i.minThreshold then 1 end) as lowRows
+          from Inventory i where i.projectId = :projectId and i.deletedYn = 'N'
+         group by i.itemId
+        """)
+    List<ItemStock> stockByItem(@Param("projectId") String projectId);
 
     interface LotStockTotals {
         BigDecimal getQuantityOnHand();

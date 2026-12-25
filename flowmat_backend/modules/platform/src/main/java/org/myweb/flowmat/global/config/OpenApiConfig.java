@@ -23,7 +23,7 @@ public class OpenApiConfig {
      * The API's version (docs/api/README.md): the major part goes up when a published operation or a field of a schema
      * goes away, which OpenApiContractTest checks against docs/api/openapi.json.
      */
-    public static final String API_VERSION = "2.13.0";
+    public static final String API_VERSION = "2.15.0";
 
     @Bean
     public OpenAPI customOpenAPI() {
