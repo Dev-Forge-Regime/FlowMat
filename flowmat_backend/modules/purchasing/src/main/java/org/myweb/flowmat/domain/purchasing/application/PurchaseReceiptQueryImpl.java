@@ -32,7 +32,6 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class PurchaseReceiptQueryImpl implements PurchaseReceiptQuery {
-    static final int BATCH = 1000;
 
     private final PurchaseOrderRepository orders;
     private final PurchaseOrderLineRepository lines;
@@ -46,11 +45,16 @@ public class PurchaseReceiptQueryImpl implements PurchaseReceiptQuery {
         if (supplierId == null || supplierId.isBlank()) {
             return List.of();
         }
-        List<PurchaseOrder> theirs = orders.findAllByProjectIdOrderByCreatedAtDescPurchaseOrderIdDesc(projectId).stream()
-            .filter(one -> OrderSupplier.isFrom(one.getSupplierId(), one.getSupplierName(), supplierId, supplierName))
-            .toList();
-        return views(theirs, receipts.findAllByPurchaseOrderIdInOrderByReceivedAtAscReceiptIdAsc(
-            theirs.stream().map(PurchaseOrder::getPurchaseOrderId).toList()));
+        // Older orders keep a name only; which names are this supplier's is decided as everywhere else, and only theirs are read.
+        List<String> names = orders.findNamesWithoutSupplierId(projectId).stream()
+            .filter(name -> OrderSupplier.isFrom(null, name, supplierId, supplierName)).toList();
+        List<PurchaseOrder> theirs = orders.findOfSupplier(projectId, supplierId);
+        if (!names.isEmpty()) {
+            theirs = new ArrayList<>(theirs);
+            theirs.addAll(InBatches.of(names, batch -> orders.findAllByProjectIdAndSupplierIdIsNullAndSupplierNameIn(projectId, batch)));
+        }
+        return views(theirs, InBatches.of(theirs.stream().map(PurchaseOrder::getPurchaseOrderId).toList(),
+            receipts::findAllByPurchaseOrderIdInOrderByReceivedAtAscReceiptIdAsc));
     }
 
     @Override
@@ -64,8 +68,8 @@ public class PurchaseReceiptQueryImpl implements PurchaseReceiptQuery {
         if (receiptIds == null || receiptIds.isEmpty()) {
             return List.of();
         }
-        List<PurchaseReceipt> found = inBatches(receiptIds, receipts::findAllById);
-        List<PurchaseOrder> theirs = inBatches(found.stream().map(PurchaseReceipt::getPurchaseOrderId).distinct().toList(),
+        List<PurchaseReceipt> found = InBatches.of(receiptIds, receipts::findAllById);
+        List<PurchaseOrder> theirs = InBatches.of(found.stream().map(PurchaseReceipt::getPurchaseOrderId).distinct().toList(),
             orders::findAllById).stream().filter(one -> projectId.equals(one.getProjectId())).toList();
         return views(theirs, found);
     }
@@ -76,16 +80,16 @@ public class PurchaseReceiptQueryImpl implements PurchaseReceiptQuery {
         }
         Map<String, PurchaseOrder> orderOf = theirs.stream().collect(Collectors.toMap(PurchaseOrder::getPurchaseOrderId, Function.identity()));
         List<PurchaseReceipt> kept = found.stream().filter(one -> orderOf.containsKey(one.getPurchaseOrderId())).toList();
-        Map<String, PurchaseOrderLine> lineOf = inBatches(kept.stream().map(PurchaseReceipt::getLineId).distinct().toList(),
+        Map<String, PurchaseOrderLine> lineOf = InBatches.of(kept.stream().map(PurchaseReceipt::getLineId).distinct().toList(),
             lines::findAllById).stream()
             .collect(Collectors.toMap(PurchaseOrderLine::getLineId, Function.identity()));
-        Map<String, BigDecimal> returned = inBatches(orderOf.keySet(), returns::findAllByPurchaseOrderIdIn).stream()
+        Map<String, BigDecimal> returned = InBatches.of(orderOf.keySet(), returns::findAllByPurchaseOrderIdIn).stream()
             .collect(Collectors.groupingBy(PurchaseReturn::getLineId,
                 Collectors.reducing(BigDecimal.ZERO, PurchaseReturn::getQuantity, BigDecimal::add)));
         Map<String, CatalogItemView> items = new HashMap<>();
         List<String> itemIds = lineOf.values().stream().map(PurchaseOrderLine::getItemId).distinct().toList();
-        for (int from = 0; from < itemIds.size(); from += BATCH) {
-            items.putAll(catalog.findItems(itemIds.subList(from, Math.min(from + BATCH, itemIds.size()))));
+        for (int from = 0; from < itemIds.size(); from += InBatches.SIZE) {
+            items.putAll(catalog.findItems(itemIds.subList(from, Math.min(from + InBatches.SIZE, itemIds.size()))));
         }
         return kept.stream()
             .filter(one -> lineOf.containsKey(one.getLineId()))
@@ -101,15 +105,5 @@ public class PurchaseReceiptQueryImpl implements PurchaseReceiptQuery {
                     returned.getOrDefault(line.getLineId(), BigDecimal.ZERO), order.getSupplierId());
             })
             .toList();
-    }
-
-    /** Asks for ids a batch at a time: PostgreSQL takes no more than 65,535 parameters in one statement. */
-    private static <T> List<T> inBatches(Collection<String> ids, Function<List<String>, ? extends Iterable<T>> read) {
-        List<String> all = List.copyOf(ids);
-        List<T> found = new ArrayList<>();
-        for (int from = 0; from < all.size(); from += BATCH) {
-            read.apply(all.subList(from, Math.min(from + BATCH, all.size()))).forEach(found::add);
-        }
-        return found;
     }
 }

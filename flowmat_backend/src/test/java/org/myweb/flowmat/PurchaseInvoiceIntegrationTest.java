@@ -210,6 +210,28 @@ class PurchaseInvoiceIntegrationTest extends IntegrationTestSupport {
         assertEquals(0, new BigDecimal("52").compareTo(row.path("supplyAmount").decimalValue()));
     }
 
+    /** An older order keeps only a name; it is its supplier's candidate by that name, ignoring case and spaces, and no one else's. */
+    @Test
+    void candidatesFindAnOlderOrderByTheSuppliersName() throws Exception {
+        String tag = UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        String project = call(DEMO_OWNER, post("/projects"), Map.of("projectName", "By name " + tag, "ownerId", DEMO_OWNER), 200)
+            .path("projectId").asText();
+        String mill = call(DEMO_OWNER, post("/partners"), Map.of("projectId", project, "partnerName", "Mill Co " + tag, "customer", false,
+            "supplier", true), 200).path("partnerId").asText();
+        String oat = call(DEMO_OWNER, post("/partners"), Map.of("projectId", project, "partnerName", "Oat Co " + tag, "customer", false,
+            "supplier", true), 200).path("partnerId").asText();
+        String flour = item(project, "BN-FLOUR-" + tag);
+        for (String kept : List.of("  MILL CO " + tag + " ", "Corner Shop " + tag)) {
+            JsonNode order = order(project, "Mill Co " + tag, flour, "1", new BigDecimal("100"));
+            receive(order, order.path("lines").get(0).path("lineId").asText(), "1");
+            assertEquals(1, jdbc.update("update purchase_order set supplier_id = null, supplier_name = ? where purchase_order_id = ?",
+                kept, order.path("purchaseOrderId").asText()));
+        }
+
+        assertEquals(1, candidates(project, mill).size());
+        assertEquals(0, candidates(project, oat).size());
+    }
+
     private JsonNode unbilled(String user, String project) throws Exception {
         return call(user, get("/purchase-invoices/unbilled").param("projectId", project), null, 200);
     }
