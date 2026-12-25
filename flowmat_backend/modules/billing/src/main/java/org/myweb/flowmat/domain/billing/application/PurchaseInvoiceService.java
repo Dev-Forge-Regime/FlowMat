@@ -1,5 +1,7 @@
 package org.myweb.flowmat.domain.billing.application;
 
+import org.myweb.flowmat.domain.billing.domain.entity.PurchaseCreditNote;
+import org.myweb.flowmat.domain.billing.repository.PurchaseCreditNoteRepository;
 import static org.myweb.flowmat.domain.billing.application.Fields.bad;
 import static org.myweb.flowmat.domain.billing.application.Fields.conflict;
 import static org.myweb.flowmat.domain.billing.application.Fields.now;
@@ -74,6 +76,8 @@ public class PurchaseInvoiceService {
     private final ClosedMonths closedMonths;
     private final ProjectAccess access;
     private final UnbilledCloseService closing;
+    private final PurchaseCredits credits;
+    private final PurchaseCreditNoteRepository creditNotes;
     private final IdGenerator ids;
 
     /** Newest number first; a supplier or a status keeps only theirs. */
@@ -141,6 +145,11 @@ public class PurchaseInvoiceService {
         }
         closedMonths.requireOpen(projectId, request.issueDate());
         String number = text(request.supplierInvoiceNumber(), "supplierInvoiceNumber", MAX_NUMBER);
+        // One number is one of the supplier's documents, an invoice or a credit note (ADR-107 decision 3).
+        if (number != null && creditNotes.findAllByProjectId(projectId).stream().anyMatch(one -> one.recorded()
+            && supplier.partnerId().equals(one.getPartnerId()) && number.equalsIgnoreCase(one.getSupplierCreditNumber()))) {
+            throw conflict(supplier.partnerName() + "'s document " + number + " is recorded already as a credit note.");
+        }
         if (number != null && invoices.findAllByProjectId(projectId).stream().anyMatch(one -> PurchaseInvoice.RECORDED.equals(one.getStatus())
             && supplier.partnerId().equals(one.getPartnerId()) && one.getSupplierInvoiceNumber() != null
             && one.getSupplierInvoiceNumber().toLowerCase(Locale.ROOT).equals(number.toLowerCase(Locale.ROOT)))) {
@@ -227,7 +236,7 @@ public class PurchaseInvoiceService {
             return row;
         }).toList());
         closing.reopenBilled(projectId, wanted, invoice.getInvoiceId(), invoice.getInvoiceNumber());
-        return response(invoice, lines, BigDecimal.ZERO);
+        return response(invoice, lines, BigDecimal.ZERO, BigDecimal.ZERO);
     }
 
     /** Cancels a purchase invoice, saying why; its receipts can be invoiced again. Refused while a payment is on it (ADR-058 decision 7). */
@@ -244,6 +253,11 @@ public class PurchaseInvoiceService {
         String reason = text(reasonGiven, "reason", MAX_NOTE);
         if (reason == null) {
             throw bad("Say why the purchase invoice is cancelled.");
+        }
+        List<PurchaseCreditNote> notes = creditNotes.findAllByInvoiceIdInAndStatus(List.of(invoiceId), PurchaseCreditNote.RECORDED);
+        if (!notes.isEmpty()) {
+            throw conflict("Credit note " + notes.stream().map(PurchaseCreditNote::getCreditNumber).sorted(DocumentNumbers.ORDER)
+                .collect(Collectors.joining(", ")) + " is on this purchase invoice; cancel the credit note first.");
         }
         List<SupplierPaymentAllocation> paid = allocations.findAllByInvoiceIdInAndReleasedAtIsNull(List.of(invoiceId));
         if (!paid.isEmpty()) {
@@ -276,20 +290,22 @@ public class PurchaseInvoiceService {
         Map<String, BigDecimal> paidOf = InBatches.of(foundIds, allocations::findAllByInvoiceIdInAndReleasedAtIsNull).stream()
             .collect(Collectors.groupingBy(SupplierPaymentAllocation::getInvoiceId,
                 Collectors.reducing(BigDecimal.ZERO, SupplierPaymentAllocation::getAmount, BigDecimal::add)));
+        Map<String, BigDecimal> creditedOf = credits.byInvoice(foundIds);
         return found.stream().map(one -> response(one, linesOf.getOrDefault(one.getInvoiceId(), List.of()).stream()
-            .sorted(Comparator.comparingInt(PurchaseInvoiceLine::getLineNo)).toList(), paidOf.getOrDefault(one.getInvoiceId(), BigDecimal.ZERO)))
+            .sorted(Comparator.comparingInt(PurchaseInvoiceLine::getLineNo)).toList(), paidOf.getOrDefault(one.getInvoiceId(), BigDecimal.ZERO), creditedOf.getOrDefault(one.getInvoiceId(), BigDecimal.ZERO)))
             .toList();
     }
 
-    private static PurchaseInvoiceResponse response(PurchaseInvoice one, List<PurchaseInvoiceLine> lines, BigDecimal paid) {
+    private static PurchaseInvoiceResponse response(PurchaseInvoice one, List<PurchaseInvoiceLine> lines, BigDecimal paid,
+                                                    BigDecimal credited) {
         boolean recorded = PurchaseInvoice.RECORDED.equals(one.getStatus());
         return new PurchaseInvoiceResponse(one.getInvoiceId(), one.getProjectId(), one.getInvoiceNumber(), one.getStatus(), one.getTaxType(),
             one.getIssueDate(), one.getDueDate(), one.getPartnerId(), one.getPartnerName(), BusinessNumber.formatted(one.getPartnerBusinessNumber()),
             one.getSupplierInvoiceNumber(), one.getSupplyAmount(), one.getTaxAmount(), one.getTotalAmount(), paid,
-            recorded ? one.getTotalAmount().subtract(paid) : BigDecimal.ZERO, one.getNote(),
+            recorded ? one.getTotalAmount().subtract(paid).subtract(credited) : BigDecimal.ZERO, one.getNote(),
             lines.stream().map(line -> new PurchaseInvoiceResponse.Line(line.getLineId(), line.getLineNo(), line.getReceiptId(),
                 line.getPurchaseOrderId(), line.getOrderNumber(), line.getItemCode(), line.getItemName(), line.getUnitCode(),
                 line.getQuantity(), line.getUnitPrice(), line.getSupplyAmount())).toList(),
-            one.getCreatedBy(), one.getCreatedAt(), one.getCancelledBy(), one.getCancelledAt(), one.getCancelReason());
+            one.getCreatedBy(), one.getCreatedAt(), one.getCancelledBy(), one.getCancelledAt(), one.getCancelReason(), credited);
     }
 }
