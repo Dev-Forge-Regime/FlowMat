@@ -163,7 +163,7 @@ export function SalesOrdersRoute() {
       <Link to={`/projects/${encodeURIComponent(projectId)}/crm`}>{t('Back to the deals')}</Link></p>}
     <p className="inspector-hint">{t('Write a quote for a customer and confirm it when they order; it keeps its number.')}{' '}
       <Link to={`/projects/${encodeURIComponent(projectId)}/partners`}>{t('Customers are kept under Partners.')}</Link></p>
-    <div className="sales-layout">
+    <div className="sales-layout" data-list-form="760">
       <section ref={listRef} aria-label={t('Sales order list')} className="ui-scroll-x">
         <button type="button" data-stacked-only onClick={() => choose(null)}>{t('New quote')}</button>
         {editionAllows(edition.data, 'mes') && <PlanSuggestionsPanel projectId={projectId} onOpen={(salesOrderId) => {

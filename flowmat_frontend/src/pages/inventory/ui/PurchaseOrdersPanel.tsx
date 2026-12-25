@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { showDetail, showForm, showRow } from '../../../shared/ui/stackedForm'
 import { useSearchParams } from 'react-router-dom'
 import {
   useOrderSupplierNamesQuery,
@@ -117,6 +118,17 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
   // Read by itself, so that it stays open whatever the filter and the pages loaded.
   const selectedQuery = usePurchaseOrderQuery(projectId, selectedId, shown.find((one) => one.purchaseOrderId === selectedId))
   const selected = selectedQuery.data?.projectId === projectId ? selectedQuery.data : null
+  // The chosen order opens under the list, out of sight under a long one (shared/ui/stackedForm.ts).
+  const listRef = useRef<HTMLElement>(null)
+  const detailRef = useRef<HTMLElement>(null)
+  const formRef = useRef<HTMLFormElement>(null)
+  const wanted = useRef<string | null>(null)
+  const shownId = selected?.purchaseOrderId
+  useEffect(() => {
+    if (!shownId || wanted.current !== shownId) return
+    wanted.current = null
+    showDetail(detailRef.current)
+  }, [shownId])
   const actions = selected ? orderActions(selected) : null
   const approval = selected ? approvalState(selected) : 'none'
   const returnable = selected ? returnChoices(selected, stock) : []
@@ -159,6 +171,9 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
   }
 
   function select(one: PurchaseOrderDto) {
+    wanted.current = one.purchaseOrderId
+    // Already open: it will not be drawn again, so go to it now.
+    if (one.purchaseOrderId === selectedId) showDetail(detailRef.current)
     setSelectedId(one.purchaseOrderId)
     setReceiving(null)
     setChecking(null)
@@ -329,8 +344,9 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
     } })
   }
 
-  return <div className="ui-split ui-split--side-320">
-    <section className="ui-scroll-x">
+  return <div className="ui-split ui-split--side-320" data-list-form="899">
+    <section ref={listRef} className="ui-scroll-x">
+      <button type="button" data-stacked-only onClick={() => showForm(formRef.current)}>{t('New purchase order')}</button>
       <LocationOptions projectId={projectId} />
       <h2>{t('Purchase orders')}</h2>
       <p className="inspector-hint">{t('What is bought from suppliers. Ordering fixes the lines; what arrives is received into stock line by line.')}</p>
@@ -350,7 +366,7 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
       </EmptyState>}
       {shown.length > 0 && <table aria-label={t('Purchase orders')} data-width="full">
         <thead><tr><th>{t('Number')}</th><th>{t('Supplier')}</th><th>{t('Status')}</th><th>{t('Lines')}</th><th>{t('Expected')}</th></tr></thead>
-        <tbody>{shown.map((one) => <tr key={one.purchaseOrderId} style={{ fontWeight: one.purchaseOrderId === selectedId ? 600 : 400 }}>
+        <tbody>{shown.map((one) => <tr key={one.purchaseOrderId} data-row={one.purchaseOrderId} style={{ fontWeight: one.purchaseOrderId === selectedId ? 600 : 400 }}>
           <td><button type="button" className="ui-nowrap-text" onClick={() => select(one)}>{one.orderNumber}</button></td>
           <td>{one.supplierName}</td>
           <td><StatusBadge kind="purchaseOrder" status={one.status} /></td>
@@ -361,7 +377,8 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
       <MoreRows query={query} shown={shown.length} />
       {selectedQuery.isError && <p role="alert">{errorMessage(selectedQuery.error, t('Could not load the purchase order.'))}</p>}
 
-      {selected && actions && <section aria-label={t('Purchase order {orderNumber}', { orderNumber: selected.orderNumber })} className="ui-detail">
+      {selected && actions && <section ref={detailRef} aria-label={t('Purchase order {orderNumber}', { orderNumber: selected.orderNumber })} className="ui-detail">
+        <button type="button" data-back onClick={() => showRow(listRef.current, selected.purchaseOrderId)}>{t('Back to the list')}</button>
         <h3>{selected.orderNumber} · {selected.supplierName} · {nameOf('purchaseOrderStatus', selected.status)}</h3>
         {contact && <p className="inspector-hint">{t('Contact: {contact}', { contact })}</p>}
         {selected.deliverTo && <p className="inspector-hint">{t('Deliver to {place}', { place: selected.deliverTo })}</p>}
@@ -385,7 +402,7 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
         {costNote && <p role={costNote.error ? 'alert' : 'status'} className="ui-mb6 ui-caption">{costNote.text}</p>}
         {orderValueText(selected) && <p aria-label={t('Order value')} className="ui-mb6 ui-caption">{orderValueText(selected)}</p>}
         <div className="ui-wrap-row">
-          {actions.edit && <button type="button" onClick={() => { setEditing(selected); setForm(orderForm(selected)); setFormError(null) }}>{t('Edit')}</button>}
+          {actions.edit && <button type="button" onClick={() => { setEditing(selected); setForm(orderForm(selected)); setFormError(null); showForm(formRef.current) }}>{t('Edit')}</button>}
           {approval === 'needed' && canApprove(selected, me, owner) && <button type="button" disabled={approve.isPending}
             onClick={() => approve.mutate(selected.purchaseOrderId)}>{t('Approve')}</button>}
           {actions.order && approval !== 'needed' && <button type="button" disabled={order.isPending}
@@ -532,7 +549,7 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
       </section>}
     </section>
 
-    <form onSubmit={submit} aria-label={editing ? t('Edit {orderNumber}', { orderNumber: editing.orderNumber }) : t('New purchase order')}
+    <form ref={formRef} onSubmit={submit} aria-label={editing ? t('Edit {orderNumber}', { orderNumber: editing.orderNumber }) : t('New purchase order')}
       className="ui-stack">
       <h2>{editing ? t('Edit {orderNumber}', { orderNumber: editing.orderNumber }) : t('New purchase order')}</h2>
       <label>{t('Supplier')}<input value={form.supplierName} maxLength={100} list="purchase-supplier-options"

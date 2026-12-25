@@ -31,27 +31,6 @@
   }
 }
 
-/* What opens a row reads as something to press. */
-.sales-layout td button[data-tone='link'] {
-  min-height: 30px;
-  border: 0;
-  background: transparent;
-  color: var(--accent);
-  text-decoration: underline;
-}
-
-/* The form's heading stops below the bar that stays at the top of a phone. */
-.sales-layout :is(h2, h3) {
-  scroll-margin-top: 56px;
-}
-
-/* Only where the form is below the list: the ways there and back. */
-@media (min-width: 761px) {
-  .sales-layout [data-stacked-only] {
-    display: none;
-  }
-}
-
 .shipment-note .note-facts,
 .quote-print .note-facts {
   display: grid;
