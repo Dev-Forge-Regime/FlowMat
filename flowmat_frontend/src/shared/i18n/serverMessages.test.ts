@@ -3,7 +3,8 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { setLanguageForTest } from './language'
 import { loadServerMessages, translateServerMessage } from './serverMessages'
 
-const table = JSON.parse(readFileSync(new URL('./serverMessages.ko.json', import.meta.url), 'utf8')) as Record<string, string>
+const text = readFileSync(new URL('./serverMessages.ko.json', import.meta.url), 'utf8')
+const table = JSON.parse(text) as Record<string, string>
 
 afterEach(() => setLanguageForTest('en'))
 
@@ -28,6 +29,13 @@ describe('server messages in Korean', () => {
     expect(translateServerMessage('Move stock to A1.')).toBe('Move stock to A1.')
     setLanguageForTest('en')
     expect(translateServerMessage('Say why the money goes back.')).toBe('Say why the money goes back.')
+  })
+
+  it('has each English message once', () => {
+    // Read as JSON, a key written twice keeps only its last line, so the lines themselves are looked at.
+    const keys = [...text.matchAll(/^\s*("(?:[^"\\]|\\.)*")\s*:/gm)].map((line) => JSON.parse(line[1]) as string)
+    expect(keys.filter((key, at) => keys.indexOf(key) !== at)).toEqual([])
+    expect(keys).toHaveLength(Object.keys(table).length)
   })
 
   it('has the same values in every Korean line as in its English template', () => {
