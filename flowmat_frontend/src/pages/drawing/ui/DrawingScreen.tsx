@@ -202,7 +202,7 @@ function Drawing({ workflowId, api, loaded, title, back, canEdit, processes, use
       <div ref={editorRef} className="drawing-editor">
         <DraftingEditor document={state.document} onChange={edit} width={size.width} height={size.height}
           readOnly={!canEdit || outdated} onImport={beforeImport} references={processes} historyRef={history}
-          nextId={newElementId} grid={grid} onGridChange={(next) => {
+          nextId={newElementId} layouts grid={grid} onGridChange={(next) => {
             setGrid(next)
             drawingPreferences.keepGrid(userId, next)
           }}

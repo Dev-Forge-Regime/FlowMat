@@ -84,7 +84,8 @@ async function serve(page: Page, { elements = [] as Element[], role = 'owner', p
   return server
 }
 
-const surface = (page: Page) => page.locator('.drawing-page .flowmat-editor-surface')
+// While drawing on a layout's paper there are two: the model's, out of sight, and the paper's after it.
+const surface = (page: Page) => page.locator('.drawing-page .flowmat-editor-surface').last()
 const shapes = (page: Page) => surface(page).locator('[data-element-id]')
 const saveState = (page: Page) => page.getByRole('status', { name: 'Save state' })
 
@@ -763,7 +764,7 @@ for (const language of ['en', 'ko']) {
     test.setTimeout(90_000)
     await page.addInitScript((value) => localStorage.setItem('flowmat.language', value), language)
     await serve(page)
-    const tabs = page.locator('.flowmat-drafting [role="tab"]')
+    const tabs = page.locator('.flowmat-drafting [role="tab"][data-group]')
     await expect(tabs).toHaveCount(8)
     for (const [width, height] of [[1920, 1080], [1440, 900], [1280, 720], [1024, 768]]) {
       await page.setViewportSize({ width, height })
@@ -891,7 +892,7 @@ test('choosing a shape neither moves the drawing nor lays its fields over the sh
   }
 })
 
-// The screen does not show layouts yet; a full save must neither drop the stored ones nor say there are none.
+// A full save must neither drop the stored layouts nor say there are none.
 test('a change on the screen leaves the stored layouts as they are, and makes none', async ({ page }) => {
   const layouts = [{ id: 'layout-1', name: 'Plan', paper: 'A3', landscape: true, viewports: [],
     elements: [{ ...rectangle, id: 'shape-90' }] }]
@@ -899,7 +900,7 @@ test('a change on the screen leaves the stored layouts as they are, and makes no
   savedElsewhere(server.drawing, { layouts, schemaVersion: 6 })
   await page.reload()
   await expect(shapes(page)).toHaveCount(1)
-  await expect(page.getByRole('tab', { name: 'Model' })).toHaveCount(0)
+  await expect(page.getByRole('tab', { name: 'Model' })).toBeVisible()
 
   await page.getByRole('combobox', { name: 'Units' }).selectOption('cm')
   await expect.poll(() => server.writes).toEqual(['PUT'])
@@ -912,4 +913,49 @@ test('a change on the screen leaves the stored layouts as they are, and makes no
   await page.getByRole('combobox', { name: 'Units' }).selectOption('m')
   await expect.poll(() => server.writes).toEqual(['PUT', 'PUT'])
   expect(server.drawing).not.toHaveProperty('layouts')
+})
+
+const sheet = (id: string, name: string) => ({ id, name, paper: 'A3', landscape: true, viewports: [], elements: [] })
+
+/** My line on the paper of the first layout, after `theirs` was saved by someone else. */
+async function drawOnSheetWhile(page: Page, theirs: (drawing: Drawing) => Partial<Drawing>) {
+  const server = await serve(page)
+  savedElsewhere(server.drawing, { layouts: [sheet('layout-1', 'Plan'), sheet('layout-2', 'Detail')], schemaVersion: 6 })
+  await page.reload()
+  await page.getByRole('tab', { name: 'Plan' }).click()
+  await page.getByRole('button', { name: 'Draw on the paper' }).click()
+  savedElsewhere(server.drawing, theirs(server.drawing))
+  await clickTool(page, 'Line')
+  await press(page, 300, 300)
+  await press(page, 500, 300)
+  await page.keyboard.press('Escape')
+  return server
+}
+
+type Sheet = { id: string; name: string; elements: { type: string }[] }
+const sheets = (drawing: Drawing) => drawing.layouts as unknown as Sheet[]
+const renamed = (drawing: Drawing, id: string) =>
+  ({ layouts: sheets(drawing).map((one) => (one.id === id ? { ...one, name: `${one.name} B` } : one)) })
+
+test('two people changing different layouts keep both changes', async ({ page }) => {
+  const server = await drawOnSheetWhile(page, (drawing) => renamed(drawing, 'layout-2'))
+
+  await expect(saveState(page)).toHaveText('Saved')
+  expect(sheets(server.drawing).map((one) => [one.name, one.elements.map((element) => element.type)]))
+    .toEqual([['Plan', ['line']], ['Detail B', []]])
+})
+
+// A layout is one thing to merge: neither person's change of it is written over the other's without asking.
+test('two people changing the same layout are asked which to keep', async ({ page }) => {
+  const server = await drawOnSheetWhile(page, (drawing) => renamed(drawing, 'layout-1'))
+
+  await expect(page.getByRole('alert')).toContainText('Someone else changed the same part of this drawing')
+  await expect(page.getByRole('alert')).toContainText('layouts')
+  expect(sheets(server.drawing)[0]).toMatchObject({ name: 'Plan B', elements: [] })
+
+  const accepting = await answerNext(page, 'accept')
+  await page.getByRole('button', { name: 'Save mine over theirs' }).click()
+  await accepting.answered
+  await expect(saveState(page)).toHaveText('Saved')
+  expect(sheets(server.drawing).map((one) => [one.name, one.elements.length])).toEqual([['Plan', 1], ['Detail', 0]])
 })
