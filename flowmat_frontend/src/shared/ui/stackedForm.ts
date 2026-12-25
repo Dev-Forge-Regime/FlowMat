@@ -21,6 +21,19 @@ export function showForm(form: HTMLElement | null): void {
   })
 }
 
+/** Goes to what a choice opened when it is out of the window, wherever it stands: a detail under a long list. */
+export function showDetail(detail: HTMLElement | null): void {
+  requestAnimationFrame(() => {
+    if (!detail) return
+    const heading = detail.querySelector<HTMLElement>('h2, h3, h4') ?? detail
+    const box = heading.getBoundingClientRect()
+    if (box.top >= 0 && box.top < window.innerHeight - 120) return
+    heading.tabIndex = -1
+    heading.scrollIntoView({ block: 'start' })
+    heading.focus({ preventScroll: true })
+  })
+}
+
 /** Goes back to the list's row marked data-row={id}, with the focus on its button. */
 export function showRow(list: HTMLElement | null, id: string): void {
   requestAnimationFrame(() => {
