@@ -13,6 +13,7 @@ import java.util.Objects;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.bom.application.publicapi.BomRequirement;
 import org.myweb.flowmat.domain.bom.application.publicapi.BomQuery;
@@ -97,10 +98,10 @@ public class ProductionRunServiceImpl implements ProductionRunService {
     @Override
     public List<ProductionRunResponse> listRuns(String workflowId) {
         workflowAccess.requireRead(workflowId);
-        return productionRunRepository.findAllByWorkflowIdAndDeletedYnOrderByCreatedAtDesc(workflowId, NOT_DELETED)
-            .stream()
-            .map(ProductionRunServiceImpl::toResponse)
-            .toList();
+        List<ProductionRun> runs = productionRunRepository.findAllByWorkflowIdAndDeletedYnOrderByCreatedAtDesc(workflowId, NOT_DELETED);
+        Map<String, String> orderNumbers = workOrderRepository.findNumbersOfRuns(workflowId).stream()
+            .collect(Collectors.toMap(WorkOrderRepository.OrderNumber::getWorkOrderId, WorkOrderRepository.OrderNumber::getWorkOrderNumber));
+        return runs.stream().map(run -> toResponse(run, orderNumbers.get(run.getWorkOrderId()))).toList();
     }
 
     @Override
@@ -720,7 +721,12 @@ public class ProductionRunServiceImpl implements ProductionRunService {
             .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
     }
 
-    private static ProductionRunResponse toResponse(ProductionRun run) {
+    private ProductionRunResponse toResponse(ProductionRun run) {
+        return toResponse(run, run.getWorkOrderId() == null ? null
+            : workOrderRepository.findById(run.getWorkOrderId()).map(WorkOrder::getWorkOrderNumber).orElse(null));
+    }
+
+    private static ProductionRunResponse toResponse(ProductionRun run, String workOrderNumber) {
         return new ProductionRunResponse(
             run.getProductionRunId(),
             run.getProjectId(),
@@ -733,6 +739,7 @@ public class ProductionRunServiceImpl implements ProductionRunService {
             run.getPlannedOutputQty(),
             run.getActualOutputQty(),
             run.getWorkOrderId(),
+            workOrderNumber,
             run.getBomId(),
             run.getBomVersion(),
             run.getActualEndAt()
