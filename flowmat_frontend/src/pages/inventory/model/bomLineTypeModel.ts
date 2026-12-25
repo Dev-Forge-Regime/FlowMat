@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t'
 import { formatQty } from '../../../shared/lib/formatQty'
 import type { BomLineDto, BomLineType, BomOutputDto, ProductionRunItemDto } from '../../../shared/types/api'
 
@@ -10,8 +11,8 @@ export const LINE_TYPE_OPTIONS: { value: BomLineType; label: string }[] = [
 
 /** A short tag for lines that are not materials; null for a material (lines written before types count as materials). */
 export function lineTypeTag(type: BomLineType | null | undefined): string | null {
-  if (type === 'by_product') return 'by-product'
-  if (type === 'waste') return 'waste'
+  if (type === 'by_product') return t('by-product')
+  if (type === 'waste') return t('waste')
   return null
 }
 
@@ -19,11 +20,11 @@ export function lineTypeTag(type: BomLineType | null | undefined): string | null
 export function lineSummary(lines: Pick<BomLineDto, 'lineType'>[]): string {
   const count = (type: BomLineType) => lines.filter((line) => (line.lineType ?? 'material') === type).length
   const materials = count('material')
-  const parts = [`${materials} material${materials === 1 ? '' : 's'}`]
+  const parts = [materials === 1 ? t('{count} material', { count: materials }) : t('{count} materials', { count: materials })]
   const byProducts = count('by_product')
-  if (byProducts > 0) parts.push(`${byProducts} by-product${byProducts === 1 ? '' : 's'}`)
+  if (byProducts > 0) parts.push(byProducts === 1 ? t('{count} by-product', { count: byProducts }) : t('{count} by-products', { count: byProducts }))
   const waste = count('waste')
-  if (waste > 0) parts.push(`${waste} waste`)
+  if (waste > 0) parts.push(t('{count} waste', { count: waste }))
   return parts.join(' · ')
 }
 
@@ -63,9 +64,10 @@ export function finishByProductNote(
     .map((one) => ({ one, expected: round(one.itemQuantity * scale), recorded: round(recordedOutput(one.itemId, runItems)) }))
     .filter(({ expected, recorded }) => recorded < expected)
   if (short.length === 0) return null
-  return `Not all that comes out is recorded: ${short
-    .map(({ one, expected, recorded }) => `${label(one.itemId)} ${formatQty(recorded)} of ${formatQty(expected)} ${one.itemUnit}`)
-    .join(', ')}.`
+  return t('Not all that comes out is recorded: {list}.', {
+    list: short.map(({ one, expected, recorded }) => t('{item} {recorded} of {expected} {unit}',
+      { item: label(one.itemId), recorded: formatQty(recorded), expected: formatQty(expected), unit: one.itemUnit })).join(', '),
+  })
 }
 
 /**
@@ -85,6 +87,7 @@ export function finishedByProduct(
 
 /** "1.1 kg short", "0.2 kg over", or "as expected". */
 export function differenceText(difference: number, unit: string): string {
-  if (difference === 0) return 'as expected'
-  return difference < 0 ? `${formatQty(-difference)} ${unit} short` : `${formatQty(difference)} ${unit} over`
+  if (difference === 0) return t('as expected')
+  return difference < 0 ? t('{quantity} {unit} short', { quantity: formatQty(-difference), unit })
+    : t('{quantity} {unit} over', { quantity: formatQty(difference), unit })
 }

@@ -17,7 +17,6 @@ const screenFiles = () => [
 /** Other work owns these screens. */
 const elsewhere = ['billing/', 'drawing/', 'editor-demo/']
 const NOT_YET: string[] = [
-  'admin/ui/AdminRoute.tsx',
   'home/ui/HomeRoute.tsx',
   'inventory/ui/BomCostRollup.tsx',
   'inventory/ui/BomExplosion.tsx',
@@ -28,9 +27,6 @@ const NOT_YET: string[] = [
   'inventory/ui/StockAlerts.tsx',
   'inventory/ui/StockValueTrend.tsx',
   'inventory/ui/UnitsPanel.tsx',
-  'organizations/ui/OrganizationsRoute.tsx',
-  'rules/ui/RulesRoute.tsx',
-  'templates/ui/TemplatesRoute.tsx',
 ]
 
 const files = (directory: string): string[] => readdirSync(directory, { withFileTypes: true }).flatMap((entry) =>
@@ -113,8 +109,6 @@ const MODEL_NOT_YET: string[] = [
   'account/model/passwordChange.ts',
   'home/model/notificationModel.ts',
   'inventory/model/bomEffectivity.ts',
-  'inventory/model/bomExplosionModel.ts',
-  'inventory/model/bomLineTypeModel.ts',
   'inventory/model/bomModel.ts',
   'inventory/model/countModel.ts',
   'inventory/model/countPlanModel.ts',
@@ -124,7 +118,6 @@ const MODEL_NOT_YET: string[] = [
   'inventory/model/stockImportModel.ts',
   'inventory/model/transferAnalysisModel.ts',
   'inventory/model/workInstructionModel.ts',
-  'organizations/model/organizationModel.ts',
   'sequence/model/sequenceModel.ts',
 ]
 

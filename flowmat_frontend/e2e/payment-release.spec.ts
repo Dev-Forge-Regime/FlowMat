@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 import { onAsk } from './support/ask'
 
@@ -34,7 +35,7 @@ for (const side of [
       ] })
     await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
       const request = route.request()
-      const { pathname } = new URL(request.url())
+      const pathname = mockedPath(request)
       if (await answerAuth(route, pathname)) return
       if (pathname === '/api/notifications/unread-count') return ok(route, { unread: 0 })
       if (pathname === `${side.api}/pay-1/releases`) {

@@ -291,12 +291,20 @@ export async function fetchTaxExport(projectId: string, from: string, to: string
   return httpClient.get<string>(`/sales-invoices/tax-export?projectId=${encodeURIComponent(projectId)}&from=${from}&to=${to}`)
 }
 
-export function useCustomerPaymentsQuery(projectId: string) {
+/** The payments a page at a time, newest first; `open` keeps those with money left on no invoice (ADR-103). */
+export function useCustomerPaymentPages(projectId: string, filter: { q: string; open: boolean }) {
+  return usePagedList<CustomerPaymentDto>(paymentsKey(projectId), '/customer-payments', projectId, {
+    ...(filter.open && { open: 'true' }), ...(filter.q && { q: filter.q }),
+  })
+}
+
+/** Every payment with money neither on an invoice nor refunded. */
+export function useOpenCustomerPaymentsQuery(projectId: string) {
   return useQuery<CustomerPaymentDto[]>({
-    queryKey: paymentsKey(projectId),
+    queryKey: [...paymentsKey(projectId), 'open'],
     enabled: Boolean(projectId),
     queryFn: async () => unwrapApiResponse(await httpClient.get<ApiEnvelope<CustomerPaymentDto[]>>(
-      `/customer-payments?projectId=${encodeURIComponent(projectId)}`)),
+      `/customer-payments/open?projectId=${encodeURIComponent(projectId)}`)),
   })
 }
 
