@@ -1,20 +1,20 @@
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { useInvoicesQuery, useReceivablesQuery } from '../../../entities/billing/api/useBilling'
-import { usePayablesQuery, usePurchaseInvoicesQuery } from '../../../entities/billing/api/usePurchases'
+import { useInvoicePartnersQuery, useInvoiceTotalsQuery, useReceivablesQuery } from '../../../entities/billing/api/useBilling'
+import { usePayablesQuery, usePurchaseInvoicePartnersQuery, usePurchaseInvoiceTotalsQuery } from '../../../entities/billing/api/usePurchases'
 import { useItemsQuery } from '../../../entities/catalog/api/useItemsQuery'
 import { useInventoriesQuery } from '../../../entities/inventory/api/useInventoriesQuery'
 import { useReorderListQuery } from '../../../entities/inventory/api/useStockAlerts'
 import { useOpportunitiesQuery } from '../../../entities/crm/api/useCrm'
 import { useWorkOrdersQuery } from '../../../entities/production/api/useWorkOrders'
 import { editionAllows, useProjectEditionQuery } from '../../../entities/project/api/useProjectEdition'
-import { useSalesOrdersQuery } from '../../../entities/sales/api/useSalesOrders'
+import { useOrdersToShipQuery, useSalesOrderPagesQuery } from '../../../entities/sales/api/useSalesOrders'
 import { t } from '../../../shared/i18n/t'
 import { addressParams } from '../../../shared/lib/addressParams'
 import { localToday } from '../../../shared/lib/localDate'
 import { DateInput } from '../../../shared/ui/DateInput'
 import { won } from '../../billing/model/billingModel'
 import {
-  dayOr, forPartner, lastMonths, monthlyTotals, monthStart, openOrders, openPipeline, orderMargins, owedTotals, partnerChoices, periodTotals,
+  dayOr, forPartner, lastMonths, monthEnd, monthRows, monthStart, openPipeline, orderMargins, owedTotals, partnerChoices,
   stockTotals, workOrderTotals,
 } from '../model/overviewModel'
 import { MonthlyChart } from './MonthlyChart'
@@ -57,23 +57,31 @@ export function OverviewRoute() {
   }
   const months = lastMonths(to, 6)
   const erpProject = erp ? projectId : ''
-  const sales = useInvoicesQuery(erpProject).data ?? []
-  const purchases = usePurchaseInvoicesQuery(erpProject).data ?? []
+  // Added up over every document on the server; no list is read whole (docs/architecture/adr/ADR-103-list-paging.md).
+  const salesPeriod = useInvoiceTotalsQuery(erpProject, from, to, partnerId)
+  const purchasePeriod = usePurchaseInvoiceTotalsQuery(erpProject, from, to, partnerId)
+  const chartFrom = `${months[0]}-01`
+  const chartTo = monthEnd(months[months.length - 1])
+  const salesByMonth = useInvoiceTotalsQuery(erpProject, chartFrom, chartTo, partnerId).data
+  const purchasesByMonth = usePurchaseInvoiceTotalsQuery(erpProject, chartFrom, chartTo, partnerId).data
+  const customers = useInvoicePartnersQuery(erpProject).data ?? []
+  const suppliers = usePurchaseInvoicePartnersQuery(erpProject).data ?? []
   const receivableRows = useReceivablesQuery(erpProject, to).data ?? []
   const payableRows = usePayablesQuery(erpProject, to).data ?? []
-  const partners = partnerChoices([...sales, ...receivableRows], [...purchases, ...payableRows])
+  const partners = partnerChoices([...customers, ...receivableRows], [...suppliers, ...payableRows])
   const receivables = owedTotals(forPartner(receivableRows, partnerId))
   const payables = owedTotals(forPartner(payableRows, partnerId))
-  const period = backwards ? { sales: 0, purchases: 0 } : periodTotals(sales, purchases, from, to, partnerId)
-  const orders = useSalesOrdersQuery(erpProject).data ?? []
+  // A sum that could not be made is not shown as nothing.
+  const supply = (query: typeof salesPeriod) => query.isError ? '—' : won(backwards ? 0 : query.data?.supplyAmount ?? 0)
+  const newestOrders = useSalesOrderPagesQuery(erpProject, { status: 'confirmed' }, 10).data?.pages[0]?.items ?? []
   const deals = openPipeline(useOpportunitiesQuery(erpProject).data ?? [])
   const stockProject = erp || mes ? projectId : ''
   const items = useItemsQuery(stockProject).data ?? []
   const stock = stockTotals(useInventoriesQuery(stockProject).data ?? [], items, useReorderListQuery(stockProject).data ?? [])
   const work = workOrderTotals(useWorkOrdersQuery(mes ? projectId : '').data ?? [], new Date())
-  const totals = monthlyTotals(sales, purchases, months, partnerId)
-  const toShip = openOrders(orders)
-  const margins = orderMargins(orders, items)
+  const totals = monthRows(months, salesByMonth, purchasesByMonth)
+  const toShip = useOrdersToShipQuery(erpProject).data ?? { count: 0, value: 0 }
+  const margins = orderMargins(newestOrders, items)
 
   return <div className="overview-route app-page">
     <Link to="/" className="ui-back-link">{t('Back to home')}</Link>
@@ -98,8 +106,8 @@ export function OverviewRoute() {
     </form>}
     <section aria-label={t('Today at a glance')}><dl className="overview-tiles">
       {erp && <>
-        <Tile label={thisMonth ? t('Sales this month') : t('Sales in the period')} value={won(period.sales)} sub={t('supply amount, won')} />
-        <Tile label={thisMonth ? t('Purchases this month') : t('Purchases in the period')} value={won(period.purchases)}
+        <Tile label={thisMonth ? t('Sales this month') : t('Sales in the period')} value={supply(salesPeriod)} sub={t('supply amount, won')} />
+        <Tile label={thisMonth ? t('Purchases this month') : t('Purchases in the period')} value={supply(purchasePeriod)}
           sub={t('supply amount, won')} />
         <Tile label={t('Customers owe')} value={won(receivables.balance)} late={receivables.overdue > 0}
           sub={t('{amount} past due', { amount: won(receivables.overdue) })} />

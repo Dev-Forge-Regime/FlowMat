@@ -5,7 +5,8 @@ import {
   useBillingProfileQuery,
   useInvoiceCandidatesQuery,
   useInvoiceMutations,
-  useInvoicesQuery,
+  useInvoicePagesQuery,
+  useListedInvoiceQuery,
   useSaveBillingProfile,
   type TaxType,
 } from '../../../entities/billing/api/useBilling'
@@ -23,6 +24,7 @@ import { PageHeader } from '../../../shared/ui/PageHeader'
 import { StatusMark } from '../../../shared/ui/StatusBadge'
 import { RowMenu } from '../../../shared/ui/RowMenu'
 import { EmptyState, LoadingState } from '../../../shared/ui/States'
+import { MoreRows, SearchBox, useSearchText } from '../../../shared/ui/PagedList'
 import { ClosedCancelNote, ClosedDateNote, useClosedThrough } from './ClosedMonth'
 import { MonthClosePanel } from './MonthClosePanel'
 import { inClosedMonth } from '../model/periodCloseModel'
@@ -142,19 +144,23 @@ function NewInvoice({ projectId }: { projectId: string }) {
 }
 
 function InvoiceList({ projectId }: { projectId: string }) {
-  const query = useInvoicesQuery(projectId)
+  const search = useSearchText()
+  const query = useInvoicePagesQuery(projectId, search.text ? { q: search.text } : {})
   const { cancel } = useInvoiceMutations(projectId)
   const [reasons, setReasons] = useState<Record<string, string>>({})
   const [crediting, setCrediting] = useState<string | null>(null)
-  const invoices = query.data ?? []
-  const credited = invoices.find((one) => one.invoiceId === crediting) ?? null
+  const invoices = query.data?.pages.flatMap((page) => page.items) ?? []
+  const row = (invoiceId: string | null) => invoices.find((one) => one.invoiceId === invoiceId)
+  // Read by itself, so that its panel stays open whatever is searched for.
+  const credited = useListedInvoiceQuery(projectId, crediting, row(crediting)).data ?? row(crediting) ?? null
   const [writingOff, setWritingOff] = useState<string | null>(null)
-  const writtenOff = invoices.find((one) => one.invoiceId === writingOff) ?? null
+  const writtenOff = useListedInvoiceQuery(projectId, writingOff, row(writingOff)).data ?? row(writingOff) ?? null
   const closed = useClosedThrough()
   return <section aria-label={t('Invoice list')} className="ui-scroller ui-grid">
+    <SearchBox label={t('Search invoices')} placeholder={t('number, customer, shipment or item')} search={search} />
     {query.isPending && <LoadingState message={t('Loading invoices...')} />}
     {query.isError && <p role="alert">{errorMessage(query.error)}</p>}
-    {query.isSuccess && invoices.length === 0 && <EmptyState message={t('No invoices yet.')} />}
+    {query.isSuccess && invoices.length === 0 && <EmptyState message={search.text ? t('No invoices match.') : t('No invoices yet.')} />}
     {invoices.length > 0 && <table aria-label={t('Invoices')} className="billing-documents" data-width="full" data-align="left">
       <thead><tr><th>{t('Number')}</th><th>{t('Customer')}</th><th>{t('Issue date')}</th><th>{t('Payment due')}</th><th className="num">{t('Supply')}</th>
         <th className="num">{t('Tax')}</th><th className="num">{t('Total')}</th><th className="num">{t('Received')}</th><th className="num">{t('Balance')}</th><th>{t('Status')}</th><th /></tr></thead>
@@ -182,6 +188,7 @@ function InvoiceList({ projectId }: { projectId: string }) {
         </td>
       </tr>)}</tbody>
     </table>}
+    <MoreRows query={query} shown={invoices.length} />
     {cancel.isError && <p role="alert">{errorMessage(cancel.error)}</p>}
     {credited && <CreditNotePanel key={credited.invoiceId} projectId={projectId} invoice={credited} onClose={() => setCrediting(null)} />}
     {writtenOff && <WriteOffPanel key={writtenOff.invoiceId} projectId={projectId} invoice={writtenOff} onClose={() => setWritingOff(null)} />}

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 test.use({ timezoneId: 'UTC', locale: 'en-US' })
@@ -21,10 +22,10 @@ for (const kind of ['return', 'allowance'] as const) {
         itemCode: 'BREAD', itemName: 'Bread', unitCode: 'ea', quantity: cancelled ? null : 2, unitPrice: cancelled ? null : 1000,
         supplyAmount: 2000 }] }
     await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
-      const { pathname } = new URL(route.request().url())
+      const pathname = mockedPath(route.request())
       if (await answerAuth(route, pathname)) return
       if (pathname === '/api/notifications/unread-count') return ok(route, { unread: 0 })
-      if (pathname === '/api/sales-invoices/inv-1') return ok(route, invoice)
+      if (pathname === '/api/sales-invoices') return ok(route, [invoice])
       if (pathname === '/api/sales-credit-notes') return ok(route, [note])
       return ok(route, [])
     })

@@ -1,9 +1,10 @@
 import type { ReleaseInput } from './useBilling'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { httpClient } from '../../../shared/api/httpClient'
+import { usePagedList } from '../../../shared/api/pagedList'
 import { unwrapApiResponse } from '../../../shared/api/unwrapApiResponse'
 import type { ApiEnvelope } from '../../../shared/types/api'
-import type { AllocationInput, TaxType } from './useBilling'
+import type { AllocationInput, InvoicePartnerDto, InvoiceSupplyTotalsDto, TaxType } from './useBilling'
 
 /** A supplier's invoice for receipts, as recorded (docs/architecture/adr/ADR-058-purchase-invoices.md). */
 export interface PurchaseInvoiceDto {
@@ -151,12 +152,38 @@ const invoicesKey = (projectId: string) => ['purchase-invoices', projectId]
 const paymentsKey = (projectId: string) => ['supplier-payments', projectId]
 const payablesKey = (projectId: string) => ['payables', projectId]
 
-export function usePurchaseInvoicesQuery(projectId: string) {
+/** The supplier invoices that match, a page at a time. */
+export function usePurchaseInvoicePagesQuery(projectId: string, filter: { status?: string; q?: string }) {
+  return usePagedList<PurchaseInvoiceDto>(invoicesKey(projectId), '/purchase-invoices', projectId, filter)
+}
+
+/** Every invoice with something left to pay, for putting money on them; paid and cancelled ones are not sent. */
+export function useOpenPurchaseInvoicesQuery(projectId: string) {
   return useQuery<PurchaseInvoiceDto[]>({
-    queryKey: invoicesKey(projectId),
+    queryKey: [...invoicesKey(projectId), 'open'],
     enabled: Boolean(projectId),
     queryFn: async () => unwrapApiResponse(await httpClient.get<ApiEnvelope<PurchaseInvoiceDto[]>>(
-      `/purchase-invoices?projectId=${encodeURIComponent(projectId)}`)),
+      `/purchase-invoices/open?projectId=${encodeURIComponent(projectId)}`)),
+  })
+}
+
+/** Supply amounts from one day to another, both included, in all and by month; not asked while the period is backwards. */
+export function usePurchaseInvoiceTotalsQuery(projectId: string, from: string, to: string, partnerId: string) {
+  return useQuery<InvoiceSupplyTotalsDto>({
+    queryKey: [...invoicesKey(projectId), 'supply-totals', from, to, partnerId],
+    enabled: Boolean(projectId) && from <= to,
+    queryFn: async () => unwrapApiResponse(await httpClient.get<ApiEnvelope<InvoiceSupplyTotalsDto>>(
+      `/purchase-invoices/supply-totals?${new URLSearchParams({ projectId, from, to, ...(partnerId ? { partnerId } : {}) }).toString()}`)),
+  })
+}
+
+/** The suppliers with any invoice. */
+export function usePurchaseInvoicePartnersQuery(projectId: string) {
+  return useQuery<InvoicePartnerDto[]>({
+    queryKey: [...invoicesKey(projectId), 'partners'],
+    enabled: Boolean(projectId),
+    queryFn: async () => unwrapApiResponse(await httpClient.get<ApiEnvelope<InvoicePartnerDto[]>>(
+      `/purchase-invoices/partners?projectId=${encodeURIComponent(projectId)}`)),
   })
 }
 
