@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 /**
@@ -31,7 +32,7 @@ async function mockApi(page: Page, writes: { lines: Record<string, unknown>[]; i
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const request = route.request()
     const url = new URL(request.url())
-    const { pathname } = url
+    const pathname = mockedPath(request)
     if (await answerAuth(route, pathname)) return
     if (pathname === '/api/project-members') {
       return ok(route, [{ projectMemberId: 'pm', projectId, userId: 'demo-owner', projectRole: 'owner', memberStatus: 'active' }])

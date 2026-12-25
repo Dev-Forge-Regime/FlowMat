@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 test.use({ timezoneId: 'UTC', locale: 'en-US' })
@@ -21,7 +22,7 @@ test('crm: a deal, an activity with a next step, and the quote it leads to', asy
   const orders: Record<string, unknown>[] = []
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const request = route.request()
-    const { pathname } = new URL(request.url())
+    const pathname = mockedPath(request)
     if (await answerAuth(route, pathname)) return
     const method = request.method()
     const body = () => request.postDataJSON() as Record<string, unknown>

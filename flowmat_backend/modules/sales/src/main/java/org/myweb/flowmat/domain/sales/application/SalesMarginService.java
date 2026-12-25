@@ -97,7 +97,8 @@ public class SalesMarginService {
         Map<String, LotView> lotOf = lots.findLots(sent.stream().map(SalesShipmentLine::getLotId).filter(Objects::nonNull).distinct().toList());
         Map<String, RunUnitCost> runOf = runCosts.unitCosts(project, lotOf.values().stream().map(LotView::productionRunId)
             .filter(Objects::nonNull).distinct().toList());
-        Prices prices = new Prices(project, calendar.zone(project));
+        Prices prices = new Prices(unitCosts.prices(project, sent.stream().map(SalesShipmentLine::getItemId).distinct().toList()),
+            calendar.zone(project));
 
         Map<String, Line> byOrderLine = new LinkedHashMap<>();
         for (SalesShipmentLine line : sent) {
@@ -173,30 +174,13 @@ public class SalesMarginService {
         final Set<String> unknownLots = new TreeSet<>();
     }
 
-    /** Item prices at the end of each ship day, one catalog read per day. */
-    private final class Prices {
-        private final String project;
-        private final ZoneId zone;
-        private final Map<LocalDate, Map<String, CatalogUnitCostView>> byDay = new HashMap<>();
-
-        Prices(String project, ZoneId zone) {
-            this.project = project;
-            this.zone = zone;
-        }
+    /** Item prices at the end of each ship day; the items' whole price history is read once, however many days there are. */
+    private record Prices(CatalogUnitCostQuery.Prices read, ZoneId zone) {
 
         BigDecimal on(String itemId, LocalDate day) {
-            Map<String, CatalogUnitCostView> prices = byDay.computeIfAbsent(day, d -> new HashMap<>());
-            if (!prices.containsKey(itemId)) {
-                OffsetDateTime end = d(day).minusNanos(1000);
-                prices.putAll(unitCosts.findUnitCostsAt(project, List.of(itemId), end));
-                prices.putIfAbsent(itemId, null);
-            }
-            CatalogUnitCostView price = prices.get(itemId);
+            OffsetDateTime end = day.plusDays(1).atStartOfDay(zone).toOffsetDateTime().minusNanos(1000);
+            CatalogUnitCostView price = read.at(List.of(itemId), end).get(itemId);
             return price == null || price.unitCost() == null || price.unitCost().signum() <= 0 ? null : price.unitCost();
-        }
-
-        private OffsetDateTime d(LocalDate day) {
-            return day.plusDays(1).atStartOfDay(zone).toOffsetDateTime();
         }
     }
 }

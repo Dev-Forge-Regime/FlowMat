@@ -79,7 +79,11 @@ export function NodeInspector({
   /** Set while a new port is being written, and replaced at each change to it. */
   const newPort = useRef<object | null>(null)
   const [createdPorts, setCreatedPorts] = useState(0)
-  const [morePortFields, setMorePortFields] = useState(false)
+  // The less common fields open and fold with what the port needs until the person says otherwise: true once they opened
+  // them, false once they folded ones the port needs. Another port or item is shown what it needs again.
+  const [morePortChoice, setMorePortChoice] = useState<boolean | null>(null)
+  const needsMoreFields = needsMorePortFields(portForm)
+  const morePortFields = morePortChoice ?? needsMoreFields
   const editingPortId = portForm.processIoId
   const [portError, setPortError] = useState<string | null>(null)
   // The port's own draft schema names the attrs its rule may read; while the schema is not valid there is nothing to check.
@@ -119,6 +123,7 @@ export function NodeInspector({
     const saved = port ? toPortFormState(port) : createDefaultPortFormState()
     portSaved.current = saved
     setPortForm((current) => (kept ? keepEdits(before, current, saved) : saved))
+    if (!kept) setMorePortChoice((choice) => choice || null)
   }, [node, selectedPort, allPorts, createdPorts])
 
   if (!node) return null
@@ -168,6 +173,7 @@ export function NodeInspector({
     newPort.current = next.processIoId ? null : {}
     portSaved.current = next
     setPortForm(next)
+    setMorePortChoice((choice) => choice || null)
   }
 
   async function handlePortDelete() {
@@ -192,6 +198,7 @@ export function NodeInspector({
     const nextItem = itemOptions.find((item) => item.itemId === itemId)
     const unitCode = units.find((unit) => unit.unitId === nextItem?.unitId)?.unitCode
     setPortForm((current) => applyItemDefaults({ ...current, itemId }, nextItem, unitCode))
+    setMorePortChoice((choice) => choice || null)
   }
 
   return (
@@ -203,7 +210,7 @@ export function NodeInspector({
         <dt>{t('Status')}</dt>
         <dd>{nameOf('processStatus', node.status)}</dd>
         <dt>{t('Color')}</dt>
-        <dd>{node.colorScheme}</dd>
+        <dd>{nameOf('color', node.colorScheme)}</dd>
         <dt>{t('Position')}</dt>
         <dd>
           x {node.position.x.toFixed(0)} | y {node.position.y.toFixed(0)}
@@ -225,7 +232,7 @@ export function NodeInspector({
           <select value={nodeType} onChange={(event) => setNodeForm((current) => ({ ...current, nodeType: event.target.value }))}>
             {paletteDefinitions.map((definition) => (
               <option key={definition.nodeType} value={definition.nodeType}>
-                {definition.label}
+                {t(definition.label)}
               </option>
             ))}
           </select>
@@ -236,7 +243,7 @@ export function NodeInspector({
           <select value={colorScheme} onChange={(event) => setNodeForm((current) => ({ ...current, colorScheme: event.target.value }))}>
             {COLOR_OPTIONS.map((option) => (
               <option key={option} value={option}>
-                {option}
+                {nameOf('color', option)}
               </option>
             ))}
           </select>
@@ -384,9 +391,12 @@ export function NodeInspector({
             </label>
 
             {/* A plain material port with an item needs only the fields above; the rest open when the port uses them. */}
-            <details className="inspector__more" open={morePortFields || needsMorePortFields(portForm)}
-              onToggle={(event) => setMorePortFields(event.currentTarget.open)}>
-              <summary>{t('More settings')}</summary>
+            <details className="inspector__more" open={morePortFields}>
+              {/* A press (or Enter) is the person's choice. The toggle event is not: it also comes, late, when the port's needs open it. */}
+              <summary onClick={(event) => {
+                event.preventDefault()
+                setMorePortChoice(!morePortFields || (needsMoreFields ? false : null))
+              }}>{t('More settings')}</summary>
               <div className="ui-stack ui-fold-more">
                 <label className="ui-field">
                   <span>{t('I/O Type')}</span>
@@ -397,7 +407,7 @@ export function NodeInspector({
                   }))}>
                     {IO_TYPE_OPTIONS.map((option) => (
                       <option key={option} value={option}>
-                        {option}
+                        {nameOf('ioType', option)}
                       </option>
                     ))}
                   </select>
@@ -437,7 +447,7 @@ export function NodeInspector({
                   <select value={portForm.colorScheme} onChange={(event) => setPortForm((current) => ({ ...current, colorScheme: event.target.value }))}>
                     {COLOR_OPTIONS.map((option) => (
                       <option key={option} value={option}>
-                        {option}
+                        {nameOf('color', option)}
                       </option>
                     ))}
                   </select>

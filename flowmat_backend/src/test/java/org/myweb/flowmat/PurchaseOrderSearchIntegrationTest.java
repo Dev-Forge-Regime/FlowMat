@@ -131,7 +131,7 @@ class PurchaseOrderSearchIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void badPagesAndOutsidersAreRefused() throws Exception {
-        for (String[] bad : new String[][] {{"limit", "0"}, {"limit", "501"}, {"cursor", "nonsense"}, {"status", "lost"}}) {
+        for (String[] bad : new String[][] {{"limit", "0"}, {"limit", "501"}, {"cursor", "nonsense"}, {"status", "lost"}, {"q", "P\0O"}}) {
             assertThat(status(get("/purchase-orders/search").param("projectId", project).param(bad[0], bad[1]), DEMO_OWNER)).as(bad[0]).isEqualTo(400);
         }
         assertThat(status(get("/purchase-orders/search"), DEMO_OWNER)).isEqualTo(400);
@@ -199,6 +199,36 @@ class PurchaseOrderSearchIntegrationTest extends IntegrationTestSupport {
         // Once each, as the newest order writes it.
         JsonNode names = data(get("/purchase-orders/supplier-names").param("projectId", project));
         assertThat(names).extracting(JsonNode::asText).containsExactly("MILL CO", "Salt_Works");
+    }
+
+    /** Drafts, cancelled orders and lines without a price are not prices paid; days are the project's, Seoul's here (PO49). */
+    @Test
+    void pricesCompareWhatEachSupplierWasPaid() throws Exception {
+        jdbc.update("update purchase_order set status = 'draft', ordered_at = null where project_id = ?", project);
+        placed(2, "Mill Co", "received", "2041-09-01T09:00:00Z", "2.5");
+        placed(3, "Salt Works ", "ordered", "2041-09-05T09:00:00Z", "2.2");
+        // Seoul's 10th; the newest from Mill Co, spelt in lower case.
+        placed(4, "mill co", "closed", "2041-09-09T20:00:00Z", "2.7");
+        placed(5, "Gone Co", "cancelled", "2041-09-06T09:00:00Z", "1");
+        placed(6, "Mill Co", "received", "2041-09-07T09:00:00Z", null);
+
+        JsonNode prices = data(get("/purchase-orders/item-prices").param("projectId", project).param("itemId", flour));
+        assertThat(prices.path("history")).extracting(one -> one.path("date").asText() + " " + one.path("supplierName").asText() + " "
+            + one.path("orderNumber").asText() + " " + one.path("unitPrice").decimalValue().stripTrailingZeros()).containsExactly(
+            "2041-09-10 mill co PO-0004 2.7", "2041-09-05 Salt Works PO-0003 2.2", "2041-09-01 Mill Co PO-0002 2.5");
+        // The cheapest last price first.
+        assertThat(prices.path("suppliers")).extracting(one -> one.path("supplierName").asText() + " " + one.path("lastDate").asText() + " "
+            + one.path("lastOrder").asText() + " " + one.path("lowestPrice").decimalValue().stripTrailingZeros() + " "
+            + one.path("orders").asInt()).containsExactly("Salt Works 2041-09-05 PO-0003 2.2 1", "mill co 2041-09-10 PO-0004 2.5 2");
+        assertThat(data(get("/purchase-orders/supplier-summary").param("projectId", project)).path("pricedItems").findValuesAsText("itemCode"))
+            .containsExactly("FLOUR");
+        assertThat(data(get("/purchase-orders/item-prices").param("projectId", project).param("itemId", salt)).path("suppliers")).isEmpty();
+    }
+
+    private void placed(int number, String supplier, String status, String orderedAt, String price) {
+        jdbc.update("update purchase_order set supplier_name = ?, status = ?, ordered_at = ?::timestamptz, ended_by = 'x', end_reason = 'x' "
+            + "where purchase_order_id = ?", supplier, status, orderedAt, project + "-" + number);
+        jdbc.update("update purchase_order_line set item_id = ?, unit_price = ?::numeric where line_id = ?", flour, price, project + "-l" + number);
     }
 
     /** Every order from the first page (or the cursor given) to the end. */

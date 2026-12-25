@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 /**
@@ -14,7 +15,7 @@ const salt = { itemId: 'salt', projectId, itemCode: 'SALT', itemName: 'salt', it
 async function mockProject(page: Page, write: { path: string; answer: (route: Route, body: Record<string, unknown>) => Promise<unknown> }) {
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const request = route.request()
-    const { pathname } = new URL(request.url())
+    const pathname = mockedPath(request)
     if (await answerAuth(route, pathname)) return
     if (request.method() === 'POST' && pathname === write.path) {
       return write.answer(route, request.postDataJSON() as Record<string, unknown>)

@@ -17,7 +17,6 @@ const screenFiles = () => [
 /** Other work owns these screens. */
 const elsewhere = ['billing/', 'drawing/', 'editor-demo/']
 const NOT_YET: string[] = [
-  'admin/ui/AdminRoute.tsx',
   'home/ui/HomeRoute.tsx',
   'inventory/ui/BomCostRollup.tsx',
   'inventory/ui/BomExplosion.tsx',
@@ -28,46 +27,6 @@ const NOT_YET: string[] = [
   'inventory/ui/StockAlerts.tsx',
   'inventory/ui/StockValueTrend.tsx',
   'inventory/ui/UnitsPanel.tsx',
-  'organizations/ui/OrganizationsRoute.tsx',
-  'project-settings/ui/HTTPProfileReadinessCheck.tsx',
-  'project-settings/ui/HTTPProfilesPanel.tsx',
-  'project-settings/ui/IntegrationJobsPanel.tsx',
-  'project-settings/ui/NotificationSubscriptionsPanel.tsx',
-  'project-settings/ui/ProjectSettingsRoute.tsx',
-  'project-settings/ui/ProjectTimeZonePanel.tsx',
-  'rules/ui/RulesRoute.tsx',
-  'runs/ui/FlowRunEventLog.tsx',
-  'runs/ui/FlowRunHttpExecutionPanel.tsx',
-  'runs/ui/FlowRunJsonValue.tsx',
-  'runs/ui/FlowRunsPanel.tsx',
-  'runs/ui/HttpExecutionAttentionPanel.tsx',
-  'runs/ui/RunByProductValuePanel.tsx',
-  'runs/ui/RunCorrectionsPanel.tsx',
-  'runs/ui/RunDetailRoute.tsx',
-  'runs/ui/RunEquipmentTimePanel.tsx',
-  'runs/ui/RunSetupPanel.tsx',
-  'runs/ui/RunWasteDisposalPanel.tsx',
-  'runs/ui/WorkflowRevisionComparisonPanel.tsx',
-  'templates/ui/TemplatesRoute.tsx',
-  'workspace/ui/CanvasEdge.tsx',
-  'workspace/ui/CanvasNode.tsx',
-  'workspace/ui/ConnectionInspector.tsx',
-  'workspace/ui/DiagramGuide.tsx',
-  'workspace/ui/EditorElementInspector.tsx',
-  'workspace/ui/ExecutionPolicySection.tsx',
-  'workspace/ui/GuidedViewsPanel.tsx',
-  'workspace/ui/NodePickerPopup.tsx',
-  'workspace/ui/PlanActuals.tsx',
-  'workspace/ui/ProcessExecutionBindingSection.tsx',
-  'workspace/ui/ProcessIndex.tsx',
-  'workspace/ui/RequirementsSection.tsx',
-  'workspace/ui/RouteProbe.tsx',
-  'workspace/ui/SemanticLens.tsx',
-  'workspace/ui/SemanticPassport.tsx',
-  'workspace/ui/StylePresetMenu.tsx',
-  'workspace/ui/TryFlowPanel.tsx',
-  'workspace/ui/WorkspaceRoute.tsx',
-  'workspace/ui/workspaceRibbon.tsx',
 ]
 
 const files = (directory: string): string[] => readdirSync(directory, { withFileTypes: true }).flatMap((entry) =>
@@ -78,6 +37,8 @@ const visibleAttributes = /^(aria-label|title|placeholder|alt|label|message|lege
 const word = /[A-Z][a-z]+|[a-z]{2,}/
 /** Text written in Korean already, with an English name in it. */
 const korean = /[가-힣]/
+/** An example to type: an address, an e-mail or a time zone, the same in both languages. */
+const example = /^https?:\/\/|@example\.com$|^[A-Z][a-z]+\/[A-Z][a-z_]+$/
 
 function untranslated(file: string): string[] {
   const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
@@ -105,7 +66,8 @@ function untranslated(file: string): string[] {
   }
   const visit = (node: ts.Node) => {
     if (ts.isJsxExpression(node) && node.expression && ts.isIdentifier(node.expression)
-      && (ts.isJsxElement(node.parent) || ts.isJsxFragment(node.parent)) && fromList(node.expression)) {
+      && (ts.isJsxElement(node.parent) || ts.isJsxFragment(node.parent)) && !/^(value|json)$/.test(node.expression.text)
+      && fromList(node.expression)) {
       found.push(`{${node.expression.text}}`)
     }
     // A table of names (X_LABELS[key]) shown as it is stays English.
@@ -120,7 +82,7 @@ function untranslated(file: string): string[] {
     ts.forEachChild(node, visit)
   }
   visit(source)
-  return found.filter((text) => !korean.test(text))
+  return found.filter((text) => !korean.test(text) && !example.test(text))
 }
 
 describe('text on the screens', () => {
@@ -147,8 +109,6 @@ const MODEL_NOT_YET: string[] = [
   'account/model/passwordChange.ts',
   'home/model/notificationModel.ts',
   'inventory/model/bomEffectivity.ts',
-  'inventory/model/bomExplosionModel.ts',
-  'inventory/model/bomLineTypeModel.ts',
   'inventory/model/bomModel.ts',
   'inventory/model/countModel.ts',
   'inventory/model/countPlanModel.ts',
@@ -158,42 +118,7 @@ const MODEL_NOT_YET: string[] = [
   'inventory/model/stockImportModel.ts',
   'inventory/model/transferAnalysisModel.ts',
   'inventory/model/workInstructionModel.ts',
-  'organizations/model/organizationModel.ts',
-  'runs/model/correctionModel.ts',
-  'runs/model/delayText.ts',
-  'runs/model/flowRunEventsJson.ts',
-  'runs/model/flowRunJson.ts',
-  'runs/model/revisionModel.ts',
-  'runs/model/runPlan.ts',
-  'runs/model/runStepsModel.ts',
-  'runs/model/runTiming.ts',
-  'runs/model/usageModel.ts',
-  'runs/model/zoneTime.ts',
   'sequence/model/sequenceModel.ts',
-  'workspace/model/canvasActions.ts',
-  'workspace/model/canvasDeletion.ts',
-  'workspace/model/canvasReadingModel.ts',
-  'workspace/model/canvasSave.ts',
-  'workspace/model/issueMarks.ts',
-  'workspace/model/layoutChecks.ts',
-  'workspace/model/lossPercent.ts',
-  'workspace/model/processRelations.ts',
-  'workspace/model/revisionChanges.ts',
-  'workspace/model/runOverlay.ts',
-  'workspace/model/shareCard.ts',
-  'workspace/model/splitShare.ts',
-  'workspace/model/tryFlow.ts',
-  'workspace/model/useEditorDocumentActions.ts',
-  'workspace/model/useEditorLayerPersistence.ts',
-  'workspace/model/useRevisionChanges.ts',
-  'workspace/model/useRunOverlay.ts',
-  'workspace/model/useWorkflowCanvasActions.ts',
-  'workspace/model/useWorkspaceAnnotations.ts',
-  'workspace/model/useWorkspaceExport.ts',
-  'workspace/model/validationPanelModel.ts',
-  'workspace/model/workspaceEditorElements.ts',
-  'workspace/model/workspaceSelectionCommands.ts',
-  'workspace/model/workspaceTools.ts',
 ]
 
 /** Markup, a style rule, a media query or a list of class names. */
@@ -205,6 +130,8 @@ function modelSentences(file: string): string[] {
   const visit = (node: ts.Node) => {
     // Imports, types and patterns are never shown; neither is the text t() looks up (its values are).
     if (ts.isImportDeclaration(node) || ts.isTypeNode(node) || ts.isRegularExpressionLiteral(node)) return
+    // A symbol's description is for the debugger.
+    if (ts.isCallExpression(node) && node.expression.getText(source) === 'Symbol') return
     // Tables of names are looked up with t(name) where they are shown.
     if (ts.isVariableDeclaration(node) && /(_LABELS|^NUMBERS)$/.test(node.name.getText(source))) return
     if (ts.isCallExpression(node) && ['t', 'nameOf'].includes(node.expression.getText(source))) {

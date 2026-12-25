@@ -150,7 +150,8 @@ function Drawing({ workflowId, api, loaded, title, back, canEdit, processes, use
       return list.length > 0 ? `${label}: ${list.join(', ')}` : ''
     }
     const lost = [counted(t('Not read'), skipped), counted(t('Read approximately'), approximated)].filter(Boolean)
-    if (read.elements.length === 0) {
+    // A file may hold only sheets of paper.
+    if (read.elements.length === 0 && !read.layouts?.length) {
       setNotice([t('Nothing in this file could be read, so the drawing was left as it was.'), ...lost].join(' '))
       return false
     }
@@ -159,7 +160,8 @@ function Drawing({ workflowId, api, loaded, title, back, canEdit, processes, use
       setNotice(`${t('This file was not opened.')} ${limitWords(tooLarge)}`)
       return false
     }
-    return saver.snapshot().document.elements.length === 0
+    const { elements, layouts } = saver.snapshot().document
+    return (elements.length === 0 && !layouts?.length)
       || askConfirm({ message: [t('Opening a DXF file replaces the whole drawing. Continue?'), ...lost].join('\n'),
         action: t('Replace the drawing'), danger: true })
   }
@@ -202,7 +204,7 @@ function Drawing({ workflowId, api, loaded, title, back, canEdit, processes, use
       <div ref={editorRef} className="drawing-editor">
         <DraftingEditor document={state.document} onChange={edit} width={size.width} height={size.height}
           readOnly={!canEdit || outdated} onImport={beforeImport} references={processes} historyRef={history}
-          nextId={newElementId} grid={grid} onGridChange={(next) => {
+          nextId={newElementId} layouts grid={grid} onGridChange={(next) => {
             setGrid(next)
             drawingPreferences.keepGrid(userId, next)
           }}
@@ -246,11 +248,13 @@ function SaveState({ status }: { status: SaveStatus }) {
 }
 
 function isSaveLimit(failure: unknown): boolean {
-  return failure === 'blocks-too-large' || failure === 'layers-too-large' || failure === 'drawing-too-large'
+  return failure === 'blocks-too-large' || failure === 'layouts-too-large' || failure === 'layers-too-large'
+    || failure === 'drawing-too-large'
 }
 
 function limitWords(limit: SaveLimit): string {
   if (limit === 'blocks-too-large') return t('The blocks of the drawing are larger than the 2 MiB it can hold.')
+  if (limit === 'layouts-too-large') return t('The layouts of the drawing are larger than the 2 MiB they can take.')
   if (limit === 'drawing-too-large') return t('The drawing is larger than the 16 MiB it can hold.')
   return t('The layers and layer settings of the drawing are larger than the 256 KiB it can hold.')
 }
@@ -258,7 +262,8 @@ function limitWords(limit: SaveLimit): string {
 /** What both changed, in words: how many shapes, and which of the drawing's settings. */
 function conflictWords(conflicts: readonly string[]): string {
   const settings: Record<string, string> = { units: t('units'), drawingScale: t('scale'), layers: t('layers'),
-    blocks: t('blocks'), dimensionStyles: t('dimension styles'), extra: t('other settings') }
+    blocks: t('blocks'), dimensionStyles: t('dimension styles'),
+    layouts: t('layouts'), extra: t('other settings') }
   const shapes = conflicts.filter((conflict) => !(conflict in settings)).length
   return [...(shapes > 0 ? [t('shapes: {count}', { count: shapes })] : []),
     ...conflicts.filter((conflict) => conflict in settings).map((conflict) => settings[conflict])].join(', ')

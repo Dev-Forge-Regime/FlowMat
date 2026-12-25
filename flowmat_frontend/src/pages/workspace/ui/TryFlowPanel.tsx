@@ -2,9 +2,10 @@ import { useEffect, useMemo, useState } from 'react'
 import { loadFlowKernel, type KernelWalk } from '../../../shared/lib/flowKernel'
 import { toKernelGraph } from '../../../entities/workflow/model/toKernelGraph'
 import type { WorkflowCanvasViewModel } from '../../../entities/workflow/model/types'
-import { useWorkOrdersQuery } from '../../../entities/production/api/useWorkOrders'
+import { useProjectOpenWorkOrdersQuery } from '../../../entities/production/api/useWorkOrders'
 import { fetchWorkOrderWorkingTime } from '../../../entities/production/api/workOrderWorkingTime'
-import { t } from '../../../shared/i18n/t'
+import { translateServerMessage } from '../../../shared/i18n/serverMessages'
+import { nameOf as wordOf, t } from '../../../shared/i18n/t'
 import {
   connectionFlows,
   kernelTime,
@@ -16,6 +17,9 @@ import {
   useTryFlowStore,
   walkRows,
 } from '../model/tryFlow'
+
+/** Attributes are typed as JSON, the same in both languages. */
+const ATTRIBUTES_EXAMPLE = '{"lot": "A"}'
 
 /** Now as a `datetime-local` value, to the minute. */
 function localNow(): string {
@@ -45,7 +49,7 @@ export function TryFlowPanel({ canvas, nameOf, onSelectProcess }: {
   const [timed, setTimed] = useState<{ start: string; equipmentCode: string | null } | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
   const setFlows = useTryFlowStore((state) => state.setFlows)
-  const workOrders = useWorkOrdersQuery(canvas.workflow.projectId)
+  const workOrders = useProjectOpenWorkOrdersQuery(canvas.workflow.projectId)
   // Orders on this workflow that can still run; cancelled and completed ones keep no time to try against.
   const orders = useMemo(() => (workOrders.data ?? []).filter((order) => order.workflowId === canvas.workflow.workflowId
     && order.workOrderStatus !== 'cancelled' && order.workOrderStatus !== 'completed'), [canvas.workflow.workflowId, workOrders.data])
@@ -65,7 +69,7 @@ export function TryFlowPanel({ canvas, nameOf, onSelectProcess }: {
     }
     const start = workOrderId ? startTime(startsAt, -new Date(startsAt).getTimezoneOffset()) : null
     if (workOrderId && !start) {
-      setProblem('The start is not a date and time.')
+      setProblem(t('The start is not a date and time.'))
       return
     }
     try {
@@ -77,7 +81,7 @@ export function TryFlowPanel({ canvas, nameOf, onSelectProcess }: {
       setTimed(working && start ? { start, equipmentCode: working.equipmentCode } : null)
       setFlows(connectionFlows(result))
     } catch (error) {
-      setProblem(error instanceof Error ? error.message : 'The flow could not be tried.')
+      setProblem(error instanceof Error ? translateServerMessage(error.message) : t('The flow could not be tried.'))
     }
   }
 
@@ -89,7 +93,7 @@ export function TryFlowPanel({ canvas, nameOf, onSelectProcess }: {
       <form className="try-flow__form" onSubmit={(event) => { event.preventDefault(); void run() }}>
         <label>{t('Quantity')} <input value={quantity} onChange={(event) => setQuantity(event.target.value)} inputMode="decimal" /></label>
         <label>{t('Unit')} <input value={unit} onChange={(event) => setUnit(event.target.value)} /></label>
-        <label>{t('Attributes')} <input value={attributes} placeholder='{"lot": "A"}'
+        <label>{t('Attributes')} <input value={attributes} placeholder={ATTRIBUTES_EXAMPLE}
           onChange={(event) => setAttributes(event.target.value)} /></label>
         <label>{t('Work order')} <select value={workOrderId} onChange={(event) => setWorkOrderId(event.target.value)}>
           <option value="">{t('None (amounts only)')}</option>
@@ -102,7 +106,7 @@ export function TryFlowPanel({ canvas, nameOf, onSelectProcess }: {
         )}
         <button type="submit">{t('Run through')}</button>
         <span className="inspector-hint">
-          Each step passes on what it receives; gateways, Joins and connections act as in a run.
+          {t('Each step passes on what it receives; gateways, Joins and connections act as in a run.')}
           {workOrderId ? ` ${t('Steps wait for the work order’s equipment and crew as a production run would.')}` : ''}
         </span>
       </form>
@@ -115,7 +119,7 @@ export function TryFlowPanel({ canvas, nameOf, onSelectProcess }: {
             {walkRows(walk, nameOf).map((row) => (
               <li key={row.index}>
                 <button type="button" onClick={() => onSelectProcess(row.nodeId)}>
-                  {row.name}: {row.received} ({row.status})
+                  {row.name}: {row.received} ({wordOf('stepStatus', row.status)})
                 </button>
                 {notes[row.index] && <span className="try-flow__time"> {notes[row.index]}</span>}
                 {row.note && <span className="try-flow__note"> — {row.note}</span>}

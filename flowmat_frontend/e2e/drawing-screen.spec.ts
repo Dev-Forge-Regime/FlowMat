@@ -84,7 +84,8 @@ async function serve(page: Page, { elements = [] as Element[], role = 'owner', p
   return server
 }
 
-const surface = (page: Page) => page.locator('.drawing-page .flowmat-editor-surface')
+// While drawing on a layout's paper there are two: the model's, out of sight, and the paper's after it.
+const surface = (page: Page) => page.locator('.drawing-page .flowmat-editor-surface').last()
 const shapes = (page: Page) => surface(page).locator('[data-element-id]')
 const saveState = (page: Page) => page.getByRole('status', { name: 'Save state' })
 
@@ -573,7 +574,7 @@ test('a point, a construction line and a spline are drawn, saved and there when 
 
 test('a drawing saved by a newer screen says to load the page again', async ({ page }) => {
   const server = await serve(page)
-  server.drawing.schemaVersion = 6
+  server.drawing.schemaVersion = 7
   await page.reload()
   await expect(page.getByRole('alert')).toContainText('This drawing was saved by a newer screen. Reload the page.')
   await expect(page.getByRole('button', { name: 'Reload the page' })).toBeVisible()
@@ -763,7 +764,7 @@ for (const language of ['en', 'ko']) {
     test.setTimeout(90_000)
     await page.addInitScript((value) => localStorage.setItem('flowmat.language', value), language)
     await serve(page)
-    const tabs = page.locator('.flowmat-drafting [role="tab"]')
+    const tabs = page.locator('.flowmat-drafting [role="tab"][data-group]')
     await expect(tabs).toHaveCount(8)
     for (const [width, height] of [[1920, 1080], [1440, 900], [1280, 720], [1024, 768]]) {
       await page.setViewportSize({ width, height })
@@ -889,4 +890,137 @@ test('choosing a shape neither moves the drawing nor lays its fields over the sh
     await clickTool(page, '치수 스타일')
     await expect(panel).toHaveCount(0)
   }
+})
+
+// A full save must neither drop the stored layouts nor say there are none.
+test('a change on the screen leaves the stored layouts as they are, and makes none', async ({ page }) => {
+  const layouts = [{ id: 'layout-1', name: 'Plan', paper: 'A3', landscape: true, viewports: [],
+    elements: [{ ...rectangle, id: 'shape-90' }] }]
+  const server = await serve(page, { elements: [{ ...rectangle }] })
+  savedElsewhere(server.drawing, { layouts, schemaVersion: 6 })
+  await page.reload()
+  await expect(shapes(page)).toHaveCount(1)
+  await expect(page.getByRole('tab', { name: 'Model' })).toBeVisible()
+
+  await page.getByRole('combobox', { name: 'Units' }).selectOption('cm')
+  await expect.poll(() => server.writes).toEqual(['PUT'])
+  await expect(saveState(page)).toHaveText('Saved')
+  expect(server.drawing.layouts).toMatchObject([{ id: 'layout-1', name: 'Plan', elements: [{ id: 'shape-90' }] }])
+
+  delete server.drawing.layouts
+  await page.reload()
+  await expect(shapes(page)).toHaveCount(1)
+  await page.getByRole('combobox', { name: 'Units' }).selectOption('m')
+  await expect.poll(() => server.writes).toEqual(['PUT', 'PUT'])
+  expect(server.drawing).not.toHaveProperty('layouts')
+})
+
+const sheet = (id: string, name: string) => ({ id, name, paper: 'A3', landscape: true, viewports: [], elements: [] })
+
+/** My line on the paper of the first layout, after `theirs` was saved by someone else. */
+async function drawOnSheetWhile(page: Page, theirs: (drawing: Drawing) => Partial<Drawing>) {
+  const server = await serve(page)
+  savedElsewhere(server.drawing, { layouts: [sheet('layout-1', 'Plan'), sheet('layout-2', 'Detail')], schemaVersion: 6 })
+  await page.reload()
+  await page.getByRole('tab', { name: 'Plan' }).click()
+  await page.getByRole('button', { name: 'Draw on the paper' }).click()
+  savedElsewhere(server.drawing, theirs(server.drawing))
+  await clickTool(page, 'Line')
+  await press(page, 300, 300)
+  await press(page, 500, 300)
+  await page.keyboard.press('Escape')
+  return server
+}
+
+type Sheet = { id: string; name: string; elements: { type: string }[] }
+const sheets = (drawing: Drawing) => drawing.layouts as unknown as Sheet[]
+const renamed = (drawing: Drawing, id: string) =>
+  ({ layouts: sheets(drawing).map((one) => (one.id === id ? { ...one, name: `${one.name} B` } : one)) })
+
+test('two people changing different layouts keep both changes', async ({ page }) => {
+  const server = await drawOnSheetWhile(page, (drawing) => renamed(drawing, 'layout-2'))
+
+  await expect(saveState(page)).toHaveText('Saved')
+  expect(sheets(server.drawing).map((one) => [one.name, one.elements.map((element) => element.type)]))
+    .toEqual([['Plan', ['line']], ['Detail B', []]])
+})
+
+// A layout is one thing to merge: neither person's change of it is written over the other's without asking.
+test('two people changing the same layout are asked which to keep', async ({ page }) => {
+  const server = await drawOnSheetWhile(page, (drawing) => renamed(drawing, 'layout-1'))
+
+  await expect(page.getByRole('alert')).toContainText('Someone else changed the same part of this drawing')
+  await expect(page.getByRole('alert')).toContainText('layouts')
+  expect(sheets(server.drawing)[0]).toMatchObject({ name: 'Plan B', elements: [] })
+
+  const accepting = await answerNext(page, 'accept')
+  await page.getByRole('button', { name: 'Save mine over theirs' }).click()
+  await accepting.answered
+  await expect(saveState(page)).toHaveText('Saved')
+  expect(sheets(server.drawing).map((one) => [one.name, one.elements.length])).toEqual([['Plan', 1], ['Detail', 0]])
+})
+
+// Someone deletes the layout being looked at while the other types in a field of the screen: the typing stays put.
+test('a layout deleted by someone else takes no focus from a field outside the editor', async ({ page }) => {
+  const said = await channel(page)
+  const server = await serve(page)
+  savedElsewhere(server.drawing, { layouts: [sheet('layout-1', 'Plan')], schemaVersion: 6 })
+  await page.reload()
+  await page.getByRole('tab', { name: 'Plan' }).click()
+  await page.waitForTimeout(500)
+  const scale = page.getByRole('textbox', { name: 'Scale 1:' })
+  await scale.click()
+  await scale.pressSequentially('5')
+
+  savedElsewhere(server.drawing, { layouts: [] })
+  said.tell()
+
+  await expect(page.getByRole('tab', { name: 'Plan' })).toHaveCount(0)
+  await expect(scale).toBeFocused()
+  await scale.pressSequentially('0')
+  await expect(scale).toHaveValue('50')
+})
+
+test('the sheets fit and stay apart from the tools, in Korean, 1440 to 390 wide', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('flowmat.language', 'ko'))
+  const server = await serve(page, { elements: [{ ...rectangle }] })
+  await page.getByRole('button', { name: '새 배치' }).click()
+  await expect.poll(() => (server.drawing.layouts as unknown[] | undefined)?.length).toBe(1)
+  for (const [width, height] of [[1440, 900], [1024, 768], [390, 844]]) {
+    await page.setViewportSize({ width, height })
+    for (const name of ['새 배치', '배치 삭제']) {
+      const control = page.getByRole('button', { name, exact: true })
+      if (await control.count() === 0) continue
+      const box = (await control.boundingBox())!
+      expect(box.x, `${width} ${name}`).toBeGreaterThanOrEqual(0)
+      expect(box.x + box.width, `${width} ${name}`).toBeLessThanOrEqual(width + 0.5)
+    }
+    await page.screenshot({ path: `test-results/sheet-${width}.png` })
+    await page.getByRole('button', { name: '종이에 그리기' }).click()
+    await page.screenshot({ path: `test-results/paper-${width}.png` })
+    await page.getByRole('button', { name: '용지로 돌아가기' }).or(page.getByRole('button', { name: '그리기 마침' })).click()
+  }
+})
+
+// While a sheet is drawn on, the model's editor stays in the page out of sight with Select still chosen: it is the sheet's
+// tool that says whether others' changes have to wait.
+test('others\' changes wait while a tool is in hand on the paper, and come in on Select', async ({ page }) => {
+  const said = await channel(page)
+  const server = await serve(page)
+  savedElsewhere(server.drawing, { layouts: [sheet('layout-1', 'Plan')], schemaVersion: 6 })
+  await page.reload()
+  await page.getByRole('tab', { name: 'Plan' }).click()
+  await page.getByRole('button', { name: 'Draw on the paper' }).click()
+  await clickTool(page, 'Line')
+  await page.waitForTimeout(500)
+
+  savedElsewhere(server.drawing, { elements: [{ ...rectangle }] })
+  said.tell()
+  const words = page.getByText('Changes someone else saved were added to your drawing.')
+  await page.waitForTimeout(1500)
+  await expect(words).toHaveCount(0)
+
+  await clickTool(page, 'Select')
+  await expect(words).toBeVisible()
+  expect(server.writes).toEqual([])
 })

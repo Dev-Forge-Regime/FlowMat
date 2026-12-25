@@ -83,6 +83,11 @@ public class SalesOrderService {
             .filter(order -> wanted == null || wanted.equals(order.getStatus()))
             .sorted(Comparator.comparing(SalesOrder::getOrderNumber, DocumentNumbers.ORDER).reversed())
             .toList();
+        return responses(project, found);
+    }
+
+    /** The project's orders given, in their order, with their lines and what was shipped, made and held for them. */
+    List<SalesOrderResponse> responses(String project, List<SalesOrder> found) {
         Map<String, List<SalesOrderLine>> byOrder = found.isEmpty() ? Map.of()
             : lines.findAllBySalesOrderIdIn(found.stream().map(SalesOrder::getSalesOrderId).toList()).stream()
                 .collect(Collectors.groupingBy(SalesOrderLine::getSalesOrderId));
@@ -532,7 +537,7 @@ public class SalesOrderService {
         return line.getQuantity().multiply(line.getUnitPrice()).setScale(SCALE, RoundingMode.HALF_UP);
     }
 
-    private static String status(String typed) {
+    static String status(String typed) {
         String status = typed.trim().toLowerCase(Locale.ROOT);
         if (!List.of(SalesOrder.QUOTE, SalesOrder.CONFIRMED, SalesOrder.CLOSED, SalesOrder.CANCELLED).contains(status)) {
             throw bad("status is quote, confirmed, closed or cancelled.");

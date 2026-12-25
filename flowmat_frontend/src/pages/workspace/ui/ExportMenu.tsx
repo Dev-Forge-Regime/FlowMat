@@ -99,8 +99,8 @@ export function ExportMenu({ shareCard, motion = 'ready', onChoose, onClose }: {
       }}>
       <span className="preset-menu-title" aria-hidden="true">{t('Export · portable, clean outputs')} <kbd>E</kbd></span>
       {SECTIONS.map((section) => (
-        <div key={section.title} className="export-menu-section" role="group" aria-label={section.title}>
-          <span className="export-menu-section-title" aria-hidden="true">{section.title}</span>
+        <div key={section.title} className="export-menu-section" role="group" aria-label={t(section.title)}>
+          <span className="export-menu-section-title" aria-hidden="true">{t(section.title)}</span>
           {section.items.map((item) => {
             const unless = item.choice.kind === 'share-card'
               ? (item.choice.variant !== shareCard ? item.unless : undefined)
@@ -108,14 +108,14 @@ export function ExportMenu({ shareCard, motion = 'ready', onChoose, onClose }: {
             const unavailable = unless !== undefined
             return (
               <button key={item.label} type="button" role="menuitem" className="preset-option export-option"
-                disabled={unavailable} title={unless}
+                disabled={unavailable} title={unless && t(unless)}
                 onClick={() => {
                   onClose()
                   backToTrigger()
                   onChoose(item.choice)
                 }}>
                 <span className="preset-option-copy">
-                  <strong>{item.label}</strong><small>{unless ?? item.hint}</small>
+                  <strong>{t(item.label)}</strong><small>{t(unless ?? item.hint)}</small>
                 </span>
               </button>
             )

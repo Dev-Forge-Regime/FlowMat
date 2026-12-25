@@ -1,8 +1,11 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { showDetail, showForm, showRow } from '../../../shared/ui/stackedForm'
 import { useSearchParams } from 'react-router-dom'
 import {
+  useOrderSupplierNamesQuery,
   usePurchaseOrderMutations,
-  usePurchaseOrdersQuery,
+  usePurchaseOrderPagesQuery,
+  usePurchaseOrderQuery,
   type PurchaseOrderDto,
   type PurchaseOrderStatus,
   type PurchaseReturnDto,
@@ -75,6 +78,7 @@ import { nameOf, t } from '../../../shared/i18n/t'
 import { StatusBadge } from '../../../shared/ui/StatusBadge'
 import { askConfirm, askText } from '../../../shared/ui/ask'
 import { LoadingState, EmptyState } from '../../../shared/ui/States'
+import { MoreRows, SearchBox, useSearchText } from '../../../shared/ui/PagedList'
 
 /**
  * Purchase orders (docs/architecture/adr/ADR-027-purchasing.md, docs/domain/purchasing.md): a draft lists what to buy from a
@@ -84,11 +88,13 @@ import { LoadingState, EmptyState } from '../../../shared/ui/States'
  * active ones are offered and a supplier's lead time suggests the expected date (PO20-PO21).
  */
 export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; items: ItemDto[] }) {
-  const query = usePurchaseOrdersQuery(projectId)
+  const [status, setStatus] = useState<'' | PurchaseOrderStatus>('')
+  const search = useSearchText()
+  // Filtered and paged on the server: an order not on a loaded page is still found (docs/architecture/adr/ADR-103-list-paging.md).
+  const query = usePurchaseOrderPagesQuery(projectId, { ...(status ? { status } : {}), ...(search.text ? { q: search.text } : {}) })
   const { create, update, order, cancel, close, receive, changeDates, giveBack, approve, credit, changeCredit } = usePurchaseOrderMutations(projectId)
   const owner = useIsProjectOwner(projectId)
   const me = useCurrentUserQuery().data?.userId
-  const [status, setStatus] = useState<'' | PurchaseOrderStatus>('')
   const [searchParams] = useSearchParams()
   // Opened from elsewhere, such as a nonconformity to send back (PO37), with that order chosen.
   const [selectedId, setSelectedId] = useState<string | null>(() => searchParams.get('order'))
@@ -108,17 +114,31 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
   const stock = useInventoriesQuery(projectId).data ?? []
   const standards = useInspectionStandardsQuery(projectId).data ?? []
   const today = projectToday(useProjectTimeZone(projectId).query.data?.timeZone, new Date())
-  const all = query.data ?? []
-  const shown = status ? all.filter((one) => one.status === status) : all
-  const selected = all.find((one) => one.purchaseOrderId === selectedId) ?? null
+  const shown = query.data?.pages.flatMap((page) => page.items) ?? []
+  // Read by itself, so that it stays open whatever the filter and the pages loaded.
+  const selectedQuery = usePurchaseOrderQuery(projectId, selectedId, shown.find((one) => one.purchaseOrderId === selectedId))
+  const selected = selectedQuery.data?.projectId === projectId ? selectedQuery.data : null
+  // The chosen order opens under the list, out of sight under a long one (shared/ui/stackedForm.ts).
+  const listRef = useRef<HTMLElement>(null)
+  const detailRef = useRef<HTMLElement>(null)
+  const formRef = useRef<HTMLFormElement>(null)
+  const wanted = useRef<string | null>(null)
+  const shownId = selected?.purchaseOrderId
+  useEffect(() => {
+    if (!shownId || wanted.current !== shownId) return
+    wanted.current = null
+    showDetail(detailRef.current)
+  }, [shownId])
   const actions = selected ? orderActions(selected) : null
   const approval = selected ? approvalState(selected) : 'none'
   const returnable = selected ? returnChoices(selected, stock) : []
   const codes = new Map(items.map((item) => [item.itemId, item.itemCode]))
   const choices = pickableItems(items)
-  const listed = useSuppliersQuery(projectId).data ?? []
+  const suppliersQuery = useSuppliersQuery(projectId)
+  const listed = suppliersQuery.data ?? []
+  const usedNames = useOrderSupplierNamesQuery(projectId, suppliersQuery.isSuccess && listed.length === 0).data ?? []
   const usualItems = useSupplierItemsQuery(projectId).data ?? []
-  const suppliers = supplierChoices(listed, all)
+  const suppliers = supplierChoices(listed, usedNames)
   const chosen = findSupplier(listed, form.supplierName)
   const supplierNote = supplierProblem(listed, form.supplierName)
   const arrival = chosen?.active ? leadTimeDate(today, chosen) : null
@@ -151,6 +171,9 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
   }
 
   function select(one: PurchaseOrderDto) {
+    wanted.current = one.purchaseOrderId
+    // Already open: it will not be drawn again, so go to it now.
+    if (one.purchaseOrderId === selectedId) showDetail(detailRef.current)
     setSelectedId(one.purchaseOrderId)
     setReceiving(null)
     setChecking(null)
@@ -321,8 +344,9 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
     } })
   }
 
-  return <div className="ui-split ui-split--side-320">
-    <section className="ui-scroll-x">
+  return <div className="ui-split ui-split--side-320" data-list-form="899">
+    <section ref={listRef} className="ui-scroll-x">
+      <button type="button" data-stacked-only onClick={() => showForm(formRef.current)}>{t('New purchase order')}</button>
       <LocationOptions projectId={projectId} />
       <h2>{t('Purchase orders')}</h2>
       <p className="inspector-hint">{t('What is bought from suppliers. Ordering fixes the lines; what arrives is received into stock line by line.')}</p>
@@ -332,24 +356,29 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
           <option value="">{t('all')}</option>
           {PURCHASE_STATUSES.map((one) => <option key={one} value={one}>{nameOf('purchaseOrderStatus', one)}</option>)}
         </select>
-      </label>
+      </label>{' '}
+      <SearchBox label={t('Search purchase orders')} placeholder={t('number, supplier or item')} search={search} />
       {query.isPending && <LoadingState message={t('Loading purchase orders...')} />}
       {query.isError && <p role="alert">{errorMessage(query.error, t('Could not load the purchase orders.'))}</p>}
-      {query.isSuccess && shown.length === 0 && <EmptyState message={status ? t('No purchase orders {status}.', { status: nameOf('purchaseOrderStatus', status) }) : t('No purchase orders.')}>
-        {status && <button type="button" onClick={() => setStatus('')}>{t('Clear the filter')}</button>}
+      {query.isSuccess && shown.length === 0 && <EmptyState message={search.text ? t('No purchase orders match.')
+        : status ? t('No purchase orders {status}.', { status: nameOf('purchaseOrderStatus', status) }) : t('No purchase orders.')}>
+        {(status || search.text) && <button type="button" onClick={() => { setStatus(''); search.clear() }}>{t('Clear the filter')}</button>}
       </EmptyState>}
       {shown.length > 0 && <table aria-label={t('Purchase orders')} data-width="full">
         <thead><tr><th>{t('Number')}</th><th>{t('Supplier')}</th><th>{t('Status')}</th><th>{t('Lines')}</th><th>{t('Expected')}</th></tr></thead>
-        <tbody>{shown.map((one) => <tr key={one.purchaseOrderId} style={{ fontWeight: one.purchaseOrderId === selectedId ? 600 : 400 }}>
-          <td><button type="button" onClick={() => select(one)}>{one.orderNumber}</button></td>
+        <tbody>{shown.map((one) => <tr key={one.purchaseOrderId} data-row={one.purchaseOrderId} style={{ fontWeight: one.purchaseOrderId === selectedId ? 600 : 400 }}>
+          <td><button type="button" className="ui-nowrap-text" onClick={() => select(one)}>{one.orderNumber}</button></td>
           <td>{one.supplierName}</td>
           <td><StatusBadge kind="purchaseOrder" status={one.status} /></td>
           <td>{one.lines.length}</td>
           <td>{one.expectedDate ?? '—'}{isLate(one, today) && <span className="ui-warning"> {t('· late')}</span>}</td>
         </tr>)}</tbody>
       </table>}
+      <MoreRows query={query} shown={shown.length} />
+      {selectedQuery.isError && <p role="alert">{errorMessage(selectedQuery.error, t('Could not load the purchase order.'))}</p>}
 
-      {selected && actions && <section aria-label={t('Purchase order {orderNumber}', { orderNumber: selected.orderNumber })} className="ui-detail">
+      {selected && actions && <section ref={detailRef} aria-label={t('Purchase order {orderNumber}', { orderNumber: selected.orderNumber })} className="ui-detail">
+        <button type="button" data-back onClick={() => showRow(listRef.current, selected.purchaseOrderId)}>{t('Back to the list')}</button>
         <h3>{selected.orderNumber} · {selected.supplierName} · {nameOf('purchaseOrderStatus', selected.status)}</h3>
         {contact && <p className="inspector-hint">{t('Contact: {contact}', { contact })}</p>}
         {selected.deliverTo && <p className="inspector-hint">{t('Deliver to {place}', { place: selected.deliverTo })}</p>}
@@ -373,7 +402,7 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
         {costNote && <p role={costNote.error ? 'alert' : 'status'} className="ui-mb6 ui-caption">{costNote.text}</p>}
         {orderValueText(selected) && <p aria-label={t('Order value')} className="ui-mb6 ui-caption">{orderValueText(selected)}</p>}
         <div className="ui-wrap-row">
-          {actions.edit && <button type="button" onClick={() => { setEditing(selected); setForm(orderForm(selected)); setFormError(null) }}>{t('Edit')}</button>}
+          {actions.edit && <button type="button" onClick={() => { setEditing(selected); setForm(orderForm(selected)); setFormError(null); showForm(formRef.current) }}>{t('Edit')}</button>}
           {approval === 'needed' && canApprove(selected, me, owner) && <button type="button" disabled={approve.isPending}
             onClick={() => approve.mutate(selected.purchaseOrderId)}>{t('Approve')}</button>}
           {actions.order && approval !== 'needed' && <button type="button" disabled={order.isPending}
@@ -520,7 +549,7 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
       </section>}
     </section>
 
-    <form onSubmit={submit} aria-label={editing ? t('Edit {orderNumber}', { orderNumber: editing.orderNumber }) : t('New purchase order')}
+    <form ref={formRef} onSubmit={submit} aria-label={editing ? t('Edit {orderNumber}', { orderNumber: editing.orderNumber }) : t('New purchase order')}
       className="ui-stack">
       <h2>{editing ? t('Edit {orderNumber}', { orderNumber: editing.orderNumber }) : t('New purchase order')}</h2>
       <label>{t('Supplier')}<input value={form.supplierName} maxLength={100} list="purchase-supplier-options"

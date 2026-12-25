@@ -105,6 +105,8 @@
 | [ADR-102](ADR-102-month-close.md) | 월 마감: 마감한 달의 전표·입금·지급을 막음 | **Accepted** 2026-12-25 | 발행일·받은 날 기준, 소유자만, 풀기는 사유와 기록. V179는 더하기만 |
 | [ADR-103](ADR-103-list-paging.md) | 큰 목록을 쪽으로 나누기 | **Accepted** 2026-12-25 | 목록 19개와 계산 목록 5개를 3,000·30,000건에서 잰 값. 새 주소 `/search`가 `limit`·`cursor`를 받고 옛 목록은 그대로. 차례는 (만든 때, id). 목록 전체로 계산하던 화면을 먼저 열린 것만·서버 합계로 옮김. 첫 목록은 발주 |
 | [ADR-104](ADR-104-document-discount.md) | 전표 전체의 비율 할인 | **Accepted** 2026-12-25 | 할인 마이너스 전표의 줄 금액을 화면에서 나눠 채움. 남은 값 기준, 합계 버림, 원 나머지는 소수 부분이 큰 줄부터. 서버·마이그레이션 변경 없음 |
+| [ADR-106](ADR-106-unbilled-receipt-close.md) | 전표를 받지 않을 입고 닫기 | **Accepted** 2026-12-25 | 남은 것 없는 줄은 저절로, 그 밖은 사유를 적어 닫고 엶. V182는 더하기만. 원장·입고 기록은 그대로 |
+| [ADR-107](ADR-107-purchase-credit-notes.md) | 매입의 반대 문서: 마이너스 매입 전표와 지급 되돌림 | **Accepted** 2026-12-25 | 원 전표의 줄에서 공급가액을 뺌, 반품 크레딧의 남은 양을 상계와 함께 씀, 지급의 선급에서 되돌려 받음. V187, API 2.16.0 |
 | [editor ADR-0001](../../editor/adr-0001-flowmat-editor-core-boundary.md) | 에디터 Core 경계 | Accepted 2026-08-12 | 순수 TypeScript editor core를 React Flow와 분리한다 |
 
 ## 규칙

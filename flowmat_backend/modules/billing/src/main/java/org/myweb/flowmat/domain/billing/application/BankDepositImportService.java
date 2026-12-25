@@ -9,7 +9,6 @@ import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.HexFormat;
@@ -37,6 +36,7 @@ import org.myweb.flowmat.domain.partner.application.publicapi.PartnerView;
 import org.myweb.flowmat.domain.project.application.publicapi.ProjectAccess;
 import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
+import org.myweb.flowmat.global.util.DocumentNumbers;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -176,7 +176,7 @@ public class BankDepositImportService {
             PartnerView customer = match.customer();
             String duplicate = there.getOrDefault(sameKey(customer.partnerId(), on, amount), List.of()).stream()
                 .filter(one -> !fromThisFile.contains(one.getRequestId()))
-                .map(CustomerPayment::getPaymentNumber).min(Comparator.naturalOrder()).orElse(null);
+                .map(CustomerPayment::getPaymentNumber).min(DocumentNumbers.ORDER).orElse(null);
             if (dryRun) {
                 matched++;
                 results.add(new RowResult(number, on, amount, depositor, "match", customer.partnerId(), customer.partnerName(),

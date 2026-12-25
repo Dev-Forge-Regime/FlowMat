@@ -93,21 +93,21 @@ export function FlowRunEventLog({
     {isLoading && <p>{t('Loading events...')}</p>}
     {isError && <p role="alert">{errorMessage(error, t('Could not load events.'))}</p>}
     {events.length > 0 && <div className="ui-control-row">
-      <label>Event type
+      <label>{t('Event type')}
         <select value={selectedEventTypeFilter} onChange={(event) => onEventTypeFilterChange(event.target.value)}>
           <option value="">{t('All types')}</option>
           {eventTypes.map((type) => <option key={type} value={type}>{nameOf('runEvent', type)}</option>)}
         </select>
       </label>
-      <label>Event step
+      <label>{t('Event step')}
         <select value={selectedEventStepFilter} onChange={(event) => onEventStepFilterChange(event.target.value)}>
           <option value="">{t('All steps')}</option>
           {steps.map((step) => <option key={step.stepId} value={step.stepId}>
-            Step {step.sequenceNo} · {nodes.find((node) => node.processId === step.nodeId)?.processName ?? step.nodeId}
+            {t('Step {sequenceNo}', { sequenceNo: step.sequenceNo })} · {nodes.find((node) => node.processId === step.nodeId)?.processName ?? step.nodeId}
           </option>)}
         </select>
       </label>
-      <span role="status">{visibleEvents.length} of {events.length} events</span>
+      <span role="status">{t('{shown} of {total} events', { shown: visibleEvents.length, total: events.length })}</span>
       <button type="button" disabled={visibleEvents.length === 0 || !eventDownload}
         onClick={downloadVisibleEvents}>{t('Download visible events (JSON)')}</button>
     </div>}
@@ -123,8 +123,8 @@ export function FlowRunEventLog({
             {filteredConnectionDetail(event, connections)}
             {event.stepId ? ` · ${t('step #{step}', { step: steps.find((step) => step.stepId === event.stepId)?.sequenceNo
               ?? event.stepId.slice(0, 8) })}` : ''} · {event.actorId}</summary>
-          <div>Actor: {event.actorType ?? 'unknown'} · {event.actorId}</div>
-          {event.requestId && <div>Request ID: {event.requestId}</div>}
+          <div>{t('Actor: {type} · {id}', { type: event.actorType ? nameOf('actorType', event.actorType) : t('unknown'), id: event.actorId })}</div>
+          {event.requestId && <div>{t('Request ID: {id}', { id: event.requestId })}</div>}
           <FlowRunEventPayload event={event} />
         </details></li>
       ))}

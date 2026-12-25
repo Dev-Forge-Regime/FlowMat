@@ -1,5 +1,6 @@
+import { showForm, showRow } from '../../../shared/ui/stackedForm'
 import { dateLocale } from '../../../shared/lib/dateLocale'
-import { useMemo, useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent, useRef } from 'react'
 import {
   useBomActionMutation,
   useBomBuildableQuery,
@@ -63,6 +64,9 @@ export function BomPanel({ projectId, items, units }: { projectId: string; items
   const unitCodeById = useMemo(() => new Map(units.map((unit) => [unit.unitId, unit.unitCode])), [units])
 
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  // Stacked, the chosen BOM and the new-BOM form stand below the list (shared/ui/stackedForm.ts).
+  const listRef = useRef<HTMLElement>(null)
+  const panelRef = useRef<HTMLElement>(null)
   const selected = boms.find((bom) => bom.bomId === selectedId) ?? null
   const buildableQuery = useBuildableBomsQuery(projectId)
   const buildableById = useMemo(
@@ -71,8 +75,9 @@ export function BomPanel({ projectId, items, units }: { projectId: string; items
   )
 
   return (
-    <div className="ui-split ui-split--side-380">
-      <section>
+    <div className="ui-split ui-split--side-380" data-list-form="899">
+      <section ref={listRef}>
+        <button type="button" data-stacked-only onClick={() => { setSelectedId(null); showForm(panelRef.current) }}>{t('New BOM')}</button>
         {bomsQuery.isLoading && <LoadingState message={t('Loading BOMs...')} />}
         {bomsQuery.isError && <p className="ui-danger">{errorMessage(bomsQuery.error, 'Failed to load BOMs.')}</p>}
         {!bomsQuery.isLoading && boms.length === 0 && (
@@ -86,12 +91,16 @@ export function BomPanel({ projectId, items, units }: { projectId: string; items
                 {revisions.map((bom) => (
                   <tr
                     key={bom.bomId}
-                    onClick={() => setSelectedId(bom.bomId)}
+                    data-row={bom.bomId}
+                    onClick={() => { setSelectedId(bom.bomId); showForm(panelRef.current) }}
                     className="ui-row ui-click"
                     style={{ background: bom.bomId === selectedId ? 'var(--accent-bg)' : undefined }}
                   >
                     <td className="ui-cell">
-                      <code>v{bom.bomVersion}</code>
+                      {/* The keyboard's way in; the press reaches the row, which opens it. */}
+                      <button type="button" data-tone="link" aria-label={t('Open {number}', { number: `${bom.bomName} v${bom.bomVersion}` })}>
+                        <code>v{bom.bomVersion}</code>
+                      </button>
                       {(bom.effectiveFrom || bom.effectiveTo) && (
                         <span className="ui-tiny-dim"> {periodLabel(bom)}</span>
                       )}
@@ -113,11 +122,13 @@ export function BomPanel({ projectId, items, units }: { projectId: string; items
             </table>
           </div>
         ))}
-        <BomWhereUsed projectId={projectId} items={items} onOpen={setSelectedId} />
-        <BomCostRollup projectId={projectId} onOpen={setSelectedId} />
+        <BomWhereUsed projectId={projectId} items={items} onOpen={(id) => { setSelectedId(id); showForm(panelRef.current) }} />
+        <BomCostRollup projectId={projectId} onOpen={(id) => { setSelectedId(id); showForm(panelRef.current) }} />
       </section>
 
-      <section className="ui-panel">
+      <section ref={panelRef} className="ui-panel">
+        {selected && <button type="button" data-stacked-only onClick={() => showRow(listRef.current, selected.bomId)}>
+          {t('Back to the list')}</button>}
         {selected ? (
           <BomDetail
             key={selected.bomId}
@@ -406,7 +417,7 @@ function BomDetail({
             value={line.lineType}
             onChange={(e) => setLine((l) => ({ ...l, lineType: e.target.value as BomLineType }))} data-span="row" data-size="caption"
           >
-            {LINE_TYPE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+            {LINE_TYPE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{t(option.label)}</option>)}
           </select>
           <select
             aria-label={t('Material')}

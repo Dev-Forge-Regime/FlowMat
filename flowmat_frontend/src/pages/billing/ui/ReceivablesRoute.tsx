@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
-  useCustomerPaymentsQuery,
-  useInvoicesQuery,
+  useCustomerPaymentPages,
+  useOpenInvoicesQuery,
   usePaymentMutations,
   useReceivablesQuery,
   type PaymentMethod,
@@ -11,7 +11,7 @@ import { usePartnersQuery } from '../../../entities/partner/api/usePartners'
 import { t } from '../../../shared/i18n/t'
 import { localToday } from '../../../shared/lib/localDate'
 import { customerPaymentInput, PAYMENT_METHODS } from '../model/paymentModel'
-import { AgingTable, PaymentTable, RecordPaymentForm } from './PaymentParts'
+import { AgingTable, PaymentTable, RecordPaymentForm, usePaymentFinding } from './PaymentParts'
 import './billing.css'
 import { useEntryForm } from './useEntryForm'
 import { PageHeader } from '../../../shared/ui/PageHeader'
@@ -27,8 +27,9 @@ export function ReceivablesRoute() {
   const [asOf, setAsOf] = useState(() => localToday(new Date()))
   const owed = useReceivablesQuery(projectId, asOf)
   const customers = (usePartnersQuery(projectId).data ?? []).filter((one) => one.customer)
-  const invoices = useInvoicesQuery(projectId).data ?? []
-  const payments = useCustomerPaymentsQuery(projectId)
+  const invoices = useOpenInvoicesQuery(projectId).data ?? []
+  const finding = usePaymentFinding()
+  const payments = useCustomerPaymentPages(projectId, finding.filter)
   const { record, apply, cancel, release } = usePaymentMutations(projectId)
   const form = useEntryForm(t('Record a payment'))
   return <div className="billing-route app-page">
@@ -44,12 +45,13 @@ export function ReceivablesRoute() {
           emptyText={t('Nobody owes anything.')} rows={owed.data?.map((row) => ({ ...row, settled: row.received }))}
           isPending={owed.isPending} error={owed.error} asOf={asOf} onAsOf={setAsOf} />
         <PaymentTable side="received" partyLabel={t('Customer')} dateLabel={t('Received on')} isPending={payments.isPending} error={payments.error}
-          rows={payments.data?.map((one) => ({ ...one, date: one.receivedOn }))} applying={apply.isPending} cancelling={cancel.isPending}
+          rows={payments.data?.pages.flatMap((page) => page.items).map((one) => ({ ...one, date: one.receivedOn }))}
+          finding={finding} more={payments} applying={apply.isPending} cancelling={cancel.isPending}
           failure={apply.error ?? cancel.error ?? release.error} releasing={release.isPending}
           onRelease={(input, done) => release.mutate(input, { onSuccess: done })}
           onApply={(paymentId, requestId, done) => apply.mutate({ paymentId, requestId }, { onSettled: done })}
           onCancel={(paymentId, reason) => cancel.mutate({ paymentId, reason })} />
-        <RefundPanel projectId={projectId} payments={payments.data ?? []} />
+        <RefundPanel projectId={projectId} />
         <BankDepositPanel projectId={projectId} customers={customers} />
       </div>
       <div ref={form.entry} className="billing-entry" data-open={form.open || undefined}>

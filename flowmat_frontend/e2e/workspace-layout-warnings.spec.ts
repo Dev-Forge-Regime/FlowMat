@@ -34,7 +34,7 @@ test('checking the workflow also measures the drawn canvas for lines over proces
         connection('conn-fs', 'proc-fill', 'proc-seal', 'control_flow')], annotations: [], currentUserRole: 'owner' })
     }
     if (pathname === '/api/workflows/wf-geo/editor-document') {
-      return ok(route, { schemaVersion: 1, camera: { x: 0, y: 0, z: 1 }, nextElementSeq: 1, version: 0, versionNonce: 0, elements: [] })
+      return ok(route, { schemaVersion: 1, camera: { x: 0, y: 0, zoom: 1 }, nextElementSeq: 1, version: 0, versionNonce: 0, elements: [] })
     }
     if (pathname === '/api/workflows/wf-geo/validation') return ok(route, { errors: 0, warnings: 0, issues: [] })
     if (pathname === '/api/workflows') return ok(route, [workflow])

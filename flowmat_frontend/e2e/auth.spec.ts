@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { home } from './support/home'
 
 const accessToken = 'eyJ.fake.access'
 
@@ -301,13 +302,13 @@ test('login stores access token only in memory and refreshes through cookie', as
   await page.locator('input[type="password"]').fill('demo1234')
   await page.getByRole('button', { name: 'Log in' }).click()
 
-  await expect(page.getByText('안녕하세요, Demo Owner님')).toBeVisible()
+  await expect(page.getByText(home.greeting())).toBeVisible()
   expect(await page.evaluate(() => localStorage.getItem('access_token'))).toBeNull()
   expect(await page.evaluate(() => localStorage.getItem('refresh_token'))).toBeNull()
   expect(await page.evaluate(() => document.cookie)).not.toContain('flowmat_rt')
 
   await page.reload()
-  await expect(page.getByText('안녕하세요, Demo Owner님')).toBeVisible()
+  await expect(page.getByText(home.greeting())).toBeVisible()
 })
 
 test('logout clears the client session and returns to login screen', async ({ page }) => {
@@ -316,7 +317,7 @@ test('logout clears the client session and returns to login screen', async ({ pa
   await page.locator('input').nth(0).fill('demo-owner')
   await page.locator('input[type="password"]').fill('demo1234')
   await page.getByRole('button', { name: 'Log in' }).click()
-  await expect(page.getByText('안녕하세요, Demo Owner님')).toBeVisible()
+  await expect(page.getByText(home.greeting())).toBeVisible()
 
   await page.getByRole('button', { name: 'Logout' }).click()
   await expect(page.locator('input').nth(0)).toBeVisible()
@@ -334,7 +335,7 @@ test('two tabs keep separate in-memory access tokens while sharing the cookie se
   await first.locator('input').nth(0).fill('demo-owner')
   await first.locator('input[type="password"]').fill('demo1234')
   await first.getByRole('button', { name: 'Log in' }).click()
-  await expect(first.getByText('안녕하세요, Demo Owner님')).toBeVisible()
+  await expect(first.getByText(home.greeting())).toBeVisible()
 
   await mockWorkspaceApi(second)
   await second.unroute('**/api/auth/refresh')
@@ -370,7 +371,7 @@ test('authenticated home keeps organization lookup inside the mocked API', async
   const organizations = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/organizations')
   await page.getByRole('button', { name: 'Log in' }).click()
   expect((await organizations).status()).toBe(200)
-  await expect(page.getByText('안녕하세요, Demo Owner님')).toBeVisible()
+  await expect(page.getByText(home.greeting())).toBeVisible()
   expect(backendOrganizationRequests).toBe(0)
 })
 
@@ -418,7 +419,7 @@ test('simultaneous tabs serialize rotating refresh cookies', async ({ browser })
     await first.locator('input').nth(0).fill('demo-owner')
     await first.locator('input[type="password"]').fill('demo1234')
     await first.getByRole('button', { name: 'Log in' }).click()
-    await expect(first.getByText('안녕하세요, Demo Owner님')).toBeVisible()
+    await expect(first.getByText(home.greeting())).toBeVisible()
 
     const usedTokens = new Set<string>()
     let currentToken = 'test-refresh'
@@ -500,9 +501,9 @@ test('logout waits for an in-flight refresh in another tab', async ({ browser })
     await first.locator('input').nth(0).fill('demo-owner')
     await first.locator('input[type="password"]').fill('demo1234')
     await first.getByRole('button', { name: 'Log in' }).click()
-    await expect(first.getByText('안녕하세요, Demo Owner님')).toBeVisible()
+    await expect(first.getByText(home.greeting())).toBeVisible()
     await second.goto('/')
-    await expect(second.getByText('안녕하세요, Demo Owner님')).toBeVisible()
+    await expect(second.getByText(home.greeting())).toBeVisible()
 
     let refreshStarted = () => {}
     const started = new Promise<void>((resolve) => { refreshStarted = resolve })
@@ -574,7 +575,7 @@ test('a mocked OAuth provider callback completes login without storing a token',
   })
 
   await page.goto('/oauth2/success?code=mock-provider-code')
-  await expect(page.getByText('안녕하세요, Demo Owner님')).toBeVisible()
+  await expect(page.getByText(home.greeting())).toBeVisible()
   expect(await page.evaluate(() => localStorage.getItem('access_token'))).toBeNull()
 })
 
@@ -595,7 +596,7 @@ test('authenticated user can open workspace, select a node, and switch canvas to
   await page.locator('input').nth(0).fill('demo-owner')
   await page.locator('input[type="password"]').fill('demo1234')
   await page.getByRole('button', { name: 'Log in' }).click()
-  await expect(page.getByText('안녕하세요, Demo Owner님')).toBeVisible()
+  await expect(page.getByText(home.greeting())).toBeVisible()
 
   await page.goto('/projects/prj-e2e/workflows/wf-e2e')
   await expect(page.getByText('E2E Workflow')).toBeVisible()

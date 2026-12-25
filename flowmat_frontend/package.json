@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "@dagrejs/dagre": "^3.1.5",
-    "@dev-forge-regime/flowmat-editor": "file:vendor/flowmat-editor-0.2.0-cb2116d.tgz",
+    "@dev-forge-regime/flowmat-editor": "file:vendor/flowmat-editor-0.2.0-1aeabaa.tgz",
     "@stomp/stompjs": "^7.3.0",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-query": "^5.108.1",

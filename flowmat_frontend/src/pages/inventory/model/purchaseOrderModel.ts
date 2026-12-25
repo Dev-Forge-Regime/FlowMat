@@ -556,16 +556,6 @@ export function needsDraftLines(
   return result
 }
 
-/** Suppliers the project's orders already name, each once as first written, sorted: suggestions for a new order (PO10). */
-export function knownSuppliers(orders: PurchaseOrderDto[]): string[] {
-  const seen = new Map<string, string>()
-  for (const order of orders) {
-    const name = order.supplierName.trim()
-    if (name && !seen.has(name.toLowerCase())) seen.set(name.toLowerCase(), name)
-  }
-  return [...seen.values()].sort((left, right) => left.localeCompare(right))
-}
-
 /** An ordered order whose expected date is before the project's today: not everything has arrived in time (PO10). */
 export function isLate(order: Pick<PurchaseOrderDto, 'status' | 'expectedDate'>, today: string): boolean {
   return order.status === 'ordered' && order.expectedDate !== null && order.expectedDate < today

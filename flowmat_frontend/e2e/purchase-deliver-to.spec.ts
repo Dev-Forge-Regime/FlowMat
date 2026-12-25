@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
+import { purchaseOrderAnswer, readsPurchaseOrders } from './support/purchaseOrders'
 
 /** Where a purchase order is to arrive, and receipts starting there (docs/domain/purchasing.md PO39-PO40), mocked. */
 test.use({ timezoneId: 'UTC' })
@@ -31,7 +32,7 @@ test('a purchase order says where it is to arrive and its receipt starts there',
       return ok(route, orders[0])
     }
     if (request.method() !== 'GET') return route.fulfill({ status: 404 })
-    if (pathname === '/api/purchase-orders') return ok(route, orders)
+    if (readsPurchaseOrders(request)) return ok(route, purchaseOrderAnswer(request.url(), orders))
     if (pathname === '/api/items') return ok(route, [flour])
     if (pathname === '/api/projects') return ok(route, [{ projectId, projectName: 'Deliver', ownerId: 'demo-owner' }])
     if (pathname === `/api/projects/${projectId}`) return ok(route, { projectId, projectName: 'Deliver', ownerId: 'demo-owner' })

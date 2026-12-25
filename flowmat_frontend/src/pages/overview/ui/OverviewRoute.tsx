@@ -1,21 +1,21 @@
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { useInvoicesQuery, useReceivablesQuery } from '../../../entities/billing/api/useBilling'
-import { usePayablesQuery, usePurchaseInvoicesQuery } from '../../../entities/billing/api/usePurchases'
+import { useInvoicePartnersQuery, useInvoiceTotalsQuery, useReceivablesQuery } from '../../../entities/billing/api/useBilling'
+import { usePayablesQuery, usePurchaseInvoicePartnersQuery, usePurchaseInvoiceTotalsQuery } from '../../../entities/billing/api/usePurchases'
 import { useItemsQuery } from '../../../entities/catalog/api/useItemsQuery'
 import { useInventoriesQuery } from '../../../entities/inventory/api/useInventoriesQuery'
 import { useReorderListQuery } from '../../../entities/inventory/api/useStockAlerts'
 import { useOpportunitiesQuery } from '../../../entities/crm/api/useCrm'
-import { useWorkOrdersQuery } from '../../../entities/production/api/useWorkOrders'
+import { useWorkOrderTotalsQuery } from '../../../entities/production/api/useWorkOrders'
 import { editionAllows, useProjectEditionQuery } from '../../../entities/project/api/useProjectEdition'
-import { useSalesOrdersQuery } from '../../../entities/sales/api/useSalesOrders'
+import { useOrdersToShipQuery, useSalesOrderPagesQuery } from '../../../entities/sales/api/useSalesOrders'
 import { t } from '../../../shared/i18n/t'
 import { addressParams } from '../../../shared/lib/addressParams'
 import { localToday } from '../../../shared/lib/localDate'
 import { DateInput } from '../../../shared/ui/DateInput'
 import { won } from '../../billing/model/billingModel'
 import {
-  dayOr, forPartner, lastMonths, monthlyTotals, monthStart, openOrders, openPipeline, orderMargins, owedTotals, partnerChoices, periodTotals,
-  stockTotals, workOrderTotals,
+  dayOr, forPartner, lastMonths, monthEnd, monthRows, monthStart, openPipeline, orderMargins, owedTotals, partnerChoices,
+  stockTotals,
 } from '../model/overviewModel'
 import { MonthlyChart } from './MonthlyChart'
 import './overview.css'
@@ -57,23 +57,41 @@ export function OverviewRoute() {
   }
   const months = lastMonths(to, 6)
   const erpProject = erp ? projectId : ''
-  const sales = useInvoicesQuery(erpProject).data ?? []
-  const purchases = usePurchaseInvoicesQuery(erpProject).data ?? []
-  const receivableRows = useReceivablesQuery(erpProject, to).data ?? []
-  const payableRows = usePayablesQuery(erpProject, to).data ?? []
-  const partners = partnerChoices([...sales, ...receivableRows], [...purchases, ...payableRows])
+  // Added up over every document on the server; no list is read whole (docs/architecture/adr/ADR-103-list-paging.md).
+  const salesPeriod = useInvoiceTotalsQuery(erpProject, from, to, partnerId)
+  const purchasePeriod = usePurchaseInvoiceTotalsQuery(erpProject, from, to, partnerId)
+  const chartFrom = `${months[0]}-01`
+  const chartTo = monthEnd(months[months.length - 1])
+  const salesByMonth = useInvoiceTotalsQuery(erpProject, chartFrom, chartTo, partnerId)
+  const purchasesByMonth = usePurchaseInvoiceTotalsQuery(erpProject, chartFrom, chartTo, partnerId)
+  const customers = useInvoicePartnersQuery(erpProject).data ?? []
+  const suppliers = usePurchaseInvoicePartnersQuery(erpProject).data ?? []
+  const receivableQuery = useReceivablesQuery(erpProject, to)
+  const payableQuery = usePayablesQuery(erpProject, to)
+  const receivableRows = receivableQuery.data ?? []
+  const payableRows = payableQuery.data ?? []
+  const partners = partnerChoices([...customers, ...receivableRows], [...suppliers, ...payableRows])
   const receivables = owedTotals(forPartner(receivableRows, partnerId))
   const payables = owedTotals(forPartner(payableRows, partnerId))
-  const period = backwards ? { sales: 0, purchases: 0 } : periodTotals(sales, purchases, from, to, partnerId)
-  const orders = useSalesOrdersQuery(erpProject).data ?? []
-  const deals = openPipeline(useOpportunitiesQuery(erpProject).data ?? [])
+  // What could not be read is not shown as nothing: a tile whose reads failed says so instead of 0.
+  const read = (value: string, ...queries: { isError: boolean }[]) => queries.some((one) => one.isError) ? '—' : value
+  const supply = (query: typeof salesPeriod) => read(won(backwards ? 0 : query.data?.supplyAmount ?? 0), query)
+  const newestQuery = useSalesOrderPagesQuery(erpProject, { status: 'confirmed' }, 10)
+  const newestOrders = newestQuery.data?.pages[0]?.items ?? []
+  const dealsQuery = useOpportunitiesQuery(erpProject)
+  const deals = openPipeline(dealsQuery.data ?? [])
   const stockProject = erp || mes ? projectId : ''
-  const items = useItemsQuery(stockProject).data ?? []
-  const stock = stockTotals(useInventoriesQuery(stockProject).data ?? [], items, useReorderListQuery(stockProject).data ?? [])
-  const work = workOrderTotals(useWorkOrdersQuery(mes ? projectId : '').data ?? [], new Date())
-  const totals = monthlyTotals(sales, purchases, months, partnerId)
-  const toShip = openOrders(orders)
-  const margins = orderMargins(orders, items)
+  const itemsQuery = useItemsQuery(stockProject)
+  const items = itemsQuery.data ?? []
+  const stockQuery = useInventoriesQuery(stockProject)
+  const reorderQuery = useReorderListQuery(stockProject)
+  const stock = stockTotals(stockQuery.data ?? [], items, reorderQuery.data ?? [])
+  const workQuery = useWorkOrderTotalsQuery(mes ? projectId : '')
+  const work = workQuery.data ?? { open: 0, inProgress: 0, late: 0 }
+  const totals = monthRows(months, salesByMonth.data, purchasesByMonth.data)
+  const toShipQuery = useOrdersToShipQuery(erpProject)
+  const toShip = toShipQuery.data ?? { count: 0, value: 0 }
+  const margins = orderMargins(newestOrders, items)
 
   return <div className="overview-route app-page">
     <Link to="/" className="ui-back-link">{t('Back to home')}</Link>
@@ -98,27 +116,30 @@ export function OverviewRoute() {
     </form>}
     <section aria-label={t('Today at a glance')}><dl className="overview-tiles">
       {erp && <>
-        <Tile label={thisMonth ? t('Sales this month') : t('Sales in the period')} value={won(period.sales)} sub={t('supply amount, won')} />
-        <Tile label={thisMonth ? t('Purchases this month') : t('Purchases in the period')} value={won(period.purchases)}
+        <Tile label={thisMonth ? t('Sales this month') : t('Sales in the period')} value={supply(salesPeriod)} sub={t('supply amount, won')} />
+        <Tile label={thisMonth ? t('Purchases this month') : t('Purchases in the period')} value={supply(purchasePeriod)}
           sub={t('supply amount, won')} />
-        <Tile label={t('Customers owe')} value={won(receivables.balance)} late={receivables.overdue > 0}
-          sub={t('{amount} past due', { amount: won(receivables.overdue) })} />
-        <Tile label={t('Owed to suppliers')} value={won(payables.balance)} late={payables.overdue > 0}
-          sub={t('{amount} past due', { amount: won(payables.overdue) })} />
-        <Tile label={t('Orders to ship')} value={String(toShip.count)} sub={t('{amount} left to ship', { amount: won(toShip.value) })} />
-        <Tile label={t('Open deals')} value={String(deals.count)} sub={t('{amount} expected', { amount: won(deals.amount) })} />
+        <Tile label={t('Customers owe')} value={read(won(receivables.balance), receivableQuery)} late={receivables.overdue > 0}
+          sub={t('{amount} past due', { amount: read(won(receivables.overdue), receivableQuery) })} />
+        <Tile label={t('Owed to suppliers')} value={read(won(payables.balance), payableQuery)} late={payables.overdue > 0}
+          sub={t('{amount} past due', { amount: read(won(payables.overdue), payableQuery) })} />
+        <Tile label={t('Orders to ship')} value={read(String(toShip.count), toShipQuery)} sub={t('{amount} left to ship', { amount: read(won(toShip.value), toShipQuery) })} />
+        <Tile label={t('Open deals')} value={read(String(deals.count), dealsQuery)} sub={t('{amount} expected', { amount: read(won(deals.amount), dealsQuery) })} />
       </>}
-      {(erp || mes) && <Tile label={t('Stock at standard cost')} value={stock.value == null ? '—' : won(stock.value)} late={stock.below > 0}
-        sub={stock.value == null ? t('{count} below safety stock · an item in stock has no cost', { count: stock.below })
-          : t('{count} below safety stock', { count: stock.below })} />}
-      {mes && <Tile label={t('Work orders open')} value={String(work.open)} late={work.late > 0}
-        sub={t('{running} running · {late} late', { running: work.inProgress, late: work.late })} />}
+      {(erp || mes) && <Tile label={t('Stock at standard cost')} value={stock.value == null ? '—' : read(won(stock.value), stockQuery, itemsQuery)} late={stock.below > 0}
+        sub={stock.value == null && !stockQuery.isError && !itemsQuery.isError ? t('{count} below safety stock · an item in stock has no cost', { count: read(String(stock.below), reorderQuery) })
+          : t('{count} below safety stock', { count: read(String(stock.below), reorderQuery) })} />}
+      {mes && <Tile label={t('Work orders open')} value={read(String(work.open), workQuery)} late={work.late > 0}
+        sub={t('{running} running · {late} late', { running: read(String(work.inProgress), workQuery), late: read(String(work.late), workQuery) })} />}
     </dl></section>
-    {erp && <MonthlyChart months={totals} />}
+    {erp && (salesByMonth.isError || purchasesByMonth.isError
+      ? <p role="alert">{t('Could not load sales and purchases by month.')}</p> : <MonthlyChart months={totals} />)}
     {erp && <section aria-label={t('Order margins')} className="ui-mt24">
       <h2>{t('Order margins')}</h2>
       <p className="inspector-hint">{t('Confirmed orders less their quantities at each item\'s standard unit cost; an item with no cost leaves the margin blank.')}</p>
-      {margins.length === 0 ? <p className="inspector-hint">{t('No confirmed orders yet.')}</p>
+      {newestQuery.isError || itemsQuery.isError ? <p role="alert">{t('Could not load the order margins.')}</p>
+        : newestQuery.isPending ? <p>{t('Loading...')}</p>
+        : margins.length === 0 ? <p className="inspector-hint">{t('No confirmed orders yet.')}</p>
         : <table aria-label={t('Order margins')}>
           <thead><tr><th>{t('Order')}</th><th>{t('Customer')}</th><th className="overview-number">{t('Order value')}</th>
             <th className="overview-number">{t('Standard cost')}</th><th className="overview-number">{t('Margin')}</th></tr></thead>

@@ -1,11 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { SalesInvoiceDto } from '../../../entities/billing/api/useBilling'
-import type { PurchaseInvoiceDto } from '../../../entities/billing/api/usePurchases'
 import type { SalesOrderDto } from '../../../entities/sales/api/useSalesOrders'
-import type { InventoryDto, ItemDto, ReorderLineDto, WorkOrderDto } from '../../../shared/types/api'
+import type { InventoryDto, ItemDto, ReorderLineDto } from '../../../shared/types/api'
 import {
-  dayOr, forPartner, lastMonths, monthlyTotals, monthStart, openOrders, orderMargins, owedTotals, partnerChoices, periodTotals, stockTotals,
-  workOrderTotals,
+  dayOr, forPartner, lastMonths, monthEnd, monthRows, monthStart, orderMargins, owedTotals, partnerChoices, stockTotals,
 } from './overviewModel'
 
 describe('overviewModel', () => {
@@ -13,15 +10,15 @@ describe('overviewModel', () => {
     expect(lastMonths('2026-02-14', 4)).toEqual(['2025-11', '2025-12', '2026-01', '2026-02'])
   })
 
-  it('adds up supply by month and leaves cancelled invoices out', () => {
-    const sales = [
-      { issueDate: '2026-11-03', supplyAmount: 1000, status: 'issued' },
-      { issueDate: '2026-11-20', supplyAmount: 500, status: 'cancelled' },
-      { issueDate: '2026-10-01', supplyAmount: 700, status: 'issued' },
-    ] as SalesInvoiceDto[]
-    const purchases = [{ issueDate: '2026-11-05', supplyAmount: 300, status: 'recorded' }] as PurchaseInvoiceDto[]
-    expect(monthlyTotals(sales, purchases, ['2026-10', '2026-11'])).toEqual([
+  it('puts what the server added up on the months of the chart, none as 0', () => {
+    const sales = { supplyAmount: 1700, months: [{ month: '2026-10', supplyAmount: 700 }, { month: '2026-11', supplyAmount: 1000 }] }
+    const purchases = { supplyAmount: 300, months: [{ month: '2026-11', supplyAmount: 300 }] }
+    expect(monthRows(['2026-10', '2026-11'], sales, purchases)).toEqual([
       { month: '2026-10', sales: 700, purchases: 0 }, { month: '2026-11', sales: 1000, purchases: 300 }])
+    expect(monthRows(['2026-10'], undefined, undefined)).toEqual([{ month: '2026-10', sales: 0, purchases: 0 }])
+    expect([monthEnd('2026-02'), monthEnd('2028-02'), monthEnd('2026-12')]).toEqual(['2026-02-28', '2028-02-29', '2026-12-31'])
+    expect(forPartner([{ partnerId: 'p1' }, { partnerId: 'p2' }], '')).toHaveLength(2)
+    expect(forPartner([{ partnerId: 'p1' }, { partnerId: 'p2' }], 'p2')).toEqual([{ partnerId: 'p2' }])
   })
 
   it('shows a margin at standard cost only when every item has a cost', () => {
@@ -32,7 +29,6 @@ describe('overviewModel', () => {
     expect(orderMargins(orders, items)).toEqual([
       { salesOrderId: 'b', orderNumber: 'SO-0002', partnerName: 'Bakery', revenue: 3000, cost: null, margin: null, rate: null },
       { salesOrderId: 'a', orderNumber: 'SO-0001', partnerName: 'Bakery', revenue: 3000, cost: 2000, margin: 1000, rate: 1000 / 3000 }])
-    expect(openOrders(orders)).toEqual({ count: 2, value: 2 * 6 * 300 })
     // The newest number first, past four digits too.
     const many = [order('c', 'SO-9999', 'bread'), order('d', 'SO-10000', 'bread')] as unknown as SalesOrderDto[]
     expect(orderMargins(many, items, 1).map((one) => one.orderNumber)).toEqual(['SO-10000'])
@@ -41,12 +37,6 @@ describe('overviewModel', () => {
   it('splits what is owed into past due and counts late work orders', () => {
     expect(owedTotals([{ balance: 1300, days1To30: 300, days31To60: 0, days61To90: 0, over90: 100 } as never,
       { balance: 0, days1To30: 0, days31To60: 0, days61To90: 0, over90: 0 } as never])).toEqual({ balance: 1300, overdue: 400, partners: 1 })
-    const orders = [
-      { workOrderStatus: 'in_progress', plannedEndAt: '2026-11-01T00:00:00Z' },
-      { workOrderStatus: 'approved', plannedEndAt: '2026-12-31T00:00:00Z' },
-      { workOrderStatus: 'completed', plannedEndAt: '2026-10-01T00:00:00Z' },
-    ] as WorkOrderDto[]
-    expect(workOrderTotals(orders, new Date('2026-11-29T00:00:00Z'))).toEqual({ open: 2, inProgress: 1, late: 1 })
   })
 
   it('values stock at standard cost and gives no value when a held item has no cost', () => {
@@ -55,20 +45,6 @@ describe('overviewModel', () => {
     expect(stockTotals(stock, [{ itemId: 'flour', unitCost: 400 }, { itemId: 'sugar', unitCost: null }] as ItemDto[], reorder))
       .toEqual({ value: 1000, below: 1 })
     expect(stockTotals(stock, [{ itemId: 'flour', unitCost: null }] as ItemDto[], [])).toEqual({ value: null, below: 0 })
-  })
-
-  it('narrows a period, both days included, and a partner by its identifier rather than its name', () => {
-    const sales = [
-      { issueDate: '2026-10-31', supplyAmount: 1, status: 'issued', partnerId: 'p1', partnerName: 'Bakery' },
-      { issueDate: '2026-11-01', supplyAmount: 10, status: 'issued', partnerId: 'p1', partnerName: 'Bakery' },
-      { issueDate: '2026-11-15', supplyAmount: 100, status: 'issued', partnerId: 'p2', partnerName: 'Bakery' },
-      { issueDate: '2026-11-30', supplyAmount: 1000, status: 'cancelled', partnerId: 'p1', partnerName: 'Bakery' },
-    ] as SalesInvoiceDto[]
-    const purchases = [{ issueDate: '2026-11-30', supplyAmount: 5, status: 'recorded', partnerId: 'p1', partnerName: 'Bakery' }] as PurchaseInvoiceDto[]
-    expect(periodTotals(sales, purchases, '2026-11-01', '2026-11-30')).toEqual({ sales: 110, purchases: 5 })
-    expect(periodTotals(sales, purchases, '2026-11-01', '2026-11-30', 'p1')).toEqual({ sales: 10, purchases: 5 })
-    expect(monthlyTotals(sales, purchases, ['2026-11'], 'p2')).toEqual([{ month: '2026-11', sales: 100, purchases: 0 }])
-    expect(forPartner([{ partnerId: 'p1' }, { partnerId: 'p2' }], '')).toHaveLength(2)
   })
 
   it('offers each partner once, marked customer, supplier or both, and reads the period from the address', () => {

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
+import { purchaseOrderAnswer, readsPurchaseOrders } from './support/purchaseOrders'
 
 /** A kept supplier credit is changed or withdrawn with a reason (docs/domain/purchasing.md PO52), mocked. */
 test.use({ timezoneId: 'UTC' })
@@ -34,7 +35,7 @@ test('a kept credit is changed, then withdrawn so the return is owed again', asy
       return ok(route, current)
     }
     if (request.method() !== 'GET') return route.fulfill({ status: 404 })
-    if (pathname === '/api/purchase-orders') return ok(route, [current])
+    if (readsPurchaseOrders(request)) return ok(route, purchaseOrderAnswer(request.url(), [current]))
     if (pathname === '/api/projects') return ok(route, [{ projectId, projectName: 'Credit changes', ownerId: 'demo-owner' }])
     if (pathname === `/api/projects/${projectId}`) return ok(route, { projectId, projectName: 'Credit changes', ownerId: 'demo-owner' })
     if (pathname.endsWith('/time-zone')) return ok(route, { projectId, timeZone: 'UTC', version: 0 })

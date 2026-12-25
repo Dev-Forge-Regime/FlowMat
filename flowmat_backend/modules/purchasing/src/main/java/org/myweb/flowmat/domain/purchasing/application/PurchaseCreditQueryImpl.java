@@ -20,6 +20,7 @@ import org.myweb.flowmat.domain.purchasing.repository.PurchaseCreditRepository;
 import org.myweb.flowmat.domain.purchasing.repository.PurchaseOrderLineRepository;
 import org.myweb.flowmat.domain.purchasing.repository.PurchaseOrderRepository;
 import org.myweb.flowmat.domain.purchasing.repository.PurchaseReturnRepository;
+import org.myweb.flowmat.global.util.InBatches;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,7 +43,7 @@ public class PurchaseCreditQueryImpl implements PurchaseCreditQuery {
         List<PurchaseOrder> theirs = orders.findAllByProjectIdOrderByCreatedAtDescPurchaseOrderIdDesc(projectId).stream()
             .filter(one -> OrderSupplier.isFrom(one.getSupplierId(), one.getSupplierName(), supplierId, supplierName))
             .toList();
-        return views(theirs, credits.findAllByPurchaseOrderIdIn(theirs.stream().map(PurchaseOrder::getPurchaseOrderId).toList()));
+        return views(theirs, InBatches.of(theirs.stream().map(PurchaseOrder::getPurchaseOrderId).toList(), credits::findAllByPurchaseOrderIdIn));
     }
 
     @Override
@@ -50,9 +51,9 @@ public class PurchaseCreditQueryImpl implements PurchaseCreditQuery {
         if (returnIds == null || returnIds.isEmpty()) {
             return List.of();
         }
-        List<PurchaseCredit> found = credits.findAllById(returnIds);
-        List<PurchaseOrder> theirs = orders.findAllById(found.stream().map(PurchaseCredit::getPurchaseOrderId).distinct().toList()).stream()
-            .filter(one -> projectId.equals(one.getProjectId())).toList();
+        List<PurchaseCredit> found = InBatches.of(returnIds, credits::findAllById);
+        List<PurchaseOrder> theirs = InBatches.of(found.stream().map(PurchaseCredit::getPurchaseOrderId).distinct().toList(),
+            orders::findAllById).stream().filter(one -> projectId.equals(one.getProjectId())).toList();
         return views(theirs, found);
     }
 
@@ -62,12 +63,12 @@ public class PurchaseCreditQueryImpl implements PurchaseCreditQuery {
         }
         Map<String, PurchaseOrder> orderOf = theirs.stream().collect(Collectors.toMap(PurchaseOrder::getPurchaseOrderId, Function.identity()));
         List<PurchaseCredit> kept = found.stream().filter(one -> orderOf.containsKey(one.getPurchaseOrderId())).toList();
-        Map<String, PurchaseReturn> returnOf = returns.findAllById(kept.stream().map(PurchaseCredit::getReturnId).toList()).stream()
+        Map<String, PurchaseReturn> returnOf = InBatches.of(kept.stream().map(PurchaseCredit::getReturnId).toList(), returns::findAllById).stream()
             .collect(Collectors.toMap(PurchaseReturn::getReturnId, Function.identity()));
-        Map<String, PurchaseOrderLine> lineOf = lines.findAllById(returnOf.values().stream().map(PurchaseReturn::getLineId).distinct().toList())
+        Map<String, PurchaseOrderLine> lineOf = InBatches.of(returnOf.values().stream().map(PurchaseReturn::getLineId).distinct().toList(), lines::findAllById)
             .stream().collect(Collectors.toMap(PurchaseOrderLine::getLineId, Function.identity()));
         // The latest change of each credit stands (PO52).
-        Map<String, PurchaseCreditChange> latest = changes.findAllByPurchaseOrderIdIn(orderOf.keySet()).stream()
+        Map<String, PurchaseCreditChange> latest = InBatches.of(orderOf.keySet(), changes::findAllByPurchaseOrderIdIn).stream()
             .collect(Collectors.toMap(PurchaseCreditChange::getReturnId, Function.identity(), (one, other) ->
                 Comparator.comparing(PurchaseCreditChange::getChangedAt).thenComparing(PurchaseCreditChange::getChangeId)
                     .compare(one, other) >= 0 ? one : other));

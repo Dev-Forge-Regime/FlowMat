@@ -14,6 +14,7 @@ describe('revisions', () => {
     expect(revisionLine(revision(1))).toBe('published by demo-owner 2026-10-03 07:05')
     expect(revisionLine(revision(1, { status: 'retired', retiredBy: 'kim', retiredAt: new Date(2026, 9, 4, 9, 0).toISOString() })))
       .toBe('published by demo-owner 2026-10-03 07:05 · retired by kim 2026-10-04 09:00')
+    expect(revisionLine(revision(1, { status: 'retired', retiredBy: 'kim' }))).toBe('published by demo-owner 2026-10-03 07:05 · retired by kim')
     expect(revisionLine(revision(1, { status: 'retired' }))).toBe('published by demo-owner 2026-10-03 07:05 · retired')
   })
 

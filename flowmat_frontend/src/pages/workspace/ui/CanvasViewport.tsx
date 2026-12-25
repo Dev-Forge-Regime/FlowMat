@@ -69,6 +69,7 @@ import {
 import { nodeDisplayHeight } from '../model/nodeHeight'
 import { askText } from '../../../shared/ui/ask'
 import { t } from '../../../shared/i18n/t'
+import { canvasAriaLabels } from '../model/canvasAriaLabels'
 
 const nodeTypes = { flowmatNode: CanvasNode }
 const edgeTypes = { flowmatEdge: CanvasEdge }
@@ -613,9 +614,11 @@ export function CanvasViewport({
     ? localNodes.map((node) => ({ ...node, className: [processMarkClass(node.id, reading, runMarks, changeMarks),
       traced.has(node.id) ? 'is-traced' : ''].filter(Boolean).join(' ') }))
     : localNodes), [localNodes, reading, runMarks, changeMarks, traced])
-  const readingEdges = useMemo(() => (reading || changeMarks
-    ? localEdges.map((edge) => ({ ...edge, className: connectionMarkClass(edge.id, reading, changeMarks) }))
-    : localEdges), [localEdges, reading, changeMarks])
+  const readingEdges = useMemo(() => localEdges.map((edge) => ({ ...edge,
+    ariaLabel: t('Edge from {from} to {to}', { from: edge.source, to: edge.target }),
+    ...(reading || changeMarks ? { className: connectionMarkClass(edge.id, reading, changeMarks) } : {}) })),
+  [localEdges, reading, changeMarks])
+  const ariaLabels = useMemo(() => canvasAriaLabels(), [])
 
   return (
     <div
@@ -663,6 +666,7 @@ export function CanvasViewport({
         edges={readingEdges as unknown as Edge[]}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
+        ariaLabelConfig={ariaLabels}
         onNodesChange={handleNodesChange}
         onEdgesChange={handleEdgesChange}
         onNodeClick={(_e, node) => {

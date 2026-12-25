@@ -1,6 +1,7 @@
 import { Fragment } from 'react'
 import type { WorkflowValidationIssue } from '../../../entities/workflow/api/useWorkflowValidationQuery'
 import { evidenceRows, fixableCount, issueFixes, issueHides, sortedValidationIssues } from '../model/validationPanelModel'
+import { translateServerMessage } from '../../../shared/i18n/serverMessages'
 import { issueTitle, severityWord, t } from '../../../shared/i18n/t'
 
 /**
@@ -30,8 +31,8 @@ export function ValidationIssueList({ issues, nameOf, placeOf, onSelect, onTakeF
           const title = issueTitle(issue.code)
           return (
             <li key={`${issue.code}-${issue.connectionId ?? issue.ioId ?? issue.processId ?? ''}-${index}`}>
-              <button type="button" onClick={() => onSelect(issue)} title={title ? `${issue.code} — ${issue.message}` : issue.code}>
-                {severityWord(issue.severity)}: {title ?? issue.code} — {(title && placeOf?.(issue)) || issue.message}
+              <button type="button" onClick={() => onSelect(issue)} title={title ? `${issue.code} — ${translateServerMessage(issue.message)}` : issue.code}>
+                {severityWord(issue.severity)}: {title ?? issue.code} — {(title && placeOf?.(issue)) || translateServerMessage(issue.message)}
               </button>
               {onTakeFromStock && issue.code === 'REQUIRED_INPUT_UNCONNECTED' && issue.ioId && (
                 <button type="button" className="validation-issues__action" onClick={() => onTakeFromStock(issue.ioId as string)}>
@@ -40,14 +41,14 @@ export function ValidationIssueList({ issues, nameOf, placeOf, onSelect, onTakeF
               )}
               {fixes.length > 0 && (
                 <ul className="validation-issues__fixes" aria-label={t('Suggested fixes')}>
-                  {fixes.map((fix) => <li key={fix}>{t('Fix: {fix}', { fix })}</li>)}
+                  {fixes.map((fix) => <li key={fix}>{t('Fix: {fix}', { fix: translateServerMessage(fix) })}</li>)}
                 </ul>
               )}
               {hides.length > 0 && (
                 <p className="validation-issues__hides">
                   {hides.length === 1 ? t('Also explains a warning not listed separately:')
                     : t('Also explains {count} warnings not listed separately:', { count: hides.length })}{' '}
-                  {hides.join(', ')}
+                  {hides.map((code) => issueTitle(code) ?? code).join(', ')}
                 </p>
               )}
               {rows.length > 0 && (

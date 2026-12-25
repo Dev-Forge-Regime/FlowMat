@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Request, type Response } from '@playwright/test'
+import { home } from './support/home'
 
 test.skip(!process.env.REAL_API_E2E, 'Needs the real backend and demo login')
 test.use({ viewport: { width: 1920, height: 1080 }, trace: 'off' })
@@ -31,16 +32,16 @@ test('Data Flow: UI creates, publishes and completes File → Transform → Data
       const login = posted(page, '/auth/login')
       await page.getByRole('button', { name: 'Log in', exact: true }).click()
       token = (await data(await login)).accessToken
-      await expect(page.getByText('안녕하세요, Demo Owner님', { exact: true })).toBeVisible()
+      await expect(page.getByText(home.greeting(), { exact: true })).toBeVisible()
     })
 
     await test.step('DF2: create a fresh project on the home screen', async () => {
       const name = `DF-E2E-${Date.now()}`
-      const form = page.locator('form').filter({ has: page.getByPlaceholder('프로젝트 이름', { exact: true }) })
-      await form.getByPlaceholder('프로젝트 이름', { exact: true }).fill(name)
+      const form = page.locator('form').filter({ has: page.getByPlaceholder(home.projectName, { exact: true }) })
+      await form.getByPlaceholder(home.projectName, { exact: true }).fill(name)
       const created = posted(page, '/projects')
       const firstWorkflow = posted(page, '/workflows')
-      await form.getByRole('button', { name: '만들기', exact: true }).click()
+      await form.getByRole('button', { name: home.create, exact: true }).click()
       projectId = (await data(await created)).projectId
       // The new project opens in the editor with its first workflow. This test draws in a workflow of its own.
       const workflow = await data(await firstWorkflow)
@@ -74,10 +75,10 @@ test('Data Flow: UI creates, publishes and completes File → Transform → Data
       await page.getByRole('tab', { name: 'Home', exact: true }).click()
     }
     await test.step('DF3: create CSV import and three canvas nodes', async () => {
-      const form = page.locator('form').filter({ has: page.getByPlaceholder('워크플로우 이름', { exact: true }) })
-      await form.getByPlaceholder('워크플로우 이름', { exact: true }).fill('CSV import')
+      const form = page.locator('form').filter({ has: page.getByPlaceholder(home.workflowName, { exact: true }) })
+      await form.getByPlaceholder(home.workflowName, { exact: true }).fill('CSV import')
       const created = posted(page, '/workflows')
-      await form.getByRole('button', { name: '만들기', exact: true }).click()
+      await form.getByRole('button', { name: home.create, exact: true }).click()
       workflowId = (await data(await created)).workflowId
       await expect(page).toHaveURL(new RegExp(`/projects/${projectId}/workflows/${workflowId}$`))
       await expect(page.locator('.react-flow__pane')).toBeVisible()

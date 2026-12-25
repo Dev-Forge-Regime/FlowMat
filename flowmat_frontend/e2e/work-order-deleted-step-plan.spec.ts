@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 test.use({ timezoneId: 'UTC', locale: 'en-US' })
@@ -38,7 +39,7 @@ for (const remaining of ['one current process', 'no current processes'] as const
     await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
       const request = route.request()
       const url = new URL(request.url())
-      const { pathname } = url
+      const pathname = mockedPath(request)
       if (await answerAuth(route, pathname)) return
       if (request.method() !== 'GET') {
         writes.push(`${request.method()} ${pathname}`)

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 test.use({ timezoneId: 'Asia/Seoul' })
@@ -22,7 +23,7 @@ test('a suggestion says which crew member moved it later', async ({ page }) => {
       return route.fulfill({ status: 404, contentType: 'application/json',
         body: JSON.stringify({ success: false, data: null, message: `Unmocked ${request.method()} ${url.pathname}` }) })
     }
-    if (url.pathname === '/api/work-orders') return ok(route, [order])
+    if (mockedPath(request) === '/api/work-orders') return ok(route, [order])
     if (url.pathname === '/api/equipments') {
       return ok(route, [{ equipmentId: 'press', projectId: 'prj-e2e', equipmentCode: 'PRESS-1', equipmentName: 'Press',
         equipmentType: 'machine', equipmentStatus: 'active', details: { capacityPerHour: 10 } }])

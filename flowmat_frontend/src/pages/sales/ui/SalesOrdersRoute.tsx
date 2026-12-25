@@ -7,7 +7,7 @@ import { usePartnersQuery } from '../../../entities/partner/api/usePartners'
 import { useSalesPricesQuery } from '../../../entities/sales/api/useSalesPrices'
 import { editionAllows, useProjectEditionQuery } from '../../../entities/project/api/useProjectEdition'
 import {
-  fetchCreditCheck, useOpenWorkOrdersQuery, useSalesOrderMutations, useSalesOrdersQuery, type CreditCheckDto, type SalesOrderDto,
+  fetchCreditCheck, fetchSalesOrder, useListedSalesOrderQuery, useOpenWorkOrdersQuery, useSalesOrderMutations, useSalesOrderPagesQuery, type CreditCheckDto, type SalesOrderDto,
 } from '../../../entities/sales/api/useSalesOrders'
 import { t } from '../../../shared/i18n/t'
 import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
@@ -40,6 +40,7 @@ import { StatusMark } from '../../../shared/ui/StatusBadge'
 import { showForm, showRow } from '../../../shared/ui/stackedForm'
 import { statusTone } from '../../../shared/ui/statusTone'
 import { EmptyState, LoadingState } from '../../../shared/ui/States'
+import { MoreRows, SearchBox, useSearchText } from '../../../shared/ui/PagedList'
 
 /**
  * Quotes and sales orders (docs/architecture/adr/ADR-053-sales-orders.md). A quote is written for an active customer and changed
@@ -48,7 +49,10 @@ import { EmptyState, LoadingState } from '../../../shared/ui/States'
 export function SalesOrdersRoute() {
   const { projectId = '' } = useParams<{ projectId: string }>()
   const edition = useProjectEditionQuery(projectId)
-  const query = useSalesOrdersQuery(projectId)
+  const [status, setStatus] = useState('')
+  const finding = useSearchText()
+  // Filtered and paged on the server: an order not on a loaded page is still found (docs/architecture/adr/ADR-103-list-paging.md).
+  const query = useSalesOrderPagesQuery(projectId, { ...(status ? { status } : {}), ...(finding.text ? { q: finding.text } : {}) })
   const customers = (usePartnersQuery(projectId).data ?? []).filter((one) => one.customer && one.active)
   const items = (useItemsQuery(projectId).data ?? []).filter((item) => !item.itemStatus || item.itemStatus === 'active')
   const { create, update, confirm, cancel, close, reopen } = useSalesOrderMutations(projectId)
@@ -75,11 +79,13 @@ export function SalesOrdersRoute() {
   // The work orders to cancel with the order (ADR-055 decision 7), none to begin with, and the ones that were.
   const [chosen, setChosen] = useState<string[]>([])
   const [cancelledWith, setCancelledWith] = useState<string[]>([])
-  const orders = query.data ?? []
+  const orders = query.data?.pages.flatMap((page) => page.items) ?? []
   // Stacked (a phone), the form is below the list: the screen goes to it and back (shared/ui/stackedForm.ts).
   const listRef = useRef<HTMLElement>(null)
   const formRef = useRef<HTMLDivElement>(null)
-  const current = open ? orders.find((one) => one.salesOrderId === open.salesOrderId) ?? open : null
+  // The open order as it is now, on whichever page and whatever the filter; as it was opened until that is read.
+  const openRow = open ? orders.find((one) => one.salesOrderId === open.salesOrderId) ?? open : undefined
+  const current = useListedSalesOrderQuery(projectId, open?.salesOrderId ?? null, openRow).data ?? openRow ?? null
   const asksWorkOrders = Boolean(current && (open?.status === 'confirmed' || open?.status === 'closed') && editionAllows(edition.data, 'mes')
     && hasOpenWorkOrders(current))
   const openWorkOrders = useOpenWorkOrdersQuery(projectId, open?.salesOrderId ?? '', asksWorkOrders)
@@ -157,17 +163,27 @@ export function SalesOrdersRoute() {
       <Link to={`/projects/${encodeURIComponent(projectId)}/crm`}>{t('Back to the deals')}</Link></p>}
     <p className="inspector-hint">{t('Write a quote for a customer and confirm it when they order; it keeps its number.')}{' '}
       <Link to={`/projects/${encodeURIComponent(projectId)}/partners`}>{t('Customers are kept under Partners.')}</Link></p>
-    <div className="sales-layout">
+    <div className="sales-layout" data-list-form="760">
       <section ref={listRef} aria-label={t('Sales order list')} className="ui-scroll-x">
         <button type="button" data-stacked-only onClick={() => choose(null)}>{t('New quote')}</button>
         {editionAllows(edition.data, 'mes') && <PlanSuggestionsPanel projectId={projectId} onOpen={(salesOrderId) => {
-          const found = orders.find((one) => one.salesOrderId === salesOrderId)
-          if (found) choose(found)
+          fetchSalesOrder(salesOrderId).then(choose).catch((failure: unknown) => setFormError(errorMessage(failure)))
         }} />}
         <SalesMarginPanel projectId={projectId} />
+        <label className="ui-caption">{t('Status')}{' '}
+          <select aria-label={t('Sales order status')} value={status} onChange={(event) => setStatus(event.target.value)}>
+            <option value="">{t('all')}</option>
+            {(['quote', 'confirmed', 'closed', 'cancelled'] as const).map((one) => <option key={one} value={one}>{statusText(one)}</option>)}
+          </select>
+        </label>{' '}
+        <SearchBox label={t('Search sales orders')} placeholder={t('number, customer, reference or item')} search={finding} />
         {query.isPending && <LoadingState message={t('Loading sales orders...')} />}
         {query.isError && <p role="alert">{errorMessage(query.error, t('Could not load the sales orders.'))}</p>}
-        {query.isSuccess && orders.length === 0 && <EmptyState message={t('No quotes yet. Write the first one.')} />}
+        {query.isSuccess && orders.length === 0 && (status || finding.text
+          ? <EmptyState message={t('No sales orders match.')}>
+            <button type="button" onClick={() => { setStatus(''); finding.clear() }}>{t('Clear the filter')}</button>
+          </EmptyState>
+          : <EmptyState message={t('No quotes yet. Write the first one.')} />)}
         {orders.length > 0 && <table aria-label={t('Sales orders')} data-width="full" data-align="left">
           <thead><tr>
             <th>{t('Number')}</th><th>{t('Customer')}</th><th>{t('Status')}</th><th>{t('Order date')}</th><th>{t('Due date')}</th>
@@ -184,6 +200,7 @@ export function SalesOrdersRoute() {
             <td className="num">{formatQty(order.orderValue)}</td>
           </tr>)}</tbody>
         </table>}
+        <MoreRows query={query} shown={orders.length} />
         <PriceListPanel projectId={projectId} customers={customers} items={items} />
       </section>
 
@@ -210,10 +227,12 @@ export function SalesOrdersRoute() {
             <label>{t('Order date')}<input type="date" value={form.orderDate} onChange={(event) => change({ ...form, orderDate: event.target.value })} /></label>
             <label>{t('Due date')}<input type="date" value={form.dueDate} onChange={(event) => change({ ...form, dueDate: event.target.value })} /></label>
           </div>
-          <div className="ui-scroll-x"><table aria-label={t('Lines')} data-width="full" data-align="left">
-            <thead><tr><th>{t('Item')}</th><th>{t('Quantity')}</th><th>{t('Unit price')}</th><th>{t('Value')}</th><th /></tr></thead>
-            <tbody>{form.lines.map((line, at) => <tr key={at}>
-              <td><select aria-label={t('Line {n} item', { n: at + 1 })} value={line.itemId} data-width="item"
+          <div className="ui-scroll-x"><table aria-label={t('Lines')} className="sales-lines" role="table" data-width="full" data-align="left">
+            {/* Laid out as a grid (sales.css): the roles keep it a table to a screen reader. */}
+            <thead role="rowgroup"><tr role="row"><th role="columnheader">{t('Item')}</th><th role="columnheader">{t('Quantity')}</th>
+              <th role="columnheader">{t('Unit price')}</th><th role="columnheader">{t('Value')}</th><th role="columnheader" /></tr></thead>
+            <tbody role="rowgroup">{form.lines.map((line, at) => <tr role="row" key={at}>
+              <td role="cell"><select aria-label={t('Line {n} item', { n: at + 1 })} value={line.itemId} data-width="item"
                 onChange={(event) => {
                   const listed = line.unitPrice.trim() ? null : listedPrice(prices, event.target.value)
                   changeLine(at, listed === null ? { itemId: event.target.value } : { itemId: event.target.value, unitPrice: listed })
@@ -223,12 +242,12 @@ export function SalesOrdersRoute() {
                   .slice(0, 1).map((saved) => <option key={saved.itemId} value={saved.itemId}>{saved.itemCode}</option>)}
                 {items.map((item) => <option key={item.itemId} value={item.itemId}>{item.itemCode} · {item.itemName}</option>)}
               </select></td>
-              <td><input aria-label={t('Line {n} quantity', { n: at + 1 })} inputMode="decimal" value={line.quantity} data-width="tiny"
+              <td role="cell"><input aria-label={t('Line {n} quantity', { n: at + 1 })} inputMode="decimal" value={line.quantity} data-width="tiny"
                 onChange={(event) => changeLine(at, { quantity: event.target.value })} /></td>
-              <td><input aria-label={t('Line {n} unit price', { n: at + 1 })} inputMode="decimal" value={line.unitPrice} data-width="compact"
+              <td role="cell"><input aria-label={t('Line {n} unit price', { n: at + 1 })} inputMode="decimal" value={line.unitPrice} data-width="compact"
                 onChange={(event) => changeLine(at, { unitPrice: event.target.value })} /></td>
-              <td>{lineValue(line) === null ? '—' : formatQty(lineValue(line))}</td>
-              <td>{form.lines.length > 1 && <button type="button" aria-label={t('Remove line {n}', { n: at + 1 })}
+              <td role="cell">{lineValue(line) === null ? '—' : formatQty(lineValue(line))}</td>
+              <td role="cell">{form.lines.length > 1 && <button type="button" aria-label={t('Remove line {n}', { n: at + 1 })}
                 onClick={() => change({ ...form, lines: form.lines.filter((_, i) => i !== at) })}>×</button>}</td>
             </tr>)}</tbody>
           </table></div>

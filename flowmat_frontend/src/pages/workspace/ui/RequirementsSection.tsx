@@ -10,7 +10,7 @@ import {
   type RequirementPer,
 } from '../../../entities/workflow/api/useProcessRequirements'
 import { errorMessage } from '../../../shared/lib/errorMessage'
-import { t } from '../../../shared/i18n/t'
+import { nameOf, t } from '../../../shared/i18n/t'
 
 type Row = { kind: RequirementKind; ref: string; amount: string; unit: string; per: RequirementPer }
 
@@ -21,8 +21,8 @@ const KINDS: { value: RequirementKind; label: string }[] = [
   { value: 'compute', label: 'Compute' },
   { value: 'time', label: 'Time' },
 ]
-const kindLabel = (kind: RequirementKind) => KINDS.find((one) => one.value === kind)?.label ?? kind
-const perLabel = (per: RequirementPer) => per === 'output_unit' ? 'per output unit' : 'per batch'
+const kindLabel = (kind: RequirementKind) => t(KINDS.find((one) => one.value === kind)?.label ?? kind)
+const perLabel = (per: RequirementPer) => per === 'output_unit' ? t('per output unit') : t('per batch')
 const emptyRow = (): Row => ({ kind: 'time', ref: '', amount: '', unit: 'min', per: 'batch' })
 
 /**
@@ -43,7 +43,7 @@ export function RequirementsSection({ processId, projectId }: { processId: strin
   const describe = (requirement: ProcessRequirementDto) => {
     const what = requirement.kind === 'equipment' && requirement.ref ? names.get(requirement.ref) ?? requirement.ref
       : requirement.ref ?? ''
-    const amount = requirement.kind === 'time' ? `${requirement.amount} ${requirement.unit ?? 'min'}`
+    const amount = requirement.kind === 'time' ? `${requirement.amount} ${nameOf('timeUnit', requirement.unit ?? 'min')}`
       : `${requirement.amount}${requirement.unit ? ` ${requirement.unit}` : ''}`
     return `${kindLabel(requirement.kind)}${what ? ` ${what}` : ''}: ${amount} ${perLabel(requirement.per)}`
   }
@@ -55,7 +55,7 @@ export function RequirementsSection({ processId, projectId }: { processId: strin
     for (const row of rows) {
       const amount = Number(row.amount)
       if (!row.amount.trim() || !Number.isFinite(amount) || amount <= 0) {
-        setProblem('Each requirement needs an amount above 0.')
+        setProblem(t('Each requirement needs an amount above 0.'))
         return
       }
       input.push({ kind: row.kind, ref: row.ref.trim() || null, amount, unit: row.unit.trim() || null, per: row.per })
@@ -95,7 +95,7 @@ export function RequirementsSection({ processId, projectId }: { processId: strin
                 const kind = event.target.value as RequirementKind
                 set(index, { kind, ref: '', unit: kind === 'time' ? 'min' : '' })
               }}>
-                {KINDS.map((one) => <option key={one.value} value={one.value}>{one.label}</option>)}
+                {KINDS.map((one) => <option key={one.value} value={one.value}>{t(one.label)}</option>)}
               </select>
               {row.kind === 'equipment' && (
                 <select aria-label={t('Equipment')} value={row.ref} onChange={(event) => set(index, { ref: event.target.value })}>
@@ -130,10 +130,10 @@ export function RequirementsSection({ processId, projectId }: { processId: strin
             </fieldset>
           ))}
           <button type="button" disabled={rows.length >= 20} onClick={() => setRows((current) => [...(current ?? []), emptyRow()])}>
-            Add requirement
+            {t('Add requirement')}
           </button>
           <div className="ui-control-row">
-            <button type="submit" disabled={save.isPending}>{save.isPending ? 'Saving...' : 'Save requirements'}</button>
+            <button type="submit" disabled={save.isPending}>{save.isPending ? t('Saving...') : t('Save requirements')}</button>
             <button type="button" onClick={() => { setRows(null); setProblem(null) }}>{t('Cancel')}</button>
           </div>
         </form>

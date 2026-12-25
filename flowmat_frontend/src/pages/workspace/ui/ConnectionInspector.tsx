@@ -11,7 +11,7 @@ import type {
 } from '../../../entities/workflow/model/types'
 import { declaredAttributes, useConditionCheck } from '../../../shared/lib/conditionLanguage'
 import { ConditionCheckNote, conditionProblem } from './ConditionCheckNote'
-import { t } from '../../../shared/i18n/t'
+import { nameOf, t } from '../../../shared/i18n/t'
 
 interface Props {
   edge: CanvasEdgeViewModel | null
@@ -114,7 +114,7 @@ export function ConnectionInspector({
     }
     // A connection's delay schedules the next step (docs/architecture/adr/ADR-010-connection-delay.md decision 8).
     if (delayTimeSec.trim() !== '' && !(Number(delayTimeSec) >= 0)) {
-      setSaveError('Delay is 0 or more seconds.')
+      setSaveError(t('Delay is 0 or more seconds.'))
       return
     }
     savingRef.current = true
@@ -141,7 +141,7 @@ export function ConnectionInspector({
     } catch (error) {
       if (edgeIdRef.current === currentEdge.id) {
         draftChangedRef.current = true
-        setSaveError(errorMessage(error, 'Could not save connection.'))
+        setSaveError(errorMessage(error, t('Could not save connection.')))
       }
     } finally {
       savingRef.current = false
@@ -151,7 +151,7 @@ export function ConnectionInspector({
 
   return (
     <div className="inspector">
-      <h3 className="inspector__title">{currentEdge.label || 'Connection'}</h3>
+      <h3 className="inspector__title">{currentEdge.label || t('Connection')}</h3>
       <dl className="inspector__fields">
         <dt>{t('From')}</dt>
         <dd className="ws-raw-id">{currentEdge.fromProcessId}</dd>
@@ -176,7 +176,7 @@ export function ConnectionInspector({
           <select value={connectionType} onChange={(e) => setConnectionType(e.target.value)}>
             {CONNECTION_TYPE_OPTIONS.map((option) => (
               <option key={option} value={option}>
-                {option}
+                {nameOf('connectionType', option)}
               </option>
             ))}
           </select>
@@ -273,11 +273,10 @@ export function ConnectionInspector({
         {sourceIsExclusive && (
           <div className="ui-field">
             <label>
-              <input type="checkbox" checked={defaultRoute} onChange={(e) => setDefaultRoute(e.target.checked)} /> Default route
+              <input type="checkbox" checked={defaultRoute} onChange={(e) => setDefaultRoute(e.target.checked)} /> {t('Default route')}
             </label>
             <span className="inspector-hint">
-              This gateway tries its connections by priority, lowest first, and takes the first whose condition holds; the
-              default route is taken when none holds. Keep one default at most.
+              {t('This gateway tries its connections by priority, lowest first, and takes the first whose condition holds; the default route is taken when none holds. Keep one default at most.')}
             </span>
           </div>
         )}
@@ -295,14 +294,13 @@ export function ConnectionInspector({
             </label>
             {(splitKind === 'share' || splitKind === 'fixed') && (
               <label className="ui-field">
-                <span>{splitKind === 'share' ? 'Percent' : 'Quantity'}</span>
+                <span>{splitKind === 'share' ? t('Percent') : t('Quantity')}</span>
                 <input aria-label={t('Split value')} type="number" min="0" step="any" value={splitValue}
                   onChange={(e) => setSplitValue(e.target.value)} />
               </label>
             )}
             <span className="inspector-hint">
-              The Split divides what arrives: fixed quantities and percents of the whole go first, and the rest takes what is
-              left. Without a rest, the percents must add up to 100.
+              {t('The Split divides what arrives: fixed quantities and percents of the whole go first, and the rest takes what is left. Without a rest, the percents must add up to 100.')}
             </span>
           </div>
         )}
@@ -316,7 +314,7 @@ export function ConnectionInspector({
             onClick={() => void onDelete(currentEdge.id)}
             data-tone="danger"
           >
-            Delete Connection
+            {t('Delete Connection')}
           </button>
         </div>
       </form>

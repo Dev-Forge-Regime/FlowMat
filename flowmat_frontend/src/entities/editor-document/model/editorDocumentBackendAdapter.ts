@@ -11,6 +11,7 @@ import {
   type EditorElement,
   type EditorElementType,
   type EditorLayer,
+  type Layout,
   type LengthUnit,
   type SerializedEditorDocument,
   type SerializedEditorElement,
@@ -25,7 +26,12 @@ export interface BackendEditorDocumentSettings {
   blocks?: BackendEditorBlockDto[]
   /** The API keeps these as a field it does not know. */
   dimensionStyles?: DimensionStyleDefinition[]
+  /** Left out, a save keeps the stored ones; an empty list says they were removed. */
+  layouts?: BackendEditorLayoutDto[]
 }
+
+/** A layout (a sheet of paper). Its elements have the shape the API gives elements. */
+export type BackendEditorLayoutDto = Omit<Layout, 'elements'> & { elements: BackendEditorElementInput[] }
 
 /** A block definition. Its elements have the shape the API gives elements. */
 export interface BackendEditorBlockDto {
@@ -127,8 +133,7 @@ export function editorElementChanges(base: ServerEditorDocument, next: EditorDoc
 }
 
 export function editorDocumentToBackendSaveInput(doc: EditorDocument): BackendEditorDocumentSaveInput {
-  // The package writes the styles but its type of what it writes does not name them yet.
-  const serialized: SerializedEditorDocument & { dimensionStyles?: DimensionStyleDefinition[] } = toSerializedEditorDocument(doc)
+  const serialized = toSerializedEditorDocument(doc)
   return {
     // Fields of the document this version does not know go back where they were: a full save replaces the document.
     ...unknownFields(serialized, DOCUMENT_KEYS),
@@ -142,6 +147,7 @@ export function editorDocumentToBackendSaveInput(doc: EditorDocument): BackendEd
     ...(serialized.layers === undefined ? null : { layers: serialized.layers }),
     ...(serialized.blocks === undefined ? null : { blocks: serialized.blocks.map(blockToBackend) }),
     ...(serialized.dimensionStyles === undefined ? null : { dimensionStyles: serialized.dimensionStyles }),
+    ...(serialized.layouts === undefined ? null : { layouts: serialized.layouts.map(layoutToBackend) }),
   }
 }
 
@@ -164,6 +170,7 @@ export function backendDtoToEditorDocument(dto: BackendEditorDocumentDto): Serve
     ...(dto.layers == null ? null : { layers: dto.layers }),
     ...(dto.blocks == null ? null : { blocks: dto.blocks.map(blockFromBackend) }),
     ...(dto.dimensionStyles == null ? null : { dimensionStyles: dto.dimensionStyles }),
+    ...(dto.layouts == null ? null : { layouts: dto.layouts.map(layoutFromBackend) }),
   } as SerializedEditorDocument
   const document: ServerEditorDocument = {
     ...fromSerializedEditorDocument(serialized),
@@ -207,7 +214,7 @@ const ELEMENT_KEYS = ['id', 'type', 'x', 'y', 'width', 'height', 'rotation', 'op
 const RESPONSE_KEYS = ['version', 'versionNonce'] as const
 const DOCUMENT_KEYS = new Set<string>(['schemaVersion', 'camera', 'nextElementSeq', 'elements', 'selectedIds',
   'units', 'drawingScale', 'layers', 'blocks', 'dimensionStyles',
-  ...RESPONSE_KEYS])
+  'layouts', ...RESPONSE_KEYS])
 
 function unknownFields(value: object, known: ReadonlySet<string>): Record<string, unknown> {
   return Object.fromEntries(Object.entries(value).filter(([key, field]) => !known.has(key) && field !== undefined))
@@ -267,6 +274,14 @@ function blockToBackend(block: BlockDefinition): BackendEditorBlockDto {
 
 function blockFromBackend(block: BackendEditorBlockDto): BlockDefinition {
   return { ...block, elements: block.elements.map(backendElementToSerialized) as unknown as EditorElement[] }
+}
+
+function layoutToBackend(layout: Layout): BackendEditorLayoutDto {
+  return { ...layout, elements: (layout.elements as unknown as SerializedEditorElement[]).map(serializedElementToBackendInput) }
+}
+
+function layoutFromBackend(layout: BackendEditorLayoutDto): Layout {
+  return { ...layout, elements: layout.elements.map(backendElementToSerialized) as unknown as EditorElement[] }
 }
 
 /** JSON with object keys in one order, so that a value rebuilt on the way is not taken for a change. */

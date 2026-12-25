@@ -17,6 +17,9 @@ export function issuePlace(issue: WorkflowValidationIssue, canvas: Pick<Workflow
     const port = canvas.portMap[issue.ioId]
     if (port) return `${nameOf(port.processId)} / ${port.name || port.processIoId}`
   }
+  // A cycle names no single target: the processes on it.
+  const onCycle = issue.code === 'CYCLE' ? issue.evidence?.processIds : null
+  if (Array.isArray(onCycle)) return onCycle.map((id) => nameOf(String(id))).join(', ')
   return issue.processId ? nameOf(issue.processId) : null
 }
 

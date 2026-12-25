@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -46,6 +47,8 @@ public class WorkflowEditorDocumentService {
     static final int MAX_DRAWING_BYTES = 16 * 1024 * 1024;
     /** What an element's fixed fields count for, so that the drawing limit also bounds the number of elements. */
     static final int ELEMENT_BYTES = 200;
+    /** The newest document version: layouts, and dimension styles that change what is written. */
+    private static final int LAYOUT_VERSION = 6;
 
     private final WorkflowEditorDocumentRepository documentRepository;
     private final WorkflowEditorElementRepository elementRepository;
@@ -88,6 +91,19 @@ public class WorkflowEditorDocumentService {
         document.setDrawingScale(drawingScale == null ? null : drawingScale.doubleValue());
         document.setLayersJson(layers == null ? null : layers.toString());
         document.setBlocksJson(blocksJson(EditorFields.present(request.blocks())));
+        // Left out: a screen that does not know layouts saves, and they stay.
+        JsonNode layouts = EditorFields.present(request.layouts());
+        if (layouts != null) {
+            document.setLayoutsJson(layoutsJson(layouts));
+        }
+        // One number series for the model and the layouts: an id names one element of the drawing.
+        Set<String> onLayouts = EditorLayouts.elementIds(readLayouts(document));
+        List<String> taken = request.elements().stream().map(item -> item.id().trim()).filter(onLayouts::contains).toList();
+        if (!taken.isEmpty()) {
+            String message = String.join(", ", taken) + (taken.size() == 1 ? " is" : " are") + " used on a layout.";
+            // Its own layouts make a bad request; stored ones it did not send are someone else's work.
+            throw new BusinessException(layouts == null ? ErrorCode.CONFLICT : ErrorCode.BAD_REQUEST, message);
+        }
         document.setExtraJson(extraJson(request.extra()));
         document.setCameraJson(toJsonOrDefault(request.camera()));
         document.setNextElementSeq(request.nextElementSeq() == null ? request.elements().size() + 1 : request.nextElementSeq());
@@ -173,11 +189,12 @@ public class WorkflowEditorDocumentService {
             current.put(element.getElementId(), element);
         }
 
+        Set<String> onLayouts = EditorLayouts.elementIds(readLayouts(document));
         List<String> conflicts = new ArrayList<>();
         for (EditorElementChangesRequest.Change change : request.changes()) {
             WorkflowEditorElement element = current.get(changeId(change));
             boolean adding = change.deleteId() == null && change.baseVersion() == null;
-            if (adding ? element != null
+            if (adding ? element != null || onLayouts.contains(changeId(change))
                 : change.deleteId() != null ? element != null && element.getVersion() != change.baseVersion()
                 : element == null || element.getVersion() != change.baseVersion()) {
                 conflicts.add(changeId(change));
@@ -317,23 +334,38 @@ public class WorkflowEditorDocumentService {
      */
     private void settle(WorkflowEditorDocument document, Collection<WorkflowEditorElement> elements, boolean grows) {
         JsonNode blocks = readJson(document.getBlocksJson());
+        JsonNode styles = readJson(document.getExtraJson()).path("dimensionStyles");
         boolean drafting = document.getUnits() != null || document.getDrawingScale() != null
             || (document.getLayersJson() != null && !readJson(document.getLayersJson()).isEmpty())
-            || !blocks.isEmpty();
+            || !blocks.isEmpty() || !styles.isEmpty();
         int version = drafting ? 2 : 1;
+        // Older screens would take what only a layout uses for unused, and would not scale or label a measured value.
+        Set<String> rewording = rewording(styles);
+        if (!readLayouts(document).isEmpty()) {
+            version = LAYOUT_VERSION;
+        }
         for (JsonNode block : blocks) {
             for (JsonNode part : block.path("elements")) {
                 version = Math.max(version, EditorElementRules.version(part.path("type").textValue()));
+                if (rewording.contains(part.path("geometry").path("styleId").textValue())
+                    || rewords(part.path("type").textValue(), part.path("style"))) {
+                    version = LAYOUT_VERSION;
+                }
             }
         }
         long carried = bytes(document.getLayersJson()) + bytes(document.getExtraJson());
         long total = compactBytes(document.getLayersJson()) + compactBytes(document.getBlocksJson())
-            + compactBytes(document.getExtraJson());
+            + compactBytes(document.getLayoutsJson()) + compactBytes(document.getExtraJson());
         for (WorkflowEditorElement element : elements) {
             version = Math.max(version, EditorElementRules.version(element.getElementType()));
             if (element.getLayerId() != null || element.getByLayerJson() != null
                 || EditorElementRules.isDraftingStyle(readJson(element.getStyleJson()))) {
                 version = Math.max(version, 2);
+            }
+            if ((!rewording.isEmpty()
+                && rewording.contains(readJson(element.getGeometryJson()).path("styleId").textValue()))
+                || rewords(element.getElementType(), readJson(element.getStyleJson()))) {
+                version = LAYOUT_VERSION;
             }
             carried += bytes(element.getExtraJson());
             total += ELEMENT_BYTES + compactBytes(element.getGeometryJson()) + compactBytes(element.getStyleJson())
@@ -350,6 +382,29 @@ public class WorkflowEditorDocumentService {
         document.setSchemaVersion(version);
     }
 
+    /** The ids of the dimension styles that write a value otherwise than it was measured. */
+    private static Set<String> rewording(JsonNode styles) {
+        Set<String> ids = new HashSet<>();
+        for (JsonNode style : styles) {
+            if (saysOtherNumbers(style) && style.path("id").isTextual()) {
+                ids.add(style.path("id").textValue());
+            }
+        }
+        return ids;
+    }
+
+    /**
+     * Whether a dimension says a number otherwise than it was measured by its own style. The editor writes these on the
+     * dimension too, and leaves them there when its dimension style is removed.
+     */
+    private static boolean rewords(String type, JsonNode style) {
+        return "dimension".equals(type) && saysOtherNumbers(style);
+    }
+
+    private static boolean saysOtherNumbers(JsonNode style) {
+        return style.has("factor") || style.has("prefix") || style.has("suffix");
+    }
+
     /** The size of stored JSON without the spaces the database puts into it, so that a save and a later one count alike. */
     private int compactBytes(String json) {
         return json == null ? 0 : bytes(readJson(json).toString());
@@ -363,6 +418,20 @@ public class WorkflowEditorDocumentService {
         String json = blocks == null ? null : blocks.toString();
         if (bytes(json) > EditorBlocks.MAX_BYTES) {
             throw EditorFields.bad("blocks take " + bytes(json) + " bytes; the limit is " + EditorBlocks.MAX_BYTES + ".");
+        }
+        return json;
+    }
+
+    /** The stored layouts, none when the drawing has no list of them. */
+    private JsonNode readLayouts(WorkflowEditorDocument document) {
+        return document.getLayoutsJson() == null ? objectMapper.createArrayNode() : readJson(document.getLayoutsJson());
+    }
+
+    /** An empty list is stored as one: it says the layouts were removed, which having none does not. */
+    private static String layoutsJson(JsonNode layouts) {
+        String json = layouts.toString();
+        if (bytes(json) > EditorLayouts.MAX_BYTES) {
+            throw EditorFields.bad("layouts take " + bytes(json) + " bytes; the limit is " + EditorLayouts.MAX_BYTES + ".");
         }
         return json;
     }
@@ -389,7 +458,7 @@ public class WorkflowEditorDocumentService {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "Editor document request is required.");
         }
         int schemaVersion = request.schemaVersion() == null ? 1 : request.schemaVersion();
-        if (schemaVersion < 1 || schemaVersion > 5) {
+        if (schemaVersion < 1 || schemaVersion > LAYOUT_VERSION) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "Unsupported editor document schemaVersion.");
         }
         if (request.camera() != null && !request.camera().isObject()) {
@@ -413,6 +482,10 @@ public class WorkflowEditorDocumentService {
         JsonNode blocks = EditorFields.present(request.blocks());
         if (blocks != null) {
             EditorBlocks.check(blocks, element -> validateElement(readElement(element)));
+        }
+        JsonNode layouts = EditorFields.present(request.layouts());
+        if (layouts != null) {
+            EditorLayouts.check(layouts, element -> validateElement(readElement(element)));
         }
 
         Map<String, Boolean> ids = new LinkedHashMap<>();
@@ -514,6 +587,7 @@ public class WorkflowEditorDocumentService {
             document.getDrawingScale(),
             document.getLayersJson() == null ? null : readJson(document.getLayersJson()),
             document.getBlocksJson() == null ? null : readJson(document.getBlocksJson()),
+            document.getLayoutsJson() == null ? null : readJson(document.getLayoutsJson()),
             readExtra(document.getExtraJson())
         );
     }

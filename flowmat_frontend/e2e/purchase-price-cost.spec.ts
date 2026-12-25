@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
+import { purchaseOrderAnswer, readsPurchaseOrders } from './support/purchaseOrders'
 import { onceAsk } from './support/ask'
 
 /** A received purchase price is taken as the item's unit cost by hand (docs/domain/purchasing.md PO15), mocked. */
@@ -24,7 +25,7 @@ test('a received price can become the item unit cost after a confirmation', asyn
       return ok(route, { ...flour, unitCost: 1.25 })
     }
     if (request.method() !== 'GET') return route.fulfill({ status: 404 })
-    if (pathname === '/api/purchase-orders') return ok(route, [order])
+    if (readsPurchaseOrders(request)) return ok(route, purchaseOrderAnswer(request.url(), [order]))
     if (pathname === '/api/items') return ok(route, [updates.length ? { ...flour, unitCost: 1.25 } : flour])
     if (pathname === '/api/projects') return ok(route, [{ projectId, projectName: 'Cost', ownerId: 'demo-owner' }])
     if (pathname === `/api/projects/${projectId}`) return ok(route, { projectId, projectName: 'Cost', ownerId: 'demo-owner' })

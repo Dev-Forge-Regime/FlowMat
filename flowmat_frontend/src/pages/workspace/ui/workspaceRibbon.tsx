@@ -72,8 +72,8 @@ export function workspaceRibbonTabs(k: WorkspaceRibbonState) {
       },
       disabled: k.isEditorCommandContext ? !k.editorSelection.canUndo : k.past.length === 0,
       title: k.isEditorCommandContext
-        ? (k.editorSelection.canUndo ? 'Undo editor document change' : 'Nothing to undo')
-        : (k.past.length > 0 ? `Undo: ${k.past[k.past.length - 1].label}` : 'Nothing to undo'),
+        ? (k.editorSelection.canUndo ? t('Undo editor document change') : t('Nothing to undo'))
+        : (k.past.length > 0 ? t('Undo: {label}', { label: k.past[k.past.length - 1].label }) : t('Nothing to undo')),
     },
     redo: {
       onClick: () => {
@@ -85,66 +85,66 @@ export function workspaceRibbonTabs(k: WorkspaceRibbonState) {
       },
       disabled: k.isEditorCommandContext ? !k.editorSelection.canRedo : k.future.length === 0,
       title: k.isEditorCommandContext
-        ? (k.editorSelection.canRedo ? 'Redo editor document change' : 'Nothing to redo')
-        : (k.future.length > 0 ? `Redo: ${k.future[0].label}` : 'Nothing to redo'),
+        ? (k.editorSelection.canRedo ? t('Redo editor document change') : t('Nothing to redo'))
+        : (k.future.length > 0 ? t('Redo: {label}', { label: k.future[0].label }) : t('Nothing to redo')),
     },
     'layout-tb': {
       onClick: () => void k.applyLayout('TB'),
       disabled: k.canvas.nodes.length === 0,
-      title: 'Auto layout top to bottom',
+      title: t('Auto layout top to bottom'),
     },
     'layout-lr': {
       onClick: () => void k.applyLayout('LR'),
       disabled: k.canvas.nodes.length === 0,
-      title: 'Auto layout left to right',
+      title: t('Auto layout left to right'),
     },
-    'export-json': { onClick: k.exportJson, disabled: k.canvas.nodes.length === 0, title: 'Export as JSON' },
+    'export-json': { onClick: k.exportJson, disabled: k.canvas.nodes.length === 0, title: t('Export as JSON') },
     'export-png': {
       onClick: () => k.runExport({ kind: 'png' }),
       disabled: k.canvas.nodes.length === 0,
-      title: 'Export as PNG',
+      title: t('Export as PNG'),
     },
     'export-svg': {
       onClick: () => k.runExport({ kind: 'svg', theme: 'light' }),
       disabled: k.canvas.nodes.length === 0,
-      title: 'Export as SVG (vector, the workflow only)',
+      title: t('Export as SVG (vector, the workflow only)'),
     },
     'save-editor-document': {
       onClick: () => void k.handleSaveEditorDocument(),
       disabled: !k.canEditAnnotations,
-      title: k.canEditAnnotations ? 'Save editor document elements' : 'Viewers cannot save editor elements',
+      title: k.canEditAnnotations ? t('Save editor document elements') : t('Viewers cannot save editor elements'),
     },
     'reload-editor-document': {
       onClick: () => void k.handleReloadEditorDocument(),
-      title: 'Reload editor document elements',
+      title: t('Reload editor document elements'),
     },
     'duplicate-selected': {
       onClick: () => k.editorCommandApiRef.current?.duplicateSelected(),
       disabled: !k.editorCommandApiRef.current || k.editorSelection.elements.length === 0,
-      title: 'Duplicate selected shapes',
+      title: t('Duplicate selected shapes'),
     },
     'delete-selected': {
       onClick: () => k.editorCommandApiRef.current?.deleteSelected(),
       disabled: !k.editorCommandApiRef.current || k.editorSelection.elements.length === 0,
-      title: 'Delete selected shapes',
+      title: t('Delete selected shapes'),
     },
     'bring-to-front': {
       onClick: () => k.editorCommandApiRef.current?.bringSelectedToFront(),
       disabled: !k.editorCommandApiRef.current || k.editorSelection.elements.length === 0,
-      title: 'Bring to front',
+      title: t('Bring to front'),
     },
     'send-to-back': {
       onClick: () => k.editorCommandApiRef.current?.sendSelectedToBack(),
       disabled: !k.editorCommandApiRef.current || k.editorSelection.elements.length === 0,
-      title: 'Send to back',
+      title: t('Send to back'),
     },
     'fit-view': {
       onClick: () => k.fitViewRef.current(),
-      title: 'Fit view',
+      title: t('Fit view'),
     },
     'select-all': {
       onClick: () => k.selectAllRef.current(),
-      title: 'Select all',
+      title: t('Select all'),
     },
   }
 
@@ -164,7 +164,7 @@ export function workspaceRibbonTabs(k: WorkspaceRibbonState) {
         onClick: () => k.setActiveTool(definition.tool),
         active: k.activeTool === definition.tool,
         disabled: !k.canEditAnnotations,
-        title: k.canEditAnnotations ? definition.description : 'Viewers cannot create annotations',
+        title: k.canEditAnnotations ? definition.description : t('Viewers cannot create annotations'),
       })),
       ...EDITOR_TOOL_DEFINITIONS.map((definition) => ({
         id: `tool-${definition.tool}`,
@@ -173,7 +173,7 @@ export function workspaceRibbonTabs(k: WorkspaceRibbonState) {
         onClick: () => k.setActiveTool(definition.tool),
         active: k.activeTool === definition.tool,
         disabled: !k.canEditDrawing,
-        title: k.canEditAnnotations ? definition.description : 'Viewers cannot create editor elements',
+        title: k.canEditAnnotations ? definition.description : t('Viewers cannot create editor elements'),
       })),
     ],
   }
@@ -198,7 +198,7 @@ export function workspaceRibbonTabs(k: WorkspaceRibbonState) {
     ),
     status: k.savedLabel && (
       <span className={`save-status save-status--${k.savedLabel}`}>
-        {k.savedLabel === 'saving' ? 'Saving...' : 'Saved'}
+        {k.savedLabel === 'saving' ? t('Saving...') : t('Saved')}
       </span>
     ),
     workflow: k.workflows.length > 1 && (
@@ -206,7 +206,7 @@ export function workspaceRibbonTabs(k: WorkspaceRibbonState) {
         className="workflow-switcher"
         value={k.canvas.workflow.workflowId}
         onChange={(e) => {
-          k.navigate(`/projects/${k.canvas.workflow.projectId}/k.workflows/${e.target.value}`)
+          k.navigate(`/projects/${k.canvas.workflow.projectId}/workflows/${e.target.value}`)
         }}
         title={t('Switch workflow')}
       >

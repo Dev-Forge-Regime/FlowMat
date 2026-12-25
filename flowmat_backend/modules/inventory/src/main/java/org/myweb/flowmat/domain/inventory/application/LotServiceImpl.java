@@ -29,6 +29,7 @@ import org.myweb.flowmat.domain.project.application.publicapi.ProjectAccess;
 import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
 import org.myweb.flowmat.global.id.IdGenerator;
+import org.myweb.flowmat.global.util.InBatches;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -94,17 +95,14 @@ public class LotServiceImpl implements LotService {
         if (lots.isEmpty()) {
             return List.of();
         }
-        // One query for every LOT's stock records instead of one per LOT.
-        Map<String, List<Inventory>> stockByLot = inventoryRepository
-            .findAllByLotIdInAndDeletedYn(lots.stream().map(LotMaster::getLotId).toList(), NOT_DELETED)
+        // The LOTs' stock records a batch of LOTs at a time instead of one query per LOT.
+        Map<String, List<Inventory>> stockByLot = InBatches.of(lots.stream().map(LotMaster::getLotId).toList(),
+                batch -> inventoryRepository.findAllByLotIdInAndDeletedYn(batch, NOT_DELETED))
             .stream()
             .collect(Collectors.groupingBy(Inventory::getLotId));
         // Asked once: every LOT here is of this project, and the answer reads the project each time.
         LocalDate today = projectCalendar.today(projectId.trim());
-        return lots.stream().map(lot -> {
-            List<Inventory> stock = stockByLot.getOrDefault(lot.getLotId(), List.of());
-            return toResponse(lot, sum(stock, Inventory::getQuantity), sum(stock, Inventory::getReservedQuantity), today);
-        }).toList();
+        return lots.stream().map(lot -> toResponse(lot, stockByLot.getOrDefault(lot.getLotId(), List.of()), today)).toList();
     }
 
     @Override
@@ -316,6 +314,10 @@ public class LotServiceImpl implements LotService {
 
     private LotResponse toResponse(LotMaster lot, BigDecimal onHand, BigDecimal reserved) {
         return toResponse(lot, onHand, reserved, projectCalendar.today(lot.getProjectId()));
+    }
+
+    static LotResponse toResponse(LotMaster lot, List<Inventory> stock, LocalDate today) {
+        return toResponse(lot, sum(stock, Inventory::getQuantity), sum(stock, Inventory::getReservedQuantity), today);
     }
 
     private static LotResponse toResponse(LotMaster lot, BigDecimal onHand, BigDecimal reserved, LocalDate today) {

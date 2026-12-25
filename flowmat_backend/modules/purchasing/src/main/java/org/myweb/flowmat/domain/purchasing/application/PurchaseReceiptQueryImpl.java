@@ -7,6 +7,8 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -17,14 +19,19 @@ import org.myweb.flowmat.domain.purchasing.application.publicapi.OrderSupplier;
 import org.myweb.flowmat.domain.purchasing.application.publicapi.PurchaseReceiptQuery;
 import org.myweb.flowmat.domain.purchasing.application.publicapi.ReceiptRef;
 import org.myweb.flowmat.domain.purchasing.application.publicapi.ReceiptView;
+import org.myweb.flowmat.domain.purchasing.domain.entity.PurchaseCreditChange;
 import org.myweb.flowmat.domain.purchasing.domain.entity.PurchaseOrder;
 import org.myweb.flowmat.domain.purchasing.domain.entity.PurchaseOrderLine;
 import org.myweb.flowmat.domain.purchasing.domain.entity.PurchaseReceipt;
 import org.myweb.flowmat.domain.purchasing.domain.entity.PurchaseReturn;
+import org.myweb.flowmat.domain.purchasing.repository.PurchaseCreditChangeRepository;
+import org.myweb.flowmat.domain.purchasing.repository.PurchaseCreditRepository;
 import org.myweb.flowmat.domain.purchasing.repository.PurchaseOrderLineRepository;
 import org.myweb.flowmat.domain.purchasing.repository.PurchaseOrderRepository;
 import org.myweb.flowmat.domain.purchasing.repository.PurchaseReceiptRepository;
 import org.myweb.flowmat.domain.purchasing.repository.PurchaseReturnRepository;
+import org.myweb.flowmat.domain.purchasing.repository.ReceiptRow;
+import org.myweb.flowmat.global.util.InBatches;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,6 +46,8 @@ public class PurchaseReceiptQueryImpl implements PurchaseReceiptQuery {
     private final PurchaseReturnRepository returns;
     private final CatalogQuery catalog;
     private final ProjectAccess access;
+    private final PurchaseCreditRepository credits;
+    private final PurchaseCreditChangeRepository creditChanges;
 
     @Override
     public List<ReceiptView> receivedFrom(String projectId, String supplierId, String supplierName) {
@@ -60,7 +69,41 @@ public class PurchaseReceiptQueryImpl implements PurchaseReceiptQuery {
     @Override
     public List<ReceiptRef> refs(String projectId) {
         access.requireProjectReadAccess(projectId);
-        return receipts.findRefsByProjectId(projectId);
+        Map<String, BigDecimal> returned = new HashMap<>();
+        Map<String, String> lineOfReturn = new HashMap<>();
+        for (PurchaseReturn one : returns.findAllOfProject(projectId)) {
+            returned.merge(one.getLineId(), one.getQuantity(), BigDecimal::add);
+            lineOfReturn.put(one.getReturnId(), one.getLineId());
+        }
+        Set<String> credited = creditedLines(projectId, lineOfReturn);
+        return receipts.findRowsByProjectId(projectId).stream()
+            .map(one -> new ReceiptRef(one.receiptId(), one.supplierId(), one.supplierName(), one.quantity(), one.unitPrice(),
+                one.receivedAt(), one.lineId(), nothingHeld(one, returned.get(one.lineId()), credited.contains(one.lineId()))))
+            .toList();
+    }
+
+    /** The lines with a supplier credit above 0 as it stands now: the latest change of a credit is its amount (PO52). */
+    private Set<String> creditedLines(String projectId, Map<String, String> lineOfReturn) {
+        Map<String, BigDecimal> amounts = new HashMap<>();
+        credits.findAllOfProject(projectId).forEach(one -> amounts.put(one.getReturnId(), one.getAmount()));
+        // Oldest first, so the last one stands; a withdrawal has no amount.
+        for (PurchaseCreditChange change : creditChanges.findAllOfProject(projectId)) {
+            if (amounts.containsKey(change.getReturnId())) {
+                amounts.put(change.getReturnId(), change.getAmount());
+            }
+        }
+        return amounts.entrySet().stream().filter(one -> one.getValue() != null && one.getValue().signum() > 0)
+            .map(one -> lineOfReturn.get(one.getKey())).filter(Objects::nonNull).collect(Collectors.toSet());
+    }
+
+    private static boolean nothingHeld(ReceiptRow row, BigDecimal returned, boolean credited) {
+        if (returned == null || returned.compareTo(row.received()) < 0 || credited) {
+            return false;
+        }
+        // While a replacement is still to come on the line, the supplier will bill what was received; a closed order gets none.
+        BigDecimal remaining = row.ordered().add(row.replacement()).subtract(row.received());
+        boolean waiting = PurchaseOrderService.ORDERED.equals(row.orderStatus()) && row.replacement().min(remaining).signum() > 0;
+        return !waiting;
     }
 
     @Override
@@ -102,7 +145,7 @@ public class PurchaseReceiptQueryImpl implements PurchaseReceiptQuery {
                     line.getLineId(), line.getLineNo() == null ? 0 : line.getLineNo(), line.getItemId(),
                     item == null ? line.getItemId() : item.itemCode(), item == null ? line.getItemId() : item.itemName(),
                     item == null ? null : item.unitCode(), one.getQuantity(), line.getUnitPrice(), one.getLotNo(), one.getReceivedAt(),
-                    returned.getOrDefault(line.getLineId(), BigDecimal.ZERO), order.getSupplierId());
+                    returned.getOrDefault(line.getLineId(), BigDecimal.ZERO), order.getSupplierId(), line.getReplacementQuantity());
             })
             .toList();
     }

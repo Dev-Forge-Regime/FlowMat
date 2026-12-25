@@ -199,9 +199,34 @@
   }
 }
 
+/* A column's name stays on one line: a header broken in two makes its column look like two. */
+.billing-route.app-page table th {
+  white-space: nowrap;
+}
+
+/* The lists of documents have up to eleven columns: smaller text and a narrower reason box keep them inside a 1280px
+   window with the menu open. */
+.billing-documents {
+  font-size: var(--font-small);
+}
+
+.billing-route.app-page .billing-documents :is(th, td) {
+  padding-inline: 5px;
+}
+
+.billing-documents input[data-width='reason'] {
+  width: 8em;
+}
+
 /* A list of documents scrolls sideways, so a name breaks between words and keeps a width, and what is pressed stays on
    one line, however much a row holds. */
-.billing-documents td:nth-child(2) {
+.billing-documents td {
+  word-break: keep-all;
+}
+
+/* The partner's name, in a list of documents and in an aging table. */
+.billing-documents td:nth-child(2),
+.billing-route.app-page table td.ui-left {
   word-break: keep-all;
   min-width: 7em;
 }
@@ -214,6 +239,13 @@
 .billing-documents td.ui-cluster {
   flex-wrap: wrap;
   align-content: center;
+}
+
+/* The reason for closing a receipt goes under its line when there is no room beside it. */
+.billing-close {
+  flex-wrap: wrap;
+  /* The box is taller than a line of text: keep it off the line above. */
+  margin: 6px 0;
 }
 
 /* Received with no invoice: a phone shows each supplier as a block, so that its name is not broken up. */

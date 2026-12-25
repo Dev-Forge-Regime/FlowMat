@@ -295,7 +295,7 @@ export function RunDetailRoute() {
                               title={t('Expanded through this phantom sub-assembly')}
                               className="ui-chip"
                             >
-                              via {itemLabel.get(item.viaItemId) ?? item.viaItemId}
+                              {t('via {item}', { item: itemLabel.get(item.viaItemId) ?? item.viaItemId })}
                             </span>
                           )}
                           {item.quantitySource === 'correction' && (
@@ -303,7 +303,7 @@ export function RunDetailRoute() {
                               title={t('Added by a correction of this finished run')}
                               className="ui-chip"
                             >
-                              correction
+                              {t('correction')}
                             </span>
                           )}
                         </td>

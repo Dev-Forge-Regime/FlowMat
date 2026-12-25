@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
+import { purchaseOrderAnswer, readsPurchaseOrders } from './support/purchaseOrders'
 
 /** Unit prices on purchase order lines and what the order is worth (docs/domain/purchasing.md PO14), mocked. */
 test('a draft takes unit prices and shows what the order is worth', async ({ page }) => {
@@ -27,7 +28,7 @@ test('a draft takes unit prices and shows what the order is worth', async ({ pag
       return ok(route, order)
     }
     if (request.method() !== 'GET') return route.fulfill({ status: 404 })
-    if (pathname === '/api/purchase-orders') return ok(route, orders)
+    if (readsPurchaseOrders(request)) return ok(route, purchaseOrderAnswer(request.url(), orders))
     if (pathname === '/api/items') return ok(route, [item('flour'), item('salt')])
     if (pathname === '/api/projects') return ok(route, [{ projectId, projectName: 'Prices', ownerId: 'demo-owner' }])
     if (pathname === `/api/projects/${projectId}`) return ok(route, { projectId, projectName: 'Prices', ownerId: 'demo-owner' })

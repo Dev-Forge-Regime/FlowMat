@@ -232,6 +232,163 @@ class PurchaseInvoiceIntegrationTest extends IntegrationTestSupport {
         assertEquals(0, candidates(project, oat).size());
     }
 
+    /**
+     * A line with nothing left of it leaves the list by itself, except while its replacement is to come or a credit above 0 waits
+     * for an invoice; the rest a person closes with a reason, and billing one opens it again (ADR-106).
+     */
+    @Test
+    void receiptsNoInvoiceWillComeForLeaveTheList() throws Exception {
+        String tag = UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        String project = call(DEMO_OWNER, post("/projects"), Map.of("projectName", "Closing " + tag, "ownerId", DEMO_OWNER), 200)
+            .path("projectId").asText();
+        String other = call(DEMO_OWNER, post("/projects"), Map.of("projectName", "Other " + tag, "ownerId", DEMO_OWNER), 200)
+            .path("projectId").asText();
+        LocalDate today = calendar.today(project);
+        String name = "Mill Co " + tag;
+        String mill = call(DEMO_OWNER, post("/partners"), Map.of("projectId", project, "partnerName", name, "customer", false,
+            "supplier", true), 200).path("partnerId").asText();
+        String flour = item(project, "CL-FLOUR-" + tag);
+
+        // All sent back and not to be replaced: gone. With a replacement to come it stays, and the replacement shows beside it.
+        String plain = returnAll(project, name, flour, "1000", false);
+        String swapping = returnAll(project, name, flour, "200", true);
+        assertEquals(1, unbilled(DEMO_OWNER, project).get(0).path("receiptCount").asInt());
+        assertEquals(0, new BigDecimal("10").compareTo(unbilled(DEMO_OWNER, project).get(0).path("receipts").get(0)
+            .path("replacementOnLine").decimalValue()));
+        JsonNode swap = call(DEMO_OWNER, get("/purchase-orders/" + swapping), null, 200);
+        receive(swap, swap.path("lines").get(0).path("lineId").asText(), "10");
+        assertEquals(2, unbilled(DEMO_OWNER, project).get(0).path("receiptCount").asInt());
+        // A closed order gets no replacement, so it is like any return.
+        String closedOrder = returnSome(project, name, flour, "20", "4", "10", true);
+        call(DEMO_OWNER, post("/purchase-orders/" + closedOrder + "/close"), Map.of("reason", "No more"), 200);
+        returnMore(closedOrder, "6");
+        // A credit of 0 asks for nothing; a credit above 0 will be set against an invoice, so the receipt stays.
+        credit(plain, "0");
+        assertEquals(2, unbilled(DEMO_OWNER, project).get(0).path("receiptCount").asInt());
+        String credited = returnAll(project, name, flour, "7", false);
+        credit(credited, "70");
+        JsonNode rows = unbilled(DEMO_OWNER, project).get(0);
+        assertEquals(3, rows.path("receiptCount").asInt());
+
+        // Closing: a reason, a viewer refused, another project's receipt not found, the same request twice.
+        String receipt = rows.path("receipts").get(0).path("receiptId").asText();
+        String path = "/purchase-invoices/unbilled/" + receipt;
+        Map<String, Object> close = Map.of("projectId", project, "reason", "Billed once for both", "requestId",
+            UUID.randomUUID().toString());
+        call(member(project), post(path + "/close"), close, 403);
+        call(DEMO_OWNER, post(path + "/close"), Map.of("projectId", other, "reason", "x", "requestId", UUID.randomUUID().toString()), 404);
+        call(DEMO_OWNER, post(path + "/close"), Map.of("projectId", project, "reason", " ", "requestId", UUID.randomUUID().toString()), 400);
+        // Text the database cannot keep is refused as bad input, not as a conflict.
+        call(DEMO_OWNER, post(path + "/close"), Map.of("projectId", project, "reason", "a\u0000b", "requestId",
+            UUID.randomUUID().toString()), 400);
+        call(DEMO_OWNER, post(path + "/close"), Map.of("projectId", project, "reason", "x", "requestId", "a\u0000b"), 400);
+        assertTrue(call(DEMO_OWNER, post(path + "/close"), close, 200).path("closed").asBoolean());
+        assertTrue(call(DEMO_OWNER, post(path + "/close"), close, 200).path("closed").asBoolean());
+        call(DEMO_OWNER, post("/purchase-invoices/unbilled/" + rows.path("receipts").get(1).path("receiptId").asText() + "/close"),
+            close, 409);
+        assertEquals(2, unbilled(DEMO_OWNER, project).get(0).path("receiptCount").asInt());
+        JsonNode closedList = call(DEMO_OWNER, get("/purchase-invoices/unbilled/closed").param("projectId", project), null, 200);
+        assertEquals("Billed once for both", closedList.path("rows").get(0).path("reason").asText());
+        assertTrue(candidates(project, mill).findValuesAsText("closedReason").contains("Billed once for both"));
+
+        // Opened and closed again, then billed: it is opened by the invoice, and cancelling brings it back to the list.
+        call(DEMO_OWNER, post(path + "/reopen"), Map.of("projectId", project, "requestId", UUID.randomUUID().toString()), 200);
+        call(DEMO_OWNER, post(path + "/reopen"), Map.of("projectId", project, "requestId", UUID.randomUUID().toString()), 409);
+        call(DEMO_OWNER, post(path + "/close"), Map.of("projectId", project, "reason", "Again", "requestId",
+            UUID.randomUUID().toString()), 200);
+        JsonNode pin = call(DEMO_OWNER, post("/purchase-invoices"), invoice(project, mill, List.of(receipt), today, null, null), 200);
+        assertEquals(0, call(DEMO_OWNER, get("/purchase-invoices/unbilled/closed").param("projectId", project), null, 200)
+            .path("rows").size());
+        call(DEMO_OWNER, post(path + "/close"), Map.of("projectId", project, "reason", "x", "requestId", UUID.randomUUID().toString()), 409);
+        call(DEMO_OWNER, post("/purchase-invoices/" + pin.path("invoiceId").asText() + "/cancel"), Map.of("reason", "Wrong"), 200);
+        assertEquals(3, unbilled(DEMO_OWNER, project).get(0).path("receiptCount").asInt());
+    }
+
+    /** Several receipts are closed with one reason, all of them or none (ADR-106 decision 9). */
+    @Test
+    void severalReceiptsCloseTogetherOrNotAtAll() throws Exception {
+        String tag = UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        String project = call(DEMO_OWNER, post("/projects"), Map.of("projectName", "Many " + tag, "ownerId", DEMO_OWNER), 200)
+            .path("projectId").asText();
+        LocalDate today = calendar.today(project);
+        String mill = call(DEMO_OWNER, post("/partners"), Map.of("projectId", project, "partnerName", "Mill Co " + tag, "customer", false,
+            "supplier", true), 200).path("partnerId").asText();
+        JsonNode order = order(project, "Mill Co " + tag, item(project, "MN-" + tag), "4", new BigDecimal("100"));
+        String line = order.path("lines").get(0).path("lineId").asText();
+        for (int at = 0; at < 4; at++) receive(order, line, "1");
+        List<String> ids = unbilled(DEMO_OWNER, project).get(0).path("receipts").findValuesAsText("receiptId");
+        call(DEMO_OWNER, post("/purchase-invoices"), invoice(project, mill, List.of(ids.get(0)), today, null, null), 200);
+        String path = "/purchase-invoices/unbilled/close";
+        String request = UUID.randomUUID().toString();
+
+        // One billed, one unknown or a viewer: nothing is closed.
+        // The one in the way is named.
+        String refused = message(post(path), Map.of("projectId", project, "receiptIds", ids, "reason", "x", "requestId", request), 409);
+        assertTrue(refused.startsWith("PO-0001 MN-" + tag + " (" + today + ") is on a purchase invoice already"), refused);
+        call(DEMO_OWNER, post(path), Map.of("projectId", project, "receiptIds", List.of(ids.get(1), "nobody"), "reason", "x",
+            "requestId", request), 404);
+        call(member(project), post(path), Map.of("projectId", project, "receiptIds", ids.subList(1, 3), "reason", "x",
+            "requestId", request), 403);
+        call(DEMO_OWNER, post(path), Map.of("projectId", project, "receiptIds", List.of(), "reason", "x", "requestId", request), 400);
+        call(DEMO_OWNER, post(path), Map.of("projectId", project, "receiptIds", ids.subList(1, 3), "reason", "x",
+            "requestId", "r".repeat(97)), 400);
+        assertEquals(3, unbilled(DEMO_OWNER, project).get(0).path("receiptCount").asInt());
+
+        Map<String, Object> two = Map.of("projectId", project, "receiptIds", ids.subList(1, 3), "reason", "Not billed", "requestId",
+            request);
+        assertEquals(2, call(DEMO_OWNER, post(path), two, 200).size());
+        // Sent again, in another order, it answers the same; with other receipts the request id is refused.
+        assertEquals(2, call(DEMO_OWNER, post(path), Map.of("projectId", project, "receiptIds", List.of(ids.get(2), ids.get(1)),
+            "reason", "Not billed", "requestId", request), 200).size());
+        call(DEMO_OWNER, post(path), Map.of("projectId", project, "receiptIds", List.of(ids.get(1)), "reason", "x",
+            "requestId", request), 409);
+        call(DEMO_OWNER, post(path), Map.of("projectId", project, "receiptIds", ids.subList(1, 4), "reason", "x",
+            "requestId", request), 409);
+        call(DEMO_OWNER, post(path), Map.of("projectId", project, "receiptIds", ids.subList(2, 4), "reason", "x",
+            "requestId", UUID.randomUUID().toString()), 409);
+        assertEquals(1, unbilled(DEMO_OWNER, project).get(0).path("receiptCount").asInt());
+    }
+
+    private String message(MockHttpServletRequestBuilder request, Object body, int expected) throws Exception {
+        request.header("Authorization", "Bearer " + jwt.generateAccessToken(DEMO_OWNER))
+            .contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsBytes(body));
+        var response = mvc.perform(request).andReturn().getResponse();
+        assertEquals(expected, response.getStatus(), response.getContentAsString());
+        return mapper.readTree(response.getContentAsString()).path("message").asText();
+    }
+
+    private String returnAll(String project, String supplier, String itemId, String price, boolean replacement) throws Exception {
+        return returnSome(project, supplier, itemId, "10", "10", price, replacement);
+    }
+
+    /** An order of {@code quantity} at a price, all received, of which {@code back} went back; answers the order's id. */
+    private String returnSome(String project, String supplier, String itemId, String quantity, String back, String price,
+                              boolean replacement) throws Exception {
+        JsonNode order = order(project, supplier, itemId, quantity, new BigDecimal(price));
+        receive(order, order.path("lines").get(0).path("lineId").asText(), quantity.equals("20") ? "10" : quantity);
+        String id = order.path("purchaseOrderId").asText();
+        sendBack(id, back, replacement);
+        return id;
+    }
+
+    private void returnMore(String orderId, String quantity) throws Exception {
+        sendBack(orderId, quantity, false);
+    }
+
+    private void sendBack(String orderId, String quantity, boolean replacement) throws Exception {
+        JsonNode order = call(DEMO_OWNER, get("/purchase-orders/" + orderId), null, 200);
+        String stock = order.path("receipts").get(0).path("inventoryId").asText();
+        call(DEMO_OWNER, post("/purchase-orders/" + orderId + "/returns"), Map.of("requestId", UUID.randomUUID().toString(),
+            "lineId", order.path("lines").get(0).path("lineId").asText(), "inventoryId", stock, "quantity",
+            new BigDecimal(quantity), "reason", "Wet", "replacement", replacement), 200);
+    }
+
+    private void credit(String orderId, String amount) throws Exception {
+        String returned = call(DEMO_OWNER, get("/purchase-orders/" + orderId), null, 200).path("returns").get(0).path("returnId").asText();
+        call(DEMO_OWNER, post("/purchase-orders/" + orderId + "/returns/" + returned + "/credit"),
+            Map.of("amount", new BigDecimal(amount)), 200);
+    }
+
     private JsonNode unbilled(String user, String project) throws Exception {
         return call(user, get("/purchase-invoices/unbilled").param("projectId", project), null, 200);
     }

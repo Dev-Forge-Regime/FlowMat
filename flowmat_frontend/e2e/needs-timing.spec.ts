@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
+import { purchaseOrderAnswer, readsPurchaseOrders } from './support/purchaseOrders'
 
 /**
  * A material covered once everything on order is in, but short before the order arrives (docs/domain/purchasing.md PO25),
@@ -29,7 +31,7 @@ test('open work order needs tell when a material runs short before its order arr
       receivedQuantity: 0, remainingQuantity: 4, expectedDate: null, note: null }] }
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const request = route.request()
-    const { pathname } = new URL(request.url())
+    const pathname = mockedPath(request)
     if (await answerAuth(route, pathname)) return
     if (request.method() !== 'GET') return route.fulfill({ status: 404 })
     if (pathname === '/api/material-requirements') return ok(route, needs)
@@ -37,7 +39,7 @@ test('open work order needs tell when a material runs short before its order arr
       return ok(route, [workOrder('w1', 'Bread', '2041-09-18T00:00:00Z'), workOrder('w2', 'Buns', '2041-09-20T00:00:00Z'),
         workOrder('w3', 'Dough', '2041-09-19T00:00:00Z', '2041-09-21T00:00:00Z')])
     }
-    if (pathname === '/api/purchase-orders') return ok(route, [purchase])
+    if (readsPurchaseOrders(request)) return ok(route, purchaseOrderAnswer(request.url(), [purchase]))
     if (pathname === '/api/projects') return ok(route, [{ projectId, projectName: 'Timing', ownerId: 'demo-owner' }])
     if (pathname === `/api/projects/${projectId}`) return ok(route, { projectId, projectName: 'Timing', ownerId: 'demo-owner' })
     if (pathname.endsWith('/time-zone')) return ok(route, { projectId, timeZone: 'UTC', version: 0 })

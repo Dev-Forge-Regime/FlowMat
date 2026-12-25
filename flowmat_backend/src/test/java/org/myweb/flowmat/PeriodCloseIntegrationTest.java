@@ -118,6 +118,11 @@ class PeriodCloseIntegrationTest extends IntegrationTestSupport {
         assertEquals(1, preview.path("purchaseInvoices").path("count").asInt());
         assertEquals(1, preview.path("customerPayments").path("count").asInt());
         assertEquals(1, preview.path("supplierPayments").path("count").asInt());
+        // Text the database cannot keep is refused as bad input, not as a conflict.
+        assertEquals(400, status(post("/period-closes"), Map.of("projectId", project, "throughMonth", olderMonth, "reason", "a\u0000b",
+            "requestId", UUID.randomUUID().toString()), DEMO_OWNER));
+        assertEquals(400, status(post("/period-closes"), Map.of("projectId", project, "throughMonth", olderMonth,
+            "requestId", "a\u0000b"), DEMO_OWNER));
         ok(post("/period-closes"), close);
         ok(post("/period-closes"), close);
         JsonNode state = ok(get("/period-closes").param("projectId", project), null);

@@ -1,5 +1,6 @@
+import { showForm } from '../../../shared/ui/stackedForm'
 import { dateLocale } from '../../../shared/lib/dateLocale'
-import { useMemo, useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent, useRef } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useWorkflowsQuery } from '../../../entities/workflow/api/useWorkflowsQuery'
 import { usePublishWorkflowRevisionMutation, useWorkflowRevisionsQuery } from '../../../entities/workflow/api/useWorkflowRevisions'
@@ -8,7 +9,7 @@ import { useProductionRunsQuery } from '../../../entities/production/api/useProd
 import { useStartProductionRunMutation } from '../../../entities/production/api/useStartProductionRunMutation'
 import { StartReadiness } from './StartReadiness'
 import { RevisionList } from './RevisionList'
-import { useWorkOrdersQuery } from '../../../entities/production/api/useWorkOrders'
+import { useProjectOpenWorkOrdersQuery, useWorkOrderTotalsQuery } from '../../../entities/production/api/useWorkOrders'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { runnableWorkOrders } from '../model/workOrderActions'
 import { useBomsQuery } from '../../../entities/bom/api/useBoms'
@@ -29,6 +30,8 @@ const RUN_TYPES = ['actual', 'simulation']
 
 
 export function RunsRoute() {
+  // Stacked, the form that starts a run is below the runs (shared/ui/stackedForm.ts).
+  const startRef = useRef<HTMLElement>(null)
   const { projectId = '' } = useParams<{ projectId: string }>()
   const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
@@ -49,8 +52,9 @@ export function RunsRoute() {
   const revisions = revisionsQuery.data ?? []
   const publishedRevisions = revisions.filter((revision) => revision.status === 'published')
   const revisionNumberById = new Map(revisions.map((revision) => [revision.workflowRevisionId, revision.revisionNo]))
-  const workOrders = useWorkOrdersQuery(projectId).data ?? []
-  const workOrderNumber = new Map(workOrders.map((order) => [order.workOrderId, order.workOrderNumber]))
+  const openOrders = useProjectOpenWorkOrdersQuery(projectId)
+  const workOrders = openOrders.data ?? []
+  const orderCount = useWorkOrderTotalsQuery(projectId).data?.total ?? '—'
   const selectableOrders = runnableWorkOrders(workOrders, workflowId)
 
   const [form, setForm] = useState({ workOrderId: '', targetItemId: '', plannedOutputQty: '', runType: 'actual', useBom: true, workflowRevisionId: '' })
@@ -141,7 +145,7 @@ export function RunsRoute() {
             onClick={() => setView(name)}
             className="run-tab"
           >
-            {name === 'runs' ? t('Runs') : name === 'flow-runs' ? t('Flow executions') : t('Work Orders ({count})', { count: workOrders.length })}
+            {name === 'runs' ? t('Runs') : name === 'flow-runs' ? t('Flow executions') : t('Work Orders ({count})', { count: orderCount })}
           </button>
         ))}
       </div>
@@ -188,8 +192,9 @@ export function RunsRoute() {
             </Link>
           </label>
 
-          <div className="ui-split ui-split--side-320">
-            <section>
+          <div className="ui-split ui-split--side-320" data-list-form="900">
+            <section className="ui-scroll-x">
+              <button type="button" data-stacked-only onClick={() => showForm(startRef.current)}>{t('Start Run')}</button>
               {runsQuery.isLoading && <LoadingState message={t('Loading runs...')} />}
               {runsQuery.isError && (
                 <p className="ui-danger">{errorMessage(runsQuery.error, t('Failed to load runs.'))}</p>
@@ -201,19 +206,19 @@ export function RunsRoute() {
                 <table aria-label={t('Run list')} data-width="full" data-density="cozy">
                   <thead>
                     <tr className="ui-thead-row">
-                      <th>{t('Run')}</th>
-                      <th>{t('Workflow revision')}</th>
-                      <th>{t('Status')}</th>
-                      <th>{t('Type')}</th>
-                      <th>{t('Target item')}</th>
-                      <th className="ui-right">{t('Planned')}</th>
-                      <th className="ui-right">{t('Actual')}</th>
+                      <th className="ui-nowrap-text">{t('Run')}</th>
+                      <th className="ui-nowrap-text">{t('Workflow revision')}</th>
+                      <th className="ui-nowrap-text">{t('Status')}</th>
+                      <th className="ui-nowrap-text">{t('Type')}</th>
+                      <th className="ui-nowrap-text">{t('Target item')}</th>
+                      <th className="ui-right ui-nowrap-text">{t('Planned')}</th>
+                      <th className="ui-right ui-nowrap-text">{t('Actual')}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {runs.map((run) => (
                       <tr key={run.productionRunId} className="ui-row">
-                        <td>
+                        <td className="ui-nowrap-text">
                           <Link
                             to={`/projects/${projectId}/runs/${run.productionRunId}`}
                             className="ui-accent"
@@ -222,7 +227,7 @@ export function RunsRoute() {
                           </Link>
                           {run.workOrderId && (
                             <div className="ui-meta--tiny">
-                              {workOrderNumber.get(run.workOrderId) ?? run.workOrderId}
+                              {run.workOrderNumber ?? run.workOrderId}
                             </div>
                           )}
                         </td>
@@ -245,7 +250,7 @@ export function RunsRoute() {
               )}
             </section>
 
-            <section className="ui-panel">
+            <section ref={startRef} className="ui-panel">
               <h3 className="ui-mt0">{t('Start Run')}</h3>
               <form onSubmit={(e) => void handleStart(e)} className="ui-stack">
                 <label className="ui-field">
@@ -292,7 +297,7 @@ export function RunsRoute() {
                       </option>
                     ))}
                   </select>
-                  {selectableOrders.length === 0 && (
+                  {openOrders.isSuccess && selectableOrders.length === 0 && (
                     <span className="ui-meta--tiny">{t('No approved work orders for this workflow.')}</span>
                   )}
                 </label>
