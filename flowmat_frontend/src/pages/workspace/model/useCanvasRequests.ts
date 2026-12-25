@@ -30,7 +30,10 @@ export function useCanvasRequests(canvasRef: MutableRefObject<WorkflowCanvasView
   })
 
   const handleBeforeDelete = useCallback(async (selection: DeleteSelection) => {
-    const question = deleteConfirmation(selection, canvasRef.current.edges)
+    const question = deleteConfirmation(selection, canvasRef.current.edges, (nodeId) => {
+      const node = canvasRef.current.nodeMap[nodeId]
+      return node ? node.inputs.length + node.outputs.length : 0
+    })
     return question === null || askConfirm({ message: question, action: t('Delete'), danger: true })
   }, [canvasRef])
 
