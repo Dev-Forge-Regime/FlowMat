@@ -51,6 +51,9 @@ public class StockSearchService {
     /** How far ahead {@code expiry=soon} looks (docs/domain/lot-expiry.md). */
     private static final int SOON_DAYS = 30;
     private static final String NOT_DELETED = "N";
+    /** Stock records and LOTs keep the order their whole lists have always had. */
+    private static final Sort OLDEST_FIRST = Sort.by(Sort.Order.asc("createdAt"), Sort.Order.asc("inventoryId"));
+    private static final Sort NEWEST_FIRST = Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("lotId"));
 
     private final InventoryRepository inventories;
     private final LotMasterRepository lots;
@@ -86,12 +89,12 @@ public class StockSearchService {
                 where.add(any(cb, root, namedItems, ListPredicates.contains(cb, root, needle, "location"), ofLot(cb, query, root, needle)));
             }
             if (after != null) {
-                where.add(ListPredicates.after(cb, root, "createdAt", "inventoryId", after));
+                where.add(ListPredicates.afterOldestFirst(cb, root, "createdAt", "inventoryId", after));
             }
             return cb.and(where.toArray(Predicate[]::new));
         };
         KeysetCursor.Page<Inventory> page = KeysetCursor.page(
-            inventories.findBy(spec, found -> found.sortBy(newestFirst("inventoryId")).limit(size + 1).all()),
+            inventories.findBy(spec, found -> found.sortBy(OLDEST_FIRST).limit(size + 1).all()),
             size, one -> new KeysetCursor(one.getCreatedAt(), one.getInventoryId()));
         Map<String, String> lotNos = lots.findAllById(page.rows().stream().map(Inventory::getLotId).filter(Objects::nonNull).distinct().toList())
             .stream().collect(Collectors.toMap(LotMaster::getLotId, LotMaster::getLotNo));
@@ -164,7 +167,7 @@ public class StockSearchService {
             return cb.and(where.toArray(Predicate[]::new));
         };
         KeysetCursor.Page<LotMaster> page = KeysetCursor.page(
-            lots.findBy(spec, found -> found.sortBy(newestFirst("lotId")).limit(size + 1).all()),
+            lots.findBy(spec, found -> found.sortBy(NEWEST_FIRST).limit(size + 1).all()),
             size, one -> new KeysetCursor(one.getCreatedAt(), one.getLotId()));
         List<String> ids = page.rows().stream().map(LotMaster::getLotId).toList();
         Map<String, List<Inventory>> stockByLot = ids.isEmpty() ? Map.of() : inventories.findAllByLotIdInAndDeletedYn(ids, NOT_DELETED).stream()
@@ -196,10 +199,6 @@ public class StockSearchService {
 
     private static Predicate ofLot(CriteriaBuilder cb, CriteriaQuery<?> query, Root<Inventory> root, String needle) {
         return ListPredicates.lineContains(cb, query, root, LotMaster.class, "lotId", needle, "lotNo");
-    }
-
-    private static Sort newestFirst(String id) {
-        return Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc(id));
     }
 
     private static List<String> lotStatuses() {

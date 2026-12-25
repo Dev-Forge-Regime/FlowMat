@@ -17,7 +17,7 @@ public class StockSearchController {
 
     private final StockSearchService service;
 
-    /** A page of the stock records that match, newest first. */
+    /** A page of the stock records that match, oldest first. */
     @GetMapping("/inventories/search")
     public ApiResponse<InventoryPageResponse> searchStock(@RequestParam(value = "projectId", required = false) String projectId,
         @RequestParam(value = "itemId", required = false) String itemId,

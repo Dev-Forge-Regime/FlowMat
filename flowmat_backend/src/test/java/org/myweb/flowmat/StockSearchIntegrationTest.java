@@ -10,7 +10,10 @@ import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.sql.Timestamp;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -72,13 +75,25 @@ class StockSearchIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
-    void pagesGiveEveryRowOnceNewestFirst() throws Exception {
+    void pagesGiveEveryRowOnceInTheOrderOfTheWholeList() throws Exception {
         for (Map.Entry<String, String> list : Map.of("/inventories", "inventory", "/lots", "lot_master").entrySet()) {
             String id = list.getKey().equals("/lots") ? "lot_id" : "inventory_id";
             List<JsonNode> pages = walk(list.getKey(), "limit", "7");
             assertThat(pages).as(list.getKey()).hasSize(ROWS).containsExactlyInAnyOrderElementsOf(rows(list.getKey()));
+            // Rows of one instant go by the id; the whole list leaves them in any order.
+            String way = id.equals("lot_id") ? " desc" : " asc";
+            Map<String, Timestamp> madeAt = jdbc.query("select " + id + ", created_at from " + list.getValue() + " where project_id = ?",
+                found -> {
+                    Map<String, Timestamp> all = new HashMap<>();
+                    while (found.next()) {
+                        all.put(found.getString(1), found.getTimestamp(2));
+                    }
+                    return all;
+                }, project);
+            assertThat(rows(list.getKey())).extracting(one -> madeAt.get(one.path(id.equals("lot_id") ? "lotId" : "inventoryId").asText()))
+                .isSortedAccordingTo(id.equals("lot_id") ? Comparator.reverseOrder() : Comparator.naturalOrder());
             assertThat(pages).extracting(one -> one.path(id.equals("lot_id") ? "lotId" : "inventoryId").asText()).isEqualTo(jdbc.queryForList(
-                "select " + id + " from " + list.getValue() + " where project_id = ? and " + id + " <> ? order by created_at desc, " + id + " desc",
+                "select " + id + " from " + list.getValue() + " where project_id = ? and " + id + " <> ? order by created_at" + way + ", " + id + way,
                 String.class, project, project + "-s231"));
             assertThat(data(list.getKey() + "/search").path("items")).hasSize(100);
         }
