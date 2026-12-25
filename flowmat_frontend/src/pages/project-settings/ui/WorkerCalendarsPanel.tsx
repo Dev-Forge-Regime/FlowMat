@@ -179,8 +179,8 @@ function WorkerCalendarEditor({ projectId, worker, today, editable, copyTargets,
             onChange={(event) => update(index, { shiftEnd: event.target.value })} />
           {DAY_NAMES.map((name, dayIndex) => (
             <label key={name}>
-              <input type="checkbox" aria-label={t('Shift {v1} {name}', { v1: index + 1, name })} checked={row.workDays.includes(dayIndex + 1)}
-                onChange={(event) => toggleDay(index, dayIndex + 1, event.target.checked)} />{name}
+              <input type="checkbox" aria-label={t('Shift {v1} {name}', { v1: index + 1, name: t(name) })} checked={row.workDays.includes(dayIndex + 1)}
+                onChange={(event) => toggleDay(index, dayIndex + 1, event.target.checked)} />{t(name)}
             </label>
           ))}
           <button type="button" onClick={() => setRows((current) => current.filter((_, one) => one !== index))}>{t('Remove shift')}</button>
