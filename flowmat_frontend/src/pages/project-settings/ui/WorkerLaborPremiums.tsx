@@ -19,7 +19,7 @@ export function WorkerLaborPremiums({ projectId, userId }: { projectId: string; 
   return (
     <details onToggle={(event) => setOpen(event.currentTarget.open)} className="ui-follow">
       <summary>{t('Own pay premiums')}</summary>
-      {query.isError && <p role="alert">{errorMessage(query.error, "Could not load the worker's pay premiums.")}</p>}
+      {query.isError && <p role="alert">{errorMessage(query.error, t('Could not load the worker\'s pay premiums.'))}</p>}
       {data && <p aria-label={t('Worker pay premiums')}>{own ? premiumRuleText(own) : t("{userId} follows the project's pay premiums.", { userId })}</p>}
       {data && data.lines.length > 0 && (
         <ul aria-label={t('Worker pay premium history')} className="ui-tight ui-indented">
@@ -35,11 +35,10 @@ export function WorkerLaborPremiums({ projectId, userId }: { projectId: string; 
       {data && <PremiumRuleForm label={t("Set {userId}'s pay premiums", { userId })} today={data.today} pending={set.isPending}
         onSave={(payload, saved) => set.mutate(payload, { onSuccess: saved })} />}
       {data && own && <button type="button" disabled={set.isPending} onClick={() => set.mutate({ followProject: true })}>
-        Follow the project's premiums</button>}
-      {set.isError && <p role="alert">{errorMessage(set.error, 'Failed to save the premiums.')}</p>}
-      {remove.isError && <p role="alert">{errorMessage(remove.error, 'Failed to remove the premiums.')}</p>}
-      {data && <p className="inspector-hint">Own premiums replace the project's for this worker from their date; save with all empty for
-        none.</p>}
+        {t('Follow the project\'s premiums')}</button>}
+      {set.isError && <p role="alert">{errorMessage(set.error, t('Failed to save the premiums.'))}</p>}
+      {remove.isError && <p role="alert">{errorMessage(remove.error, t('Failed to remove the premiums.'))}</p>}
+      {data && <p className="inspector-hint">{t('Own premiums replace the project\'s for this worker from their date; save with all empty for none.')}</p>}
     </details>
   )
 }
