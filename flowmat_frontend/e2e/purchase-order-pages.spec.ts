@@ -55,6 +55,11 @@ test('orders load a page at a time and are found wherever they are', async ({ pa
   await page.getByLabel('Purchase order status').selectOption('ordered')
   await expect(rows).toHaveCount(6)
 
-  // Nothing asks for every order.
+  // No other place that uses purchase orders asks for every one of them either.
+  for (const tab of ['stock', 'lots', 'quality', 'overview']) {
+    await page.goto(tab === 'overview' ? `/projects/${projectId}/overview` : `/projects/${projectId}/inventory?tab=${tab}`)
+    await page.waitForLoadState('networkidle')
+  }
+  expect(reads.some((one) => one.includes('supplier-summary'))).toBe(true)
   expect(reads.filter((one) => one.startsWith('/api/purchase-orders?') && !one.includes('status='))).toEqual([])
 })

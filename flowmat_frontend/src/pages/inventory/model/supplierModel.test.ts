@@ -7,6 +7,8 @@ import {
   findSupplier,
   leadTimeDate,
   leadTimeText,
+  pricesInOrder,
+  summaryInOrder,
   supplierChoices,
   supplierCodesFor,
   averageDaysLateText,
@@ -50,6 +52,21 @@ describe('supplierModel', () => {
     expect(supplierProblem(list, 'Anyone ')).toBe('Anyone is not in the supplier list.')
     expect(supplierProblem(list, 'gone co')).toBe('Gone Co is inactive.')
     expect(supplierProblem(list, ' ')).toBeNull()
+  })
+
+  it('orders the server sums by name as the language does, after the amounts', () => {
+    const named = (supplierName: string, amount: number) => ({ supplierName, ordered: amount, due: amount, lastPrice: amount }) as never
+    const rows = [named('Zed', 1), named('가나 상사', 1), named('apple', 5), named('Banana', 1)]
+    const names = (list: { supplierName: string }[]) => list.map((one) => one.supplierName)
+    const ordered = summaryInOrder({ anyDelivery: true, anySpend: true, delivery: rows, spend: rows, credits: rows,
+      pricedItems: [{ itemId: '1', itemCode: 'b' }, { itemId: '2', itemCode: 'A' }] })
+    const byName = ['apple', 'Banana', 'Zed', '가나 상사'].sort((left, right) => left.localeCompare(right))
+    expect(names(ordered.delivery)).toEqual(byName)
+    expect(names(ordered.spend)).toEqual(['apple', ...byName.filter((name) => name !== 'apple')])
+    expect(names(ordered.credits)).toEqual(names(ordered.spend))
+    expect(ordered.pricedItems.map((one) => one.itemCode)).toEqual(['A', 'b'])
+    expect(names(pricesInOrder(rows))).toEqual([...byName.filter((name) => name !== 'apple'), 'apple'])
+    expect(supplierChoices([], ['Zed', 'apple'])).toEqual(['apple', 'Zed'])
   })
 
   it('averages the days late and says what the usual supplier agreed', () => {

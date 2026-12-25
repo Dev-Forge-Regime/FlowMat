@@ -1,4 +1,6 @@
-import type { PurchaseOrderInput, SupplierDelivery } from '../../../entities/purchasing/api/usePurchaseOrders'
+import type {
+  PurchaseItemPricesDto, PurchaseOrderInput, SupplierDelivery, SupplierPurchaseSummaryDto,
+} from '../../../entities/purchasing/api/usePurchaseOrders'
 import type { SupplierDto, SupplierInput, SupplierItemDto } from '../../../entities/purchasing/api/useSuppliers'
 import { formatQty } from '../../../shared/lib/formatQty'
 import { t } from '../../../shared/i18n/t'
@@ -45,7 +47,28 @@ export function findSupplier(suppliers: SupplierDto[], name: string): SupplierDt
 
 /** Names to offer on an order: the active listed suppliers once there is a list, else those already used (PO11, PO20). */
 export function supplierChoices(suppliers: SupplierDto[], used: string[]): string[] {
-  return suppliers.length > 0 ? suppliers.filter((one) => one.active).map((one) => one.supplierName) : used
+  return suppliers.length > 0 ? suppliers.filter((one) => one.active).map((one) => one.supplierName) : [...used].sort((left, right) => left.localeCompare(right))
+}
+
+const byName = (left: { supplierName: string }, right: { supplierName: string }) => left.supplierName.localeCompare(right.supplierName)
+
+/**
+ * The server's sums in the order a reader of this language expects: delivery by supplier, spend and credit due by the most first
+ * and then by supplier, items by code. The server orders names by their characters' codes.
+ */
+export function summaryInOrder(summary: SupplierPurchaseSummaryDto): SupplierPurchaseSummaryDto {
+  return {
+    ...summary,
+    delivery: [...summary.delivery].sort(byName),
+    spend: [...summary.spend].sort((left, right) => right.ordered - left.ordered || byName(left, right)),
+    credits: [...summary.credits].sort((left, right) => right.due - left.due || byName(left, right)),
+    pricedItems: [...summary.pricedItems].sort((left, right) => left.itemCode.localeCompare(right.itemCode)),
+  }
+}
+
+/** The cheapest last price first, then by supplier in this language's order. */
+export function pricesInOrder(prices: PurchaseItemPricesDto['suppliers']): PurchaseItemPricesDto['suppliers'] {
+  return [...prices].sort((left, right) => left.lastPrice - right.lastPrice || byName(left, right))
 }
 
 /** Why an order's supplier would be refused, before saving: missing from the list or inactive; null when fine or unlisted (PO20). */

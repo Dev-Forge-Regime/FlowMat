@@ -16,8 +16,10 @@ import { typedPrice } from '../model/purchaseOrderModel'
 import {
   EMPTY_SUPPLIER_FORM,
   leadTimeText,
+  pricesInOrder,
   averageDaysLateText,
   supplierForm,
+  summaryInOrder,
   supplierPayload,
   usualPriceText,
   type SupplierForm,
@@ -45,7 +47,7 @@ export function SuppliersPanel({ projectId, items }: { projectId: string; items:
   const [period, setPeriod] = useState(90)
   // Added up over every order on the server (docs/architecture/adr/ADR-103-list-paging.md).
   const summaryQuery = useSupplierPurchaseSummaryQuery(projectId, deliveryPeriod, period)
-  const summary = summaryQuery.data
+  const summary = summaryQuery.data && summaryInOrder(summaryQuery.data)
   const delivery = summary?.delivery ?? []
   const spend = summary?.spend ?? []
   const credits = summary?.credits ?? []
@@ -54,7 +56,7 @@ export function SuppliersPanel({ projectId, items }: { projectId: string; items:
   const priced = summary?.pricedItems ?? []
   const [priceItem, setPriceItem] = useState('')
   const pricesQuery = usePurchaseItemPricesQuery(projectId, priceItem)
-  const prices = pricesQuery.data?.suppliers ?? []
+  const prices = pricesInOrder(pricesQuery.data?.suppliers ?? [])
   const history = pricesQuery.data?.history ?? []
   const usualOf = usual.find((one) => one.itemId === priceItem)
   const setUsual = useSetSupplierItemMutation(projectId)
