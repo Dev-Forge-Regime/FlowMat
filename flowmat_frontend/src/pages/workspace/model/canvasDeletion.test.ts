@@ -29,6 +29,16 @@ describe('deleteConfirmation', () => {
       .toBe('Deleting this node will also remove 1 connected connection. Continue?')
   })
 
+  it('says the ports go too, which undo does not bring back, along with the connections', () => {
+    const ports = (id: string) => (({ bake: 3, mix: 1 } as Record<string, number>)[id] ?? 0)
+    expect(deleteConfirmation({ nodeIds: ['bake'], edgeIds: [] }, edges, ports))
+      .toBe('Deleting this node also deletes its connections (3) and ports (3), and cannot be undone. Continue?')
+    expect(deleteConfirmation({ nodeIds: ['mix', 'bake'], edgeIds: ['c1'] }, edges, ports))
+      .toBe('Deleting 2 nodes also deletes their connections (3, 2 not selected) and ports (4), and cannot be undone. Continue?')
+    expect(deleteConfirmation({ nodeIds: ['mix', 'pack'], edgeIds: ['c1', 'c2'] }, edges, ports))
+      .toBe('Deleting 2 nodes also deletes their connections (2) and ports (1), and cannot be undone. Continue?')
+  })
+
   it('names the implicit ones for several processes, and leaves the note out when all were selected', () => {
     expect(deleteConfirmation({ nodeIds: ['mix', 'pack'], edgeIds: ['c1'] }, edges))
       .toBe('Deleting 2 nodes will also remove 2 connected connections (1 implicit). Continue?')
