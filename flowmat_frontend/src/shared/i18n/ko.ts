@@ -916,6 +916,8 @@ export const ko: Record<string, string> = {
   'Order margins': '수주별 이익',
   "Confirmed orders less their quantities at each item's standard unit cost; an item with no cost leaves the margin blank.": '확정된 수주 금액에서 수량 × 품목 표준 단가를 뺀 값입니다. 원가가 없는 품목이 있으면 비워 둡니다.',
   'No confirmed orders yet.': '아직 확정된 수주가 없습니다.',
+  'Could not load the order margins.': '수주 손익을 불러오지 못했습니다.',
+  'Could not load sales and purchases by month.': '달마다의 매출과 매입을 불러오지 못했습니다.',
   Order: '수주',
   'Order value': '수주 금액',
   'Standard cost': '표준원가',
