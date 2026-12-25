@@ -27,6 +27,8 @@ async function serve(page: Page, { elements = [] as Element[], role = 'owner', p
     drawing: { schemaVersion: 1, camera: { x: 0, y: 0, zoom: 1 }, nextElementSeq: elements.length + 1, version: 1,
       versionNonce: 1, elements: structuredClone(elements) } as Drawing,
     writes: [] as string[],
+    /** Set to answer reading the drawing with this instead, as to someone who may no longer see it. */
+    refusing: null as number | null,
   }
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const request = route.request()
@@ -36,7 +38,9 @@ async function serve(page: Page, { elements = [] as Element[], role = 'owner', p
     const refuse = (status: number, message: string) => route.fulfill({ status, contentType: 'application/json',
       body: JSON.stringify({ success: false, data: null, message }) })
     const base = '/api/workflows/wf-draw/editor-document'
-    if (pathname === base && method === 'GET') return ok(route, server.drawing)
+    if (pathname === base && method === 'GET') {
+      return server.refusing ? refuse(server.refusing, 'You can no longer see this drawing.') : ok(route, server.drawing)
+    }
     if (pathname === base && method === 'PUT') {
       server.writes.push('PUT')
       const { expectedVersion, elements: sent, ...rest } = request.postDataJSON()
@@ -630,6 +634,98 @@ test('a table is made on the Korean screen', async ({ page }) => {
   await page.getByRole('button', { name: '적용' }).click()
   await expect(shapes(page).first()).toContainText('품명')
   await page.screenshot({ path: 'test-results/table-korean.png' })
+})
+
+/** The workflow's channel, as far as this screen speaks it (STOMP frames end with a NUL); `tell` says it was saved. */
+async function channel(page: Page) {
+  const said = { tell: () => {} }
+  await page.routeWebSocket(/\/api\/ws\//, (socket) => {
+    socket.onMessage((data) => {
+      const [command, ...lines] = String(data).split('\n')
+      const header = (name: string) => lines.find((line) => line.startsWith(`${name}:`))?.slice(name.length + 1)
+      if (command === 'CONNECT') socket.send('CONNECTED\nversion:1.2\nheart-beat:0,0\n\n\0')
+      const destination = header('destination')
+      if (command === 'SUBSCRIBE' && destination?.endsWith('/graph')) {
+        const subscription = header('id')
+        said.tell = () => socket.send(`MESSAGE\ndestination:${destination}\nsubscription:${subscription}\nmessage-id:1\n\n${
+          JSON.stringify({ changeType: 'EDITOR_DOCUMENT_UPDATED', workflowId: 'wf-draw', entityId: 'wf-draw', seq: 1 })}\0`)
+      }
+    })
+  })
+  return said
+}
+
+/** An empty drawing open with its channel listening, and the read that follows connecting over. */
+async function openListening(page: Page, role: 'owner' | 'viewer') {
+  const said = await channel(page)
+  const server = await serve(page, { role })
+  await expect(shapes(page)).toHaveCount(0)
+  await page.waitForTimeout(500)
+  return { server, tell: () => said.tell() }
+}
+
+function savedElsewhere(drawing: Drawing, change: Partial<Drawing>) {
+  Object.assign(drawing, change, { version: drawing.version + 1 })
+}
+
+test('someone who may only read sees what others save while the drawing is open', async ({ page }) => {
+  const { server, tell } = await openListening(page, 'viewer')
+
+  savedElsewhere(server.drawing, { elements: [{ ...rectangle }] })
+  tell()
+
+  await expect(shapes(page)).toHaveCount(1)
+  expect(server.writes).toEqual([])
+})
+
+for (const role of ['owner', 'viewer'] as const) {
+  // A new drawing is shown in millimetres that nobody chose: another unit saved elsewhere is no change of the same thing.
+  test(`another unit saved first is taken without a question (${role})`, async ({ page }) => {
+    const { server, tell } = await openListening(page, role)
+
+    savedElsewhere(server.drawing, { units: 'cm', elements: [{ ...rectangle }] })
+    tell()
+
+    await expect(shapes(page)).toHaveCount(1)
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    if (role === 'owner') {
+      await expect(page.getByRole('combobox', { name: 'Units' })).toHaveValue('cm')
+      await expect(page.getByText('The drawing is now in cm.')).toBeVisible()
+    }
+    expect(server.writes).toEqual([])
+  })
+
+  test(`being shut out of the drawing is said (${role})`, async ({ page }) => {
+    const { server, tell } = await openListening(page, role)
+
+    server.refusing = 403
+    tell()
+
+    await expect(page.getByRole('alert')).toContainText('You can no longer see this drawing.')
+    await expect(page.getByRole('button', { name: 'Save again' })).toHaveCount(role === 'owner' ? 1 : 0)
+  })
+
+  test(`a drawing saved by a newer screen while open asks to load the page again (${role})`, async ({ page }) => {
+    const { server, tell } = await openListening(page, role)
+
+    savedElsewhere(server.drawing, { schemaVersion: 99 })
+    tell()
+
+    await expect(page.getByRole('alert')).toContainText('newer screen')
+    await expect(page.getByRole('button', { name: 'Reload the page' })).toBeVisible()
+  })
+}
+
+test('a first shape drawn while another unit was saved keeps both, in the saved unit', async ({ page }) => {
+  const server = await serve(page)
+  savedElsewhere(server.drawing, { units: 'cm', elements: [{ ...rectangle }] })
+
+  await drawRectangle(page, 500, 400)
+
+  await expect(saveState(page)).toHaveText('Saved')
+  await expect(shapes(page)).toHaveCount(2)
+  await expect(page.getByText('The drawing is now in cm.')).toBeVisible()
+  expect(server.drawing.units).toBe('cm')
 })
 
 /** Every control in the head and the toolbar, and the pairs of them that lie over each other. */
