@@ -246,12 +246,14 @@ class SalesAndInvoiceSearchIntegrationTest extends IntegrationTestSupport {
     @Test
     void badRequestsAndOutsidersAreRefused() throws Exception {
         for (String path : List.of("/sales-orders/search", "/sales-invoices/search", "/purchase-invoices/search")) {
-            for (String[] bad : new String[][] {{"limit", "0"}, {"cursor", "nonsense"}, {"status", "lost"}}) {
+            for (String[] bad : new String[][] {{"limit", "0"}, {"cursor", "nonsense"}, {"status", "lost"}, {"q", "a\0b"}}) {
                 assertThat(status(request(path, bad), DEMO_OWNER)).as(path + " " + bad[0]).isEqualTo(400);
             }
         }
-        for (String[] bad : new String[][] {{}, {"from", "2026-01-02", "to", "2026-01-01"}, {"from", "2000-01-01", "to", "2026-01-01"}}) {
-            assertThat(status(request("/sales-invoices/supply-totals", bad), DEMO_OWNER)).isEqualTo(400);
+        for (String[] bad : new String[][] {{}, {"from", "2026-01-02", "to", "2026-01-01"}, {"from", "2000-01-01", "to", "2026-01-01"},
+            {"from", "+999999999-12-31", "to", "+999999999-12-31"}, {"from", "+300000-01-01", "to", "+300000-01-02"},
+            {"from", "-300000-01-01", "to", "-300000-01-02"}}) {
+            assertThat(status(request("/sales-invoices/supply-totals", bad), DEMO_OWNER)).as(String.join(" ", bad)).isEqualTo(400);
         }
         for (String path : List.of("/sales-orders/search", "/sales-orders/to-ship", "/sales-invoices/search", "/sales-invoices/open", "/sales-invoices/supply-totals",
             "/sales-invoices/partners", "/purchase-invoices/search", "/purchase-invoices/open", "/purchase-invoices/supply-totals", "/purchase-invoices/partners")) {

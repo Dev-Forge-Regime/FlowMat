@@ -21,6 +21,7 @@ import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
 import org.myweb.flowmat.global.paging.KeysetCursor;
 import org.myweb.flowmat.global.paging.ListPredicates;
+import org.myweb.flowmat.global.util.StorableText;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
@@ -57,6 +58,7 @@ public class PurchaseOrderSearchService {
         KeysetCursor after = KeysetCursor.decode(cursor);
         String wantedStatus = trimToNull(status) == null ? null : PurchaseOrderService.status(status);
         String needle = trimToNull(text);
+        StorableText.require(needle, "q");
         String lot = trimToNull(lotNo);
         String item = trimToNull(itemId);
         String ncr = trimToNull(nonconformityId);

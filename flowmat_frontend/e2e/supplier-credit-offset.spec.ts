@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 test.use({ timezoneId: 'UTC', locale: 'en-US' })
@@ -20,7 +21,8 @@ test('supplier credit offset: settle an invoice with a return credit', async ({ 
     leftAmount: used ? 0 : 4000 }]
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const request = route.request()
-    const { pathname, searchParams } = new URL(request.url())
+    const pathname = mockedPath(request)
+    const { searchParams } = new URL(request.url())
     if (await answerAuth(route, pathname)) return
     const method = request.method()
     if (method === 'GET' && ['/api/projects', '/api/organizations', '/api/notifications', '/api/purchase-invoices', '/api/payables',

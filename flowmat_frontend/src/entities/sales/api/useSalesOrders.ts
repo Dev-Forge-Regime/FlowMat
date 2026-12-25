@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { httpClient } from '../../../shared/api/httpClient'
+import { usePagedList } from '../../../shared/api/pagedList'
 import { unwrapApiResponse } from '../../../shared/api/unwrapApiResponse'
 import type { ApiEnvelope } from '../../../shared/types/api'
 
@@ -140,12 +141,32 @@ export interface SalesOrderInput {
 
 const key = (projectId: string) => ['sales-orders', projectId]
 
-export function useSalesOrdersQuery(projectId: string) {
-  return useQuery<SalesOrderDto[]>({
-    queryKey: key(projectId),
+/** The quotes and orders that match, a page at a time. */
+export function useSalesOrderPagesQuery(projectId: string, filter: { status?: string; q?: string }, pageSize = 100) {
+  return usePagedList<SalesOrderDto>(key(projectId), '/sales-orders', projectId, filter, pageSize)
+}
+
+export async function fetchSalesOrder(salesOrderId: string): Promise<SalesOrderDto> {
+  return unwrapApiResponse(await httpClient.get<ApiEnvelope<SalesOrderDto>>(`/sales-orders/${encodeURIComponent(salesOrderId)}`))
+}
+
+/** One of the orders listed, whichever page it is on, kept under the list's key so that what reloads the list reloads it too. */
+export function useListedSalesOrderQuery(projectId: string, salesOrderId: string | null, row?: SalesOrderDto) {
+  return useQuery<SalesOrderDto>({
+    queryKey: [...key(projectId), 'one', salesOrderId],
+    enabled: Boolean(projectId) && salesOrderId !== null,
+    placeholderData: row,
+    queryFn: () => fetchSalesOrder(salesOrderId ?? ''),
+  })
+}
+
+/** Confirmed orders not shipped in full and what is left of them at the order prices, counted on the server over every order. */
+export function useOrdersToShipQuery(projectId: string) {
+  return useQuery<{ count: number; value: number }>({
+    queryKey: [...key(projectId), 'to-ship'],
     enabled: Boolean(projectId),
-    queryFn: async () => unwrapApiResponse(await httpClient.get<ApiEnvelope<SalesOrderDto[]>>(
-      `/sales-orders?projectId=${encodeURIComponent(projectId)}`)),
+    queryFn: async () => unwrapApiResponse(await httpClient.get<ApiEnvelope<{ count: number; value: number }>>(
+      `/sales-orders/to-ship?projectId=${encodeURIComponent(projectId)}`)),
   })
 }
 

@@ -26,6 +26,7 @@ import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
 import org.myweb.flowmat.global.paging.KeysetCursor;
 import org.myweb.flowmat.global.paging.ListPredicates;
+import org.myweb.flowmat.global.util.StorableText;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
@@ -105,6 +106,7 @@ public class PaymentSearchService {
 
     private static <T> Specification<T> matching(String project, String partnerId, String typedStatus, String text, KeysetCursor after) {
         String partner = trimToNull(partnerId);
+        StorableText.require(partner, "partnerId");
         String status = status(typedStatus);
         String needle = trimToNull(text);
         return (root, query, cb) -> {
