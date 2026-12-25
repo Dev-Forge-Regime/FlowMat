@@ -1,3 +1,4 @@
+import { translateServerMessage } from '../../../shared/i18n/serverMessages'
 import { dateLocale } from '../../../shared/lib/dateLocale'
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -748,7 +749,7 @@ export function FlowRunsPanel({
                   <FlowRunJsonValue label={t('Input snapshot')} json={step.inputSnapshotJson}
                     value={step.inputSnapshot} showAbsent />
                   <FlowRunJsonValue label={t('Output snapshot')} json={step.outputSnapshotJson} value={step.outputSnapshot} />
-                  {step.errorMessage && <p role="alert">{step.errorMessage}</p>}
+                  {step.errorMessage && <p role="alert">{translateServerMessage(step.errorMessage)}</p>}
                   {selectedRun.executionMode === 'graph' && <div>
                     <strong>{t('Execution path')}</strong>
                     {lineageQuery.isLoading && <span> {t('Loading path...')}</span>}
@@ -772,7 +773,7 @@ export function FlowRunsPanel({
                         && <div>{selectedRun.productionRunId ? (attempt.overdueAt ? t('Late since') : t('Due by')) : t('Times out')}:{' '}
                           {new Date(attempt.timeoutAt).toLocaleString(dateLocale())}</div>}
                       {attempt.retryAt && <div>{t('Retry scheduled: {time}', { time: new Date(attempt.retryAt).toLocaleString(dateLocale()) })}</div>}
-                      {attempt.errorMessage && <div>{t('Reason: {reason}', { reason: attempt.errorMessage })}</div>}
+                      {attempt.errorMessage && <div>{t('Reason: {reason}', { reason: translateServerMessage(attempt.errorMessage) })}</div>}
                     </div>
                   ))}
                 </div>

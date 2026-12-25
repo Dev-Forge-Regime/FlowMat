@@ -48,7 +48,7 @@ test('project edition: an ERP project starts without process flows', async ({ pa
   for (const name of ['Runs', 'Templates', 'Rules']) {
     await expect(page.getByRole('link', { name, exact: true })).toHaveCount(0)
   }
-  await expect(page.getByRole('heading', { name: '워크플로우' })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: '공정도' })).toHaveCount(0)
 
   await page.getByPlaceholder('프로젝트 이름').fill('Second shop')
   await page.getByRole('combobox', { name: '쓰임' }).selectOption('erp')

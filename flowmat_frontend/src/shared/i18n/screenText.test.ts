@@ -29,12 +29,6 @@ const NOT_YET: string[] = [
   'inventory/ui/StockValueTrend.tsx',
   'inventory/ui/UnitsPanel.tsx',
   'organizations/ui/OrganizationsRoute.tsx',
-  'project-settings/ui/HTTPProfileReadinessCheck.tsx',
-  'project-settings/ui/HTTPProfilesPanel.tsx',
-  'project-settings/ui/IntegrationJobsPanel.tsx',
-  'project-settings/ui/NotificationSubscriptionsPanel.tsx',
-  'project-settings/ui/ProjectSettingsRoute.tsx',
-  'project-settings/ui/ProjectTimeZonePanel.tsx',
   'rules/ui/RulesRoute.tsx',
   'templates/ui/TemplatesRoute.tsx',
   'workspace/ui/CanvasEdge.tsx',
@@ -66,6 +60,8 @@ const visibleAttributes = /^(aria-label|title|placeholder|alt|label|message|lege
 const word = /[A-Z][a-z]+|[a-z]{2,}/
 /** Text written in Korean already, with an English name in it. */
 const korean = /[가-힣]/
+/** An example to type: an address, an e-mail or a time zone, the same in both languages. */
+const example = /^https?:\/\/|@example\.com$|^[A-Z][a-z]+\/[A-Z][a-z_]+$/
 
 function untranslated(file: string): string[] {
   const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
@@ -93,7 +89,7 @@ function untranslated(file: string): string[] {
   }
   const visit = (node: ts.Node) => {
     if (ts.isJsxExpression(node) && node.expression && ts.isIdentifier(node.expression)
-      && (ts.isJsxElement(node.parent) || ts.isJsxFragment(node.parent)) && /label|name$/i.test(node.expression.text)
+      && (ts.isJsxElement(node.parent) || ts.isJsxFragment(node.parent)) && !/^(value|json)$/.test(node.expression.text)
       && fromList(node.expression)) {
       found.push(`{${node.expression.text}}`)
     }
@@ -109,7 +105,7 @@ function untranslated(file: string): string[] {
     ts.forEachChild(node, visit)
   }
   visit(source)
-  return found.filter((text) => !korean.test(text))
+  return found.filter((text) => !korean.test(text) && !example.test(text))
 }
 
 describe('text on the screens', () => {

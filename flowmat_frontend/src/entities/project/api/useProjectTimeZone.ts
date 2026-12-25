@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { t } from '../../../shared/i18n/t'
 import { httpClient } from '../../../shared/api/httpClient'
 import { unwrapApiResponse } from '../../../shared/api/unwrapApiResponse'
 import type { ApiEnvelope } from '../../../shared/types/api'
@@ -10,7 +11,7 @@ function read(envelope: ApiEnvelope<ProjectTimeZone>, projectId: string) {
 }
 function valid(data: ProjectTimeZone, projectId: string): ProjectTimeZone {
   if (!data || data.projectId !== projectId || typeof data.timeZone !== 'string' || !data.timeZone || data.timeZone.length > 100 || !Number.isSafeInteger(data.version) || data.version < 0)
-    throw new Error('Project time zone response is invalid.')
+    throw new Error(t('Project time zone response is invalid.'))
   return data
 }
 export function useProjectTimeZone(projectId: string) {
@@ -22,7 +23,7 @@ export function useProjectTimeZone(projectId: string) {
     mutationFn: async (input: TimeZoneCommand) => {
       const result = read(await httpClient.put<ApiEnvelope<ProjectTimeZone>>(path, input), projectId)
       if (result.timeZone !== input.timeZone || result.version !== input.expectedVersion + 1)
-        throw new Error('Project time zone response is invalid. Retry the same save to recover its result.')
+        throw new Error(t('Project time zone response is invalid. Retry the same save to recover its result.'))
       return result
     },
     onSuccess: async (result) => {

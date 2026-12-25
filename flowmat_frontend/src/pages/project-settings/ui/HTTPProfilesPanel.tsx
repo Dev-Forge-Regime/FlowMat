@@ -43,8 +43,7 @@ export function HTTPProfilesPanel({ projectId }: { projectId: string }) {
 
   return <section aria-label={t('HTTP profiles')} className="ps-panel ui-stack--12">
     <h2 className="ui-flush">{t('HTTP profiles')}</h2>
-    <p className="ui-flush">Choose approved destinations and operations for workflow steps. Profile edits create a new revision;
-      published workflows keep the revision they selected.</p>
+    <p className="ui-flush">{t('Choose approved destinations and operations for workflow steps. Profile edits create a new revision; published workflows keep the revision they selected.')}</p>
     {!accessDenied && (owner ? <button type="button" disabled={pending || Boolean(form)} onClick={() => {
       setForm(emptyProfileForm()); setProblem(null)
     }}>{t('Add HTTP profile')}</button> : <p>{t('Only the project owner can create or change profiles.')}</p>)}
@@ -153,16 +152,16 @@ function ProfileRevisionComparison({ profileId, currentVersionId, versions }: {
         && <p role="status">{t('No configuration changes between these revisions.')}</p>}
       {comparison.fields.map((change) => <div key={change.field} className="ps-change">
         <strong>{labels[change.field]}</strong>
-        <span>Before: {change.before ?? 'none'}</span>
-        <span>After: {change.after ?? 'none'}</span>
+        <span>{t('Before: {value}', { value: change.before ?? t('none') })}</span>
+        <span>{t('After: {value}', { value: change.after ?? t('none') })}</span>
       </div>)}
       {comparison.operations.map((change) => <article key={change.operationId} aria-label={t('Operation {operationId} {kind}', { operationId: change.operationId, kind: change.kind })}
         className="ui-ruled ps-change">
         <strong>{change.operationId}: {change.kind === 'added' ? t('Added') : change.kind === 'removed' ? t('Removed') : t('Changed')}</strong>
         {change.kind === 'changed' ? change.changedFields.map((name) => <div key={name} className="ui-stack--close">
           <strong>{operationLabels[name]}</strong>
-          <span>Before: {operationValue(change.before!, name)}</span>
-          <span>After: {operationValue(change.after!, name)}</span>
+          <span>{t('Before: {value}', { value: String(operationValue(change.before!, name)) })}</span>
+          <span>{t('After: {value}', { value: String(operationValue(change.after!, name)) })}</span>
         </div>) : <span>{change.kind === 'added' ? t('After') : t('Before')}: {operationSummary((change.after ?? change.before)!)}</span>}
       </article>)}
     </div>}
