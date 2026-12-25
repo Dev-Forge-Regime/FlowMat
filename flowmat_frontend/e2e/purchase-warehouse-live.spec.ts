@@ -112,6 +112,7 @@ test('real purchase receipts and putaway reconcile after a lost partial-completi
 
   await page.goto(`/projects/${projectId}/inventory?tab=tasks`)
   const putaway = page.getByRole('form', { name: 'New putaway' })
+  await putaway.getByLabel('Search stock to choose').fill('DOCK')
   await putaway.getByLabel('Stock record').selectOption(dockId, { timeout: 15_000 })
   await putaway.getByLabel('Quantity', { exact: true }).fill('6')
   await putaway.getByLabel('To', { exact: true }).fill('SHELF')

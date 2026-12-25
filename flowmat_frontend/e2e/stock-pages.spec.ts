@@ -84,3 +84,42 @@ test('stock loads a page at a time, and what is further down is found, opened an
 
   expect(reads.filter((one) => one.startsWith('/api/inventories?') && !one.includes('itemId='))).toEqual([])
 })
+
+test('a putaway finds stock beyond the first page, and follows it when it moves', async ({ page }) => {
+  const records = Array.from({ length: 130 }, (_, index) => stock(index + 1))
+  const reads: string[] = []
+  await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
+    const request = route.request()
+    const pathname = mockedPath(request)
+    if (await answerAuth(route, pathname)) return
+    if (request.method() === 'POST' && pathname === '/api/warehouse-tasks') {
+      // Someone took some of it meanwhile.
+      records[128] = { ...records[128], quantity: 3, availableQuantity: 3 }
+      return route.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ success: false, data: null, message: 'The stock moved.' }) })
+    }
+    const url = new URL(request.url())
+    reads.push(url.pathname + url.search)
+    if (pathname === '/api/inventories') return ok(route, records)
+    if (pathname === '/api/items') return ok(route, [item('flour', 'FLOUR'), item('salt', 'SALT')])
+    if (pathname === '/api/projects') return ok(route, [{ projectId, projectName: 'Pages', ownerId: 'demo-owner' }])
+    if (pathname === `/api/projects/${projectId}`) return ok(route, { projectId, projectName: 'Pages', ownerId: 'demo-owner' })
+    return ok(route, [])
+  })
+  await mockedLogin(page)
+  await page.goto(`/projects/${projectId}/inventory?tab=tasks`)
+  const form = page.getByRole('form', { name: 'New putaway' })
+  const options = form.getByLabel('Stock record').getByRole('option')
+  await expect(options).toHaveCount(101, { timeout: 15_000 })
+  await form.getByLabel('Search stock to choose').fill('wh-129')
+  await expect(options).toHaveText(['Choose...', 'FLOUR · WH-129 · 129 free'])
+  await form.getByLabel('Stock record').selectOption('inv129')
+  // It stays chosen while something else is searched for.
+  await form.getByLabel('Search stock to choose').fill('nowhere')
+  await expect(form.getByText('No stock to choose from matches.')).toBeVisible()
+  await expect(form.getByLabel('Stock record')).toHaveValue('inv129')
+  await form.getByLabel('Quantity', { exact: true }).fill('5')
+  await form.getByLabel('To', { exact: true }).fill('Shelf')
+  await form.getByRole('button', { name: 'Plan putaway' }).click()
+  await expect(form.getByRole('alert')).toContainText('The stock moved.')
+  expect(reads.filter((one) => one.startsWith('/api/inventories?'))).toEqual([])
+})

@@ -69,6 +69,6 @@ export function useStockRecordQuery(projectId: string, inventoryId: string | nul
     queryFn: async () => unwrapApiResponse(
       await httpClient.get<ApiEnvelope<InventoryDto>>(`/inventories/${encodeURIComponent(inventoryId ?? '')}`)),
     enabled: Boolean(projectId && inventoryId),
-    placeholderData: known,
+    placeholderData: known?.inventoryId === inventoryId ? known : undefined,
   })
 }
