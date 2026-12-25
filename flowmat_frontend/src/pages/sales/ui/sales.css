@@ -91,3 +91,44 @@
   padding: 6px 8px;
   vertical-align: top;
 }
+
+/* The form's column is narrow: what acts on a shipment or a return goes on lines of its own rather than out of sight. */
+.sales-layout td.ui-cluster {
+  flex-wrap: wrap;
+}
+
+/* The order's tables (its lines, shipments and returns) keep their buttons inside that column. */
+.sales-layout > :last-child table :is(th, td) {
+  padding-inline: 4px;
+}
+
+.sales-layout > :last-child table td.num {
+  white-space: normal;
+}
+
+/* A quote's line: the item on a row of its own, so its name is read; quantity, price, value and × under it. */
+.sales-layout table.sales-lines,
+.sales-layout table.sales-lines :is(thead, tbody) {
+  display: block;
+}
+
+.sales-layout table.sales-lines tr {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) minmax(0, 3fr) 32px;
+  align-items: center;
+}
+
+.sales-layout table.sales-lines :is(th, td):first-child {
+  grid-column: 1 / -1;
+}
+
+.sales-layout table.sales-lines td :is(select, input) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.sales-layout table.sales-lines td:nth-child(4) {
+  overflow-wrap: anywhere;
+}
