@@ -4,6 +4,7 @@ import { RequirementsSection } from './RequirementsSection'
 import { ProcessExecutionBindingSection } from './ProcessExecutionBindingSection'
 import { WebhookExecutorSection } from './WebhookExecutorSection'
 import { ExecutorSettingsSection } from './ExecutorSettingsSection'
+import { askConfirm } from '../../../shared/ui/ask'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { keepEdits } from '../../../shared/lib/keepEdits'
 import { useItemsQuery } from '../../../entities/catalog/api/useItemsQuery'
@@ -31,6 +32,7 @@ import type {
   RuleTargetInput,
 } from '../../../entities/workflow/model/types'
 import { declaredAttributes, useConditionCheck } from '../../../shared/lib/conditionLanguage'
+import { unsavedNames } from '../model/unsavedNames'
 import { ConditionCheckNote, conditionProblem } from './ConditionCheckNote'
 import { t, nameOf } from '../../../shared/i18n/t'
 
@@ -40,9 +42,12 @@ interface Props {
   rules: FlowRuleViewModel[]
   onNodeSubmit(input: UpdateProcessInput): Promise<void>
   onNodeDelete(processId: string): Promise<void>
-  onPortCreate(input: CreateProcessIoInput): Promise<void>
+  /** Resolves with the port made. */
+  onPortCreate(input: CreateProcessIoInput): Promise<{ processIoId: string }>
   onPortUpdate(input: UpdateProcessIoInput): Promise<void>
   onPortDelete(processIoId: string): Promise<void>
+  /** How many connections go with a port when it is deleted. */
+  connectionsOfPort(processIoId: string): number
   onOpenRuleBuilder(target: RuleTargetInput): void
   /** The process's connections, read only, shown under its fields (the one detail place, as archify keeps it). */
   connections?: React.ReactNode
@@ -65,6 +70,7 @@ export function NodeInspector({
   onPortCreate,
   onPortUpdate,
   onPortDelete,
+  connectionsOfPort,
   connections,
 }: Props) {
   const paletteDefinitions = useMemo(() => getWorkflowPaletteDefinitions(), [])
@@ -78,13 +84,17 @@ export function NodeInspector({
   const portShownFor = useRef<{ nodeId: string | null; portId: string | null }>({ nodeId: null, portId: null })
   /** Set while a new port is being written, and replaced at each change to it. */
   const newPort = useRef<object | null>(null)
-  const [createdPorts, setCreatedPorts] = useState(0)
+  /** The port made last on this process: said above the form, which is empty again for the next one. */
+  const [made, setMade] = useState<{ processIoId: string; name: string } | null>(null)
+  const [nameError, setNameError] = useState<string | null>(null)
   // The less common fields open and fold with what the port needs until the person says otherwise: true once they opened
   // them, false once they folded ones the port needs. Another port or item is shown what it needs again.
   const [morePortChoice, setMorePortChoice] = useState<boolean | null>(null)
   const needsMoreFields = needsMorePortFields(portForm)
   const morePortFields = morePortChoice ?? needsMoreFields
   const editingPortId = portForm.processIoId
+  const portSectionRef = useRef<HTMLElement>(null)
+  const portItemRef = useRef<HTMLSelectElement>(null)
   const [portError, setPortError] = useState<string | null>(null)
   // The port's own draft schema names the attrs its rule may read; while the schema is not valid there is nothing to check.
   const ruleDeclared = useMemo(() => (isValidSchemaJson(portForm.schemaJson) ? declaredAttributes(portForm.schemaJson) : null),
@@ -103,7 +113,11 @@ export function NodeInspector({
     const saved = toNodeForm(node)
     const before = nodeSaved.current
     nodeSaved.current = { id: node.id, form: saved }
-    setNodeForm((current) => (before.id === node.id ? keepEdits(before.form, current, saved) : saved))
+    // A name that could not be saved comes back with its process, and says why.
+    const unsaved = unsavedNames.get(node.id)
+    if (before.id !== node.id) setNameError(unsaved?.reason ?? null)
+    setNodeForm((current) => (before.id === node.id ? keepEdits(before.form, current, saved)
+      : unsaved ? { ...saved, name: unsaved.name } : saved))
   }, [node])
 
   useEffect(() => {
@@ -116,6 +130,7 @@ export function NodeInspector({
     // A new port has nothing saved to take in; it stays until it is created or something else is chosen.
     if (!asked && newPort.current) return
     newPort.current = null
+    if (asked) setMade(null)
 
     const before = portSaved.current
     const kept = asked ? undefined : allPorts.find((port) => port.processIoId === before.processIoId)
@@ -124,11 +139,40 @@ export function NodeInspector({
     portSaved.current = saved
     setPortForm((current) => (kept ? keepEdits(before, current, saved) : saved))
     if (!kept) setMorePortChoice((choice) => choice || null)
-  }, [node, selectedPort, allPorts, createdPorts])
+  }, [node, selectedPort, allPorts])
 
   if (!node) return null
 
   const selectedDefinition = getWorkflowNodeDefinition(nodeType)
+
+  /** Saves the name as soon as it is left, so a name typed is not lost by going on to something else. */
+  async function saveName() {
+    const processId = node!.id
+    const name = processName.trim()
+    const saved = nodeSaved.current.form
+    if (!name) {
+      setNodeForm((current) => ({ ...current, name: saved.name }))
+      return
+    }
+    if (name === saved.name) {
+      unsavedNames.delete(processId)
+      setNameError(null)
+      return
+    }
+    try {
+      nodeSaved.current.form = { ...saved, name }
+      setNodeForm((current) => ({ ...current, name }))
+      await onNodeSubmit({ processId, processName: name })
+      unsavedNames.delete(processId)
+      if (nodeSaved.current.id === processId) setNameError(null)
+    } catch (error) {
+      const reason = errorMessage(error, t('Failed to update node.'))
+      unsavedNames.set(processId, { name, reason })
+      if (nodeSaved.current.id !== processId) return
+      nodeSaved.current.form = { ...nodeSaved.current.form, name: saved.name }
+      setNameError(reason)
+    }
+  }
 
   async function handleNodeSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -142,6 +186,8 @@ export function NodeInspector({
       colorScheme: colorScheme.trim().toLowerCase(),
       processDesc: processDesc.trim() || undefined,
     })
+    unsavedNames.delete(node!.id)
+    setNameError(null)
     if (nodeSaved.current.id === node!.id) nodeSaved.current.form = sent
   }
 
@@ -157,12 +203,12 @@ export function NodeInspector({
         await onPortUpdate(toUpdateProcessIoInput(sent))
         if (stillShown()) portSaved.current = sent
       } else {
-        await onPortCreate(toCreateProcessIoInput(node!.id, sent))
-        // Unless the next port is being written already, the form goes back to the saved ports.
-        if (stillShown()) {
-          newPort.current = null
-          setCreatedPorts((count) => count + 1)
-        }
+        const port = await onPortCreate(toCreateProcessIoInput(node!.id, sent))
+        if (nodeSaved.current.id !== node!.id) return
+        setMade({ processIoId: port.processIoId, name: sent.ioName || port.processIoId })
+        // Ready for the next port, not for changing one that is there: whoever goes on typing adds a port. Unless the next
+        // one is being written already.
+        if (stillShown()) startNewPort(sent.direction)
       }
     } catch (error) {
       if (stillShown()) setPortError(errorMessage(error, t('Could not save port.')))
@@ -178,20 +224,34 @@ export function NodeInspector({
 
   async function handlePortDelete() {
     if (!editingPortId) return
+    const name = portSaved.current.ioName || editingPortId
+    const count = connectionsOfPort(editingPortId)
+    const message = count === 0 ? t('Delete the port {name}? It cannot be undone.', { name })
+      : count === 1 ? t('Delete the port {name} and its 1 connection? It cannot be undone.', { name })
+        : t('Delete the port {name} and its {count} connections? It cannot be undone.', { name, count })
+    if (!await askConfirm({ message, action: t('Delete Port'), danger: true })) return
     await onPortDelete(editingPortId)
     if (portSaved.current.processIoId !== editingPortId) return
     showPort(createDefaultPortFormState())
     newPort.current = null
   }
 
+  const portName = (processIoId: string) => allPorts.find((port) => port.processIoId === processIoId)?.name || processIoId
+
   function selectPortForEdit(port: CanvasPortViewModel) {
     setPortError(null)
+    setMade(null)
     showPort(toPortFormState(port))
   }
 
   function startNewPort(direction: 'input' | 'output') {
     setPortError(null)
     showPort(createDefaultPortFormState(direction))
+    // The form is below the node's own fields, often out of sight.
+    requestAnimationFrame(() => {
+      portSectionRef.current?.scrollIntoView({ block: 'start' })
+      portItemRef.current?.focus({ preventScroll: true })
+    })
   }
 
   function handleItemChange(itemId: string) {
@@ -224,8 +284,16 @@ export function NodeInspector({
       >
         <label className="ui-field">
           <span>{t('Name')}</span>
-          <input value={processName} onChange={(event) => setNodeForm((current) => ({ ...current, name: event.target.value }))} />
+          <input value={processName} aria-invalid={nameError ? true : undefined} aria-describedby={nameError ? 'node-name-error' : undefined}
+            onChange={(event) => setNodeForm((current) => ({ ...current, name: event.target.value }))}
+            onBlur={(event) => {
+              // The form's own buttons save or delete the whole process.
+              const to = event.relatedTarget
+              if (to instanceof HTMLButtonElement && event.currentTarget.form?.contains(to)) return
+              void saveName()
+            }} />
         </label>
+        {nameError && <small id="node-name-error" role="alert" className="ui-danger">{t('The name is not saved: {reason}', { reason: nameError })}</small>}
 
         <label className="ui-field">
           <span>{t('Node Type')}</span>
@@ -306,8 +374,17 @@ export function NodeInspector({
         )}
       </section>
 
-      <section className="inspector__section ui-detail">
-        <h4 className="ui-bar--flush">{editingPortId ? t('Edit Port') : t('Create Port')}</h4>
+      <section ref={portSectionRef} className="inspector__section ui-detail">
+        <h4 className="ui-bar--flush">{editingPortId ? t('Edit port {name}', { name: portName(editingPortId) }) : t('Create Port')}</h4>
+        {made && (
+          <p role="status" className="inspector-hint ui-para">
+            {t('Made the port {name}.', { name: made.name })}{' '}
+            <button type="button" disabled={!allPorts.some((port) => port.processIoId === made.processIoId)} onClick={() => {
+              const port = allPorts.find((one) => one.processIoId === made.processIoId)
+              if (port) selectPortForEdit(port)
+            }}>{t('Change it')}</button>
+          </p>
+        )}
         {itemsQuery.isLoading ? (
           <p className="panel-placeholder">{t('Loading project items...')}</p>
         ) : (
@@ -339,7 +416,7 @@ export function NodeInspector({
 
             <label className="ui-field">
               <span>{t('Item')}</span>
-              <select value={portForm.itemId} onChange={(event) => handleItemChange(event.target.value)}>
+              <select ref={portItemRef} value={portForm.itemId} onChange={(event) => handleItemChange(event.target.value)}>
                 <option value="">{t('No item (data, file, API…)')}</option>
                 {itemOptions.map((item) => (
                   <option key={item.itemId} value={item.itemId}>

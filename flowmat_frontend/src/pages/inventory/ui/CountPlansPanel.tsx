@@ -49,11 +49,11 @@ export function CountPlansPanel({ projectId, items }: { projectId: string; items
         const next = { ...previous }; delete next[input.lineId]; return next
       })
       if (input.kind === 'create') { setSelected([]); setNote(''); setReviewBaseline(false) }
-      setMessage(result.status === 'submitted' ? 'Count plan submitted. Stock was updated once.' : 'Count plan saved.')
+      setMessage(result.status === 'submitted' ? t('Count plan submitted. Stock was updated once.') : t('Count plan saved.'))
     } catch (error) {
       const status = errorStatus(error)
       setUnconfirmed(status === null || status >= 500 ? input : null)
-      setMessage(errorMessage(error, 'The count plan could not be saved.'))
+      setMessage(errorMessage(error, t('The count plan could not be saved.')))
     }
   }
   return <section aria-label={t('Count plans')}>
@@ -79,7 +79,7 @@ export function CountPlansPanel({ projectId, items }: { projectId: string; items
         {(stocks.data ?? []).map((stock) => <label key={stock.inventoryId} className="ui-block">
           <input type="checkbox" checked={selected.includes(stock.inventoryId)} disabled={!selected.includes(stock.inventoryId) && selected.length >= 500}
             onChange={(event) => setSelected((previous) => event.target.checked ? [...previous, stock.inventoryId] : previous.filter((id) => id !== stock.inventoryId))} />
-          {label(stock.itemId)} · {stock.location ?? 'No location'}{stock.lotId ? ` · LOT ${stock.lotId}` : ''}
+          {label(stock.itemId)} · {stock.location ?? t('No location')}{stock.lotId ? ` · LOT ${stock.lotId}` : ''}
         </label>)}
         <button disabled={!selected.length || stocks.isError}>{t('Start plan ({count})', { count: selected.length })}</button>
       </fieldset>
@@ -127,7 +127,7 @@ function CountPlanRow({ line, label, baselineVisible, disabled, value, change, r
     try { const quantity = countPlanQuantity(value); setError(null); record(quantity) }
     catch (failure) { setError(errorMessage(failure)) }
   }} className="ui-wrap-row ui-ruled ui-ruled--line">
-    <span>{label} · {line.location ?? 'No location'}{line.lotId ? ` · LOT ${line.lotId}` : ''}</span>
+    <span>{label} · {line.location ?? t('No location')}{line.lotId ? ` · LOT ${line.lotId}` : ''}</span>
     {baselineVisible && line.baselineQuantity !== null && <span>{t('Original baseline: {baseline} · Checkpoint: {checkpoint}', { baseline: formatQty(line.baselineQuantity), checkpoint: formatQty(line.checkpointQuantity) })}</span>}
     {line.requiresRecount && <strong>{t('Stock changed. Recount required.')}</strong>}
     <label>{t('Counted quantity')}<input type="text" inputMode="decimal" value={value} disabled={disabled || line.requiresRecount}

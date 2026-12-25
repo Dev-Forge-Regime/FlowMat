@@ -5,9 +5,9 @@ import { useBomWhereUsedQuery, useBomsQuery, useBuildableBomsQuery } from '../..
 import { useItemsQuery } from '../../../entities/catalog/api/useItemsQuery'
 import { useItemCostHistoryQuery } from '../../../entities/catalog/api/useItemCostHistory'
 import { isActiveItem } from '../model/itemStatusModel'
-import { useInventoriesQuery } from '../../../entities/inventory/api/useInventoriesQuery'
+import { useItemStockQuery } from '../../../entities/inventory/api/useInventoriesQuery'
 import { useLedgerSearchQuery } from '../../../entities/inventory/api/useLedgerSearch'
-import { useLotsQuery } from '../../../entities/inventory/api/useLots'
+import { useItemLotsQuery } from '../../../entities/inventory/api/useLots'
 import { useStockAnalysisQuery } from '../../../entities/inventory/api/useStockAnalysis'
 import { useStockWasteQuery } from '../../../entities/inventory/api/useStockWaste'
 import { useDefectsQuery, useQualityInspectionsQuery } from '../../../entities/quality/api/useQuality'
@@ -35,8 +35,8 @@ export function ItemDetail({
   onEdit: () => void
   onClose: () => void
 }) {
-  const inventoriesQuery = useInventoriesQuery(projectId)
-  const lotsQuery = useLotsQuery(projectId)
+  const inventoriesQuery = useItemStockQuery(projectId, item.itemId)
+  const lotsQuery = useItemLotsQuery(projectId, item.itemId)
   const bomsQuery = useBomsQuery(projectId)
   const whereUsedQuery = useBomWhereUsedQuery(projectId, item.itemId)
   // What the approved BOM for this product could make from usable stock now.
@@ -49,9 +49,9 @@ export function ItemDetail({
   const defectsQuery = useDefectsQuery(projectId, { itemId: item.itemId })
   const costHistory = useItemCostHistoryQuery(projectId, item.itemId).data ?? []
 
-  const records = (inventoriesQuery.data ?? []).filter((row) => row.itemId === item.itemId)
+  const records = inventoriesQuery.data ?? []
   const stock = summariseItemStock(records, item.itemId)
-  const lots = (lotsQuery.data ?? []).filter((lot) => lot.itemId === item.itemId)
+  const lots = lotsQuery.data ?? []
   const makes = (bomsQuery.data ?? []).filter((bom) => bom.targetItemId === item.itemId)
   const usedIn = whereUsedQuery.data ?? []
   const use = analysisQuery.data?.lines.find((line) => line.itemId === item.itemId)
@@ -80,7 +80,7 @@ export function ItemDetail({
         </span>
       </div>
       <p className="ui-flush ui-dim8">
-        {nameOf('itemType', item.itemType)} · {item.resourceCategory ? nameOf('category', item.resourceCategory) : ''} · {unit || 'no unit'} ·{' '}
+        {nameOf('itemType', item.itemType)} · {item.resourceCategory ? nameOf('category', item.resourceCategory) : ''} · {unit || t('no unit')} ·{' '}
         {isActiveItem(item) ? (
           nameOf('itemStatus', item.itemStatus)
         ) : (
@@ -142,7 +142,7 @@ export function ItemDetail({
             <tbody>
               {records.map((row) => (
                 <tr key={row.inventoryId}>
-                  <td className="inv-cell-dense">{row.location ?? 'no location'}</td>
+                  <td className="inv-cell-dense">{row.location ?? t('no location')}</td>
                   <td className="inv-cell-dense">{row.lotNo ? `LOT ${row.lotNo}` : ''}</td>
                   <td className="inv-cell-dense ui-right ui-nowrap-text">{formatQty(row.quantity)}</td>
                   <td className="inv-cell-dense ui-dim">{nameOf('inventoryStatus', row.inventoryStatus)}</td>

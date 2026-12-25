@@ -129,6 +129,11 @@ export interface StockPick {
   expired: boolean
 }
 
+/** Where a stock record is, by its place and LOT. */
+export function stockPlaceLabel(inventory: Pick<InventoryDto, 'inventoryId' | 'location' | 'lotNo'>): string {
+  return `${inventory.location ?? inventory.inventoryId}${inventory.lotNo ? ` · LOT ${inventory.lotNo}` : ''}`
+}
+
 /**
  * Stock records to offer for an added recording, first-expiring LOT first (FEFO): records whose LOT has no expiry date
  * come after, and expired LOTs last, since the server refuses them as inputs. Otherwise the given order is kept.

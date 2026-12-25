@@ -1,6 +1,7 @@
 import { dateLocale } from '../../../shared/lib/dateLocale'
 import { useState, type FormEvent } from 'react'
-import { useLotsQuery } from '../../../entities/inventory/api/useLots'
+import { useStockOfItems } from '../../../entities/inventory/api/useInventoriesQuery'
+import { useLotsOfItems } from '../../../entities/inventory/api/useLots'
 import { useEquipmentQuery } from '../../../entities/catalog/api/useEquipment'
 import {
   useDecideRunCorrectionMutation,
@@ -8,9 +9,10 @@ import {
   useRunCorrectionsQuery,
 } from '../../../entities/production/api/useRunCorrections'
 import { errorMessage } from '../../../shared/lib/errorMessage'
-import type { InventoryDto, ItemDto, ProductionRunDto, ProductionRunItemDto } from '../../../shared/types/api'
+import type { ItemDto, ProductionRunDto, ProductionRunItemDto } from '../../../shared/types/api'
 import {
   buildCorrectionRequest,
+  stockPlaceLabel,
   correctionStatusLabel,
   describeCorrectionLine,
   orderStockForPick,
@@ -31,7 +33,6 @@ interface Props {
   run: ProductionRunDto
   runItems: ProductionRunItemDto[]
   items: ItemDto[]
-  inventories: InventoryDto[]
   itemLabel: (itemId: string) => string
   inventoryLabel: (inventoryId: string) => string
   itemUnitCode: (itemId: string) => string | undefined
@@ -41,18 +42,20 @@ interface Props {
  * Corrections of a finished run (docs/domain/production-run-correction.md): anyone who can edit requests one with a
  * reason; the project owner approves it (which applies it) or rejects it.
  */
-export function RunCorrectionsPanel({ projectId, run, runItems, items, inventories, itemLabel, inventoryLabel, itemUnitCode }: Props) {
+export function RunCorrectionsPanel({ projectId, run, runItems, items, itemLabel, inventoryLabel, itemUnitCode }: Props) {
   const runId = run.productionRunId
   const correctionsQuery = useRunCorrectionsQuery(runId)
   const requestMutation = useRequestRunCorrectionMutation(runId)
   const decideMutation = useDecideRunCorrectionMutation(runId, projectId)
-  const lotsQuery = useLotsQuery(projectId)
   const equipmentList = useEquipmentQuery(projectId).data
   const equipmentLabel = (equipmentId: string) => {
     const one = (equipmentList ?? []).find((equipment) => equipment.equipmentId === equipmentId)
     return one ? one.equipmentCode ?? one.equipmentName : equipmentId
   }
   const [draft, setDraft] = useState<CorrectionDraft>(EMPTY_DRAFT)
+  const addedItems = draft.adds.map((add) => add.itemId).filter(Boolean)
+  const addedLots = useLotsOfItems(projectId, addedItems)
+  const inventories = useStockOfItems(projectId, addedItems)
   const [formError, setFormError] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
 
@@ -269,14 +272,14 @@ export function RunCorrectionsPanel({ projectId, run, runItems, items, inventori
                       onChange={(e) => updateAdd(index, { inventoryId: e.target.value })}
                     >
                       <option value="" disabled={lotTracked}>{lotTracked ? t('Select LOT') : t("Don't adjust stock")}</option>
-                      {orderStockForPick(stock, lotsQuery.data ?? []).map(({ inventory: inv, expiryDate, expired }) => (
+                      {orderStockForPick(stock, addedLots).map(({ inventory: inv, expiryDate, expired }) => (
                         <option
                           key={inv.inventoryId}
                           value={inv.inventoryId}
                           // Expired LOTs cannot go into production (docs/domain/lot-expiry.md).
                           disabled={expired && add.direction === 'input'}
                         >
-                          {inventoryLabel(inv.inventoryId)} ({t('available {quantity}', { quantity: formatQty(inv.availableQuantity) })})
+                          {stockPlaceLabel(inv)} ({t('available {quantity}', { quantity: formatQty(inv.availableQuantity) })})
                           {expiryDate ? ` · ${expired ? 'expired' : 'exp.'} ${expiryDate}` : ''}
                         </option>
                       ))}

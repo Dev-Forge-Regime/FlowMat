@@ -967,6 +967,8 @@ export interface ProjectInvitePreviewDto {
 export interface InventoryTransactionPageDto {
   items: InventoryTransactionDto[]
   nextCursor: string | null
+  /** Where the stock records on this page are now, once each; deleted ones are left out. Absent from a server before it. */
+  places?: { inventoryId: string; location: string | null; lotNo: string | null }[]
 }
 
 export interface InventoryTransactionDto {

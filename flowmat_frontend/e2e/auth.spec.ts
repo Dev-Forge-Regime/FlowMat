@@ -139,9 +139,10 @@ async function mockWorkspaceApi(page: Page) {
       }, message: null }) })
   })
 
-  await page.route(/\/api\/inventories(\?.*)?$/, async (route) => {
+  // The first-run guide asks whether there is any stock, not for all of it (ADR-103).
+  await page.route(/\/api\/inventories\/totals(\?.*)?$/, async (route) => {
     await route.fulfill({ status: 200, contentType: 'application/json',
-      body: JSON.stringify({ success: true, data: [], message: null }) })
+      body: JSON.stringify({ success: true, data: { records: 0, value: 0, uncosted: 0, low: 0 }, message: null }) })
   })
 
   await page.route('**/api/processes/process-e2e/requirements', async (route) => {

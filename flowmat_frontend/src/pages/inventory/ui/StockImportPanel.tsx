@@ -3,7 +3,7 @@ import { TableFileInput, type TableFile } from '../../../shared/ui/TableFileInpu
 import { useStockImportMutation } from '../../../entities/inventory/api/useStockImportMutation'
 import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
 import type { StockImportResultDto, StockImportRowDto } from '../../../shared/types/api'
-import { STOCK_CSV_TEMPLATE, STOCK_IMPORT_TITLE, stockRowsFromCsv } from '../model/stockImportModel'
+import { STOCK_CSV_TEMPLATE, stockImportTitle, stockRowsFromCsv } from '../model/stockImportModel'
 import { t } from '../../../shared/i18n/t'
 
 /**
@@ -134,8 +134,8 @@ export function StockImportPanel({ projectId }: { projectId: string }) {
   const lastIn = rows ? rows.length - leftOut.length <= 1 : true
 
   return (
-    <details aria-busy={checking || receiving} aria-label={t(STOCK_IMPORT_TITLE)} className="ui-form--spaced ui-small">
-      <summary className="ui-click">{t(STOCK_IMPORT_TITLE)}</summary>
+    <details aria-busy={checking || receiving} aria-label={stockImportTitle()} className="ui-form--spaced ui-small">
+      <summary className="ui-click">{stockImportTitle()}</summary>
       <div className="ui-grid ui-follow">
         <p className="inspector-hint ui-flush">
           {t('Columns item_code, location, lot_no, quantity, expiry_date (yyyy-mm-dd, for a new LOT). Each line receives into the record already at that place and LOT, or makes a new one.')}{' '}
