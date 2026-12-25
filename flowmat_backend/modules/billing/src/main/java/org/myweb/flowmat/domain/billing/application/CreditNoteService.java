@@ -77,6 +77,7 @@ public class CreditNoteService implements ReturnCancelGuard, ShipmentAllowanceSo
     private final CustomerPaymentRepository payments;
     private final AllocationReleases releases;
     private final SalesReturnQuery returns;
+    private final ClosedMonths closedMonths;
     private final ProjectAccess access;
     private final IdGenerator ids;
 
@@ -238,6 +239,7 @@ public class CreditNoteService implements ReturnCancelGuard, ShipmentAllowanceSo
         if (request.issueDate() == null) {
             throw bad("issueDate is required.");
         }
+        closedMonths.requireOpen(projectId, request.issueDate());
         if (request.issueDate().isBefore(invoice.getIssueDate())) {
             throw bad("issueDate cannot be before " + invoice.getInvoiceNumber() + " issued on " + invoice.getIssueDate() + ".");
         }
@@ -444,6 +446,7 @@ public class CreditNoteService implements ReturnCancelGuard, ShipmentAllowanceSo
         if (!note.issued()) {
             return responses(List.of(note)).get(0);
         }
+        closedMonths.requireOpen(projectId, note.getIssueDate());
         String reason = request == null ? null : text(request.reason(), "reason", MAX_NOTE);
         if (reason == null) {
             throw bad("Say why the credit note is cancelled.");
