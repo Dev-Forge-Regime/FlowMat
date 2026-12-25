@@ -41,6 +41,9 @@ test('choosing an item folds the less common port fields away', async ({ page })
   await page.getByRole('button', { name: 'Add Input' }).click()
   const rule = page.getByRole('textbox', { name: 'Validation rule' })
   await expect(rule).toBeVisible()
+  // The browser says late that the fields opened by themselves; that is not the person opening them, so they still fold.
+  const more = page.locator('.inspector__more')
+  await more.dispatchEvent('toggle')
 
   const field = (label: string) => page.locator('label').filter({ has: page.locator('span', { hasText: new RegExp(`^${label}$`) }) })
   await field('Item').locator('select').selectOption('milk')
@@ -53,6 +56,19 @@ test('choosing an item folds the less common port fields away', async ({ page })
   await page.getByText('More settings', { exact: true }).click()
   await expect(rule).toBeVisible()
   await expect(field('Allow Shortage').locator('select')).toBeVisible()
+
+  // Opened by hand they stay open for the next port; folded by hand they stay folded until another port is shown.
+  await page.getByRole('button', { name: 'Add Output' }).click()
+  await field('Item').locator('select').selectOption('milk')
+  await expect(rule).toBeVisible()
+  await more.locator('summary').press('Enter')
+  await expect(rule).toBeHidden()
+  await page.getByRole('button', { name: 'Add Input' }).click()
+  await expect(rule).toBeVisible()
+  await page.getByText('More settings', { exact: true }).click()
+  await expect(rule).toBeHidden()
+  await page.getByRole('button', { name: 'Add Output' }).click()
+  await expect(rule).toBeVisible()
 })
 
 /**

@@ -94,10 +94,10 @@ export function ExecutionPolicySection({ processId }: { processId: string }) {
             <input inputMode="numeric" value={form.concurrencyLimit} placeholder={t('no limit')} onChange={(event) => set({ concurrencyLimit: event.target.value })} />
           </label>
           <p className="inspector-hint ui-flush">
-            Empty uses the default. Manual runs and production runs do not follow it; new runs follow it once a revision is published.
+            {t('Empty uses the default. Manual runs and production runs do not follow it; new runs follow it once a revision is published.')}
           </p>
           <div className="ui-control-row">
-            <button type="submit" disabled={save.isPending}>{save.isPending ? 'Saving...' : 'Save policy'}</button>
+            <button type="submit" disabled={save.isPending}>{save.isPending ? t('Saving...') : t('Save policy')}</button>
             <button type="button" disabled={save.isPending} onClick={() => send(DEFAULT_POLICY_FORM)}>{t('Use defaults')}</button>
             <button type="button" onClick={() => { setForm(null); setProblem(null) }}>{t('Cancel')}</button>
           </div>

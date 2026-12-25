@@ -5,6 +5,9 @@ import { shareCardText } from './shareCard'
 import { workflowJson } from './workflowJson'
 import type { ExportChoice, MotionAvailability } from '../ui/ExportMenu'
 import type { ExportOutcome, MotionExport, PngExport, ShareCardExport, SvgExport } from '../ui/CanvasExportController'
+import { t } from '../../../shared/i18n/t'
+
+const SVG_THEMES = { light: 'Light', dark: 'Dark', auto: 'Auto' } as const
 
 type ReadingView = Parameters<typeof shareCardText>[0]
 
@@ -41,48 +44,48 @@ export function useWorkspaceExport(canvas: WorkflowCanvasViewModel, readingView:
     const name = canvas.workflow.workflowName
     if (choice.kind === 'webm') {
       if (recordingRef.current) {
-        setExportStatus('Already recording a motion clip')
+        setExportStatus(t('Already recording a motion clip'))
         return
       }
       recordingRef.current = true
-      setExportStatus('Recording 6 seconds of motion…')
+      setExportStatus(t('Recording 6 seconds of motion…'))
       void exportMotionRef.current(name, document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light')
         .then((result: ExportOutcome) => {
           recordingRef.current = false
-          setExportStatus(result.kind === 'done' ? 'Downloaded WebM'
-            : result.kind === 'empty' ? 'Nothing to record: connect two processes first'
-              : result.kind === 'unsupported' ? 'This browser cannot record video'
-                : `Export failed: ${result.message}`)
+          setExportStatus(result.kind === 'done' ? t('Downloaded WebM')
+            : result.kind === 'empty' ? t('Nothing to record: connect two processes first')
+              : result.kind === 'unsupported' ? t('This browser cannot record video')
+                : t('Export failed: {reason}', { reason: result.message }))
         })
       return
     }
     if (choice.kind === 'share-card') {
       const { text, view } = shareCardRef.current
       if (!text || text.variant !== choice.variant || !view?.highlight) {
-        setExportStatus(choice.variant === 'route' ? 'Read a route first, then export its card'
-          : 'Trace upstream or downstream of a process first, then export its card')
+        setExportStatus(choice.variant === 'route' ? t('Read a route first, then export its card')
+          : t('Trace upstream or downstream of a process first, then export its card'))
         return
       }
       void exportShareCardRef.current(name, { text, nodeIds: view.highlight.nodeIds, edgeIds: view.highlight.edgeIds,
         theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light' }).then((result: ExportOutcome) => {
-        setExportStatus(result.kind === 'done' ? `Downloaded ${choice.variant} share card`
-          : result.kind === 'empty' ? 'Nothing to export: add a process first'
-            : result.kind === 'unsupported' ? 'This browser cannot draw the share card'
-              : `Export failed: ${result.message}`)
+        setExportStatus(result.kind === 'done' ? choice.variant === 'route' ? t('Downloaded route share card') : t('Downloaded reach share card')
+          : result.kind === 'empty' ? t('Nothing to export: add a process first')
+            : result.kind === 'unsupported' ? t('This browser cannot draw the share card')
+              : t('Export failed: {reason}', { reason: result.message }))
       })
       return
     }
-    const done = choice.kind === 'png-clipboard' ? 'Copied PNG to clipboard'
-      : choice.kind === 'png' ? 'Downloaded PNG'
-        : `Downloaded SVG · ${choice.theme[0].toUpperCase()}${choice.theme.slice(1)}`
+    const done = choice.kind === 'png-clipboard' ? t('Copied PNG to clipboard')
+      : choice.kind === 'png' ? t('Downloaded PNG')
+        : t('Downloaded SVG · {theme}', { theme: t(SVG_THEMES[choice.theme]) })
     const outcome = choice.kind === 'svg'
       ? exportSvgRef.current(name, choice.theme)
       : exportPngRef.current(name, choice.kind === 'png-clipboard' ? 'clipboard' : 'download')
     void outcome.then((result: ExportOutcome) => {
       setExportStatus(result.kind === 'done' ? done
-        : result.kind === 'empty' ? 'Nothing to export: add a process first'
-          : result.kind === 'unsupported' ? 'Clipboard image write not supported by this browser'
-            : `Export failed: ${result.message}`)
+        : result.kind === 'empty' ? t('Nothing to export: add a process first')
+          : result.kind === 'unsupported' ? t('Clipboard image write not supported by this browser')
+            : t('Export failed: {reason}', { reason: result.message }))
     })
   }, [canvas.workflow.workflowName])
 

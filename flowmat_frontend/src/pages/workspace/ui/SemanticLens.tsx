@@ -61,14 +61,14 @@ export function SemanticLens({ kinds, chosen, status, onToggle, onClear, onClose
         <button type="button" className="semantic-lens-close" aria-label={t('Close semantic lens')} onClick={close}>&#215;</button>
       </div>
       <p className="semantic-lens-instruction">
-        Choose up to two kinds. One reveals its real traffic; two compare only direct connections.
+        {t('Choose up to two kinds. One reveals its real traffic; two compare only direct connections.')}
       </p>
       <div className="semantic-lens-kinds" role="group" aria-label={t('Process kinds')}>
         {kinds.map((entry) => {
           const on = chosen.includes(entry.kind)
           return (
             <button key={entry.kind} type="button" className="semantic-lens-kind" data-kind={entry.kind} aria-pressed={on}
-              aria-label={`${entry.label}, ${entry.count} ${entry.count === 1 ? 'process' : 'processes'}`}
+              aria-label={`${entry.label}, ${entry.count === 1 ? t('1 process') : t('{count} processes', { count: entry.count })}`}
               disabled={!on && chosen.length >= 2} onClick={() => onToggle(entry.kind)}>
               <span className="semantic-lens-swatch" aria-hidden="true" />
               <strong>{entry.label}</strong>
@@ -78,15 +78,15 @@ export function SemanticLens({ kinds, chosen, status, onToggle, onClear, onClose
         })}
       </div>
       <p className="semantic-lens-status" role="status">
-        {kinds.length === 0 ? 'There are no processes yet.'
-          : status ?? 'Choose a kind to inspect its processes and touching connections.'}
+        {kinds.length === 0 ? t('There are no processes yet.')
+          : status ?? t('Choose a kind to inspect its processes and touching connections.')}
       </p>
       <div className="semantic-lens-actions">
         {chosen.length > 0 && (
           <button type="button" className="semantic-lens-copy"
-            aria-label={copied === 'copied' ? 'Copied' : copied === 'failed' ? 'Copy failed' : 'Copy link to semantic lens'}
+            aria-label={copied === 'copied' ? t('Copied') : copied === 'failed' ? t('Copy failed') : t('Copy link to semantic lens')}
             onClick={() => void copyLink()}>
-            {copied === 'copied' ? 'Copied' : copied === 'failed' ? 'Copy failed' : 'Copy link'}
+            {copied === 'copied' ? t('Copied') : copied === 'failed' ? t('Copy failed') : t('Copy link')}
           </button>
         )}
         <button type="button" aria-label={t('Clear semantic lens')} disabled={chosen.length === 0} onClick={onClear}>{t('Clear')}</button>
