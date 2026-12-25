@@ -1,8 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
   createLeaderElement,
+  createDimensionElement,
   createLineElement,
   createRectangleElement,
+  removeDimensionStyle,
+  saveDimensionStyle,
+  applyDimensionStyle,
   toElementId,
   type EditorDocument,
   type EditorElement,
@@ -247,6 +251,72 @@ it('never sends what someone who may only read changed in their view, and shows 
   expect(remote.calls).toEqual([])
   expect(saver.snapshot()).toMatchObject({ status: 'saved', conflicts: [] })
   expect(saver.snapshot().document.layers![0].name).toBe('Theirs')
+})
+
+describe('dimension styles', () => {
+  const style = (name: string, textHeight = 3, id = 'dimstyle-1') => ({ id, name, textHeight })
+  const withStyle = (document: EditorDocument, ...args: Parameters<typeof style>) =>
+    saveDimensionStyle(document, style(...args)).document
+  const dimensioned = () => {
+    const dto = draftingDrawingDto()
+    const dimension = createDimensionElement({ id: toElementId('dim-1'), kind: 'aligned', from: { x: 0, y: 0 },
+      to: { x: 100, y: 0 }, offset: 20, order: 60 })
+    const input = editorDocumentToBackendSaveInput({ ...backendDtoToEditorDocument(dto), elements: [dimension] }).elements[0]
+    return server({ ...dto, elements: [...dto.elements, { ...input, version: 1, versionNonce: 1 }] })
+  }
+  const names = (dto: BackendEditorDocumentDto) => dto.dimensionStyles?.map((one) => one.name).sort()
+  const dimension = (document: EditorDocument) =>
+    document.elements.find((element) => element.id === 'dim-1') as Extract<EditorElement, { type: 'dimension' }>
+
+  it('saves a style on its own as a full save, and reads it again when changed', async () => {
+    const { remote, saver } = await start(dimensioned())
+    await saver.edit(withStyle(saver.snapshot().document, 'Plan'))
+    expect(remote.calls).toEqual(['put'])
+    expect(names(remote.now())).toEqual(['Plan'])
+    await saver.edit(withStyle(saver.snapshot().document, 'Plan', 5))
+    expect((await remote.api.fetch()).dimensionStyles).toEqual([style('Plan', 5)])
+  })
+
+  it('keeps both styles two people added at once, and a dimension keeps the one it was put in', async () => {
+    const { remote, saver } = await start(dimensioned())
+    remote.change((dto) => { dto.dimensionStyles = [style('Theirs', 7)] })
+    const mine = withStyle(saver.snapshot().document, 'Mine')
+    await saver.edit(applyDimensionStyle(mine, [toElementId('dim-1')], 'dimstyle-1'))
+    expect(saver.snapshot().status).toBe('saved')
+    expect(names(remote.now())).toEqual(['Mine', 'Theirs'])
+    const kept = remote.now().dimensionStyles!.find((one) => one.name === 'Mine')!
+    expect(kept.id).not.toBe('dimstyle-1')
+    expect(dimension(saver.snapshot().document).styleId).toBe(kept.id)
+    expect((await remote.api.fetch()).elements.find((element) => element.id === 'dim-1')).toMatchObject({ styleId: kept.id })
+  })
+
+  it('stops when two people changed the same style differently', async () => {
+    const { remote, saver } = await start(dimensioned())
+    await saver.edit(withStyle(saver.snapshot().document, 'Plan'))
+    remote.change((dto) => { dto.dimensionStyles = [style('Plan', 7)] })
+    await saver.edit(withStyle(saver.snapshot().document, 'Plan', 5))
+    expect(saver.snapshot()).toMatchObject({ status: 'conflict', conflicts: ['dimensionStyles'] })
+    expect(remote.now().dimensionStyles).toEqual([style('Plan', 7)])
+  })
+
+  it('lets one person use a style another deleted: the dimension keeps its look and the style stays gone', async () => {
+    const { remote, saver } = await start(dimensioned())
+    await saver.edit(withStyle(saver.snapshot().document, 'Plan', 9))
+    remote.change((dto) => { dto.dimensionStyles = removeDimensionStyle(
+      backendDtoToEditorDocument(dto), 'dimstyle-1').dimensionStyles!.slice() })
+    await saver.edit(applyDimensionStyle(saver.snapshot().document, [toElementId('dim-1')], 'dimstyle-1'))
+    expect(saver.snapshot().status).toBe('saved')
+    expect(remote.now().dimensionStyles ?? []).toEqual([])
+    expect(dimension(saver.snapshot().document).styleId).toBe('dimstyle-1')
+  })
+})
+
+it('counts dimension styles with the layers toward the limit of what the server does not know', async () => {
+  const { remote, saver } = await start()
+  await saver.edit({ ...saver.snapshot().document,
+    dimensionStyles: [{ id: 'dimstyle-1', name: 'x'.repeat(MAX_CARRIED_BYTES), textHeight: 3 }] })
+  expect(remote.calls).toEqual([])
+  expect(saver.snapshot()).toMatchObject({ status: 'failed', failure: 'layers-too-large' })
 })
 
 it('counts fields the server does not know against their own limit, but not layer ids and by-layer marks', async () => {

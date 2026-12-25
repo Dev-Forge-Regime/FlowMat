@@ -258,7 +258,7 @@ function limitWords(limit: SaveLimit): string {
 /** What both changed, in words: how many shapes, and which of the drawing's settings. */
 function conflictWords(conflicts: readonly string[]): string {
   const settings: Record<string, string> = { units: t('units'), drawingScale: t('scale'), layers: t('layers'),
-    blocks: t('blocks'), extra: t('other settings') }
+    blocks: t('blocks'), dimensionStyles: t('dimension styles'), extra: t('other settings') }
   const shapes = conflicts.filter((conflict) => !(conflict in settings)).length
   return [...(shapes > 0 ? [t('shapes: {count}', { count: shapes })] : []),
     ...conflicts.filter((conflict) => conflict in settings).map((conflict) => settings[conflict])].join(', ')
