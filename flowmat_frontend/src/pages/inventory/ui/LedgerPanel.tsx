@@ -1,11 +1,10 @@
 import { dateLocale } from '../../../shared/lib/dateLocale'
 import { useEffect, useMemo, useState } from 'react'
-import { useInventoriesQuery } from '../../../entities/inventory/api/useInventoriesQuery'
 import { fetchLedgerPage, useLedgerSearchQuery } from '../../../entities/inventory/api/useLedgerSearch'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
-import type { InventoryTransactionDto, ItemDto } from '../../../shared/types/api'
-import { EMPTY_LEDGER_FILTER, LEDGER_TYPES, ledgerCsv, toSearchParams, type LedgerFilter } from '../model/ledgerModel'
+import type { InventoryTransactionDto, InventoryTransactionPageDto, ItemDto } from '../../../shared/types/api'
+import { EMPTY_LEDGER_FILTER, LEDGER_TYPES, ledgerCsv, placesOf, toSearchParams, type LedgerFilter } from '../model/ledgerModel'
 import { t, nameOf } from '../../../shared/i18n/t'
 import { FilterChips } from '../../../shared/ui/FilterChips'
 import { LoadingState, EmptyState } from '../../../shared/ui/States'
@@ -18,7 +17,6 @@ const CSV_MAX_ROWS = 25_000
  * item, dates and text, and downloadable as CSV exactly as filtered.
  */
 export function LedgerPanel({ projectId, items }: { projectId: string; items: ItemDto[] }) {
-  const inventoriesQuery = useInventoriesQuery(projectId)
   const [filter, setFilter] = useState<LedgerFilter>(EMPTY_LEDGER_FILTER)
   const [textInput, setTextInput] = useState('')
   const [exporting, setExporting] = useState(false)
@@ -38,12 +36,7 @@ export function LedgerPanel({ projectId, items }: { projectId: string; items: It
     const labels = new Map(items.map((item) => [item.itemId, `${item.itemCode} · ${item.itemName}`]))
     return (itemId: string) => labels.get(itemId) ?? itemId
   }, [items])
-  const place = useMemo(() => {
-    const places = new Map(
-      (inventoriesQuery.data ?? []).map((row) => [row.inventoryId, `${row.location ?? '-'}${row.lotNo ? ` · LOT ${row.lotNo}` : ''}`]),
-    )
-    return (inventoryId: string) => places.get(inventoryId) ?? ''
-  }, [inventoriesQuery.data])
+  const place = useMemo(() => placesOf(ledgerQuery.data?.pages ?? []), [ledgerQuery.data])
 
   function update(patch: Partial<LedgerFilter>) {
     setFilter((current) => ({ ...current, ...patch }))
@@ -54,14 +47,16 @@ export function LedgerPanel({ projectId, items }: { projectId: string; items: It
     setExportNote(null)
     try {
       const all: InventoryTransactionDto[] = []
+      const pages: InventoryTransactionPageDto[] = []
       let cursor: string | null = null
       do {
         const page = await fetchLedgerPage(projectId, params, cursor, CSV_PAGE)
         all.push(...page.items)
+        pages.push(page)
         cursor = page.nextCursor
       } while (cursor && all.length < CSV_MAX_ROWS)
       if (cursor) setExportNote(`Only the newest ${all.length} movements were exported; narrow the filter for the rest.`)
-      const blob = new Blob([ledgerCsv(all, itemLabel, place)], { type: 'text/csv;charset=utf-8' })
+      const blob = new Blob([ledgerCsv(all, itemLabel, placesOf(pages))], { type: 'text/csv;charset=utf-8' })
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = url

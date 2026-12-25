@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { InventoryTransactionDto } from '../../../shared/types/api'
-import { csvCell, EMPTY_LEDGER_FILTER, LEDGER_TYPES, ledgerCsv, toSearchParams } from './ledgerModel'
+import { csvCell, EMPTY_LEDGER_FILTER, LEDGER_TYPES, ledgerCsv, placesOf, toSearchParams } from './ledgerModel'
 
 function tx(id: string, patch: Partial<InventoryTransactionDto> = {}): InventoryTransactionDto {
   return {
@@ -54,5 +54,11 @@ describe('movement ledger', () => {
     const csv = ledgerCsv([tx('x', { note: 'He said "ok", then left' })], () => 'FLOUR · Flour', () => 'WH-A')
     expect(csv.startsWith('﻿time,type,item,lot,place,quantity_change')).toBe(true)
     expect(csv).toContain('2026-09-24T03:00:00Z,receipt,FLOUR · Flour,,WH-A,5,0,5,,,"He said ""ok"", then left",demo-owner\r\n')
+  })
+
+  it('says where a record is from the pages read, and nothing for a deleted one', () => {
+    const place = placesOf([{ places: [{ inventoryId: 'a', location: 'Shelf 9', lotNo: 'L-1' }] },
+      { places: [{ inventoryId: 'b', location: null, lotNo: null }] }, {}])
+    expect([place('a'), place('b'), place('gone')]).toEqual(['Shelf 9 · LOT L-1', '-', ''])
   })
 })

@@ -8,9 +8,13 @@ import java.util.List;
  * next page returns, and no total count is needed.
  *
  * @param nextCursor pass it back as {@code cursor} for the next page; null when there is none.
+ * @param places     where each stock record named on this page is now, once each; a deleted record has none.
  */
 public record InventoryTransactionPageResponse(
     List<InventoryTransactionResponse> items,
-    String nextCursor
+    String nextCursor,
+    List<Place> places
 ) {
+    public record Place(String inventoryId, String location, String lotNo) {
+    }
 }
