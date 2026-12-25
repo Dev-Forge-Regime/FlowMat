@@ -4,7 +4,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useEquipmentQuery } from '../../../entities/catalog/api/useEquipment'
 import { useItemsQuery } from '../../../entities/catalog/api/useItemsQuery'
 import { useSequenceSnapshotQuery, type SequenceBaselineDto, type SequenceSnapshotDto } from '../../../entities/production/api/useSequenceSnapshot'
-import { useWorkOrdersQuery } from '../../../entities/production/api/useWorkOrders'
+import { useProjectOpenWorkOrdersQuery } from '../../../entities/production/api/useWorkOrders'
 import { editionAllows, useProjectEditionQuery } from '../../../entities/project/api/useProjectEdition'
 import { t } from '../../../shared/i18n/t'
 import { errorMessage } from '../../../shared/lib/errorMessage'
@@ -89,7 +89,7 @@ function SequenceComparison({ projectId }: { projectId: string }) {
 
 function Result({ projectId, snapshot }: { projectId: string; snapshot: SequenceSnapshotDto }) {
   const items = useItemsQuery(projectId).data ?? []
-  const orders = useWorkOrdersQuery(projectId).data ?? []
+  const orders = useProjectOpenWorkOrdersQuery(projectId).data ?? []
   const itemCode = new Map(items.map((item) => [item.itemId, item.itemCode]))
   const titles = new Map(orders.map((order) => [order.workOrderId, order.workOrderTitle]))
   const jobs = new Map(snapshot.jobs.map((job) => [job.workOrderNumber, job]))

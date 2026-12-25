@@ -22,7 +22,7 @@ test('choosing an item folds the less common port fields away', async ({ page })
         currentUserRole: 'owner' })
     }
     if (pathname === '/api/workflows/wf-ports/editor-document') {
-      return ok(route, { schemaVersion: 1, camera: { x: 0, y: 0, z: 1 }, nextElementSeq: 1, version: 0, versionNonce: 0, elements: [] })
+      return ok(route, { schemaVersion: 1, camera: { x: 0, y: 0, zoom: 1 }, nextElementSeq: 1, version: 0, versionNonce: 0, elements: [] })
     }
     if (pathname === '/api/items') {
       return ok(route, [{ itemId: 'milk', projectId: 'prj-e2e', itemCode: 'MILK', itemName: 'Raw milk', itemType: 'raw',
@@ -41,6 +41,9 @@ test('choosing an item folds the less common port fields away', async ({ page })
   await page.getByRole('button', { name: 'Add Input' }).click()
   const rule = page.getByRole('textbox', { name: 'Validation rule' })
   await expect(rule).toBeVisible()
+  // The browser says late that the fields opened by themselves; that is not the person opening them, so they still fold.
+  const more = page.locator('.inspector__more')
+  await more.dispatchEvent('toggle')
 
   const field = (label: string) => page.locator('label').filter({ has: page.locator('span', { hasText: new RegExp(`^${label}$`) }) })
   await field('Item').locator('select').selectOption('milk')
@@ -53,6 +56,19 @@ test('choosing an item folds the less common port fields away', async ({ page })
   await page.getByText('More settings', { exact: true }).click()
   await expect(rule).toBeVisible()
   await expect(field('Allow Shortage').locator('select')).toBeVisible()
+
+  // Opened by hand they stay open for the next port; folded by hand they stay folded until another port is shown.
+  await page.getByRole('button', { name: 'Add Output' }).click()
+  await field('Item').locator('select').selectOption('milk')
+  await expect(rule).toBeVisible()
+  await more.locator('summary').press('Enter')
+  await expect(rule).toBeHidden()
+  await page.getByRole('button', { name: 'Add Input' }).click()
+  await expect(rule).toBeVisible()
+  await page.getByText('More settings', { exact: true }).click()
+  await expect(rule).toBeHidden()
+  await page.getByRole('button', { name: 'Add Output' }).click()
+  await expect(rule).toBeVisible()
 })
 
 /**
@@ -93,7 +109,7 @@ test('what is being typed stays when the process is saved again meanwhile', asyn
         currentUserRole: 'owner' })
     }
     if (pathname === '/api/workflows/wf-typing/editor-document') {
-      return ok(route, { schemaVersion: 1, camera: { x: 0, y: 0, z: 1 }, nextElementSeq: 1, version: 0, versionNonce: 0, elements: [] })
+      return ok(route, { schemaVersion: 1, camera: { x: 0, y: 0, zoom: 1 }, nextElementSeq: 1, version: 0, versionNonce: 0, elements: [] })
     }
     if (pathname === '/api/workflows') return ok(route, [workflow])
     return ok(route, [])
