@@ -431,13 +431,13 @@ class EditorCadContentIntegrationTest extends IntegrationTestSupport {
         JsonNode plain = save(saved.path("version").asInt(), Map.of("layouts", List.of()), rectangle("shape-1"));
         JsonNode second = data(DEMO_OWNER, post("/workflows/" + workflowId + "/revisions"), null);
         assertThat(names(second.path("snapshot").path("editorDocument")))
-            .containsExactly("schemaVersion", "camera", "nextElementSeq", "version", "versionNonce", "elements");
+            .containsExactly("schemaVersion", "camera", "nextElementSeq", "version", "versionNonce", "elements", "layouts");
         JsonNode compared = data(DEMO_OWNER, get("/workflows/" + workflowId + "/revisions/compare")
             .param("fromRevisionId", first.path("workflowRevisionId").asText())
             .param("toRevisionId", second.path("workflowRevisionId").asText()), null);
         List<String> paths = new ArrayList<>();
         compared.path("changes").forEach(change -> paths.add(change.path("path").asText()));
-        assertThat(paths).contains("/units", "/layers", "/blocks", "/layouts");
+        assertThat(paths).contains("/units", "/layers", "/blocks", "/layouts/0");
 
         // There is no restore call of its own: a client puts the revision's document back with a whole save.
         JsonNode restored = putBack(frozen, plain.path("version").asInt());
