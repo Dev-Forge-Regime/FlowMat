@@ -54,6 +54,12 @@ async function openLine(page: Page, options: { refuse?: (write: Write) => string
     }
     if (pathname === '/api/items') return ok(route, [item('milk', 'Raw milk'), item('sugar', 'Sugar')])
     if (pathname === '/api/units') return ok(route, [{ unitId: 'unit_kg', unitCode: 'kg', unitName: 'Kilogram', activeYn: 'Y' }])
+    // A refused publish opens the check, which reads this.
+    if (pathname === '/api/workflows/wf-keep/validation') {
+      return ok(route, { errors: 2, warnings: 0, issues: processes.map(({ processId }) => ({
+        severity: 'error', code: 'REQUIRED_INPUT_UNCONNECTED', processId, ioId: null, connectionId: null,
+        message: 'Required input port has no connection.' })) })
+    }
     if (pathname === '/api/workflows') return ok(route, [workflow])
     return ok(route, [])
   })
@@ -138,4 +144,6 @@ test('a refused connection and a refused publish say what to do, in Korean by th
   const check = page.getByRole('region', { name: '공정도 검사' })
   await check.getByRole('button', { name: '발행', exact: true }).click()
   await expect(check.getByRole('alert')).toHaveText('오류 2개를 고쳐야 발행할 수 있습니다. 아래 목록에서 고치세요.')
+  // The list it points to, from the check.
+  await expect(check.getByRole('button', { name: /필수 입력에 연결이 없음/ })).toHaveCount(2)
 })
