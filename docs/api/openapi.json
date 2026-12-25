@@ -7886,6 +7886,9 @@
           "layers" : {
             "$ref" : "#/components/schemas/JsonNode"
           },
+          "layouts" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
           "nextElementSeq" : {
             "format" : "int32",
             "type" : "integer"
@@ -7931,6 +7934,9 @@
             "type" : "integer"
           },
           "layers" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
+          "layouts" : {
             "$ref" : "#/components/schemas/JsonNode"
           },
           "nextElementSeq" : {
@@ -24725,7 +24731,7 @@
       "url" : "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
     "title" : "FlowMat API",
-    "version" : "2.11.0"
+    "version" : "2.12.0"
   },
   "openapi" : "3.1.0",
   "paths" : {

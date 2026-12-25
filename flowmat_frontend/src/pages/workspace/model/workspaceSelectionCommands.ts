@@ -9,6 +9,7 @@ import {
 import type { CanvasAnnotationViewModel } from '../../../entities/workflow/model/types'
 import type { RibbonButtonHandlers } from '../../../widgets/canvas-toolbar/config/ribbonConfig'
 import type { WorkspaceEditorCommandApi, WorkspaceEditorSelectionSnapshot } from '../ui/WorkspaceEditorLayer'
+import { t } from '../../../shared/i18n/t'
 
 interface Options {
   selection: WorkspaceEditorSelectionSnapshot
@@ -43,14 +44,14 @@ export function createWorkspaceSelectionCommands({
     try {
       await action()
     } catch (error) {
-      onError(error instanceof Error ? error.message : 'Failed to update selected shapes.')
+      onError(error instanceof Error ? error.message : t('Failed to update selected shapes.'))
     }
   }
 
   function layoutTitle(title: string, minimum: number, enabled: boolean) {
-    if (!editable) return 'Viewers cannot edit shapes.'
-    if (selection.selectionKind === 'mixed') return 'Select shapes of the same kind to align or distribute.'
-    return enabled ? title : `Select at least ${minimum} shapes of the same kind.`
+    if (!editable) return t('Viewers cannot edit shapes.')
+    if (selection.selectionKind === 'mixed') return t('Select shapes of the same kind to align or distribute.')
+    return enabled ? title : t('Select at least {minimum} shapes of the same kind.', { minimum })
   }
 
   function align(direction: AlignDirection) {
@@ -78,12 +79,12 @@ export function createWorkspaceSelectionCommands({
   }
 
   const alignments: Array<[string, AlignDirection, string]> = [
-    ['align-left', 'left', 'Align left'],
-    ['align-center-x', 'centerX', 'Align center'],
-    ['align-right', 'right', 'Align right'],
-    ['align-top', 'top', 'Align top'],
-    ['align-center-y', 'centerY', 'Align middle'],
-    ['align-bottom', 'bottom', 'Align bottom'],
+    ['align-left', 'left', t('Align left')],
+    ['align-center-x', 'centerX', t('Align center')],
+    ['align-right', 'right', t('Align right')],
+    ['align-top', 'top', t('Align top')],
+    ['align-center-y', 'centerY', t('Align middle')],
+    ['align-bottom', 'bottom', t('Align bottom')],
   ]
   const commands: RibbonButtonHandlers = {}
   for (const [id, direction, title] of alignments) {
@@ -95,20 +96,20 @@ export function createWorkspaceSelectionCommands({
   for (const axis of ['horizontal', 'vertical'] as const) {
     commands[`distribute-${axis}`] = {
       onClick: () => distribute(axis), disabled: !canDistribute,
-      title: layoutTitle(`Distribute ${axis === 'horizontal' ? 'horizontally' : 'vertically'}`, 3, canDistribute),
+      title: layoutTitle(axis === 'horizontal' ? t('Distribute horizontally') : t('Distribute vertically'), 3, canDistribute),
     }
   }
   commands.group = {
     onClick: () => { if (canGroup) return run(() => editorApi?.groupSelected()) },
     disabled: !canGroup,
     title: canGroup
-      ? (selection.selectionKind === 'mixed' ? 'Group each kind of selected shape separately.' : 'Group selected shapes')
-      : 'Select at least two shapes of the same kind to group.',
+      ? (selection.selectionKind === 'mixed' ? t('Group each kind of selected shape separately.') : t('Group selected shapes'))
+      : t('Select at least two shapes of the same kind to group.'),
   }
   commands.ungroup = {
     onClick: () => { if (canUngroup) return run(() => editorApi?.ungroupSelected()) },
     disabled: !canUngroup,
-    title: canUngroup ? 'Ungroup selected shapes' : 'Select grouped shapes to ungroup.',
+    title: canUngroup ? t('Ungroup selected shapes') : t('Select grouped shapes to ungroup.'),
   }
   return commands
 }

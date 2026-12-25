@@ -624,6 +624,7 @@ code {
 .ribbon-button__label {
   font-size: 10px;
   line-height: 1;
+  word-break: keep-all; /* a Korean name breaks between words, not between letters */
 }
 
 .workspace-body {
@@ -2497,20 +2498,21 @@ code {
    Edge delete button
    ============================================================ */
 .edge-delete-button {
-  width: 20px;
+  min-width: 20px;
+  white-space: nowrap;
   height: 20px;
-  border-radius: 50%;
+  border-radius: 999px;
   border: 1.5px solid #fca5a5;
   background: var(--bg);
   color: #ef4444;
-  font-size: 14px;
+  font-size: 11px;
   font-weight: 600;
   line-height: 1;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  padding: 0;
+  padding: 0 5px;
   box-shadow: var(--node-shadow);
   transition: scale 0.12s ease, background 0.12s ease;
 }
@@ -4729,14 +4731,21 @@ input[data-gap='before-tight'] {
 /* Inspector forms: two or three short fields on one line, a process id as stored, the ports heading with its buttons. */
 .ws-field-pair {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 
 .ws-field-trio {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
+}
+
+.ws-field-pair input,
+.ws-field-trio input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .ws-raw-id {

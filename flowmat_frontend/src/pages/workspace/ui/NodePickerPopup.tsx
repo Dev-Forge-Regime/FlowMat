@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import type { WorkflowNodeDefinition, WorkflowPaletteTool } from '../../../entities/workflow/model/nodeCatalog'
 import type { NodePickerState } from '../model/canvasInteractionStore'
+import { t } from '../../../shared/i18n/t'
 
 interface Props {
   picker: NodePickerState
@@ -36,7 +37,7 @@ export function NodePickerPopup({ picker, definitions, onPick, onClose }: Props)
         style={{ left: picker.screenPosition.x, top: picker.screenPosition.y }}
       >
         <div className="node-picker__title">
-          {picker.kind === 'insert-on-edge' ? 'Insert node' : 'Create node'}
+          {picker.kind === 'insert-on-edge' ? t('Insert node') : t('Create node')}
         </div>
         {definitions.map((definition) => (
           <button
@@ -46,8 +47,8 @@ export function NodePickerPopup({ picker, definitions, onPick, onClose }: Props)
             onClick={() => onPick(definition.tool)}
           >
             <span className={`node-picker__chip node-picker__chip--${definition.colorScheme}`} />
-            <span className="node-picker__label">{definition.label}</span>
-            <span className="node-picker__desc">{definition.description}</span>
+            <span className="node-picker__label">{t(definition.label)}</span>
+            <span className="node-picker__desc">{t(definition.description)}</span>
           </button>
         ))}
       </div>

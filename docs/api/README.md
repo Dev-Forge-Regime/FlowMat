@@ -1,6 +1,6 @@
 # 공개 API 계약
 
-> **현행 문서** · 확인 2026-12-23(`dev` 9e0e588, API 2.11.0). 판을 올리거나 규칙을 바꾸면 같은 변경에서 고친다.
+> **현행 문서** · 확인 2026-12-23(`dev` 9e0e588, API 2.12.0). 판을 올리거나 규칙을 바꾸면 같은 변경에서 고친다.
 
 [로드맵](../status/ROADMAP-2026-11-23.md) §12 P2 2번이다. 기능을 FlowMat 밖의 서비스로 떼어 따로 배포하려면, 그 서비스와 FlowMat은 판이 붙은 공개 계약으로만 이어져야 한다. 첫 서비스를 떼기 전에 그 계약을 먼저 고정해 둔다.
 
@@ -8,7 +8,7 @@
   - 서버 주소를 뺐다.
   - `operationId`를 뺐다. springdoc은 이름이 겹치는 메서드에 찾은 순서대로 번호를 붙이므로, 컨트롤러 하나가 늘면 다른 이름이 바뀐다.
   - 키와 태그를 정렬했다.
-- 판은 `OpenApiConfig.API_VERSION`이다. 지금은 2.11.0이다(2.11.0은 전표 없는 입고를 여러 건 한 번에 닫는 `POST /purchase-invoices/unbilled/close`를 더한 것, 2.10.0은 전표를 받지 않을 입고의 닫기·열기와 닫은 목록을 더한 것, 2.9.0은 수주·매출 전표·매입 전표를 쪽으로 찾는 `/search`와 합계를 더한 것, 2.7.0은 발주를 쪽으로 찾는 `/purchase-orders/search`와 그 합계를 더한 것, 2.6.0은 월 마감 `/period-closes`를 더한 것, 2.5.0은 전표 없는 입고 `GET /purchase-invoices/unbilled`를 더한 것, 2.4.0은 입금 가져오기의 `skip`을 더한 것, 2.3.0은 거래처 원장 `GET /partner-ledger`를 더한 것, 2.1.0은 받는 분 이름 기억의 경로를, 2.2.0은 입금 가져오기의 `duplicateOf`·`allowDuplicate`를 더한 것).
+- 판은 `OpenApiConfig.API_VERSION`이다. 지금은 2.12.0이다(2.12.0은 전표 없는 입고를 여러 건 한 번에 닫는 `POST /purchase-invoices/unbilled/close`를 더한 것, 2.11.0은 편집 문서의 `layouts`를 더한 것, 2.10.0은 전표를 받지 않을 입고의 닫기·열기와 닫은 목록을 더한 것, 2.9.0은 수주·매출 전표·매입 전표를 쪽으로 찾는 `/search`와 합계를 더한 것, 2.7.0은 발주를 쪽으로 찾는 `/purchase-orders/search`와 그 합계를 더한 것, 2.6.0은 월 마감 `/period-closes`를 더한 것, 2.5.0은 전표 없는 입고 `GET /purchase-invoices/unbilled`를 더한 것, 2.4.0은 입금 가져오기의 `skip`을 더한 것, 2.3.0은 거래처 원장 `GET /partner-ledger`를 더한 것, 2.1.0은 받는 분 이름 기억의 경로를, 2.2.0은 입금 가져오기의 `duplicateOf`·`allowDuplicate`를 더한 것).
 
 ## 스키마 이름
 

@@ -39,7 +39,7 @@ export function ProcessIndex({ nodes, currentId, previewId, onPreview, onChoose,
     }
     return getWorkflowPaletteDefinitions()
       .filter((definition) => byKind.has(definition.nodeType))
-      .map((definition) => ({ kind: definition.nodeType, label: definition.label, nodes: byKind.get(definition.nodeType)! }))
+      .map((definition) => ({ kind: definition.nodeType, label: t(definition.label), nodes: byKind.get(definition.nodeType)! }))
   }, [nodes])
 
   // The processes in the order the list shows them, for renaming one after another.
@@ -101,7 +101,7 @@ export function ProcessIndex({ nodes, currentId, previewId, onPreview, onChoose,
       }}>
       <header className="process-index-head">
         <strong>{t('Process index')}</strong>
-        <small>{nodes.length} {nodes.length === 1 ? 'process' : 'processes'}</small>
+        <small>{nodes.length === 1 ? t('1 process') : t('{count} processes', { count: nodes.length })}</small>
         {onRename && ordered.length > 0 && (
           <button type="button" className="process-index-rename" title={t('Rename each process in turn: Enter goes on, Esc stops (F2 on one)')}
             onClick={() => startRename(ordered[0].id)}>{t('Rename in order')}</button>

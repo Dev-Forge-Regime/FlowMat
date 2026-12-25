@@ -1,3 +1,4 @@
+import { translateServerMessage } from '../../../shared/i18n/serverMessages'
 import type { ConditionReport } from '../../../shared/lib/conditionLanguage'
 
 /**
@@ -6,9 +7,9 @@ import type { ConditionReport } from '../../../shared/lib/conditionLanguage'
  */
 export function conditionProblem(report: ConditionReport | null): string | null {
   if (!report) return null
-  if (!report.ok) return report.message
+  if (!report.ok) return translateServerMessage(report.message)
   const declared = report.declaredError
-  return declared ? `Invalid condition at position ${declared.position}: ${declared.reason}` : null
+  return declared ? translateServerMessage(`Invalid condition at position ${declared.position}: ${declared.reason}`) : null
 }
 
 export function ConditionCheckNote({ id, report }: { id: string; report: ConditionReport | null }) {

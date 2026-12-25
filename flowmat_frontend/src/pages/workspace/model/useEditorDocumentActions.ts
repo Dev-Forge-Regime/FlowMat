@@ -11,6 +11,7 @@ import { insertElement, snapPoint, type Vec2 } from '@dev-forge-regime/flowmat-e
 import type { WorkspaceEditorCommandApi } from '../ui/WorkspaceEditorLayer'
 import { saveCanvasEdit } from './canvasSave'
 import { createWorkspaceEditorElement, WORKSPACE_EDITOR_GRID_SIZE } from './workspaceEditorElements'
+import { t } from '../../../shared/i18n/t'
 
 interface Options {
   workflowId: string
@@ -68,7 +69,7 @@ export function useEditorDocumentActions({ workflowId, canEdit, editorCommandApi
       queryClient.setQueryData(editorDocumentQueryKey(workflowId), savedDocument)
       markSaved()
     } catch (error) {
-      failSaving(error, 'Failed to save editor document.')
+      failSaving(error, t('Failed to save editor document.'))
     }
   }
 
@@ -100,7 +101,7 @@ export function useEditorDocumentActions({ workflowId, canEdit, editorCommandApi
       markSaved()
       setActiveTool('select')
     } catch (error) {
-      failSaving(error, 'Failed to create editor element.')
+      failSaving(error, t('Failed to create editor element.'))
     }
   }
 

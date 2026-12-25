@@ -145,7 +145,7 @@ export function CanvasEdge({
               requestDeleteEdge(id)
             }}
           >
-            Del
+            {t('Del')}
           </button>
         </div>
       </EdgeToolbar>
