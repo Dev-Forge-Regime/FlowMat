@@ -245,8 +245,10 @@ class IntegrationScheduleIntegrationTest extends IntegrationTestSupport {
             """.formatted(tag(), kind, version, row))).path("jobId").asText();
     }
 
-    /** Makes the job due at a past minute no earlier call used, as if its time had come; returns that time. */
-    /** A past time no run of the job has had: an hour apart, as a minute may go by between two calls and give the same one. */
+    /**
+     * Makes the job due at a past time no earlier call used, as if its time had come; returns that time. The times are an
+     * hour apart: a minute may go by between two calls, and times a minute apart would then be the same.
+     */
     private OffsetDateTime due(String jobId) {
         jdbc.update("update integration_job set next_run_at = date_trunc('minute', now()) - make_interval(mins => ?) where job_id = ?",
             PAST_MINUTES.addAndGet(60), jobId);
