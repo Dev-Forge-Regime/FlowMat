@@ -27,6 +27,7 @@ import org.myweb.flowmat.domain.project.application.publicapi.ProjectCalendarQue
 import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
 import org.myweb.flowmat.global.id.IdGenerator;
+import org.myweb.flowmat.global.util.StorableText;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -195,6 +196,7 @@ public class PeriodCloseService {
     }
 
     private static String text(String value, String name, int max) {
+        StorableText.require(value, name);
         if (value == null || value.isBlank()) {
             return null;
         }

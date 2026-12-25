@@ -84,6 +84,7 @@ import {
   type WorkspaceEditorSelectionSnapshot,
   type WorkspaceEditorStylePatch,
 } from '../model/workspaceEditorDocument'
+import { t } from '../../../shared/i18n/t'
 import { getEditorAction, getElementIdFromTarget, getKeyboardAction, isTextEditingTarget } from './workspaceEditorEvents'
 import { useEditorLayerPersistence } from '../model/useEditorLayerPersistence'
 
@@ -285,7 +286,7 @@ export function WorkspaceEditorLayer({
     if (!editable || selectedIds.length === 0) return
     const split = splitSelectedIds(editableDocument, editableAnnotationDocument, selectedIds)
     if (split.annotationIds.length > 0) {
-      onError?.('Legacy annotations cannot be duplicated from the editor layer yet.')
+      onError?.(t('Legacy annotations cannot be duplicated from the editor layer yet.'))
     }
     if (split.backendIds.length === 0) return
 

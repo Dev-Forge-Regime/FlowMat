@@ -1,4 +1,5 @@
 import { Circle, Minus, Pencil, Shapes, Square, Triangle, Type as TypeIcon, Waypoints } from 'lucide-react'
+import { t } from '../../../shared/i18n/t'
 import type { WorkflowEditorTool, WorkflowPaletteTool } from '../../../entities/workflow/model/nodeCatalog'
 import type { useWorkflowCanvasActions } from './useWorkflowCanvasActions'
 
@@ -10,12 +11,12 @@ export const ANNOTATION_TOOL_DEFINITIONS: Array<{
   description: string
   icon: typeof Square
 }> = [
-  { tool: 'annotation-shape', label: 'Shape', description: 'Place shape annotations on the canvas.', icon: Shapes },
-  { tool: 'annotation-text', label: 'Text', description: 'Drop standalone notes on the canvas.', icon: TypeIcon },
+  { tool: 'annotation-shape', label: t('Shape'), description: t('Place shape annotations on the canvas.'), icon: Shapes },
+  { tool: 'annotation-text', label: t('Text'), description: t('Drop standalone notes on the canvas.'), icon: TypeIcon },
   {
     tool: 'annotation-freehand',
-    label: 'Freehand',
-    description: 'Sketch directly with live collaborator previews.',
+    label: t('Freehand'),
+    description: t('Sketch directly with live collaborator previews.'),
     icon: Pencil,
   },
 ]
@@ -26,24 +27,24 @@ export const EDITOR_TOOL_DEFINITIONS: Array<{
   description: string
   icon: typeof Square
 }> = [
-  { tool: 'editor-rectangle', label: 'Rectangle', description: 'Create backend editor rectangles.', icon: Square },
-  { tool: 'editor-ellipse', label: 'Ellipse', description: 'Create backend editor circles and ovals.', icon: Circle },
-  { tool: 'editor-triangle', label: 'Triangle', description: 'Create backend editor polygon triangles.', icon: Triangle },
-  { tool: 'editor-line', label: 'Line', description: 'Create backend editor lines.', icon: Minus },
+  { tool: 'editor-rectangle', label: t('Rectangle'), description: t('Create backend editor rectangles.'), icon: Square },
+  { tool: 'editor-ellipse', label: t('Ellipse'), description: t('Create backend editor circles and ovals.'), icon: Circle },
+  { tool: 'editor-triangle', label: t('Triangle'), description: t('Create backend editor polygon triangles.'), icon: Triangle },
+  { tool: 'editor-line', label: t('Line'), description: t('Create backend editor lines.'), icon: Minus },
   {
     tool: 'editor-connector',
-    label: 'Connector',
-    description: 'Drag between two shapes to draw a line that follows them.',
+    label: t('Connector'),
+    description: t('Drag between two shapes to draw a line that follows them.'),
     icon: Waypoints,
   },
-  { tool: 'editor-text', label: 'Text', description: 'Create backend editor text.', icon: TypeIcon },
+  { tool: 'editor-text', label: t('Text'), description: t('Create backend editor text.'), icon: TypeIcon },
 ]
 
 export function getToolLabel(
   tool: WorkflowPaletteTool,
   paletteDefinitions: ReturnType<typeof useWorkflowCanvasActions>['paletteDefinitions']
 ) {
-  if (tool === 'select') return 'Pointer'
+  if (tool === 'select') return t('Pointer')
   const editorDefinition = EDITOR_TOOL_DEFINITIONS.find((definition) => definition.tool === tool)
   if (editorDefinition) return editorDefinition.label
   const annotationDefinition = ANNOTATION_TOOL_DEFINITIONS.find((definition) => definition.tool === tool)

@@ -407,7 +407,7 @@ export function WorkflowCanvasPage({ canvas, projectId: _projectId }: Props) {
 
       {isNewerDrawing(drawing.error) && (
         <div className="ws-alert" role="alert">
-          {errorMessage(drawing.error, 'Failed to load the drawing.')}{' '}
+          {errorMessage(drawing.error, t('Failed to load the drawing.'))}{' '}
           <button type="button" onClick={() => window.location.reload()}>{t('Reload the page')}</button>
         </div>
       )}
