@@ -300,7 +300,7 @@ export function InventoryRoute() {
             </p>
           )}
           {!itemsQuery.isLoading && items.length === 0 && (
-            <EmptyState message={t('No items found. Add one from the form on the right.')} />
+            <EmptyState message={t('No items found. Add one with the form.')} />
           )}
           {duplicateCodes(items).length > 0 && (
             <p role="note" className="ui-warning ui-caption ui-para">
