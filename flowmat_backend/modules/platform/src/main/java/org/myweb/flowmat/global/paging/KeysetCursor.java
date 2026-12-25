@@ -1,0 +1,63 @@
+package org.myweb.flowmat.global.paging;
+
+import java.nio.charset.StandardCharsets;
+import java.time.OffsetDateTime;
+import java.time.format.DateTimeParseException;
+import java.util.Base64;
+import java.util.List;
+import java.util.function.Function;
+import org.myweb.flowmat.global.exception.BusinessException;
+import org.myweb.flowmat.global.exception.ErrorCode;
+
+/**
+ * Where a page of a list ended (docs/architecture/adr/ADR-103-list-paging.md): the last row's time and id, for lists read
+ * newest first by both. Rows added or changed between pages never repeat or shift the others. Opaque to clients.
+ */
+public record KeysetCursor(OffsetDateTime at, String id) {
+
+    public static final int DEFAULT_LIMIT = 100;
+    public static final int MAX_LIMIT = 500;
+
+    /** The rows of one page and the cursor of the next; no cursor at the end. */
+    public record Page<T>(List<T> rows, String nextCursor) {
+    }
+
+    /** The page size asked for, or the default; refused outside 1 to 500. */
+    public static int limit(Integer asked) {
+        int size = asked == null ? DEFAULT_LIMIT : asked;
+        if (size < 1 || size > MAX_LIMIT) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "limit must be between 1 and " + MAX_LIMIT + ".");
+        }
+        return size;
+    }
+
+    /** Null for the first page; refused when it is not one this server gave. */
+    public static KeysetCursor decode(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        try {
+            String raw = new String(Base64.getUrlDecoder().decode(value.trim()), StandardCharsets.UTF_8);
+            int bar = raw.indexOf('|');
+            if (bar < 1 || bar == raw.length() - 1) {
+                throw new IllegalArgumentException();
+            }
+            return new KeysetCursor(OffsetDateTime.parse(raw.substring(0, bar)), raw.substring(bar + 1));
+        } catch (IllegalArgumentException | DateTimeParseException e) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "The cursor is not valid; start from the first page.");
+        }
+    }
+
+    public String encode() {
+        return Base64.getUrlEncoder().withoutPadding().encodeToString((at + "|" + id).getBytes(StandardCharsets.UTF_8));
+    }
+
+    /** Cuts what was read with one row more than {@code size}, which only tells that there is a next page. */
+    public static <T> Page<T> page(List<T> read, int size, Function<T, KeysetCursor> cursorOf) {
+        if (read.size() <= size) {
+            return new Page<>(read, null);
+        }
+        List<T> rows = List.copyOf(read.subList(0, size));
+        return new Page<>(rows, cursorOf.apply(rows.get(size - 1)).encode());
+    }
+}

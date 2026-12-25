@@ -2900,6 +2900,23 @@
         },
         "type" : "object"
       },
+      "ApiResponseListString" : {
+        "properties" : {
+          "data" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseListSupplierItemResponse" : {
         "properties" : {
           "data" : {
@@ -3826,6 +3843,34 @@
         },
         "type" : "object"
       },
+      "ApiResponsePurchaseItemPricesResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/PurchaseItemPricesResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponsePurchaseOrderPageResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/PurchaseOrderPageResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponsePurchaseOrderResponse" : {
         "properties" : {
           "data" : {
@@ -4348,6 +4393,20 @@
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/SupplierPaymentResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseSupplierPurchaseSummaryResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/SupplierPurchaseSummaryResponse"
           },
           "message" : {
             "type" : "string"
@@ -16088,6 +16147,66 @@
         },
         "type" : "object"
       },
+      "PurchaseItemPricesResponse" : {
+        "properties" : {
+          "history" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PurchaseItemPricesResponsePricePoint"
+            },
+            "type" : "array"
+          },
+          "suppliers" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PurchaseItemPricesResponseSupplierPrice"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "PurchaseItemPricesResponsePricePoint" : {
+        "properties" : {
+          "date" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "orderNumber" : {
+            "type" : "string"
+          },
+          "supplierName" : {
+            "type" : "string"
+          },
+          "unitPrice" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "PurchaseItemPricesResponseSupplierPrice" : {
+        "properties" : {
+          "lastDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "lastOrder" : {
+            "type" : "string"
+          },
+          "lastPrice" : {
+            "type" : "number"
+          },
+          "lowestPrice" : {
+            "type" : "number"
+          },
+          "orders" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "supplierName" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "PurchaseOrderDatesRequest" : {
         "properties" : {
           "expectedDate" : {
@@ -16119,6 +16238,20 @@
       "PurchaseOrderEndRequest" : {
         "properties" : {
           "reason" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PurchaseOrderPageResponse" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PurchaseOrderResponse"
+            },
+            "type" : "array"
+          },
+          "nextCursor" : {
             "type" : "string"
           }
         },
@@ -20830,6 +20963,136 @@
         },
         "type" : "object"
       },
+      "SupplierPurchaseSummaryResponse" : {
+        "properties" : {
+          "anyDelivery" : {
+            "type" : "boolean"
+          },
+          "anySpend" : {
+            "type" : "boolean"
+          },
+          "credits" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SupplierPurchaseSummaryResponseCredit"
+            },
+            "type" : "array"
+          },
+          "delivery" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SupplierPurchaseSummaryResponseDelivery"
+            },
+            "type" : "array"
+          },
+          "pricedItems" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SupplierPurchaseSummaryResponsePricedItem"
+            },
+            "type" : "array"
+          },
+          "spend" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SupplierPurchaseSummaryResponseSpend"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "SupplierPurchaseSummaryResponseCredit" : {
+        "properties" : {
+          "due" : {
+            "type" : "number"
+          },
+          "returns" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "supplierName" : {
+            "type" : "string"
+          },
+          "unpriced" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "SupplierPurchaseSummaryResponseDelivery" : {
+        "properties" : {
+          "daysLate" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "lateArrivals" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "lateNow" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "linesOnTime" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "linesReceived" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "onTimeFirst" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "onTimeLast" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "received" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "supplierName" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "SupplierPurchaseSummaryResponsePricedItem" : {
+        "properties" : {
+          "itemCode" : {
+            "type" : "string"
+          },
+          "itemId" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "SupplierPurchaseSummaryResponseSpend" : {
+        "properties" : {
+          "ordered" : {
+            "type" : "number"
+          },
+          "orders" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "received" : {
+            "type" : "number"
+          },
+          "returned" : {
+            "type" : "number"
+          },
+          "supplierName" : {
+            "type" : "string"
+          },
+          "unpriced" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "SupplierRequest" : {
         "properties" : {
           "active" : {
@@ -24026,7 +24289,7 @@
       "url" : "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
     "title" : "FlowMat API",
-    "version" : "2.5.0"
+    "version" : "2.7.0"
   },
   "openapi" : "3.1.0",
   "paths" : {
@@ -36220,6 +36483,179 @@
           }
         },
         "tags" : [ "purchase-order-controller" ]
+      }
+    },
+    "/purchase-orders/item-prices" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "itemId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponsePurchaseItemPricesResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "purchase-order-search-controller" ]
+      }
+    },
+    "/purchase-orders/search" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "lotNo",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "itemId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "nonconformityId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponsePurchaseOrderPageResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "purchase-order-search-controller" ]
+      }
+    },
+    "/purchase-orders/supplier-names" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListString"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "purchase-order-search-controller" ]
+      }
+    },
+    "/purchase-orders/supplier-summary" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "deliveryDays",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "spendDays",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseSupplierPurchaseSummaryResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "purchase-order-search-controller" ]
       }
     },
     "/purchase-orders/{purchaseOrderId}" : {
