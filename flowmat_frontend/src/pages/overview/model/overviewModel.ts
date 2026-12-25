@@ -3,7 +3,7 @@ import type { PayableDto } from '../../../entities/billing/api/usePurchases'
 import type { OpportunityDto } from '../../../entities/crm/api/useCrm'
 import type { SalesOrderDto } from '../../../entities/sales/api/useSalesOrders'
 import { compareDocumentNumbers } from '../../../shared/lib/documentNumber'
-import type { InventoryDto, ItemDto, ReorderLineDto } from '../../../shared/types/api'
+import type { ItemDto } from '../../../shared/types/api'
 
 /** The last `count` months ending with today's, as yyyy-mm, oldest first. */
 export function lastMonths(today: string, count: number): string[] {
@@ -119,18 +119,4 @@ export function orderMargins(orders: SalesOrderDto[], items: ItemDto[], limit = 
 export function openPipeline(opportunities: OpportunityDto[]): { count: number; amount: number } {
   const open = opportunities.filter((one) => one.stage === 'lead' || one.stage === 'qualified' || one.stage === 'proposal')
   return { count: open.length, amount: open.reduce((sum, one) => sum + (one.expectedAmount ?? 0), 0) }
-}
-
-/**
- * Stock on hand valued at each item's standard unit cost, and how many items are below their safety stock. The value is null when
- * an item in stock has no cost, rather than leaving that stock out.
- */
-export function stockTotals(stock: InventoryDto[], items: ItemDto[], reorder: ReorderLineDto[]): { value: number | null; below: number } {
-  const costOf = new Map(items.map((item) => [item.itemId, item.unitCost && item.unitCost > 0 ? item.unitCost : null]))
-  const held = stock.filter((one) => one.quantity > 0)
-  const known = held.every((one) => costOf.get(one.itemId) != null)
-  return {
-    value: known ? Math.round(held.reduce((sum, one) => sum + one.quantity * (costOf.get(one.itemId) ?? 0), 0)) : null,
-    below: reorder.filter((line) => line.shortageQuantity > 0).length,
-  }
 }

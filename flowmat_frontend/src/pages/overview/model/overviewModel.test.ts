@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { SalesOrderDto } from '../../../entities/sales/api/useSalesOrders'
-import type { InventoryDto, ItemDto, ReorderLineDto } from '../../../shared/types/api'
+import type { ItemDto } from '../../../shared/types/api'
 import {
-  dayOr, forPartner, lastMonths, monthEnd, monthRows, monthStart, orderMargins, owedTotals, partnerChoices, stockTotals,
+  dayOr, forPartner, lastMonths, monthEnd, monthRows, monthStart, orderMargins, owedTotals, partnerChoices,
 } from './overviewModel'
 
 describe('overviewModel', () => {
@@ -37,14 +37,6 @@ describe('overviewModel', () => {
   it('splits what is owed into past due and counts late work orders', () => {
     expect(owedTotals([{ balance: 1300, days1To30: 300, days31To60: 0, days61To90: 0, over90: 100 } as never,
       { balance: 0, days1To30: 0, days31To60: 0, days61To90: 0, over90: 0 } as never])).toEqual({ balance: 1300, overdue: 400, partners: 1 })
-  })
-
-  it('values stock at standard cost and gives no value when a held item has no cost', () => {
-    const stock = [{ itemId: 'flour', quantity: 2.5 }, { itemId: 'sugar', quantity: 0 }] as InventoryDto[]
-    const reorder = [{ itemId: 'flour', shortageQuantity: 1 }, { itemId: 'salt', shortageQuantity: 0 }] as ReorderLineDto[]
-    expect(stockTotals(stock, [{ itemId: 'flour', unitCost: 400 }, { itemId: 'sugar', unitCost: null }] as ItemDto[], reorder))
-      .toEqual({ value: 1000, below: 1 })
-    expect(stockTotals(stock, [{ itemId: 'flour', unitCost: null }] as ItemDto[], [])).toEqual({ value: null, below: 0 })
   })
 
   it('offers each partner once, marked customer, supplier or both, and reads the period from the address', () => {
