@@ -1,3 +1,4 @@
+import { dateLocale } from '../../../shared/lib/dateLocale'
 import { useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useWorkflowsQuery } from '../../../entities/workflow/api/useWorkflowsQuery'
@@ -257,7 +258,7 @@ export function RunsRoute() {
                     {publishedRevisions.length === 0 && <option value="">{t('No published revision')}</option>}
                     {publishedRevisions.map((revision) => (
                       <option key={revision.workflowRevisionId} value={revision.workflowRevisionId}>
-                        v{revision.revisionNo} · {new Date(revision.publishedAt).toLocaleString()}
+                        v{revision.revisionNo} · {new Date(revision.publishedAt).toLocaleString(dateLocale())}
                       </option>
                     ))}
                   </select>

@@ -1,3 +1,4 @@
+import { dateLocale } from '../../../shared/lib/dateLocale'
 import { useMemo, useState, type FormEvent } from 'react'
 import { useInventoriesQuery } from '../../../entities/inventory/api/useInventoriesQuery'
 import { useCreateInventoryMutation } from '../../../entities/inventory/api/useCreateInventoryMutation'
@@ -336,7 +337,7 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
                   {transactionsQuery.data.map((tx) => (
                     <tr key={tx.inventoryTransactionId} className="ui-row">
                       <td className="inv-cell-roomy ui-nowrap-text ui-dim">
-                        {tx.createdAt ? new Date(tx.createdAt).toLocaleString() : '-'}
+                        {tx.createdAt ? new Date(tx.createdAt).toLocaleString(dateLocale()) : '-'}
                       </td>
                       <td className="inv-cell-roomy"><code>{nameOf('ledgerType', tx.transactionType)}</code></td>
                       <td className="inv-cell-roomy ui-right" style={{ color: Number(tx.quantityDelta) < 0 ? 'var(--danger)' : 'var(--success)' }}>

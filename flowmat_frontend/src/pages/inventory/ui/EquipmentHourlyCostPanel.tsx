@@ -1,3 +1,4 @@
+import { dateLocale } from '../../../shared/lib/dateLocale'
 import { useState, type FormEvent } from 'react'
 import { useEquipmentHourlyCost, useEquipmentHourlyCostHistory } from '../../../entities/catalog/api/useEquipmentHourlyCost'
 import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
@@ -52,7 +53,7 @@ export function EquipmentHourlyCostPanel({ equipmentId, projectId }: { equipment
     {(history.data?.length ?? 0) > 0 && <ul aria-label={t('Hourly cost changes')} className="ui-list ui-caption">
       {history.data!.slice(0, 5).map((change) => <li key={change.version}>
         {rateText(change.previousHourlyCost)} → {rateText(change.hourlyCost)}{' '}
-        <span className="inspector-hint">· {change.changedBy} · {new Date(change.changedAt).toLocaleString()}</span>
+        <span className="inspector-hint">· {change.changedBy} · {new Date(change.changedAt).toLocaleString(dateLocale())}</span>
       </li>)}
     </ul>}
   </section>

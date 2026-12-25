@@ -18,6 +18,13 @@ function available(text: string): string {
     : t('{hours} h available in the planned window ({down} h down)', { hours: found[1], down: found[2] })
 }
 
+/** The same hours as a number alone, for a sentence that already names the planned window. */
+function hoursOnly(text: string): string {
+  const found = /^([\d.]+) h available in the planned window(?: \(([\d.]+) h down\))?$/.exec(text)
+  if (!found) return text
+  return found[2] === undefined ? t('{hours} h', { hours: found[1] }) : t('{hours} h ({down} h down)', { hours: found[1], down: found[2] })
+}
+
 /** How the needed hours come about: at an efficiency, with a changeover. */
 function needed(hours: string, efficiency?: string, changeover?: string): string {
   const parts = [
@@ -112,7 +119,7 @@ const RULES: Rule[] = [
     (f) => t('Equipment {name}: {available}.', { name: f[1], available: available(f[2]) })],
   [/^Equipment (.+?) needs ([\d.]+) h(?: at ([\d.]+)% efficiency)?(?: \(with ([\d.]+) h changeover\))? for ([\d.]+) but has only ([\s\S]+)\.$/,
     (f) => t('Equipment {name} needs {needed} for {quantity}, but has only {available}.',
-      { name: f[1], needed: needed(f[2], f[3], f[4]), quantity: f[5], available: available(f[6]) })],
+      { name: f[1], needed: needed(f[2], f[3], f[4]), quantity: f[5], available: currentLanguage() === 'ko' ? hoursOnly(f[6]) : available(f[6]) })],
   [/^Equipment (.+?) needs ([\d.]+) h(?: at ([\d.]+)% efficiency)?(?: \(with ([\d.]+) h changeover\))? of the ([\s\S]+)\.$/,
     (f) => t('Equipment {name} needs {needed}; {available}.', { name: f[1], needed: needed(f[2], f[3], f[4]), available: available(f[5]) })],
   [/^Follows (\S+) on Equipment (.+?): (\d+) min changeover from (.+) to (.+)\.$/,

@@ -1,3 +1,4 @@
+import { dateLocale } from '../../../shared/lib/dateLocale'
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
@@ -72,7 +73,7 @@ function ReviewList({ projectId, userId }: { projectId: string; userId: string }
               <td style={cell}>{item.stepId}<br /><small>{nameOf('stepStatus', item.stepStatus)}</small></td>
               <td style={cell}>{nameOf('httpTransport', item.transportStatus)}{item.httpStatus !== null ? ` · HTTP ${item.httpStatus}` : ''}</td>
               <td style={cell}>{nameOf('httpApply', item.applyStatus)}</td>
-              <td style={cell}>{new Date(item.startedAt).toLocaleString()}</td>
+              <td style={cell}>{new Date(item.startedAt).toLocaleString(dateLocale())}</td>
               <td style={cell}><Link to={`/projects/${encodeURIComponent(projectId)}/runs?${params.toString()}`}>{t('Open run')}</Link></td>
             </tr>
           })}</tbody>

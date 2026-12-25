@@ -1,3 +1,4 @@
+import { dateLocale } from '../../../shared/lib/dateLocale'
 /**
  * Times on a run's time axis as the project reads them (archify's timeline keeps one axis in the plan's time zone): in the
  * project's time zone when it is known and the browser knows its name, else in the browser's own, with a caption that
@@ -14,7 +15,7 @@ export function usableZone(timeZone: string | null | undefined): string | undefi
 }
 
 export function zoneTimeText(time: number, zone: string | undefined, options: Intl.DateTimeFormatOptions = {}): string {
-  return new Date(time).toLocaleString(undefined, zone ? { ...options, timeZone: zone } : options)
+  return new Date(time).toLocaleString(dateLocale(), zone ? { ...options, timeZone: zone } : options)
 }
 
 export function zoneCaption(zone: string | undefined): string {

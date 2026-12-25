@@ -1,3 +1,4 @@
+import { dateLocale } from '../../../shared/lib/dateLocale'
 import { useState } from 'react'
 import { usePlanActualQuery, usePlanConfirmationsQuery, type PlanActual } from '../../../entities/production/api/usePlanActuals'
 import { errorMessage } from '../../../shared/lib/errorMessage'
@@ -9,7 +10,7 @@ interface Props {
 }
 
 const amount = (value: number | null | undefined) => value == null ? '—' : String(Number(value.toFixed(4)))
-const day = (iso: string) => new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+const day = (iso: string) => new Date(iso).toLocaleString(dateLocale(), { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
 
 function difference(percent: number | null, within: boolean | null) {
   if (percent == null) return '—'

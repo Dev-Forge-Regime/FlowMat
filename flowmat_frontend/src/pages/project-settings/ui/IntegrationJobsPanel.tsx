@@ -1,3 +1,4 @@
+import { dateLocale } from '../../../shared/lib/dateLocale'
 import { useState, type FormEvent } from 'react'
 import { useHttpProfiles } from '../../../entities/connector/api/useHttpConnectors'
 import type { HttpProfile } from '../../../entities/connector/model/types'
@@ -224,5 +225,5 @@ function profileName(profiles: HttpProfile[], profileVersionId: string) {
 function formatTime(value: string | null | undefined) {
   if (!value) return '—'
   const time = new Date(value)
-  return Number.isNaN(time.getTime()) ? value : time.toLocaleString()
+  return Number.isNaN(time.getTime()) ? value : time.toLocaleString(dateLocale())
 }

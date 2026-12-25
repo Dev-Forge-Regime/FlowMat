@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t'
 import type {
   StorageLocationCreateInput,
   StorageLocationDto,
@@ -133,8 +134,10 @@ export function stockWithin(
 
 /** "empty" or "3 records, 2 items". */
 export function stockText(held: StockHeld): string {
-  if (held.records === 0) return 'empty'
-  return `${held.records} ${held.records === 1 ? 'record' : 'records'}, ${held.items} ${held.items === 1 ? 'item' : 'items'}`
+  if (held.records === 0) return t('empty')
+  const records = held.records === 1 ? t('{count} record', { count: held.records }) : t('{count} records', { count: held.records })
+  const items = held.items === 1 ? t('{count} item', { count: held.items }) : t('{count} items', { count: held.items })
+  return `${records}, ${items}`
 }
 
 /** Places stock records name that the list does not have, compared ignoring case as the server does, sorted. */
@@ -164,11 +167,11 @@ export function filterLocations(locations: StorageLocationDto[], text: string, s
 }
 
 function formError(form: LocationForm): string | null {
-  if (!form.locationCode.trim()) return 'Enter a code.'
-  if (form.locationCode.trim().length > 100) return 'The code is longer than 100 characters.'
-  if (form.locationName.trim().length > 100) return 'The name is longer than 100 characters.'
-  if (form.note.trim().length > 500) return 'The note is longer than 500 characters.'
-  if (form.storageCondition.trim().length > 100) return 'The storage condition is longer than 100 characters.'
+  if (!form.locationCode.trim()) return t('Enter a code.')
+  if (form.locationCode.trim().length > 100) return t('The code is longer than 100 characters.')
+  if (form.locationName.trim().length > 100) return t('The name is longer than 100 characters.')
+  if (form.note.trim().length > 500) return t('The note is longer than 500 characters.')
+  if (form.storageCondition.trim().length > 100) return t('The storage condition is longer than 100 characters.')
   return null
 }
 

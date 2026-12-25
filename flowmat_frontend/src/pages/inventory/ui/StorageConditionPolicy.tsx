@@ -22,6 +22,6 @@ export function StorageConditionPolicy({ projectId }: { projectId: string }) {
       </select>
     </label>
     {!owner && <span className="inspector-hint"> {t('(the project owner chooses)')}</span>}
-    {save.isError && <p role="alert">{errorMessage(save.error, 'The setting was not saved.')}</p>}
+    {save.isError && <p role="alert">{errorMessage(save.error, t('The setting was not saved.'))}</p>}
   </div>
 }

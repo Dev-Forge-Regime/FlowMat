@@ -1,3 +1,4 @@
+import { dateLocale } from '../../../shared/lib/dateLocale'
 import { useMemo, useState, type FormEvent } from 'react'
 import {
   useBomActionMutation,
@@ -351,7 +352,7 @@ function BomDetail({
       {bom.approvedBy && (
         <p className="ui-para ui-meta">
           {bom.approvedAt
-          ? t('Approved by {name} on {date}', { name: bom.approvedBy, date: new Date(bom.approvedAt).toLocaleString() })
+          ? t('Approved by {name} on {date}', { name: bom.approvedBy, date: new Date(bom.approvedAt).toLocaleString(dateLocale()) })
           : t('Approved by {name}', { name: bom.approvedBy })}
         </p>
       )}

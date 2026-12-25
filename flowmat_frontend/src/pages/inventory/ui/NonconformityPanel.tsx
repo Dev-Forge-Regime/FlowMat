@@ -1,3 +1,4 @@
+import { dateLocale } from '../../../shared/lib/dateLocale'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useProjectTimeZone } from '../../../entities/project/api/useProjectTimeZone'
@@ -253,8 +254,8 @@ function NonconformityDetail({ projectId, ncr, onFollowUp }: {
     <article aria-label={t('Nonconformity {ncrNo}', { ncrNo: ncr.ncrNo })} className="ui-record">
       <h4 className="ui-mb4">{ncr.ncrNo} · {ncr.title} <span className="inspector-hint">({nameOf('ncrStatus', ncr.status)})</span></h4>
       <p className="inspector-hint ui-para">
-        {ncr.severity}{subjectText(ncr) ? ` · ${subjectText(ncr)}` : ''} · {t('raised by {name}', { name: ncr.raisedBy })} {new Date(ncr.raisedAt).toLocaleString()}
-        {ncr.closedAt && ` · ${t('{status} by {name}', { status: nameOf('ncrStatus', ncr.status), name: ncr.closedBy ?? '' })} ${new Date(ncr.closedAt).toLocaleString()}`}
+        {ncr.severity}{subjectText(ncr) ? ` · ${subjectText(ncr)}` : ''} · {t('raised by {name}', { name: ncr.raisedBy })} {new Date(ncr.raisedAt).toLocaleString(dateLocale())}
+        {ncr.closedAt && ` · ${t('{status} by {name}', { status: nameOf('ncrStatus', ncr.status), name: ncr.closedBy ?? '' })} ${new Date(ncr.closedAt).toLocaleString(dateLocale())}`}
       </p>
       {ncr.description && <p className="ui-para">{ncr.description}</p>}
       {ncr.closureNote && <p className="ui-para">{t('Note: {note}', { note: ncr.closureNote })}</p>}
@@ -264,7 +265,7 @@ function NonconformityDetail({ projectId, ncr, onFollowUp }: {
             {ncr.verificationResult === 'effective' ? t('The actions worked') : t('The actions did not work')}
           </strong>
           <span className="inspector-hint">
-            {' '}· {t('checked by {name}', { name: ncr.verifiedBy ?? '' })}{ncr.verifiedAt ? ` ${new Date(ncr.verifiedAt).toLocaleString()}` : ''}
+            {' '}· {t('checked by {name}', { name: ncr.verifiedBy ?? '' })}{ncr.verifiedAt ? ` ${new Date(ncr.verifiedAt).toLocaleString(dateLocale())}` : ''}
           </span>
           {ncr.verificationNote && <div>{ncr.verificationNote}</div>}
           {ncr.verificationResult === 'not_effective' && (

@@ -1,3 +1,4 @@
+import { dateLocale } from '../../../shared/lib/dateLocale'
 import { useState, type FormEvent } from 'react'
 import { useItemDisposalCost } from '../../../entities/catalog/api/useItemDisposalCost'
 import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
@@ -53,7 +54,7 @@ export function ItemDisposalCostPanel({ itemId, unit }: { itemId: string; unit: 
     {(history.data?.length ?? 0) > 0 && <ul aria-label={t('Disposal cost changes')} className="ui-list ui-caption">
       {history.data!.slice(0, 5).map((change, index) => <li key={`${change.changedAt}-${index}`}>
         {disposalChangeText(change, formatQty)}{' '}
-        <span className="inspector-hint">· {change.changedBy} · {new Date(change.changedAt).toLocaleString()}</span>
+        <span className="inspector-hint">· {change.changedBy} · {new Date(change.changedAt).toLocaleString(dateLocale())}</span>
       </li>)}
     </ul>}
   </section>
