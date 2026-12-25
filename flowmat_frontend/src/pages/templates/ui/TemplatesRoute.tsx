@@ -155,12 +155,12 @@ export function TemplatesRoute() {
                   <span className="ui-tile__name">{template.templateName}</span>
                   {template.publicYn !== 'Y' && (
                     <span className="ui-pill">
-                      private
+                      {t('private')}
                     </span>
                   )}
                 </div>
                 <div className="ui-meta">
-                  {template.templateCategory} | {template.templateType}
+                  {template.templateCategory} | {nameOf('nodeType', template.templateType)}
                 </div>
                 {template.defaultDesc && <div className="ui-meta ui-meta--faint">{template.defaultDesc}</div>}
                 <form onSubmit={(e) => void handleApply(e, template)} className="ui-tile__apply">
@@ -196,7 +196,7 @@ export function TemplatesRoute() {
             <h3>{editing ? t('Edit Template') : t('New Template')}</h3>
             <form onSubmit={(e) => void handleSave(e)} className="ui-stack">
               <label className="ui-field">
-                <span>Name *</span>
+                <span>{t('Name *')}</span>
                 <input
                   value={form.templateName}
                   onChange={(e) => setForm((f) => ({ ...f, templateName: e.target.value }))}
@@ -204,11 +204,11 @@ export function TemplatesRoute() {
                 />
               </label>
               <label className="ui-field">
-                <span>Category *</span>
+                <span>{t('Category *')}</span>
                 <input
                   value={form.templateCategory}
                   onChange={(e) => setForm((f) => ({ ...f, templateCategory: e.target.value }))}
-                  placeholder="e.g. assembly, packaging"
+                  placeholder={t('e.g. assembly, packaging')}
                   required
                 />
               </label>
@@ -223,7 +223,7 @@ export function TemplatesRoute() {
                 <input
                   value={form.defaultColorScheme}
                   onChange={(e) => setForm((f) => ({ ...f, defaultColorScheme: e.target.value }))}
-                  placeholder="e.g. sky, emerald"
+                  placeholder={t('e.g. sky, emerald')}
                 />
               </label>
               <label className="ui-field">
