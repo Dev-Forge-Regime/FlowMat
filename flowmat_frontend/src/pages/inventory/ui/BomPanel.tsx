@@ -498,7 +498,7 @@ function BomDetail({
       <div className="ui-wrap-row">
         {bomActions(bom.bomStatus).map((action) => (
           <button key={action} type="button" disabled={actionMutation.isPending} onClick={() => void handleAction(action)}>
-            {BOM_ACTION_LABELS[action]}
+            {t(BOM_ACTION_LABELS[action])}
           </button>
         ))}
       </div>

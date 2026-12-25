@@ -15,7 +15,7 @@ export function ItemInfoFields({ value, onChange }: { value: ItemInfoForm; onCha
       <div className="ui-grid ui-follow">
         {ITEM_INFO_LABELS.map(([key, label]) => (
           <label key={key} className="ui-field">
-            <span>{label}</span>
+            <span>{t(label)}</span>
             {key === 'description' ? (
               <textarea rows={3} maxLength={MAX[key]} value={value[key]} onChange={(e) => onChange({ ...value, [key]: e.target.value })} />
             ) : (

@@ -1,8 +1,10 @@
 package org.myweb.flowmat.domain.purchasing.application;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -10,8 +12,10 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogItemView;
 import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogQuery;
+import org.myweb.flowmat.domain.project.application.publicapi.ProjectAccess;
 import org.myweb.flowmat.domain.purchasing.application.publicapi.OrderSupplier;
 import org.myweb.flowmat.domain.purchasing.application.publicapi.PurchaseReceiptQuery;
+import org.myweb.flowmat.domain.purchasing.application.publicapi.ReceiptRef;
 import org.myweb.flowmat.domain.purchasing.application.publicapi.ReceiptView;
 import org.myweb.flowmat.domain.purchasing.domain.entity.PurchaseOrder;
 import org.myweb.flowmat.domain.purchasing.domain.entity.PurchaseOrderLine;
@@ -34,17 +38,29 @@ public class PurchaseReceiptQueryImpl implements PurchaseReceiptQuery {
     private final PurchaseReceiptRepository receipts;
     private final PurchaseReturnRepository returns;
     private final CatalogQuery catalog;
+    private final ProjectAccess access;
 
     @Override
     public List<ReceiptView> receivedFrom(String projectId, String supplierId, String supplierName) {
         if (supplierId == null || supplierId.isBlank()) {
             return List.of();
         }
-        List<PurchaseOrder> theirs = orders.findAllByProjectIdOrderByCreatedAtDescPurchaseOrderIdDesc(projectId).stream()
-            .filter(one -> OrderSupplier.isFrom(one.getSupplierId(), one.getSupplierName(), supplierId, supplierName))
-            .toList();
-        return views(theirs, receipts.findAllByPurchaseOrderIdInOrderByReceivedAtAscReceiptIdAsc(
-            theirs.stream().map(PurchaseOrder::getPurchaseOrderId).toList()));
+        // Older orders keep a name only; which names are this supplier's is decided as everywhere else, and only theirs are read.
+        List<String> names = orders.findNamesWithoutSupplierId(projectId).stream()
+            .filter(name -> OrderSupplier.isFrom(null, name, supplierId, supplierName)).toList();
+        List<PurchaseOrder> theirs = orders.findOfSupplier(projectId, supplierId);
+        if (!names.isEmpty()) {
+            theirs = new ArrayList<>(theirs);
+            theirs.addAll(InBatches.of(names, batch -> orders.findAllByProjectIdAndSupplierIdIsNullAndSupplierNameIn(projectId, batch)));
+        }
+        return views(theirs, InBatches.of(theirs.stream().map(PurchaseOrder::getPurchaseOrderId).toList(),
+            receipts::findAllByPurchaseOrderIdInOrderByReceivedAtAscReceiptIdAsc));
+    }
+
+    @Override
+    public List<ReceiptRef> refs(String projectId) {
+        access.requireProjectReadAccess(projectId);
+        return receipts.findRefsByProjectId(projectId);
     }
 
     @Override
@@ -52,9 +68,9 @@ public class PurchaseReceiptQueryImpl implements PurchaseReceiptQuery {
         if (receiptIds == null || receiptIds.isEmpty()) {
             return List.of();
         }
-        List<PurchaseReceipt> found = receipts.findAllById(receiptIds);
-        List<PurchaseOrder> theirs = orders.findAllById(found.stream().map(PurchaseReceipt::getPurchaseOrderId).distinct().toList()).stream()
-            .filter(one -> projectId.equals(one.getProjectId())).toList();
+        List<PurchaseReceipt> found = InBatches.of(receiptIds, receipts::findAllById);
+        List<PurchaseOrder> theirs = InBatches.of(found.stream().map(PurchaseReceipt::getPurchaseOrderId).distinct().toList(),
+            orders::findAllById).stream().filter(one -> projectId.equals(one.getProjectId())).toList();
         return views(theirs, found);
     }
 
@@ -64,12 +80,17 @@ public class PurchaseReceiptQueryImpl implements PurchaseReceiptQuery {
         }
         Map<String, PurchaseOrder> orderOf = theirs.stream().collect(Collectors.toMap(PurchaseOrder::getPurchaseOrderId, Function.identity()));
         List<PurchaseReceipt> kept = found.stream().filter(one -> orderOf.containsKey(one.getPurchaseOrderId())).toList();
-        Map<String, PurchaseOrderLine> lineOf = lines.findAllById(kept.stream().map(PurchaseReceipt::getLineId).distinct().toList()).stream()
+        Map<String, PurchaseOrderLine> lineOf = InBatches.of(kept.stream().map(PurchaseReceipt::getLineId).distinct().toList(),
+            lines::findAllById).stream()
             .collect(Collectors.toMap(PurchaseOrderLine::getLineId, Function.identity()));
-        Map<String, BigDecimal> returned = returns.findAllByPurchaseOrderIdIn(orderOf.keySet()).stream()
+        Map<String, BigDecimal> returned = InBatches.of(orderOf.keySet(), returns::findAllByPurchaseOrderIdIn).stream()
             .collect(Collectors.groupingBy(PurchaseReturn::getLineId,
                 Collectors.reducing(BigDecimal.ZERO, PurchaseReturn::getQuantity, BigDecimal::add)));
-        Map<String, CatalogItemView> items = catalog.findItems(lineOf.values().stream().map(PurchaseOrderLine::getItemId).distinct().toList());
+        Map<String, CatalogItemView> items = new HashMap<>();
+        List<String> itemIds = lineOf.values().stream().map(PurchaseOrderLine::getItemId).distinct().toList();
+        for (int from = 0; from < itemIds.size(); from += InBatches.SIZE) {
+            items.putAll(catalog.findItems(itemIds.subList(from, Math.min(from + InBatches.SIZE, itemIds.size()))));
+        }
         return kept.stream()
             .filter(one -> lineOf.containsKey(one.getLineId()))
             .sorted(Comparator.comparing(PurchaseReceipt::getReceivedAt).thenComparing(PurchaseReceipt::getReceiptId))

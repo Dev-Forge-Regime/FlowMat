@@ -1,3 +1,4 @@
+import { nameOf, t } from '../../../shared/i18n/t'
 import type { BomDto, ItemDto, MaterialRequirementDto, ReorderLineDto, StockAlertDto, WorkOrderDto } from '../../../shared/types/api'
 import { approvedRevision, localDay } from './bomModel'
 import { isActiveItem } from './itemStatusModel'
@@ -22,22 +23,23 @@ export function orderAlerts(alerts: StockAlertDto[]): StockAlertDto[] {
 /** "FLOUR · Flour at WH-A (LOT L1): 3 kg available, minimum 10 kg" */
 export function describeAlert(alert: StockAlertDto, format: (value: number) => string = String): string {
   const item = [alert.itemCode ?? alert.itemId, alert.itemName].filter(Boolean).join(' · ')
-  const place = [alert.location ? ` at ${alert.location}` : '', alert.lotNo ? ` (LOT ${alert.lotNo})` : ''].join('')
+  const place = [alert.location ? ` ${t('at {location}', { location: alert.location })}` : '', alert.lotNo ? ` (LOT ${alert.lotNo})` : ''].join('')
   const unit = alert.unit ? ` ${alert.unit}` : ''
   const numbers =
     alert.alertType === 'expiry'
       ? expiryText(alert.actualValue)
       : alert.alertType === 'low'
-        ? `${format(alert.actualValue)}${unit} available, minimum ${format(alert.thresholdValue)}${unit}`
-        : `${format(alert.actualValue)}${unit} on hand, maximum ${format(alert.thresholdValue)}${unit}`
+        ? t('{actual} available, minimum {minimum}', { actual: `${format(alert.actualValue)}${unit}`, minimum: `${format(alert.thresholdValue)}${unit}` })
+        : t('{actual} on hand, maximum {maximum}', { actual: `${format(alert.actualValue)}${unit}`, maximum: `${format(alert.thresholdValue)}${unit}` })
   return `${item}${place}: ${numbers}`
 }
 
 /** From the days left until the LOT's expiry date. */
 function expiryText(daysLeft: number): string {
-  if (daysLeft < 0) return `expired ${-daysLeft} day${daysLeft === -1 ? '' : 's'} ago; scrap it, it cannot go into production`
-  if (daysLeft === 0) return 'expires today'
-  return `expires in ${daysLeft} day${daysLeft === 1 ? '' : 's'}`
+  if (daysLeft === -1) return t('expired {days} day ago; scrap it, it cannot go into production', { days: 1 })
+  if (daysLeft < 0) return t('expired {days} days ago; scrap it, it cannot go into production', { days: -daysLeft })
+  if (daysLeft === 0) return t('expires today')
+  return daysLeft === 1 ? t('expires in {days} day', { days: daysLeft }) : t('expires in {days} days', { days: daysLeft })
 }
 
 /**
@@ -114,7 +116,7 @@ export function reorderCsv(rows: ReorderRow[]): string {
  */
 /** "Bread 30" for a work order's share, "via SPONGE 3" for the share from making a short sub-assembly. */
 export function needLabel(need: MaterialRequirementDto['lines'][number]['orders'][number], quantity: string | number = need.required): string {
-  return need.viaItemCode ? `via ${need.viaItemCode} ${quantity}` : `${need.workOrderTitle ?? ''} ${quantity}`
+  return need.viaItemCode ? t('via {item} {quantity}', { item: need.viaItemCode, quantity }) : `${need.workOrderTitle ?? ''} ${quantity}`
 }
 
 export function needsCsv(lines: MaterialRequirementDto['lines'], items: Map<string, ItemDto>): string {
@@ -177,9 +179,9 @@ export function subAssemblyDrafts(
     const draft = orders.find((order) => order.workOrderStatus === 'draft' && order.targetItemId === line.itemId)
     const item = items.get(line.itemId)
     const bom = approvedRevision(boms as BomDto[], line.itemId, day)
-    if (draft) skipped.push(`${code} already has draft ${draft.workOrderNumber}`)
-    else if (item && !isActiveItem(item)) skipped.push(`${code} is ${item.itemStatus}`)
-    else if (!bom) skipped.push(`${code} has no approved BOM`)
+    if (draft) skipped.push(t('{code} already has draft {number}', { code, number: draft.workOrderNumber }))
+    else if (item && !isActiveItem(item)) skipped.push(t('{code} is {status}', { code, status: nameOf('itemStatus', item.itemStatus) }))
+    else if (!bom) skipped.push(t('{code} has no approved BOM', { code }))
     else drafts.push({ itemId: line.itemId, itemCode: code, quantity: line.shortage, bomId: bom.bomId })
   }
   return { drafts, skipped }
@@ -192,8 +194,10 @@ export function reorderPlaces(locations: StorageLocationDto[]): StorageLocationD
 
 /** "2 items below safety stock at WH-A", or "No items below their safety stock" when none is short. */
 export function reorderTitle(count: number, place: string | null): string {
-  const at = place ? ` at ${place}` : ''
-  return count === 0 ? `No items below their safety stock${at}` : `${count} item${count === 1 ? '' : 's'} below safety stock${at}`
+  if (count === 0) return place ? t('No items below their safety stock at {place}', { place }) : t('No items below their safety stock')
+  const values = { count, place: place ?? '' }
+  if (place) return count === 1 ? t('{count} item below safety stock at {place}', { ...values }) : t('{count} items below safety stock at {place}', { ...values })
+  return count === 1 ? t('{count} item below safety stock', { ...values }) : t('{count} items below safety stock', { ...values })
 }
 
 /** The purchase list's file name, "reorder-2026-10-11.csv", or "reorder-WH-A-2026-10-11.csv" for a place. */
@@ -206,11 +210,11 @@ export function placeSafetyPayload(
   itemId: string,
   quantity: string,
 ): { input: { itemId: string; safetyStockQty: number | null }; error: null } | { input: null; error: string } {
-  if (!itemId) return { input: null, error: 'Pick the item to watch.' }
+  if (!itemId) return { input: null, error: t('Pick the item to watch.') }
   const text = quantity.trim()
   const value = Number(text)
   if (!text || !Number.isFinite(value) || value < 0) {
-    return { input: null, error: 'Give the safety stock here as a number of 0 or more (0 removes it).' }
+    return { input: null, error: t('Give the safety stock here as a number of 0 or more (0 removes it).') }
   }
   return { input: { itemId, safetyStockQty: value === 0 ? null : value }, error: null }
 }

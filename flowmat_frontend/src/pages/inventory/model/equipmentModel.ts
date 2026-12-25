@@ -1,6 +1,6 @@
 import type { EquipmentDetailsDto, EquipmentDto } from '../../../shared/types/api'
 import { csvCell } from './ledgerModel'
-import { t } from '../../../shared/i18n/t'
+import { t, nameOf } from '../../../shared/i18n/t'
 
 /** The details as typed in the form: every field is text, empty when not recorded, but the side-by-side switch. */
 export interface EquipmentDetailsForm {
@@ -62,13 +62,13 @@ export function detailsPayload(form: EquipmentDetailsForm): { details: Equipment
   const efficiencyRaw = form.efficiencyPercent.trim()
   const efficiency = efficiencyRaw === '' ? null : Number(efficiencyRaw)
   if (efficiency !== null && (!Number.isFinite(efficiency) || efficiency <= 0 || efficiency > 100)) {
-    return { details: null, error: 'Efficiency % must be above 0 and at most 100.' }
+    return { details: null, error: t('Efficiency % must be above 0 and at most 100.') }
   }
   // While side by side, at most 2 to 99 at once (E16); empty is no limit.
   const limitRaw = form.concurrentWorkOrders ? form.concurrentLimit.trim() : ''
   const limit = limitRaw === '' ? null : Number(limitRaw)
   if (limit !== null && (!Number.isInteger(limit) || limit < 2 || limit > 99)) {
-    return { details: null, error: 'At most at once is a whole number from 2 to 99.' }
+    return { details: null, error: t('At most at once is a whole number from 2 to 99.') }
   }
   const text = (value: string) => (value.trim() === '' ? null : value.trim())
   return {
@@ -86,10 +86,10 @@ export function detailsPayload(form: EquipmentDetailsForm): { details: Equipment
 export function perHour(details: EquipmentDetailsDto | null | undefined, format: (value: number) => string = String): string {
   if (!details) return ''
   return [
-    details.capacityPerHour !== null ? `${format(details.capacityPerHour)} out` : null,
+    details.capacityPerHour !== null ? t('{quantity} out', { quantity: format(details.capacityPerHour) }) : null,
     details.powerKwh !== null ? `${format(details.powerKwh)} kWh` : null,
     details.waterLiter !== null ? `${format(details.waterLiter)} L` : null,
-    details.efficiencyPercent != null && details.efficiencyPercent !== 100 ? `${format(details.efficiencyPercent)}% efficient` : null,
+    details.efficiencyPercent != null && details.efficiencyPercent !== 100 ? t('{percent}% efficient', { percent: format(details.efficiencyPercent) }) : null,
   ].filter(Boolean).join(' · ')
 }
 
@@ -129,6 +129,8 @@ export function equipmentCsv(equipment: EquipmentDto[]): string {
 
 /** "active → maintenance · Bearing replaced", or "added as active" for the first status (docs/domain/equipment.md). */
 export function statusChangeText(change: { previousStatus: string | null; equipmentStatus: string; note: string | null }): string {
-  const what = change.previousStatus ? `${change.previousStatus} → ${change.equipmentStatus}` : `added as ${change.equipmentStatus}`
+  const status = (value: string) => nameOf('equipmentStatus', value)
+  const what = change.previousStatus ? `${status(change.previousStatus)} → ${status(change.equipmentStatus)}`
+    : t('added as {status}', { status: status(change.equipmentStatus) })
   return change.note ? `${what} · ${change.note}` : what
 }

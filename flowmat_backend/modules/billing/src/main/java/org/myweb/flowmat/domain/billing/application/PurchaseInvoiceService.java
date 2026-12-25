@@ -9,6 +9,7 @@ import static org.myweb.flowmat.domain.billing.application.Fields.text;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -97,8 +98,8 @@ public class PurchaseInvoiceService {
         access.requireProjectReadAccess(project);
         PartnerView supplier = supplier(project, required(partnerId, "partnerId"));
         List<ReceiptView> received = receipts.receivedFrom(project, supplier.partnerId(), supplier.partnerName());
-        Set<String> taken = invoiced.findAllByReceiptIdIn(received.stream().map(ReceiptView::receiptId).toList()).stream()
-            .map(InvoicedReceipt::getReceiptId).collect(Collectors.toSet());
+        // Read by project: a supplier's receipts can outnumber what one list of ids may hold.
+        Set<String> taken = new HashSet<>(invoiced.findReceiptIdsByProjectId(project));
         return received.stream().filter(one -> !taken.contains(one.receiptId()))
             .map(one -> new PurchaseCandidateResponse(one.receiptId(), one.purchaseOrderId(), one.orderNumber(), one.lineNo(),
                 one.itemCode(), one.itemName(), one.unitCode(), one.quantity(), one.unitPrice(),

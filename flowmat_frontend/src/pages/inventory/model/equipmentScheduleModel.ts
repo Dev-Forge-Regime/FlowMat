@@ -1,3 +1,4 @@
+import { nameOf, t } from '../../../shared/i18n/t'
 import type {
   DowntimeType,
   EquipmentAvailabilityDto,
@@ -144,32 +145,32 @@ export function nextDayShift(form: DayForm): DayForm['shifts'][number] {
 export function dayPayload(
   form: DayForm,
 ): { date: string; input: EquipmentDayInput; error: null } | { date: null; input: null; error: string } {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(form.date)) return { date: null, input: null, error: 'Choose the day.' }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(form.date)) return { date: null, input: null, error: t('Choose the day.') }
   if (form.through) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(form.through)) return { date: null, input: null, error: 'Enter the last day as a date.' }
-    if (form.through < form.date) return { date: null, input: null, error: 'The last day must not be before the first.' }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(form.through)) return { date: null, input: null, error: t('Enter the last day as a date.') }
+    if (form.through < form.date) return { date: null, input: null, error: t('The last day must not be before the first.') }
     if (daysBetween(form.date, form.through) >= MAX_RANGE_DAYS) {
-      return { date: null, input: null, error: `A range can cover at most ${MAX_RANGE_DAYS} days.` }
+      return { date: null, input: null, error: t('A range can cover at most {days} days.', { days: MAX_RANGE_DAYS }) }
     }
   }
   const ranged = Boolean(form.through) && form.through !== form.date
   const weekDays = form.weekDays ?? ALL_WEEK_DAYS
-  if (ranged && weekDays.length === 0) return { date: null, input: null, error: 'Choose at least one day of the week.' }
+  if (ranged && weekDays.length === 0) return { date: null, input: null, error: t('Choose at least one day of the week.') }
   if (ranged && rangeDates(form).length === 0) {
-    return { date: null, input: null, error: 'None of the dates fall on the chosen days of the week.' }
+    return { date: null, input: null, error: t('None of the dates fall on the chosen days of the week.') }
   }
   const range = ranged
     ? { throughDate: form.through, ...(weekDays.length < 7 ? { weekDays: [...weekDays].sort((a, b) => a - b) } : {}) }
     : {}
   const reason = form.note.trim() || null
   if (form.closed) return { date: form.date, input: { shifts: [], reason, ...range }, error: null }
-  if (form.shifts.length === 0) return { date: null, input: null, error: 'Add a shift, or mark the day closed.' }
-  if (form.shifts.length > MAX_SHIFTS) return { date: null, input: null, error: `A day can have at most ${MAX_SHIFTS} shifts.` }
+  if (form.shifts.length === 0) return { date: null, input: null, error: t('Add a shift, or mark the day closed.') }
+  if (form.shifts.length > MAX_SHIFTS) return { date: null, input: null, error: t('A day can have at most {count} shifts.', { count: MAX_SHIFTS }) }
   const time = /^\d{2}:\d{2}$/
   for (const [index, shift] of form.shifts.entries()) {
     if (!time.test(shift.shiftStart) || !time.test(shift.shiftEnd)) {
-      const prefix = form.shifts.length === 1 ? '' : `Shift ${index + 1}: `
-      return { date: null, input: null, error: `${prefix}Enter when the shift starts and ends.` }
+      const prefix = form.shifts.length === 1 ? '' : t('Shift {number}: ', { number: index + 1 })
+      return { date: null, input: null, error: `${prefix}${t('Enter when the shift starts and ends.')}` }
     }
   }
   return {
@@ -183,18 +184,23 @@ export function dayPayload(
 export function dayLabel(date: string): string {
   const [year, month, day] = date.split('-').map(Number)
   const iso = ((new Date(year, month - 1, day).getDay() + 6) % 7) + 1
-  return `${DAYS.find(([number]) => number === iso)?.[1] ?? ''} ${date}`
+  return `${t(DAYS.find(([number]) => number === iso)?.[1] ?? '')} ${date}`
 }
 
 /** "Closed", or "06:00–14:00, 14:00–18:00 · 12 h". */
 export function daySummary(day: EquipmentDayDto): string {
-  if (day.closed) return 'Closed'
+  if (day.closed) return nameOf('equipmentDay', 'Closed')
   const times = day.shifts.map((shift) => {
     const start = shift.shiftStart.slice(0, 5)
     const end = shift.shiftEnd.slice(0, 5)
-    return start === end ? 'All day' : `${start}–${end}${end < start ? ' (ends next day)' : ''}`
+    return shiftTimes(start, end)
   })
   return `${times.join(', ')} · ${formatHours(day.hours)}`
+}
+
+function shiftTimes(start: string, end: string): string {
+  if (start === end) return t('All day')
+  return end < start ? t('{span} (ends next day)', { span: `${start}–${end}` }) : `${start}–${end}`
 }
 
 export function toggleDay(days: number[], day: number): number[] {
@@ -203,16 +209,16 @@ export function toggleDay(days: number[], day: number): number[] {
 
 /** Checks each shift; overlaps between shifts are left to the server, which names the day. */
 export function calendarPayload(form: CalendarForm): { input: EquipmentCalendarInput; error: null } | { input: null; error: string } {
-  if (form.shifts.length === 0) return { input: null, error: 'Add at least one shift, or remove the calendar.' }
-  if (form.shifts.length > MAX_SHIFTS) return { input: null, error: `A calendar can have at most ${MAX_SHIFTS} shifts.` }
+  if (form.shifts.length === 0) return { input: null, error: t('Add at least one shift, or remove the calendar.') }
+  if (form.shifts.length > MAX_SHIFTS) return { input: null, error: t('A calendar can have at most {count} shifts.', { count: MAX_SHIFTS }) }
   const time = /^\d{2}:\d{2}$/
   const shifts: EquipmentCalendarInput['shifts'] = []
   for (const [index, shift] of form.shifts.entries()) {
-    const prefix = form.shifts.length === 1 ? '' : `Shift ${index + 1}: `
+    const prefix = form.shifts.length === 1 ? '' : t('Shift {number}: ', { number: index + 1 })
     if (!time.test(shift.shiftStart) || !time.test(shift.shiftEnd)) {
-      return { input: null, error: `${prefix}Enter when the shift starts and ends.` }
+      return { input: null, error: `${prefix}${t('Enter when the shift starts and ends.')}` }
     }
-    if (shift.workDays.length === 0) return { input: null, error: `${prefix}Choose at least one work day.` }
+    if (shift.workDays.length === 0) return { input: null, error: `${prefix}${t('Choose at least one work day.')}` }
     shifts.push({ shiftStart: shift.shiftStart, shiftEnd: shift.shiftEnd, workDays: [...new Set(shift.workDays)].sort((a, b) => a - b) })
   }
   return { input: { shifts }, error: null }
@@ -221,8 +227,8 @@ export function calendarPayload(form: CalendarForm): { input: EquipmentCalendarI
 /** "Mon–Fri", "Mon, Wed, Fri", "Mon–Wed, Sat" or "Every day"; three or more days in a row become a range. */
 export function dayList(days: number[]): string {
   const sorted = [...new Set(days)].sort((a, b) => a - b)
-  if (sorted.length === 7) return 'Every day'
-  const name = (day: number) => DAYS.find(([number]) => number === day)?.[1] ?? String(day)
+  if (sorted.length === 7) return t('Every day')
+  const name = (day: number) => t(DAYS.find(([number]) => number === day)?.[1] ?? String(day))
   const parts: string[] = []
   for (let index = 0; index < sorted.length; ) {
     let end = index
@@ -235,14 +241,14 @@ export function dayList(days: number[]): string {
 }
 
 export function formatHours(hours: number): string {
-  return `${Number(hours.toFixed(2))} h`
+  return t('{hours} h', { hours: Number(hours.toFixed(2)) })
 }
 
 function oneShift(shift: EquipmentShiftDto): string {
   const start = shift.shiftStart.slice(0, 5)
   const end = shift.shiftEnd.slice(0, 5)
-  const times = start === end ? 'All day' : `${start}–${end}${end < start ? ' (ends next day)' : ''}`
-  return `${times} · ${dayList(shift.workDays)} · ${formatHours(shift.shiftHours)} a shift`
+  const times = shiftTimes(start, end)
+  return `${times} · ${dayList(shift.workDays)} · ${t('{hours} a shift', { hours: formatHours(shift.shiftHours) })}`
 }
 
 /**
@@ -250,19 +256,19 @@ function oneShift(shift: EquipmentShiftDto): string {
  * with the week's total, e.g. "… ; 14:00–22:00 · Mon–Fri · 8 h a shift · 80 h a week".
  */
 export function shiftSummary(calendar: EquipmentScheduleDto['calendar']): string {
-  if (!calendar || calendar.shifts.length === 0) return 'No calendar: available around the clock.'
+  if (!calendar || calendar.shifts.length === 0) return t('No calendar: available around the clock.')
   const shifts = calendar.shifts.map(oneShift).join('; ')
-  return calendar.shifts.length === 1 ? shifts : `${shifts} · ${formatHours(calendar.weeklyHours)} a week`
+  return calendar.shifts.length === 1 ? shifts : `${shifts} · ${t('{hours} a week', { hours: formatHours(calendar.weeklyHours) })}`
 }
 
 export function downtimePayload(form: DowntimeForm): { input: EquipmentDowntimeInput; error: null } | { input: null; error: string } {
-  if (!form.startsAt || !form.endsAt) return { input: null, error: 'Enter when the downtime starts and ends.' }
+  if (!form.startsAt || !form.endsAt) return { input: null, error: t('Enter when the downtime starts and ends.') }
   const startsAt = new Date(form.startsAt)
   const endsAt = new Date(form.endsAt)
   if (Number.isNaN(startsAt.getTime()) || Number.isNaN(endsAt.getTime())) {
-    return { input: null, error: 'Enter when the downtime starts and ends.' }
+    return { input: null, error: t('Enter when the downtime starts and ends.') }
   }
-  if (endsAt <= startsAt) return { input: null, error: 'The downtime must end after it starts.' }
+  if (endsAt <= startsAt) return { input: null, error: t('The downtime must end after it starts.') }
   const reason = form.reason.trim()
   return {
     input: { downtimeType: form.downtimeType, startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString(), reason: reason || null },
@@ -278,11 +284,11 @@ export function nextWeek(now: Date): { from: string; to: string } {
 }
 
 export function availabilitySummary(availability: EquipmentAvailabilityDto): string {
-  const down = availability.downtimeHours > 0 ? ` (${formatHours(availability.downtimeHours)} down)` : ''
-  const capacity = availability.capacity !== null ? ` · can make ${Number(availability.capacity.toFixed(2))}` : ''
+  const down = availability.downtimeHours > 0 ? ` (${t('{hours} down', { hours: formatHours(availability.downtimeHours) })})` : ''
+  const capacity = availability.capacity !== null ? ` · ${t('can make {quantity}', { quantity: Number(availability.capacity.toFixed(2)) })}` : ''
   const holidays = availability.holidays?.length ?? 0
-  const off = holidays > 0 ? ` · ${holidays} holiday${holidays === 1 ? '' : 's'} off` : ''
-  return `Next 7 days: ${formatHours(availability.availableHours)} available${down}${capacity}${off}.`
+  const off = holidays === 0 ? '' : ` · ${holidays === 1 ? t('{count} holiday off', { count: holidays }) : t('{count} holidays off', { count: holidays })}`
+  return t('Next 7 days: {hours} available{down}{capacity}{off}.', { hours: formatHours(availability.availableHours), down, capacity, off })
 }
 
 /** Downtime not over yet (soonest first), and what is over (latest first). */
@@ -301,7 +307,7 @@ export function equipmentChoices(equipment: EquipmentDto[], currentId: string | 
 
 export function equipmentLabel(equipment: EquipmentDto): string {
   const name = equipment.equipmentCode ? `${equipment.equipmentCode} · ${equipment.equipmentName}` : equipment.equipmentName
-  return equipment.equipmentStatus === 'active' ? name : `${name} (${equipment.equipmentStatus})`
+  return equipment.equipmentStatus === 'active' ? name : `${name} (${nameOf('equipmentStatus', equipment.equipmentStatus)})`
 }
 
 /** A calendar version that has not started yet; only those can be changed or deleted (docs/architecture/adr/ADR-014-equipment-calendar-history.md). */
@@ -311,10 +317,10 @@ export function versionUpcoming(line: { effectiveFrom: string | null }, today: s
 
 /** A version's line: from the start or a date, around the clock without shifts, and whether it applies now, is ahead or is history. */
 export function versionText(line: EquipmentCalendarVersionLineDto, today: string): string {
-  const from = line.effectiveFrom === null ? 'From the start' : `From ${line.effectiveFrom}`
-  const what = line.alwaysRunning ? `${from} · around the clock` : from
-  if (line.current) return `${what} · now`
-  return versionUpcoming(line, today) ? `${what} · upcoming` : `${what} · earlier`
+  const from = line.effectiveFrom === null ? t('From the start') : t('From {date}', { date: line.effectiveFrom })
+  const what = line.alwaysRunning ? `${from} · ${t('around the clock')}` : from
+  if (line.current) return `${what} · ${t('now')}`
+  return `${what} · ${versionUpcoming(line, today) ? t('upcoming') : t('earlier')}`
 }
 
 /**
@@ -333,5 +339,5 @@ export function projectToday(timeZone: string | undefined, now: Date): string {
 
 /** A calendar applies from today or later; empty is today (ADR-014, as ADR-013 decisions 3 and 6). */
 export function startsOnProblem(startsOn: string, today: string): string | null {
-  return startsOn && startsOn < today ? 'Pick today or a later date; change a past date with a day change.' : null
+  return startsOn && startsOn < today ? t('Pick today or a later date; change a past date with a day change.') : null
 }
