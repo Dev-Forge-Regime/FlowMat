@@ -48,15 +48,19 @@ function SupplierReceipts({ projectId, receipts }: { projectId: string; receipts
   const { closeMany } = useReceiptClosing(projectId)
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set())
   const [reason, setReason] = useState('')
-  const requestId = useRef(newRequestId('unbilled-close-many'))
+  const request = useRef({ of: '', id: '' })
   // Only what is still listed counts: a receipt closed or billed meanwhile is not sent.
   const chosen = receipts.filter((one) => ticked.has(one.receiptId)).map((one) => one.receiptId)
   const tick = (ids: string[], on: boolean) => {
     const next = new Set(ticked)
     ids.forEach((id) => on ? next.add(id) : next.delete(id))
     setTicked(next)
-    // Another choice is another request.
-    requestId.current = newRequestId('unbilled-close-many')
+  }
+  /** The same receipts and reason are the same request, sent again after a lost answer; anything else is a new one. */
+  const requestId = () => {
+    const of = JSON.stringify([chosen, reason.trim()])
+    if (request.current.of !== of) request.current = { of, id: newRequestId('unbilled-close-many') }
+    return request.current.id
   }
   return <>
     {receipts.length > 1 && <label className="ui-check-tight">
@@ -70,9 +74,9 @@ function SupplierReceipts({ projectId, receipts }: { projectId: string; receipts
     </li>)}</ul>
     {chosen.length > 0 && <span className="ui-cluster billing-close">
       <input aria-label={t('Why no invoice will come for the chosen receipts')} value={reason} maxLength={500}
-        placeholder={t('Reason')} onChange={(event) => { setReason(event.target.value); requestId.current = newRequestId('unbilled-close-many') }} />
+        placeholder={t('Reason')} onChange={(event) => setReason(event.target.value)} />
       <button type="button" data-act="tiny" disabled={closeMany.isPending || !reason.trim()}
-        onClick={() => closeMany.mutate({ receiptIds: chosen, reason: reason.trim(), requestId: requestId.current },
+        onClick={() => closeMany.mutate({ receiptIds: chosen, reason: reason.trim(), requestId: requestId() },
           { onSuccess: () => { setTicked(new Set()); setReason('') } })}>
         {t('Close the {count} chosen', { count: chosen.length })}</button>
     </span>}
