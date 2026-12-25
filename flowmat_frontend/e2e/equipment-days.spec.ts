@@ -73,7 +73,7 @@ test('a closed day and a short day change the time a work order has', async ({ p
     await expect(days.getByRole('row', { name: /Wed 2030-01-09/ })).toContainText('Stock take')
 
     await change.getByLabel('Day', { exact: true }).fill('2030-01-08')
-    await change.getByLabel('From', { exact: true }).fill('09:00')
+    await change.getByLabel('From time', { exact: true }).fill('09:00')
     await change.getByLabel('Until', { exact: true }).fill('12:00')
     await change.getByRole('button', { name: 'Save day' }).click()
     await expect(days.getByRole('row', { name: /Tue 2030-01-08/ })).toContainText('09:00–12:00 · 3 h')

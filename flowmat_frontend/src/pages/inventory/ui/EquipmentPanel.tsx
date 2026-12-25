@@ -192,8 +192,8 @@ export function EquipmentPanel({ projectId }: { projectId: string }) {
         onChange={(event) => setForm({ ...form, equipmentType: event.target.value })} /></label>
       {editingId && <label>{t('Status')}<select aria-label={t('Status')} value={form.equipmentStatus}
         onChange={(event) => setForm({ ...form, equipmentStatus: event.target.value })}>
-        <option value="active">{t('Active')}</option><option value="inactive">{t('Inactive')}</option>
-        <option value="maintenance">{t('Maintenance')}</option>
+        <option value="active">{nameOf('equipmentStatus', 'Active')}</option><option value="inactive">{nameOf('equipmentStatus', 'Inactive')}</option>
+        <option value="maintenance">{nameOf('equipmentStatus', 'Maintenance')}</option>
       </select></label>}
       {editingId && form.equipmentStatus !== all.find((one) => one.equipmentId === editingId)?.equipmentStatus && (
         <label>{t('Status note')}<input value={statusNote} maxLength={200} placeholder={t('why, such as bearing replaced')}

@@ -1,3 +1,4 @@
+import { nameOf, t } from '../../../shared/i18n/t'
 import type { EquipmentCalendarHistoryDto, EquipmentDayHistoryDto } from '../../../entities/catalog/api/useEquipment'
 import type { WorkerDayHistoryDto, WorkerScheduleHistoryDto } from '../../../entities/workforce/api/useWorkerCalendars'
 import { daysText } from '../../project-settings/model/workerCalendarModel'
@@ -12,8 +13,13 @@ export function savedAtText(iso: string): string {
 }
 
 function head(entry: { savedAt: string; savedBy: string; action: string; effectiveFrom: string | null }): string {
-  const from = entry.effectiveFrom ? `from ${entry.effectiveFrom}` : 'from the start'
-  return `${savedAtText(entry.savedAt)} · ${entry.savedBy} ${entry.action === 'removed' ? 'removed' : 'saved'} the version ${from}`
+  const values = { time: savedAtText(entry.savedAt), who: entry.savedBy, date: entry.effectiveFrom ?? '' }
+  if (entry.action === 'removed') {
+    return entry.effectiveFrom ? t('{time} · {who} removed the version from {date}', { ...values })
+      : t('{time} · {who} removed the version from the start', { ...values })
+  }
+  return entry.effectiveFrom ? t('{time} · {who} saved the version from {date}', { ...values })
+    : t('{time} · {who} saved the version from the start', { ...values })
 }
 
 /**
@@ -21,10 +27,10 @@ function head(entry: { savedAt: string; savedBy: string; action: string; effecti
  * version from 2041-09-09: week 2 Mon–Wed 22:00–06:00, every 2 weeks · Nights".
  */
 export function workerHistoryText(entry: WorkerScheduleHistoryDto): string {
-  const shifts = entry.shifts.length === 0 ? 'no shifts'
-    : entry.shifts.map((shift) => `${entry.rota ? `week ${shift.rotaWeek} ` : ''}${daysText(shift.workDays)} ${shift.shiftStart}–${shift.shiftEnd}`)
+  const shifts = entry.shifts.length === 0 ? t('no shifts')
+    : entry.shifts.map((shift) => `${entry.rota ? `${t('week {week}', { week: shift.rotaWeek })} ` : ''}${daysText(shift.workDays)} ${shift.shiftStart}–${shift.shiftEnd}`)
       .join(', ')
-  const rota = entry.rota ? `, every ${entry.rota.weeks} weeks` : ''
+  const rota = entry.rota ? `, ${t('every {weeks} weeks', { weeks: entry.rota.weeks })}` : ''
   return `${head(entry)}: ${shifts}${rota}${entry.reason ? ` · ${entry.reason}` : ''}`
 }
 
@@ -33,7 +39,7 @@ export function workerHistoryText(entry: WorkerScheduleHistoryDto): string {
  * demo-owner saved the version from 2041-09-16: around the clock · Overhaul".
  */
 export function calendarHistoryText(entry: EquipmentCalendarHistoryDto): string {
-  const shifts = entry.shifts.length === 0 ? 'around the clock'
+  const shifts = entry.shifts.length === 0 ? t('around the clock')
     : entry.shifts.map((shift) => `${dayList(shift.workDays)} ${shift.shiftStart}–${shift.shiftEnd}`).join(', ')
   return `${head(entry)}: ${shifts}${entry.reason ? ` · ${entry.reason}` : ''}`
 }
@@ -45,22 +51,24 @@ type DayChange = Pick<WorkerDayHistoryDto, 'action' | 'days' | 'reason' | 'saved
 /** "2041-09-02–2041-09-06 (3 dates)", or the one date. */
 function datesText(first: string | null, last: string | null, count: number): string {
   const span = !first ? '' : !last || last === first ? first : `${first}–${last}`
-  return count > 1 ? `${span} (${count} dates)` : span
+  return count > 1 ? t('{span} ({count} dates)', { span, count }) : span
 }
 
 /** The dates' shifts once when every date has the same, "no work" for none. */
 function dateShiftsText(days: DayChange['days']): string {
-  const texts = new Set(days.map((day) => day.shifts.length === 0 ? 'no work'
+  const texts = new Set(days.map((day) => day.shifts.length === 0 ? t('no work')
     : day.shifts.map((shift) => `${shift.shiftStart}–${shift.shiftEnd}`).join(', ')))
-  return texts.size === 1 ? [...texts][0] : 'different shifts per date'
+  return texts.size === 1 ? [...texts][0] : t('different shifts per date')
 }
 
 function dayChangeText(entry: DayChange, back: string, copiedFrom: string | null): string {
   const dates = datesText(entry.firstDate, entry.lastDate, entry.days.length)
-  if (entry.action === 'removed') return `${savedAtText(entry.savedAt)} · ${entry.savedBy} removed ${dates}, back to ${back}`
-  const copy = copiedFrom ? `, copied from ${copiedFrom}` : ''
-  return `${savedAtText(entry.savedAt)} · ${entry.savedBy} saved ${dates}${copy}: ${dateShiftsText(entry.days)}`
-    + `${entry.reason ? ` · ${entry.reason}` : ''}`
+  const values = { time: savedAtText(entry.savedAt), who: entry.savedBy, dates }
+  if (entry.action === 'removed') return t('{time} · {who} removed {dates}, back to {back}', { ...values, back })
+  const saved = copiedFrom
+    ? t('{time} · {who} saved {dates}, copied from {from}: {shifts}', { ...values, from: copiedFrom, shifts: dateShiftsText(entry.days) })
+    : t('{time} · {who} saved {dates}: {shifts}', { ...values, shifts: dateShiftsText(entry.days) })
+  return `${saved}${entry.reason ? ` · ${entry.reason}` : ''}`
 }
 
 /**
@@ -69,10 +77,12 @@ function dayChangeText(entry: DayChange, back: string, copiedFrom: string | null
  */
 export function workerDayHistoryText(entry: WorkerDayHistoryDto): string {
   if (entry.kind === 'day_off') {
-    return `${savedAtText(entry.savedAt)} · ${entry.savedBy} ${entry.action === 'removed' ? 'removed' : 'added'} days off `
-      + `${datesText(entry.firstDate, entry.lastDate, 1)}${entry.reason ? ` · ${entry.reason}` : ''}`
+    const values = { time: savedAtText(entry.savedAt), who: entry.savedBy, dates: datesText(entry.firstDate, entry.lastDate, 1) }
+    const off = entry.action === 'removed' ? t('{time} · {who} removed days off {dates}', { ...values })
+      : t('{time} · {who} added days off {dates}', { ...values })
+    return `${off}${entry.reason ? ` · ${entry.reason}` : ''}`
   }
-  return dayChangeText(entry, 'the weekly shifts', entry.copiedFrom)
+  return dayChangeText(entry, t('the weekly shifts'), entry.copiedFrom)
 }
 
 /**
@@ -83,8 +93,11 @@ export function workerDayHistoryText(entry: WorkerDayHistoryDto): string {
 export function equipmentDayHistoryText(entry: EquipmentDayHistoryDto, label: (equipmentId: string) => string = (id) => id): string {
   if (entry.kind === 'downtime') {
     const span = entry.startsAt && entry.endsAt ? ` ${savedAtText(entry.startsAt)}–${savedAtText(entry.endsAt)}` : ''
-    return `${savedAtText(entry.savedAt)} · ${entry.savedBy} ${entry.action === 'removed' ? 'removed' : 'added'} `
-      + `${entry.downtimeType ?? 'downtime'}${span}${entry.reason ? ` · ${entry.reason}` : ''}`
+    const what = entry.downtimeType ? nameOf('downtimeType', entry.downtimeType) : t('downtime')
+    const values = { time: savedAtText(entry.savedAt), who: entry.savedBy, what: `${what}${span}` }
+    const change = entry.action === 'removed' ? t('{time} · {who} removed {what}', { ...values })
+      : t('{time} · {who} added {what}', { ...values })
+    return `${change}${entry.reason ? ` · ${entry.reason}` : ''}`
   }
-  return dayChangeText(entry, 'the calendar', entry.copiedFrom ? label(entry.copiedFrom) : null)
+  return dayChangeText(entry, t('the calendar'), entry.copiedFrom ? label(entry.copiedFrom) : null)
 }
