@@ -65,9 +65,10 @@ function joinLine(step: FlowRunStep, steps: FlowRunStep[]): string {
     const source = steps.find((one) => one.stepId === arrival.sourceStepId)
     return source ? `#${source.sequenceNo}` : (arrival.sourceStepId ?? '').slice(0, 8)
   }) : []
-  const joined = `joins step${from.length === 1 ? '' : 's'} ${from.join(', ')}`
+  const joined = from.length === 1 ? t('joins step {steps}', { steps: from.join(', ') }) : t('joins steps {steps}', { steps: from.join(', ') })
   if (step.status !== 'planned') return joined
-  return `${joined} · waiting for ${step.joinWaiting} branch${step.joinWaiting === 1 ? '' : 'es'}`
+  const waiting = step.joinWaiting === 1 ? t('waiting for {count} branch', { count: step.joinWaiting }) : t('waiting for {count} branches', { count: step.joinWaiting ?? 0 })
+  return `${joined} · ${waiting}`
 }
 
 type FlowRunStepLineage = {
@@ -110,7 +111,7 @@ function delayLine(step: FlowRunStep, events: FlowRunEvent[]): string {
   const payload = latest?.payload as
     { reason?: unknown; delaySeconds?: unknown; readyAt?: unknown; equipmentId?: unknown; crew?: unknown } | null | undefined
   if (payload?.reason !== 'connection_delay' || typeof payload.delaySeconds !== 'number' || payload.delaySeconds <= 0) return ''
-  return ` · after a ${delayText(payload.delaySeconds)} delay${heldText(payload)}`
+  return ` · ${t('after a {delay} delay', { delay: delayText(payload.delaySeconds) })}${heldText(payload)}`
 }
 
 type ConnectionOption = { connectionId: string; label: string; failurePolicy: string; splitKind: string | null }
@@ -135,8 +136,8 @@ function receivedLine(step: FlowRunStep, connections: ConnectionOption[], events
   const received = flowRunNumberDisplay(step.inputSnapshotJson, 'quantity', input.quantity)
   const lost = typeof loss?.lost === 'number'
     ? flowRunNumberDisplay(lossEvent?.payloadJson, 'lost', loss.lost) : undefined
-  const receivedText = received.text === null ? 'received quantity unavailable' : `received ${received.text}${unit}`
-  const lostText = lost ? lost.text === null ? 'lost quantity unavailable' : `lost ${lost.text}${unit}` : null
+  const receivedText = received.text === null ? t('received quantity unavailable') : t('received {quantity}', { quantity: `${received.text}${unit}` })
+  const lostText = lost ? lost.text === null ? t('lost quantity unavailable') : t('lost {quantity}', { quantity: `${lost.text}${unit}` }) : null
   return { text: `${receivedText}${lostText ? ` · ${lostText}` : ''}`, legacy: received.legacy || Boolean(lost?.legacy),
     unavailable: received.text === null || lost?.text === null }
 }
@@ -192,7 +193,7 @@ function localSchedule(value: string | null): string {
 function scheduledAtIso(value: string): string | null {
   if (!value) return null
   const date = new Date(value)
-  if (Number.isNaN(date.getTime())) throw new Error('Enter a valid scheduled start.')
+  if (Number.isNaN(date.getTime())) throw new Error(t('Enter a valid scheduled start.'))
   return date.toISOString()
 }
 
@@ -532,7 +533,7 @@ export function FlowRunsPanel({
         && <p role="alert">{t('Requested Flow Run is unavailable.')}</p>}
       {runs.length === 0 && !runsQuery.isLoading && <p className="inspector-hint">{t('No Flow Runs for this workflow.')}</p>}
       {runs.length > 0 && (
-        <label className="ui-field ui-field--medium">Flow Run
+        <label className="ui-field ui-field--medium">{t('Flow Run')}
           <select value={selectedRunId} onChange={(event) => {
             setRunId(event.target.value); invalidatePreview()
             setEventTypeFilter(''); setEventStepFilter('')
@@ -541,7 +542,7 @@ export function FlowRunsPanel({
             {!selectedRunId && <option value="">{t('Requested Flow Run is unavailable')}</option>}
             {runs.map((run) => (
               <option key={run.flowRunId} value={run.flowRunId}>
-                {run.flowRunId.slice(0, 8)} · {run.executionMode ?? 'manual'} · {run.runType} · {run.status} · {new Date(run.startedAt).toLocaleString(dateLocale())}
+                {run.flowRunId.slice(0, 8)} · {nameOf('executionMode', run.executionMode ?? 'manual')} · {nameOf('runType', run.runType)} · {nameOf('flowRunStatus', run.status)} · {new Date(run.startedAt).toLocaleString(dateLocale())}
               </option>
             ))}
           </select>
@@ -550,7 +551,7 @@ export function FlowRunsPanel({
 
       {selectedRun && (
         <>
-          <div>Revision v{revisions.find((revision) => revision.workflowRevisionId === selectedRun.workflowRevisionId)?.revisionNo ?? '?'}
+          <div>{t('Revision v{revision}', { revision: revisions.find((revision) => revision.workflowRevisionId === selectedRun.workflowRevisionId)?.revisionNo ?? '?' })}
             {' · '}{t('Mode: {mode} · Status: {status}', { mode: nameOf('executionMode', selectedRun.executionMode ?? 'manual'), status: nameOf('flowRunStatus', selectedRun.status) })}
             {selectedRun.productionRunId && (
               <> · <Link to={`/projects/${projectId}/runs/${selectedRun.productionRunId}`}>{t('Open production run')}</Link></>
@@ -567,7 +568,7 @@ export function FlowRunsPanel({
           {selectedRun.status === 'running' && !selectedRun.productionRunId && selectedRun.executionMode !== 'graph' && (
             <>
               <form onSubmit={(event) => void createStep(event)} className="ui-run-form">
-                <label>Node in pinned revision
+                <label>{t('Node in pinned revision')}
                   <select value={selectedNodeId} onChange={(event) => {
                     stepDraftVersion.current += 1
                     setNodeId(event.target.value)
@@ -575,13 +576,13 @@ export function FlowRunsPanel({
                     {nodes.map((node) => <option key={node.processId} value={node.processId}>{node.processName}</option>)}
                   </select>
                 </label>
-                <label>Input snapshot (JSON)
+                <label>{t('Input snapshot (JSON)')}
                   <textarea value={inputJson} onChange={(event) => {
                     stepDraftVersion.current += 1
                     setInputJson(event.target.value)
                   }} rows={2} />
                 </label>
-                <label>Scheduled start (optional)
+                <label>{t('Scheduled start (optional)')}
                   <input type="datetime-local" value={stepScheduledAt}
                     onChange={(event) => {
                       stepDraftVersion.current += 1
@@ -623,17 +624,17 @@ export function FlowRunsPanel({
                 {passes.has(step.stepId) && <span>{t('Pass {pass}/{passes}', { pass: passes.get(step.stepId) ?? 1, passes: loops.passes })}</span>}
                 {/* A planned step that keeps its last failure waits to retry (docs/domain/flow-run-execution-policy.md EP10). */}
                 {step.status === 'planned' && step.errorCode && <span>{t('waiting to retry')}</span>}
-                {step.scheduledAt && <span>Scheduled: {new Date(step.scheduledAt).toLocaleString(dateLocale())}{delayLine(step, events)}</span>}
+                {step.scheduledAt && <span>{t('Scheduled: {time}', { time: new Date(step.scheduledAt).toLocaleString(dateLocale()) })}{delayLine(step, events)}</span>}
                 {step.joinWaiting != null && <span>{joinLine(step, steps)}</span>}
                 {step.sourceStepId && step.joinWaiting == null && <span title={step.sourceStepId}>
-                  from step #{steps.find((source) => source.stepId === step.sourceStepId)?.sequenceNo
-                    ?? step.sourceStepId.slice(0, 8)}
+                  {t('from step #{step}', { step: steps.find((source) => source.stepId === step.sourceStepId)?.sequenceNo
+                    ?? step.sourceStepId.slice(0, 8) })}
                 </span>}
                 {step.sourceConnectionId && step.joinWaiting == null && <span>
-                  via {connections.find((connection) => connection.connectionId === step.sourceConnectionId)?.label
-                    ?? step.sourceConnectionId.slice(0, 8)}
-                  {' · '}on failure: {connections.find((connection) => connection.connectionId === step.sourceConnectionId)?.failurePolicy
-                    ?? 'stop'}
+                  {t('via {connection}', { connection: connections.find((connection) => connection.connectionId === step.sourceConnectionId)?.label
+                    ?? step.sourceConnectionId.slice(0, 8) })}
+                  {' · '}{t('on failure: {policy}', { policy: nameOf('failurePolicy', connections.find((connection) => connection.connectionId === step.sourceConnectionId)?.failurePolicy
+                    ?? 'stop') })}
                 </span>}
                 {transfer && <>
                   <span className="ui-long-text ui-bounded">{transfer.text}</span>
@@ -679,7 +680,7 @@ export function FlowRunsPanel({
               </p>}
               {step.status === 'planned' && scheduleEditStepId === step.stepId
                 && <div className="ui-run-form ui-run-form--sub">
-                <label>Scheduled start for step #{step.sequenceNo}
+                <label>{t('Scheduled start for step #{step}', { step: step.sequenceNo })}
                   <input type="datetime-local" value={scheduleEditValue}
                     onChange={(event) => {
                       scheduleEditVersion.current += 1
@@ -701,7 +702,7 @@ export function FlowRunsPanel({
               </div>}
               {selectedRun.status === 'running' && !selectedRun.productionRunId && step.status === 'running' && mayReportManually && <div
                 className="ui-run-form ui-run-form--sub">
-                <label>Output snapshot for step #{step.sequenceNo} (JSON)
+                <label>{t('Output snapshot for step #{step} (JSON)', { step: step.sequenceNo })}
                   <textarea value={outputForStep(step.stepId)} onChange={(event) => {
                     setOutputJsonByStep((current) => ({
                       ...current, [`${selectedRunId}:${step.stepId}`]: event.target.value,
@@ -709,19 +710,18 @@ export function FlowRunsPanel({
                     invalidatePreview()
                   }} rows={2} />
                 </label>
-                <label>Failure code for step #{step.sequenceNo}
+                <label>{t('Failure code for step #{step}', { step: step.sequenceNo })}
                   <input value={errorCodeForStep(step.stepId)} onChange={(event) => setErrorCodeByStep((current) => ({
                     ...current, [`${selectedRunId}:${step.stepId}`]: event.target.value,
                   }))} maxLength={100} />
                 </label>
-                <label>Failure reason for step #{step.sequenceNo}
+                <label>{t('Failure reason for step #{step}', { step: step.sequenceNo })}
                   <textarea value={errorMessageForStep(step.stepId)} onChange={(event) => setErrorMessageByStep((current) => ({
                     ...current, [`${selectedRunId}:${step.stepId}`]: event.target.value,
                   }))} maxLength={4000} rows={2} />
                 </label>
                 {selectedRun.executionMode === 'graph' && <p className="inspector-hint ui-flush">
-                  Routing reads quantity, unit, item and attrs from this object. Preview uses the pinned revision;
-                  completion checks it again.
+                  {t('Routing reads quantity, unit, item and attrs from this object. Preview uses the pinned revision; completion checks it again.')}
                 </p>}
               </div>}
               {selectedRun.status === 'running' && step.status === 'running'
@@ -756,23 +756,23 @@ export function FlowRunsPanel({
                       {errorMessage(lineageQuery.error, t('Could not load the execution path.'))}
                     </p>}
                     {!lineageQuery.isError && lineageQuery.data && <>
-                      <div>Upstream: {lineageQuery.data.ancestors.length === 0 ? t('none') :
-                        lineageQuery.data.ancestors.map((ancestor) => `#${ancestor.sequenceNo}`).join(' → ')}</div>
-                      <div>Downstream: {lineageQuery.data.descendants.length === 0 ? t('none') :
-                        lineageQuery.data.descendants.map((descendant) => `#${descendant.sequenceNo}`).join(', ')}</div>
+                      <div>{t('Upstream: {steps}', { steps: lineageQuery.data.ancestors.length === 0 ? t('none')
+                        : lineageQuery.data.ancestors.map((ancestor) => `#${ancestor.sequenceNo}`).join(' → ') })}</div>
+                      <div>{t('Downstream: {steps}', { steps: lineageQuery.data.descendants.length === 0 ? t('none')
+                        : lineageQuery.data.descendants.map((descendant) => `#${descendant.sequenceNo}`).join(', ') })}</div>
                     </>}
                   </div>}
                   {attemptsQuery.isLoading && <span>{t('Loading attempts...')}</span>}
                   {(!attemptsQuery.isError ? attemptsQuery.data ?? [] : []).map((attempt) => (
                     <div key={attempt.attemptId} className="ui-follow--snug">
-                      <strong>Attempt {attempt.attemptNo}: {attempt.status}{attempt.errorCode ? ` (${attempt.errorCode})` : ''}</strong>
-                      {attempt.startedAt && <div>Started: {new Date(attempt.startedAt).toLocaleString(dateLocale())}</div>}
-                      {attempt.endedAt && <div>Ended: {new Date(attempt.endedAt).toLocaleString(dateLocale())}</div>}
+                      <strong>{t('Attempt {number}: {status}', { number: attempt.attemptNo, status: nameOf('stepStatus', attempt.status) })}{attempt.errorCode ? ` (${attempt.errorCode})` : ''}</strong>
+                      {attempt.startedAt && <div>{t('Started: {time}', { time: new Date(attempt.startedAt).toLocaleString(dateLocale()) })}</div>}
+                      {attempt.endedAt && <div>{t('Ended: {time}', { time: new Date(attempt.endedAt).toLocaleString(dateLocale()) })}</div>}
                       {attempt.status === 'running' && attempt.timeoutAt
                         && <div>{selectedRun.productionRunId ? (attempt.overdueAt ? t('Late since') : t('Due by')) : t('Times out')}:{' '}
                           {new Date(attempt.timeoutAt).toLocaleString(dateLocale())}</div>}
-                      {attempt.retryAt && <div>Retry scheduled: {new Date(attempt.retryAt).toLocaleString(dateLocale())}</div>}
-                      {attempt.errorMessage && <div>Reason: {attempt.errorMessage}</div>}
+                      {attempt.retryAt && <div>{t('Retry scheduled: {time}', { time: new Date(attempt.retryAt).toLocaleString(dateLocale()) })}</div>}
+                      {attempt.errorMessage && <div>{t('Reason: {reason}', { reason: attempt.errorMessage })}</div>}
                     </div>
                   ))}
                 </div>
@@ -781,18 +781,18 @@ export function FlowRunsPanel({
           )})}
           {selectedRun.status === 'running' && !selectedRun.productionRunId && (
             <div className="ui-run-form">
-              <label>Final run output (JSON)
+              <label>{t('Final run output (JSON)')}
                 <textarea value={outputForRun} onChange={(event) => setRunOutputJsonByRun((current) => ({
                   ...current, [selectedRunId]: event.target.value,
                 }))} rows={2} />
               </label>
-              <label>Flow Run failure code
+              <label>{t('Flow Run failure code')}
                 <input value={runErrorCode} onChange={(event) => setRunErrorCode(event.target.value)} maxLength={100} />
               </label>
               <button type="button" disabled={actionMutation.isPending || stepsQuery.isLoading || stepsQuery.isError
                 || steps.some((step) => step.status !== 'completed' && step.status !== 'skipped')}
                 onClick={() => void finishRun()}>{t('Finish Flow Run')}</button>
-              <label>Reason for ending this run
+              <label>{t('Reason for ending this run')}
                 <textarea value={runStopReason} onChange={(event) => setRunStopReason(event.target.value)}
                   maxLength={4000} rows={2} />
               </label>

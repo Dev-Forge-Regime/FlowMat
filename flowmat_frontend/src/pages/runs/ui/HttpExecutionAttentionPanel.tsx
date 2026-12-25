@@ -46,7 +46,7 @@ function ReviewList({ projectId, userId }: { projectId: string; userId: string }
     </button>
     {open && <>
       <div className="ui-toolbar-end ui-toolbar-end--spaced ui-field--shrink">
-        <label className="ui-field ui-field--shrink">HTTP review state
+        <label className="ui-field ui-field--shrink">{t('HTTP review state')}
           <select value={state} onChange={(event) => {
             setState(event.target.value as HttpReviewState)
             setCursors([null])
@@ -81,7 +81,7 @@ function ReviewList({ projectId, userId }: { projectId: string; userId: string }
       </div>}
       <div className="ui-control-row">
         <button type="button" disabled={busy || cursors.length === 1} onClick={() => setCursors((values) => values.slice(0, -1))}>{t('Back')}</button>
-        <span>Page {cursors.length}</span>
+        <span>{t('Page {page}', { page: cursors.length })}</span>
         <button type="button" disabled={busy || !current?.nextCursor} onClick={() => {
           if (current?.nextCursor) setCursors((values) => [...values, current.nextCursor])
         }}>{t('Next')}</button>

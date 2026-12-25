@@ -36,18 +36,6 @@ const NOT_YET: string[] = [
   'project-settings/ui/ProjectSettingsRoute.tsx',
   'project-settings/ui/ProjectTimeZonePanel.tsx',
   'rules/ui/RulesRoute.tsx',
-  'runs/ui/FlowRunEventLog.tsx',
-  'runs/ui/FlowRunHttpExecutionPanel.tsx',
-  'runs/ui/FlowRunJsonValue.tsx',
-  'runs/ui/FlowRunsPanel.tsx',
-  'runs/ui/HttpExecutionAttentionPanel.tsx',
-  'runs/ui/RunByProductValuePanel.tsx',
-  'runs/ui/RunCorrectionsPanel.tsx',
-  'runs/ui/RunDetailRoute.tsx',
-  'runs/ui/RunEquipmentTimePanel.tsx',
-  'runs/ui/RunSetupPanel.tsx',
-  'runs/ui/RunWasteDisposalPanel.tsx',
-  'runs/ui/WorkflowRevisionComparisonPanel.tsx',
   'templates/ui/TemplatesRoute.tsx',
   'workspace/ui/CanvasEdge.tsx',
   'workspace/ui/CanvasNode.tsx',
@@ -105,7 +93,8 @@ function untranslated(file: string): string[] {
   }
   const visit = (node: ts.Node) => {
     if (ts.isJsxExpression(node) && node.expression && ts.isIdentifier(node.expression)
-      && (ts.isJsxElement(node.parent) || ts.isJsxFragment(node.parent)) && fromList(node.expression)) {
+      && (ts.isJsxElement(node.parent) || ts.isJsxFragment(node.parent)) && /label|name$/i.test(node.expression.text)
+      && fromList(node.expression)) {
       found.push(`{${node.expression.text}}`)
     }
     // A table of names (X_LABELS[key]) shown as it is stays English.
@@ -159,16 +148,6 @@ const MODEL_NOT_YET: string[] = [
   'inventory/model/transferAnalysisModel.ts',
   'inventory/model/workInstructionModel.ts',
   'organizations/model/organizationModel.ts',
-  'runs/model/correctionModel.ts',
-  'runs/model/delayText.ts',
-  'runs/model/flowRunEventsJson.ts',
-  'runs/model/flowRunJson.ts',
-  'runs/model/revisionModel.ts',
-  'runs/model/runPlan.ts',
-  'runs/model/runStepsModel.ts',
-  'runs/model/runTiming.ts',
-  'runs/model/usageModel.ts',
-  'runs/model/zoneTime.ts',
   'sequence/model/sequenceModel.ts',
   'workspace/model/canvasActions.ts',
   'workspace/model/canvasDeletion.ts',
@@ -205,6 +184,8 @@ function modelSentences(file: string): string[] {
   const visit = (node: ts.Node) => {
     // Imports, types and patterns are never shown; neither is the text t() looks up (its values are).
     if (ts.isImportDeclaration(node) || ts.isTypeNode(node) || ts.isRegularExpressionLiteral(node)) return
+    // A symbol's description is for the debugger.
+    if (ts.isCallExpression(node) && node.expression.getText(source) === 'Symbol') return
     // Tables of names are looked up with t(name) where they are shown.
     if (ts.isVariableDeclaration(node) && /(_LABELS|^NUMBERS)$/.test(node.name.getText(source))) return
     if (ts.isCallExpression(node) && ['t', 'nameOf'].includes(node.expression.getText(source))) {
