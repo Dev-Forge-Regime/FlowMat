@@ -314,7 +314,7 @@ test('stored layouts stay through a full save from the drawing screen', async ({
     viewports: [{ id: 'v1', x: 10, y: 10, width: 200, height: 150, center: { x: 0, y: 0 }, scale: 50 }], elements: [] }]
   try {
     const put = await page.request.put(address, { headers,
-      data: { expectedVersion: 0, schemaVersion: 1, elements: [], layouts } })
+      data: { expectedVersion: 0, schemaVersion: 1, camera: { x: 0, y: 0, zoom: 1 }, elements: [], layouts } })
     expect(put.ok()).toBe(true)
 
     await open(page, workflowId)
