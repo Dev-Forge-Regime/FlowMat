@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
-import { useInventoriesQuery } from '../../../entities/inventory/api/useInventoriesQuery'
-import { useLotsQuery } from '../../../entities/inventory/api/useLots'
+import { useStockOfItems } from '../../../entities/inventory/api/useInventoriesQuery'
+import { useLotsOfItems } from '../../../entities/inventory/api/useLots'
 import { inspectionTargets, type InspectionTarget } from '../../../entities/quality/model/qualityModel'
 import { QualitySection } from '../../../entities/quality/ui/QualitySection'
 import { RunQualityChecklist } from './RunQualityChecklist'
@@ -16,9 +16,10 @@ interface Props {
 
 /** Inspections and defects of what this run used and made (docs/domain/quality-inspection.md). */
 export function RunQualityPanel({ projectId, run, runItems, itemLabel }: Props) {
-  const lotsQuery = useLotsQuery(projectId)
-  const inventoriesQuery = useInventoriesQuery(projectId)
-  const lotNo = useMemo(() => new Map((lotsQuery.data ?? []).map((lot) => [lot.lotId, lot.lotNo])), [lotsQuery.data])
+  const itemIds = runItems.map((item) => item.itemId)
+  const lots = useLotsOfItems(projectId, itemIds)
+  const stock = useStockOfItems(projectId, itemIds)
+  const lotNo = useMemo(() => new Map(lots.map((lot) => [lot.lotId, lot.lotNo])), [lots])
   const targets = useMemo(() => inspectionTargets(runItems), [runItems])
   const filter = useMemo(() => ({ productionRunId: run.productionRunId }), [run.productionRunId])
 
@@ -38,7 +39,7 @@ export function RunQualityPanel({ projectId, run, runItems, itemLabel }: Props) 
         productionRunId={run.productionRunId}
         itemLabel={itemLabel}
         emptyHint={t('Record items first; they are what gets inspected.')}
-        stock={inventoriesQuery.data ?? []}
+        stock={stock}
         intro={
           <p className="inspector-hint ui-mt0">
             {t('Inspections are kept as recorded; a new one follows a wrong one. Releasing a quarantined LOT is done from Stock.')}
