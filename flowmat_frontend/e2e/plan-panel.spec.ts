@@ -95,7 +95,11 @@ test('the Plan panel plans from a target and lights a material’s path', async 
   await expect(panel.getByRole('alert')).toHaveText('The target must be more than 0.')
   expect(sent).toHaveLength(0)
 
-  await panel.getByLabel('Target').fill('1000')
+  // As people write it. A comma in any other place is not a number.
+  await panel.getByLabel('Target').fill('1,00')
+  await panel.getByRole('button', { name: 'Plan', exact: true }).click()
+  await expect(panel.getByRole('alert')).toHaveText('The target must be more than 0.')
+  await panel.getByLabel('Target').fill('1,000')
   await panel.getByRole('button', { name: 'Plan', exact: true }).click()
   await expect(panel.getByRole('row', { name: /Raw milk/ })).toContainText('184.0564 kg')
   await expect(panel.getByRole('row', { name: /Raw milk/ })).toContainText('34.0564 kg short')

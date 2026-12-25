@@ -71,6 +71,7 @@ export function WorkspaceInspector({ canvas, editorSelection, editorCommandsRef,
           onPortCreate={on.onPortCreate}
           onPortUpdate={on.onPortUpdate}
           onPortDelete={on.onPortDelete}
+          connectionsOfPort={(ioId) => canvas.edges.filter((one) => one.fromIoId === ioId || one.toIoId === ioId).length}
           onOpenRuleBuilder={() => {}}
         />
       </Suspense>

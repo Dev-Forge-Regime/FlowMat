@@ -73,7 +73,7 @@ test('a Korean browser checks and fixes the flow in Korean, and can switch to En
   // The port form of the selected step speaks Korean too.
   await page.locator('.react-flow__node[data-id="mix"]').click({ position: { x: 24, y: 18 } })
   await expect(page.getByRole('button', { name: '입력 추가' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: '포트 고치기' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: "'원유' 고치기" })).toBeVisible()
   await expect(page.getByRole('textbox', { name: '포트 이름' })).toHaveValue('원유')
   await expect(page.getByRole('button', { name: '포트 저장' })).toBeVisible()
 

@@ -141,9 +141,14 @@ test('what is being typed stays when the process is saved again meanwhile', asyn
   await expect(field('Description').locator('textarea')).toHaveValue('Plans the week')
   await create.click()
   await expect(page.locator('.inspector__port-row')).toHaveCount(4)
-  // Nothing else being written, the form goes back to the saved ports.
-  await expect(page.getByRole('button', { name: 'Save Port', exact: true })).toBeVisible()
-  await expect(name).toHaveValue('Orders')
+  // Nothing else being written, the form is empty for the next port of the same direction: what is typed next adds a port.
+  await expect(page.getByRole('status').filter({ hasText: 'Made the port Plan.' })).toBeVisible()
+  await expect(create).toBeVisible()
+  await expect(name).toHaveValue('')
+  await expect(field('Direction').locator('select')).toHaveValue('output')
+  await page.getByRole('button', { name: 'Change it', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Edit port Plan' })).toBeVisible()
+  await expect(name).toHaveValue('Plan')
 
   // A port chosen from the list is still the one shown after it is saved.
   await page.locator('.inspector__port-row').filter({ hasText: 'Prices' }).click()
