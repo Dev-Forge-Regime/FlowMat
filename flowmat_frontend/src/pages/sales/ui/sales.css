@@ -127,6 +127,29 @@
   white-space: normal;
 }
 
-.sales-layout form select[data-width='item'] {
-  max-width: 110px;
+/* A quote's line: the item on a row of its own, so its name is read; quantity, price, value and × under it. */
+.sales-layout table.sales-lines,
+.sales-layout table.sales-lines :is(thead, tbody) {
+  display: block;
+}
+
+.sales-layout table.sales-lines tr {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) minmax(0, 3fr) 32px;
+  align-items: center;
+}
+
+.sales-layout table.sales-lines :is(th, td):first-child {
+  grid-column: 1 / -1;
+}
+
+.sales-layout table.sales-lines td :is(select, input) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.sales-layout table.sales-lines td:nth-child(4) {
+  overflow-wrap: anywhere;
 }
