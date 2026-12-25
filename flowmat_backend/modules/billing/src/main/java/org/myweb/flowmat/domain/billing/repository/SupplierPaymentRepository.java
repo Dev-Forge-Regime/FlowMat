@@ -4,10 +4,11 @@ import java.util.List;
 import java.util.Optional;
 import org.myweb.flowmat.domain.billing.domain.entity.SupplierPayment;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-public interface SupplierPaymentRepository extends JpaRepository<SupplierPayment, String> {
+public interface SupplierPaymentRepository extends JpaRepository<SupplierPayment, String>, JpaSpecificationExecutor<SupplierPayment> {
     List<SupplierPayment> findAllByProjectId(String projectId);
 
     long countByProjectId(String projectId);
