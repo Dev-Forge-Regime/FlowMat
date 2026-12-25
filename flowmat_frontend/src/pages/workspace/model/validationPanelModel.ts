@@ -1,3 +1,4 @@
+import { nameOf as wordOf, t } from '../../../shared/i18n/t'
 import type { WorkflowValidationIssue } from '../../../entities/workflow/api/useWorkflowValidationQuery'
 
 export function sortedValidationIssues(issues: WorkflowValidationIssue[]): WorkflowValidationIssue[] {
@@ -40,20 +41,28 @@ export interface EvidenceRow {
  */
 export function evidenceRows(evidence: Record<string, unknown> | undefined, nameOf: (id: string) => string): EvidenceRow[] {
   if (!evidence) return []
-  return Object.entries(evidence).map(([key, value]) => ({ key, label: evidenceLabel(key), text: evidenceText(value, nameOf) }))
+  return Object.entries(evidence).map(([key, value]) => ({ key, label: evidenceLabel(key), text: evidenceText(value, nameOf, EVIDENCE_WORDS[key]) }))
+}
+
+/** The evidence that is a stored code, and the names its codes go by. */
+const EVIDENCE_WORDS: Record<string, string> = {
+  nodeType: 'nodeType', fromNodeType: 'nodeType', allowedRootKinds: 'nodeType', allowedTerminalKinds: 'nodeType',
+  field: 'evidence', missing: 'evidence', splitKind: 'splitKind', direction: 'portDirection',
 }
 
 function evidenceLabel(key: string): string {
+  const named = wordOf('evidence', key)
+  if (named !== key) return named
+  if (key === 'processIds') return 'processes'
   const words = key.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase()
-  if (words === 'process ids') return 'processes'
   return words.replace(/ process id$/, ' process')
 }
 
-function evidenceText(value: unknown, nameOf: (id: string) => string): string {
+function evidenceText(value: unknown, nameOf: (id: string) => string, words?: string): string {
   if (value === null || value === undefined) return '—'
-  if (typeof value === 'string') return nameOf(value)
-  if (typeof value === 'boolean') return value ? 'yes' : 'no'
+  if (typeof value === 'string') return words ? wordOf(words, value) : nameOf(value)
+  if (typeof value === 'boolean') return value ? t('yes') : t('no')
   if (typeof value === 'number') return String(value)
-  if (Array.isArray(value)) return value.length === 0 ? '—' : value.map((entry) => evidenceText(entry, nameOf)).join(', ')
+  if (Array.isArray(value)) return value.length === 0 ? '—' : value.map((entry) => evidenceText(entry, nameOf, words)).join(', ')
   return JSON.stringify(value)
 }

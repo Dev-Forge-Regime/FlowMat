@@ -7,6 +7,7 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.billing.domain.entity.CustomerRefund;
 import org.myweb.flowmat.domain.billing.repository.CustomerRefundRepository;
+import org.myweb.flowmat.global.util.InBatches;
 import org.springframework.stereotype.Component;
 
 /**
@@ -23,7 +24,7 @@ class PaymentRefunds {
         if (paymentIds.isEmpty()) {
             return Map.of();
         }
-        return refunds.findAllByPaymentIdIn(paymentIds).stream().filter(CustomerRefund::issued)
+        return InBatches.of(paymentIds, refunds::findAllByPaymentIdIn).stream().filter(CustomerRefund::issued)
             .collect(Collectors.groupingBy(CustomerRefund::getPaymentId,
                 Collectors.reducing(BigDecimal.ZERO, CustomerRefund::getAmount, BigDecimal::add)));
     }

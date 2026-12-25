@@ -8,8 +8,6 @@ import { t } from '../../../shared/i18n/t'
 const MAX_CHAPTERS = 8
 const MAX_PROCESSES = 30
 
-const count = (value: number, one: string, many = `${one}s`) => `${value} ${value === 1 ? one : many}`
-
 /**
  * archify's guided views (adapted from archify viewer/guided-views.js, Apache-2.0): the workflow told in chapters. Each
  * chapter shows some processes strongly and the rest receded; choosing one brings it into view, and playing walks each
@@ -72,9 +70,9 @@ export function GuidedViewsPanel({
     } catch (error) {
       if (errorStatus(error) === 409) {
         void queryClient.invalidateQueries({ queryKey: ['guided-views', workflowId] })
-        setMessage({ error: true, text: 'Someone changed this chapter meanwhile. It has been reloaded; make the change again.' })
+        setMessage({ error: true, text: t('Someone changed this chapter meanwhile. It has been reloaded; make the change again.') })
       } else {
-        setMessage({ error: true, text: errorMessage(error, 'The chapter could not be saved.') })
+        setMessage({ error: true, text: errorMessage(error, t('The chapter could not be saved.')) })
       }
       return false
     }
@@ -91,9 +89,9 @@ export function GuidedViewsPanel({
       ? await run(async () => {
         const made = await create.mutateAsync(input)
         onShow(made.guidedViewId)
-      }, `Added chapter ${input.label}`)
+      }, t('Added chapter {label}', { label: input.label }))
       : active && await run(() => update.mutateAsync({ ...input, guidedViewId: active.id, version: active.version }),
-        `Saved chapter ${input.label}`)
+        t('Saved chapter {label}', { label: input.label }))
     if (saved) setForm(null)
   }
 
@@ -111,7 +109,7 @@ export function GuidedViewsPanel({
       }}>
       <header className="process-index-head">
         <strong>{t('Guided views')}</strong>
-        <small>{count(chapters.length, 'chapter')}</small>
+        <small>{chapters.length === 1 ? t('1 chapter') : t('{count} chapters', { count: chapters.length })}</small>
         <button type="button" className="process-index-close" aria-label={t('Close guided views')} title={t('Close (Esc)')}
           onClick={() => {
             setPlaying(false)
@@ -137,7 +135,7 @@ export function GuidedViewsPanel({
                   }}>
                   <span className="guided-views-number" aria-hidden="true">{index + 1}</span>
                   <strong>{chapter.label}</strong>
-                  <small>{shown === 0 ? 'no processes left' : count(shown, 'process', 'processes')}</small>
+                  <small>{shown === 0 ? t('no processes left') : shown === 1 ? t('1 process') : t('{count} processes', { count: shown })}</small>
                 </button>
               </li>
             )
@@ -147,7 +145,7 @@ export function GuidedViewsPanel({
           <div className="guided-views-caption" aria-label={t('Chapter being read')}>
             <strong>{activeIndex + 1} / {chapters.length} · {active.label}</strong>
             {active.note && <p>{active.note}</p>}
-            {beat && <p className="guided-views-beat">At {nameOf(beat)}</p>}
+            {beat && <p className="guided-views-beat">{t('At {name}', { name: nameOf(beat) })}</p>}
           </div>
         )}
         <div className="guided-views-controls">
@@ -156,7 +154,7 @@ export function GuidedViewsPanel({
             if (previous) onShow(previous.id)
           }}>{t('Previous')}</button>
           <button type="button" aria-pressed={playing} disabled={chapters.every((chapter) => liveFocus(chapter, known).length === 0)}
-            onClick={() => setPlaying((on) => !on)}>{playing ? 'Pause' : 'Play'}</button>
+            onClick={() => setPlaying((on) => !on)}>{playing ? t('Pause') : t('Play')}</button>
           <button type="button" disabled={!active || activeIndex >= chapters.length - 1} onClick={() => {
             const following = active && neighbourChapter(chapters, active.id, 1)
             if (following) onShow(following.id)
@@ -164,8 +162,8 @@ export function GuidedViewsPanel({
           {active && (
             <button type="button" onClick={() => {
               void navigator.clipboard?.writeText(window.location.href).then(
-                () => setMessage({ error: false, text: 'Copied a link to this moment' }),
-                () => setMessage({ error: true, text: 'The link could not be copied' }))
+                () => setMessage({ error: false, text: t('Copied a link to this moment') }),
+                () => setMessage({ error: true, text: t('The link could not be copied') }))
             }}>{t('Copy link')}</button>
           )}
         </div>
@@ -173,10 +171,11 @@ export function GuidedViewsPanel({
           <div className="guided-views-controls">
             <button type="button" disabled={busy || selectedProcessIds.length === 0 || tooManySelected || chapters.length >= MAX_CHAPTERS}
               title={chapters.length >= MAX_CHAPTERS ? t('A workflow takes at most {MAX_CHAPTERS} chapters', { MAX_CHAPTERS })
-                : selectedProcessIds.length === 0 ? 'Select the processes for the chapter on the canvas first'
+                : selectedProcessIds.length === 0 ? t('Select the processes for the chapter on the canvas first')
                   : tooManySelected ? t('A chapter shows at most {MAX_PROCESSES} processes', { MAX_PROCESSES }) : undefined}
               onClick={() => setForm({ mode: 'new', label: t('Chapter {number}', { number: chapters.length + 1 }), note: '' })}>
-              New chapter from {count(selectedProcessIds.length, 'selected process', 'selected processes')}
+              {selectedProcessIds.length === 1 ? t('New chapter from 1 selected process')
+                : t('New chapter from {count} selected processes', { count: selectedProcessIds.length })}
             </button>
             {active && (
               <>
@@ -187,7 +186,7 @@ export function GuidedViewsPanel({
                   onClick={() => void run(() => update.mutateAsync({ guidedViewId: active.id, version: active.version,
                     label: active.label, note: active.note, focusProcessIds: [...selectedProcessIds] }),
                   t(selectedProcessIds.length === 1 ? 'Chapter {label} now shows 1 process' : 'Chapter {label} now shows {count} processes', { label: active.label, count: selectedProcessIds.length }))}>
-                  Use selection
+                  {t('Use selection')}
                 </button>
                 <button type="button" aria-label={t('Move chapter up')} disabled={busy || activeIndex <= 0}
                   onClick={() => {
@@ -208,7 +207,7 @@ export function GuidedViewsPanel({
                       void run(() => remove.mutateAsync(active.id), t('Deleted chapter {label}', { label })).then((done) => {
                         if (done) onClear()
                       })
-                    }}>Delete {active.label}</button>
+                    }}>{t('Delete {label}', { label: active.label })}</button>
                     <button type="button" onClick={() => setConfirmDelete(false)}>{t('Keep')}</button>
                   </>
                 ) : (
@@ -219,7 +218,7 @@ export function GuidedViewsPanel({
           </div>
         )}
         {form && (
-          <form className="guided-views-form" aria-label={form.mode === 'new' ? 'New chapter' : 'Edit chapter'}
+          <form className="guided-views-form" aria-label={form.mode === 'new' ? t('New chapter') : t('Edit chapter')}
             onSubmit={(event) => {
               event.preventDefault()
               void submit()
@@ -238,7 +237,7 @@ export function GuidedViewsPanel({
               <small>{t('Shows {names}, in that order.', { names: selectedProcessIds.map(nameOf).join(', ') })}</small>
             )}
             <div className="guided-views-controls">
-              <button type="submit" disabled={busy || !form.label.trim()}>{form.mode === 'new' ? 'Add chapter' : 'Save'}</button>
+              <button type="submit" disabled={busy || !form.label.trim()}>{form.mode === 'new' ? t('Add chapter') : t('Save')}</button>
               <button type="button" disabled={busy} onClick={() => setForm(null)}>{t('Cancel')}</button>
             </div>
           </form>

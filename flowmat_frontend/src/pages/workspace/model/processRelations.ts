@@ -1,4 +1,5 @@
 import type { CanvasEdgeViewModel } from '../../../entities/workflow/model/types'
+import { nameOf, t } from '../../../shared/i18n/t'
 
 export interface ProcessRelation {
   connectionId: string
@@ -22,7 +23,7 @@ export function processRelations(edges: CanvasEdgeViewModel[], processId: string
   const relations: ProcessRelations = { out: [], in: [], loop: [] }
   for (const edge of edges) {
     if (!known.has(edge.fromProcessId) || !known.has(edge.toProcessId)) continue
-    const note = edge.label?.trim() || edge.connectionType.replace(/_/g, ' ')
+    const note = edge.label?.trim() || nameOf('connectionType', edge.connectionType).replace(/_/g, ' ')
     if (edge.fromProcessId === processId && edge.toProcessId === processId) {
       relations.loop.push({ connectionId: edge.connectionId, otherId: processId, note })
     } else if (edge.fromProcessId === processId) {
@@ -41,7 +42,8 @@ export function relationCount(relations: ProcessRelations): number {
 
 /** What archify's Intent Trace announces for a process previewed from the keyboard. */
 export function intentAnnouncement(name: string, relations: ProcessRelations): string {
-  const loops = relations.loop.length > 0 ? `, ${relations.loop.length} self loop` : ''
-  return `${name}. ${relations.out.length} outgoing, ${relations.in.length} incoming${loops}. `
-    + `${relationCount(relations)} connections. Press Enter for details.`
+  const values = { name, outgoing: relations.out.length, incoming: relations.in.length, loops: relations.loop.length, count: relationCount(relations) }
+  return relations.loop.length > 0
+    ? t('{name}. {outgoing} outgoing, {incoming} incoming, {loops} self loop. {count} connections. Press Enter for details.', { ...values })
+    : t('{name}. {outgoing} outgoing, {incoming} incoming. {count} connections. Press Enter for details.', { ...values })
 }

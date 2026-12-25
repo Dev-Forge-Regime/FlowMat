@@ -131,7 +131,7 @@ class PurchaseOrderSearchIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void badPagesAndOutsidersAreRefused() throws Exception {
-        for (String[] bad : new String[][] {{"limit", "0"}, {"limit", "501"}, {"cursor", "nonsense"}, {"status", "lost"}}) {
+        for (String[] bad : new String[][] {{"limit", "0"}, {"limit", "501"}, {"cursor", "nonsense"}, {"status", "lost"}, {"q", "P\0O"}}) {
             assertThat(status(get("/purchase-orders/search").param("projectId", project).param(bad[0], bad[1]), DEMO_OWNER)).as(bad[0]).isEqualTo(400);
         }
         assertThat(status(get("/purchase-orders/search"), DEMO_OWNER)).isEqualTo(400);
