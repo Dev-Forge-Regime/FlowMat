@@ -8,6 +8,9 @@ import org.myweb.flowmat.domain.billing.api.dto.request.PaymentApplyRequest;
 import org.myweb.flowmat.domain.billing.api.dto.request.PaymentCancelRequest;
 import org.myweb.flowmat.domain.billing.api.dto.request.PurchaseInvoiceRequest;
 import org.myweb.flowmat.domain.billing.api.dto.request.SupplierPaymentRequest;
+import org.myweb.flowmat.domain.billing.api.dto.request.UnbilledCloseRequest;
+import org.myweb.flowmat.domain.billing.api.dto.response.ClosedReceiptPageResponse;
+import org.myweb.flowmat.domain.billing.api.dto.response.UnbilledStateResponse;
 import org.myweb.flowmat.domain.billing.api.dto.response.PayableResponse;
 import org.myweb.flowmat.domain.billing.api.dto.response.PurchaseCandidateResponse;
 import org.myweb.flowmat.domain.billing.api.dto.response.PurchaseInvoiceResponse;
@@ -38,6 +41,7 @@ public class PurchaseInvoiceController {
     private final SupplierPaymentService payments;
     private final PayableService payables;
     private final UnbilledReceiptService unbilled;
+    private final org.myweb.flowmat.domain.billing.application.UnbilledCloseService closing;
     private final org.myweb.flowmat.domain.billing.application.ReturnCredits returnCredits;
 
     @GetMapping("/purchase-invoices")
@@ -57,6 +61,26 @@ public class PurchaseInvoiceController {
     @GetMapping("/purchase-invoices/unbilled")
     public ApiResponse<List<UnbilledSupplierResponse>> unbilled(@RequestParam(value = "projectId", required = false) String projectId) {
         return ApiResponse.ok(unbilled.unbilled(projectId));
+    }
+
+    /** Says no supplier invoice will come for a receipt (ADR-106). */
+    @PostMapping("/purchase-invoices/unbilled/{receiptId}/close")
+    public ApiResponse<UnbilledStateResponse> close(@PathVariable("receiptId") String receiptId,
+                                                    @RequestBody(required = false) UnbilledCloseRequest request) {
+        return ApiResponse.ok(closing.close(receiptId, request));
+    }
+
+    @PostMapping("/purchase-invoices/unbilled/{receiptId}/reopen")
+    public ApiResponse<UnbilledStateResponse> reopen(@PathVariable("receiptId") String receiptId,
+                                                     @RequestBody(required = false) UnbilledCloseRequest request) {
+        return ApiResponse.ok(closing.reopen(receiptId, request));
+    }
+
+    @GetMapping("/purchase-invoices/unbilled/closed")
+    public ApiResponse<ClosedReceiptPageResponse> closed(@RequestParam(value = "projectId", required = false) String projectId,
+                                                         @RequestParam(value = "limit", required = false) Integer limit,
+                                                         @RequestParam(value = "cursor", required = false) String cursor) {
+        return ApiResponse.ok(closing.list(projectId, limit, cursor));
     }
 
     @GetMapping("/purchase-invoices/{invoiceId}")
