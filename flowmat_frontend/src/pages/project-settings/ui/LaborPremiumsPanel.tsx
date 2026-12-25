@@ -24,8 +24,8 @@ export function LaborPremiumsPanel({ projectId }: { projectId: string }) {
       <h2>{t('Pay premiums')}</h2>
       <p>{t('Overtime, night and holiday work paid above the hourly rate, worked out from attendance.')}</p>
       {!owner && <p>{t('Only the project owner sees and sets pay premiums.')}</p>}
-      {owner && query.isError && <p role="alert">{errorMessage(query.error, 'Could not load the pay premiums.')}</p>}
-      {data && <p aria-label={t('Current pay premiums')}>{data.current ? premiumRuleText(data.current) : 'No premiums: attendance is paid at the hourly rate.'}</p>}
+      {owner && query.isError && <p role="alert">{errorMessage(query.error, t('Could not load the pay premiums.'))}</p>}
+      {data && <p aria-label={t('Current pay premiums')}>{data.current ? premiumRuleText(data.current) : t('No premiums: attendance is paid at the hourly rate.')}</p>}
       {data && data.lines.length > 0 && (
         <ul aria-label={t('Pay premium history')} className="ui-tight ui-indented">
           {data.lines.map((line) => (
@@ -39,11 +39,9 @@ export function LaborPremiumsPanel({ projectId }: { projectId: string }) {
       )}
       {data && <PremiumRuleForm label={t('Set pay premiums')} today={data.today} pending={set.isPending}
         onSave={(payload, saved) => set.mutate(payload, { onSuccess: saved })} />}
-      {set.isError && <p role="alert">{errorMessage(set.error, 'Failed to save the premiums.')}</p>}
-      {remove.isError && <p role="alert">{errorMessage(remove.error, 'Failed to remove the premiums.')}</p>}
-      {data && <p className="inspector-hint">Leave a premium empty to not pay it; save with all empty to stop them. Leave Applies from empty for
-        today; earlier days keep the premiums they had. Premiums add up where they meet; weekly overtime counts the hours past the daily
-        overtime. A worker can have premiums of their own on their Labor rate card.</p>}
+      {set.isError && <p role="alert">{errorMessage(set.error, t('Failed to save the premiums.'))}</p>}
+      {remove.isError && <p role="alert">{errorMessage(remove.error, t('Failed to remove the premiums.'))}</p>}
+      {data && <p className="inspector-hint">{t('Leave a premium empty to not pay it; save with all empty to stop them. Leave Applies from empty for today; earlier days keep the premiums they had. Premiums add up where they meet; weekly overtime counts the hours past the daily overtime. A worker can have premiums of their own on their Labor rate card.')}</p>}
     </section>
   )
 }
