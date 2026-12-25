@@ -44,7 +44,7 @@ test('an editor chooses a profile operation for the webhook and sees that the se
     if (pathname === '/api/workflows') return ok(route, [workflow])
     if (pathname === `/api/workflows/${workflow.workflowId}/canvas`) return ok(route, {
       workflow, graphSeq: 0, processes: [process], processIos: [], connections: [], annotations: [], currentUserRole: 'editor' })
-    if (pathname.endsWith('/editor-document')) return ok(route, { schemaVersion: 1, camera: { x: 0, y: 0, z: 1 },
+    if (pathname.endsWith('/editor-document')) return ok(route, { schemaVersion: 1, camera: { x: 0, y: 0, zoom: 1 },
       nextElementSeq: 1, version: 0, versionNonce: 0, elements: [] })
     if (pathname.endsWith('/execution-policy')) return ok(route, { processId: process.processId, version: 0 })
     if (pathname.endsWith('/execution-binding')) return ok(route, { processId: process.processId, profileVersionId: null,

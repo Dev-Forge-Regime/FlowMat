@@ -1,4 +1,5 @@
 import type { ExecutionPolicyDto, ExecutionPolicyInput } from '../api/useExecutionPolicy'
+import { t } from '../../../shared/i18n/t'
 
 /** The policy form, as typed; an empty field uses the default (docs/domain/flow-run-execution-policy.md EP1). */
 export interface PolicyForm {
@@ -53,14 +54,14 @@ export function policyPayload(
       continue
     }
     if (!/^\d+$/.test(text) || Number(text) < min || Number(text) > max) {
-      return { input: null, error: `${name} is a whole number ${range}.` }
+      return { input: null, error: t('{name} is a whole number {range}.', { name: t(name), range: t(range) }) }
     }
     values[field] = Number(text)
   }
   if (values.maxRetryDelaySeconds !== null) {
-    if (form.retryBackoff !== 'exponential') return { input: null, error: 'A delay cap needs doubling delays.' }
+    if (form.retryBackoff !== 'exponential') return { input: null, error: t('A delay cap needs doubling delays.') }
     if (values.maxRetryDelaySeconds < (values.retryDelaySeconds ?? 0)) {
-      return { input: null, error: 'The delay cap cannot be below the retry delay.' }
+      return { input: null, error: t('The delay cap cannot be below the retry delay.') }
     }
   }
   return {
@@ -75,12 +76,12 @@ export function policyPayload(
 
 /** "45 s", "10 min", "1 h 30 min", "2 d". */
 export function durationText(seconds: number): string {
-  if (seconds < 60) return `${seconds} s`
+  if (seconds < 60) return t('{seconds} s', { seconds })
   const days = Math.floor(seconds / 86_400)
   const hours = Math.floor((seconds % 86_400) / 3600)
   const minutes = Math.floor((seconds % 3600) / 60)
   const rest = seconds % 60
-  const parts = [days ? `${days} d` : '', hours ? `${hours} h` : '', minutes ? `${minutes} min` : '', rest ? `${rest} s` : '']
+  const parts = [days ? t('{days} d', { days }) : '', hours ? t('{hours} h', { hours }) : '', minutes ? t('{minutes} min', { minutes }) : '', rest ? t('{seconds} s', { seconds: rest }) : '']
   return parts.filter(Boolean).join(' ')
 }
 
@@ -91,17 +92,17 @@ export function durationText(seconds: number): string {
 export function policySummary(policy: Policy): string {
   const limit = policy.retryLimit ?? 3
   const delay = policy.retryDelaySeconds ?? 0
-  let retries = limit === 0 ? 'no retries' : `${limit} retr${limit === 1 ? 'y' : 'ies'}`
+  let retries = limit === 0 ? t('no retries') : limit === 1 ? t('1 retry') : t('{count} retries', { count: limit })
   if (limit > 0) {
-    retries += delay === 0 ? ' at once' : `, ${durationText(delay)} apart`
+    retries += delay === 0 ? t(' at once') : t(', {duration} apart', { duration: durationText(delay) })
     if (delay > 0 && policy.retryBackoff === 'exponential') {
-      retries += `, doubling${policy.maxRetryDelaySeconds !== null ? ` up to ${durationText(policy.maxRetryDelaySeconds)}` : ''}`
+      retries += policy.maxRetryDelaySeconds === null ? t(', doubling') : t(', doubling up to {duration}', { duration: durationText(policy.maxRetryDelaySeconds) })
     }
   }
   const parts = [
-    policy.timeoutSeconds === null ? 'no time limit' : `times out after ${durationText(policy.timeoutSeconds)}`,
+    policy.timeoutSeconds === null ? t('no time limit') : t('times out after {duration}', { duration: durationText(policy.timeoutSeconds) }),
     retries,
-    policy.concurrencyLimit === null ? 'no concurrency limit' : `at most ${policy.concurrencyLimit} at once`,
+    policy.concurrencyLimit === null ? t('no concurrency limit') : t('at most {count} at once', { count: policy.concurrencyLimit }),
   ]
   const line = parts.join(' · ')
   return line.charAt(0).toUpperCase() + line.slice(1)

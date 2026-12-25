@@ -74,7 +74,7 @@ export function WriteOffPanel({ projectId, invoice, onClose }: { projectId: stri
         <td>{one.status === 'issued' && <span className="ui-cluster">
           {inClosedMonth(closed, one.writtenOffOn) ? <ClosedCancelNote closedThrough={closed!} /> : <>
             <input aria-label={t('Reason to cancel {number}', { number: one.writeOffNumber })} value={reasons[one.writeOffId] ?? ''}
-              maxLength={500} data-width="reason"
+              maxLength={500} data-width="reason" placeholder={t('Reason to cancel')}
               onChange={(event) => setReasons({ ...reasons, [one.writeOffId]: event.target.value })} />
             <button type="button" disabled={cancel.isPending || !(reasons[one.writeOffId] ?? '').trim()}
               onClick={() => cancel.mutate({ writeOffId: one.writeOffId, reason: (reasons[one.writeOffId] ?? '').trim() })}>

@@ -110,8 +110,8 @@ export function SemanticRadar({ open, activeIds, onFocus, onClose }: {
     ? [mapBounds.x - margin, mapBounds.y - margin, mapBounds.width + margin * 2, mapBounds.height + margin * 2].join(' ')
     : '0 0 100 100'
   const full = !nodesBounds || (visible !== null && contains(visible, nodesBounds))
-  const status = !visible ? 'Building overview'
-    : `${boxes.length} ${boxes.length === 1 ? 'process' : 'processes'} · ${full ? 'full map' : `${Math.round(zoom * 100)}% viewport`}`
+  const status = !visible ? t('Building overview')
+    : `${boxes.length === 1 ? t('1 process') : t('{count} processes', { count: boxes.length })} · ${full ? t('full map') : t('{percent}% viewport', { percent: Math.round(zoom * 100) })}`
 
   // The camera moves without animating while the radar steers it, as in archify, so the window follows the pointer.
   function centerAt(x: number, y: number) {

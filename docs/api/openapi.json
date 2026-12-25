@@ -601,6 +601,20 @@
         },
         "type" : "object"
       },
+      "ApiResponseCustomerPaymentPageResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/CustomerPaymentPageResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseCustomerPaymentResponse" : {
         "properties" : {
           "data" : {
@@ -3013,6 +3027,23 @@
         },
         "type" : "object"
       },
+      "ApiResponseListUnbilledStateResponse" : {
+        "properties" : {
+          "data" : {
+            "items" : {
+              "$ref" : "#/components/schemas/UnbilledStateResponse"
+            },
+            "type" : "array"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseListUnbilledSupplierResponse" : {
         "properties" : {
           "data" : {
@@ -4518,6 +4549,20 @@
         },
         "type" : "object"
       },
+      "ApiResponseSupplierPaymentPageResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/SupplierPaymentPageResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseSupplierPaymentResponse" : {
         "properties" : {
           "data" : {
@@ -4740,6 +4785,20 @@
         },
         "type" : "object"
       },
+      "ApiResponseWorkOrderPageResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/WorkOrderPageResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseWorkOrderPlanSuggestionResponse" : {
         "properties" : {
           "data" : {
@@ -4828,6 +4887,20 @@
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/WorkOrderSetupComparisonResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseWorkOrderTotalsResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/WorkOrderTotalsResponse"
           },
           "message" : {
             "type" : "string"
@@ -7446,6 +7519,20 @@
             "type" : "string"
           },
           "token" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "CustomerPaymentPageResponse" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CustomerPaymentResponse"
+            },
+            "type" : "array"
+          },
+          "nextCursor" : {
             "type" : "string"
           }
         },
@@ -15816,6 +15903,9 @@
           "workOrderId" : {
             "type" : "string"
           },
+          "workOrderNumber" : {
+            "type" : "string"
+          },
           "workflowId" : {
             "type" : "string"
           },
@@ -21180,6 +21270,20 @@
         },
         "type" : "object"
       },
+      "SupplierPaymentPageResponse" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SupplierPaymentResponse"
+            },
+            "type" : "array"
+          },
+          "nextCursor" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "SupplierPaymentRequest" : {
         "properties" : {
           "allocations" : {
@@ -21538,6 +21642,26 @@
           "version" : {
             "format" : "int64",
             "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "UnbilledCloseManyRequest" : {
+        "properties" : {
+          "projectId" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "receiptIds" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "requestId" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -22481,6 +22605,20 @@
         },
         "type" : "object"
       },
+      "WorkOrderPageResponse" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/WorkOrderResponse"
+            },
+            "type" : "array"
+          },
+          "nextCursor" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "WorkOrderPlanSuggestionResponse" : {
         "properties" : {
           "capacityPerHour" : {
@@ -23020,6 +23158,27 @@
           },
           "plannedMinutes" : {
             "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "WorkOrderTotalsResponse" : {
+        "properties" : {
+          "inProgress" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "late" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "open" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "total" : {
+            "format" : "int64",
             "type" : "integer"
           }
         },
@@ -24694,7 +24853,7 @@
       "url" : "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
     "title" : "FlowMat API",
-    "version" : "2.11.0"
+    "version" : "2.14.0"
   },
   "openapi" : "3.1.0",
   "paths" : {
@@ -26847,6 +27006,100 @@
           }
         },
         "tags" : [ "bank-deposit-controller" ]
+      }
+    },
+    "/customer-payments/open" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListCustomerPaymentResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "payment-search-controller" ]
+      }
+    },
+    "/customer-payments/search" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "partnerId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "open",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        }, {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseCustomerPaymentPageResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "payment-search-controller" ]
       }
     },
     "/customer-payments/{paymentId}" : {
@@ -37048,6 +37301,32 @@
         "tags" : [ "purchase-invoice-controller" ]
       }
     },
+    "/purchase-invoices/unbilled/close" : {
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UnbilledCloseManyRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListUnbilledStateResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "purchase-invoice-controller" ]
+      }
+    },
     "/purchase-invoices/unbilled/closed" : {
       "get" : {
         "parameters" : [ {
@@ -40174,6 +40453,75 @@
         "tags" : [ "bank-withdrawal-controller" ]
       }
     },
+    "/supplier-payments/search" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "partnerId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "open",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        }, {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseSupplierPaymentPageResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "payment-search-controller" ]
+      }
+    },
     "/supplier-payments/{paymentId}" : {
       "get" : {
         "parameters" : [ {
@@ -41248,6 +41596,31 @@
         "tags" : [ "work-order-controller" ]
       }
     },
+    "/work-orders/open" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListWorkOrderResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "work-order-search-controller" ]
+      }
+    },
     "/work-orders/plan-order" : {
       "post" : {
         "requestBody" : {
@@ -41300,6 +41673,85 @@
           }
         },
         "tags" : [ "work-order-batch-plan-controller" ]
+      }
+    },
+    "/work-orders/search" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseWorkOrderPageResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "work-order-search-controller" ]
+      }
+    },
+    "/work-orders/totals" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseWorkOrderTotalsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "work-order-search-controller" ]
       }
     },
     "/work-orders/{workOrderId}" : {

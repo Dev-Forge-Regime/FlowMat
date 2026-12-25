@@ -8,6 +8,7 @@ import { motionMimeType, motionScene, type MotionEdgeInput } from '../model/work
 import { workflowSvg, workflowSvgParts, type SvgConnection, type SvgProcess, type SvgTheme } from '../model/workflowSvg'
 import { CONNECTION_TYPE_STYLE } from './CanvasEdge'
 import { recordMotion } from './recordMotion'
+import { t } from '../../../shared/i18n/t'
 
 /** How a picture export ended: made, nothing to draw, the browser cannot, or it failed with a message. */
 export type ExportOutcome = { kind: 'done' } | { kind: 'empty' } | { kind: 'unsupported' } | { kind: 'failed'; message: string }
@@ -100,7 +101,7 @@ export function ExportController({ onReady, onSvgReady, onShareCardReady, onMoti
         const image = new Image()
         await new Promise<void>((resolve, reject) => {
           image.onload = () => resolve()
-          image.onerror = () => reject(new Error('The card could not be drawn.'))
+          image.onerror = () => reject(new Error(t('The card could not be drawn.')))
           image.src = source
         })
         const canvas = document.createElement('canvas')
@@ -110,7 +111,7 @@ export function ExportController({ onReady, onSvgReady, onShareCardReady, onMoti
         if (!context) return { kind: 'unsupported' }
         context.drawImage(image, 0, 0, canvas.width, canvas.height)
         const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
-        if (!blob) return { kind: 'failed', message: 'The browser made no picture.' }
+        if (!blob) return { kind: 'failed', message: t('The browser made no picture.') }
         const url = URL.createObjectURL(blob)
         const a = document.createElement('a')
         a.href = url
@@ -119,7 +120,7 @@ export function ExportController({ onReady, onSvgReady, onShareCardReady, onMoti
         window.setTimeout(() => URL.revokeObjectURL(url), 0)
         return { kind: 'done' }
       } catch (error) {
-        return { kind: 'failed', message: error instanceof Error ? error.message : 'The card could not be drawn.' }
+        return { kind: 'failed', message: error instanceof Error ? error.message : t('The card could not be drawn.') }
       } finally {
         URL.revokeObjectURL(source)
       }
@@ -159,7 +160,7 @@ export function ExportController({ onReady, onSvgReady, onShareCardReady, onMoti
         window.setTimeout(() => URL.revokeObjectURL(url), 0)
         return { kind: 'done' }
       } catch (error) {
-        return { kind: 'failed', message: error instanceof Error ? error.message : 'The clip could not be recorded.' }
+        return { kind: 'failed', message: error instanceof Error ? error.message : t('The clip could not be recorded.') }
       }
     })
   }, [onMotionReady, drawn])

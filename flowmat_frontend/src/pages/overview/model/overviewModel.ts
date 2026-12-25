@@ -3,7 +3,7 @@ import type { PayableDto } from '../../../entities/billing/api/usePurchases'
 import type { OpportunityDto } from '../../../entities/crm/api/useCrm'
 import type { SalesOrderDto } from '../../../entities/sales/api/useSalesOrders'
 import { compareDocumentNumbers } from '../../../shared/lib/documentNumber'
-import type { InventoryDto, ItemDto, ReorderLineDto, WorkOrderDto } from '../../../shared/types/api'
+import type { InventoryDto, ItemDto, ReorderLineDto } from '../../../shared/types/api'
 
 /** The last `count` months ending with today's, as yyyy-mm, oldest first. */
 export function lastMonths(today: string, count: number): string[] {
@@ -119,16 +119,6 @@ export function orderMargins(orders: SalesOrderDto[], items: ItemDto[], limit = 
 export function openPipeline(opportunities: OpportunityDto[]): { count: number; amount: number } {
   const open = opportunities.filter((one) => one.stage === 'lead' || one.stage === 'qualified' || one.stage === 'proposal')
   return { count: open.length, amount: open.reduce((sum, one) => sum + (one.expectedAmount ?? 0), 0) }
-}
-
-/** Work orders under way and those past their planned end without being completed. */
-export function workOrderTotals(orders: WorkOrderDto[], now: Date): { open: number; inProgress: number; late: number } {
-  const open = orders.filter((one) => one.workOrderStatus !== 'completed' && one.workOrderStatus !== 'cancelled')
-  return {
-    open: open.length,
-    inProgress: open.filter((one) => one.workOrderStatus === 'in_progress').length,
-    late: open.filter((one) => one.plannedEndAt != null && new Date(one.plannedEndAt).getTime() < now.getTime()).length,
-  }
 }
 
 /**

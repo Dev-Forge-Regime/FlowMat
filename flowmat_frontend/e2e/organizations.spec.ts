@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { home } from './support/home'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 import { onceAsk } from './support/ask'
 
@@ -136,19 +137,19 @@ test('a new project goes to the chosen team organization, or the personal one by
   })
 
   await mockedLogin(page)
-  const form = page.locator('form').filter({ has: page.getByPlaceholder('프로젝트 이름') })
-  const organization = form.getByLabel('조직')
+  const form = page.locator('form').filter({ has: page.getByPlaceholder(home.projectName) })
+  const organization = form.getByLabel(home.organization)
   await expect(organization).toHaveValue('')
-  await form.getByPlaceholder('프로젝트 이름').fill('Mine')
-  await form.getByRole('button', { name: '만들기', exact: true }).click()
+  await form.getByPlaceholder(home.projectName).fill('Mine')
+  await form.getByRole('button', { name: home.create, exact: true }).click()
   // The project opens straight in the editor, with a first workflow of the same name: no second form to find.
   await expect(page).toHaveURL(/\/projects\/prj-1\/workflows\/wf-1$/)
   expect(workflows).toEqual([{ projectId: 'prj-1', workflowName: 'Mine', workflowType: 'main' }])
   await page.goBack()
-  await expect(form.getByPlaceholder('프로젝트 이름')).toHaveValue('')
+  await expect(form.getByPlaceholder(home.projectName)).toHaveValue('')
   await organization.selectOption('org-team')
-  await form.getByPlaceholder('프로젝트 이름').fill('Shared line')
-  await form.getByRole('button', { name: '만들기', exact: true }).click()
+  await form.getByPlaceholder(home.projectName).fill('Shared line')
+  await form.getByRole('button', { name: home.create, exact: true }).click()
   await expect(page).toHaveURL(/\/projects\/prj-2\/workflows\/wf-2$/)
   expect(created[0].organizationId).toBeUndefined()
   expect(created[1]).toMatchObject({ projectName: 'Shared line', organizationId: 'org-team' })

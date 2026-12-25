@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 // The suggested dates are shown and typed in the browser's zone.
@@ -20,7 +21,7 @@ test('a step plan dates an order that has no equipment', async ({ page }) => {
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const request = route.request()
     const url = new URL(request.url())
-    const { pathname } = url
+    const pathname = mockedPath(request)
     if (await answerAuth(route, pathname)) return
     if (pathname === '/api/work-orders/wo-1' && request.method() === 'PUT') {
       saved.push(request.postDataJSON())

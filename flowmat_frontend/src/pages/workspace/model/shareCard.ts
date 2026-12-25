@@ -1,5 +1,6 @@
 import type { ReadingView } from './canvasReadingModel'
 import { escape, type WorkflowSvgParts } from './workflowSvg'
+import { t } from '../../../shared/i18n/t'
 
 /**
  * archify's share card (adapted from archify viewer/export.js, Apache-2.0): one fixed-size picture of what is being read,
@@ -28,8 +29,6 @@ const PALETTES = {
   dark: { background: '#0b1120', text: '#f8fafc', muted: '#94a3b8', border: '#334155' },
 } as const
 
-const count = (value: number, one: string, many = `${one}s`) => `${value} ${value === 1 ? one : many}`
-
 /**
  * The card for a reading, or null when the reading is not a route that exists or a reach that reaches something: a card
  * of one process alone, of a lens or of a pinned connection says nothing a plain picture does not.
@@ -38,23 +37,24 @@ export function shareCardText(view: ReadingView | null, nameOf: (processId: stri
   const highlight = view?.highlight
   if (!view || !highlight || !highlight.origin) return null
   if (highlight.tone === 'route' && view.steps.length >= 2) {
-    const steps = view.steps.length - 1
+    const hops = view.steps.length - 1
+    const steps = hops === 1 ? t('1 step') : t('{count} steps', { count: hops })
     return {
       variant: 'route',
-      badge: `FLOWMAT · ROUTE · ${count(steps, 'step').toUpperCase()}`,
-      summary: `Path: ${nameOf(view.steps[0])} → ${nameOf(view.steps[view.steps.length - 1])} · ${count(steps, 'step')}`,
+      badge: t('FLOWMAT · ROUTE · {steps}', { steps: steps.toUpperCase() }),
+      summary: t('Path: {from} → {to} · {steps}', { from: nameOf(view.steps[0]), to: nameOf(view.steps[view.steps.length - 1]), steps }),
       suffix: 'route-share-card',
       accent: ACCENT.route,
     }
   }
   if ((highlight.tone === 'upstream' || highlight.tone === 'downstream') && highlight.nodeIds.size > 1) {
-    const direction = highlight.tone === 'upstream' ? 'Upstream' : 'Downstream'
+    const direction = highlight.tone === 'upstream' ? t('Upstream') : t('Downstream')
     // The reading's own receipt, "Downstream · 8 processes · 8 connections · max 5 hops", with where it starts.
     const counts = view.text.startsWith(`${direction} · `) ? view.text.slice(direction.length + 3) : view.text
     return {
       variant: 'reach',
-      badge: `FLOWMAT · ${direction.toUpperCase()} REACH`,
-      summary: `${direction} from ${nameOf(highlight.origin)} · ${counts}`,
+      badge: t('FLOWMAT · {direction} REACH', { direction: direction.toUpperCase() }),
+      summary: t('{direction} from {name} · {counts}', { direction, name: nameOf(highlight.origin), counts }),
       suffix: `${highlight.tone}-reach-share-card`,
       accent: ACCENT[highlight.tone],
     }

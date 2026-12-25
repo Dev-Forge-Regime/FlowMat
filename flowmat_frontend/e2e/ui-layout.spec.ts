@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { home } from './support/home'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 // Screen layout: the home page follows the theme, the overview chart with no value has no piled-up ticks, and the workspace's check
@@ -15,7 +16,7 @@ async function mockWorkspace(page: Page) {
       return ok(route, { workflow, graphSeq: 0, processes: [], processIos: [], connections: [], annotations: [], currentUserRole: 'owner' })
     }
     if (pathname === '/api/workflows/wf-lay/editor-document') {
-      return ok(route, { schemaVersion: 1, camera: { x: 0, y: 0, z: 1 }, nextElementSeq: 1, version: 0, versionNonce: 0, elements: [] })
+      return ok(route, { schemaVersion: 1, camera: { x: 0, y: 0, zoom: 1 }, nextElementSeq: 1, version: 0, versionNonce: 0, elements: [] })
     }
     if (pathname === '/api/workflows') return ok(route, [workflow])
     return ok(route, [])
@@ -35,7 +36,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await mockWorkspace(page)
     await mockedLogin(page)
     await page.goto('/')
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('안녕하세요')
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(home.greetingStart)
     const background = await page.locator('.home-page').first().evaluate((element) => getComputedStyle(element).backgroundColor)
     if (colorScheme === 'light') expect(luminance(background)).toBeGreaterThan(0.8)
     else expect(luminance(background)).toBeLessThan(0.2)

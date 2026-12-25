@@ -27,14 +27,6 @@ const NOT_YET: string[] = [
   'inventory/ui/StockAlerts.tsx',
   'inventory/ui/StockValueTrend.tsx',
   'inventory/ui/UnitsPanel.tsx',
-  'workspace/ui/ExecutionPolicySection.tsx',
-  'workspace/ui/GuidedViewsPanel.tsx',
-  'workspace/ui/PlanActuals.tsx',
-  'workspace/ui/ProcessExecutionBindingSection.tsx',
-  'workspace/ui/RequirementsSection.tsx',
-  'workspace/ui/RouteProbe.tsx',
-  'workspace/ui/SemanticLens.tsx',
-  'workspace/ui/SemanticPassport.tsx',
 ]
 
 const files = (directory: string): string[] => readdirSync(directory, { withFileTypes: true }).flatMap((entry) =>
@@ -127,15 +119,6 @@ const MODEL_NOT_YET: string[] = [
   'inventory/model/transferAnalysisModel.ts',
   'inventory/model/workInstructionModel.ts',
   'sequence/model/sequenceModel.ts',
-  'workspace/model/canvasReadingModel.ts',
-  'workspace/model/processRelations.ts',
-  'workspace/model/revisionChanges.ts',
-  'workspace/model/runOverlay.ts',
-  'workspace/model/shareCard.ts',
-  'workspace/model/useRevisionChanges.ts',
-  'workspace/model/useRunOverlay.ts',
-  'workspace/model/useWorkspaceExport.ts',
-  'workspace/model/validationPanelModel.ts',
 ]
 
 /** Markup, a style rule, a media query or a list of class names. */

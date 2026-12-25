@@ -9,6 +9,7 @@ import jakarta.persistence.criteria.Subquery;
 import java.time.OffsetDateTime;
 import java.util.Arrays;
 import java.util.Locale;
+import org.myweb.flowmat.global.util.StorableText;
 
 /** The conditions paged lists share (docs/architecture/adr/ADR-103-list-paging.md). */
 public final class ListPredicates {
@@ -24,8 +25,9 @@ public final class ListPredicates {
             cb.or(cb.lessThan(at, cursor.at()), cb.lessThan(root.get(id), cursor.id())));
     }
 
-    /** The text in any of the fields, ignoring case; % and _ stand for themselves. */
+    /** The text in any of the fields, ignoring case; % and _ stand for themselves. Refused with a character the database cannot hold. */
     public static Predicate contains(CriteriaBuilder cb, Root<?> root, String text, String... fields) {
+        StorableText.require(text, "q");
         String pattern = "%" + text.toLowerCase(Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
         return cb.or(Arrays.stream(fields).map(field -> cb.like(cb.lower(root.get(field)), pattern, '\\')).toArray(Predicate[]::new));
     }

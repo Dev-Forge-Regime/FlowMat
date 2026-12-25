@@ -4,10 +4,11 @@ import java.util.List;
 import java.util.Optional;
 import org.myweb.flowmat.domain.billing.domain.entity.CustomerPayment;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-public interface CustomerPaymentRepository extends JpaRepository<CustomerPayment, String> {
+public interface CustomerPaymentRepository extends JpaRepository<CustomerPayment, String>, JpaSpecificationExecutor<CustomerPayment> {
     List<CustomerPayment> findAllByProjectId(String projectId);
 
     List<CustomerPayment> findAllByProjectIdAndReceivedOnBetween(String projectId, java.time.LocalDate from,

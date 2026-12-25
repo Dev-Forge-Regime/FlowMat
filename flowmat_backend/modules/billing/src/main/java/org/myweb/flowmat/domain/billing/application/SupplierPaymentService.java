@@ -36,6 +36,7 @@ import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
 import org.myweb.flowmat.global.id.IdGenerator;
 import org.myweb.flowmat.global.util.DocumentNumbers;
+import org.myweb.flowmat.global.util.InBatches;
 import org.myweb.flowmat.global.util.StorableText;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -341,18 +342,18 @@ public class SupplierPaymentService {
         return shares;
     }
 
-    private List<SupplierPaymentResponse> responses(List<SupplierPayment> found) {
+    List<SupplierPaymentResponse> responses(List<SupplierPayment> found) {
         if (found.isEmpty()) {
             return List.of();
         }
-        Map<String, List<SupplierPaymentAllocation>> allocationsOf = allocations.findAllByPaymentIdIn(found.stream().map(SupplierPayment::getPaymentId)
-            .toList()).stream().collect(Collectors.groupingBy(SupplierPaymentAllocation::getPaymentId));
+        List<String> foundIds = found.stream().map(SupplierPayment::getPaymentId).toList();
+        Map<String, List<SupplierPaymentAllocation>> allocationsOf = InBatches.of(foundIds, allocations::findAllByPaymentIdIn).stream()
+            .collect(Collectors.groupingBy(SupplierPaymentAllocation::getPaymentId));
         Set<String> invoiceIds = allocationsOf.values().stream().flatMap(List::stream).map(SupplierPaymentAllocation::getInvoiceId)
             .collect(Collectors.toSet());
-        Map<String, String> numbers = invoices.findAllById(invoiceIds).stream()
+        Map<String, String> numbers = InBatches.of(invoiceIds, invoices::findAllById).stream()
             .collect(Collectors.toMap(PurchaseInvoice::getInvoiceId, PurchaseInvoice::getInvoiceNumber));
-        Map<String, List<SupplierPaymentCredit>> creditsOf = creditUses
-            .findAllByPaymentIdIn(found.stream().map(SupplierPayment::getPaymentId).toList()).stream()
+        Map<String, List<SupplierPaymentCredit>> creditsOf = InBatches.of(foundIds, creditUses::findAllByPaymentIdIn).stream()
             .collect(Collectors.groupingBy(SupplierPaymentCredit::getPaymentId));
         Map<String, CreditView> creditViews = creditsOf.isEmpty() ? Map.of()
             : creditQuery.find(found.get(0).getProjectId(), creditsOf.values().stream().flatMap(List::stream)

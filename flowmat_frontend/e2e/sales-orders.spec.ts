@@ -135,3 +135,44 @@ test('sales orders: quote, change, confirm, cancel', async ({ page }) => {
   expect(unexpectedApi).toEqual([])
   expect(pageErrors).toEqual([])
 })
+
+// A quote's line in the form's column: the item's name is read whole and × stays inside, at a phone's width too.
+for (const width of [1280, 390]) {
+  test(`sales orders: a long item name and a large amount fit a quote line at ${width}px`, async ({ page }) => {
+    const itemName = '스테인리스 육각 볼트 M8x40 SUS304'
+    await page.setViewportSize({ width, height: 900 })
+    await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
+      const pathname = mockedPath(route.request())
+      if (await answerAuth(route, pathname)) return
+      if (pathname === '/api/notifications/unread-count') return ok(route, { unread: 0 })
+      if (pathname === '/api/items') {
+        return ok(route, [{ itemId: 'bolt', projectId: 'prj-wide', itemCode: 'I0', itemName, itemType: 'finished_good',
+          resourceCategory: null, resourceType: null, unitId: 'unit_ea', itemStatus: 'active', lotManageYn: 'N' }])
+      }
+      return ok(route, [])
+    })
+    await mockedLogin(page)
+    await page.goto('/projects/prj-wide/sales')
+    const form = page.getByRole('form', { name: 'New quote' })
+    await form.getByRole('button', { name: 'Add line' }).click({ timeout: 15_000 })
+    for (const n of [1, 2]) {
+      await form.getByLabel(`Line ${n} item`).selectOption('bolt')
+      await form.getByLabel(`Line ${n} quantity`).fill('12000')
+      await form.getByLabel(`Line ${n} unit price`).fill('125000')
+    }
+    const lines = form.getByRole('table', { name: 'Lines' })
+    await expect(lines.getByRole('row')).toHaveCount(3)
+    await expect(lines).toContainText('1,500,000,000')
+    // The chosen option's text, measured in the select's own font, has room beside the arrow.
+    expect(await form.getByLabel('Line 1 item').evaluate((select: HTMLSelectElement) => {
+      const context = document.createElement('canvas').getContext('2d')!
+      context.font = getComputedStyle(select).font
+      return context.measureText(select.selectedOptions[0].text).width + 24 <= select.clientWidth
+    })).toBe(true)
+    for (const n of [1, 2]) {
+      expect(await form.getByRole('button', { name: `Remove line ${n}` }).evaluate((button) =>
+        button.getBoundingClientRect().right <= button.closest('.ui-scroll-x')!.getBoundingClientRect().right + 1)).toBe(true)
+    }
+    expect(await lines.evaluate((table) => table.parentElement!.scrollWidth <= table.parentElement!.clientWidth + 1)).toBe(true)
+  })
+}
