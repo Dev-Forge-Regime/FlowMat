@@ -129,7 +129,7 @@ class PaymentSearchIntegrationTest extends IntegrationTestSupport {
             assertThat(status(request(path), "outsider")).as(path).isEqualTo(403);
             assertThat(status(get(path), DEMO_OWNER)).as(path).isEqualTo(400);
             if (path.endsWith("/search")) {
-                for (String[] bad : new String[][] {{"limit", "0"}, {"cursor", "nonsense"}, {"status", "lost"}, {"open", "maybe"}}) {
+                for (String[] bad : new String[][] {{"limit", "0"}, {"cursor", "nonsense"}, {"status", "lost"}, {"open", "maybe"}, {"q", "a\0b"}, {"partnerId", "a\0b"}}) {
                     assertThat(status(request(path, bad), DEMO_OWNER)).as(path + " " + bad[0]).isEqualTo(400);
                 }
             }
