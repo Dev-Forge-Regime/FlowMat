@@ -18,15 +18,6 @@ const screenFiles = () => [
 const elsewhere = ['billing/', 'drawing/', 'editor-demo/']
 const NOT_YET: string[] = [
   'home/ui/HomeRoute.tsx',
-  'inventory/ui/BomCostRollup.tsx',
-  'inventory/ui/BomExplosion.tsx',
-  'inventory/ui/BomWhereUsed.tsx',
-  'inventory/ui/CountPlansPanel.tsx',
-  'inventory/ui/ItemDetail.tsx',
-  'inventory/ui/OpenOrderNeeds.tsx',
-  'inventory/ui/StockAlerts.tsx',
-  'inventory/ui/StockValueTrend.tsx',
-  'inventory/ui/UnitsPanel.tsx',
 ]
 
 const files = (directory: string): string[] => readdirSync(directory, { withFileTypes: true }).flatMap((entry) =>
@@ -108,15 +99,6 @@ const MODEL_NOT_YET: string[] = [
   'features/sample-start/model/samples.ts',
   'account/model/passwordChange.ts',
   'home/model/notificationModel.ts',
-  'inventory/model/bomEffectivity.ts',
-  'inventory/model/bomModel.ts',
-  'inventory/model/countModel.ts',
-  'inventory/model/countPlanModel.ts',
-  'inventory/model/countSheetModel.ts',
-  'inventory/model/itemCsvModel.ts',
-  'inventory/model/needsTimingModel.ts',
-  'inventory/model/stockImportModel.ts',
-  'inventory/model/transferAnalysisModel.ts',
   'inventory/model/workInstructionModel.ts',
   'sequence/model/sequenceModel.ts',
 ]
