@@ -19,7 +19,9 @@ public final class ListPredicates {
     /** What comes after the cursor in a list read newest first by a time and an id. */
     public static Predicate after(CriteriaBuilder cb, Root<?> root, String time, String id, KeysetCursor cursor) {
         Expression<OffsetDateTime> at = root.get(time);
-        return cb.or(cb.lessThan(at, cursor.at()), cb.and(cb.equal(at, cursor.at()), cb.lessThan(root.get(id), cursor.id())));
+        // The first condition follows from the second; an index can start from it, and could not from the "or".
+        return cb.and(cb.lessThanOrEqualTo(at, cursor.at()),
+            cb.or(cb.lessThan(at, cursor.at()), cb.lessThan(root.get(id), cursor.id())));
     }
 
     /** The text in any of the fields, ignoring case; % and _ stand for themselves. */

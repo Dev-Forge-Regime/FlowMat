@@ -154,6 +154,35 @@
 
 API를 더하므로 `OpenApiConfig.API_VERSION`의 가운데 번호를 올리고 `docs/api/openapi.json`을 맞춘다.
 
+### 둘째 목록: 수주와 전표
+
+서버(2026-12-25, V180, API 2.8.0):
+
+| 주소 | 답 |
+|---|---|
+| `GET /sales-orders/search`, `/sales-invoices/search`, `/purchase-invoices/search` | 한 쪽과 `nextCursor`. `status`, `q`, 전표는 `partnerId`도 |
+| `GET /sales-orders/to-ship` | 다 보내지 않은 확정 수주의 수와 남은 금액 |
+| `GET /sales-invoices/open`, `/purchase-invoices/open` | 남은 돈이 있는 전표 모두(`partnerId`로 한 거래처만). 자르지 않는다 |
+| `GET /sales-invoices/supply-totals`, `/purchase-invoices/supply-totals` | 기간의 공급가액 합과 달마다의 합. 취소는 뺀다. 기간은 10년까지 |
+| `GET /sales-invoices/partners`, `/purchase-invoices/partners` | 전표가 있는 거래처 |
+
+잰 값(위와 같은 자료, 세 번째 호출):
+
+| 요청 | 3,000건 | 30,000건 |
+|---|---|---|
+| 수주 첫 쪽 | 0.06초 · 0.1 MB | 0.06초 · 0.1 MB |
+| 매출 전표 첫 쪽 | 0.04초 · 0.1 MB | 0.05초 · 0.1 MB |
+| 매입 전표 첫 쪽 | 0.03초 · 0.1 MB | 0.03초 · 0.1 MB |
+| 보낼 수주(모두 확정한 자료) | 0.09초 | 0.93초 |
+| 열린 매출 전표 | 0.05초 · 0.09 MB | 0.29초 · 0.9 MB |
+| 기간 합계 | 0.02초 | 0.02초 |
+| 수주 손익(기간 없이) | 2.02초 → 0.38초 | 20.2초 → 2.25초 |
+| 수주 손익(이번 달) | 0.08초 | 0.21초 |
+
+수주 손익이 느렸던 까닭은 품목 단가를 (품목, 출하일)마다 따로 물은 것이다. 이제 단가 이력을 한 번 읽는다.
+
+커서 조건에는 `created_at <= 커서의 때`를 함께 적는다. "때가 앞이거나, 같은 때에 id가 앞"만 적으면 색인이 자리를 바로 찾지 못해, 30,000건의 끝 쪽에서 10.5 ms가 걸렸다(뒤에는 0.16 ms).
+
 ## 정한 것
 
 1. 모양은 새 주소 `/search`다(결정 1, 2).
