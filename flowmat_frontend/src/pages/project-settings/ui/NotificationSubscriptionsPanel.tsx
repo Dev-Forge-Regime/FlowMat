@@ -48,9 +48,9 @@ export function NotificationSubscriptionsPanel({ projectId }: { projectId: strin
     <section aria-label={t('Notifications')} className="ui-section">
       <h2 className="ui-flush">{t('Notifications')}</h2>
       <p className="inspector-hint">
-        Choose what else you hear about in this project, on Home. Work given to you and approvals always come.
+        {t('Choose what else you hear about in this project, on Home. Work given to you and approvals always come.')}
       </p>
-      {query.isError && <p role="alert">{errorMessage(query.error, 'Failed to load your notification choices.')}</p>}
+      {query.isError && <p role="alert">{errorMessage(query.error, t('Failed to load your notification choices.'))}</p>}
       {TOPICS.map(({ topic, label, hint }) => {
         const row = rows.find((one) => one.topic === topic)
         const checked = saving?.topic === topic ? saving.subscribed : row?.subscribed ?? false
@@ -59,12 +59,12 @@ export function NotificationSubscriptionsPanel({ projectId }: { projectId: strin
             <label>
               <input type="checkbox" checked={checked} disabled={!row || set.isPending}
                 onChange={(event) => choose(topic, event.target.checked)} />{' '}
-              {label}
+              {t(label)}
             </label>
-            <span className="inspector-hint">{hint}</span>
+            <span className="inspector-hint">{t(hint)}</span>
             {topic === 'work_order_due' && (
               <label className="ui-caption">
-                Days before the planned end{' '}
+                {t('Days before the planned end')}{' '}
                 <input aria-label={t('Days before the planned end')} type="number" min={0} max={30} step={1} value={shownDays}
                   data-width="days" onChange={(event) => setDays(event.target.value)} onBlur={saveDays} />
               </label>
@@ -72,7 +72,7 @@ export function NotificationSubscriptionsPanel({ projectId }: { projectId: strin
           </div>
         )
       })}
-      {set.isError && <p role="alert">{errorMessage(set.error, 'Failed to save the notification choice.')}</p>}
+      {set.isError && <p role="alert">{errorMessage(set.error, t('Failed to save the notification choice.'))}</p>}
     </section>
   )
 }

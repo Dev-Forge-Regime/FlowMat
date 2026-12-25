@@ -1,3 +1,5 @@
+import { nameOf, t } from '../../../shared/i18n/t'
+import { translateServerMessage } from '../../../shared/i18n/serverMessages'
 import type { HttpProfile } from '../../connector/model/types'
 import type { IntegrationJob, IntegrationKind, IntegrationRun } from './types'
 
@@ -45,7 +47,7 @@ export function jobForm(job: IntegrationJob): IntegrationJobForm {
 export function jobBody(form: IntegrationJobForm): string {
   let mapping: unknown
   try { mapping = JSON.parse(form.mapping) }
-  catch { throw new Error('The mapping must be valid JSON.') }
+  catch { throw new Error(t('The mapping must be valid JSON.')) }
   const push = form.kind === 'push_stock'
   return JSON.stringify({
     name: form.name.trim(), kind: form.kind, profileVersionId: form.profileVersionId, operationId: form.operationId,
@@ -68,12 +70,12 @@ const STATUS_LABELS: Record<string, string> = {
 
 /** One line for a run: what happened, the counts and the message. */
 export function runSummary(run: IntegrationRun): string {
-  const parts = [STATUS_LABELS[run.status] ?? run.status]
+  const parts = [nameOf('jobStatus', STATUS_LABELS[run.status] ?? run.status)]
   if (run.rowsTotal !== null && run.rowsTotal !== undefined) {
-    parts.push(`${run.rowsApplied ?? 0} of ${run.rowsTotal} taken`)
-    if (run.rowsLeftOut) parts.push(`${run.rowsLeftOut} left out`)
+    parts.push(t('{taken} of {total} taken', { taken: run.rowsApplied ?? 0, total: run.rowsTotal }))
+    if (run.rowsLeftOut) parts.push(t('{count} left out', { count: run.rowsLeftOut }))
   }
-  if (run.message) parts.push(run.message)
+  if (run.message) parts.push(translateServerMessage(run.message))
   return parts.join(' · ')
 }
 
@@ -84,5 +86,5 @@ const RESULT_LABELS: Record<string, string> = {
 }
 
 export function resultLabel(result: string): string {
-  return RESULT_LABELS[result] ?? result
+  return nameOf('jobResult', RESULT_LABELS[result] ?? result)
 }
