@@ -144,7 +144,7 @@ export function PlanPanel({ canvas, nameOf }: Props) {
           {plan.assumptions.some((assumption) => assumption.kind === 'loop') && (
             <ul aria-label={t('Loops')} className="ui-list ui-follow">
               {plan.assumptions.filter((assumption) => assumption.kind === 'loop').map((assumption) => (
-                <li key={assumption.at}>{nameOf(assumption.at)}: {assumption.value}</li>
+                <li key={assumption.at}>{nameOf(assumption.at)}: {translateServerMessage(assumption.value)}</li>
               ))}
             </ul>
           )}
