@@ -97,7 +97,7 @@ export function PartnersRoute() {
     <PartnerCsvPanel projectId={projectId} partners={all} />
     <div className="partners-layout">
       <section ref={listRef} aria-label={t('Partner list')} className="ui-scroll-x">
-        <button type="button" className="ui-stacked-only" onClick={() => choose(null)}>{t('New partner')}</button>
+        <button type="button" data-stacked-only onClick={() => choose(null)}>{t('New partner')}</button>
         <div className="ui-toolbar-end ui-mb2">
           <label>{t('Search')}<input type="search" value={filter.search} placeholder={t('name, code, contact or number')}
             onChange={(event) => setFilter({ ...filter, search: event.target.value })} /></label>
@@ -127,7 +127,7 @@ export function PartnersRoute() {
             <th>{t('Contact person')}</th><th>{t('Phone')}</th><th>{t('Status')}</th>
           </tr></thead>
           <tbody>{shown.map((one) => <tr key={one.partnerId} data-row={one.partnerId} className={one.active ? undefined : 'is-off'}>
-            <td>{one.partnerCode ?? '—'}</td>
+            <td className="ui-nowrap-text">{one.partnerCode ?? '—'}</td>
             <td><button type="button" data-tone="link" aria-label={t('Edit {name}', { name: one.partnerName })}
               onClick={() => choose(one)}>{one.partnerName}</button></td>
             <td>{roleText(one)}</td>

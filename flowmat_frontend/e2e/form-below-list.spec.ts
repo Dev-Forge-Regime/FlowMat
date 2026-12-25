@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 /**
@@ -11,11 +11,11 @@ const orders = Array.from({ length: 40 }, (_, index) => ({
   note: null, orderValue: 1000, shipping: 'none', lines: [], version: 0, createdBy: 'demo-owner', createdAt: '2041-01-02T00:00:00Z',
 }))
 
-async function openSales(page: Page, width: number, height: number) {
+async function openSales(page: Page, width: number, height: number, rows = orders.length) {
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const { pathname } = new URL(route.request().url())
     if (await answerAuth(route, pathname)) return
-    if (pathname === '/api/sales-orders') return ok(route, orders)
+    if (pathname === '/api/sales-orders') return ok(route, orders.slice(0, rows))
     return ok(route, [])
   })
   await mockedLogin(page)
@@ -60,5 +60,36 @@ for (const width of [1280, 1024, 390]) {
       return list.scrollLeft === 0 && [box.left + 1, box.right - 1]
         .every((x) => document.elementFromPoint(x, box.top + box.height / 2) === button)
     })).toBe(true)
+  })
+}
+
+/** In the window and not under the bar that stays at its top, which toBeInViewport would let pass. */
+async function expectUncovered(element: Locator) {
+  await expect.poll(() => element.evaluate((node) => {
+    const box = node.getBoundingClientRect()
+    return [box.top + 1, box.bottom - 1].every((y) => node.contains(document.elementFromPoint(box.left + 4, y)))
+  })).toBe(true)
+}
+
+const partners = Array.from({ length: 40 }, (_, index) => ({
+  partnerId: `p-${index + 1}`, projectId: 'prj-e2e', partnerCode: `C-${index + 1}`, partnerName: `Partner ${index + 1}`,
+  customer: true, supplier: false, businessNumber: null, representative: null, contactName: null, phone: null, email: null,
+  address: null, paymentTermsDays: null, creditLimit: null, note: null, active: true, version: 0, createdBy: 'demo-owner',
+  createdAt: '2041-01-02T00:00:00Z',
+}))
+
+for (const rows of [5, 40]) {
+  test(`on a phone the form's heading shows below the top bar with ${rows} rows`, async ({ page }) => {
+    await openSales(page, 390, 844, rows)
+    await page.getByRole('button', { name: 'Open SO-0001' }).click()
+    await expectUncovered(page.getByRole('heading', { name: /SO-0001 ·/ }))
+
+    await page.route(/\/api\/partners/, (route) => ok(route, partners.slice(0, rows)))
+    await page.goto('/projects/prj-e2e/partners')
+    await page.getByRole('button', { name: 'Edit Partner 1', exact: true }).click()
+    await expectUncovered(page.getByRole('heading', { name: 'Edit Partner 1' }))
+    // The way back and the way to a new one look like buttons.
+    const add = page.getByRole('region', { name: 'Partner list' }).getByRole('button', { name: 'New partner' })
+    await expect(add).toHaveCSS('border-top-style', 'solid')
   })
 }

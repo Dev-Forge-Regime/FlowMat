@@ -159,7 +159,7 @@ export function SalesOrdersRoute() {
       <Link to={`/projects/${encodeURIComponent(projectId)}/partners`}>{t('Customers are kept under Partners.')}</Link></p>
     <div className="sales-layout">
       <section ref={listRef} aria-label={t('Sales order list')} className="ui-scroll-x">
-        <button type="button" className="ui-stacked-only" onClick={() => choose(null)}>{t('New quote')}</button>
+        <button type="button" data-stacked-only onClick={() => choose(null)}>{t('New quote')}</button>
         {editionAllows(edition.data, 'mes') && <PlanSuggestionsPanel projectId={projectId} onOpen={(salesOrderId) => {
           const found = orders.find((one) => one.salesOrderId === salesOrderId)
           if (found) choose(found)
@@ -190,7 +190,7 @@ export function SalesOrdersRoute() {
       <div ref={formRef} className="ui-field--shrink">
       <form onSubmit={submit} aria-label={open ? open.orderNumber : t('New quote')} className="ui-stack ui-page--start">
         <h2 className="ui-flush">{open ? `${open.orderNumber} · ${statusText(open.status)}` : t('New quote')}</h2>
-        {open && <button type="button" className="ui-stacked-only" onClick={() => showRow(listRef.current, open.salesOrderId)}>
+        {open && <button type="button" data-stacked-only onClick={() => showRow(listRef.current, open.salesOrderId)}>
           {t('Back to the list')}</button>}
         {open?.status === 'cancelled' && <p className="inspector-hint">{t('Cancelled: {reason}', { reason: open.cancelReason ?? '' })}</p>}
         {open?.status === 'closed' && <p className="inspector-hint">{t('Closed: {reason}', { reason: open.closeReason ?? '' })}</p>}
