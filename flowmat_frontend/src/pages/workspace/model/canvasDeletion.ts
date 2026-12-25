@@ -1,4 +1,5 @@
 import { getRelatedConnectionIds } from '../../../entities/workflow/model/connectionPolicy'
+import { t } from '../../../shared/i18n/t'
 
 type Edge = { id: string; fromProcessId: string; toProcessId: string }
 
@@ -27,11 +28,14 @@ export function deleteConfirmation({ nodeIds, edgeIds }: DeleteSelection, edges:
   }
   if (connected.size === 0) return null
   if (nodeIds.length === 1) {
-    return `Deleting this node will also remove ${connected.size} connected connection${connected.size === 1 ? '' : 's'}. Continue?`
+    return connected.size === 1 ? t('Deleting this node will also remove 1 connected connection. Continue?')
+      : t('Deleting this node will also remove {count} connected connections. Continue?', { count: connected.size })
   }
   const implicit = [...connected].filter((edgeId) => !edgeIds.includes(edgeId)).length
-  return `Deleting ${nodeIds.length} nodes will also remove ${connected.size} connected connections`
-    + `${implicit > 0 ? ` (${implicit} implicit)` : ''}. Continue?`
+  const values = { nodes: nodeIds.length, count: connected.size, implicit }
+  return implicit > 0
+    ? t('Deleting {nodes} nodes will also remove {count} connected connections ({implicit} implicit). Continue?', { ...values })
+    : t('Deleting {nodes} nodes will also remove {count} connected connections. Continue?', { ...values })
 }
 
 /**

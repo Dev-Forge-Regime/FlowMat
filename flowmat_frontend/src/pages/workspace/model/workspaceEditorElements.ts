@@ -11,6 +11,7 @@ import {
   type EditorElement,
   type Vec2,
 } from '@dev-forge-regime/flowmat-editor'
+import { t } from '../../../shared/i18n/t'
 
 /** New editor elements placed on the workspace, freehand strokes made relative, and what a selection's style reads as. */
 
@@ -121,7 +122,7 @@ export function createWorkspaceEditorElement(
     case 'editor-connector':
       // Connectors are created by dragging between two shapes' anchor points inside
       // WorkspaceEditorLayer's own pointer handlers, not by a single pane click.
-      throw new Error('Connector elements are created via drag-to-connect, not click placement.')
+      throw new Error(t('Connector elements are created via drag-to-connect, not click placement.'))
     case 'editor-text':
       return {
         element: createTextElement({
@@ -131,10 +132,10 @@ export function createWorkspaceEditorElement(
           width: 140,
           height: 36,
           order,
-          text: 'Text',
+          text: t('Text'),
           style: {
             color: '#111827',
-            fontFamily: 'Inter, system-ui, sans-serif',
+            fontFamily: ['Inter', 'system-ui', 'sans-serif'].join(', '),
             fontSize: 16,
             fontWeight: 600,
             opacity: 1,
@@ -197,19 +198,19 @@ export function hasGroupedEditorSelection(elements: readonly EditorElement[]) {
 export function editorElementLabel(element: EditorElement) {
   switch (element.type) {
     case 'rectangle':
-      return 'Rectangle'
+      return t('Rectangle')
     case 'ellipse':
-      return 'Ellipse'
+      return t('Ellipse')
     case 'polygon':
-      return 'Polygon'
+      return t('Polygon')
     case 'line':
-      return 'Line'
+      return t('Line')
     case 'freehand':
-      return 'Freehand'
+      return t('Freehand')
     case 'text':
-      return 'Text'
+      return t('Text')
     case 'group':
-      return 'Group'
+      return t('Group')
   }
 }
 

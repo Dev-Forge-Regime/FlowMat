@@ -18,6 +18,7 @@ import type { CanvasAnnotationViewModel } from '../../../entities/workflow/model
 import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
 import { saveCanvasEdit } from './canvasSave'
 import { keepsUnsavedEdit } from './workspaceEditorDocument'
+import { t } from '../../../shared/i18n/t'
 
 interface Options {
   workflowId: string
@@ -104,18 +105,18 @@ export function useEditorLayerPersistence({ workflowId, annotationByElementId, o
         }
         if (notice) onError?.(notice)
       } catch (error) {
-        const message = errorMessage(error, 'Failed to save editor document.')
+        const message = errorMessage(error, t('Failed to save editor document.'))
         const status = errorStatus(error)
         if (keepsUnsavedEdit(status)) {
           // A passing failure: keep the edit on screen; the next save works out its changes again, this edit included.
           unsavedRef.current = from
-          onError?.(`${message} Your change is kept and will be saved with your next edit.`)
+          onError?.(t('{reason} Your change is kept and will be saved with your next edit.', { reason: message }))
         } else {
           // The change was refused, or kept being overtaken: the server's version is the one to show.
           unsavedRef.current = null
           sentRef.current = []
           void queryClient.invalidateQueries({ queryKey: key })
-          onError?.(status === 409 ? `${message} Their version is shown.` : message)
+          onError?.(status === 409 ? t('{reason} Their version is shown.', { reason: message }) : message)
         }
       }
     }
@@ -143,7 +144,7 @@ export function useEditorLayerPersistence({ workflowId, annotationByElementId, o
         })
       }))
     } catch (error) {
-      onError?.(error instanceof Error ? error.message : 'Failed to save annotation edits.')
+      onError?.(error instanceof Error ? error.message : t('Failed to save annotation edits.'))
     }
   }, [annotationByElementId, onError, onUpdateAnnotation])
 
@@ -156,7 +157,7 @@ export function useEditorLayerPersistence({ workflowId, annotationByElementId, o
     }
     if (deleteAnnotationIds.length > 0) {
       tasks.push(onDeleteAnnotations(deleteAnnotationIds.map((id) => String(id))).catch((error) => {
-        onError?.(error instanceof Error ? error.message : 'Failed to delete annotations.')
+        onError?.(error instanceof Error ? error.message : t('Failed to delete annotations.'))
       }))
     }
     await Promise.all(tasks)

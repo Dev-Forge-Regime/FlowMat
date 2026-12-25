@@ -1,5 +1,7 @@
 import { create } from 'zustand'
 import type { KernelTime, KernelWalk, KernelWalkStep } from '../../../shared/lib/flowKernel'
+import { translateServerMessage } from '../../../shared/i18n/serverMessages'
+import { t } from '../../../shared/i18n/t'
 import type { WorkOrderWorkingTimeDto } from '../../../entities/production/api/workOrderWorkingTime'
 
 /** How a tried flow ended, in a line. */
@@ -24,31 +26,35 @@ export type ConnectionFlows = Record<string, string>
 /** A quantity with its unit as people read it, or "nothing measured". */
 export function amount(snapshot: Record<string, unknown> | undefined): string {
   const quantity = snapshot?.quantity
-  if (typeof quantity !== 'number') return 'nothing measured'
+  if (typeof quantity !== 'number') return t('nothing measured')
   const unit = typeof snapshot?.unit === 'string' ? ` ${snapshot.unit}` : ''
   return `${Number(quantity.toFixed(4))}${unit}`
 }
 
 export function summarizeWalk(walk: KernelWalk, nameOf: (id: string) => string): TryFlowSummary {
-  if ('error' in walk) return { tone: 'unreadable', headline: `Cannot run: ${walk.error.message}` }
+  if ('error' in walk) return { tone: 'unreadable', headline: t('Cannot run: {reason}', { reason: translateServerMessage(walk.error.message) }) }
   if (walk.status === 'failed') {
     const failed = walk.steps.find((step) => step.status === 'failed' && step.error)
-    return { tone: 'failed', headline: `Fails${failed ? ` at ${nameOf(failed.nodeId)}` : ''}: ${walk.failure?.message ?? ''}` }
+    const reason = translateServerMessage(walk.failure?.message ?? '')
+    return { tone: 'failed', headline: failed ? t('Fails at {name}: {reason}', { name: nameOf(failed.nodeId), reason }) : t('Fails: {reason}', { reason }) }
   }
   if (walk.status === 'running') {
     const refused = walk.steps.find((step) => step.status === 'refused')
-    if (refused) return { tone: 'stopped', headline: `Stops at ${nameOf(refused.nodeId)}: ${refused.refusal?.message ?? ''}` }
+    if (refused) {
+      const reason = translateServerMessage(refused.refusal?.message ?? '')
+      return { tone: 'stopped', headline: t('Stops at {name}: {reason}', { name: nameOf(refused.nodeId), reason }) }
+    }
     const waiting = walk.steps.find((step) => step.status === 'planned')
-    return { tone: 'stopped', headline: waiting ? `${nameOf(waiting.nodeId)} still waits for a branch` : 'Stops before the end' }
+    return { tone: 'stopped', headline: waiting ? t('{name} still waits for a branch', { name: nameOf(waiting.nodeId) }) : t('Stops before the end') }
   }
   const lost = lostByUnit(walk)
   // A loop that kept going back until its pass limit (docs/architecture/adr/ADR-045-closed-loops.md decision 3).
   const limited = walk.events.find((event) => event.type === 'connection_filtered' && event.payload.reason === 'loop_limit')
   return {
     tone: 'finished',
-    headline: `Reaches the end in ${walk.steps.length} ${walk.steps.length === 1 ? 'step' : 'steps'}`
-      + (lost.length > 0 ? `, losing ${lost.join(' and ')} on the way` : '')
-      + (limited ? `; the loop back to ${nameOf(String(limited.payload.targetNodeId))} stopped at its pass limit` : ''),
+    headline: (walk.steps.length === 1 ? t('Reaches the end in 1 step') : t('Reaches the end in {count} steps', { count: walk.steps.length }))
+      + (lost.length > 0 ? t(', losing {amounts} on the way', { amounts: lost.join(t(' and ')) }) : '')
+      + (limited ? t('; the loop back to {name} stopped at its pass limit', { name: nameOf(String(limited.payload.targetNodeId)) }) : ''),
   }
 }
 
@@ -63,6 +69,12 @@ function lostByUnit(walk: Extract<KernelWalk, { steps: unknown }>): string[] {
   return [...totals].map(([unit, lost]) => `${Number(lost.toFixed(4))}${unit ? ` ${unit}` : ''}`)
 }
 
+/** Why a step stopped, in the screens' language; null when it did not. */
+function reasonOf(step: KernelWalkStep): string | null {
+  const message = step.refusal?.message ?? step.error?.message
+  return message === undefined ? null : translateServerMessage(message)
+}
+
 export function walkRows(walk: KernelWalk, nameOf: (id: string) => string): TryFlowRow[] {
   if ('error' in walk) return []
   return walk.steps.map((step, index) => ({
@@ -71,7 +83,7 @@ export function walkRows(walk: KernelWalk, nameOf: (id: string) => string): TryF
     name: nameOf(step.nodeId),
     received: amount(step.input),
     status: step.status,
-    note: step.refusal?.message ?? step.error?.message ?? null,
+    note: reasonOf(step),
   }))
 }
 
@@ -83,7 +95,7 @@ export function connectionFlows(walk: KernelWalk): ConnectionFlows {
   const times: Record<string, number> = {}
   const put = (connectionId: string, label: string) => {
     times[connectionId] = (times[connectionId] ?? 0) + 1
-    flows[connectionId] = times[connectionId] > 1 ? `${times[connectionId]} times, last ${label}` : label
+    flows[connectionId] = times[connectionId] > 1 ? t('{count} times, last {amount}', { count: times[connectionId], amount: label }) : label
   }
   for (const step of walk.steps) {
     const arrivals = step.input.arrivals
@@ -104,7 +116,7 @@ export function tryInput(quantity: string, unit: string, attributes: string):
   const input: Record<string, unknown> = {}
   if (quantity.trim()) {
     const number = Number(quantity)
-    if (!Number.isFinite(number)) return { problem: 'The quantity is not a number.' }
+    if (!Number.isFinite(number)) return { problem: t('The quantity is not a number.') }
     input.quantity = number
   }
   if (unit.trim()) input.unit = unit.trim()
@@ -113,10 +125,10 @@ export function tryInput(quantity: string, unit: string, attributes: string):
     try {
       parsed = JSON.parse(attributes)
     } catch {
-      return { problem: 'The attributes are not JSON.' }
+      return { problem: t('The attributes are not JSON.') }
     }
     if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-      return { problem: 'The attributes are a JSON object, like {"lot": "A"}.' }
+      return { problem: t('The attributes are a JSON object, like {"lot": "A"}.') }
     }
     input.attrs = parsed
   }
@@ -152,15 +164,15 @@ export function shownTime(time: string): string {
 /** How long from one time to another, as people say it: `4 h 30 min`, `2 min`, `45 s`. */
 export function duration(from: string, to: string): string {
   const seconds = Math.max(0, Math.round((Date.parse(to) - Date.parse(from)) / 1000))
-  if (seconds < 60) return `${seconds} s`
+  if (seconds < 60) return t('{seconds} s', { seconds })
   const minutes = Math.round(seconds / 60)
-  if (minutes < 60) return `${minutes} min`
+  if (minutes < 60) return t('{minutes} min', { minutes })
   const hours = Math.floor(minutes / 60)
   const rest = minutes % 60
-  if (hours < 48) return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`
+  if (hours < 48) return rest === 0 ? t('{hours} h', { hours }) : t('{hours} h {minutes} min', { hours, minutes: rest })
   const days = Math.floor(hours / 24)
   const restHours = hours % 24
-  return restHours === 0 ? `${days} d` : `${days} d ${restHours} h`
+  return restHours === 0 ? t('{days} d', { days }) : t('{days} d {hours} h', { days, hours: restHours })
 }
 
 /**
@@ -172,10 +184,11 @@ export function timeNotes(walk: KernelWalk, equipmentCode: string | null): (stri
   if ('error' in walk || !walk.times) return []
   return walk.times.map((time) => {
     if (!time.scheduledAt) return null
-    if (!time.held) return `from ${shownTime(time.scheduledAt)}`
+    const at = shownTime(time.scheduledAt)
+    if (!time.held) return t('from {time}', { time: at })
     const names = [time.held.equipmentId ? equipmentCode ?? time.held.equipmentId : null, ...time.held.crew]
       .filter((name): name is string => Boolean(name))
-    return `from ${shownTime(time.scheduledAt)}${names.length > 0 ? ` (waits for ${names.join(', ')})` : ''}`
+    return names.length > 0 ? t('from {time} (waits for {names})', { time: at, names: names.join(', ') }) : t('from {time}', { time: at })
   })
 }
 
@@ -186,7 +199,7 @@ export function timeSummary(walk: KernelWalk, start: string): string | null {
   for (const time of walk.times) {
     if (time.endedAt && (last === null || Date.parse(time.endedAt) > Date.parse(last))) last = time.endedAt
   }
-  return last === null ? null : `Ends ${shownTime(last)}, ${duration(start, last)} after the start`
+  return last === null ? null : t('Ends {time}, {duration} after the start', { time: shownTime(last), duration: duration(start, last) })
 }
 
 /** What the canvas shows of the last try: the amount on each connection, until the drawing changes. */

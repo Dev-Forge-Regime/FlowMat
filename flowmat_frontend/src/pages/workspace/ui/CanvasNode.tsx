@@ -18,7 +18,7 @@ import { useCanvasInteractionStore } from '../model/canvasInteractionStore'
 import { issueMarkLabel, useIssueMarksStore } from '../model/issueMarks'
 import { useLoopMarksStore } from '../model/loopMarks'
 import { portStackHeight } from '../model/nodeHeight'
-import { t } from '../../../shared/i18n/t'
+import { nameOf, t } from '../../../shared/i18n/t'
 import { NodeLoopMark } from './LoopMark'
 
 const COLOR_MAP: Record<string, string> = {
@@ -121,7 +121,7 @@ function InputPortRow({ port, onSelect }: PortRowProps) {
       {connCount > 0 && (
         <span
           className="canvas-node__port-badge"
-          title={`${connCount} connection${connCount === 1 ? '' : 's'}`}
+          title={connCount === 1 ? t('1 connection') : t('{count} connections', { count: connCount })}
         >
           {connCount}
         </span>
@@ -140,7 +140,7 @@ function OutputPortRow({ port, onSelect }: PortRowProps) {
       {connCount > 0 && (
         <span
           className="canvas-node__port-badge"
-          title={`${connCount} connection${connCount === 1 ? '' : 's'}`}
+          title={connCount === 1 ? t('1 connection') : t('{count} connections', { count: connCount })}
         >
           {connCount}
         </span>
@@ -233,7 +233,7 @@ export function CanvasNode({ data: node, selected }: CanvasNodeComponentProps) {
                     background: hex,
                     outline: node.colorScheme === scheme ? '2px solid var(--accent)' : 'none',
                   }}
-                  title={scheme}
+                  title={nameOf('color', scheme)}
                   onClick={(e) => {
                     e.stopPropagation()
                     closeColorPicker()
@@ -254,7 +254,7 @@ export function CanvasNode({ data: node, selected }: CanvasNodeComponentProps) {
               startInlineEdit(node.id)
             }}
           >
-            Aa
+            {t('Aa')}
           </button>
           <button
             type="button"
@@ -267,7 +267,7 @@ export function CanvasNode({ data: node, selected }: CanvasNodeComponentProps) {
               requestDuplicateNode(node.id)
             }}
           >
-            Copy
+            {t('Copy')}
           </button>
           <button
             type="button"
@@ -280,7 +280,7 @@ export function CanvasNode({ data: node, selected }: CanvasNodeComponentProps) {
               requestDeleteNode(node.id)
             }}
           >
-            Del
+            {t('Del')}
           </button>
         </div>
       </NodeToolbar>
@@ -301,7 +301,7 @@ export function CanvasNode({ data: node, selected }: CanvasNodeComponentProps) {
         <span
           className="canvas-node__color-chip"
           style={{ background: headerColor }}
-          title={node.colorScheme}
+          title={nameOf('color', node.colorScheme)}
         />
         {editing ? (
           <input
@@ -324,7 +324,7 @@ export function CanvasNode({ data: node, selected }: CanvasNodeComponentProps) {
         <span className="canvas-node__type">{t(nodeDefinition.label)}</span>
         {node.editingByUserId && (
           <span className="canvas-node__editing-badge" title={t('{editingByUserId} is editing', { editingByUserId: node.editingByUserId })}>
-            Edit
+            {nameOf('badge', 'Edit')}
           </span>
         )}
 
