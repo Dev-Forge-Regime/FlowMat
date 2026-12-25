@@ -33,6 +33,7 @@ import org.myweb.flowmat.domain.project.application.publicapi.ProjectAccess;
 import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
 import org.myweb.flowmat.global.id.IdGenerator;
+import org.myweb.flowmat.global.util.DocumentNumbers;
 import org.myweb.flowmat.global.util.StorableText;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -70,7 +71,7 @@ public class CustomerPaymentService {
         access.requireProjectReadAccess(project);
         List<CustomerPayment> found = payments.findAllByProjectId(project).stream()
             .filter(one -> partnerId == null || partnerId.isBlank() || partnerId.trim().equals(one.getPartnerId()))
-            .sorted(Comparator.comparing(CustomerPayment::getPaymentNumber).reversed())
+            .sorted(Comparator.comparing(CustomerPayment::getPaymentNumber, DocumentNumbers.ORDER).reversed())
             .toList();
         return responses(found);
     }
@@ -303,7 +304,7 @@ public class CustomerPaymentService {
         return found.stream().map(one -> {
             List<PaymentAllocation> rows = allocationsOf.getOrDefault(one.getPaymentId(), List.of()).stream()
                 .sorted(Comparator.comparing(PaymentAllocation::getCreatedAt)
-                    .thenComparing(row -> numbers.getOrDefault(row.getInvoiceId(), ""))).toList();
+                    .thenComparing(row -> numbers.getOrDefault(row.getInvoiceId(), ""), DocumentNumbers.ORDER)).toList();
             BigDecimal allocated = sum(rows.stream().filter(PaymentAllocation::live).toList());
             BigDecimal refunded = refundedOf.getOrDefault(one.getPaymentId(), BigDecimal.ZERO);
             boolean recorded = CustomerPayment.RECORDED.equals(one.getStatus());

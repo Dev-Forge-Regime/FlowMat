@@ -39,6 +39,7 @@ import org.myweb.flowmat.domain.sales.repository.SalesShipmentLineRepository;
 import org.myweb.flowmat.domain.sales.repository.SalesShipmentRepository;
 import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
+import org.myweb.flowmat.global.util.DocumentNumbers;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -155,7 +156,7 @@ public class SalesMarginService {
             found.add(new SalesMarginResponse(order.getSalesOrderId(), order.getOrderNumber(), order.getPartnerName(), order.getStatus(),
                 revenue, cost, complete ? revenue.subtract(cost) : null, complete, rows));
         }
-        found.sort(Comparator.comparing(SalesMarginResponse::orderNumber).reversed());
+        found.sort(Comparator.comparing(SalesMarginResponse::orderNumber, DocumentNumbers.ORDER).reversed());
         return found;
     }
 

@@ -32,6 +32,7 @@ import org.myweb.flowmat.domain.project.application.publicapi.ProjectAccess;
 import org.myweb.flowmat.domain.project.application.publicapi.ProjectCalendarQuery;
 import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
+import org.myweb.flowmat.global.util.DocumentNumbers;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -82,7 +83,7 @@ public class PartnerLedgerService {
         }
         PartnerView partner = partners.find(project, partnerId.trim()).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
         List<Change> changes = RECEIVABLE.equals(side) ? received(project, partner.partnerId()) : owed(project, partner.partnerId());
-        changes.sort(Comparator.comparing(Change::date).thenComparing(Change::at).thenComparing(Change::number)
+        changes.sort(Comparator.comparing(Change::date).thenComparing(Change::at).thenComparing(Change::number, DocumentNumbers.ORDER)
             .thenComparing(Change::cancellation));
 
         BigDecimal balance = BigDecimal.ZERO;

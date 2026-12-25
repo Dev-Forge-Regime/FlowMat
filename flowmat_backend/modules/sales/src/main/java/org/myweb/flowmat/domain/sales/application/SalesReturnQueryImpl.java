@@ -13,6 +13,7 @@ import org.myweb.flowmat.domain.sales.domain.entity.SalesOrder;
 import org.myweb.flowmat.domain.sales.domain.entity.SalesReturn;
 import org.myweb.flowmat.domain.sales.repository.SalesOrderRepository;
 import org.myweb.flowmat.domain.sales.repository.SalesReturnRepository;
+import org.myweb.flowmat.global.util.DocumentNumbers;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,7 +43,7 @@ public class SalesReturnQueryImpl implements SalesReturnQuery {
     private List<ReturnView> views(List<SalesReturn> found) {
         Map<String, SalesOrder> orderOf = orders.findAllById(found.stream().map(SalesReturn::getSalesOrderId).distinct().toList()).stream()
             .collect(Collectors.toMap(SalesOrder::getSalesOrderId, Function.identity()));
-        return found.stream().sorted(Comparator.comparing(SalesReturn::getReturnNumber))
+        return found.stream().sorted(Comparator.comparing(SalesReturn::getReturnNumber, DocumentNumbers.ORDER))
             .map(one -> new ReturnView(one.getReturnId(), one.getReturnNumber(),
                 orderOf.containsKey(one.getSalesOrderId()) ? orderOf.get(one.getSalesOrderId()).getPartnerId() : null,
                 one.getShipmentId(), one.getShipmentLineId(), one.getItemId(), one.getQuantity(), one.getReturnedOn(), one.getReason(),
