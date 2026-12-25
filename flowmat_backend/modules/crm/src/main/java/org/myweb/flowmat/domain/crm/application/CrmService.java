@@ -41,6 +41,7 @@ import org.myweb.flowmat.domain.sales.application.publicapi.SalesOrderView;
 import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
 import org.myweb.flowmat.global.id.IdGenerator;
+import org.myweb.flowmat.global.util.DocumentNumbers;
 import org.myweb.flowmat.global.util.StorableText;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -247,7 +248,7 @@ public class CrmService {
         Map<String, String> names = partnerNames(project);
         List<Opportunity> found = opportunities.findAllByProjectId(project).stream()
             .filter(one -> blank(stage) || stage.trim().equals(one.getStage()))
-            .sorted(Comparator.comparing(Opportunity::getOpportunityNumber).reversed()).toList();
+            .sorted(Comparator.comparing(Opportunity::getOpportunityNumber, DocumentNumbers.ORDER).reversed()).toList();
         Map<String, List<OpportunityLineResponse>> linesOf = lineResponses(found.stream().map(Opportunity::getOpportunityId).toList());
         return found.stream().map(one -> opportunity(one, names, linesOf)).toList();
     }

@@ -1,6 +1,7 @@
 import type { AllocationInput, PaymentInput, PaymentMethod } from '../../../entities/billing/api/useBilling'
 import type { SupplierPaymentInput, SupplierPaymentMethod } from '../../../entities/billing/api/usePurchases'
 import { t } from '../../../shared/i18n/t'
+import { compareDocumentNumbers } from '../../../shared/lib/documentNumber'
 
 export const PAYMENT_METHODS: PaymentMethod[] = ['bank_transfer', 'cash', 'card', 'bill', 'other']
 /** A supplier can also be settled by an offset, such as a return credit (ADR-058 decision 5). */
@@ -56,7 +57,7 @@ export function parseWon(typed: string): number | null {
 export function openInvoices<T extends OpenInvoiceLike>(invoices: T[], partnerId: string): T[] {
   return invoices
     .filter((one) => one.partnerId === partnerId && one.status !== 'cancelled' && one.balance > 0)
-    .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.invoiceNumber.localeCompare(b.invoiceNumber))
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || compareDocumentNumbers(a.invoiceNumber, b.invoiceNumber))
 }
 
 /**

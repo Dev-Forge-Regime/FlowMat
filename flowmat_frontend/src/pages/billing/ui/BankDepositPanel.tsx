@@ -12,6 +12,7 @@ import { ColumnPicker } from './ColumnPicker'
 import { ReversalNote } from './ReversalNote'
 import { heldBack, reversals, type StatementLine } from '../model/reversals'
 import { depositOpposites, depositRowsFromCsv } from '../model/bankDepositModel'
+import { translateServerMessage } from '../../../shared/i18n/serverMessages'
 
 function statusText(status: BankDepositStatus): string {
   switch (status) {
@@ -213,6 +214,7 @@ export function BankDepositPanel({ projectId, customers }: { projectId: string; 
                   ?? one.candidates.find((c) => c.partnerId === id)?.partnerName}</option>)}
             </select>}</td>
           <td title={one.message ?? undefined}>{statusText(one.status)}{one.paymentNumber ? ` · ${one.paymentNumber}` : ''}
+            {one.status === 'error' && one.message && <span className="inspector-hint">{translateServerMessage(one.message)}</span>}
             {!done && one.status === 'match' && one.needsConfirmation && choices[one.row] === one.partnerId && <label className="ui-check-tight">
               <input type="checkbox" aria-label={t('Confirm the suggested customer of deposit {n}', { n: one.row })}
                 checked={confirmed.has(one.row)} onChange={(event) => {

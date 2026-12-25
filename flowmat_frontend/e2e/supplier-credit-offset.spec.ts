@@ -26,6 +26,7 @@ test('supplier credit offset: settle an invoice with a return credit', async ({ 
     if (method === 'GET' && ['/api/projects', '/api/organizations', '/api/notifications', '/api/purchase-invoices', '/api/payables',
       '/api/supplier-payments'].includes(pathname)) return ok(route, [])
     if (method === 'GET' && pathname === '/api/purchase-invoices/unbilled') return ok(route, [])
+    if (method === 'GET' && pathname === '/api/period-closes') return ok(route, [])
     if (method === 'GET' && pathname === '/api/notifications/unread-count') return ok(route, { unread: 0 })
     if (method === 'GET' && pathname === '/api/partners') return ok(route, [supplier])
     if (method === 'GET' && pathname === '/api/purchase-invoices/candidates') return ok(route, [])

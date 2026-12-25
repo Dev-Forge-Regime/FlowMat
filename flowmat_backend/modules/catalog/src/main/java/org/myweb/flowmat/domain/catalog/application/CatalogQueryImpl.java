@@ -8,10 +8,12 @@ import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogEquipmentView;
@@ -104,6 +106,12 @@ public class CatalogQueryImpl implements CatalogQuery {
         List<Item> items = itemRepository.findAllById(itemIds);
         Map<String, UnitMaster> units = units(items);
         return items.stream().collect(Collectors.toMap(Item::getItemId, item -> view(item, units)));
+    }
+
+    @Override
+    public Set<String> findItemIdsByText(String projectId, String text) {
+        String pattern = "%" + text.toLowerCase(Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+        return Set.copyOf(itemRepository.findIdsByText(projectId, pattern));
     }
 
     @Override

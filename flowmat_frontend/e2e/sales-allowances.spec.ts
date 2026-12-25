@@ -77,3 +77,53 @@ for (const paid of [false, true]) {
     expect(sent[1]).toEqual(sent[0])
   })
 }
+
+// One rate off the whole invoice (ADR-104): the lines are filled and sent as amounts, the reason is only suggested, and a line
+// typed by hand takes the rate away.
+test('sales allowance: a rate fills the lines, which are what is sent', async ({ page }) => {
+  const sent: { allowances: unknown; reason: string }[] = []
+  const invoice = { invoiceId: 'inv-1', projectId: 'prj-rate', invoiceNumber: 'INV-0001', status: 'issued', taxType: 'taxable',
+    issueDate: '2041-09-05', dueDate: '2041-10-05', partnerId: 'b', partnerName: 'Bakery', supplyAmount: 3008, taxAmount: 300,
+    totalAmount: 3308, paidAmount: 0, balance: 3308, creditedAmount: 0, lines: [] }
+  const line = (n: number, left: number) => ({ invoiceLineId: `line-${n}`, lineNo: n, shipmentNumber: 'SH-0001', itemCode: 'BREAD',
+    itemName: 'Bread', unitCode: 'ea', quantity: 1, unitPrice: left, supplyAmount: left, creditedSupply: 0, leftSupply: left })
+  await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
+    const request = route.request()
+    const { pathname } = new URL(request.url())
+    if (await answerAuth(route, pathname)) return
+    if (pathname === '/api/notifications/unread-count') return ok(route, { unread: 0 })
+    if (pathname.startsWith('/api/billing-profiles/') || pathname.startsWith('/api/accounting-profiles/')) return ok(route, null)
+    if (pathname === '/api/sales-invoices') return ok(route, [invoice])
+    if (pathname === '/api/sales-invoices/inv-1/allowance-lines') return ok(route, [line(1, 999), line(2, 999), line(3, 1010)])
+    if (pathname === '/api/sales-credit-notes' && request.method() === 'POST') {
+      sent.push(request.postDataJSON() as (typeof sent)[number])
+      return ok(route, { creditNumber: 'CN-0001' })
+    }
+    return ok(route, [])
+  })
+  await mockedLogin(page)
+  await page.goto('/projects/prj-rate/billing')
+  await page.getByRole('button', { name: 'More actions for INV-0001' }).click({ timeout: 15_000 })
+  await page.getByRole('button', { name: 'Credit note on INV-0001' }).click()
+  const panel = page.getByRole('region', { name: 'Credit notes for INV-0001' })
+  await panel.getByRole('button', { name: 'Reduce the price instead' }).click()
+  const form = panel.getByRole('group', { name: 'Price reduction' })
+  const rate = form.getByLabel('Rate off the whole invoice (%)')
+  await rate.fill('5')
+  await expect(form.getByLabel('Amount off line 3')).toHaveValue('50')
+  await expect(form.getByLabel('Reason')).toHaveValue('5% off the whole invoice')
+  await expect(form.getByLabel('Credit amounts')).toHaveText('Supply 150 · Tax 15 · Total 165')
+  await form.getByLabel('Amount off line 3').fill('40')
+  await expect(rate).toHaveValue('')
+  await expect(form.getByLabel('Amount off line 1')).toHaveValue('50')
+  await expect(form.getByLabel('Reason')).toHaveValue('')
+  // A reason already written is not written over.
+  await form.getByLabel('Reason').fill('Agreed by phone')
+  await rate.fill('10')
+  await expect(form.getByLabel('Reason')).toHaveValue('Agreed by phone')
+  await form.getByRole('button', { name: 'Issue price reduction' }).click()
+  await expect.poll(() => sent.length).toBe(1)
+  expect(sent[0].allowances).toEqual([{ invoiceLineId: 'line-1', supplyAmount: 100 }, { invoiceLineId: 'line-2', supplyAmount: 99 },
+    { invoiceLineId: 'line-3', supplyAmount: 101 }])
+  expect(sent[0].reason).toBe('Agreed by phone')
+})

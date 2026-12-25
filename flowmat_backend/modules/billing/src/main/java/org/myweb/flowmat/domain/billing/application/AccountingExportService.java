@@ -30,6 +30,7 @@ import org.myweb.flowmat.domain.project.application.publicapi.ProjectAccess;
 import org.myweb.flowmat.domain.project.application.publicapi.ProjectCalendarQuery;
 import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
+import org.myweb.flowmat.global.util.DocumentNumbers;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.myweb.flowmat.domain.billing.repository.SalesCreditNoteRepository;
@@ -197,7 +198,7 @@ public class AccountingExportService {
             period.add(vouchers, voucher, cancelledOn(project, SupplierPayment.CANCELLED.equals(one.getStatus()), one.getCancelledAt()));
         }
 
-        vouchers.sort(Comparator.comparing(Voucher::date).thenComparingInt(Voucher::order).thenComparing(Voucher::number)
+        vouchers.sort(Comparator.comparing(Voucher::date).thenComparingInt(Voucher::order).thenComparing(Voucher::number, DocumentNumbers.ORDER)
             .thenComparing(Voucher::reversal));
         StringBuilder csv = new StringBuilder(HEADER);
         for (Voucher voucher : vouchers) {

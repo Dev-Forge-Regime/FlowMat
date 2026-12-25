@@ -199,6 +199,23 @@
   }
 }
 
+/* A list of documents scrolls sideways, so a name breaks between words and keeps a width, and what is pressed stays on
+   one line, however much a row holds. */
+.billing-documents td:nth-child(2) {
+  word-break: keep-all;
+  min-width: 7em;
+}
+
+.billing-documents :is(button, a) {
+  white-space: nowrap;
+}
+
+/* What can be done with a row goes onto a second line before the list grows wider than the screen. */
+.billing-documents td.ui-cluster {
+  flex-wrap: wrap;
+  align-content: center;
+}
+
 /* Received with no invoice: a phone shows each supplier as a block, so that its name is not broken up. */
 .billing-unbilled__label {
   display: none;

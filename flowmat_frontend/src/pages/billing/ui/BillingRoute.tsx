@@ -23,6 +23,9 @@ import { PageHeader } from '../../../shared/ui/PageHeader'
 import { StatusMark } from '../../../shared/ui/StatusBadge'
 import { RowMenu } from '../../../shared/ui/RowMenu'
 import { EmptyState, LoadingState } from '../../../shared/ui/States'
+import { ClosedCancelNote, ClosedDateNote, useClosedThrough } from './ClosedMonth'
+import { MonthClosePanel } from './MonthClosePanel'
+import { inClosedMonth } from '../model/periodCloseModel'
 
 function newRequestId(): string {
   return typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `invoice-${Date.now()}-${Math.random()}`
@@ -48,6 +51,7 @@ export function BillingRoute() {
         <InvoiceList projectId={projectId} />
         <TaxExport projectId={projectId} />
         <AccountingExport projectId={projectId} />
+        <MonthClosePanel projectId={projectId} />
       </div>
       <div className="ui-column billing-side">
         <div ref={form.entry} className="billing-entry" data-open={form.open || undefined}>
@@ -100,6 +104,7 @@ function NewInvoice({ projectId }: { projectId: string }) {
   const [chosen, setChosen] = useState<string[]>([])
   const [issueDate, setIssueDate] = useState(() => localToday(new Date()))
   const [taxType, setTaxType] = useState<TaxType>('taxable')
+  const closed = useClosedThrough()
   const requestId = useRef(newRequestId())
   const rows = candidates.data ?? []
   const totals = invoiceTotals(rows.filter((one) => chosen.includes(one.shipmentId)).map((one) => one.supplyAmount), taxType)
@@ -125,6 +130,7 @@ function NewInvoice({ projectId }: { projectId: string }) {
         {(['taxable', 'zero_rated', 'exempt'] as TaxType[]).map((type) => <option key={type} value={type}>{taxTypeText(type)}</option>)}
       </select></label>
     </div>
+    <ClosedDateNote closedThrough={closed} date={issueDate} />
     <p aria-label={t('Invoice amounts')} className="ui-flush">
       {t('Supply {supply} · Tax {tax} · Total {total}', { supply: won(totals.supply), tax: won(totals.tax), total: won(totals.total) })}</p>
     {issue.isError && <p role="alert">{errorMessage(issue.error)}</p>}
@@ -144,11 +150,12 @@ function InvoiceList({ projectId }: { projectId: string }) {
   const credited = invoices.find((one) => one.invoiceId === crediting) ?? null
   const [writingOff, setWritingOff] = useState<string | null>(null)
   const writtenOff = invoices.find((one) => one.invoiceId === writingOff) ?? null
+  const closed = useClosedThrough()
   return <section aria-label={t('Invoice list')} className="ui-scroller ui-grid">
     {query.isPending && <LoadingState message={t('Loading invoices...')} />}
     {query.isError && <p role="alert">{errorMessage(query.error)}</p>}
     {query.isSuccess && invoices.length === 0 && <EmptyState message={t('No invoices yet.')} />}
-    {invoices.length > 0 && <table aria-label={t('Invoices')} data-width="full" data-align="left">
+    {invoices.length > 0 && <table aria-label={t('Invoices')} className="billing-documents" data-width="full" data-align="left">
       <thead><tr><th>{t('Number')}</th><th>{t('Customer')}</th><th>{t('Issue date')}</th><th>{t('Payment due')}</th><th className="num">{t('Supply')}</th>
         <th className="num">{t('Tax')}</th><th className="num">{t('Total')}</th><th className="num">{t('Received')}</th><th className="num">{t('Balance')}</th><th>{t('Status')}</th><th /></tr></thead>
       <tbody>{invoices.map((one) => <tr key={one.invoiceId} className={one.status === 'cancelled' ? 'is-off' : undefined}>
@@ -163,11 +170,14 @@ function InvoiceList({ projectId }: { projectId: string }) {
             { label: t('Write off'), name: t('Write off {number}', { number: one.invoiceNumber }), onSelect: () => setWritingOff(one.invoiceId) },
           ]} />
           {one.status === 'issued' && <>
-            <input aria-label={t('Reason to cancel {number}', { number: one.invoiceNumber })} value={reasons[one.invoiceId] ?? ''}
-              maxLength={500} data-width="reason" onChange={(event) => setReasons({ ...reasons, [one.invoiceId]: event.target.value })} />
-            <button type="button" disabled={cancel.isPending || !(reasons[one.invoiceId] ?? '').trim()}
-              onClick={() => cancel.mutate({ invoiceId: one.invoiceId, reason: (reasons[one.invoiceId] ?? '').trim() })}>
-              {t('Cancel invoice')}</button>
+            {inClosedMonth(closed, one.issueDate) ? <ClosedCancelNote closedThrough={closed!} /> : <>
+              <input aria-label={t('Reason to cancel {number}', { number: one.invoiceNumber })} value={reasons[one.invoiceId] ?? ''}
+                maxLength={500} data-width="reason"
+                onChange={(event) => setReasons({ ...reasons, [one.invoiceId]: event.target.value })} />
+              <button type="button" disabled={cancel.isPending || !(reasons[one.invoiceId] ?? '').trim()}
+                onClick={() => cancel.mutate({ invoiceId: one.invoiceId, reason: (reasons[one.invoiceId] ?? '').trim() })}>
+                {t('Cancel invoice')}</button>
+            </>}
           </>}
         </td>
       </tr>)}</tbody>
