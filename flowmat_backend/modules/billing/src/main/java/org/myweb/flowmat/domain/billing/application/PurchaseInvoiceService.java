@@ -43,6 +43,7 @@ import org.myweb.flowmat.domain.purchasing.application.publicapi.ReceiptView;
 import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
 import org.myweb.flowmat.global.id.IdGenerator;
+import org.myweb.flowmat.global.util.DocumentNumbers;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -80,7 +81,7 @@ public class PurchaseInvoiceService {
         List<PurchaseInvoice> found = invoices.findAllByProjectId(project).stream()
             .filter(one -> partnerId == null || partnerId.isBlank() || partnerId.trim().equals(one.getPartnerId()))
             .filter(one -> status == null || status.isBlank() || status.trim().equals(one.getStatus()))
-            .sorted(Comparator.comparing(PurchaseInvoice::getInvoiceNumber).reversed())
+            .sorted(Comparator.comparing(PurchaseInvoice::getInvoiceNumber, DocumentNumbers.ORDER).reversed())
             .toList();
         return responses(found);
     }

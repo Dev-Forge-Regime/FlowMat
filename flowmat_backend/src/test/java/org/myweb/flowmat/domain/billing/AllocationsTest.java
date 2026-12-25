@@ -28,6 +28,15 @@ class AllocationsTest {
         assertThat(Allocations.fill(List.of(), new BigDecimal("10"))).isEmpty();
     }
 
+    /** INV-9999 is lower than INV-10000. */
+    @Test
+    void invoicesDueTheSameDayAreFilledByNumberPastFourDigits() {
+        List<Allocations.Open> open = List.of(new Allocations.Open("later", "INV-10000", DAY, BigDecimal.TEN),
+            new Allocations.Open("first", "INV-9999", DAY, BigDecimal.TEN));
+        assertThat(Allocations.fill(open, new BigDecimal("12"))).containsExactly(
+            new Allocations.Share("first", BigDecimal.TEN), new Allocations.Share("later", BigDecimal.TWO));
+    }
+
     @Test
     void anAmountIsWholeWonMoreThanZero() {
         assertThat(Allocations.won(new BigDecimal("10560"))).isEqualByComparingTo("10560");

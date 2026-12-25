@@ -35,6 +35,7 @@ import org.myweb.flowmat.domain.project.application.publicapi.ProjectAccess;
 import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
 import org.myweb.flowmat.global.id.IdGenerator;
+import org.myweb.flowmat.global.util.DocumentNumbers;
 import org.myweb.flowmat.global.util.StorableText;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -78,7 +79,7 @@ public class SupplierPaymentService {
         access.requireProjectReadAccess(project);
         List<SupplierPayment> found = payments.findAllByProjectId(project).stream()
             .filter(one -> partnerId == null || partnerId.isBlank() || partnerId.trim().equals(one.getPartnerId()))
-            .sorted(Comparator.comparing(SupplierPayment::getPaymentNumber).reversed())
+            .sorted(Comparator.comparing(SupplierPayment::getPaymentNumber, DocumentNumbers.ORDER).reversed())
             .toList();
         return responses(found);
     }
@@ -360,7 +361,7 @@ public class SupplierPaymentService {
         return found.stream().map(one -> {
             List<SupplierPaymentAllocation> rows = allocationsOf.getOrDefault(one.getPaymentId(), List.of()).stream()
                 .sorted(Comparator.comparing(SupplierPaymentAllocation::getCreatedAt)
-                    .thenComparing(row -> numbers.getOrDefault(row.getInvoiceId(), ""))).toList();
+                    .thenComparing(row -> numbers.getOrDefault(row.getInvoiceId(), ""), DocumentNumbers.ORDER)).toList();
             BigDecimal allocated = sum(rows.stream().filter(SupplierPaymentAllocation::live).toList());
             boolean recorded = SupplierPayment.RECORDED.equals(one.getStatus());
             return new SupplierPaymentResponse(one.getPaymentId(), one.getProjectId(), one.getPaymentNumber(), one.getStatus(),

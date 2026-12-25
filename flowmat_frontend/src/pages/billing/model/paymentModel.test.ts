@@ -23,6 +23,9 @@ describe('paymentModel', () => {
     expect(shares).toEqual({ a: '1100', b: '900' })
     expect(sharesTotal(shares)).toBe(2000)
     expect(suggestAllocations(open, 500)).toEqual({ a: '500', b: '' })
+    // Due the same day, the lower number first, past four digits too.
+    expect(openInvoices([invoice('later', 'INV-10000', '2026-12-31', 1), invoice('first', 'INV-9999', '2026-12-31', 1)], 'bakery')
+      .map((one) => one.invoiceId)).toEqual(['first', 'later'])
   })
 
   it('reads whole won and names what goes on each invoice, for either side', () => {
