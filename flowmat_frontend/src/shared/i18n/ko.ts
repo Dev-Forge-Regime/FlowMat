@@ -4584,6 +4584,7 @@ export const ko: Record<string, string> = {
   'scale': '축척',
   'layers': '도면층',
   'blocks': '블록',
+  'dimension styles': '치수 스타일',
   'other settings': '기타 설정',
   'shapes: {count}': '도형 {count}개',
 

@@ -257,6 +257,50 @@ test('a table and its cell text are kept by the server as they were written', as
   }
 })
 
+// The server keeps dimension styles, and what names them, as fields it does not know.
+test('a dimension style and the dimension put in it are kept by the server', async ({ browser }) => {
+  test.setTimeout(90_000)
+  const { page, headers } = await signIn(browser)
+  const made = await page.request.post('/api/workflows', { headers,
+    data: { projectId: 'prj_demo_main', workflowName: `Style ${Date.now()}` } })
+  expect(made.ok()).toBe(true)
+  const workflowId = (await made.json()).data.workflowId as string
+  const stored = async () => (await (await page.request.get(`/api/workflows/${workflowId}/editor-document`, { headers }))
+    .json()).data as Stored
+  try {
+    await open(page, workflowId)
+    await clickTool(page, 'Aligned dimension')
+    await press(page, 203, 301)
+    await press(page, 411, 301)
+    await press(page, 300, 240)
+    await saved(page)
+    await clickTool(page, 'Select')
+    await clickTool(page, 'Dimension styles')
+    const panel = page.getByRole('group', { name: 'Dimension styles' })
+    await panel.getByLabel('Name').fill('Plan')
+    await panel.getByLabel('Text height on paper (mm)').fill('5')
+    await panel.getByRole('button', { name: 'Save style' }).click()
+    await saved(page)
+    await shapes(page).first().locator('text').click()
+    await panel.getByRole('button', { name: 'Apply to selection' }).click()
+    await saved(page)
+    await expect.poll(async () => (await stored()).elements[0].geometry).toHaveProperty('styleId')
+    const written = await stored()
+    expect(written.dimensionStyles).toEqual([expect.objectContaining({ name: 'Plan', textHeight: 5 })])
+    expect(written.elements[0].geometry).toMatchObject({ styleId: (written.dimensionStyles![0] as { id: string }).id })
+    await expect(page.getByText('Changes someone else saved were added to your drawing.')).toHaveCount(0)
+
+    await page.reload()
+    await expect(shapes(page)).toHaveCount(1)
+    await saved(page)
+    expect((await stored()).version).toBe(written.version)
+    expect(content(await stored())).toEqual(content(written))
+  } finally {
+    await page.request.delete(`/api/workflows/${workflowId}`, { headers })
+    await page.context().close()
+  }
+})
+
 test('what someone else saves appears while the drawing is open, once no tool is in use', async ({ browser }) => {
   test.setTimeout(90_000)
   const first = await signIn(browser)
@@ -349,12 +393,12 @@ test('what was saved while the connection was down appears when it comes back', 
   }
 })
 
-interface Stored { version: number; units?: string; layers?: unknown[]; blocks?: unknown[]
+interface Stored { version: number; units?: string; layers?: unknown[]; blocks?: unknown[]; dimensionStyles?: unknown[]
   elements: Array<Record<string, unknown> & { id: string; type: string }> }
 
 /** What the drawing holds, without the versions saving moves on. */
-function content({ units, layers, blocks, elements }: Stored) {
-  return { units, layers, blocks, elements: elements
+function content({ units, layers, blocks, dimensionStyles, elements }: Stored) {
+  return { units, layers, blocks, dimensionStyles, elements: elements
     .map(({ version: _version, versionNonce: _nonce, ...element }) => element)
     .sort((a, b) => String(a.id).localeCompare(String(b.id))) }
 }
