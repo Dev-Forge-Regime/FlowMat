@@ -67,9 +67,9 @@ export function ItemDetail({
       className="ui-record ui-grid ui-form--spaced"
     >
       <div className="ui-title-row">
-        <strong>
+        <h3 className="ui-flush ui-small">
           <code>{item.itemCode}</code> {item.itemName}
-        </strong>
+        </h3>
         <span className="ui-inline-flex">
           <button type="button" onClick={onEdit} data-act="end">
             {t('Edit')}

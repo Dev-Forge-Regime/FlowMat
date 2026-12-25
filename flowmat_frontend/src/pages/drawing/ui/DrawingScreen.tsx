@@ -246,11 +246,13 @@ function SaveState({ status }: { status: SaveStatus }) {
 }
 
 function isSaveLimit(failure: unknown): boolean {
-  return failure === 'blocks-too-large' || failure === 'layers-too-large' || failure === 'drawing-too-large'
+  return failure === 'blocks-too-large' || failure === 'layouts-too-large' || failure === 'layers-too-large'
+    || failure === 'drawing-too-large'
 }
 
 function limitWords(limit: SaveLimit): string {
   if (limit === 'blocks-too-large') return t('The blocks of the drawing are larger than the 2 MiB it can hold.')
+  if (limit === 'layouts-too-large') return t('The layouts of the drawing are larger than the 2 MiB they can take.')
   if (limit === 'drawing-too-large') return t('The drawing is larger than the 16 MiB it can hold.')
   return t('The layers and layer settings of the drawing are larger than the 256 KiB it can hold.')
 }
@@ -258,7 +260,8 @@ function limitWords(limit: SaveLimit): string {
 /** What both changed, in words: how many shapes, and which of the drawing's settings. */
 function conflictWords(conflicts: readonly string[]): string {
   const settings: Record<string, string> = { units: t('units'), drawingScale: t('scale'), layers: t('layers'),
-    blocks: t('blocks'), dimensionStyles: t('dimension styles'), extra: t('other settings') }
+    blocks: t('blocks'), dimensionStyles: t('dimension styles'),
+    layouts: t('layouts'), extra: t('other settings') }
   const shapes = conflicts.filter((conflict) => !(conflict in settings)).length
   return [...(shapes > 0 ? [t('shapes: {count}', { count: shapes })] : []),
     ...conflicts.filter((conflict) => conflict in settings).map((conflict) => settings[conflict])].join(', ')

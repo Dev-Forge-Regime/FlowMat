@@ -56,8 +56,8 @@ test('a Korean browser checks and fixes the flow in Korean, and can switch to En
   await expect(page.locator('details[aria-label="여기서 시작"] summary')).toContainText('5단계 중', { timeout: 15_000 })
   // So does the view dock at the canvas's bottom right.
   const dock = page.getByRole('toolbar', { name: '보기 도구' })
-  await expect(dock.getByRole('button', { name: '방향 있는 경로 따라가기' })).toHaveText('경로')
-  await expect(dock.getByRole('button', { name: '의미 레이더 열기' })).toHaveText('지도')
+  await expect(dock.getByRole('button', { name: '화살표 방향으로 경로 따라가기' })).toHaveText('경로')
+  await expect(dock.getByRole('button', { name: '전체 지도 열기' })).toHaveText('지도')
 
   const check = page.getByRole('region', { name: '공정도 검사' })
   await expect(check.getByRole('button', { name: '발행' })).toBeVisible()

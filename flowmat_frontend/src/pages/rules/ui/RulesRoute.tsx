@@ -1,4 +1,5 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { showForm, showRow } from '../../../shared/ui/stackedForm'
+import { useMemo, useState, type FormEvent, useRef } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useFlowRulesQuery } from '../../../entities/rule/api/useFlowRulesQuery'
 import { useCreateFlowRuleMutation } from '../../../entities/rule/api/useCreateFlowRuleMutation'
@@ -108,6 +109,10 @@ export function RulesRoute() {
     return match?.label ?? rule.targetId
   }
 
+  // Stacked, the form is below the list: the screen goes to it and back (shared/ui/stackedForm.ts).
+  const listRef = useRef<HTMLElement>(null)
+  const formRef = useRef<HTMLElement>(null)
+
   function resetForm() {
     setForm(EMPTY_FORM)
     setEditingRule(null)
@@ -183,8 +188,9 @@ export function RulesRoute() {
         {t('Rules are checked when runs start, record items, and finish. A rule whose condition matches blocks the request with its description as the error message.')}
       </p>
 
-      <div className="ui-split ui-split--side-360">
-        <section>
+      <div className="ui-split ui-split--side-360" data-list-form="900">
+        <section ref={listRef}>
+          <button type="button" data-stacked-only onClick={() => { resetForm(); showForm(formRef.current) }}>{t('Add Rule')}</button>
           <label className="ui-filter">
             <span>{t('Target')}</span>
             <select value={filter} onChange={(e) => setFilter(e.target.value as 'all' | TargetType)}>
@@ -224,6 +230,7 @@ export function RulesRoute() {
                 {visibleRules.map((rule) => (
                   <tr
                     key={rule.ruleId}
+                    data-row={rule.ruleId}
                     className={[
                       'ui-row',
                       editingRule?.ruleId === rule.ruleId ? 'ui-row--active' : '',
@@ -253,7 +260,7 @@ export function RulesRoute() {
                     <td className="ui-dim">{nameOf('ruleAction', rule.actionType)}</td>
                     <td className="ui-dim">{rule.priority}</td>
                     <td className="ui-nowrap">
-                      <button type="button" onClick={() => startEdit(rule)}>
+                      <button type="button" onClick={() => { startEdit(rule); showForm(formRef.current) }}>
                         {t('Edit')}
                       </button>
                       <button
@@ -277,8 +284,10 @@ export function RulesRoute() {
           )}
         </section>
 
-        <section className="ui-panel">
+        <section ref={formRef} className="ui-panel">
           <h3>{editingRule ? t('Edit Rule') : t('Add Rule')}</h3>
+          {editingRule && <button type="button" data-stacked-only onClick={() => showRow(listRef.current, editingRule.ruleId)}>
+            {t('Back to the list')}</button>}
           <form onSubmit={(e) => void handleSubmit(e)} className="ui-stack">
             <label className="ui-field">
               <span>{t('Name *')}</span>

@@ -7,6 +7,7 @@ import {
 } from '../../../entities/canvas-annotation/api/canvasAnnotationApi'
 import type { CanvasAnnotationPoint } from '../../../entities/workflow/model/types'
 import { normalizeFreehand } from './workspaceEditorElements'
+import { t } from '../../../shared/i18n/t'
 
 type Point = { x: number; y: number }
 
@@ -36,7 +37,7 @@ export function useWorkspaceAnnotations(workflowId: string) {
       posY: Math.round(position.y - 28),
       width: 220,
       height: 56,
-      textContent: 'New note',
+      textContent: t('New note'),
       style: { stroke: 'var(--text-h)', strokeWidth: 1, fill: 'rgba(255,255,255,0.72)' },
     })
   }
