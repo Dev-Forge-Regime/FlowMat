@@ -21,8 +21,8 @@ export function RunByProductValuePanel({ runId }: { runId: string }) {
         <tbody>{value.lines.map((line) => <tr key={line.itemId}>
           <td>{line.itemCode}{line.itemName ? ` · ${line.itemName}` : ''}
             {line.costBasis === 'ESTIMATED' && <span> {t('· estimated price')}</span>}</td>
-          <td className="ui-right">{line.quantity == null ? 'unknown quantity' : `${formatQty(line.quantity)} ${line.unit ?? ''}`}</td>
-          <td className="ui-right">{line.value == null ? 'unknown value' : formatQty(line.value)}</td>
+          <td className="ui-right">{line.quantity == null ? t('unknown quantity') : `${formatQty(line.quantity)} ${line.unit ?? ''}`}</td>
+          <td className="ui-right">{line.value == null ? t('unknown value') : formatQty(line.value)}</td>
         </tr>)}</tbody>
       </table>
       <p>{value.valueComplete ? t('Total value') : t('Known value subtotal')}: {formatQty(value.byProductValue)}</p>

@@ -21,7 +21,7 @@ export function ProjectTimeZonePanel({ projectId }: { projectId: string }) {
     catch (error) {
       const status = errorStatus(error)
       if (status === null || status >= 500) {
-        setPending(command); setMessage('Time zone save is unconfirmed. Retry to recover the same change.')
+        setPending(command); setMessage(t('Time zone save is unconfirmed. Retry to recover the same change.'))
       } else { setPending(null); setMessage(errorMessage(error, t('Time zone could not be saved.'))) }
     }
   }
