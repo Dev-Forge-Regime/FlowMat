@@ -1,4 +1,5 @@
 import { expect, type Page, type Route } from '@playwright/test'
+import { documentAnswer } from './documentLists'
 import { purchaseOrderAnswer, readsPurchaseOrders } from './purchaseOrders'
 
 /**
@@ -8,11 +9,13 @@ import { purchaseOrderAnswer, readsPurchaseOrders } from './purchaseOrders'
 
 /**
  * A successful answer in the backend's envelope. A spec's "everything else is an empty list" is, for a read of purchase orders,
- * what a project without any answers, which is not always a list.
+ * what a project without any answers, which is not always a list. A list of sales orders or invoices given for what is worked out
+ * from it (a page, the open ones, sums) is answered as that.
  */
 export async function ok(route: Route, answer: unknown) {
   const none = Array.isArray(answer) && answer.length === 0 && readsPurchaseOrders(route.request())
-  const data = none ? purchaseOrderAnswer(route.request().url(), []) : answer
+  const data = none ? purchaseOrderAnswer(route.request().url(), [])
+    : (Array.isArray(answer) ? documentAnswer(route.request().url(), answer) : undefined) ?? answer
   await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data, message: null }) })
 }
 

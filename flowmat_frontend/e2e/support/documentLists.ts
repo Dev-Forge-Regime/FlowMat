@@ -1,0 +1,60 @@
+import type { Request } from '@playwright/test'
+
+/**
+ * Sales orders and invoices as the server answers them from the documents a spec gives (docs/architecture/adr/ADR-103-list-paging.md):
+ * a page, one of them, the open ones, sums. A spec says only what the documents are, at the list's own address.
+ */
+interface Doc {
+  status?: string
+  partnerId?: string
+  partnerName?: string
+  issueDate?: string
+  supplyAmount?: number
+  balance?: number
+  shipping?: string
+  lines?: Record<string, unknown>[]
+  [field: string]: unknown
+}
+
+// One document by its id too, but not what a spec answers for itself.
+const READS = /^(\/api\/(?:sales-orders|sales-invoices|purchase-invoices))\/(?!candidates$|tax-export$|unbilled$)([^/]+)$/
+
+/** The path a spec answers: the list's own for what is worked out from the list, else the one asked for. */
+export function mockedPath(request: Request): string {
+  const { pathname } = new URL(request.url())
+  return request.method() === 'GET' ? READS.exec(pathname)?.[1] ?? pathname : pathname
+}
+
+/** What the server answers when these are all the documents, newest first; undefined for any other address. */
+export function documentAnswer(url: string, given: readonly unknown[]): unknown {
+  const { pathname, searchParams } = new URL(url)
+  const what = READS.exec(pathname)?.[2]
+  if (!what) return undefined
+  const docs = given as Doc[]
+  const live = docs.filter((one) => one.status !== 'cancelled')
+  const partner = searchParams.get('partnerId')
+  const theirs = (one: Doc) => !partner || one.partnerId === partner
+  if (what === 'open') return live.filter((one) => theirs(one) && (one.balance ?? 0) > 0)
+  if (what === 'partners') return [...new Map(docs.map((one) => [one.partnerId, one.partnerName]))].map(([partnerId, partnerName]) => ({ partnerId, partnerName }))
+  if (what === 'to-ship') {
+    const left = docs.filter((one) => one.status === 'confirmed' && one.shipping !== 'full')
+    return { count: left.length, value: left.flatMap((one) => one.lines ?? []).reduce((sum, line) =>
+      sum + Math.max(Number(line.quantity) - Number(line.shippedQuantity ?? 0), 0) * Number(line.unitPrice), 0) }
+  }
+  if (what === 'supply-totals') {
+    const months = new Map<string, number>()
+    live.filter((one) => theirs(one) && one.issueDate! >= searchParams.get('from')! && one.issueDate! <= searchParams.get('to')!)
+      .forEach((one) => months.set(one.issueDate!.slice(0, 7), (months.get(one.issueDate!.slice(0, 7)) ?? 0) + (one.supplyAmount ?? 0)))
+    return { supplyAmount: [...months.values()].reduce((sum, one) => sum + one, 0),
+      months: [...months].sort().map(([month, supplyAmount]) => ({ month, supplyAmount })) }
+  }
+  if (what !== 'search') return docs.find((one) => (one.salesOrderId ?? one.invoiceId) === decodeURIComponent(what)) ?? null
+  const status = searchParams.get('status')
+  const q = searchParams.get('q')?.trim().toLowerCase()
+  const said = (one: Record<string, unknown>) => ['orderNumber', 'invoiceNumber', 'supplierInvoiceNumber', 'partnerName', 'customerReference', 'shipmentNumber',
+    'itemCode', 'itemName'].some((field) => String(one[field] ?? '').toLowerCase().includes(q ?? ''))
+  const matching = docs.filter((one) => theirs(one) && (!status || one.status === status) && (!q || said(one) || (one.lines ?? []).some(said)))
+  const from = Number(searchParams.get('cursor') ?? 0)
+  const to = from + Number(searchParams.get('limit') ?? 100)
+  return { items: matching.slice(from, to), nextCursor: to < matching.length ? String(to) : null }
+}
