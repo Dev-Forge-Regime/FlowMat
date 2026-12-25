@@ -3,8 +3,6 @@ import { t } from '../../../shared/i18n/t'
 
 export type GuideAction = 'find' | 'route' | 'map' | 'lens' | 'runs' | 'changes' | 'present'
 
-const plural = (value: number, one: string, many = `${one}s`) => `${value} ${value === 1 ? one : many}`
-
 /** archify's numbered actions, with FlowMat's run and revision views before the presentation stage. */
 const ACTIONS: { action: GuideAction; title: string; aria: string; hint: string; key?: string }[] = [
   { action: 'find', title: 'Find any process', aria: 'Find any process', hint: 'Search names, kinds and stable IDs.', key: '/' },
@@ -64,23 +62,23 @@ export function DiagramGuide({ processes, connections, onAction, onClose }: {
         </span>
         <button type="button" className="diagram-guide-close" aria-label={t('Close diagram guide')} onClick={close}>&#215;</button>
       </div>
-      <p className="diagram-guide-stats">{plural(processes, 'process', 'processes')} · {plural(connections, 'connection')}</p>
+      <p className="diagram-guide-stats">{processes === 1 ? t('1 process') : t('{count} processes', { count: processes })} · {connections === 1 ? t('1 connection') : t('{count} connections', { count: connections })}</p>
       <div ref={actionsRef} className="diagram-guide-actions" role="group" aria-label={t('Diagram exploration actions')}>
         {ACTIONS.map((entry, index) => (
           <button key={entry.action} type="button" className="diagram-guide-action" data-guide-action={entry.action}
-            aria-label={entry.aria} onClick={() => onAction(entry.action)}>
+            aria-label={t(entry.aria)} onClick={() => onAction(entry.action)}>
             <span className="diagram-guide-index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
-            <span className="diagram-guide-action-copy"><strong>{entry.title}</strong><small>{entry.hint}</small></span>
+            <span className="diagram-guide-action-copy"><strong>{t(entry.title)}</strong><small>{t(entry.hint)}</small></span>
             {entry.key ? <kbd aria-hidden="true">{entry.key}</kbd> : <span aria-hidden="true" />}
           </button>
         ))}
       </div>
       <div className="diagram-guide-shortcuts" aria-label={t('Additional keyboard shortcuts')}>
-        {SHORTCUTS.map(([key, label]) => <span key={key}><kbd>{key}</kbd> {label}</span>)}
+        {SHORTCUTS.map(([key, label]) => <span key={key}><kbd>{key}</kbd> {t(label)}</span>)}
       </div>
       <a className="diagram-guide-credit" href="https://github.com/tt-a1i/archify" target="_blank" rel="noopener noreferrer">
         <span>{t('Reading tools adapted from Archify (Apache-2.0)')}</span>
-        <span className="diagram-guide-credit-link">Archify <span aria-hidden="true">&#8599;</span></span>
+        <span className="diagram-guide-credit-link">{t('Archify')} <span aria-hidden="true">&#8599;</span></span>
       </a>
     </div>
   )
