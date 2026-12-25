@@ -279,6 +279,8 @@ test('a dimension style and the dimension put in it are kept by the server', asy
     const panel = page.getByRole('group', { name: 'Dimension styles' })
     await panel.getByLabel('Name').fill('Plan')
     await panel.getByLabel('Text height on paper (mm)').fill('5')
+    // A length factor makes the drawing one that older screens must not open.
+    await panel.getByLabel('Measured value times').fill('0.5')
     await panel.getByRole('button', { name: 'Save style' }).click()
     await saved(page)
     await shapes(page).first().locator('text').click()
@@ -286,7 +288,8 @@ test('a dimension style and the dimension put in it are kept by the server', asy
     await saved(page)
     await expect.poll(async () => (await stored()).elements[0].geometry).toHaveProperty('styleId')
     const written = await stored()
-    expect(written.dimensionStyles).toEqual([expect.objectContaining({ name: 'Plan', textHeight: 5 })])
+    expect(written.dimensionStyles).toEqual([expect.objectContaining({ name: 'Plan', textHeight: 5, factor: 0.5 })])
+    expect(written.schemaVersion).toBe(6)
     expect(written.elements[0].geometry).toMatchObject({ styleId: (written.dimensionStyles![0] as { id: string }).id })
     await expect(page.getByText('Changes someone else saved were added to your drawing.')).toHaveCount(0)
 
@@ -457,7 +460,7 @@ test('what was saved while the connection was down appears when it comes back', 
   }
 })
 
-interface Stored { version: number; units?: string; layers?: unknown[]; blocks?: unknown[]; dimensionStyles?: unknown[]; layouts?: unknown[]
+interface Stored { version: number; units?: string; layers?: unknown[]; blocks?: unknown[]; dimensionStyles?: unknown[]; layouts?: unknown[]; schemaVersion?: number
   elements: Array<Record<string, unknown> & { id: string; type: string }> }
 
 /** What the drawing holds, without the versions saving moves on. */

@@ -43,7 +43,7 @@ export function OpenOrderNeeds({ projectId }: { projectId: string }) {
   const drafts = useUsualSupplierDrafts(projectId)
   const [bought, setBought] = useState<{ error: boolean; text: string } | null>(null)
   if (needsQuery.isError) {
-    return <p className="ui-danger ui-caption">{errorMessage(needsQuery.error, 'Failed to add up open work orders.')}</p>
+    return <p className="ui-danger ui-caption">{errorMessage(needsQuery.error, t('Failed to add up open work orders.'))}</p>
   }
   if (!needs || (needs.orders === 0 && needs.problems.length === 0)) return null
   const short = needs.lines.filter((line) => line.shortage > 0)
@@ -236,7 +236,7 @@ export function OpenOrderNeeds({ projectId }: { projectId: string }) {
                     <td className="ui-cell--snug" style={{ color: from ? (line.shortage ? 'var(--danger)' : 'var(--warning)') : undefined }}>
                       {from ? (
                         <>
-                          {from.date ?? 'no date'} · {from.label}
+                          {from.date ?? t('no date')} · {from.label}
                           <div className="ui-tiny">{t('{quantity} short', { quantity: formatQty(from.short) })}</div>
                         </>
                       ) : '-'}

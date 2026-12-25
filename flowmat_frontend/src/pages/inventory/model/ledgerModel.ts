@@ -1,4 +1,4 @@
-import type { InventoryTransactionDto } from '../../../shared/types/api'
+import type { InventoryTransactionDto, InventoryTransactionPageDto } from '../../../shared/types/api'
 
 /** What the Movements tab narrows the project's stock history by. Empty values mean "any". */
 export interface LedgerFilter {
@@ -54,6 +54,13 @@ export function csvCell(value: string | number | null | undefined): string {
   const raw = String(value)
   const text = typeof value === 'string' && /^[\t\r\n ]*[=+\-@]/.test(raw) ? `'${raw}` : raw
   return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
+}
+
+/** Where a movement's stock record is now, by its id, from the pages read; empty once the record is deleted. */
+export function placesOf(pages: Pick<InventoryTransactionPageDto, 'places'>[]): (inventoryId: string) => string {
+  const places = new Map(pages.flatMap((page) => page.places ?? [])
+    .map((one) => [one.inventoryId, `${one.location ?? '-'}${one.lotNo ? ` · LOT ${one.lotNo}` : ''}`]))
+  return (inventoryId) => places.get(inventoryId) ?? ''
 }
 
 /**

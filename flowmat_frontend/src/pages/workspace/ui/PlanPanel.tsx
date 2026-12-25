@@ -52,7 +52,9 @@ export function PlanPanel({ canvas, nameOf }: Props) {
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    const target = Number(quantity)
+    // 1,000 as people write it, not only 1000.
+    const typed = quantity.trim()
+    const target = Number(/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(typed) ? typed.replace(/,/g, '') : typed)
     if (!portId) return setProblem(t('Add an output port to plan for.'))
     if (!quantity.trim() || !Number.isFinite(target) || target <= 0) return setProblem(t('The target must be more than 0.'))
     setProblem(null)

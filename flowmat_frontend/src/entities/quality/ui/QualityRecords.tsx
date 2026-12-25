@@ -386,8 +386,8 @@ export function InspectionForm({
           <span>{t('Result *')}</span>
           <select value={draft.result} onChange={(e) => setDraft({ ...draft, result: e.target.value as InspectionDraft['result'] })}>
             <option value="">{t('Choose...')}</option>
-            <option value="pass">{t('Pass')}</option>
-            <option value="fail">{t('Fail')}</option>
+            <option value="pass">{nameOf('checkResult', 'Pass')}</option>
+            <option value="fail">{nameOf('checkResult', 'Fail')}</option>
           </select>
         </label>
       )}

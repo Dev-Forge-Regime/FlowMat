@@ -80,7 +80,7 @@ export function ItemDetail({
         </span>
       </div>
       <p className="ui-flush ui-dim8">
-        {nameOf('itemType', item.itemType)} · {item.resourceCategory ? nameOf('category', item.resourceCategory) : ''} · {unit || 'no unit'} ·{' '}
+        {nameOf('itemType', item.itemType)} · {item.resourceCategory ? nameOf('category', item.resourceCategory) : ''} · {unit || t('no unit')} ·{' '}
         {isActiveItem(item) ? (
           nameOf('itemStatus', item.itemStatus)
         ) : (
@@ -142,7 +142,7 @@ export function ItemDetail({
             <tbody>
               {records.map((row) => (
                 <tr key={row.inventoryId}>
-                  <td className="inv-cell-dense">{row.location ?? 'no location'}</td>
+                  <td className="inv-cell-dense">{row.location ?? t('no location')}</td>
                   <td className="inv-cell-dense">{row.lotNo ? `LOT ${row.lotNo}` : ''}</td>
                   <td className="inv-cell-dense ui-right ui-nowrap-text">{formatQty(row.quantity)}</td>
                   <td className="inv-cell-dense ui-dim">{nameOf('inventoryStatus', row.inventoryStatus)}</td>

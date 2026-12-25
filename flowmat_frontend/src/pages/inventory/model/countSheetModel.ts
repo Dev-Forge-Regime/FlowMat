@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t'
 import type { InventoryDto } from '../../../shared/types/api'
 import { CsvParseError, parseCsv } from './itemCsvModel'
 import { csvCell } from './ledgerModel'
@@ -32,13 +33,13 @@ export function entriesFromSheet(text: string, known: Set<string>): SheetResult 
     throw error
   }
   const [header, ...data] = parsed
-  if (!header) return { ok: false, error: 'The file is empty.' }
+  if (!header) return { ok: false, error: t('The file is empty.') }
   const names = header.map((name) => name.trim().toLowerCase())
   const duplicate = names.find((name, index) => (name === 'inventory_id' || name === 'counted') && names.indexOf(name) !== index)
-  if (duplicate) return { ok: false, error: `Use only one ${duplicate} column.` }
+  if (duplicate) return { ok: false, error: t('Use only one {column} column.', { column: duplicate }) }
   const idColumn = names.indexOf('inventory_id')
   const countedColumn = names.indexOf('counted')
-  if (idColumn < 0 || countedColumn < 0) return { ok: false, error: 'The sheet needs inventory_id and counted columns.' }
+  if (idColumn < 0 || countedColumn < 0) return { ok: false, error: t('The sheet needs inventory_id and counted columns.') }
   const entries: Record<string, string> = {}
   let unknown = 0
   for (const cells of data) {
@@ -50,11 +51,11 @@ export function entriesFromSheet(text: string, known: Set<string>): SheetResult 
       continue
     }
     if (Object.prototype.hasOwnProperty.call(entries, id)) {
-      return { ok: false, error: `The sheet counts stock record ${id} more than once. Keep one counted row per stock record.` }
+      return { ok: false, error: t('The sheet counts stock record {id} more than once. Keep one counted row per stock record.', { id }) }
     }
     entries[id] = counted
   }
   const filled = Object.keys(entries).length
-  if (filled === 0) return { ok: false, error: unknown ? 'None of the counted records are in the list.' : 'No counted quantities in the sheet.' }
+  if (filled === 0) return { ok: false, error: unknown ? t('None of the counted records are in the list.') : t('No counted quantities in the sheet.') }
   return { ok: true, entries, filled, unknown }
 }

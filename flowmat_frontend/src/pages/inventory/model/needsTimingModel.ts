@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t'
 import type { PurchaseOrderDto } from '../../../entities/purchasing/api/usePurchaseOrders'
 import type { MaterialRequirementDto, WorkOrderDto } from '../../../shared/types/api'
 import { zoneDay } from './bomModel'
@@ -64,12 +65,12 @@ export function firstShort(
   const events = [
     ...arrivals.map((arrival) => ({ date: arrival.date, rank: 0, change: arrival.quantity, label: arrival.orderNumber })),
     ...(made ?? []).map((supply) => ({ date: ends.get(supply.workOrderId) ?? null, rank: 0, change: supply.quantity,
-      label: supply.workOrderTitle ?? 'a work order' })),
+      label: supply.workOrderTitle ?? t('a work order') })),
     ...line.orders.map((need) => ({
       date: need.workOrderId ? starts.get(need.workOrderId) ?? null : null,
       rank: 1,
       change: -need.required,
-      label: need.viaItemCode ? `via ${need.viaItemCode}` : need.workOrderTitle ?? 'a work order',
+      label: need.viaItemCode ? t('via {item}', { item: need.viaItemCode }) : need.workOrderTitle ?? t('a work order'),
     })),
   ].sort((left, right) => Number(left.date === null) - Number(right.date === null)
     || (left.date ?? '').localeCompare(right.date ?? '') || left.rank - right.rank)

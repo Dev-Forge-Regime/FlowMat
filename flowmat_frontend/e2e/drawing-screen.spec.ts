@@ -1024,3 +1024,68 @@ test('others\' changes wait while a tool is in hand on the paper, and come in on
   await expect(words).toBeVisible()
   expect(server.writes).toEqual([])
 })
+
+test('others\' changes wait while the view inside a viewport is dragged, and both are kept', async ({ page }) => {
+  const said = await channel(page)
+  const server = await serve(page)
+  const viewport = { id: 'viewport-1', x: 40, y: 40, width: 300, height: 200, center: { x: 100, y: 100 }, scale: 1 }
+  savedElsewhere(server.drawing, { layouts: [{ ...sheet('layout-1', 'Plan'), viewports: [viewport] }], schemaVersion: 6 })
+  await page.reload()
+  await page.getByRole('tab', { name: 'Plan' }).click()
+  const window = page.locator('.flowmat-drafting-window').first()
+  await window.click()
+  await page.getByRole('button', { name: 'Move the view' }).click()
+  await page.waitForTimeout(500)
+  const box = (await window.boundingBox())!
+
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2 + 30, { steps: 5 })
+  savedElsewhere(server.drawing, { elements: [{ ...rectangle }] })
+  said.tell()
+  const words = page.getByText('Changes someone else saved were added to your drawing.')
+  await page.waitForTimeout(1500)
+  await expect(words).toHaveCount(0)
+  await page.mouse.up()
+
+  await expect(words).toBeVisible()
+  await expect(saveState(page)).toHaveText('Saved')
+  const stored = server.drawing.layouts as unknown as { viewports: { center: { x: number; y: number } }[] }[]
+  expect(stored[0].viewports[0].center).not.toEqual(viewport.center)
+  expect(server.drawing.elements).toHaveLength(1)
+})
+
+test('a dimension style\'s factor, prefix and suffix are saved and there when the drawing is opened again', async ({ page }) => {
+  const server = await serve(page)
+  await clickTool(page, 'Aligned dimension')
+  await press(page, 200, 300)
+  await press(page, 400, 300)
+  await press(page, 300, 240)
+  await expect.poll(() => server.drawing.elements.map((element) => element.type)).toEqual(['dimension'])
+  await clickTool(page, 'Select')
+  await clickTool(page, 'Dimension styles')
+  const panel = page.getByRole('group', { name: 'Dimension styles' })
+  await panel.getByLabel('Name').fill('Half')
+  await panel.getByLabel('Text height on paper (mm)').fill('5')
+  await panel.getByLabel('Measured value times').fill('0.5')
+  await panel.getByLabel('Prefix').fill('R ')
+  await panel.getByLabel('Suffix').fill(' mm')
+  await panel.getByRole('button', { name: 'Save style' }).click()
+  await still(page)
+  await shapes(page).first().locator('text').click()
+  await panel.getByRole('button', { name: 'Apply to selection' }).click()
+  const written = () => (server.drawing.elements[0] as unknown as { style: Record<string, unknown> }).style
+  await expect.poll(written).toMatchObject({ factor: 0.5, prefix: 'R ', suffix: ' mm' })
+  await expect(saveState(page)).toHaveText('Saved')
+  const words = shapes(page).first().locator('text')
+  await expect(words).toHaveText(/^R .* mm$/)
+  const said = (await words.textContent())!
+
+  await page.reload()
+  await expect(shapes(page).first().locator('text')).toHaveText(said)
+  await clickTool(page, 'Dimension styles')
+  await panel.getByRole('combobox', { name: 'Style' }).selectOption({ label: 'Half' })
+  await expect(panel.getByLabel('Measured value times')).toHaveValue('0.5')
+  await expect(panel.getByLabel('Prefix')).toHaveValue('R ')
+  await expect(panel.getByLabel('Suffix')).toHaveValue(' mm')
+})
