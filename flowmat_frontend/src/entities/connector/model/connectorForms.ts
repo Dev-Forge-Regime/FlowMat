@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t'
 import type { HttpProfile } from './types'
 
 export interface ProfileForm {
@@ -20,7 +21,7 @@ export const profileForm = (profile: HttpProfile): ProfileForm => ({ profileId: 
 
 export function requireJson(value: string, label: string): string {
   try { JSON.parse(value) }
-  catch { throw new Error(`${label} must contain valid JSON.`) }
+  catch { throw new Error(t('{name} must contain valid JSON.', { name: t(label) })) }
   return value
 }
 
@@ -28,7 +29,7 @@ export function requireJson(value: string, label: string): string {
 export function profileBody(form: ProfileForm): string {
   const operations = requireJson(form.operations, 'Operations')
   const parsed: unknown = JSON.parse(operations)
-  if (!Array.isArray(parsed) || parsed.length === 0) throw new Error('Operations must be a nonempty JSON array.')
+  if (!Array.isArray(parsed) || parsed.length === 0) throw new Error(t('Operations must be a nonempty JSON array.'))
   const metadata = { ...(form.expectedVersion === undefined ? {} : { expectedVersion: form.expectedVersion }),
     name: form.name.trim(), baseOrigin: form.baseOrigin.trim(), credentialAlias: form.credentialAlias.trim() || null,
     enabled: form.enabled }
