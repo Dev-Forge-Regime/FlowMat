@@ -20,6 +20,7 @@ import org.myweb.flowmat.domain.purchasing.repository.PurchaseCreditRepository;
 import org.myweb.flowmat.domain.purchasing.repository.PurchaseOrderLineRepository;
 import org.myweb.flowmat.domain.purchasing.repository.PurchaseOrderRepository;
 import org.myweb.flowmat.domain.purchasing.repository.PurchaseReturnRepository;
+import org.myweb.flowmat.global.util.InBatches;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
