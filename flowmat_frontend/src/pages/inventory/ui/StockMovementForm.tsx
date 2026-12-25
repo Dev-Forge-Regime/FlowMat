@@ -104,7 +104,7 @@ export function StockMovementForm({
             transfer.reset()
           }}
         >
-          {MOVEMENT_TYPES.map((value) => <option key={value} value={value}>{MOVEMENT_LABELS[value]}</option>)}
+          {MOVEMENT_TYPES.map((value) => <option key={value} value={value}>{t(MOVEMENT_LABELS[value])}</option>)}
           <option value="move">{t('Move to another place')}</option>
         </select>
       </label>

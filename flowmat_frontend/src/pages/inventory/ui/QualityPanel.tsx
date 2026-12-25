@@ -51,9 +51,9 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
   const targetLabel = (target: InspectionTarget) =>
     target.lotId ? `LOT ${lotNo.get(target.lotId) ?? target.lotId} · ${itemLabel(target.itemId)}` : itemLabel(target.itemId)
   const saveError = recordMutation.isError
-    ? errorMessage(recordMutation.error, 'The inspection could not be saved.')
+    ? errorMessage(recordMutation.error, t('The inspection could not be saved.'))
     : logMutation.isError
-      ? errorMessage(logMutation.error, 'The defect could not be saved.')
+      ? errorMessage(logMutation.error, t('The defect could not be saved.'))
       : null
 
   function openForm(next: typeof form) {
@@ -79,7 +79,7 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
       link.click()
       URL.revokeObjectURL(url)
     } catch (error) {
-      setExportError(errorMessage(error, 'The export failed.'))
+      setExportError(errorMessage(error, t('The export failed.')))
     }
   }
 
@@ -150,16 +150,16 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
       </div>
 
       {summaryQuery.isError && (
-        <p className="ui-danger ui-caption">{errorMessage(summaryQuery.error, 'Failed to load the quality summary.')}</p>
+        <p className="ui-danger ui-caption">{errorMessage(summaryQuery.error, t('Failed to load the quality summary.'))}</p>
       )}
       {summary && (
         <>
           <dl aria-label={t('Quality summary')} className="ui-flex-split ui-flush ui-small">
-            <Figure label="Inspections" value={String(summary.inspections)} />
-            <Figure label="Pass rate" value={formatRate(summary.passRate)} />
-            <Figure label="Failed" value={String(summary.failed)} tone={summary.failed > 0 ? 'var(--danger)' : undefined} />
-            <Figure label="Defects logged" value={String(summary.openDefects + summary.resolvedDefects)} />
-            <Figure label="Still open" value={String(summary.openDefects)} tone={summary.openDefects > 0 ? 'var(--warning)' : undefined} />
+            <Figure label={t('Inspections')} value={String(summary.inspections)} />
+            <Figure label={t('Pass rate')} value={formatRate(summary.passRate)} />
+            <Figure label={t('Failed')} value={String(summary.failed)} tone={summary.failed > 0 ? 'var(--danger)' : undefined} />
+            <Figure label={t('Defects logged')} value={String(summary.openDefects + summary.resolvedDefects)} />
+            <Figure label={t('Still open')} value={String(summary.openDefects)} tone={summary.openDefects > 0 ? 'var(--warning)' : undefined} />
           </dl>
 
           <div className="ui-flex-split">
@@ -250,7 +250,7 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
 
       <section aria-label={t('Open defects')}>
         <h4 className="ui-mb4">{t('Open defects')}{open.length > 0 ? ` (${open.length})` : ''}</h4>
-        {openQuery.isError && <p className="ui-danger ui-caption">{errorMessage(openQuery.error, 'Failed to load defects.')}</p>}
+        {openQuery.isError && <p className="ui-danger ui-caption">{errorMessage(openQuery.error, t('Failed to load defects.'))}</p>}
         {open.length === 0 && !openQuery.isLoading && <p className="inspector-hint">{t('No open defects.')}</p>}
         <DefectList
           defects={open}
@@ -264,7 +264,7 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
         />
         {resolveMutation.isError && (
           <p role="alert" className="ui-danger ui-caption">
-            {errorMessage(resolveMutation.error, 'The defect could not be resolved.')}
+            {errorMessage(resolveMutation.error, t('The defect could not be resolved.'))}
           </p>
         )}
       </section>

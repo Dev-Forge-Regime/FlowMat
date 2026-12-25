@@ -3926,6 +3926,12 @@ table[data-gap='above-tight'] {
   gap: 6px;
 }
 
+/* Each box stays in its third; a box's own width pushed the last one out of the form. */
+.ui-limit-fields input {
+  width: 100%;
+  min-width: 0;
+}
+
 /* What a file would do, framed before it is applied. */
 .ui-preview {
   border: 1px solid var(--border);
