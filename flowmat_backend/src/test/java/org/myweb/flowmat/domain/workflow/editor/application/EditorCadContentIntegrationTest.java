@@ -509,6 +509,25 @@ class EditorCadContentIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
+    void aDimensionThatRewritesItsOwnNumberMakesTheDocumentVersion6() throws Exception {
+        JsonNode plain = save(0, Map.of(), dimension("dim-1"), inside(leader("note"), "style", "prefix", "R"));
+        assertThat(plain.path("schemaVersion").asInt()).isEqualTo(3);
+        int version = plain.path("version").asInt();
+        for (Map.Entry<String, Object> own : Map.<String, Object>of("factor", 0.5, "prefix", "R", "suffix", "mm").entrySet()) {
+            JsonNode held = save(version, Map.of(), inside(dimension("dim-1"), "style", own.getKey(), own.getValue()));
+            assertThat(held.path("schemaVersion").asInt()).as(own.getKey()).isEqualTo(6);
+            version = held.path("version").asInt();
+        }
+        // The dimension taken away takes the need with it.
+        JsonNode removed = data(DEMO_OWNER, patch(path() + "/elements"),
+            Map.of("changes", List.of(Map.of("deleteId", "dim-1", "baseVersion", 4))));
+        assertThat(removed.path("schemaVersion").asInt()).isEqualTo(1);
+        JsonNode inBlock = save(removed.path("version").asInt(), Map.of("blocks",
+            List.of(block("b", part(inside(dimension("in"), "style", "suffix", "mm"))))));
+        assertThat(inBlock.path("schemaVersion").asInt()).isEqualTo(6);
+    }
+
+    @Test
     void wrongLayoutsAreRefusedByName() throws Exception {
         refusedSave(Map.of("layouts", "sheet"), "layouts must be a list.");
         refusedSave(Map.of("layouts", List.of("sheet")), "layouts[0] must be a JSON object.");
