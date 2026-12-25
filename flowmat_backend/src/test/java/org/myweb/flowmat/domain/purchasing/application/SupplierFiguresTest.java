@@ -110,6 +110,16 @@ class SupplierFiguresTest {
         assertThat(figures("Asia/Seoul").spend(LocalDate.of(2041, 9, 1))).extracting(Spend::supplierName).containsExactly("Mill Co", "Salt Works");
     }
 
+    /** Rounded at every addition, a hundred times 0.00004 would stay 0. */
+    @Test
+    void amountsAreRoundedOnceWhenEverythingIsAdded() {
+        placed("a", "Mill Co", "received", "2041-09-10T09:00:00Z");
+        for (int i = 0; i < 100; i++) {
+            line("a", "l" + i, "0.0004", "0.1", null);
+        }
+        assertThat(figures("UTC").spend(null).get(0).ordered()).isEqualByComparingTo("0.0040");
+    }
+
     @Test
     void creditIsDueForReturnsUntilItIsKept() {
         placed("a", "Mill Co", "received", "2041-09-01T09:00:00Z");

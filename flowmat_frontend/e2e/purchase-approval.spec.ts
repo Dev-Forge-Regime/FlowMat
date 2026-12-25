@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
+import { purchaseOrderAnswer, readsPurchaseOrders } from './support/purchaseOrders'
 
 /** The project owner's approval of purchase orders from a limit up (docs/domain/purchasing.md PO33-PO35), mocked. */
 test.use({ timezoneId: 'UTC' })
@@ -31,7 +32,7 @@ test('the owner sets an approval limit and approves a draft before it is ordered
     }
     if (request.method() !== 'GET') return route.fulfill({ status: 404 })
     if (pathname === '/api/purchase-settings') return ok(route, settings)
-    if (pathname === '/api/purchase-orders') return ok(route, [current])
+    if (readsPurchaseOrders(request)) return ok(route, purchaseOrderAnswer(request.url(), [current]))
     if (pathname === '/api/project-members') {
       return ok(route, [{ projectMemberId: 'member-1', projectId, userId: 'demo-owner', projectRole: 'owner', memberStatus: 'active' }])
     }

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
+import { purchaseOrderAnswer, readsPurchaseOrders } from './support/purchaseOrders'
 
 /** A return sent back for an NCR names it, and the NCR shows it (docs/domain/purchasing.md PO42-PO43), mocked. */
 test.use({ timezoneId: 'UTC' })
@@ -38,7 +39,7 @@ async function mockReturns(page: Page, ncrsHeld?: Promise<void>) {
       return ok(route, current)
     }
     if (request.method() !== 'GET') return route.fulfill({ status: 404 })
-    if (pathname === '/api/purchase-orders') return ok(route, [current])
+    if (readsPurchaseOrders(request)) return ok(route, purchaseOrderAnswer(request.url(), [current]))
     if (pathname === '/api/nonconformities') {
       if (ncrsHeld) await ncrsHeld
       return ok(route, [ncr])

@@ -3,7 +3,7 @@ import {
   useCloseLotMutation, useCreateLotMutation, useLotTraceQuery, useLotsQuery, useReleaseLotMutation, useReopenLotMutation,
 } from '../../../entities/inventory/api/useLots'
 import { useInventoriesQuery } from '../../../entities/inventory/api/useInventoriesQuery'
-import { usePurchaseOrdersQuery } from '../../../entities/purchasing/api/usePurchaseOrders'
+import { useMatchingPurchaseOrdersQuery } from '../../../entities/purchasing/api/usePurchaseOrders'
 import { useInspectionStandardsQuery } from '../../../entities/quality/api/useInspectionStandards'
 import { useQualityInspectionsQuery } from '../../../entities/quality/api/useQuality'
 import { receiptCheckCounts, receiptCheckText } from '../../../entities/quality/model/standardModel'
@@ -263,7 +263,7 @@ function LotDetail({
   const reopenMutation = useReopenLotMutation(projectId)
   const inventoriesQuery = useInventoriesQuery(projectId)
   // A LOT bought in names the orders it came on, back to the supplier (docs/domain/purchasing.md PO13).
-  const origins = lotOrigins(usePurchaseOrdersQuery(projectId).data ?? [], lot)
+  const origins = lotOrigins(useMatchingPurchaseOrdersQuery(projectId, { lotNo: lot.lotNo, itemId: lot.itemId }).data ?? [], lot)
 
   return (
     <>
