@@ -3,6 +3,7 @@ import {
 } from '../../../entities/workflow/model/toWorkflowCanvasViewModel'
 import type { CanvasEdgeViewModel, CanvasNodeViewModel, CanvasPortViewModel } from '../../../entities/workflow/model/types'
 import type { ProcessConnectionDto, ProcessDto, ProcessIoDto } from '../../../shared/types/api'
+import { t } from '../../../shared/i18n/t'
 
 /**
  * What the draft on the canvas changed since a published revision, compared by stable id (archify's delta): processes and
@@ -115,16 +116,22 @@ export function revisionChanges(draft: DraftGraph, snapshot: unknown): RevisionC
 
 /** One line for the reading chip, e.g. "Since v3: processes 1 added, 1 changed, 1 removed; connections 1 added." */
 export function changesSummary(revisionNo: number, changes: RevisionChanges): string {
-  const tally = (marks: ReadonlyMap<string, ChangeMark>, removed: number) => [
-    [[...marks.values()].filter((mark) => mark === 'added').length, 'added'],
-    [[...marks.values()].filter((mark) => mark === 'changed').length, 'changed'],
-    [removed, 'removed'],
-  ].filter(([count]) => Number(count) > 0).map(([count, label]) => `${count} ${label}`).join(', ')
+  const tally = (marks: ReadonlyMap<string, ChangeMark>, removed: number) => {
+    const count = (kind: ChangeMark) => [...marks.values()].filter((mark) => mark === kind).length
+    return [
+      count('added') > 0 ? t('{count} added', { count: count('added') }) : null,
+      count('changed') > 0 ? t('{count} changed', { count: count('changed') }) : null,
+      removed > 0 ? t('{count} removed', { count: removed }) : null,
+    ].filter(Boolean).join(', ')
+  }
+  const processes = tally(changes.processes, changes.removedProcesses.length)
+  const connections = tally(changes.connections, changes.removedConnections.length)
   const parts = [
-    ['processes', tally(changes.processes, changes.removedProcesses.length)],
-    ['connections', tally(changes.connections, changes.removedConnections.length)],
-  ].filter(([, text]) => text).map(([noun, text]) => `${noun} ${text}`)
-  return parts.length === 0 ? `No changes since v${revisionNo}.` : `Since v${revisionNo}: ${parts.join('; ')}.`
+    processes ? t('processes {changes}', { changes: processes }) : null,
+    connections ? t('connections {changes}', { changes: connections }) : null,
+  ].filter(Boolean)
+  return parts.length === 0 ? t('No changes since v{revision}.', { revision: revisionNo })
+    : t('Since v{revision}: {changes}.', { revision: revisionNo, changes: parts.join('; ') })
 }
 
 function differingFields(after: object, before: object): string[] {
