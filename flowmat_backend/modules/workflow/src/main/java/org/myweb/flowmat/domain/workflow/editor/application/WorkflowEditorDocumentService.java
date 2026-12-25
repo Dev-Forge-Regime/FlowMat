@@ -96,6 +96,14 @@ public class WorkflowEditorDocumentService {
         if (layouts != null) {
             document.setLayoutsJson(layoutsJson(layouts));
         }
+        // One number series for the model and the layouts: an id names one element of the drawing.
+        Set<String> onLayouts = EditorLayouts.elementIds(readLayouts(document));
+        List<String> taken = request.elements().stream().map(item -> item.id().trim()).filter(onLayouts::contains).toList();
+        if (!taken.isEmpty()) {
+            String message = String.join(", ", taken) + (taken.size() == 1 ? " is" : " are") + " used on a layout.";
+            // Its own layouts make a bad request; stored ones it did not send are someone else's work.
+            throw new BusinessException(layouts == null ? ErrorCode.CONFLICT : ErrorCode.BAD_REQUEST, message);
+        }
         document.setExtraJson(extraJson(request.extra()));
         document.setCameraJson(toJsonOrDefault(request.camera()));
         document.setNextElementSeq(request.nextElementSeq() == null ? request.elements().size() + 1 : request.nextElementSeq());
@@ -181,11 +189,12 @@ public class WorkflowEditorDocumentService {
             current.put(element.getElementId(), element);
         }
 
+        Set<String> onLayouts = EditorLayouts.elementIds(readLayouts(document));
         List<String> conflicts = new ArrayList<>();
         for (EditorElementChangesRequest.Change change : request.changes()) {
             WorkflowEditorElement element = current.get(changeId(change));
             boolean adding = change.deleteId() == null && change.baseVersion() == null;
-            if (adding ? element != null
+            if (adding ? element != null || onLayouts.contains(changeId(change))
                 : change.deleteId() != null ? element != null && element.getVersion() != change.baseVersion()
                 : element == null || element.getVersion() != change.baseVersion()) {
                 conflicts.add(changeId(change));
@@ -332,7 +341,7 @@ public class WorkflowEditorDocumentService {
         int version = drafting ? 2 : 1;
         // Older screens would take what only a layout uses for unused, and would not scale or label a measured value.
         Set<String> rewording = rewording(styles);
-        if (document.getLayoutsJson() != null) {
+        if (!readLayouts(document).isEmpty()) {
             version = LAYOUT_VERSION;
         }
         for (JsonNode block : blocks) {
@@ -399,11 +408,13 @@ public class WorkflowEditorDocumentService {
         return json;
     }
 
-    /** An empty list removes the layouts. */
+    /** The stored layouts, none when the drawing has no list of them. */
+    private JsonNode readLayouts(WorkflowEditorDocument document) {
+        return document.getLayoutsJson() == null ? objectMapper.createArrayNode() : readJson(document.getLayoutsJson());
+    }
+
+    /** An empty list is stored as one: it says the layouts were removed, which having none does not. */
     private static String layoutsJson(JsonNode layouts) {
-        if (layouts.isEmpty()) {
-            return null;
-        }
         String json = layouts.toString();
         if (bytes(json) > EditorLayouts.MAX_BYTES) {
             throw EditorFields.bad("layouts take " + bytes(json) + " bytes; the limit is " + EditorLayouts.MAX_BYTES + ".");

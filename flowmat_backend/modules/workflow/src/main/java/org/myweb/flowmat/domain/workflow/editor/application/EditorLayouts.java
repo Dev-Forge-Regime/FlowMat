@@ -16,6 +16,9 @@ final class EditorLayouts {
 
     /** Most the layouts of one drawing take. */
     static final int MAX_BYTES = EditorBlocks.MAX_BYTES;
+    /** Most layouts in a drawing and viewports in a layout, as the editor package's LAYOUT_LIMITS. */
+    static final int MAX_LAYOUTS = 32;
+    static final int MAX_VIEWPORTS = 32;
 
     private EditorLayouts() {
     }
@@ -24,6 +27,9 @@ final class EditorLayouts {
     static void check(JsonNode layouts, Consumer<JsonNode> element) {
         if (!layouts.isArray()) {
             throw bad("layouts must be a list.");
+        }
+        if (layouts.size() > MAX_LAYOUTS) {
+            throw bad("layouts: a drawing holds at most " + MAX_LAYOUTS + ".");
         }
         Set<String> ids = new HashSet<>();
         Set<String> names = new HashSet<>();
@@ -47,6 +53,19 @@ final class EditorLayouts {
         EditorFields.storable(layouts, "layouts");
     }
 
+    /** The ids of the elements of every layout; the model's elements may not use one of them. */
+    static Set<String> elementIds(JsonNode layouts) {
+        Set<String> ids = new HashSet<>();
+        for (JsonNode layout : layouts) {
+            for (JsonNode element : layout.path("elements")) {
+                if (!ids.add(element.path("id").asText().trim())) {
+                    throw bad("layouts: the element id " + element.path("id").asText() + " is used in two layouts.");
+                }
+            }
+        }
+        return ids;
+    }
+
     /** A named sheet, or its width and height. */
     private static void paper(JsonNode paper, String field) {
         if (paper != null && paper.isObject()) {
@@ -60,6 +79,9 @@ final class EditorLayouts {
     private static void viewports(JsonNode viewports, String list) {
         if (viewports == null || !viewports.isArray()) {
             throw bad(list + " must be a list.");
+        }
+        if (viewports.size() > MAX_VIEWPORTS) {
+            throw bad(list + ": a layout holds at most " + MAX_VIEWPORTS + ".");
         }
         Set<String> ids = new HashSet<>();
         for (int index = 0; index < viewports.size(); index++) {

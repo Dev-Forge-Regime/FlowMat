@@ -11,8 +11,8 @@ import java.util.Map;
 
 /**
  * The whole drawing layer. {@code schemaVersion} may be 1 to 6; the server works out the version to store from the content.
- * {@code layouts} left out keeps the stored ones, and an empty list removes them, so that a screen that does not know them
- * does not lose them.
+ * {@code layouts} left out keeps the stored ones, so that a screen that does not know them does not lose them; an empty
+ * list removes them and is kept as an empty list.
  * Fields this server does not know are kept in {@code extra} and given back; what a response adds, and the editor's selection,
  * are not kept.
  */

@@ -466,8 +466,28 @@ class EditorCadContentIntegrationTest extends IntegrationTestSupport {
         assertThat(changed.path("schemaVersion").asInt()).isEqualTo(6);
 
         JsonNode removed = save(changed.path("version").asInt(), Map.of("layouts", List.of()), rectangle("shape-1"));
-        assertThat(removed.has("layouts")).isFalse();
+        // Removed is not the same as never there: the empty list stays.
+        assertThat(removed.path("layouts")).isEqualTo(json(List.of()));
         assertThat(removed.path("schemaVersion").asInt()).isEqualTo(1);
+        assertThat(save(removed.path("version").asInt(), Map.of(), rectangle("shape-1")).path("layouts"))
+            .isEqualTo(json(List.of()));
+    }
+
+    @Test
+    void anElementIdNamesOneElementOfTheModelAndTheLayouts() throws Exception {
+        List<Object> layouts = List.of(with(layout("l1", "Sheet", part(rectangle("frame"))), "note", "kept"));
+        Map<String, Object> body = new HashMap<>(Map.of("expectedVersion", 0, "layouts", layouts,
+            "elements", List.of(rectangle("frame"))));
+        assertRefused(call(DEMO_OWNER, put(path()), body), "frame is used on a layout.");
+        JsonNode saved = save(0, Map.of("layouts", layouts), rectangle("shape-1"));
+        assertThat(saved.path("layouts").get(0).path("note").asText()).isEqualTo("kept");
+
+        call(DEMO_OWNER, patch(path() + "/elements"),
+            Map.of("changes", List.of(Map.of("element", rectangle("frame"))))).andExpect(status().isConflict());
+        body.put("expectedVersion", saved.path("version").asInt());
+        body.remove("layouts");
+        call(DEMO_OWNER, put(path()), body).andExpect(status().isConflict());
+        assertThat(document()).isEqualTo(saved);
     }
 
     @Test
@@ -510,6 +530,12 @@ class EditorCadContentIntegrationTest extends IntegrationTestSupport {
         refusedLayouts("layouts[0].elements[1].id is used by another element of the layout.",
             layout("a", "A", part(rectangle("e")), part(rectangle("e"))));
         refusedLayouts("layouts[0].elements[0].rotation", layout("a", "A", rectangle("e")));
+        refusedSave(Map.of("layouts", Collections.nCopies(EditorLayouts.MAX_LAYOUTS + 1, layout("a", "A"))),
+            "a drawing holds at most 32.");
+        refusedLayouts("layouts[0].viewports: a layout holds at most 32.", with(layout("a", "A"), "viewports",
+            Collections.nCopies(EditorLayouts.MAX_VIEWPORTS + 1, viewport("v"))));
+        refusedLayouts("the element id e is used in two layouts.", layout("a", "A", part(rectangle("e"))),
+            layout("b", "B", part(rectangle("e"))));
         refusedLayouts("the limit is", with(layout("a", "A"), "note", "x".repeat(EditorLayouts.MAX_BYTES)));
         assertThat(document().has("layouts")).isFalse();
     }
