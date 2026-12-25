@@ -12,14 +12,14 @@ export type FinderContext =
 
 function contextCopy(context: FinderContext) {
   if (context.kind === 'route-source') {
-    return { title: 'Choose route start', placeholder: 'Search route sources', results: 'Processes that can start a route',
-      empty: 'No matching route sources', noun: 'route sources' }
+    return { title: t('Choose route start'), placeholder: t('Search route sources'), results: t('Processes that can start a route'),
+      empty: t('No matching route sources'), noun: 'route sources' }
   }
   if (context.kind === 'route-target') {
-    return { title: `Destination from ${context.fromName}`, placeholder: 'Search reachable destinations',
-      results: 'Reachable route destinations', empty: 'No matching reachable destinations', noun: 'reachable destinations' }
+    return { title: t('Destination from {name}', { name: context.fromName }), placeholder: t('Search reachable destinations'),
+      results: t('Reachable route destinations'), empty: t('No matching reachable destinations'), noun: 'reachable destinations' }
   }
-  return { title: 'Find a process', placeholder: 'Search names or IDs', results: 'Processes', empty: 'No matching processes',
+  return { title: t('Find a process'), placeholder: t('Search names or IDs'), results: t('Processes'), empty: t('No matching processes'),
     noun: 'processes' }
 }
 
@@ -113,7 +113,7 @@ export function ProcessFinder({ nodes, context, linksOf, onPick, onClose }: {
               aria-label={action} onClick={() => onPick(node.processId)}>
               <strong>{node.name}</strong>
               <em data-zero={context.kind === 'focus' && links === 0 ? 'true' : undefined}>{badge}</em>
-              <small>{getWorkflowNodeDefinition(node.nodeType).label} · {node.processId}</small>
+              <small>{t(getWorkflowNodeDefinition(node.nodeType).label)} · {node.processId}</small>
             </button>
           )
         })}

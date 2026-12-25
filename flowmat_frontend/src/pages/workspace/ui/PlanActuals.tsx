@@ -2,6 +2,7 @@ import { dateLocale } from '../../../shared/lib/dateLocale'
 import { useState } from 'react'
 import { usePlanActualQuery, usePlanConfirmationsQuery, type PlanActual } from '../../../entities/production/api/usePlanActuals'
 import { errorMessage } from '../../../shared/lib/errorMessage'
+import { translateServerMessage } from '../../../shared/i18n/serverMessages'
 import { t } from '../../../shared/i18n/t'
 
 interface Props {
@@ -15,7 +16,7 @@ const day = (iso: string) => new Date(iso).toLocaleString(dateLocale(), { month:
 function difference(percent: number | null, within: boolean | null) {
   if (percent == null) return '—'
   const text = `${percent > 0 ? '+' : ''}${percent}%`
-  return within === false ? `${text} off` : text
+  return within === false ? t('{difference} off', { difference: text }) : text
 }
 
 /**
@@ -35,9 +36,9 @@ export function PlanActuals({ workflowId, nameOf }: Props) {
       <ul className="ui-list ui-under">
         {rows.map((row) => (
           <li key={row.requestId}>
-            {amount(row.targetQuantity)} on {day(row.confirmedAt)}{' '}
+            {t('{quantity} on {day}', { quantity: amount(row.targetQuantity), day: day(row.confirmedAt) })}{' '}
             <button type="button" onClick={() => setWorkOrderId(row.workOrderId)} aria-pressed={workOrderId === row.workOrderId}>
-              Plan vs actual
+              {t('Plan vs actual')}
             </button>
           </li>
         ))}
@@ -52,8 +53,9 @@ function Comparison({ data, nameOf }: { data: PlanActual; nameOf(processId: stri
   return (
     <div role="group" aria-label={t('Plan vs actual')} className="ws-plan__comparison ui-follow--snug">
       <p className="ui-tight">
-        Made {amount(data.output)} of {amount(data.target)} {data.targetUnit ?? ''} in {data.finishedRuns} finished run(s).
-        {' '}Targets: material within {data.materialTolerancePercent}%, time within {data.timeTolerancePercent}%.
+        {t('Made {made} of {target} in {runs} finished run(s).', { made: amount(data.output),
+          target: `${amount(data.target)} ${data.targetUnit ?? ''}`.trim(), runs: data.finishedRuns })}
+        {' '}{t('Targets: material within {material}%, time within {time}%.', { material: data.materialTolerancePercent, time: data.timeTolerancePercent })}
       </p>
       <table aria-label={t('Materials, plan vs actual')}>
         <thead><tr><th align="left">{t('Material')}</th><th align="right">{t('Planned')}</th><th align="right">{t('Used')}</th><th align="right">{t('Difference')}</th></tr></thead>
@@ -86,7 +88,7 @@ function Comparison({ data, nameOf }: { data: PlanActual; nameOf(processId: stri
       )}
       {data.notes.length > 0 && (
         <ul aria-label={t('Notes')} className="ui-list ui-follow--snug">
-          {data.notes.map((note) => <li key={note}>{note}</li>)}
+          {data.notes.map((note) => <li key={note}>{translateServerMessage(note)}</li>)}
         </ul>
       )}
     </div>

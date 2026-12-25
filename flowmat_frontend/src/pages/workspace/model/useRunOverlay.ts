@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useProductionRunsQuery } from '../../../entities/production/api/useProductionRunsQuery'
 import { useRunStepsQuery } from '../../../entities/production/api/useRunSteps'
 import { runOverlay, runSummary } from './runOverlay'
+import { t } from '../../../shared/i18n/t'
 
 /** How often a running run's steps are read again while it is shown. */
 const REFRESH_MS = 15_000
@@ -31,8 +32,8 @@ export function useRunOverlay(workflowId: string, runId: string | null, known: R
 
   const overlay = useMemo(() => (run && steps.data ? runOverlay(steps.data, known) : null), [run, steps.data, known])
   let summary: string | null = null
-  if (run) summary = overlay ? runSummary(run.runNumber, run.runStatus, overlay) : `Run ${run.runNumber}: reading its steps…`
-  else if (runId && runs.isSuccess) summary = 'The linked run is not one of this workflow\'s runs.'
+  if (run) summary = overlay ? runSummary(run.runNumber, run.runStatus, overlay) : t('Run {number}: reading its steps…', { number: run.runNumber })
+  else if (runId && runs.isSuccess) summary = t('The linked run is not one of this workflow\'s runs.')
 
   return { runs: runs.data ?? [], loading: !runs.data && runs.isFetching, run, marks: overlay?.marks ?? null, summary }
 }
