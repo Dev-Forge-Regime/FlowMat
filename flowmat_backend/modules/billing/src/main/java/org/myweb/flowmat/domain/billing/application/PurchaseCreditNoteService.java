@@ -63,7 +63,6 @@ public class PurchaseCreditNoteService {
     private static final int MAX_LINES = 200;
     private static final int MAX_NOTE = 500;
     private static final int MAX_NUMBER = 50;
-    // Room for the ids of the releases made with it.
     private static final int MAX_REQUEST_ID = 100;
 
     private final PurchaseCreditNoteRepository creditNotes;

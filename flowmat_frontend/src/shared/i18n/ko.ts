@@ -1258,6 +1258,8 @@ export const ko: Record<string, string> = {
   'Purchase invoice': '매입 전표',
   'Payment to supplier': '지급',
   'Offset with return credits': '반품 크레딧 상계',
+  'Purchase credit note': '마이너스 매입 전표',
+  'Money back from supplier': '지급 되돌림',
   'Cancellation: {kind}': '취소 반영: {kind}',
   '{kind} (cancelled later)': '{kind} (뒤에 취소됨)',
   'received ahead from the customer': '고객에게 미리 받은 돈',

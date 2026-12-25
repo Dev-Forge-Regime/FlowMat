@@ -2619,6 +2619,40 @@
         },
         "type" : "object"
       },
+      "ApiResponseListPurchaseCreditLineResponse" : {
+        "properties" : {
+          "data" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PurchaseCreditLineResponse"
+            },
+            "type" : "array"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseListPurchaseCreditNoteResponse" : {
+        "properties" : {
+          "data" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PurchaseCreditNoteResponse"
+            },
+            "type" : "array"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseListPurchaseInvoiceResponse" : {
         "properties" : {
           "data" : {
@@ -2998,6 +3032,23 @@
           "data" : {
             "items" : {
               "$ref" : "#/components/schemas/SupplierPaymentResponse"
+            },
+            "type" : "array"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseListSupplierRefundResponse" : {
+        "properties" : {
+          "data" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SupplierRefundResponse"
             },
             "type" : "array"
           },
@@ -3947,6 +3998,34 @@
         },
         "type" : "object"
       },
+      "ApiResponsePurchaseCreditNoteResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/PurchaseCreditNoteResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponsePurchaseCreditPreviewResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/PurchaseCreditPreviewResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponsePurchaseInvoicePageResponse" : {
         "properties" : {
           "data" : {
@@ -4581,6 +4660,20 @@
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/SupplierPurchaseSummaryResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseSupplierRefundResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/SupplierRefundResponse"
           },
           "message" : {
             "type" : "string"
@@ -13660,6 +13753,9 @@
           "fromMonth" : {
             "type" : "string"
           },
+          "purchaseCreditNotes" : {
+            "$ref" : "#/components/schemas/PeriodClosePreviewResponseSum"
+          },
           "purchaseInvoices" : {
             "$ref" : "#/components/schemas/PeriodClosePreviewResponseSum"
           },
@@ -16405,6 +16501,300 @@
         },
         "type" : "object"
       },
+      "PurchaseCreditLineResponse" : {
+        "properties" : {
+          "creditedAmount" : {
+            "type" : "number"
+          },
+          "itemCode" : {
+            "type" : "string"
+          },
+          "itemName" : {
+            "type" : "string"
+          },
+          "leftAmount" : {
+            "type" : "number"
+          },
+          "lineId" : {
+            "type" : "string"
+          },
+          "lineNo" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "orderNumber" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "supplyAmount" : {
+            "type" : "number"
+          },
+          "unitCode" : {
+            "type" : "string"
+          },
+          "unitPrice" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "PurchaseCreditNoteRequest" : {
+        "properties" : {
+          "confirmSeparate" : {
+            "type" : "boolean"
+          },
+          "credits" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CreditUseRequest"
+            },
+            "type" : "array"
+          },
+          "freeReceipts" : {
+            "type" : "boolean"
+          },
+          "invoiceId" : {
+            "type" : "string"
+          },
+          "issueDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PurchaseCreditNoteRequestLine"
+            },
+            "type" : "array"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "releases" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PurchaseCreditNoteRequestRelease"
+            },
+            "type" : "array"
+          },
+          "requestId" : {
+            "type" : "string"
+          },
+          "supplierCreditNumber" : {
+            "type" : "string"
+          },
+          "supplierTotal" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "PurchaseCreditNoteRequestLine" : {
+        "properties" : {
+          "invoiceLineId" : {
+            "type" : "string"
+          },
+          "supplyAmount" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "PurchaseCreditNoteRequestRelease" : {
+        "properties" : {
+          "amount" : {
+            "type" : "number"
+          },
+          "paymentId" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PurchaseCreditNoteResponse" : {
+        "properties" : {
+          "cancelReason" : {
+            "type" : "string"
+          },
+          "cancelledAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "cancelledBy" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "createdBy" : {
+            "type" : "string"
+          },
+          "creditNoteId" : {
+            "type" : "string"
+          },
+          "creditNumber" : {
+            "type" : "string"
+          },
+          "credits" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PurchaseCreditNoteResponseCredit"
+            },
+            "type" : "array"
+          },
+          "freesReceipts" : {
+            "type" : "boolean"
+          },
+          "invoiceId" : {
+            "type" : "string"
+          },
+          "invoiceNumber" : {
+            "type" : "string"
+          },
+          "issueDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PurchaseCreditNoteResponseLine"
+            },
+            "type" : "array"
+          },
+          "partnerId" : {
+            "type" : "string"
+          },
+          "partnerName" : {
+            "type" : "string"
+          },
+          "projectId" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "supplierCreditNumber" : {
+            "type" : "string"
+          },
+          "supplyAmount" : {
+            "type" : "number"
+          },
+          "taxAmount" : {
+            "type" : "number"
+          },
+          "totalAmount" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "PurchaseCreditNoteResponseCredit" : {
+        "properties" : {
+          "amount" : {
+            "type" : "number"
+          },
+          "live" : {
+            "type" : "boolean"
+          },
+          "orderNumber" : {
+            "type" : "string"
+          },
+          "returnId" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PurchaseCreditNoteResponseLine" : {
+        "properties" : {
+          "invoiceLineId" : {
+            "type" : "string"
+          },
+          "itemCode" : {
+            "type" : "string"
+          },
+          "itemName" : {
+            "type" : "string"
+          },
+          "lineNo" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "orderNumber" : {
+            "type" : "string"
+          },
+          "supplyAmount" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "PurchaseCreditPreviewRequest" : {
+        "properties" : {
+          "invoiceId" : {
+            "type" : "string"
+          },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PurchaseCreditNoteRequestLine"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "PurchaseCreditPreviewResponse" : {
+        "properties" : {
+          "owed" : {
+            "type" : "number"
+          },
+          "releases" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PurchaseCreditPreviewResponseRelease"
+            },
+            "type" : "array"
+          },
+          "shortfall" : {
+            "type" : "number"
+          },
+          "supplyAmount" : {
+            "type" : "number"
+          },
+          "taxAmount" : {
+            "type" : "number"
+          },
+          "totalAmount" : {
+            "type" : "number"
+          },
+          "wholeInvoice" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "PurchaseCreditPreviewResponseRelease" : {
+        "properties" : {
+          "amount" : {
+            "type" : "number"
+          },
+          "onInvoice" : {
+            "type" : "number"
+          },
+          "paidOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "paymentId" : {
+            "type" : "string"
+          },
+          "paymentNumber" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "PurchaseCreditRequest" : {
         "properties" : {
           "amount" : {
@@ -16487,6 +16877,9 @@
           },
           "createdBy" : {
             "type" : "string"
+          },
+          "creditedAmount" : {
+            "type" : "number"
           },
           "dueDate" : {
             "format" : "date",
@@ -21295,6 +21688,9 @@
           "amount" : {
             "type" : "number"
           },
+          "confirmSeparate" : {
+            "type" : "boolean"
+          },
           "credits" : {
             "items" : {
               "$ref" : "#/components/schemas/CreditUseRequest"
@@ -21390,6 +21786,9 @@
           },
           "reference" : {
             "type" : "string"
+          },
+          "refunded" : {
+            "type" : "number"
           },
           "status" : {
             "type" : "string"
@@ -21570,6 +21969,89 @@
           "unpriced" : {
             "format" : "int32",
             "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "SupplierRefundRequest" : {
+        "properties" : {
+          "amount" : {
+            "type" : "number"
+          },
+          "method" : {
+            "type" : "string"
+          },
+          "paymentId" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "refundedOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "requestId" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "SupplierRefundResponse" : {
+        "properties" : {
+          "amount" : {
+            "type" : "number"
+          },
+          "cancelReason" : {
+            "type" : "string"
+          },
+          "cancelledAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "cancelledBy" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "createdBy" : {
+            "type" : "string"
+          },
+          "method" : {
+            "type" : "string"
+          },
+          "partnerId" : {
+            "type" : "string"
+          },
+          "partnerName" : {
+            "type" : "string"
+          },
+          "paymentId" : {
+            "type" : "string"
+          },
+          "paymentNumber" : {
+            "type" : "string"
+          },
+          "projectId" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "refundId" : {
+            "type" : "string"
+          },
+          "refundNumber" : {
+            "type" : "string"
+          },
+          "refundedOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -24853,7 +25335,7 @@
       "url" : "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
     "title" : "FlowMat API",
-    "version" : "2.14.0"
+    "version" : "2.16.0"
   },
   "openapi" : "3.1.0",
   "paths" : {
@@ -37015,6 +37497,122 @@
         "tags" : [ "worker-calendar-controller" ]
       }
     },
+    "/purchase-credit-notes" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "invoiceId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListPurchaseCreditNoteResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "purchase-credit-note-controller" ]
+      },
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PurchaseCreditNoteRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponsePurchaseCreditNoteResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "purchase-credit-note-controller" ]
+      }
+    },
+    "/purchase-credit-notes/preview" : {
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PurchaseCreditPreviewRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponsePurchaseCreditPreviewResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "purchase-credit-note-controller" ]
+      }
+    },
+    "/purchase-credit-notes/{creditNoteId}/cancel" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "creditNoteId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/InvoiceCancelRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponsePurchaseCreditNoteResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "purchase-credit-note-controller" ]
+      }
+    },
     "/purchase-invoices" : {
       "get" : {
         "parameters" : [ {
@@ -37492,6 +38090,31 @@
           }
         },
         "tags" : [ "purchase-invoice-controller" ]
+      }
+    },
+    "/purchase-invoices/{invoiceId}/credit-lines" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "invoiceId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListPurchaseCreditLineResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "purchase-credit-note-controller" ]
       }
     },
     "/purchase-orders" : {
@@ -40647,6 +41270,89 @@
           }
         },
         "tags" : [ "purchase-invoice-controller" ]
+      }
+    },
+    "/supplier-refunds" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListSupplierRefundResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "purchase-credit-note-controller" ]
+      },
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupplierRefundRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseSupplierRefundResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "purchase-credit-note-controller" ]
+      }
+    },
+    "/supplier-refunds/{refundId}/cancel" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "refundId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/InvoiceCancelRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseSupplierRefundResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "purchase-credit-note-controller" ]
       }
     },
     "/suppliers" : {
