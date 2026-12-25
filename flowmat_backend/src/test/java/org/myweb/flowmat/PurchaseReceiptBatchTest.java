@@ -11,8 +11,12 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogQuery;
 import org.myweb.flowmat.domain.project.application.publicapi.ProjectAccess;
+import org.myweb.flowmat.domain.purchasing.application.PurchaseCreditQueryImpl;
 import org.myweb.flowmat.domain.purchasing.application.PurchaseReceiptQueryImpl;
+import org.myweb.flowmat.domain.purchasing.application.PurchaseSupplyQueryImpl;
 import org.myweb.flowmat.domain.purchasing.domain.entity.PurchaseOrder;
+import org.myweb.flowmat.domain.purchasing.repository.PurchaseCreditChangeRepository;
+import org.myweb.flowmat.domain.purchasing.repository.PurchaseCreditRepository;
 import org.myweb.flowmat.domain.purchasing.repository.PurchaseOrderLineRepository;
 import org.myweb.flowmat.domain.purchasing.repository.PurchaseOrderRepository;
 import org.myweb.flowmat.domain.purchasing.repository.PurchaseReceiptRepository;
@@ -59,5 +63,39 @@ class PurchaseReceiptBatchTest {
         query.receivedFrom("project", "mill", "Mill Co");
 
         assertEquals(List.of(1000, 1000, 500), asked);
+    }
+
+    @Test
+    void openOrdersAndASuppliersCreditsAreAskedForInBatchesToo() {
+        PurchaseOrderRepository orders = mock(PurchaseOrderRepository.class);
+        PurchaseOrderLineRepository lines = mock(PurchaseOrderLineRepository.class);
+        PurchaseCreditRepository credits = mock(PurchaseCreditRepository.class);
+        List<PurchaseOrder> many = IntStream.range(0, 2500).mapToObj(at -> {
+            PurchaseOrder order = new PurchaseOrder();
+            order.setPurchaseOrderId("order-" + at);
+            order.setSupplierId("mill");
+            return order;
+        }).toList();
+        when(orders.findAllByProjectIdAndStatus(any(), any())).thenReturn(many);
+        when(orders.findAllByProjectIdOrderByCreatedAtDescPurchaseOrderIdDesc("project")).thenReturn(many);
+        List<Integer> askedLines = new ArrayList<>();
+        when(lines.findAllByPurchaseOrderIdInOrderByLineNoAsc(any())).thenAnswer(call -> {
+            List<?> ids = call.getArgument(0);
+            askedLines.add(ids.size());
+            return List.of();
+        });
+        List<Integer> askedCredits = new ArrayList<>();
+        when(credits.findAllByPurchaseOrderIdIn(any())).thenAnswer(call -> {
+            List<?> ids = call.getArgument(0);
+            askedCredits.add(ids.size());
+            return List.of();
+        });
+
+        new PurchaseSupplyQueryImpl(orders, lines).onOrder("project");
+        new PurchaseCreditQueryImpl(orders, lines, mock(PurchaseReturnRepository.class), credits,
+            mock(PurchaseCreditChangeRepository.class)).creditsFrom("project", "mill", "Mill Co");
+
+        assertEquals(List.of(1000, 1000, 500), askedLines);
+        assertEquals(List.of(1000, 1000, 500), askedCredits);
     }
 }
