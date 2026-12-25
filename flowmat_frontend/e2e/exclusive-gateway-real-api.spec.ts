@@ -1,4 +1,5 @@
 import { expect, test, type APIResponse } from '@playwright/test'
+import { home } from './support/home'
 
 test.skip(process.env.REAL_API_E2E !== '1' || process.env.FLOWMAT_GATEWAY_E2E_DISPOSABLE !== '1',
   'Requires an explicitly disposable backend database')
@@ -37,7 +38,7 @@ test('Exclusive gateway: the real editor saves a default, graph runs choose one 
       expect(response.ok()).toBe(true)
       token = (await response.json()).data.accessToken
       expect(typeof token).toBe('string')
-      await expect(page.getByText('안녕하세요, Demo Owner님', { exact: true })).toBeVisible()
+      await expect(page.getByText(home.greeting(), { exact: true })).toBeVisible()
       projectId = (await post<{ projectId: string }>('/projects', {
         projectName: `Exclusive-E2E-${Date.now()}`, ownerId: 'demo-owner',
       })).projectId

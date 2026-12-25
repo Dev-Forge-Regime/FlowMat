@@ -102,10 +102,7 @@ public class LotServiceImpl implements LotService {
             .collect(Collectors.groupingBy(Inventory::getLotId));
         // Asked once: every LOT here is of this project, and the answer reads the project each time.
         LocalDate today = projectCalendar.today(projectId.trim());
-        return lots.stream().map(lot -> {
-            List<Inventory> stock = stockByLot.getOrDefault(lot.getLotId(), List.of());
-            return toResponse(lot, sum(stock, Inventory::getQuantity), sum(stock, Inventory::getReservedQuantity), today);
-        }).toList();
+        return lots.stream().map(lot -> toResponse(lot, stockByLot.getOrDefault(lot.getLotId(), List.of()), today)).toList();
     }
 
     @Override
@@ -317,6 +314,10 @@ public class LotServiceImpl implements LotService {
 
     private LotResponse toResponse(LotMaster lot, BigDecimal onHand, BigDecimal reserved) {
         return toResponse(lot, onHand, reserved, projectCalendar.today(lot.getProjectId()));
+    }
+
+    static LotResponse toResponse(LotMaster lot, List<Inventory> stock, LocalDate today) {
+        return toResponse(lot, sum(stock, Inventory::getQuantity), sum(stock, Inventory::getReservedQuantity), today);
     }
 
     private static LotResponse toResponse(LotMaster lot, BigDecimal onHand, BigDecimal reserved, LocalDate today) {
