@@ -24591,7 +24591,7 @@
       "url" : "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
     "title" : "FlowMat API",
-    "version" : "2.8.0"
+    "version" : "2.9.0"
   },
   "openapi" : "3.1.0",
   "paths" : {
