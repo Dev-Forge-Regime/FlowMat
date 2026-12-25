@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t'
 /**
  * What a process step made or gets (docs/architecture/adr/ADR-011-production-steps.md decision 9): a completed step's output,
  * else the input it was given, such as "made 98 kg" or "gets 98 kg"; empty without a quantity.
@@ -9,10 +10,10 @@ export function stepQuantityText(step: { status: string; inputSnapshot: unknown;
   }
   if (step.status === 'completed') {
     const made = read(step.outputSnapshot)
-    return made ? `made ${made}` : ''
+    return made ? t('made {quantity}', { quantity: made }) : ''
   }
   const gets = read(step.inputSnapshot)
-  return gets ? `gets ${gets}` : ''
+  return gets ? t('gets {quantity}', { quantity: gets }) : ''
 }
 
 /**
@@ -48,5 +49,5 @@ export function stepWaitsFor(
 ): string {
   if (!step.held || !stepStartsFrom(step, now)) return ''
   const names = [step.held.equipmentCode ?? step.held.equipmentId, ...step.held.crew].filter((name): name is string => Boolean(name))
-  return names.length === 0 ? '' : `waits for ${names.join(', ')}`
+  return names.length === 0 ? '' : t('waits for {names}', { names: names.join(', ') })
 }

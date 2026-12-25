@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t'
 type FlowRunJsonField = 'inputSnapshot' | 'outputSnapshot' | 'outputPayload'
 
 type FlowRunJsonMetadata = {
@@ -9,7 +10,7 @@ export function rawFlowRunJsonBody(field: FlowRunJsonField, json: string, metada
   try {
     JSON.parse(json)
   } catch {
-    throw new Error('Enter valid JSON.')
+    throw new Error(t('Enter valid JSON.'))
   }
   const fields = JSON.stringify(metadata).slice(1, -1)
   return `{${fields ? `${fields},` : ''}${JSON.stringify(field)}:${json}}`
