@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import type { CustomerPaymentDto } from '../../../entities/billing/api/useBilling'
+import { useOpenCustomerPaymentsQuery } from '../../../entities/billing/api/useBilling'
 import { useRefundMutations, useRefundsQuery, type RefundMethod } from '../../../entities/billing/api/useRefunds'
 import { t } from '../../../shared/i18n/t'
 import { errorMessage } from '../../../shared/lib/errorMessage'
@@ -26,10 +26,11 @@ export function typedRefund(text: string, left: number): number | null | undefin
  * 고객 환불(docs/architecture/adr/ADR-076-customer-refunds.md): 기록한 입금 가운데 어느 전표에도 없는 돈을 이유와 함께 돌려준다.
  * 아래에 환불과 취소가 있다.
  */
-export function RefundPanel({ projectId, payments }: { projectId: string; payments: CustomerPaymentDto[] }) {
+export function RefundPanel({ projectId }: { projectId: string }) {
   const list = useRefundsQuery(projectId)
   const { refund, cancel } = useRefundMutations(projectId)
-  const open = payments.filter((one) => one.status === 'recorded' && one.unapplied > 0)
+  const payments = useOpenCustomerPaymentsQuery(projectId)
+  const open = payments.data ?? []
   const [paymentId, setPaymentId] = useState('')
   const [amount, setAmount] = useState('')
   const [refundedOn, setRefundedOn] = useState(() => localToday(new Date()))
@@ -62,9 +63,9 @@ export function RefundPanel({ projectId, payments }: { projectId: string; paymen
   return <section aria-label={t('Refunds')} className="ui-stack--snug ui-scroll-x">
     <h2 className="ui-panel-title">{t('Refunds')}</h2>
     <p className="inspector-hint ui-flush">{t('Money a customer sent that is on no invoice can go back to them, with a reason.')}</p>
-    {open.length === 0
-      ? <p className="inspector-hint ui-flush">{t('No payment has money left on no invoice.')}</p>
-      : <div className="ui-toolbar-end">
+    {payments.isError && <p role="alert">{t('Could not load the payments to refund from.')}</p>}
+    {payments.isSuccess && open.length === 0 && <p className="inspector-hint ui-flush">{t('No payment has money left on no invoice.')}</p>}
+    {open.length > 0 && <div className="ui-toolbar-end">
         <label>{t('Payment')}<select aria-label={t('Payment to refund')} value={paymentId} onChange={(event) => setPaymentId(event.target.value)}>
           <option value="">{t('Choose a payment')}</option>
           {open.map((one) => <option key={one.paymentId} value={one.paymentId}>

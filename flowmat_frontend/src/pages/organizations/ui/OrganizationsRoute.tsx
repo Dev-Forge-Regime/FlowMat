@@ -279,7 +279,7 @@ export function OrganizationsRoute() {
   return (
     <div className="app-page ui-page--screen ui-page--start">
       <header className="ui-head--page">
-        <Link to="/" className="ui-back-link ui-back-link--plain">← Home</Link>
+        <Link to="/" className="ui-back-link ui-back-link--plain">{t('← Home')}</Link>
         <h1 className="ui-flush">{t('Organizations')}</h1>
       </header>
       <p className="inspector-hint ui-flush ui-small">

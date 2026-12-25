@@ -7,7 +7,7 @@ import {
   useOpenPurchaseInvoicesQuery,
   usePurchaseInvoicePagesQuery,
   usePurchaseMutations,
-  useSupplierPaymentsQuery,
+  useSupplierPaymentPages,
   type SupplierPaymentMethod,
 } from '../../../entities/billing/api/usePurchases'
 import { usePartnersQuery } from '../../../entities/partner/api/usePartners'
@@ -19,7 +19,7 @@ import { SUPPLIER_PAYMENT_METHODS, supplierPaymentInput } from '../model/payment
 import { purchasePayload, purchaseTotals, type PurchaseForm } from '../model/purchaseModel'
 import { BankWithdrawalPanel } from './BankWithdrawalPanel'
 import { OffsetForm } from './OffsetForm'
-import { AgingTable, newRequestId, PaymentTable, RecordPaymentForm } from './PaymentParts'
+import { AgingTable, newRequestId, PaymentTable, RecordPaymentForm, usePaymentFinding } from './PaymentParts'
 import './billing.css'
 import { UnbilledReceipts } from './UnbilledReceipts'
 import { useEntryForm } from './useEntryForm'
@@ -40,7 +40,8 @@ export function PayablesRoute() {
   const owed = usePayablesQuery(projectId, asOf)
   const suppliers = (usePartnersQuery(projectId).data ?? []).filter((one) => one.supplier)
   const invoices = useOpenPurchaseInvoicesQuery(projectId)
-  const payments = useSupplierPaymentsQuery(projectId)
+  const finding = usePaymentFinding()
+  const payments = useSupplierPaymentPages(projectId, finding.filter)
   const mutations = usePurchaseMutations(projectId)
   const { pay, apply, cancelPayment, release } = mutations
   const form = useEntryForm(t('Record an invoice or payment'))
@@ -59,7 +60,8 @@ export function PayablesRoute() {
         <UnbilledReceipts projectId={projectId} />
         <PurchaseInvoiceList projectId={projectId} />
         <PaymentTable side="paid" partyLabel={t('Supplier')} dateLabel={t('Paid on')} isPending={payments.isPending} error={payments.error}
-          rows={payments.data?.map((one) => ({ ...one, date: one.paidOn }))} applying={apply.isPending}
+          rows={payments.data?.pages.flatMap((page) => page.items).map((one) => ({ ...one, date: one.paidOn }))}
+          finding={finding} more={payments} applying={apply.isPending}
           cancelling={cancelPayment.isPending} failure={apply.error ?? cancelPayment.error ?? release.error} releasing={release.isPending}
           onRelease={(input, done) => release.mutate(input, { onSuccess: done })}
           onApply={(paymentId, requestId, done) => apply.mutate({ paymentId, requestId }, { onSettled: done })}

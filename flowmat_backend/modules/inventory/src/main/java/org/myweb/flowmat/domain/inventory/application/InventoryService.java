@@ -6,7 +6,7 @@ import org.myweb.flowmat.domain.inventory.api.dto.response.InventoryResponse;
 
 public interface InventoryService {
 
-    List<InventoryResponse> listInventories(String projectId);
+    List<InventoryResponse> listInventories(String projectId, String itemId);
 
     InventoryResponse createInventory(InventoryAdjustRequest request);
 

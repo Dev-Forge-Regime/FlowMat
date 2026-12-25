@@ -347,7 +347,8 @@ public class WorkflowEditorDocumentService {
         for (JsonNode block : blocks) {
             for (JsonNode part : block.path("elements")) {
                 version = Math.max(version, EditorElementRules.version(part.path("type").textValue()));
-                if (rewording.contains(part.path("geometry").path("styleId").textValue())) {
+                if (rewording.contains(part.path("geometry").path("styleId").textValue())
+                    || rewords(part.path("type").textValue(), part.path("style"))) {
                     version = LAYOUT_VERSION;
                 }
             }
@@ -361,8 +362,9 @@ public class WorkflowEditorDocumentService {
                 || EditorElementRules.isDraftingStyle(readJson(element.getStyleJson()))) {
                 version = Math.max(version, 2);
             }
-            if (!rewording.isEmpty()
-                && rewording.contains(readJson(element.getGeometryJson()).path("styleId").textValue())) {
+            if ((!rewording.isEmpty()
+                && rewording.contains(readJson(element.getGeometryJson()).path("styleId").textValue()))
+                || rewords(element.getElementType(), readJson(element.getStyleJson()))) {
                 version = LAYOUT_VERSION;
             }
             carried += bytes(element.getExtraJson());
@@ -384,11 +386,23 @@ public class WorkflowEditorDocumentService {
     private static Set<String> rewording(JsonNode styles) {
         Set<String> ids = new HashSet<>();
         for (JsonNode style : styles) {
-            if ((style.has("factor") || style.has("prefix") || style.has("suffix")) && style.path("id").isTextual()) {
+            if (saysOtherNumbers(style) && style.path("id").isTextual()) {
                 ids.add(style.path("id").textValue());
             }
         }
         return ids;
+    }
+
+    /**
+     * Whether a dimension says a number otherwise than it was measured by its own style. The editor writes these on the
+     * dimension too, and leaves them there when its dimension style is removed.
+     */
+    private static boolean rewords(String type, JsonNode style) {
+        return "dimension".equals(type) && saysOtherNumbers(style);
+    }
+
+    private static boolean saysOtherNumbers(JsonNode style) {
+        return style.has("factor") || style.has("prefix") || style.has("suffix");
     }
 
     /** The size of stored JSON without the spaces the database puts into it, so that a save and a later one count alike. */
