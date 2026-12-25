@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t'
 import type { EquipmentLoadOrderDto, EquipmentLoadRowDto } from '../../../entities/production/api/useEquipmentLoad'
 import { formatMinutes } from './changeoverModel'
 import { formatHours } from './equipmentScheduleModel'
@@ -55,14 +56,14 @@ function pad(value: number): string {
 export function dayLabels(start: Date): string[] {
   return Array.from({ length: 7 }, (_, offset) => {
     const day = new Date(start.getFullYear(), start.getMonth(), start.getDate() + offset)
-    return `${DAY_NAMES[day.getDay()]} ${pad(day.getMonth() + 1)}-${pad(day.getDate())}`
+    return `${t(DAY_NAMES[day.getDay()])} ${pad(day.getMonth() + 1)}-${pad(day.getDate())}`
   })
 }
 
 /** "Mon 01-07 09:00", local time. */
 function stamp(iso: string): string {
   const time = new Date(iso)
-  return `${DAY_NAMES[time.getDay()]} ${pad(time.getMonth() + 1)}-${pad(time.getDate())} ${pad(time.getHours())}:${pad(time.getMinutes())}`
+  return `${t(DAY_NAMES[time.getDay()])} ${pad(time.getMonth() + 1)}-${pad(time.getDate())} ${pad(time.getHours())}:${pad(time.getMinutes())}`
 }
 
 /** An order's planned window inside the shown week, as a share of it. */
@@ -141,24 +142,24 @@ export function timelineBars(orders: EquipmentLoadOrderDto[], from: string, to: 
 export function orderLine(order: EquipmentLoadOrderDto): string {
   const parts = [order.workOrderNumber]
   if (order.targetItemCode) parts.push(order.targetItemCode)
-  if (order.workOrderStatus === 'draft') parts.push('draft')
+  if (order.workOrderStatus === 'draft') parts.push(t('draft'))
   if (order.hoursInWindow === null || order.neededHours === null) {
-    parts.push('hours unknown')
+    parts.push(t('hours unknown'))
   } else if (order.hoursInWindow !== order.neededHours) {
-    parts.push(`${Number(order.hoursInWindow.toFixed(2))} of ${formatHours(order.neededHours)}`)
+    parts.push(t('{done} of {total}', { done: Number(order.hoursInWindow.toFixed(2)), total: formatHours(order.neededHours) }))
   } else {
     parts.push(formatHours(order.hoursInWindow))
   }
-  if (order.changeoverMinutes) parts.push(`incl. ${order.changeoverMinutes} min changeover`)
+  if (order.changeoverMinutes) parts.push(t('incl. {minutes} min changeover', { minutes: order.changeoverMinutes }))
   return parts.join(' · ')
 }
 
 /** "Changeovers 3 h as planned · 1 h as WO-2, WO-1, WO-3", without the suggestion when none changes over less. */
 export function changeoverPlanText(plan: NonNullable<EquipmentLoadRowDto['changeovers']>): string {
-  const planned = `Changeovers ${formatMinutes(plan.plannedMinutes)} as planned`
+  const planned = t('Changeovers {time} as planned', { time: formatMinutes(plan.plannedMinutes) })
   return plan.suggestedMinutes === null || !plan.suggestedOrder
     ? planned
-    : `${planned} · ${formatMinutes(plan.suggestedMinutes)} as ${plan.suggestedOrder.join(', ')}`
+    : `${planned} · ${t('{time} as {orders}', { time: formatMinutes(plan.suggestedMinutes), orders: plan.suggestedOrder.join(', ') })}`
 }
 
 /** "2030-01-07T09:00" in the browser's time, for a datetime-local input. */

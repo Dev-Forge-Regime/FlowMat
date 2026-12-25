@@ -139,7 +139,7 @@ export function NonconformityPanel({ projectId }: { projectId: string }) {
         </form>
       )}
       {listQuery.isError && <p role="alert">{errorMessage(listQuery.error)}</p>}
-      {ncrs.length === 0 && !listQuery.isPending && <p className="inspector-hint">{t('No nonconformities')}{status ? ` ${nameOf('ncrStatus', status)}` : ''}.</p>}
+      {ncrs.length === 0 && !listQuery.isPending && <p className="inspector-hint">{status ? t('No nonconformities {status}.', { status: nameOf('ncrStatus', status) }) : `${t('No nonconformities')}.`}</p>}
       {ncrs.length > 0 && (
         <table aria-label={t('Nonconformity list')} data-width="full" data-gap="below">
           <thead><tr><th>{t('No.')}</th><th>{t('Title')}</th><th>{t('Severity')}</th><th>{t('About')}</th><th>{t('Actions')}</th><th>{t('Status')}</th><th /></tr></thead>
@@ -314,7 +314,7 @@ function NonconformityDetail({ projectId, ncr, onFollowUp }: {
         </label>
         <label className="ui-field">{t('Disposition')}
           <select value={disposition} disabled={!open} onChange={(event) => setDisposition(event.target.value as NcrDisposition)}>
-            {DISPOSITIONS.map((value) => <option key={value} value={value}>{DISPOSITION_LABELS[value]}</option>)}
+            {DISPOSITIONS.map((value) => <option key={value} value={value}>{t(DISPOSITION_LABELS[value])}</option>)}
           </select>
         </label>
         {disposition === 'return_to_supplier' && (
