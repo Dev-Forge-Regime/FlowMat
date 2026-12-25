@@ -5,10 +5,12 @@ import {
   type EditorDocument,
   type EditorElement,
   type ElementId,
+  type Layout,
 } from '@dev-forge-regime/flowmat-editor'
 import {
   editorDocumentToBackendSaveInput,
   stableJson,
+  type BackendEditorElementInput,
   type ServerEditorDocument,
 } from './editorDocumentBackendAdapter'
 
@@ -39,14 +41,28 @@ type Part = typeof PARTS[number]
 
 type Keys = Map<string, string>
 
-/** Each element's content as one string, by id. Fields that say the same as their absence are left out. */
+/** An element's content as one string. Fields that say the same as their absence are left out. */
+function elementKey({ layerId, geometry, ...rest }: BackendEditorElementInput): string {
+  const { mirrored, ...placed } = geometry
+  return stableJson({ ...rest, ...(layerId == null ? null : { layerId }), geometry: mirrored === false ? placed : geometry })
+}
+
+/** Each element's content, by id. */
 function elementKeys(document: EditorDocument): Keys {
-  return new Map(editorDocumentToBackendSaveInput(document).elements.map((element) => {
-    const { layerId, geometry, ...rest } = element
-    const { mirrored, ...placed } = geometry
-    return [element.id, stableJson({ ...rest, ...(layerId == null ? null : { layerId }),
-      geometry: mirrored === false ? placed : geometry })]
-  }))
+  return new Map(editorDocumentToBackendSaveInput(document).elements.map((element) => [element.id, elementKey(element)]))
+}
+
+/** One layout as a save would send it. */
+function sentLayout(document: EditorDocument, id: string) {
+  return (editorDocumentToBackendSaveInput(document).layouts ?? []).find((layout) => layout.id === id)
+}
+
+function sheetElementKeys(document: EditorDocument, id: string): Keys {
+  return new Map((sentLayout(document, id)?.elements ?? []).map((element) => [element.id, elementKey(element)]))
+}
+
+function viewportKeys(document: EditorDocument, id: string): Keys {
+  return new Map((sentLayout(document, id)?.viewports ?? []).map((viewport) => [viewport.id, stableJson(viewport)]))
 }
 
 /** Each layer's, block's, dimension style's or layout's content as one string, by id, as a save would send it. */
@@ -222,6 +238,16 @@ export function withLanded(from: EditorDocument, sent: readonly SentSave[], thei
     if (items.length > 0) Object.assign(next, { [part]: items })
     else if (from[part]?.length) delete next[part]
   }
+  if (next.layouts) {
+    next.layouts = next.layouts.map((layout) => {
+      const held = theirs.layouts?.find((one) => one.id === layout.id)
+      return held ? {
+        ...layout,
+        elements: landed<EditorElement>((document) => sheetElementKeys(document, layout.id), layout.elements, held.elements),
+        viewports: landed((document) => viewportKeys(document, layout.id), layout.viewports, held.viewports),
+      } : layout
+    })
+  }
   for (const setting of ['units', 'drawingScale'] as const) {
     if (sent.some(({ against, document }) => settingKey(against, setting) !== settingKey(document, setting)
       && settingKey(document, setting) === settingKey(theirs, setting))) {
@@ -268,6 +294,43 @@ function beyondFollowing(base: EditorDocument, mine: EditorDocument, theirs: Edi
   return { items, conflicts }
 }
 
+/**
+ * A layout both changed, put together from its parts: its viewports and the elements on its paper by id, and each of its
+ * other fields by itself. Null when both changed the same one of these differently.
+ */
+function mergeLayout(base: EditorDocument, mine: EditorDocument, theirs: EditorDocument, id: string): Layout | null {
+  const [was, my, their] = [base, mine, theirs].map((document) => document.layouts?.find((layout) => layout.id === id))
+  if (!was || !my || !their) return null
+  const [wasSent, mySent, theirSent] = [base, mine, theirs].map((document) =>
+    sentLayout(document, id) as unknown as Record<string, unknown>)
+
+  const merged: Record<string, unknown> = { ...my }
+  for (const field of new Set([...Object.keys(mySent), ...Object.keys(theirSent)])) {
+    if (field === 'viewports' || field === 'elements') continue
+    const [before, one, other] = [wasSent, mySent, theirSent].map((layout) => stableJson(layout[field]))
+    if (one === other || other === before) continue
+    if (one !== before) return null
+    const value = (their as unknown as Record<string, unknown>)[field]
+    if (value === undefined) delete merged[field]
+    else merged[field] = value
+  }
+
+  const viewports = mergeById(viewportKeys(base, id), viewportKeys(mine, id), viewportKeys(theirs, id),
+    my.viewports, their.viewports)
+  // As in the model: a dimension that only followed its shapes is measured again from the merged ones.
+  const sheet = (document: EditorDocument, layout: Layout): EditorDocument => ({ ...document, elements: layout.elements })
+  const elements = beyondFollowing(sheet(base, was), sheet(mine, my), sheet(theirs, their), mergeById<EditorElement>(
+    sheetElementKeys(base, id), sheetElementKeys(mine, id), sheetElementKeys(theirs, id), my.elements, their.elements))
+  if (viewports.conflicts.length > 0 || elements.conflicts.length > 0) return null
+
+  return {
+    ...(merged as unknown as Layout),
+    viewports: viewports.items,
+    elements: updateAnchoredDimensions(sheet(base, was),
+      sheet(mine, { ...my, elements: elements.items.sort((a, b) => a.order - b.order) })).elements,
+  }
+}
+
 export interface MergedDrawing {
   document: EditorDocument
   /** What both sides changed differently: element ids and setting names. Empty when the merge is safe. */
@@ -295,6 +358,14 @@ export function mergeDrawings(base: EditorDocument, mineAsIs: EditorDocument, th
   for (const part of PARTS) {
     const merged = mergeById<{ id: string }>(partKeys(base, part), partKeys(mine, part), partKeys(theirs, part),
       mine[part] ?? [], theirs[part] ?? [])
+    // Two people on one sheet are in conflict only where they changed the same thing of it.
+    if (part === 'layouts') {
+      merged.conflicts = merged.conflicts.filter((id) => {
+        const together = mergeLayout(base, mine, theirs, id)
+        if (together) merged.items = merged.items.map((item) => (item.id === id ? together : item))
+        return !together
+      })
+    }
     if (merged.conflicts.length > 0) conflicts.push(part)
     if (merged.items.length > 0) Object.assign(document, { [part]: merged.items })
     // A save without layouts keeps the stored ones, so that the last one gone has to be said with an empty list.
