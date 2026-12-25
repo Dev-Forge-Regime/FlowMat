@@ -100,3 +100,38 @@ test('payables: close a receipt with a reason and open it again', async ({ page 
   expect(sent).toEqual([{ path: '/api/purchase-invoices/unbilled/r1/close', reason: 'Billed with the replacement' },
     { path: '/api/purchase-invoices/unbilled/r1/reopen', reason: undefined }])
 })
+
+// Several receipts ticked and closed with one reason go in one request (ADR-106 decision 9).
+test('payables: close several receipts together', async ({ page }) => {
+  const sent: { receiptIds: string[]; reason: string }[] = []
+  const receipt = (id: string) => ({ receiptId: id, purchaseOrderId: 'po', orderNumber: `PO-${id}`, lineNo: 1, itemCode: 'SALT',
+    itemName: 'Salt', unitCode: 'kg', quantity: 1, unitPrice: 100, supplyAmount: 100, lotNo: null, receivedOn: '2041-09-02',
+    returnedOnLine: 0, replacementOnLine: 0, closedReason: null })
+  await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
+    const request = route.request()
+    const { pathname } = new URL(request.url())
+    if (await answerAuth(route, pathname)) return
+    if (pathname === '/api/notifications/unread-count') return ok(route, { unread: 0 })
+    if (pathname === '/api/purchase-invoices/unbilled') {
+      const left = ['a', 'b', 'c'].filter((id) => !sent.some((one) => one.receiptIds.includes(id)))
+      return ok(route, [{ partnerId: 'mill', partnerName: 'Mill Co', receiptCount: left.length, supplyAmount: left.length * 100,
+        unpricedCount: 0, oldestReceivedOn: '2041-09-02', receipts: left.map(receipt) }])
+    }
+    if (pathname === '/api/purchase-invoices/unbilled/close') {
+      sent.push(request.postDataJSON() as (typeof sent)[number])
+      return ok(route, [])
+    }
+    return ok(route, [])
+  })
+  await mockedLogin(page)
+  await page.goto('/projects/prj-many/billing/payables')
+  const section = page.getByRole('region', { name: 'Received with no invoice' })
+  await section.getByText('3 receipts').click()
+  await section.getByLabel('Choose PO-a SALT 2041-09-02').check()
+  await section.getByLabel('Choose PO-c SALT 2041-09-02').check()
+  await section.getByLabel('Why no invoice will come for the chosen receipts').fill('Never billed')
+  await section.getByRole('button', { name: 'Close the 2 chosen' }).click()
+  await expect(section.getByText('1 receipts')).toBeVisible()
+  expect(sent).toHaveLength(1)
+  expect([sent[0].receiptIds, sent[0].reason]).toEqual([['a', 'c'], 'Never billed'])
+})

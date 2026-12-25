@@ -1417,5 +1417,7 @@
 "{0} is not a single value": "{0}이(가) 값 하나가 아닙니다",
 "The response has no list of records at {0}.": "응답의 {0}에 기록 목록이 없습니다.",
 "The response has {0} records; a run takes at most {1}.": "응답의 기록이 {0}건인데 한 번에 {1}건까지 받습니다.",
-"the top of the response": "응답 맨 위"
+"the top of the response": "응답 맨 위",
+"Choose the receipts to close.": "닫을 입고를 고르세요.",
+"Close at most {0} receipts at once.": "한 번에 {0}건까지 닫습니다."
 }
