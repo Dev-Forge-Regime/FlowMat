@@ -45,6 +45,7 @@ import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
 import org.myweb.flowmat.global.id.IdGenerator;
 import org.myweb.flowmat.global.util.DocumentNumbers;
+import org.myweb.flowmat.global.util.InBatches;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -265,14 +266,14 @@ public class PurchaseInvoiceService {
             .orElseThrow(() -> bad("Choose a supplier of this project."));
     }
 
-    private List<PurchaseInvoiceResponse> responses(List<PurchaseInvoice> found) {
+    List<PurchaseInvoiceResponse> responses(List<PurchaseInvoice> found) {
         if (found.isEmpty()) {
             return List.of();
         }
         List<String> foundIds = found.stream().map(PurchaseInvoice::getInvoiceId).toList();
-        Map<String, List<PurchaseInvoiceLine>> linesOf = invoiceLines.findAllByInvoiceIdIn(foundIds).stream()
+        Map<String, List<PurchaseInvoiceLine>> linesOf = InBatches.of(foundIds, invoiceLines::findAllByInvoiceIdIn).stream()
             .collect(Collectors.groupingBy(PurchaseInvoiceLine::getInvoiceId));
-        Map<String, BigDecimal> paidOf = allocations.findAllByInvoiceIdInAndReleasedAtIsNull(foundIds).stream()
+        Map<String, BigDecimal> paidOf = InBatches.of(foundIds, allocations::findAllByInvoiceIdInAndReleasedAtIsNull).stream()
             .collect(Collectors.groupingBy(SupplierPaymentAllocation::getInvoiceId,
                 Collectors.reducing(BigDecimal.ZERO, SupplierPaymentAllocation::getAmount, BigDecimal::add)));
         return found.stream().map(one -> response(one, linesOf.getOrDefault(one.getInvoiceId(), List.of()).stream()

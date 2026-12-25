@@ -9,6 +9,7 @@ import {
 import type { IntegrationJob, IntegrationKind, IntegrationRun } from '../../../entities/integration/model/types'
 import { useIsProjectOwner } from '../../../entities/project/api/useIsProjectOwner'
 import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
+import { translateServerMessage } from '../../../shared/i18n/serverMessages'
 import { t } from '../../../shared/i18n/t'
 import { askConfirm } from '../../../shared/ui/ask'
 
@@ -55,8 +56,7 @@ export function IntegrationJobsPanel({ projectId }: { projectId: string }) {
 
   return <section aria-label={t('Integration jobs')} className="ps-panel ui-stack--12">
     <h2 className="ui-flush">{t('Integration jobs')}</h2>
-    <p className="ui-flush">Bring items or stock in from another system through an HTTP profile, with the same checks as the CSV
-      imports, or send stock out and read it back. A preview reads and checks without saving anything.</p>
+    <p className="ui-flush">{t('Bring items or stock in from another system through an HTTP profile, with the same checks as the CSV imports, or send stock out and read it back. A preview reads and checks without saving anything.')}</p>
     {!accessDenied && (owner ? <button type="button" disabled={pending || Boolean(form) || profiles.length === 0} onClick={() => {
       setForm(emptyJobForm(profiles[0])); setProblem(null)
     }}>{t('Add integration job')}</button> : <p>{t('Only the project owner can create, run or schedule integration jobs.')}</p>)}
@@ -66,12 +66,12 @@ export function IntegrationJobsPanel({ projectId }: { projectId: string }) {
     {!query.isPending && !query.isError && jobs.length === 0 && <p>{t('No integration jobs yet.')}</p>}
     {jobs.map((job) => <article key={job.jobId} aria-label={t('Integration job {name}', { name: job.name })} className="ps-entry">
       <strong>{job.name}</strong>
-      <span>{KIND_LABELS[job.kind] ?? job.kind} · {profileName(profiles, job.profileVersionId)} · {job.operationId}
+      <span>{t(KIND_LABELS[job.kind] ?? job.kind)} · {profileName(profiles, job.profileVersionId)} · {job.operationId}
         {job.verifyOperationId ? t(', read with {operationId}', { operationId: job.verifyOperationId }) : ''}</span>
       <span>{job.scheduleEnabled
         ? t('Scheduled {scheduleCron} (project time) as {runAs}; next {nextRunAt}', { scheduleCron: job.scheduleCron ?? '', runAs: job.runAs ?? '', nextRunAt: formatTime(job.nextRunAt) ?? '' })
         : job.scheduleCron ? t('Schedule off ({scheduleCron})', { scheduleCron: job.scheduleCron }) : t('Runs by hand')}</span>
-      {job.pausedReason && <span role="status">{job.pausedReason}</span>}
+      {job.pausedReason && <span role="status">{translateServerMessage(job.pausedReason)}</span>}
       {!job.pausedReason && job.failuresInRow > 0 && <span>{t('{count} scheduled runs failed in a row.', { count: job.failuresInRow })}</span>}
       <span>{t('Last run: {run}', { run: job.lastRun ? `${runSummary(job.lastRun)} (${formatTime(job.lastRun.startedAt)})` : t('none yet') })}</span>
       <div className="ui-control-row">
@@ -104,8 +104,7 @@ export function IntegrationJobsPanel({ projectId }: { projectId: string }) {
     {form && owner && <JobForm form={form} profiles={profiles} pending={save.isPending} onChange={setForm} onSubmit={submit}
       onCancel={() => { setForm(null); setProblem(null) }} />}
     {problem && <p role="alert">{problem}</p>}
-    <small>A scheduled job runs as the owner who switched it on, with no more access than they have, and stops after three failed
-      runs in a row. Stock pulls run by hand only: reading the same list again would receive it again.</small>
+    <small>{t('A scheduled job runs as the owner who switched it on, with no more access than they have, and stops after three failed runs in a row. Stock pulls run by hand only: reading the same list again would receive it again.')}</small>
   </section>
 }
 
@@ -128,7 +127,7 @@ function JobForm({ form, profiles, pending, onChange, onSubmit, onCancel }: {
         set({ kind, mapping: exampleMapping(kind), operationId: operations[0]?.operationId ?? '',
           verifyOperationId: kind === 'push_stock' ? reads[0]?.operationId ?? '' : '' })
       }}>
-        {(Object.keys(KIND_LABELS) as IntegrationKind[]).map((kind) => <option key={kind} value={kind}>{KIND_LABELS[kind]}</option>)}
+        {(Object.keys(KIND_LABELS) as IntegrationKind[]).map((kind) => <option key={kind} value={kind}>{t(KIND_LABELS[kind])}</option>)}
       </select></label>
       <label className="ui-field">{t('HTTP profile')}<select value={form.profileVersionId} onChange={(event) => {
         const next = profiles.find((candidate) => candidate.profileVersionId === event.target.value)
@@ -175,7 +174,7 @@ function ScheduleForm({ job, disabled, onSave }: {
   if (job.kind === 'pull_stock') return null
   return <form aria-label={t('Schedule of {name}', { name: job.name })} className="ui-toolbar-end"
     onSubmit={(event) => { event.preventDefault(); void onSave(cron, true) }}>
-    <label className="ui-field ps-schedule-field">Schedule (minute hour day month weekday)
+    <label className="ui-field ps-schedule-field">{t('Schedule (minute hour day month weekday)')}
       <input value={cron} spellCheck={false} disabled={disabled} onChange={(event) => setCron(event.target.value)} /></label>
     <button type="submit" disabled={disabled}>{job.scheduleEnabled ? t('Change schedule') : t('Switch schedule on')}</button>
     {job.scheduleEnabled && <button type="button" disabled={disabled} onClick={() => void onSave('', false)}>{t('Switch schedule off')}</button>}
@@ -212,14 +211,14 @@ function RunItems({ run }: { run: IntegrationRun }) {
     <thead><tr><th>#</th><th>{t('Item')}</th>
       <th>{t('Result')}</th><th>{t('Why')}</th></tr></thead>
     <tbody>{run.items.map((item) => <tr key={item.no}>
-      <td>{item.no}</td><td>{item.key ?? ''}</td><td>{resultLabel(item.result)}</td><td>{item.message ?? ''}</td>
+      <td>{item.no}</td><td>{item.key ?? ''}</td><td>{resultLabel(item.result)}</td><td>{item.message ? translateServerMessage(item.message) : ''}</td>
     </tr>)}</tbody>
   </table></div>
 }
 
 function profileName(profiles: HttpProfile[], profileVersionId: string) {
   const profile = profiles.find((candidate) => candidate.profileVersionId === profileVersionId)
-  return profile ? profile.name : 'an earlier profile revision'
+  return profile ? profile.name : t('an earlier profile revision')
 }
 
 function formatTime(value: string | null | undefined) {
