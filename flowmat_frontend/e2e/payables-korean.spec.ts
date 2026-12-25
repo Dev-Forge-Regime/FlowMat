@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 test.use({ timezoneId: 'UTC', locale: 'en-US' })
@@ -11,7 +12,7 @@ test('the payables screen names supplier invoices and payments in Korean, and re
     method: 'bank_transfer', reference: null, note: null, createdBy: 'demo-owner', createdAt: '2041-09-05T09:00:00Z',
     cancelledBy: null, cancelledAt: null, cancelReason: null, refunded: 0, credits: [], allocations: [] }
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
-    const { pathname } = new URL(route.request().url())
+    const pathname = mockedPath(route.request())
     if (await answerAuth(route, pathname)) return
     if (pathname === '/api/notifications/unread-count') return ok(route, { unread: 0 })
     if (pathname === '/api/supplier-payments' || pathname === '/api/customer-payments') return ok(route, [payment])
