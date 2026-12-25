@@ -95,7 +95,30 @@ async function answerNext(page: Page, how: 'accept' | 'dismiss') {
   return { answered }
 }
 
+/**
+ * Waits until the drawing stands still. Choosing a shape or a tool can add a line beside the drawing, and until the
+ * drawing is fitted to its new height every shape is a few pixels off, so a press aimed at a corner misses it.
+ */
+async function still(page: Page) {
+  await surface(page).evaluate((svg) => new Promise<void>((resolve) => {
+    let before = ''
+    let frames = 0
+    const look = () => {
+      const now = [svg, ...svg.querySelectorAll('[data-element-id]')].map((one) => {
+        const box = one.getBoundingClientRect()
+        return [box.x, box.y, box.width, box.height].map(Math.round).join()
+      }).join(' ')
+      frames = now === before ? frames + 1 : 0
+      before = now
+      if (frames === 6) resolve()
+      else requestAnimationFrame(look)
+    }
+    look()
+  }))
+}
+
 async function press(page: Page, x: number, y: number) {
+  await still(page)
   const box = (await surface(page).boundingBox())!
   await page.mouse.click(box.x + x, box.y + y)
 }
@@ -495,6 +518,7 @@ test('a dimension snapped to a rectangle follows it, goes back in one undo, and 
     await page.mouse.click(box.x + 1, box.y + box.height / 2)
     // The grips are there once the rectangle is selected; a drag begun before that moves nothing.
     await expect(tool(page, 'Erase')).toBeEnabled()
+    await still(page)
     await page.mouse.move(box.x + box.width, box.y + box.height)
     await page.mouse.down()
     await page.mouse.move(box.x + box.width * 1.5, box.y + box.height, { steps: 5 })
