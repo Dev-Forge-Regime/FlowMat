@@ -108,13 +108,14 @@ export function CreditNotePanel({ projectId, invoice, onClose }: { projectId: st
             to={`/projects/${encodeURIComponent(projectId)}/billing/invoices/${encodeURIComponent(invoice.invoiceId)}/credit-notes/${encodeURIComponent(one.creditNoteId)}`}>
             {t('Print')}</Link>
           {one.status === 'issued' && <>
-          <input aria-label={t('Reason to cancel {number}', { number: one.creditNumber })} value={reasons[one.creditNoteId] ?? ''}
-            maxLength={500} data-width="reason" disabled={inClosedMonth(closed, one.issueDate)}
-            onChange={(event) => setReasons({ ...reasons, [one.creditNoteId]: event.target.value })} />
-          <button type="button" disabled={inClosedMonth(closed, one.issueDate) || cancel.isPending || !(reasons[one.creditNoteId] ?? '').trim()}
-            onClick={() => cancel.mutate({ creditNoteId: one.creditNoteId, reason: (reasons[one.creditNoteId] ?? '').trim() })}>
-            {t('Cancel credit note')}</button>
-          {inClosedMonth(closed, one.issueDate) && <ClosedCancelNote closedThrough={closed!} />}
+          {inClosedMonth(closed, one.issueDate) ? <ClosedCancelNote closedThrough={closed!} /> : <>
+            <input aria-label={t('Reason to cancel {number}', { number: one.creditNumber })} value={reasons[one.creditNoteId] ?? ''}
+              maxLength={500} data-width="reason"
+              onChange={(event) => setReasons({ ...reasons, [one.creditNoteId]: event.target.value })} />
+            <button type="button" disabled={cancel.isPending || !(reasons[one.creditNoteId] ?? '').trim()}
+              onClick={() => cancel.mutate({ creditNoteId: one.creditNoteId, reason: (reasons[one.creditNoteId] ?? '').trim() })}>
+              {t('Cancel credit note')}</button>
+          </>}
           </>}
         </td>
       </tr>)}</tbody>

@@ -52,10 +52,13 @@ test('month close: look, close, be told on a closed date, and reopen', async ({ 
   await holds.getByRole('button', { name: 'Close through 2041-09' }).click()
   await expect(panel).toContainText('Closed through 2041-09.')
 
-  // The invoice of the closed month keeps its cancel button, unusable, with the reason.
+  // The invoice of the closed month has the reason where its cancel was.
   const invoices = page.getByRole('table', { name: 'Invoices' })
-  await expect(invoices.getByRole('button', { name: 'Cancel invoice' })).toBeDisabled()
+  await expect(invoices.getByRole('button', { name: 'Cancel invoice' })).toHaveCount(0)
   await expect(invoices).toContainText('Closed through 2041-09.')
+  // The history says when in this screen's time, and who.
+  await panel.getByText('Closing history').click()
+  await expect(panel.getByRole('listitem')).toContainText(`${new Date('2041-10-05T00:00:00Z').toLocaleString('en-US', { timeZone: 'UTC' })} · u · `)
 
   // A date in a closed month is told before anything is sent.
   await page.getByRole('button', { name: 'New invoice' }).click()
@@ -92,4 +95,32 @@ test('month close: not the owner sees the month and no close button', async ({ p
   await expect(panel).toContainText('Closed through 2041-08.')
   await expect(panel).toContainText('Only the project owner can close or reopen months.')
   await expect(panel.getByRole('button')).toHaveCount(0)
+})
+
+// A wide screen with closed and open rows in one list: the names stay readable and the rows stay low.
+test('month close: a list with closed and open rows keeps its names on a wide screen', async ({ page }) => {
+  const invoice = (n: number, issueDate: string) => ({ invoiceId: `i${n}`, invoiceNumber: `INV-000${n}`, status: 'issued',
+    taxType: 'taxable', issueDate, dueDate: issueDate, partnerId: 'b', partnerName: '예시 제과 협동조합 남부지점',
+    supplyAmount: 12345678, taxAmount: 1234567, totalAmount: 13580245, paidAmount: 0, balance: 13580245, lines: [] })
+  await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
+    const { pathname } = new URL(route.request().url())
+    if (await answerAuth(route, pathname)) return
+    if (pathname === '/api/notifications/unread-count') return ok(route, { unread: 0 })
+    if (pathname === '/api/period-closes') {
+      return ok(route, { closedThrough: '2041-09', latestClosable: '2041-09', canManage: false, history: [] })
+    }
+    if (pathname === '/api/sales-invoices') return ok(route, [invoice(1, '2041-09-10'), invoice(2, '2041-10-02')])
+    return ok(route, [])
+  })
+  await mockedLogin(page)
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/projects/prj-close/billing')
+  const invoices = page.getByRole('table', { name: 'Invoices' })
+  await expect(invoices.getByRole('button', { name: 'Cancel invoice' })).toHaveCount(1)
+  for (const number of ['INV-0001', 'INV-0002']) {
+    const row = invoices.getByRole('row', { name: new RegExp(number) })
+    const name = (await row.getByRole('cell').nth(1).boundingBox())!
+    expect(name.width).toBeGreaterThan(80)
+    expect((await row.boundingBox())!.height).toBeLessThan(130)
+  }
 })

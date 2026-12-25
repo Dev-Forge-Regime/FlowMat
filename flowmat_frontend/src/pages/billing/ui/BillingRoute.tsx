@@ -155,7 +155,7 @@ function InvoiceList({ projectId }: { projectId: string }) {
     {query.isPending && <LoadingState message={t('Loading invoices...')} />}
     {query.isError && <p role="alert">{errorMessage(query.error)}</p>}
     {query.isSuccess && invoices.length === 0 && <EmptyState message={t('No invoices yet.')} />}
-    {invoices.length > 0 && <table aria-label={t('Invoices')} data-width="full" data-align="left">
+    {invoices.length > 0 && <table aria-label={t('Invoices')} className="billing-documents" data-width="full" data-align="left">
       <thead><tr><th>{t('Number')}</th><th>{t('Customer')}</th><th>{t('Issue date')}</th><th>{t('Payment due')}</th><th className="num">{t('Supply')}</th>
         <th className="num">{t('Tax')}</th><th className="num">{t('Total')}</th><th className="num">{t('Received')}</th><th className="num">{t('Balance')}</th><th>{t('Status')}</th><th /></tr></thead>
       <tbody>{invoices.map((one) => <tr key={one.invoiceId} className={one.status === 'cancelled' ? 'is-off' : undefined}>
@@ -170,13 +170,14 @@ function InvoiceList({ projectId }: { projectId: string }) {
             { label: t('Write off'), name: t('Write off {number}', { number: one.invoiceNumber }), onSelect: () => setWritingOff(one.invoiceId) },
           ]} />
           {one.status === 'issued' && <>
-            <input aria-label={t('Reason to cancel {number}', { number: one.invoiceNumber })} value={reasons[one.invoiceId] ?? ''}
-              maxLength={500} data-width="reason" disabled={inClosedMonth(closed, one.issueDate)}
-              onChange={(event) => setReasons({ ...reasons, [one.invoiceId]: event.target.value })} />
-            <button type="button" disabled={inClosedMonth(closed, one.issueDate) || cancel.isPending || !(reasons[one.invoiceId] ?? '').trim()}
-              onClick={() => cancel.mutate({ invoiceId: one.invoiceId, reason: (reasons[one.invoiceId] ?? '').trim() })}>
-              {t('Cancel invoice')}</button>
-            {inClosedMonth(closed, one.issueDate) && <ClosedCancelNote closedThrough={closed!} />}
+            {inClosedMonth(closed, one.issueDate) ? <ClosedCancelNote closedThrough={closed!} /> : <>
+              <input aria-label={t('Reason to cancel {number}', { number: one.invoiceNumber })} value={reasons[one.invoiceId] ?? ''}
+                maxLength={500} data-width="reason"
+                onChange={(event) => setReasons({ ...reasons, [one.invoiceId]: event.target.value })} />
+              <button type="button" disabled={cancel.isPending || !(reasons[one.invoiceId] ?? '').trim()}
+                onClick={() => cancel.mutate({ invoiceId: one.invoiceId, reason: (reasons[one.invoiceId] ?? '').trim() })}>
+                {t('Cancel invoice')}</button>
+            </>}
           </>}
         </td>
       </tr>)}</tbody>

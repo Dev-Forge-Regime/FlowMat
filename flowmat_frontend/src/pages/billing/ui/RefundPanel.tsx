@@ -89,13 +89,14 @@ export function RefundPanel({ projectId, payments }: { projectId: string; paymen
         <td>{one.refundNumber}</td><td>{one.paymentNumber}</td><td>{one.partnerName}</td><td>{one.refundedOn}</td><td>{won(one.amount)}</td>
         <td>{one.reason}</td><td><StatusMark tone={one.status === 'issued' ? 'good' : 'off'}>{one.status === 'issued' ? t('Refunded') : t('Cancelled')}</StatusMark></td>
         <td>{one.status === 'issued' && <span className="ui-cluster">
-          <input aria-label={t('Reason to cancel {number}', { number: one.refundNumber })} value={reasons[one.refundId] ?? ''}
-            maxLength={500} data-width="reason" disabled={inClosedMonth(closed, one.refundedOn)}
-            onChange={(event) => setReasons({ ...reasons, [one.refundId]: event.target.value })} />
-          <button type="button" disabled={inClosedMonth(closed, one.refundedOn) || cancel.isPending || !(reasons[one.refundId] ?? '').trim()}
-            onClick={() => cancel.mutate({ refundId: one.refundId, reason: (reasons[one.refundId] ?? '').trim() })}>
-            {t('Cancel refund')}</button>
-          {inClosedMonth(closed, one.refundedOn) && <ClosedCancelNote closedThrough={closed!} />}
+          {inClosedMonth(closed, one.refundedOn) ? <ClosedCancelNote closedThrough={closed!} /> : <>
+            <input aria-label={t('Reason to cancel {number}', { number: one.refundNumber })} value={reasons[one.refundId] ?? ''}
+              maxLength={500} data-width="reason"
+              onChange={(event) => setReasons({ ...reasons, [one.refundId]: event.target.value })} />
+            <button type="button" disabled={cancel.isPending || !(reasons[one.refundId] ?? '').trim()}
+              onClick={() => cancel.mutate({ refundId: one.refundId, reason: (reasons[one.refundId] ?? '').trim() })}>
+              {t('Cancel refund')}</button>
+          </>}
         </span>}</td>
       </tr>)}</tbody>
     </table>}

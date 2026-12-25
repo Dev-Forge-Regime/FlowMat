@@ -3,6 +3,7 @@ import {
   usePeriodCloseMutations, usePeriodClosePreviewQuery, usePeriodCloseQuery, type PeriodCloseDto, type PeriodClosePreviewDto,
 } from '../../../entities/billing/api/usePeriodClose'
 import { t } from '../../../shared/i18n/t'
+import { dateLocale } from '../../../shared/lib/dateLocale'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { askConfirm } from '../../../shared/ui/ask'
 import { won } from '../model/billingModel'
@@ -58,7 +59,7 @@ function Closing({ projectId, state }: { projectId: string; state: PeriodCloseDt
     <p className="inspector-hint ui-flush">{t('In a closed month no invoice, payment, refund or write-off is recorded or cancelled.')}</p>
     {!state.canManage && <p className="inspector-hint ui-flush">{t('Only the project owner can close or reopen months.')}</p>}
     {state.canManage && open && <div className="ui-toolbar-end">
-      <label>{t('Close through')}<input type="month" value={month} max={state.latestClosable}
+      <label>{t('Close through')}<input type="month" value={month} max={state.latestClosable} placeholder={state.latestClosable}
         onChange={(event) => { setMonth(event.target.value); setLooking(null) }} /></label>
       <button type="button" disabled={!fits} onClick={() => setLooking(month)}>{t('Review before closing')}</button>
     </div>}
@@ -77,7 +78,7 @@ function Closing({ projectId, state }: { projectId: string; state: PeriodCloseDt
     </div>}
     {close.isError && <p role="alert">{errorMessage(close.error)}</p>}
     {state.canManage && closed && <div className="ui-toolbar-end">
-      <label>{t('Stays closed through (empty opens all)')}<input type="month" value={stay}
+      <label>{t('Stays closed through (empty opens all)')}<input type="month" value={stay} placeholder={state.latestClosable}
         onChange={(event) => setStay(event.target.value)} /></label>
       <label className="ui-field--rest">{t('Reason')}<input aria-label={t('Reason to reopen')} value={reason} maxLength={500}
         onChange={(event) => setReason(event.target.value)} /></label>
@@ -87,7 +88,7 @@ function Closing({ projectId, state }: { projectId: string; state: PeriodCloseDt
     {state.history.length > 0 && <details>
       <summary className="ui-click">{t('Closing history')}</summary>
       <ul>{state.history.map((one) => <li key={one.actedAt}>
-        {one.actedAt.slice(0, 10)} · {one.action === 'close' ? t('Closed through {month}.', { month: one.closedThrough ?? '' })
+        {new Date(one.actedAt).toLocaleString(dateLocale())} · {one.actedBy} · {one.action === 'close' ? t('Closed through {month}.', { month: one.closedThrough ?? '' })
           : one.closedThrough ? t('Reopened; closed through {month}.', { month: one.closedThrough }) : t('Reopened; no month is closed.')}
         {one.reason ? ` · ${one.reason}` : ''}
       </li>)}</ul>

@@ -72,13 +72,14 @@ export function WriteOffPanel({ projectId, invoice, onClose }: { projectId: stri
         <td>{one.writeOffNumber}</td><td>{one.writtenOffOn}</td><td>{won(one.amount)}</td><td>{one.reason}</td>
         <td><StatusMark tone={one.status === 'issued' ? 'good' : 'off'}>{one.status === 'issued' ? t('Written off') : t('Cancelled')}</StatusMark></td>
         <td>{one.status === 'issued' && <span className="ui-cluster">
-          <input aria-label={t('Reason to cancel {number}', { number: one.writeOffNumber })} value={reasons[one.writeOffId] ?? ''}
-            maxLength={500} data-width="reason" disabled={inClosedMonth(closed, one.writtenOffOn)}
-            onChange={(event) => setReasons({ ...reasons, [one.writeOffId]: event.target.value })} />
-          <button type="button" disabled={inClosedMonth(closed, one.writtenOffOn) || cancel.isPending || !(reasons[one.writeOffId] ?? '').trim()}
-            onClick={() => cancel.mutate({ writeOffId: one.writeOffId, reason: (reasons[one.writeOffId] ?? '').trim() })}>
-            {t('Cancel write-off')}</button>
-          {inClosedMonth(closed, one.writtenOffOn) && <ClosedCancelNote closedThrough={closed!} />}
+          {inClosedMonth(closed, one.writtenOffOn) ? <ClosedCancelNote closedThrough={closed!} /> : <>
+            <input aria-label={t('Reason to cancel {number}', { number: one.writeOffNumber })} value={reasons[one.writeOffId] ?? ''}
+              maxLength={500} data-width="reason"
+              onChange={(event) => setReasons({ ...reasons, [one.writeOffId]: event.target.value })} />
+            <button type="button" disabled={cancel.isPending || !(reasons[one.writeOffId] ?? '').trim()}
+              onClick={() => cancel.mutate({ writeOffId: one.writeOffId, reason: (reasons[one.writeOffId] ?? '').trim() })}>
+              {t('Cancel write-off')}</button>
+          </>}
         </span>}</td>
       </tr>)}</tbody>
     </table>}

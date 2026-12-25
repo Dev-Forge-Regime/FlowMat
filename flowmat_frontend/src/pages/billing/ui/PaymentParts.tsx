@@ -255,12 +255,13 @@ export function PaymentTable({ side, partyLabel, dateLabel, rows, isPending, err
             onApply(one.paymentId, applyIds.current[one.paymentId], () => { delete applyIds.current[one.paymentId] })
           }}>{t('Put on invoices')}</button>}
           {one.status === 'recorded' && <>
-            <input aria-label={t('Reason to cancel {number}', { number: one.paymentNumber })} value={reasons[one.paymentId] ?? ''}
-              maxLength={500} data-width="reason" disabled={inClosedMonth(closed, one.date)}
-              onChange={(event) => setReasons({ ...reasons, [one.paymentId]: event.target.value })} />
-            <button type="button" disabled={inClosedMonth(closed, one.date) || cancelling || !(reasons[one.paymentId] ?? '').trim()}
-              onClick={() => onCancel(one.paymentId, (reasons[one.paymentId] ?? '').trim())}>{words.cancel}</button>
-            {inClosedMonth(closed, one.date) && <ClosedCancelNote closedThrough={closed!} />}
+            {inClosedMonth(closed, one.date) ? <ClosedCancelNote closedThrough={closed!} /> : <>
+              <input aria-label={t('Reason to cancel {number}', { number: one.paymentNumber })} value={reasons[one.paymentId] ?? ''}
+                maxLength={500} data-width="reason"
+                onChange={(event) => setReasons({ ...reasons, [one.paymentId]: event.target.value })} />
+              <button type="button" disabled={cancelling || !(reasons[one.paymentId] ?? '').trim()}
+                onClick={() => onCancel(one.paymentId, (reasons[one.paymentId] ?? '').trim())}>{words.cancel}</button>
+            </>}
           </>}
         </td>
       </tr>)}</tbody>
