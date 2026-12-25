@@ -81,3 +81,11 @@ test('open orders that could not be read are said so, not taken for none', async
   await expect(page.getByText('Could not load the open work orders.')).toBeVisible({ timeout: 15_000 })
   await expect(page.getByRole('button', { name: 'Show more' })).toBeVisible()
 })
+
+test('the work order list fits a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 })
+  await serve(page)
+  await page.goto(`/projects/${projectId}/runs?view=work-orders`)
+  await expect(page.getByLabel('Search work orders')).toBeVisible({ timeout: 15_000 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+})
