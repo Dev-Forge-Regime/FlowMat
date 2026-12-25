@@ -45,6 +45,8 @@ const SENTENCE_SLOTS: Record<string, number[]> = {
   'Switched off after {0} failed runs in a row. The last: {1}': [1],
   '{0}, but reading the target back failed: {1}': [0, 1],
   'The response has no list of records at {0}.': [0],
+  'Invalid condition at position {0}: {1}': [1],
+  'The plan could not be made again: {0}': [0],
 }
 
 /** How many sentences one message is read as at most; a run's result joins two. */

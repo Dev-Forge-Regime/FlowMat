@@ -58,7 +58,7 @@ function RouteProbePanel({ reading, still, onFind }: { reading: CanvasReading; s
   const error = picking?.error ?? null
   const title = picking ? picking.title : routeTitle(route!.from, route!.to, reading.nameOf)
   const status = picking ? (error ?? picking.text)
-    : at >= 0 ? `Step ${at + 1} of ${steps.length} · ${playing ? 'Playing' : at === steps.length - 1 ? 'Complete' : 'Inspecting'} · ${reading.nameOf(steps[at])}`
+    : at >= 0 ? `${t('Step {index} of {count}', { index: at + 1, count: steps.length })} · ${playing ? t('Playing') : at === steps.length - 1 ? t('Complete') : t('Inspecting')} · ${reading.nameOf(steps[at])}`
       : reading.view?.text ?? ''
 
   function play() {
@@ -79,9 +79,9 @@ function RouteProbePanel({ reading, still, onFind }: { reading: CanvasReading; s
   async function copyLink() {
     try {
       await navigator.clipboard.writeText(window.location.href)
-      setCopied('Traced route link copied')
+      setCopied(t('Traced route link copied'))
     } catch {
-      setCopied('Could not copy traced route link')
+      setCopied(t('Could not copy traced route link'))
     }
     window.setTimeout(() => setCopied(null), 1500)
   }
@@ -97,8 +97,8 @@ function RouteProbePanel({ reading, still, onFind }: { reading: CanvasReading; s
         <span className="route-probe-actions">
           {picking && (
             <button type="button" className="route-probe-find" onClick={onFind}
-              aria-label={picking.from == null ? 'Find a route start' : 'Find a reachable route destination'}>
-              {picking.from == null ? 'Find start' : 'Find target'}
+              aria-label={picking.from == null ? t('Find a route start') : t('Find a reachable route destination')}>
+              {picking.from == null ? t('Find start') : t('Find target')}
             </button>
           )}
           {route && steps.length > 0 && (
@@ -135,10 +135,10 @@ function RouteProbePanel({ reading, still, onFind }: { reading: CanvasReading; s
             <button type="button" aria-label={t('Previous route position')} title={t('Previous route position')} disabled={at <= 0}
               onClick={() => { setPlaying(false); setAt((current) => Math.max(0, current - 1)) }}>&#8592;</button>
             <button type="button" className="route-journey-play" aria-pressed={playing}
-              aria-label={playing ? 'Pause route journey' : at >= steps.length - 1 ? 'Replay route journey' : 'Play route journey'}
+              aria-label={playing ? t('Pause route journey') : at >= steps.length - 1 ? t('Replay route journey') : t('Play route journey')}
               onClick={play}>
               <span aria-hidden="true">{playing ? '❚❚' : '▶'}</span>{' '}
-              {playing ? 'Pause' : at >= steps.length - 1 ? 'Replay' : 'Journey'}
+              {playing ? t('Pause') : at >= steps.length - 1 ? t('Replay') : t('Journey')}
             </button>
             <button type="button" aria-label={t('Next route position')} title={t('Next route position')} disabled={at >= steps.length - 1}
               onClick={() => { setPlaying(false); setAt((current) => Math.min(steps.length - 1, current + 1)) }}>&#8594;</button>

@@ -159,10 +159,10 @@ function PurchaseInvoiceList({ projectId }: { projectId: string }) {
     {query.isSuccess && invoices.length === 0 && <EmptyState message={search.text ? t('No supplier invoices match.') : t('No supplier invoices yet.')} />}
     {invoices.length > 0 && <table aria-label={t('Supplier invoice list')} className="billing-documents" data-width="full" data-align="left">
       <thead><tr><th>{t('Number')}</th><th>{t('Supplier')}</th><th>{t("Supplier's number")}</th><th>{t('Issue date')}</th>
-        <th>{t('Payment due')}</th><th>{t('Total')}</th><th>{t('Paid')}</th><th>{t('Balance')}</th><th>{t('Status')}</th><th /></tr></thead>
+        <th>{t('Payment due')}</th><th className="num">{t('Total')}</th><th className="num">{t('Paid')}</th><th className="num">{t('Balance')}</th><th>{t('Status')}</th><th /></tr></thead>
       <tbody>{invoices.map((one) => <tr key={one.invoiceId} className={one.status === 'cancelled' ? 'is-off' : undefined}>
-        <td className="ui-nowrap-text">{one.invoiceNumber}</td><td>{one.partnerName}</td><td>{one.supplierInvoiceNumber ?? '—'}</td><td className="ui-nowrap-text">{one.issueDate}</td>
-        <td className="ui-nowrap-text">{one.dueDate}</td><td>{won(one.totalAmount)}</td><td>{won(one.paidAmount)}</td><td>{won(one.balance)}</td>
+        <td className="ui-nowrap-text">{one.invoiceNumber}</td><td>{one.partnerName}</td><td className="ui-nowrap-text">{one.supplierInvoiceNumber ?? '—'}</td><td className="ui-nowrap-text">{one.issueDate}</td>
+        <td className="ui-nowrap-text">{one.dueDate}</td><td className="num">{won(one.totalAmount)}</td><td className="num">{won(one.paidAmount)}</td><td className="num">{won(one.balance)}</td>
         <td><StatusMark tone={one.status === 'cancelled' ? 'off' : one.balance === 0 ? 'good' : 'doing'}>{one.status === 'cancelled' ? t('Cancelled') : one.balance === 0 ? t('Paid in full') : t('Recorded')}</StatusMark></td>
         <td className="ui-cluster">{one.status === 'recorded' && <>
           {inClosedMonth(closed, one.issueDate) ? <ClosedCancelNote closedThrough={closed!} /> : <>

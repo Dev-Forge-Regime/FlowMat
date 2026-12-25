@@ -624,6 +624,7 @@ code {
 .ribbon-button__label {
   font-size: 10px;
   line-height: 1;
+  word-break: keep-all; /* a Korean name breaks between words, not between letters */
 }
 
 .workspace-body {
@@ -2497,20 +2498,21 @@ code {
    Edge delete button
    ============================================================ */
 .edge-delete-button {
-  width: 20px;
+  min-width: 20px;
+  white-space: nowrap;
   height: 20px;
-  border-radius: 50%;
+  border-radius: 999px;
   border: 1.5px solid #fca5a5;
   background: var(--bg);
   color: #ef4444;
-  font-size: 14px;
+  font-size: 11px;
   font-weight: 600;
   line-height: 1;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  padding: 0;
+  padding: 0 5px;
   box-shadow: var(--node-shadow);
   transition: scale 0.12s ease, background 0.12s ease;
 }
@@ -3705,10 +3707,20 @@ input[data-width='note-wide'] {
 }
 
 /* One purchase order line: item, quantity, price, remove. */
+/* The item on a row of its own, so its name is read; quantity, price and × under it. */
 .ui-order-line {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 70px 70px auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
   gap: var(--space-1);
+}
+
+.ui-order-line > select {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.ui-order-line > input {
+  min-width: 0;
 }
 
 /* A line or list with a small gap above and below. */
@@ -4729,14 +4741,21 @@ input[data-gap='before-tight'] {
 /* Inspector forms: two or three short fields on one line, a process id as stored, the ports heading with its buttons. */
 .ws-field-pair {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 
 .ws-field-trio {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
+}
+
+.ws-field-pair input,
+.ws-field-trio input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .ws-raw-id {
@@ -5099,4 +5118,49 @@ button[data-act='record'] {
   .app-page :is(.ui-grid, .ui-stack, .ui-stack--snug, .ui-column) {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/*
+ * A list and its form (shared/ui/stackedForm.ts). The attribute says the width below which the form stands under the
+ * list; the ways there and back show only there.
+ */
+[data-list-form] :is(h2, h3, h4) {
+  scroll-margin-top: 56px;
+}
+
+[data-list-form] td button[data-tone='link'] {
+  min-height: 30px;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+[data-list-form] [data-stacked-only] {
+  margin-bottom: var(--space-2);
+  justify-self: start;
+}
+
+@media (min-width: 761px) {
+  [data-list-form='760'] [data-stacked-only] {
+    display: none;
+  }
+}
+
+@media (min-width: 900px) {
+  [data-list-form='899'] [data-stacked-only] {
+    display: none;
+  }
+}
+
+@media (min-width: 901px) {
+  [data-list-form='900'] [data-stacked-only] {
+    display: none;
+  }
+}
+
+/* A field's name stands over its box. */
+.ui-run-form label {
+  display: grid;
+  gap: 2px;
 }

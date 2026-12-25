@@ -16,7 +16,7 @@ export const CANVAS_PRESETS: { id: CanvasPreset; label: string; hint: string }[]
 ]
 
 export function presetLabel(preset: CanvasPreset) {
-  return CANVAS_PRESETS.find((entry) => entry.id === preset)?.label ?? 'Classic'
+  return t(CANVAS_PRESETS.find((entry) => entry.id === preset)?.label ?? 'Classic')
 }
 
 /** The next look, as archify's S key cycles them. */
@@ -73,7 +73,7 @@ export function StylePresetMenu({ preset, onChoose, onClose }: {
           items[event.key === 'Home' ? 0 : items.length - 1]?.focus()
         }
       }}>
-      <span className="preset-menu-title" aria-hidden="true">{t('Visual style')} <kbd>S</kbd> to cycle</span>
+      <span className="preset-menu-title" aria-hidden="true">{t('Visual style')} <kbd>S</kbd> {t('to cycle')}</span>
       {CANVAS_PRESETS.map((entry) => (
         <button key={entry.id} type="button" role="menuitemradio" className="preset-option" data-preset-value={entry.id}
           aria-checked={entry.id === preset}
@@ -83,7 +83,7 @@ export function StylePresetMenu({ preset, onChoose, onClose }: {
             backToTrigger()
           }}>
           <span className="preset-option-swatch" data-preset={entry.id} aria-hidden="true" />
-          <span className="preset-option-copy"><strong>{entry.label}</strong><small>{entry.hint}</small></span>
+          <span className="preset-option-copy"><strong>{t(entry.label)}</strong><small>{t(entry.hint)}</small></span>
           <span className="preset-option-check" aria-hidden="true" />
         </button>
       ))}

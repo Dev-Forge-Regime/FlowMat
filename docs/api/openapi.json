@@ -7939,6 +7939,9 @@
           "layers" : {
             "$ref" : "#/components/schemas/JsonNode"
           },
+          "layouts" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
           "nextElementSeq" : {
             "format" : "int32",
             "type" : "integer"
@@ -7984,6 +7987,9 @@
             "type" : "integer"
           },
           "layers" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
+          "layouts" : {
             "$ref" : "#/components/schemas/JsonNode"
           },
           "nextElementSeq" : {

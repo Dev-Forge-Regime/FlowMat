@@ -1,3 +1,5 @@
+import { t } from '../../../shared/i18n/t'
+
 /**
  * Where the drawn canvas is hard to read (archify's geometry gates, kept as warnings as its standard profile does): a
  * connection that passes over a process it does not join, and two connections that cross. Measured from what the canvas
@@ -46,10 +48,11 @@ export function layoutWarnings(snapshot: LayoutSnapshot): LayoutWarning[] {
 /** One sentence per warning, with processes by name. */
 export function layoutWarningText(warning: LayoutWarning, nameOf: (processId: string) => string): string {
   if (warning.code === 'LINE_OVER_PROCESS') {
-    return `The connection from "${nameOf(warning.from)}" to "${nameOf(warning.to)}" passes over "${nameOf(warning.processId)}".`
+    return t('The connection from "{from}" to "{to}" passes over "{process}".',
+      { from: nameOf(warning.from), to: nameOf(warning.to), process: nameOf(warning.processId) })
   }
   const [[a, b], [c, d]] = warning.ends
-  return `The connections ${nameOf(a)} → ${nameOf(b)} and ${nameOf(c)} → ${nameOf(d)} cross.`
+  return t('The connections {first} and {second} cross.', { first: `${nameOf(a)} → ${nameOf(b)}`, second: `${nameOf(c)} → ${nameOf(d)}` })
 }
 
 function passesOver(points: readonly LayoutPoint[], box: LayoutBox): boolean {

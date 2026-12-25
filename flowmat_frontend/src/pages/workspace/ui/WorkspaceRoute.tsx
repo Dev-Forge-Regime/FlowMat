@@ -19,12 +19,12 @@ export function WorkspaceRoute() {
   }
 
   if (view === 'error' || !canvas) {
-    const msg = error instanceof Error ? error.message : 'Failed to load canvas.'
+    const msg = error instanceof Error ? error.message : t('Failed to load canvas.')
     return (
       <div className="workspace-error ws-load-error">
         <span>{msg}</span>
         <Link to="/" className="ui-back-link">
-          Back to home
+          {t('Back to home')}
         </Link>
       </div>
     )
@@ -35,13 +35,16 @@ export function WorkspaceRoute() {
       {isError && (
         // A failed refresh keeps the editor on what was last loaded; the next refresh or Retry brings it up to date.
         <div role="alert" className="workspace-refresh-error">
-          Could not refresh the canvas{error instanceof Error ? `: ${error.message}` : ''}. Showing what was last loaded.{' '}
+          {error instanceof Error
+            ? t('Could not refresh the canvas: {reason}. Showing what was last loaded.', { reason: error.message })
+            : t('Could not refresh the canvas. Showing what was last loaded.')}{' '}
           <button type="button" disabled={isFetching} onClick={() => void refetch()}>
-            {isFetching ? 'Retrying...' : 'Retry'}
+            {isFetching ? t('Retrying...') : t('Retry')}
           </button>
         </div>
       )}
-      <WorkflowCanvasPage canvas={canvas} projectId={projectId} />
+      {/* Another workflow gets an editor of its own: undo, selection and drafts belong to the one they were made in. */}
+      <WorkflowCanvasPage key={canvas.workflow.workflowId} canvas={canvas} projectId={projectId} />
     </Suspense>
   )
 }

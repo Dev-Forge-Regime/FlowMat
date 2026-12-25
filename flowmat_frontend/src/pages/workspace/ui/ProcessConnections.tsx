@@ -60,7 +60,7 @@ export function ProcessConnections({ relations, nameOf, pinnedId, onPin, onPrevi
       {total === 0 && <p className="relationship-lens-empty">{t('No connected relationships')}</p>}
       {GROUPS.filter((group) => relations[group.key].length > 0).map((group) => (
         <div key={group.key} className="relationship-lens-group">
-          <span className="relationship-lens-group-title">{group.title}</span>
+          <span className="relationship-lens-group-title">{t(group.title)}</span>
           {relations[group.key].map((relation) => {
             const pinned = relation.connectionId === pinnedId
             return (
@@ -69,16 +69,16 @@ export function ProcessConnections({ relations, nameOf, pinnedId, onPin, onPrevi
                   type="button"
                   className="relationship-lens-row"
                   data-direction={group.key}
-                  aria-label={`${group.title}: ${relation.note}, ${nameOf(relation.otherId)}`}
+                  aria-label={`${t(group.title)}: ${relation.note}, ${nameOf(relation.otherId)}`}
                   onPointerEnter={(event) => { if (event.pointerType !== 'touch') show(relation.connectionId, PREVIEW_DELAY_MS) }}
                   onPointerLeave={() => show(null)}
                   onFocus={() => show(relation.connectionId)}
                   onBlur={() => show(null)}
                   onClick={() => onFollow(relation.otherId)}
                 >
-                  <span className="relationship-lens-direction" aria-hidden="true">{group.direction}</span>
+                  <span className="relationship-lens-direction" aria-hidden="true">{t(group.direction)}</span>
                   <strong>{nameOf(relation.otherId)}</strong>
-                  <small>{group.relation} · {relation.note}</small>
+                  <small>{t(group.relation)} · {relation.note}</small>
                 </button>
                 <button
                   type="button"

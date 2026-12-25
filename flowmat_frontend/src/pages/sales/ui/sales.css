@@ -31,27 +31,6 @@
   }
 }
 
-/* What opens a row reads as something to press. */
-.sales-layout td button[data-tone='link'] {
-  min-height: 30px;
-  border: 0;
-  background: transparent;
-  color: var(--accent);
-  text-decoration: underline;
-}
-
-/* The form's heading stops below the bar that stays at the top of a phone. */
-.sales-layout :is(h2, h3) {
-  scroll-margin-top: 56px;
-}
-
-/* Only where the form is below the list: the ways there and back. */
-@media (min-width: 761px) {
-  .sales-layout [data-stacked-only] {
-    display: none;
-  }
-}
-
 .shipment-note .note-facts,
 .quote-print .note-facts {
   display: grid;
@@ -111,4 +90,45 @@
 .sales-route.app-page table :is(th, td) {
   padding: 6px 8px;
   vertical-align: top;
+}
+
+/* The form's column is narrow: what acts on a shipment or a return goes on lines of its own rather than out of sight. */
+.sales-layout td.ui-cluster {
+  flex-wrap: wrap;
+}
+
+/* The order's tables (its lines, shipments and returns) keep their buttons inside that column. */
+.sales-layout > :last-child table :is(th, td) {
+  padding-inline: 4px;
+}
+
+.sales-layout > :last-child table td.num {
+  white-space: normal;
+}
+
+/* A quote's line: the item on a row of its own, so its name is read; quantity, price, value and × under it. */
+.sales-layout table.sales-lines,
+.sales-layout table.sales-lines :is(thead, tbody) {
+  display: block;
+}
+
+.sales-layout table.sales-lines tr {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) minmax(0, 3fr) 32px;
+  align-items: center;
+}
+
+.sales-layout table.sales-lines :is(th, td):first-child {
+  grid-column: 1 / -1;
+}
+
+.sales-layout table.sales-lines td :is(select, input) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.sales-layout table.sales-lines td:nth-child(4) {
+  overflow-wrap: anywhere;
 }

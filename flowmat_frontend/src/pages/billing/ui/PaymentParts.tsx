@@ -259,14 +259,14 @@ export function PaymentTable({ side, partyLabel, dateLabel, rows, finding, more,
       ? <p className="inspector-hint">{words.noMatch}{' '}
         <button type="button" onClick={() => { finding.setOpen(false); finding.search.clear() }}>{t('Clear the filter')}</button></p>
       : <p className="inspector-hint">{words.none}</p>)}
-    {rows && rows.length > 0 && <table aria-label={words.list} data-width="full" data-align="left">
-      <thead><tr><th>{t('Number')}</th><th>{partyLabel}</th><th>{dateLabel}</th><th>{t('Amount')}</th><th>{t('On invoices')}</th>
-        <th>{t('On no invoice')}</th><th>{t('Method')}</th><th>{t('Status')}</th><th /></tr></thead>
+    {rows && rows.length > 0 && <table aria-label={words.list} className="billing-documents" data-width="full" data-align="left">
+      <thead><tr><th>{t('Number')}</th><th>{partyLabel}</th><th>{dateLabel}</th><th className="num">{t('Amount')}</th><th>{t('On invoices')}</th>
+        <th className="num">{t('On no invoice')}</th><th>{t('Method')}</th><th>{t('Status')}</th><th /></tr></thead>
       <tbody>{rows.map((one) => <tr key={one.paymentId} className={one.status === 'cancelled' ? 'is-off' : undefined}>
-        <td>{one.paymentNumber}</td><td>{one.partnerName}</td><td>{one.date}</td><td>{won(one.amount)}</td>
+        <td className="ui-nowrap-text">{one.paymentNumber}</td><td>{one.partnerName}</td><td className="ui-nowrap-text">{one.date}</td><td className="num">{won(one.amount)}</td>
         <td><ReleaseFrom payment={one} open={release?.paymentId === one.paymentId ? release : null} releasing={releasing}
           onOpen={(next) => setRelease(next)} onRelease={onRelease} /></td>
-        <td>{won(one.unapplied)}</td><td>{methodText(one.method as never)}{one.reference ? ` · ${one.reference}` : ''}</td>
+        <td className="num">{won(one.unapplied)}</td><td>{methodText(one.method as never)}{one.reference ? ` · ${one.reference}` : ''}</td>
         <td><StatusMark tone={one.status === 'recorded' ? 'good' : 'off'}>{one.status === 'recorded' ? t('Recorded') : t('Cancelled')}</StatusMark></td>
         <td className="ui-cluster">
           {one.status === 'recorded' && one.unapplied > 0 && <button type="button" disabled={applying} onClick={() => {
