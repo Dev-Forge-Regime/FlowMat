@@ -74,8 +74,8 @@ test('Data Flow: UI creates, publishes and completes File → Transform → Data
       await page.getByRole('tab', { name: 'Home', exact: true }).click()
     }
     await test.step('DF3: create CSV import and three canvas nodes', async () => {
-      const form = page.locator('form').filter({ has: page.getByPlaceholder('워크플로우 이름', { exact: true }) })
-      await form.getByPlaceholder('워크플로우 이름', { exact: true }).fill('CSV import')
+      const form = page.locator('form').filter({ has: page.getByPlaceholder('공정도 이름', { exact: true }) })
+      await form.getByPlaceholder('공정도 이름', { exact: true }).fill('CSV import')
       const created = posted(page, '/workflows')
       await form.getByRole('button', { name: '만들기', exact: true }).click()
       workflowId = (await data(await created)).workflowId

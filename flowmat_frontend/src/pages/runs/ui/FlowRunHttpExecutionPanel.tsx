@@ -77,13 +77,13 @@ export function FlowRunHttpExecutionPanel({ projectId, runId, stepId, sequenceNo
       await execute.mutateAsync(id)
       setConfirmed(false)
     } catch (error) {
-      setProblem(`${errorMessage(error, t('Could not confirm the HTTP result.'))} Retry only with the same request ID; do not start a second request.`)
+      setProblem(`${errorMessage(error, t('Could not confirm the HTTP result.'))} ${t('Retry only with the same request ID; do not start a second request.')}`)
     }
   }
 
   return <section aria-label={t('HTTP execution for step {sequenceNo}', { sequenceNo })} className="ui-step-part">
     <h4 className="ui-flush">{accessDenied ? t('HTTP execution') : t('HTTP operation: {operationId}', { operationId: binding.operationId })}</h4>
-    {!accessDenied && <span className="ui-long-text">Pinned profile revision: {binding.profileVersionId}</span>}
+    {!accessDenied && <span className="ui-long-text">{t('Pinned profile revision: {id}', { id: binding.profileVersionId })}</span>}
     {profileVersion.isPending && <p>{t('Checking the pinned HTTP destination...')}</p>}
     {profileVersion.isError && <p role="alert">{errorMessage(profileVersion.error, t('Could not verify the HTTP destination. Sending is blocked.'))}</p>}
     {operation && <strong className="ui-long-text">{operation.method} {profileVersion.data!.baseOrigin}{operation.relativePath}</strong>}
@@ -96,8 +96,8 @@ export function FlowRunHttpExecutionPanel({ projectId, runId, stepId, sequenceNo
       runId={runId} stepId={stepId} disabled={pending} />}
     {rows.map((row) => <article key={row.executionId} className="ui-stack--tight ui-field--shrink">
       <p role="status" className="ui-flush">{executionSummary(row)}</p>
-      <small className="ui-long-text">Request ID: {row.requestId}</small>
-      <small>Started: {new Date(row.startedAt).toLocaleString(dateLocale())}{row.completedAt ? ` · ${t('Ended: {completedAt}', { completedAt: new Date(row.completedAt).toLocaleString(dateLocale()) })}` : ''}</small>
+      <small className="ui-long-text">{t('Request ID: {id}', { id: row.requestId })}</small>
+      <small>{t('Started: {time}', { time: new Date(row.startedAt).toLocaleString(dateLocale()) })}{row.completedAt ? ` · ${t('Ended: {completedAt}', { completedAt: new Date(row.completedAt).toLocaleString(dateLocale()) })}` : ''}</small>
       {row.errorCode && <span>{row.errorCode}</span>}
       {row.outputJson && <details><summary>{t('Mapped output')}</summary>
         <pre className="ui-preserve ui-long-text">{row.outputJson}</pre>
@@ -115,7 +115,7 @@ export function FlowRunHttpExecutionPanel({ projectId, runId, stepId, sequenceNo
       {resumeRequest && <p>{t('A previous browser request has no confirmed result. Retrying uses its saved request ID.')}</p>}
       <label className="ui-confirm">
         <input type="checkbox" checked={confirmed} disabled={pending} onChange={(event) => setConfirmed(event.target.checked)} />
-        I understand this sends an external HTTP request
+        {t('I understand this sends an external HTTP request')}
       </label>
       <button type="button" disabled={pending || !confirmed} onClick={() => { void send() }}>
         {execute.isPending ? t('Waiting for HTTP result...') : resumeRequest ? t('Retry same request') : rows.length ? t('Execute next attempt') : t('Execute HTTP request')}
