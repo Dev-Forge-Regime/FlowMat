@@ -16,6 +16,7 @@ import {
   type PaymentDraft,
   type PaymentForm,
 } from '../model/paymentModel'
+import { MoreRows, SearchBox, useSearchText } from '../../../shared/ui/PagedList'
 import { StatusMark } from '../../../shared/ui/StatusBadge'
 import type { ReleaseInput } from '../../../entities/billing/api/useBilling'
 import { askConfirm } from '../../../shared/ui/ask'
@@ -35,8 +36,10 @@ export type MoneySide = 'received' | 'paid'
 function paymentWords(side: MoneySide) {
   return side === 'paid'
     ? { heading: t('Supplier payments'), list: t('Supplier payment list'), loading: t('Loading supplier payments...'),
-      none: t('No supplier payments yet.'), cancel: t('Cancel supplier payment'), record: t('Record supplier payment') }
+      none: t('No supplier payments yet.'), noMatch: t('No supplier payments match.'),
+      search: t('Search supplier payments'), fields: t('number, supplier or reference'), cancel: t('Cancel supplier payment'), record: t('Record supplier payment') }
     : { heading: t('Payments'), list: t('Payment list'), loading: t('Loading payments...'), none: t('No payments yet.'),
+      noMatch: t('No payments match.'), search: t('Search payments'), fields: t('number, customer or payer'),
       cancel: t('Cancel payment'), record: t('Record payment') }
 }
 
@@ -223,9 +226,17 @@ function ReleaseFrom({ payment, open, releasing, onOpen, onRelease }: {
 }
 
 /** Payments with the invoices they are on; what is left goes on invoices later, and a payment is cancelled with a reason. */
-export function PaymentTable({ side, partyLabel, dateLabel, rows, isPending, error, applying, cancelling, releasing, failure, onApply,
+/** What the payment list is narrowed to; the server does the finding (ADR-103). */
+export function usePaymentFinding() {
+  const search = useSearchText()
+  const [open, setOpen] = useState(false)
+  return { search, open, setOpen, filter: { q: search.text, open } }
+}
+
+export function PaymentTable({ side, partyLabel, dateLabel, rows, finding, more, isPending, error, applying, cancelling, releasing, failure, onApply,
   onCancel, onRelease }: {
-  side: MoneySide; partyLabel: string; dateLabel: string; rows: PaymentRow[] | undefined; isPending: boolean; error: unknown; applying: boolean
+  side: MoneySide; partyLabel: string; dateLabel: string; rows: PaymentRow[] | undefined
+  finding: ReturnType<typeof usePaymentFinding>; more: Parameters<typeof MoreRows>[0]['query']; isPending: boolean; error: unknown; applying: boolean
   cancelling: boolean; failure: unknown; onApply: (paymentId: string, requestId: string, done: () => void) => void
   onCancel: (paymentId: string, reason: string) => void
   releasing: boolean; onRelease: (input: ReleaseInput, done: () => void) => void
@@ -237,9 +248,17 @@ export function PaymentTable({ side, partyLabel, dateLabel, rows, isPending, err
   const words = paymentWords(side)
   return <section aria-label={words.heading} className="ui-scroller">
     <h2 className="ui-flush">{words.heading}</h2>
+    <div className="ui-wrap-row">
+      <SearchBox label={words.search} placeholder={words.fields} search={finding.search} />
+      <label className="ui-caption"><input type="checkbox" checked={finding.open} onChange={(event) => finding.setOpen(event.target.checked)} />{' '}
+        {t('Only with money on no invoice')}</label>
+    </div>
     {isPending && <p>{words.loading}</p>}
     {Boolean(error) && <p role="alert">{errorMessage(error)}</p>}
-    {rows && rows.length === 0 && <p className="inspector-hint">{words.none}</p>}
+    {rows && rows.length === 0 && (finding.open || finding.filter.q
+      ? <p className="inspector-hint">{words.noMatch}{' '}
+        <button type="button" onClick={() => { finding.setOpen(false); finding.search.clear() }}>{t('Clear the filter')}</button></p>
+      : <p className="inspector-hint">{words.none}</p>)}
     {rows && rows.length > 0 && <table aria-label={words.list} className="billing-documents" data-width="full" data-align="left">
       <thead><tr><th>{t('Number')}</th><th>{partyLabel}</th><th>{dateLabel}</th><th className="num">{t('Amount')}</th><th>{t('On invoices')}</th>
         <th className="num">{t('On no invoice')}</th><th>{t('Method')}</th><th>{t('Status')}</th><th /></tr></thead>
@@ -266,6 +285,7 @@ export function PaymentTable({ side, partyLabel, dateLabel, rows, isPending, err
         </td>
       </tr>)}</tbody>
     </table>}
+    <MoreRows query={more} shown={rows?.length ?? 0} />
     {Boolean(failure) && <p role="alert">{errorMessage(failure)}</p>}
   </section>
 }
