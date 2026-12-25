@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
+import { EMPTY_SUMMARY, purchaseOrderAnswer, readsPurchaseOrders } from './support/purchaseOrders'
 
 /** What a supplier owes back for a return, until its credit is kept (docs/domain/purchasing.md PO47-PO48), mocked. */
 test.use({ timezoneId: 'UTC' })
@@ -30,7 +31,8 @@ test('a return not replaced is owed back until the supplier credit is recorded',
       return ok(route, current)
     }
     if (request.method() !== 'GET') return route.fulfill({ status: 404 })
-    if (pathname === '/api/purchase-orders') return ok(route, [current])
+    if (readsPurchaseOrders(request)) return ok(route, purchaseOrderAnswer(request.url(), [current], { summary: () => ({ ...EMPTY_SUMMARY,
+      credits: current === order ? [{ supplierName: 'Mill Co', returns: 1, due: 10, unpriced: 0 }] : [] }) }))
     if (pathname === '/api/projects') return ok(route, [{ projectId, projectName: 'Credits', ownerId: 'demo-owner' }])
     if (pathname === `/api/projects/${projectId}`) return ok(route, { projectId, projectName: 'Credits', ownerId: 'demo-owner' })
     if (pathname.endsWith('/time-zone')) return ok(route, { projectId, timeZone: 'UTC', version: 0 })

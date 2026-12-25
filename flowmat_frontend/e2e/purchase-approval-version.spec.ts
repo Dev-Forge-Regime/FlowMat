@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
+import { purchaseOrderAnswer, readsPurchaseOrders } from './support/purchaseOrders'
 
 test.use({ timezoneId: 'UTC', locale: 'en-US' })
 
@@ -35,7 +36,7 @@ async function openPurchasing(page: Page) {
   const unexpectedApi: string[] = []
   const pageErrors: string[] = []
   page.on('pageerror', (error) => pageErrors.push(error.message))
-  const emptyLists = new Set(['/api/purchase-orders', '/api/items', '/api/units', '/api/inventories', '/api/suppliers',
+  const emptyLists = new Set(['/api/items', '/api/units', '/api/inventories', '/api/suppliers',
     '/api/supplier-items', '/api/inspection-standards', '/api/nonconformities', '/api/storage-locations', '/api/organizations',
     '/api/notifications', '/api/workflows'])
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
@@ -63,6 +64,7 @@ async function openPurchasing(page: Page) {
         { projectMemberId: 'editor-member', projectId, userId: 'kim', projectRole: 'editor', memberStatus: 'active' },
       ])
       if (pathname === '/api/notifications/unread-count') return ok(route, { unread: 0 })
+      if (readsPurchaseOrders(request)) return ok(route, purchaseOrderAnswer(request.url(), []))
       if (emptyLists.has(pathname)) return ok(route, [])
     }
     unexpectedApi.push(`${request.method()} ${pathname}`)

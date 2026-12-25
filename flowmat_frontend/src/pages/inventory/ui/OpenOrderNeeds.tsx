@@ -4,7 +4,7 @@ import { useBomsQuery } from '../../../entities/bom/api/useBoms'
 import { useItemsQuery } from '../../../entities/catalog/api/useItemsQuery'
 import { useMaterialRequirementsQuery } from '../../../entities/production/api/useMaterialRequirements'
 import { useSaveWorkOrderMutation, useWorkOrdersQuery } from '../../../entities/production/api/useWorkOrders'
-import { usePurchaseOrdersQuery } from '../../../entities/purchasing/api/usePurchaseOrders'
+import { useOpenPurchaseOrdersQuery } from '../../../entities/purchasing/api/usePurchaseOrders'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
 import { isActiveItem } from '../model/itemStatusModel'
@@ -35,7 +35,7 @@ export function OpenOrderNeeds({ projectId }: { projectId: string }) {
   const timing = anyOnOrder || (needs?.lines ?? []).some((line) => line.shortage > 0)
   const bomsQuery = useBomsQuery(shortMadeHere ? projectId : '')
   const ordersQuery = useWorkOrdersQuery(shortMadeHere || timing ? projectId : '')
-  const purchasesQuery = usePurchaseOrdersQuery(anyOnOrder ? projectId : '')
+  const purchasesQuery = useOpenPurchaseOrdersQuery(anyOnOrder ? projectId : '')
   const timeZone = useProjectTimeZone(projectId).query.data?.timeZone
   const saveOrder = useSaveWorkOrderMutation(projectId)
   const [drafted, setDrafted] = useState<{ error: boolean; text: string } | null>(null)
