@@ -24,14 +24,10 @@
   align-items: center;
 }
 
-/* Too narrow for the list and the form side by side: the form goes under the list. */
-@media (max-width: 1399px) {
+/* A phone: the form goes under the list. */
+@media (max-width: 760px) {
   .sales-layout {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .sales-layout > :last-child {
-    max-width: 640px;
   }
 }
 
