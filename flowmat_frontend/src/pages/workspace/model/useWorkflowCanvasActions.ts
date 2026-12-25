@@ -61,7 +61,7 @@ export function useWorkflowCanvasActions({
   const commandHistory = useCommandHistory()
 
   const [workspaceMessage, setWorkspaceMessageRaw] = useState<string | null>(null)
-  const [activeTool, setActiveTool] = useState<WorkflowPaletteTool>('process')
+  const [activeTool, setActiveTool] = useState<WorkflowPaletteTool>('select')
   const positionTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>())
   const messageTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 

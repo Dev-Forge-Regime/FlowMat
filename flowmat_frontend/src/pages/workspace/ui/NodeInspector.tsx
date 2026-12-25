@@ -106,6 +106,8 @@ export function NodeInspector({
   const reasons = waitingForms[nodeFieldsKey(node?.id ?? '')]?.reasons ?? {}
   /** The value of each field on its way, by process and field, and the saves in the order they were asked for. */
   const sending = useRef(new Map<string, string>())
+  /** One of the process form's own buttons is being pressed; it saves or deletes the whole process itself. */
+  const pressingButton = useRef(false)
   const lastSave = useRef<Promise<unknown>>(Promise.resolve())
   // The less common fields open and fold with what the port needs until the person says otherwise: true once they opened
   // them, false once they folded ones the port needs. Another port or item is shown what it needs again.
@@ -252,10 +254,9 @@ export function NodeInspector({
     }
   }
 
-  /** Leaving a field saves it, except to the form's own buttons, which save or delete the whole process. */
+  /** Leaving a field saves it, except by pressing one of the form's own buttons, which save or delete the whole process. */
   const saveOnLeave = (field: NodeField) => (event: React.FocusEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
-    const to = event.relatedTarget
-    if (to instanceof HTMLButtonElement && event.currentTarget.form?.contains(to)) return
+    if (pressingButton.current && event.relatedTarget instanceof HTMLButtonElement && event.currentTarget.form?.contains(event.relatedTarget)) return
     void saveField(field)
   }
   const notSaved = (field: NodeField) => reasons[field]
@@ -443,7 +444,12 @@ export function NodeInspector({
         </label>
         {whyNotSaved('description')}
 
-        <div className="ui-control-row">
+        <div className="ui-control-row" onPointerDown={() => {
+          pressingButton.current = true
+          const over = () => { pressingButton.current = false }
+          window.addEventListener('pointerup', over, { once: true })
+          window.addEventListener('pointercancel', over, { once: true })
+        }}>
           <button type="submit">{t('Save Node')}</button>
           <button
             type="button"

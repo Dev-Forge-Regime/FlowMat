@@ -37,8 +37,8 @@ export const ko: Record<string, string> = {
   'Add the items you buy and make': '사 오는 품목과 만드는 품목을 넣으세요',
   Items: '품목',
   '(a spreadsheet: Import Excel or CSV there)': '(엑셀 표가 있으면 그 화면의 엑셀·CSV 가져오기로)',
-  'Draw the steps and give their ports an item and a quantity per batch':
-    '공정을 그리고, 포트마다 품목과 한 배치의 수량을 넣으세요',
+  'Pick Process in the palette and click an empty place to draw each step, then give its ports an item and a quantity per batch':
+    '왼쪽 팔레트에서 공정을 고르고 빈 곳을 눌러 공정을 그린 뒤, 포트마다 품목과 한 배치의 수량을 넣으세요',
   'Enter the stock you have': '지금 있는 재고를 넣으세요',
   Stock: '재고',
   '(or import a stock spreadsheet there)': '(또는 그 화면에서 재고 엑셀·CSV 가져오기)',
