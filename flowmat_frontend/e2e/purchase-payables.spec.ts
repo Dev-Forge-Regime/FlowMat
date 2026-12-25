@@ -50,6 +50,7 @@ test('purchase payables: supplier invoice from receipts, a payment, what is owed
     if (method === 'GET' && pathname === '/api/purchase-invoices/unbilled') return ok(route, [])
     if (method === 'GET' && pathname === '/api/payables') return ok(route, recorded ? [owed(paid ? 3579 : 13579)] : [])
     if (method === 'GET' && pathname === '/api/supplier-payments') return ok(route, paid ? [payment] : [])
+    if (method === 'GET' && pathname === '/api/supplier-refunds') return ok(route, [])
     if (method === 'POST' && pathname === '/api/purchase-invoices') {
       sent.push({ path: pathname, body: request.postDataJSON() as Record<string, unknown> })
       recorded = true

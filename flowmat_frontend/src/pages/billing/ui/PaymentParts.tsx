@@ -152,6 +152,7 @@ export interface PaymentRow {
   date: string
   amount: number
   unapplied: number
+  refunded?: number
   method: string
   reference: string | null
   status: 'recorded' | 'cancelled'
@@ -266,7 +267,8 @@ export function PaymentTable({ side, partyLabel, dateLabel, rows, finding, more,
         <td className="ui-nowrap-text">{one.paymentNumber}</td><td>{one.partnerName}</td><td className="ui-nowrap-text">{one.date}</td><td className="num">{won(one.amount)}</td>
         <td><ReleaseFrom payment={one} open={release?.paymentId === one.paymentId ? release : null} releasing={releasing}
           onOpen={(next) => setRelease(next)} onRelease={onRelease} /></td>
-        <td className="num">{won(one.unapplied)}</td><td>{methodText(one.method as never)}{one.reference ? ` · ${one.reference}` : ''}</td>
+        <td className="num">{won(one.unapplied)}{(one.refunded ?? 0) > 0 &&
+          <div className="inspector-hint">{t('{amount} came back', { amount: won(one.refunded!) })}</div>}</td><td>{methodText(one.method as never)}{one.reference ? ` · ${one.reference}` : ''}</td>
         <td><StatusMark tone={one.status === 'recorded' ? 'good' : 'off'}>{one.status === 'recorded' ? t('Recorded') : t('Cancelled')}</StatusMark></td>
         <td className="ui-cluster">
           {one.status === 'recorded' && one.unapplied > 0 && <button type="button" disabled={applying} onClick={() => {
