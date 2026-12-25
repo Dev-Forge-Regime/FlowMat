@@ -79,8 +79,8 @@ export function RunSetupPanel({ projectId, runId, open }: { projectId: string; r
                   {line.rateBasis === 'estimated' && <span className="inspector-hint"> {t('· estimated rate')}</span>}
                 </td>
                 <td className="ui-right">{line.setupMinutes}</td>
-                <td className="ui-right">{line.hourlyCost == null ? 'no rate' : `${formatQty(line.hourlyCost)}/h`}</td>
-                <td className="ui-right">{line.setupCost == null ? 'unknown' : formatQty(line.setupCost)}</td>
+                <td className="ui-right">{line.hourlyCost == null ? t('no rate') : t('{rate}/h', { rate: formatQty(line.hourlyCost) })}</td>
+                <td className="ui-right">{line.setupCost == null ? t('unknown') : formatQty(line.setupCost)}</td>
                 <td>
                   {open && !line.cancelled && (
                     <button

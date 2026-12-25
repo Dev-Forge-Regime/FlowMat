@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t'
 import { dateLocale } from '../../../shared/lib/dateLocale'
 /**
  * Times on a run's time axis as the project reads them (archify's timeline keeps one axis in the plan's time zone): in the
@@ -19,5 +20,5 @@ export function zoneTimeText(time: number, zone: string | undefined, options: In
 }
 
 export function zoneCaption(zone: string | undefined): string {
-  return zone ? `Times in ${zone}.` : "Times in this browser's time zone."
+  return zone ? t('Times in {zone}.', { zone }) : t('Times in this browser\'s time zone.')
 }

@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t'
 import { dateLocale } from '../../../shared/lib/dateLocale'
 import type { ProductionRunDto, ProductionRunItemDto } from '../../../shared/types/api'
 
@@ -25,8 +26,8 @@ export function cancelSummary(
   formatTime: (iso: string) => string = (iso) => new Date(iso).toLocaleString(dateLocale()),
 ): string | null {
   if (!item.cancelled) return null
-  const when = item.cancelledAt ? ` on ${formatTime(item.cancelledAt)}` : ''
-  return `Cancelled by ${item.cancelledBy ?? '?'}${when}: ${item.cancelReason ?? ''}`
+  const values = { who: item.cancelledBy ?? '?', reason: item.cancelReason ?? '', when: item.cancelledAt ? formatTime(item.cancelledAt) : '' }
+  return item.cancelledAt ? t('Cancelled by {who} on {when}: {reason}', { ...values }) : t('Cancelled by {who}: {reason}', { ...values })
 }
 
 /**
