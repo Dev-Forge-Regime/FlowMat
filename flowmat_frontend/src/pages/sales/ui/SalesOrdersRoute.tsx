@@ -157,7 +157,7 @@ export function SalesOrdersRoute() {
         {query.isPending && <LoadingState message={t('Loading sales orders...')} />}
         {query.isError && <p role="alert">{errorMessage(query.error, t('Could not load the sales orders.'))}</p>}
         {query.isSuccess && orders.length === 0 && <EmptyState message={t('No quotes yet. Write the first one on the right.')} />}
-        {orders.length > 0 && <table aria-label={t('Sales orders')} data-width="full" data-align="left">
+        {orders.length > 0 && <div className="ui-scroll-x"><table aria-label={t('Sales orders')} data-width="full" data-align="left">
           <thead><tr>
             <th>{t('Number')}</th><th>{t('Customer')}</th><th>{t('Status')}</th><th>{t('Order date')}</th><th>{t('Due date')}</th>
             <th className="num">{t('Value')}</th><th />
@@ -172,7 +172,7 @@ export function SalesOrdersRoute() {
             <td className="num">{formatQty(order.orderValue)}</td>
             <td><button type="button" aria-label={t('Open {number}', { number: order.orderNumber })} onClick={() => start(order)}>{t('Open')}</button></td>
           </tr>)}</tbody>
-        </table>}
+        </table></div>}
         <PriceListPanel projectId={projectId} customers={customers} items={items} />
       </section>
 
