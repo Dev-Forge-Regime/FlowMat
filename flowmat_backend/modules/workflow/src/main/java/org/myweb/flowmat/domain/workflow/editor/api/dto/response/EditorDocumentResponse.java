@@ -22,10 +22,11 @@ public record EditorDocumentResponse(
     @JsonInclude(JsonInclude.Include.NON_NULL) Double drawingScale,
     @JsonInclude(JsonInclude.Include.NON_NULL) JsonNode layers,
     @JsonInclude(JsonInclude.Include.NON_NULL) JsonNode blocks,
+    @JsonInclude(JsonInclude.Include.NON_NULL) JsonNode layouts,
     @Schema(hidden = true) @JsonAnyGetter Map<String, JsonNode> extra
 ) {
     public EditorDocumentResponse(int schemaVersion, JsonNode camera, int nextElementSeq, int version, long versionNonce,
                                   List<EditorElementResponse> elements) {
-        this(schemaVersion, camera, nextElementSeq, version, versionNonce, elements, null, null, null, null, Map.of());
+        this(schemaVersion, camera, nextElementSeq, version, versionNonce, elements, null, null, null, null, null, Map.of());
     }
 }
