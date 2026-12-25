@@ -1,4 +1,5 @@
 import { test, expect, type APIRequestContext, type Page } from '@playwright/test'
+import { home } from './support/home'
 import { uniqueSuffix } from './support/uniqueSuffix'
 
 test.skip(!process.env.REAL_API_E2E, 'Needs the real backend and demo seed')
@@ -32,7 +33,7 @@ async function login(page: Page) {
   await page.getByRole('textbox', { name: 'demo-owner' }).fill('demo-owner')
   await page.getByRole('textbox', { name: '••••••••' }).fill('demo1234')
   await page.getByRole('button', { name: 'Log in' }).click()
-  await expect(page.getByText('안녕하세요, Demo Owner님')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(home.greeting())).toBeVisible({ timeout: 15_000 })
   await page.waitForLoadState('networkidle')
 }
 
