@@ -34,6 +34,7 @@ import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
 import org.myweb.flowmat.global.id.IdGenerator;
 import org.myweb.flowmat.global.util.DocumentNumbers;
+import org.myweb.flowmat.global.util.InBatches;
 import org.myweb.flowmat.global.util.StorableText;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -290,17 +291,18 @@ public class CustomerPaymentService {
         return shares;
     }
 
-    private List<CustomerPaymentResponse> responses(List<CustomerPayment> found) {
+    List<CustomerPaymentResponse> responses(List<CustomerPayment> found) {
         if (found.isEmpty()) {
             return List.of();
         }
-        Map<String, List<PaymentAllocation>> allocationsOf = allocations.findAllByPaymentIdIn(found.stream().map(CustomerPayment::getPaymentId)
-            .toList()).stream().collect(Collectors.groupingBy(PaymentAllocation::getPaymentId));
+        List<String> foundIds = found.stream().map(CustomerPayment::getPaymentId).toList();
+        Map<String, List<PaymentAllocation>> allocationsOf = InBatches.of(foundIds, allocations::findAllByPaymentIdIn).stream()
+            .collect(Collectors.groupingBy(PaymentAllocation::getPaymentId));
         Set<String> invoiceIds = allocationsOf.values().stream().flatMap(List::stream).map(PaymentAllocation::getInvoiceId)
             .collect(Collectors.toSet());
-        Map<String, String> numbers = invoices.findAllById(invoiceIds).stream()
+        Map<String, String> numbers = InBatches.of(invoiceIds, invoices::findAllById).stream()
             .collect(Collectors.toMap(SalesInvoice::getInvoiceId, SalesInvoice::getInvoiceNumber));
-        Map<String, BigDecimal> refundedOf = refunds.byPayment(found.stream().map(CustomerPayment::getPaymentId).toList());
+        Map<String, BigDecimal> refundedOf = refunds.byPayment(foundIds);
         return found.stream().map(one -> {
             List<PaymentAllocation> rows = allocationsOf.getOrDefault(one.getPaymentId(), List.of()).stream()
                 .sorted(Comparator.comparing(PaymentAllocation::getCreatedAt)
