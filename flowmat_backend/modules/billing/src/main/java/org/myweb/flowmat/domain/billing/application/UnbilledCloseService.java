@@ -2,8 +2,10 @@ package org.myweb.flowmat.domain.billing.application;
 
 import java.time.OffsetDateTime;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -11,6 +13,7 @@ import org.myweb.flowmat.domain.billing.api.dto.request.UnbilledCloseManyRequest
 import org.myweb.flowmat.domain.billing.api.dto.request.UnbilledCloseRequest;
 import org.myweb.flowmat.domain.billing.api.dto.response.ClosedReceiptPageResponse;
 import org.myweb.flowmat.domain.billing.api.dto.response.UnbilledStateResponse;
+import org.myweb.flowmat.domain.billing.domain.entity.InvoicedReceipt;
 import org.myweb.flowmat.domain.billing.domain.entity.UnbilledReceiptClose;
 import org.myweb.flowmat.domain.billing.repository.InvoicedReceiptRepository;
 import org.myweb.flowmat.domain.billing.repository.UnbilledReceiptCloseRepository;
@@ -40,6 +43,7 @@ public class UnbilledCloseService {
     private static final int MAX_AT_ONCE = 200;
     /** A request id of several closings is followed by ":" and the place of the receipt. */
     private static final int MAX_MANY_REQUEST_ID = MAX_REQUEST_ID - 4;
+    private static final int NAMED = 5;
 
     private final UnbilledReceiptCloseRepository closes;
     private final InvoicedReceiptRepository invoiced;
@@ -92,20 +96,34 @@ public class UnbilledCloseService {
         if (reason == null) {
             throw bad("Say why no invoice will come for it.");
         }
-        if (receipts.find(project, wanted).size() != wanted.size()) {
+        List<ReceiptView> found = receipts.find(project, wanted);
+        if (found.size() != wanted.size()) {
             throw new BusinessException(ErrorCode.NOT_FOUND);
         }
-        if (!invoiced.findAllByReceiptIdIn(wanted).isEmpty()) {
-            throw conflict("It is on a purchase invoice already.");
+        // Which ones stand in the way is said, so that they can be unticked and the rest closed.
+        Set<String> billed = invoiced.findAllByReceiptIdIn(wanted).stream().map(InvoicedReceipt::getReceiptId)
+            .collect(Collectors.toSet());
+        if (!billed.isEmpty()) {
+            throw conflict(named(project, found, billed) + " is on a purchase invoice already; nothing was closed.");
         }
-        Map<String, UnbilledReceiptClose> closed = closed(project);
-        if (wanted.stream().anyMatch(closed::containsKey)) {
-            throw conflict("It is closed already.");
+        Set<String> closedAlready = new HashSet<>(closed(project).keySet());
+        closedAlready.retainAll(wanted);
+        if (!closedAlready.isEmpty()) {
+            throw conflict(named(project, found, closedAlready) + " is closed already; nothing was closed.");
         }
         for (int at = 0; at < wanted.size(); at++) {
             add(project, wanted.get(at), UnbilledReceiptClose.CLOSE, reason, requestId + ":" + at);
         }
         return wanted.stream().map(this::state).toList();
+    }
+
+    /** The order number, item and day of up to {@value #NAMED} of those receipts, and how many more there are. */
+    private String named(String project, List<ReceiptView> found, Set<String> ids) {
+        List<String> names = found.stream().filter(one -> ids.contains(one.receiptId()))
+            .map(one -> one.orderNumber() + " " + one.itemCode() + " (" + calendar.date(project, one.receivedAt().toInstant()) + ")")
+            .toList();
+        String shown = String.join(", ", names.subList(0, Math.min(NAMED, names.size())));
+        return names.size() > NAMED ? shown + " +" + (names.size() - NAMED) : shown;
     }
 
     private UnbilledStateResponse act(String receiptId, UnbilledCloseRequest request, String action) {

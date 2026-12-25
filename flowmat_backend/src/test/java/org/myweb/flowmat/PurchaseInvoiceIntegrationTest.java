@@ -322,7 +322,9 @@ class PurchaseInvoiceIntegrationTest extends IntegrationTestSupport {
         String request = UUID.randomUUID().toString();
 
         // One billed, one unknown or a viewer: nothing is closed.
-        call(DEMO_OWNER, post(path), Map.of("projectId", project, "receiptIds", ids, "reason", "x", "requestId", request), 409);
+        // The one in the way is named.
+        String refused = message(post(path), Map.of("projectId", project, "receiptIds", ids, "reason", "x", "requestId", request), 409);
+        assertTrue(refused.startsWith("PO-0001 MN-" + tag + " (" + today + ") is on a purchase invoice already"), refused);
         call(DEMO_OWNER, post(path), Map.of("projectId", project, "receiptIds", List.of(ids.get(1), "nobody"), "reason", "x",
             "requestId", request), 404);
         call(member(project), post(path), Map.of("projectId", project, "receiptIds", ids.subList(1, 3), "reason", "x",
@@ -345,6 +347,14 @@ class PurchaseInvoiceIntegrationTest extends IntegrationTestSupport {
         call(DEMO_OWNER, post(path), Map.of("projectId", project, "receiptIds", ids.subList(2, 4), "reason", "x",
             "requestId", UUID.randomUUID().toString()), 409);
         assertEquals(1, unbilled(DEMO_OWNER, project).get(0).path("receiptCount").asInt());
+    }
+
+    private String message(MockHttpServletRequestBuilder request, Object body, int expected) throws Exception {
+        request.header("Authorization", "Bearer " + jwt.generateAccessToken(DEMO_OWNER))
+            .contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsBytes(body));
+        var response = mvc.perform(request).andReturn().getResponse();
+        assertEquals(expected, response.getStatus(), response.getContentAsString());
+        return mapper.readTree(response.getContentAsString()).path("message").asText();
     }
 
     private String returnAll(String project, String supplier, String itemId, String price, boolean replacement) throws Exception {

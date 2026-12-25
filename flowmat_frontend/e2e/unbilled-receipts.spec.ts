@@ -104,6 +104,7 @@ test('payables: close a receipt with a reason and open it again', async ({ page 
 // Several receipts ticked and closed with one reason go in one request (ADR-106 decision 9).
 test('payables: close several receipts together', async ({ page }) => {
   const sent: { receiptIds: string[]; reason: string }[] = []
+  let refused = false
   const receipt = (id: string) => ({ receiptId: id, purchaseOrderId: 'po', orderNumber: `PO-${id}`, lineNo: 1, itemCode: 'SALT',
     itemName: 'Salt', unitCode: 'kg', quantity: 1, unitPrice: 100, supplyAmount: 100, lotNo: null, receivedOn: '2041-09-02',
     returnedOnLine: 0, replacementOnLine: 0, closedReason: null })
@@ -118,7 +119,14 @@ test('payables: close several receipts together', async ({ page }) => {
         unpricedCount: 0, oldestReceivedOn: '2041-09-02', receipts: left.map(receipt) }])
     }
     if (pathname === '/api/purchase-invoices/unbilled/close') {
-      sent.push(request.postDataJSON() as (typeof sent)[number])
+      const body = request.postDataJSON() as (typeof sent)[number]
+      if (!refused) {
+        // The first time, one of them turns out to be billed meanwhile.
+        refused = true
+        return route.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ success: false, data: null,
+          message: 'PO-a SALT (2041-09-02) is on a purchase invoice already; nothing was closed.' }) })
+      }
+      sent.push(body)
       return ok(route, [])
     }
     return ok(route, [])
@@ -130,6 +138,11 @@ test('payables: close several receipts together', async ({ page }) => {
   await section.getByLabel('Choose PO-a SALT 2041-09-02').check()
   await section.getByLabel('Choose PO-c SALT 2041-09-02').check()
   await section.getByLabel('Why no invoice will come for the chosen receipts').fill('Never billed')
+  await section.getByRole('button', { name: 'Close the 2 chosen' }).click()
+  // Refused: it says which one, and what was ticked and written stays.
+  await expect(section.getByRole('alert')).toContainText('PO-a SALT (2041-09-02) is on a purchase invoice already')
+  await expect(section.getByLabel('Choose PO-c SALT 2041-09-02')).toBeChecked()
+  await expect(section.getByLabel('Why no invoice will come for the chosen receipts')).toHaveValue('Never billed')
   await section.getByRole('button', { name: 'Close the 2 chosen' }).click()
   await expect(section.getByText('1 receipts')).toBeVisible()
   expect(sent).toHaveLength(1)

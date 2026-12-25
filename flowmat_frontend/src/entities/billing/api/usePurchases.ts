@@ -244,7 +244,8 @@ export function useReceiptClosing(projectId: string) {
     closeMany: useMutation({
       mutationFn: async (body: { receiptIds: string[]; reason: string; requestId: string }) =>
         unwrapApiResponse(await httpClient.post<ApiEnvelope<{ closed: boolean }[]>>('/purchase-invoices/unbilled/close', { projectId, ...body })),
-      onSuccess: refresh,
+      // Refused too: what stood in the way has changed, and the list should show it.
+      onSettled: refresh,
     }),
   }
 }
