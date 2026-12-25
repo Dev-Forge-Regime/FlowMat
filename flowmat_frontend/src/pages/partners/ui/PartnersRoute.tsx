@@ -1,6 +1,7 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, useRef } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { usePartnerMutations, usePartnersQuery, type PartnerDto } from '../../../entities/partner/api/usePartners'
+import { isBelowList, showForm, showRow } from '../../../shared/ui/stackedForm'
 import { t } from '../../../shared/i18n/t'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import {
@@ -49,6 +50,9 @@ export function PartnersRoute() {
   const [form, setForm] = useState<PartnerForm>(EMPTY_PARTNER_FORM)
   const [formError, setFormError] = useState<string | null>(null)
   const all = query.data ?? []
+  // Stacked (a phone), the form is below the list: the screen goes to it and back (shared/ui/stackedForm.ts).
+  const listRef = useRef<HTMLElement>(null)
+  const formRef = useRef<HTMLFormElement>(null)
   const shown = filterPartners(all, filter)
   const saveError = formError
     ?? (create.isError ? errorMessage(create.error) : null)
@@ -62,6 +66,19 @@ export function PartnersRoute() {
     update.reset()
   }
 
+  /** Chosen from the list: the form shows it, wherever the form stands. */
+  function choose(one: PartnerDto | null) {
+    start(one)
+    showForm(formRef.current)
+  }
+
+  /** Done with the form; stacked, back to the row it was about. */
+  function finish(partnerId: string) {
+    const stacked = formRef.current !== null && isBelowList(formRef.current)
+    start(null)
+    if (stacked) showRow(listRef.current, partnerId)
+  }
+
   function submit(event: FormEvent) {
     event.preventDefault()
     const payload = partnerPayload(form)
@@ -69,8 +86,8 @@ export function PartnersRoute() {
     if (!payload.input) return
     if (editing) {
       update.mutate({ partnerId: editing.partnerId, input: payload.input, active: form.active, expectedVersion: editing.version },
-        { onSuccess: () => start(null) })
-    } else create.mutate(payload.input, { onSuccess: () => start(null) })
+        { onSuccess: () => finish(editing.partnerId) })
+    } else create.mutate(payload.input, { onSuccess: (made) => finish(made.partnerId) })
   }
 
   return <div className="partners-route app-page">
@@ -79,7 +96,8 @@ export function PartnersRoute() {
     <p className="inspector-hint">{t('The customers you sell to and the suppliers you buy from, in one list. A partner can be both.')}</p>
     <PartnerCsvPanel projectId={projectId} partners={all} />
     <div className="partners-layout">
-      <section aria-label={t('Partner list')} className="ui-scroll-x">
+      <section ref={listRef} aria-label={t('Partner list')} className="ui-scroll-x">
+        <button type="button" className="ui-stacked-only" onClick={() => choose(null)}>{t('New partner')}</button>
         <div className="ui-toolbar-end ui-mb2">
           <label>{t('Search')}<input type="search" value={filter.search} placeholder={t('name, code, contact or number')}
             onChange={(event) => setFilter({ ...filter, search: event.target.value })} /></label>
@@ -94,7 +112,7 @@ export function PartnersRoute() {
         </div>
         {query.isPending && <LoadingState message={t('Loading partners...')} />}
         {query.isError && <p role="alert">{errorMessage(query.error, t('Could not load the partners.'))}</p>}
-        {query.isSuccess && all.length === 0 && <EmptyState message={t('No partners yet. Add the first one on the right.')} />}
+        {query.isSuccess && all.length === 0 && <EmptyState message={t('No partners yet. Add the first one.')} />}
         {/* With nothing typed or chosen there is no filter to clear: what is left out is switched off. */}
         {query.isSuccess && all.length > 0 && shown.length === 0 && (filter.showInactive || filter.search.trim() || filter.role !== EMPTY_PARTNER_FILTER.role
           ? <EmptyState message={t('No partner matches.')}>
@@ -108,7 +126,7 @@ export function PartnersRoute() {
             <th>{t('Code')}</th><th>{t('Name')}</th><th>{t('Role')}</th><th>{t('Business number')}</th>
             <th>{t('Contact person')}</th><th>{t('Phone')}</th><th>{t('Status')}</th><th />
           </tr></thead>
-          <tbody>{shown.map((one) => <tr key={one.partnerId} className={one.active ? undefined : 'is-off'}>
+          <tbody>{shown.map((one) => <tr key={one.partnerId} data-row={one.partnerId} className={one.active ? undefined : 'is-off'}>
             <td>{one.partnerCode ?? '—'}</td>
             <td>{one.partnerName}</td>
             <td>{roleText(one)}</td>
@@ -116,12 +134,12 @@ export function PartnersRoute() {
             <td>{one.contactName ?? '—'}</td>
             <td>{one.phone ?? '—'}</td>
             <td><StatusMark tone={one.active ? 'good' : 'off'}>{one.active ? t('active') : t('switched off')}</StatusMark></td>
-            <td><button type="button" aria-label={t('Edit {name}', { name: one.partnerName })} onClick={() => start(one)}>{t('Edit')}</button></td>
+            <td><button type="button" aria-label={t('Edit {name}', { name: one.partnerName })} onClick={() => choose(one)}>{t('Edit')}</button></td>
           </tr>)}</tbody>
         </table>}
       </section>
 
-      <form onSubmit={submit} aria-label={editing ? t('Edit partner {name}', { name: editing.partnerName }) : t('New partner')}
+      <form ref={formRef} onSubmit={submit} aria-label={editing ? t('Edit partner {name}', { name: editing.partnerName }) : t('New partner')}
         className="ui-stack ui-page--start">
         <h2 className="ui-flush">{editing ? t('Edit {name}', { name: editing.partnerName }) : t('New partner')}</h2>
         <label>{t('Name')}<input value={form.partnerName} maxLength={100}
@@ -140,7 +158,7 @@ export function PartnersRoute() {
           onChange={(event) => setForm({ ...form, active: event.target.checked })} /> {t('Active')}</label>}
         {saveError && <p role="alert">{saveError}</p>}
         <button type="submit" disabled={create.isPending || update.isPending}>{editing ? t('Save partner') : t('Add partner')}</button>
-        {editing && <button type="button" onClick={() => start(null)}>{t('Stop editing')}</button>}
+        {editing && <button type="button" onClick={() => finish(editing.partnerId)}>{t('Stop editing')}</button>}
       </form>
     </div>
   </div>

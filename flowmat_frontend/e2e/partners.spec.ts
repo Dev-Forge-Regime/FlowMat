@@ -50,7 +50,7 @@ test('partners: add, filter by role, switch off', async ({ page }) => {
 
   await mockedLogin(page)
   await page.goto(`/projects/${projectId}/partners`)
-  await expect(page.getByText('No partners yet. Add the first one on the right.')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('No partners yet. Add the first one.')).toBeVisible({ timeout: 15_000 })
 
   const form = page.getByRole('form', { name: 'New partner' })
   await form.getByLabel('Name').fill('Mill Co')

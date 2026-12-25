@@ -31,6 +31,13 @@
   }
 }
 
+/* Only where the form is below the list: the ways there and back. */
+@media (min-width: 761px) {
+  .partners-layout .ui-stacked-only {
+    display: none;
+  }
+}
+
 /* The spreadsheet panel above the list (ADR-063). */
 .partner-csv {
   display: grid;

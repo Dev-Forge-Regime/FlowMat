@@ -83,7 +83,7 @@ test('sales orders: quote, change, confirm, cancel', async ({ page }) => {
 
   await mockedLogin(page)
   await page.goto(`/projects/${projectId}/sales`)
-  await expect(page.getByText('No quotes yet. Write the first one on the right.')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('No quotes yet. Write the first one.')).toBeVisible({ timeout: 15_000 })
 
   const form = page.getByRole('form', { name: 'New quote' })
   await form.getByRole('combobox', { name: 'Customer', exact: true }).selectOption('bakery')
