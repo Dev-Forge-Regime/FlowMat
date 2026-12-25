@@ -1,5 +1,6 @@
 import { dateLocale } from '../../../shared/lib/dateLocale'
 import { useState, type FormEvent } from 'react'
+import { useStockOfItems } from '../../../entities/inventory/api/useInventoriesQuery'
 import { useLotsOfItems } from '../../../entities/inventory/api/useLots'
 import { useEquipmentQuery } from '../../../entities/catalog/api/useEquipment'
 import {
@@ -8,9 +9,10 @@ import {
   useRunCorrectionsQuery,
 } from '../../../entities/production/api/useRunCorrections'
 import { errorMessage } from '../../../shared/lib/errorMessage'
-import type { InventoryDto, ItemDto, ProductionRunDto, ProductionRunItemDto } from '../../../shared/types/api'
+import type { ItemDto, ProductionRunDto, ProductionRunItemDto } from '../../../shared/types/api'
 import {
   buildCorrectionRequest,
+  stockPlaceLabel,
   correctionStatusLabel,
   describeCorrectionLine,
   orderStockForPick,
@@ -31,7 +33,6 @@ interface Props {
   run: ProductionRunDto
   runItems: ProductionRunItemDto[]
   items: ItemDto[]
-  inventories: InventoryDto[]
   itemLabel: (itemId: string) => string
   inventoryLabel: (inventoryId: string) => string
   itemUnitCode: (itemId: string) => string | undefined
@@ -41,7 +42,7 @@ interface Props {
  * Corrections of a finished run (docs/domain/production-run-correction.md): anyone who can edit requests one with a
  * reason; the project owner approves it (which applies it) or rejects it.
  */
-export function RunCorrectionsPanel({ projectId, run, runItems, items, inventories, itemLabel, inventoryLabel, itemUnitCode }: Props) {
+export function RunCorrectionsPanel({ projectId, run, runItems, items, itemLabel, inventoryLabel, itemUnitCode }: Props) {
   const runId = run.productionRunId
   const correctionsQuery = useRunCorrectionsQuery(runId)
   const requestMutation = useRequestRunCorrectionMutation(runId)
@@ -52,7 +53,9 @@ export function RunCorrectionsPanel({ projectId, run, runItems, items, inventori
     return one ? one.equipmentCode ?? one.equipmentName : equipmentId
   }
   const [draft, setDraft] = useState<CorrectionDraft>(EMPTY_DRAFT)
-  const addedLots = useLotsOfItems(projectId, draft.adds.map((add) => add.itemId).filter(Boolean))
+  const addedItems = draft.adds.map((add) => add.itemId).filter(Boolean)
+  const addedLots = useLotsOfItems(projectId, addedItems)
+  const inventories = useStockOfItems(projectId, addedItems)
   const [formError, setFormError] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
 
@@ -276,7 +279,7 @@ export function RunCorrectionsPanel({ projectId, run, runItems, items, inventori
                           // Expired LOTs cannot go into production (docs/domain/lot-expiry.md).
                           disabled={expired && add.direction === 'input'}
                         >
-                          {inventoryLabel(inv.inventoryId)} ({t('available {quantity}', { quantity: formatQty(inv.availableQuantity) })})
+                          {stockPlaceLabel(inv)} ({t('available {quantity}', { quantity: formatQty(inv.availableQuantity) })})
                           {expiryDate ? ` · ${expired ? 'expired' : 'exp.'} ${expiryDate}` : ''}
                         </option>
                       ))}

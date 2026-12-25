@@ -62,3 +62,26 @@ test('an item asks for its own stock and LOTs', async ({ page }) => {
   await expect(page.getByText('LOT-C')).toHaveCount(0)
   expect(whole(reads)).toEqual([])
 })
+
+test('a run asks for the stock of its own items, and a correction for the item it adds', async ({ page }) => {
+  const reads = await serve(page, { records: 3, value: 0, uncosted: 0, low: 0 })
+  const run = { productionRunId: 'run-s', projectId, workflowId: null, workflowRevisionId: null, runNumber: 'RUN-S', runType: 'actual', runStatus: 'finished',
+    targetItemId: null, plannedOutputQty: 1, actualOutputQty: 1, workOrderId: null, bomId: null, bomVersion: null }
+  await page.route('**/api/production-runs/run-s*', (route) => ok(route, run))
+  await page.route('**/api/production-runs/run-s/items*', (route) => ok(route, [{ productionRunItemId: 'ri', productionRunId: 'run-s', itemId: 'flour', inventoryId: 'A',
+    direction: 'input', plannedQty: 2, actualQty: 2, unit: 'kg', lotId: 'lot-A', cancelled: false, deletedYn: 'N' }]))
+  await page.route('**/api/production-runs/run-s/{cost,equipment-time,instruction,quality-checklist,material-usage}*', (route) => ok(route, {
+    productionRunId: 'run-s', lines: [], open: false, instruction: null, checks: [], ready: true, required: 0, requiredPassed: 0, requiredMissing: 0, failed: 0,
+    bomId: null, materialCost: 0, costComplete: true, outputQuantity: 1, costPerUnit: 0, costBasis: 'HISTORICAL', costBasisAt: '2041-01-01T00:00:00Z', estimated: false,
+    defaultEquipmentId: null, suggestedMinutes: null, runningMinutes: 0, runningCost: 0 }))
+  await page.goto(`/projects/${projectId}/runs/run-s`)
+  await expect(page.getByText('WH-A · LOT LOT-A').first()).toBeVisible({ timeout: 15_000 })
+  expect(reads.some((one) => one.includes('itemId=sugar'))).toBe(false)
+
+  await page.getByRole('button', { name: 'Request correction', exact: true }).click()
+  await page.getByRole('button', { name: 'Add a recording' }).click()
+  const added = page.getByLabel('Added recording 1')
+  await added.locator('select').first().selectOption('sugar')
+  await expect(added.locator('select').last().locator('option')).toHaveText(['Select LOT', 'WH-C · LOT LOT-C (available 3)'])
+  expect(whole(reads)).toEqual([])
+})
