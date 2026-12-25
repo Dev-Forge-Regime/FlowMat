@@ -95,6 +95,10 @@ export function WorkspaceChecks({ canvas, editable, measureLayout, nameOf, revea
         <button type="button" aria-expanded={planOpen} onClick={() => setPlanOpen((open) => !open)}>{t('Plan')}</button>
         {showValidation && (
           <div role="status" className="ws-check-result">
+            <button type="button" className="ws-check-close" onClick={() => {
+              setShowValidation(false)
+              setLayoutFound(null)
+            }}>{t('Close check result')}</button>
             {validationQuery.isPending && <p>{t('Checking workflow...')}</p>}
             {validationQuery.isError && <p role="alert">{errorMessage(validationQuery.error)}</p>}
             {updatePort.isError && <p role="alert">{errorMessage(updatePort.error)}</p>}

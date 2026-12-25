@@ -34,14 +34,16 @@ export function FirstRunGuide({ canvas }: Props) {
     { done: published, label: t('Publish the flow: plans read the published revision'), link: null },
   ]
   const done = steps.filter((step) => step.done).length
+  const next = steps.find((step) => !step.done)
   if (done === steps.length) return null
 
   return (
-    <details aria-label={t('Start here')} open={done < 2} className="ws-start-guide">
+    <details aria-label={t('Start here')} open className="ws-start-guide">
       <summary>{t('Start here · {done} of {total} done', { done, total: steps.length + 1 })}</summary>
       <ol className="ui-list ui-numbered ui-follow--snug">
         {steps.map((step) => (
-          <li key={step.label} style={{ opacity: step.done ? 0.6 : 1 }}>
+          <li key={step.label} aria-current={step === next ? 'step' : undefined}
+            style={{ opacity: step.done ? 0.6 : 1, fontWeight: step === next ? 600 : undefined }}>
             {step.done ? '✓ ' : ''}{step.label}{step.link ? <> · {step.link}</> : null}
           </li>
         ))}

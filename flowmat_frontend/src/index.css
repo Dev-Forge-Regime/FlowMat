@@ -1978,6 +1978,15 @@ code {
 
 /* Inspector buttons (node, port, connection, requirements). The base layer strips button chrome, so Create Port and
    Add Input read as plain text without this. Port rows keep their own look; Delete keeps its danger colors (S-3, 16th pass). */
+/* A choice is as wide as the text fields around it; its column stops a long option widening the panel. */
+.inspector .ui-field:has(> select) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.inspector .ui-field > select:not([class]) {
+  max-width: 100%;
+}
+
 .inspector button:not(.inspector__port-row) {
   border: 1px solid #cbd5e1;
   border-radius: 8px;
@@ -4697,6 +4706,16 @@ input[data-gap='before-tight'] {
   margin-top: var(--space-2);
 }
 
+.ws-check-close {
+  float: right;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
 .ws-live-panel {
   margin: var(--space-2) var(--space-4) 0;
 }
@@ -4717,6 +4736,16 @@ input[data-gap='before-tight'] {
   margin-top: 10px;
   padding-top: var(--space-2);
   border-top: 1px solid #e2e8f0;
+}
+
+/* Numbers of different columns stay apart, and a shortage stands out. */
+.ws-plan__result > table :is(th, td):not(:last-child) {
+  padding-right: var(--space-4);
+}
+
+.ws-plan__short {
+  color: var(--danger);
+  font-weight: 600;
 }
 
 /* The list of first steps in the empty inspector. */
