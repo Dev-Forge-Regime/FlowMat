@@ -45,7 +45,10 @@ test('partner ledger: choose a partner and a period, print and download the stat
   await page.goto(`/projects/${projectId}/billing/receivables`)
   await page.getByRole('link', { name: 'Partner ledger' }).click()
   await page.getByRole('combobox', { name: 'Partner' }).selectOption('bakery')
-  await page.getByLabel('First day').fill('2041-09-01')
+  // Typed by key, month, day and year one after another, the day is the one typed.
+  await page.getByLabel('First day').click({ position: { x: 14, y: 10 } })
+  await page.keyboard.type('09012041', { delay: 40 })
+  await expect(page.getByLabel('First day')).toHaveValue('2041-09-01')
   await page.getByLabel('Last day').fill('2041-09-30')
 
   const table = page.getByRole('table', { name: 'Ledger entries' })
