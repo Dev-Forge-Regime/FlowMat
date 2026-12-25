@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 test.use({ timezoneId: 'UTC', locale: 'en-US' })
@@ -22,7 +23,7 @@ test('quote print: from the sales screen to a quote with its amounts', async ({ 
         lineValue: 3.25, note: 'sample', shippedQuantity: 0 }] }
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const request = route.request()
-    const { pathname } = new URL(request.url())
+    const pathname = mockedPath(request)
     if (await answerAuth(route, pathname)) return
     const method = request.method()
     if (method === 'GET' && ['/api/projects', '/api/organizations', '/api/notifications'].includes(pathname)) return ok(route, [])

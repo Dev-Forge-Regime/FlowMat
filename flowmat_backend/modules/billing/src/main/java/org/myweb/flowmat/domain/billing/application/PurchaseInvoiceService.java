@@ -25,6 +25,7 @@ import org.myweb.flowmat.domain.billing.domain.entity.InvoicedReceipt;
 import org.myweb.flowmat.domain.billing.domain.entity.PurchaseInvoice;
 import org.myweb.flowmat.domain.billing.domain.entity.PurchaseInvoiceLine;
 import org.myweb.flowmat.domain.billing.domain.entity.SupplierPayment;
+import org.myweb.flowmat.domain.billing.domain.entity.UnbilledReceiptClose;
 import org.myweb.flowmat.domain.billing.domain.entity.SupplierPaymentAllocation;
 import org.myweb.flowmat.domain.billing.repository.InvoicedReceiptRepository;
 import org.myweb.flowmat.domain.billing.repository.PurchaseInvoiceLineRepository;
@@ -72,6 +73,7 @@ public class PurchaseInvoiceService {
     private final ProjectCalendarQuery calendar;
     private final ClosedMonths closedMonths;
     private final ProjectAccess access;
+    private final UnbilledCloseService closing;
     private final IdGenerator ids;
 
     /** Newest number first; a supplier or a status keeps only theirs. */
@@ -103,11 +105,11 @@ public class PurchaseInvoiceService {
         List<ReceiptView> received = receipts.receivedFrom(project, supplier.partnerId(), supplier.partnerName());
         // Read by project: a supplier's receipts can outnumber what one list of ids may hold.
         Set<String> taken = new HashSet<>(invoiced.findReceiptIdsByProjectId(project));
+        // A closed receipt can still be billed; it is shown with why it was closed (ADR-106 decision 5).
+        Map<String, UnbilledReceiptClose> closed = closing.closed(project);
         return received.stream().filter(one -> !taken.contains(one.receiptId()))
-            .map(one -> new PurchaseCandidateResponse(one.receiptId(), one.purchaseOrderId(), one.orderNumber(), one.lineNo(),
-                one.itemCode(), one.itemName(), one.unitCode(), one.quantity(), one.unitPrice(),
-                one.unitPrice() == null ? null : InvoiceAmounts.lineSupply(one.quantity(), one.unitPrice()), one.lotNo(),
-                calendar.date(project, one.receivedAt().toInstant()), one.returnedOnLine()))
+            .map(one -> Candidates.of(one, calendar.date(project, one.receivedAt().toInstant()),
+                closed.containsKey(one.receiptId()) ? closed.get(one.receiptId()).getReason() : null))
             .toList();
     }
 
@@ -224,6 +226,7 @@ public class PurchaseInvoiceService {
             row.setProjectId(projectId);
             return row;
         }).toList());
+        closing.reopenBilled(projectId, wanted, invoice.getInvoiceId(), invoice.getInvoiceNumber());
         return response(invoice, lines, BigDecimal.ZERO);
     }
 

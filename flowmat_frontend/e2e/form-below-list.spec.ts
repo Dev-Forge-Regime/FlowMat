@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 import { purchaseOrderAnswer, readsPurchaseOrders } from './support/purchaseOrders'
 
@@ -14,7 +15,7 @@ const orders = Array.from({ length: 40 }, (_, index) => ({
 
 async function openSales(page: Page, width: number, height: number, rows = orders.length) {
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
-    const { pathname } = new URL(route.request().url())
+    const pathname = mockedPath(route.request())
     if (await answerAuth(route, pathname)) return
     if (pathname === '/api/sales-orders') return ok(route, orders.slice(0, rows))
     return ok(route, [])
