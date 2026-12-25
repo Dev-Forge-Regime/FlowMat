@@ -20,7 +20,7 @@ export function EquipmentSetupPreviewPanel({ equipmentId, projectId }: { equipme
     <p className="inspector-hint ui-flush">{t('Check which saved rule applies to a pair of items. Unsaved attribute and rule edits are excluded; preview does not change a plan.')}</p>
     <div className="ui-pickers">
       {([['From item for preview', from, setFrom], ['To item for preview', to, setTo]] as const).map(([label, value, onChange]) =>
-        <label key={label}>{label}
+        <label key={label}>{t(label)}
           <select value={value} disabled={items.isPending || items.isError}
             onChange={(event) => onChange(event.target.value)}>
             <option value="">{t('Choose item')}</option>
@@ -31,7 +31,7 @@ export function EquipmentSetupPreviewPanel({ equipmentId, projectId }: { equipme
     </div>
     {selected && preview.isFetching && <p role="status" className="ui-flush">{t('Loading saved setup preview...')}</p>}
     {selected && preview.data && !preview.isError && !preview.isFetching && <p role="status" className="ui-flush">
-      {labels[preview.data.ruleType]}: {t('{count} min', { count: preview.data.minutes })}
+      {t(labels[preview.data.ruleType])}: {t('{count} min', { count: preview.data.minutes })}
     </p>}
     {(items.isError || (selected && preview.isError)) && <p role="alert" className="ui-flush">{errorMessage(items.error ?? preview.error)}</p>}
   </section>
