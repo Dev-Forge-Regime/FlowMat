@@ -24,6 +24,7 @@ import org.myweb.flowmat.domain.project.application.publicapi.ProjectAccess;
 import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
 import org.myweb.flowmat.global.id.IdGenerator;
+import org.myweb.flowmat.global.util.InBatches;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -49,8 +50,8 @@ public class InventoryServiceImpl implements InventoryService {
     public List<InventoryResponse> listInventories(String projectId) {
         projectAccessService.requireProjectReadAccess(projectId);
         List<Inventory> rows = inventoryRepository.findAllByProjectIdAndDeletedYnOrderByCreatedAtAsc(projectId, NOT_DELETED);
-        Map<String, String> lotNos = lotMasterRepository.findAllById(
-                rows.stream().map(Inventory::getLotId).filter(Objects::nonNull).distinct().toList())
+        Map<String, String> lotNos = InBatches.of(
+                rows.stream().map(Inventory::getLotId).filter(Objects::nonNull).distinct().toList(), lotMasterRepository::findAllById)
             .stream().collect(Collectors.toMap(LotMaster::getLotId, LotMaster::getLotNo));
         return rows.stream().map(row -> toResponse(row, lotNos.get(row.getLotId()))).toList();
     }

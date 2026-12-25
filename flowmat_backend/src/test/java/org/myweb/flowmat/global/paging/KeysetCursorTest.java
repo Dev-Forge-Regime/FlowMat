@@ -25,6 +25,11 @@ class KeysetCursorTest {
         for (String bad : List.of("not a cursor", "bm8tYmFy", "eHxpZA", "MjAyNi0xMi0yNVQwMDowMDowMFp8")) {
             assertThatThrownBy(() -> KeysetCursor.decode(bad)).as(bad).isInstanceOf(BusinessException.class);
         }
+        // Well formed, but nothing the database could look for.
+        for (KeysetCursor made : List.of(new KeysetCursor(AT.withYear(999_999), "id"), new KeysetCursor(AT.withYear(-5), "id"),
+            new KeysetCursor(AT, "a\u0000b"), new KeysetCursor(AT, "x".repeat(101)))) {
+            assertThatThrownBy(() -> KeysetCursor.decode(made.encode())).as(made.toString()).isInstanceOf(BusinessException.class);
+        }
         assertThat(KeysetCursor.limit(null)).isEqualTo(100);
         assertThat(KeysetCursor.limit(500)).isEqualTo(500);
         assertThatThrownBy(() -> KeysetCursor.limit(0)).isInstanceOf(BusinessException.class);
