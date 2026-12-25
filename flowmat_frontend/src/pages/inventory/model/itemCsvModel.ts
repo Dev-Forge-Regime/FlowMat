@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t'
 import type { ItemDto, ItemImportRowDto } from '../../../shared/types/api'
 import { csvCell } from './ledgerModel'
 
@@ -58,10 +59,10 @@ export function parseCsv(text: string): string[][] {
       }
     } else {
       if (afterQuote && char !== ',' && char !== '\n' && char !== '\r') {
-        throw new CsvParseError('A quoted cell must be followed by a comma or the end of its row.')
+        throw new CsvParseError(t('A quoted cell must be followed by a comma or the end of its row.'))
       }
       if (char === '"') {
-        if (cell !== '' || afterQuote) throw new CsvParseError('A quote may only start an empty CSV cell.')
+        if (cell !== '' || afterQuote) throw new CsvParseError(t('A quote may only start an empty CSV cell.'))
         quoted = true
       } else if (char === ',') {
         row.push(cell)
@@ -75,12 +76,12 @@ export function parseCsv(text: string): string[][] {
         cell = ''
         afterQuote = false
       } else {
-        if (afterQuote) throw new CsvParseError('Unexpected character after a quoted CSV cell.')
+        if (afterQuote) throw new CsvParseError(t('Unexpected character after a quoted CSV cell.'))
         cell += char
       }
     }
   }
-  if (quoted) throw new CsvParseError('A quoted CSV cell is not closed.')
+  if (quoted) throw new CsvParseError(t('A quoted CSV cell is not closed.'))
   row.push(cell)
   if (row.some((value) => value.trim() !== '')) rows.push(row)
   return rows
@@ -101,17 +102,17 @@ export function rowsFromCsv(text: string): { ok: true; rows: ItemImportRowDto[];
     throw error
   }
   const [header, ...data] = parsed
-  if (!header) return { ok: false, error: 'The file is empty.' }
+  if (!header) return { ok: false, error: t('The file is empty.') }
   const fields = header.map((name) => {
     const key = normalise(name)
     return COLUMNS.find((column) => column.header === key || column.aliases.includes(key))?.field ?? null
   })
   const duplicate = fields.find((field, index) => field !== null && fields.indexOf(field) !== index)
   if (duplicate) {
-    return { ok: false, error: `Use only one ${header[fields.indexOf(duplicate)].trim()} column, including aliases.` }
+    return { ok: false, error: t('Use only one {column} column, including aliases.', { column: header[fields.indexOf(duplicate)].trim() }) }
   }
-  if (!fields.includes('itemCode')) return { ok: false, error: 'The first line must name the columns, with an item_code column.' }
-  if (data.length === 0) return { ok: false, error: 'The file has no items under its header.' }
+  if (!fields.includes('itemCode')) return { ok: false, error: t('The first line must name the columns, with an item_code column.') }
+  if (data.length === 0) return { ok: false, error: t('The file has no items under its header.') }
   const rows = data.map((cells) => {
     const row: ItemImportRowDto = { itemCode: '' }
     fields.forEach((field, index) => {

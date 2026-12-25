@@ -45,7 +45,7 @@ export function BomWhereUsed({
       </label>
       {allLevels && itemId && <WhereUsedAllLevels projectId={projectId} itemId={itemId} onOpen={onOpen} />}
       {!allLevels && whereUsedQuery.isError && (
-        <p className="ui-danger ui-caption">{errorMessage(whereUsedQuery.error, 'Failed to look it up.')}</p>
+        <p className="ui-danger ui-caption">{errorMessage(whereUsedQuery.error, t('Failed to look it up.'))}</p>
       )}
       {!allLevels && itemId && !whereUsedQuery.isLoading && rows.length === 0 && (
         <p className="inspector-hint">{t('No BOM uses this item.')}</p>
@@ -97,7 +97,7 @@ function WhereUsedAllLevels({ projectId, itemId, onOpen }: { projectId: string; 
   const [on, setOn] = useState('')
   return (
     <div className="ui-follow">
-      <AsOfInput label="Where used as of" value={on} onChange={setOn} />
+      <AsOfInput label={t('Where used as of')} value={on} onChange={setOn} />
       <WhereUsedTree projectId={projectId} itemId={itemId} on={on} onOpen={onOpen} />
     </div>
   )
@@ -109,7 +109,7 @@ function WhereUsedTree({ projectId, itemId, on, onOpen }: {
   const treeQuery = useBomWhereUsedTreeQuery(projectId, itemId, on)
   const tree = treeQuery.data
   if (treeQuery.isError) {
-    return <p className="ui-danger ui-caption">{errorMessage(treeQuery.error, 'Failed to look it up.')}</p>
+    return <p className="ui-danger ui-caption">{errorMessage(treeQuery.error, t('Failed to look it up.'))}</p>
   }
   if (!tree) return null
   if (tree.uses.length === 0) {
