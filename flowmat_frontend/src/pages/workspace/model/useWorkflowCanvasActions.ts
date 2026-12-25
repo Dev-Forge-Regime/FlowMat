@@ -331,7 +331,7 @@ export function useWorkflowCanvasActions({
       const oldInput: UpdateProcessInput = { processId: input.processId }
       if (input.processName !== undefined) oldInput.processName = node.name
       if (input.colorScheme !== undefined) oldInput.colorScheme = node.colorScheme
-      if (input.processDesc !== undefined) oldInput.processDesc = node.description ?? undefined
+      if (input.processDesc !== undefined) oldInput.processDesc = node.description ?? ''
       if (input.processStatus !== undefined) oldInput.processStatus = node.status
       if (input.nodeType !== undefined) oldInput.nodeType = node.nodeType
       if (input.processType !== undefined) oldInput.processType = node.processType

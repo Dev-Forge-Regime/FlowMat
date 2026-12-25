@@ -81,6 +81,7 @@ export function WorkspaceInspector({ canvas, editorSelection, editorCommandsRef,
     return (
       <Suspense fallback={<InspectorFallback />}>
         <ConnectionInspector
+          key={edge?.id}
           edge={edge}
           rules={[]}
           onSubmit={async (input) => { stopInlineEditEdge(); await on.onConnectionSubmit(input) }}
