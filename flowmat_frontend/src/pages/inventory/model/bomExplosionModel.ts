@@ -1,4 +1,5 @@
 import type { BomExplosionDto } from '../../../entities/bom/api/useBomExplosion'
+import { t } from '../../../shared/i18n/t'
 import type { BomDto } from '../../../shared/types/api'
 
 /** Items that have an approved BOM of their own: as a material they are sub-assemblies (docs/domain/multi-level-bom.md). */
@@ -13,9 +14,11 @@ export function hasSubAssemblies(bom: BomDto, subAssemblies: Set<string>): boole
 
 /** "2 levels · 4 bought materials · cost 38", with a note when some bought material has no unit cost. */
 export function explosionSummary(explosion: BomExplosionDto): string {
-  const levels = `${explosion.levels} level${explosion.levels === 1 ? '' : 's'}`
-  const bought = `${explosion.materials.length} bought material${explosion.materials.length === 1 ? '' : 's'}`
-  const cost = `cost ${Number(explosion.materialCost.toFixed(4))}${explosion.costComplete ? '' : ' (some have no unit cost)'}`
+  const count = explosion.materials.length
+  const levels = explosion.levels === 1 ? t('{count} level', { count: explosion.levels }) : t('{count} levels', { count: explosion.levels })
+  const bought = count === 1 ? t('{count} bought material', { count }) : t('{count} bought materials', { count })
+  const amount = Number(explosion.materialCost.toFixed(4))
+  const cost = explosion.costComplete ? t('cost {amount}', { amount }) : t('cost {amount} (some have no unit cost)', { amount })
   return [levels, bought, cost].join(' · ')
 }
 

@@ -241,15 +241,19 @@ export function useReceiptClosing(projectId: string) {
   return {
     close: useMutation({ mutationFn: send('close'), onSuccess: refresh }),
     reopen: useMutation({ mutationFn: send('reopen'), onSuccess: refresh }),
+    closeMany: useMutation({
+      mutationFn: async (body: { receiptIds: string[]; reason: string; requestId: string }) =>
+        unwrapApiResponse(await httpClient.post<ApiEnvelope<{ closed: boolean }[]>>('/purchase-invoices/unbilled/close', { projectId, ...body })),
+      // Refused too: what stood in the way has changed, and the list should show it.
+      onSettled: refresh,
+    }),
   }
 }
 
-export function useSupplierPaymentsQuery(projectId: string) {
-  return useQuery<SupplierPaymentDto[]>({
-    queryKey: paymentsKey(projectId),
-    enabled: Boolean(projectId),
-    queryFn: async () => unwrapApiResponse(await httpClient.get<ApiEnvelope<SupplierPaymentDto[]>>(
-      `/supplier-payments?projectId=${encodeURIComponent(projectId)}`)),
+/** The payments a page at a time, newest first; `open` keeps those with money left on no invoice (ADR-103). */
+export function useSupplierPaymentPages(projectId: string, filter: { q: string; open: boolean }) {
+  return usePagedList<SupplierPaymentDto>(paymentsKey(projectId), '/supplier-payments', projectId, {
+    ...(filter.open && { open: 'true' }), ...(filter.q && { q: filter.q }),
   })
 }
 

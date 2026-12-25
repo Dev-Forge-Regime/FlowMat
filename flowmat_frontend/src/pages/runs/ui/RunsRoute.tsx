@@ -9,7 +9,7 @@ import { useProductionRunsQuery } from '../../../entities/production/api/useProd
 import { useStartProductionRunMutation } from '../../../entities/production/api/useStartProductionRunMutation'
 import { StartReadiness } from './StartReadiness'
 import { RevisionList } from './RevisionList'
-import { useWorkOrdersQuery } from '../../../entities/production/api/useWorkOrders'
+import { useProjectOpenWorkOrdersQuery, useWorkOrderTotalsQuery } from '../../../entities/production/api/useWorkOrders'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { runnableWorkOrders } from '../model/workOrderActions'
 import { useBomsQuery } from '../../../entities/bom/api/useBoms'
@@ -52,8 +52,9 @@ export function RunsRoute() {
   const revisions = revisionsQuery.data ?? []
   const publishedRevisions = revisions.filter((revision) => revision.status === 'published')
   const revisionNumberById = new Map(revisions.map((revision) => [revision.workflowRevisionId, revision.revisionNo]))
-  const workOrders = useWorkOrdersQuery(projectId).data ?? []
-  const workOrderNumber = new Map(workOrders.map((order) => [order.workOrderId, order.workOrderNumber]))
+  const openOrders = useProjectOpenWorkOrdersQuery(projectId)
+  const workOrders = openOrders.data ?? []
+  const orderCount = useWorkOrderTotalsQuery(projectId).data?.total ?? '—'
   const selectableOrders = runnableWorkOrders(workOrders, workflowId)
 
   const [form, setForm] = useState({ workOrderId: '', targetItemId: '', plannedOutputQty: '', runType: 'actual', useBom: true, workflowRevisionId: '' })
@@ -144,7 +145,7 @@ export function RunsRoute() {
             onClick={() => setView(name)}
             className="run-tab"
           >
-            {name === 'runs' ? t('Runs') : name === 'flow-runs' ? t('Flow executions') : t('Work Orders ({count})', { count: workOrders.length })}
+            {name === 'runs' ? t('Runs') : name === 'flow-runs' ? t('Flow executions') : t('Work Orders ({count})', { count: orderCount })}
           </button>
         ))}
       </div>
@@ -226,7 +227,7 @@ export function RunsRoute() {
                           </Link>
                           {run.workOrderId && (
                             <div className="ui-meta--tiny">
-                              {workOrderNumber.get(run.workOrderId) ?? run.workOrderId}
+                              {run.workOrderNumber ?? run.workOrderId}
                             </div>
                           )}
                         </td>
@@ -296,7 +297,7 @@ export function RunsRoute() {
                       </option>
                     ))}
                   </select>
-                  {selectableOrders.length === 0 && (
+                  {openOrders.isSuccess && selectableOrders.length === 0 && (
                     <span className="ui-meta--tiny">{t('No approved work orders for this workflow.')}</span>
                   )}
                 </label>

@@ -178,7 +178,7 @@ function InvoiceList({ projectId }: { projectId: string }) {
           {one.status === 'issued' && <>
             {inClosedMonth(closed, one.issueDate) ? <ClosedCancelNote closedThrough={closed!} /> : <>
               <input aria-label={t('Reason to cancel {number}', { number: one.invoiceNumber })} value={reasons[one.invoiceId] ?? ''}
-                maxLength={500} data-width="reason"
+                maxLength={500} data-width="reason" placeholder={t('Reason to cancel')}
                 onChange={(event) => setReasons({ ...reasons, [one.invoiceId]: event.target.value })} />
               <button type="button" disabled={cancel.isPending || !(reasons[one.invoiceId] ?? '').trim()}
                 onClick={() => cancel.mutate({ invoiceId: one.invoiceId, reason: (reasons[one.invoiceId] ?? '').trim() })}>

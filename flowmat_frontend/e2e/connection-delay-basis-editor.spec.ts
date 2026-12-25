@@ -37,7 +37,7 @@ test('a connection delay can count only working time', async ({ page }) => {
         processIos: [], connections: [connection], annotations: [], currentUserRole: 'owner' })
     }
     if (pathname === '/api/workflows/wf-basis/editor-document') {
-      return ok(route, { schemaVersion: 1, camera: { x: 0, y: 0, z: 1 }, nextElementSeq: 1, version: 0, versionNonce: 0, elements: [] })
+      return ok(route, { schemaVersion: 1, camera: { x: 0, y: 0, zoom: 1 }, nextElementSeq: 1, version: 0, versionNonce: 0, elements: [] })
     }
     if (pathname === '/api/workflows') return ok(route, [workflow])
     return ok(route, [])

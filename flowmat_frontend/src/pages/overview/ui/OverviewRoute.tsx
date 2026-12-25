@@ -5,7 +5,7 @@ import { useItemsQuery } from '../../../entities/catalog/api/useItemsQuery'
 import { useInventoriesQuery } from '../../../entities/inventory/api/useInventoriesQuery'
 import { useReorderListQuery } from '../../../entities/inventory/api/useStockAlerts'
 import { useOpportunitiesQuery } from '../../../entities/crm/api/useCrm'
-import { useWorkOrdersQuery } from '../../../entities/production/api/useWorkOrders'
+import { useWorkOrderTotalsQuery } from '../../../entities/production/api/useWorkOrders'
 import { editionAllows, useProjectEditionQuery } from '../../../entities/project/api/useProjectEdition'
 import { useOrdersToShipQuery, useSalesOrderPagesQuery } from '../../../entities/sales/api/useSalesOrders'
 import { t } from '../../../shared/i18n/t'
@@ -15,7 +15,7 @@ import { DateInput } from '../../../shared/ui/DateInput'
 import { won } from '../../billing/model/billingModel'
 import {
   dayOr, forPartner, lastMonths, monthEnd, monthRows, monthStart, openPipeline, orderMargins, owedTotals, partnerChoices,
-  stockTotals, workOrderTotals,
+  stockTotals,
 } from '../model/overviewModel'
 import { MonthlyChart } from './MonthlyChart'
 import './overview.css'
@@ -86,8 +86,8 @@ export function OverviewRoute() {
   const stockQuery = useInventoriesQuery(stockProject)
   const reorderQuery = useReorderListQuery(stockProject)
   const stock = stockTotals(stockQuery.data ?? [], items, reorderQuery.data ?? [])
-  const workQuery = useWorkOrdersQuery(mes ? projectId : '')
-  const work = workOrderTotals(workQuery.data ?? [], new Date())
+  const workQuery = useWorkOrderTotalsQuery(mes ? projectId : '')
+  const work = workQuery.data ?? { open: 0, inProgress: 0, late: 0 }
   const totals = monthRows(months, salesByMonth.data, purchasesByMonth.data)
   const toShipQuery = useOrdersToShipQuery(erpProject)
   const toShip = toShipQuery.data ?? { count: 0, value: 0 }
