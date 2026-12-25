@@ -9,7 +9,9 @@ import { useWorkOrdersQuery } from '../../../entities/production/api/useWorkOrde
 import { editionAllows, useProjectEditionQuery } from '../../../entities/project/api/useProjectEdition'
 import { useSalesOrdersQuery } from '../../../entities/sales/api/useSalesOrders'
 import { t } from '../../../shared/i18n/t'
+import { addressParams } from '../../../shared/lib/addressParams'
 import { localToday } from '../../../shared/lib/localDate'
+import { DateInput } from '../../../shared/ui/DateInput'
 import { won } from '../../billing/model/billingModel'
 import {
   dayOr, forPartner, lastMonths, monthlyTotals, monthStart, openOrders, openPipeline, orderMargins, owedTotals, partnerChoices, periodTotals,
@@ -48,7 +50,7 @@ export function OverviewRoute() {
   const thisMonth = from === monthStart(today) && to === today
   const backwards = from > to
   const setFilter = (name: 'from' | 'to' | 'partner', value: string) => {
-    const next = new URLSearchParams(search)
+    const next = addressParams()
     if (value) next.set(name, value)
     else next.delete(name)
     setSearch(next, { replace: true })
@@ -79,8 +81,8 @@ export function OverviewRoute() {
     {!known && <p>{t('Loading...')}</p>}
     {known && !erp && !mes && <p className="inspector-hint">{t('This project has neither ERP nor MES turned on; its process flows are on the home screen.')}</p>}
     {erp && <form className="overview-filters" aria-label={t('Period and partner')} onSubmit={(event) => event.preventDefault()}>
-      <label>{t('Period from')}<input type="date" value={from} onChange={(event) => setFilter('from', event.target.value)} /></label>
-      <label>{t('Period to')}<input type="date" value={to} onChange={(event) => setFilter('to', event.target.value)} /></label>
+      <label>{t('Period from')}<DateInput value={from} onChange={(day) => setFilter('from', day)} /></label>
+      <label>{t('Period to')}<DateInput value={to} onChange={(day) => setFilter('to', day)} /></label>
       <label>{t('Customer or supplier')}<select value={partnerId} onChange={(event) => setFilter('partner', event.target.value)}>
         <option value="">{t('All partners')}</option>
         {partnerId && !partners.some((one) => one.partnerId === partnerId) && <option value={partnerId}>{t('A partner with no figures')}</option>}

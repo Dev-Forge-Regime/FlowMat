@@ -45,6 +45,7 @@ test('purchase payables: supplier invoice from receipts, a payment, what is owed
     if (method === 'GET' && pathname === '/api/purchase-invoices') {
       return ok(route, recorded ? [{ ...invoice, paidAmount: paid ? 10000 : 0, balance: paid ? 3579 : 13579 }] : [])
     }
+    if (method === 'GET' && pathname === '/api/purchase-invoices/unbilled') return ok(route, [])
     if (method === 'GET' && pathname === '/api/payables') return ok(route, recorded ? [owed(paid ? 3579 : 13579)] : [])
     if (method === 'GET' && pathname === '/api/supplier-payments') return ok(route, paid ? [payment] : [])
     if (method === 'POST' && pathname === '/api/purchase-invoices') {

@@ -12,9 +12,11 @@ import org.myweb.flowmat.domain.billing.api.dto.response.PayableResponse;
 import org.myweb.flowmat.domain.billing.api.dto.response.PurchaseCandidateResponse;
 import org.myweb.flowmat.domain.billing.api.dto.response.PurchaseInvoiceResponse;
 import org.myweb.flowmat.domain.billing.api.dto.response.SupplierPaymentResponse;
+import org.myweb.flowmat.domain.billing.api.dto.response.UnbilledSupplierResponse;
 import org.myweb.flowmat.domain.billing.application.PayableService;
 import org.myweb.flowmat.domain.billing.application.PurchaseInvoiceService;
 import org.myweb.flowmat.domain.billing.application.SupplierPaymentService;
+import org.myweb.flowmat.domain.billing.application.UnbilledReceiptService;
 import org.myweb.flowmat.global.response.ApiResponse;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
@@ -35,6 +37,7 @@ public class PurchaseInvoiceController {
     private final PurchaseInvoiceService invoices;
     private final SupplierPaymentService payments;
     private final PayableService payables;
+    private final UnbilledReceiptService unbilled;
     private final org.myweb.flowmat.domain.billing.application.ReturnCredits returnCredits;
 
     @GetMapping("/purchase-invoices")
@@ -48,6 +51,12 @@ public class PurchaseInvoiceController {
     public ApiResponse<List<PurchaseCandidateResponse>> candidates(@RequestParam(value = "projectId", required = false) String projectId,
                                                                    @RequestParam(value = "partnerId", required = false) String partnerId) {
         return ApiResponse.ok(invoices.candidates(projectId, partnerId));
+    }
+
+    /** What was received and is on no supplier invoice yet, by supplier (ADR-101). It is in no payable balance. */
+    @GetMapping("/purchase-invoices/unbilled")
+    public ApiResponse<List<UnbilledSupplierResponse>> unbilled(@RequestParam(value = "projectId", required = false) String projectId) {
+        return ApiResponse.ok(unbilled.unbilled(projectId));
     }
 
     @GetMapping("/purchase-invoices/{invoiceId}")

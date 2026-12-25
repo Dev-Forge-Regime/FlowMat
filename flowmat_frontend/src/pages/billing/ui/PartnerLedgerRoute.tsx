@@ -1,10 +1,13 @@
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useBillingProfileQuery } from '../../../entities/billing/api/useBilling'
+import { useUnbilledReceiptsQuery } from '../../../entities/billing/api/usePurchases'
 import { usePartnerLedgerQuery, type LedgerSide, type PartnerLedgerDto } from '../../../entities/billing/api/usePartnerLedger'
 import { usePartnersQuery, type PartnerDto } from '../../../entities/partner/api/usePartners'
 import { t } from '../../../shared/i18n/t'
+import { addressParams } from '../../../shared/lib/addressParams'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { localToday } from '../../../shared/lib/localDate'
+import { DateInput } from '../../../shared/ui/DateInput'
 import { won } from '../model/billingModel'
 import { balanceText, entryText, ledgerFileName, ledgerStatementCsv, ledgerTotals } from '../model/partnerLedgerModel'
 import './billing.css'
@@ -21,7 +24,8 @@ export function PartnerLedgerRoute() {
   const today = localToday(new Date())
   const from = params.get('from') ?? `${today.slice(0, 7)}-01`
   const to = params.get('to') ?? today
-  const set = (next: Record<string, string>) => setParams({ side, partner: partnerId, from, to, ...next }, { replace: true })
+  const set = (next: Record<string, string>) =>
+    setParams({ side, partner: partnerId, from, to, ...Object.fromEntries(addressParams()), ...next }, { replace: true })
   const partners = usePartnersQuery(projectId)
   const all = partners.data ?? []
   const choices = all.filter((one) => (side === 'receivable' ? one.customer : one.supplier) || one.partnerId === partnerId)
@@ -55,8 +59,8 @@ export function PartnerLedgerRoute() {
         {choices.map((one) => <option key={one.partnerId} value={one.partnerId}>
           {one.active ? one.partnerName : `${one.partnerName} (${t('switched off')})`}</option>)}
       </select></label>
-      <label>{t('First day')}<input type="date" value={from} onChange={(event) => set({ from: event.target.value })} /></label>
-      <label>{t('Last day')}<input type="date" value={to} onChange={(event) => set({ to: event.target.value })} /></label>
+      <label>{t('First day')}<DateInput value={from} onChange={(day) => set({ from: day })} /></label>
+      <label>{t('Last day')}<DateInput value={to} onChange={(day) => set({ to: day })} /></label>
     </form>
     {backwards && <p role="alert" className="no-print">{t('The last day cannot be before the first.')}</p>}
     {partners.isError && <p role="alert">{errorMessage(partners.error)}</p>}
@@ -72,6 +76,8 @@ function Statement({ projectId, ledger, partner }: { projectId: string; ledger: 
   const company = useBillingProfileQuery(projectId).data
   const { side } = ledger
   const totals = ledgerTotals(ledger.entries)
+  const unbilled = useUnbilledReceiptsQuery(projectId, side === 'payable')
+  const waiting = unbilled.data?.find((one) => one.partnerId === ledger.partnerId)
   return <>
     <h1>{side === 'receivable' ? t('Partner ledger: money owed to us') : t('Partner ledger: money we owe')}</h1>
     <div className="ui-cols-2 ui-cols-2--roomy">
@@ -125,6 +131,9 @@ function Statement({ projectId, ledger, partner }: { projectId: string; ledger: 
         <dt>{t('Money on no invoice now')}</dt><dd>{won(ledger.current.unapplied)}</dd>
         {side === 'payable' && <><dt>{t('Unused return credits now (in no balance)')}</dt>
           <dd>{won(ledger.current.unusedReturnCredit)}</dd></>}
+        {side === 'payable' && unbilled.data && <><dt>{t('Received with no invoice now (in no balance)')}</dt>
+          <dd>{won(waiting?.supplyAmount ?? 0)}{waiting && waiting.unpricedCount > 0
+            ? ` · ${t('{count} with no price left out', { count: waiting.unpricedCount })}` : ''}</dd></>}
       </dl>
     </section>
 

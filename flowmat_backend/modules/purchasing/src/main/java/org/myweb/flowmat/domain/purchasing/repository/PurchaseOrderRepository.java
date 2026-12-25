@@ -1,6 +1,7 @@
 package org.myweb.flowmat.domain.purchasing.repository;
 
 import jakarta.persistence.LockModeType;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.myweb.flowmat.domain.purchasing.domain.entity.PurchaseOrder;
@@ -11,6 +12,15 @@ import org.springframework.data.repository.query.Param;
 
 public interface PurchaseOrderRepository extends JpaRepository<PurchaseOrder, String> {
     List<PurchaseOrder> findAllByProjectIdOrderByCreatedAtDescPurchaseOrderIdDesc(String projectId);
+
+    @Query("select o from PurchaseOrder o where o.projectId = :projectId and o.supplierId = :supplierId")
+    List<PurchaseOrder> findOfSupplier(@Param("projectId") String projectId, @Param("supplierId") String supplierId);
+
+    @Query("select distinct o.supplierName from PurchaseOrder o "
+        + "where o.projectId = :projectId and o.supplierId is null and o.supplierName is not null")
+    List<String> findNamesWithoutSupplierId(@Param("projectId") String projectId);
+
+    List<PurchaseOrder> findAllByProjectIdAndSupplierIdIsNullAndSupplierNameIn(String projectId, Collection<String> supplierNames);
 
     long countByProjectId(String projectId);
 

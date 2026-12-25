@@ -24,7 +24,7 @@ import {
   unlistedPlaces,
   updatePayload,
 } from '../model/locationModel'
-import { t } from '../../../shared/i18n/t'
+import { nameOf, t } from '../../../shared/i18n/t'
 import { askConfirm } from '../../../shared/ui/ask'
 import { LoadingState, EmptyState } from '../../../shared/ui/States'
 
@@ -51,7 +51,7 @@ export function LocationsPanel({ projectId }: { projectId: string }) {
   function printLabels() {
     const sheet = window.open('', '_blank')
     if (!sheet) {
-      setLabelError('Allow pop-ups for this site to print labels.')
+      setLabelError(t('Allow pop-ups for this site to print labels.'))
       return
     }
     setLabelError(null)
@@ -169,7 +169,7 @@ export function LocationsPanel({ projectId }: { projectId: string }) {
         <tbody>{shown.map((location) => <tr key={location.locationId} style={{ opacity: location.active ? 1 : 0.6 }}>
           <td style={{ paddingLeft: 6 + location.depth * 16 }}>{location.locationCode}</td>
           <td>{location.locationName ?? '—'}</td>
-          <td>{LOCATION_TYPE_LABELS[location.locationType]}</td>
+          <td>{t(LOCATION_TYPE_LABELS[location.locationType])}</td>
           <td>{conditionText(all, location)}</td>
           <td className="inspector-hint">{location.path}</td>
           <td>{stockText({ records: location.stockRecords, items: location.itemCount })}
@@ -179,7 +179,7 @@ export function LocationsPanel({ projectId }: { projectId: string }) {
             {mismatches.has(location.locationId) && <div role="note" className="ui-caption ui-warning">
               {mismatchText(mismatches.get(location.locationId)!)}
             </div>}</td>
-          <td>{location.active ? 'active' : 'inactive'}</td>
+          <td>{nameOf('locationStatus', location.active ? 'active' : 'inactive')}</td>
           <td className="ui-nowrap-text">
             <button type="button" onClick={() => startEdit(location)}>{t('Edit')}</button>{' '}
             <button type="button" disabled={toggle.isPending}
@@ -204,7 +204,7 @@ export function LocationsPanel({ projectId }: { projectId: string }) {
       <label>{t('Name')}<input value={form.locationName} maxLength={100}
         onChange={(event) => setForm({ ...form, locationName: event.target.value })} /></label>
       <label>{t('Kind')}<select value={form.locationType} onChange={(event) => changeType(event.target.value as StorageLocationType)}>
-        {LOCATION_TYPES.map((type) => <option key={type} value={type}>{LOCATION_TYPE_LABELS[type]}</option>)}
+        {LOCATION_TYPES.map((type) => <option key={type} value={type}>{t(LOCATION_TYPE_LABELS[type])}</option>)}
       </select></label>
       <label>{t('Inside')}<select value={form.parentLocationId}
         onChange={(event) => setForm({ ...form, parentLocationId: event.target.value })}>

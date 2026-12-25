@@ -8,7 +8,7 @@ import java.util.List;
  * What became of each deposit (docs/architecture/adr/ADR-073-bank-deposits.md decision 3). A row's status is match (a customer
  * is found or chosen), ambiguous (more than one customer could be it), unmatched, error (its date or amount cannot be read),
  * recorded, already (the same deposit was recorded from an earlier file), or duplicate (a payment of this amount from this
- * customer on this day is there and the person has not said to record it too).
+ * customer on this day is there and the person has not said to record it too), or skipped (the screen said not to record it).
  */
 public record BankDepositImportResponse(boolean dryRun, int matched, int recorded, int already, int unmatched, int errors,
                                         List<RowResult> rows) {

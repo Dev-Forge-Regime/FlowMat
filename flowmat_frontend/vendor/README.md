@@ -3,11 +3,11 @@
 npm에 아직 발행하지 않은 판의 패키지를 tgz로 둡니다. `package.json`은 `file:vendor/…tgz`로 고정하고, `package-lock.json`의
 integrity가 파일 내용을 고정합니다. `src/lib/flowmatEditorPackage.test.ts`가 둘이 맞는지 봅니다.
 
-## flowmat-editor-0.2.0-486cdd7.tgz
+## flowmat-editor-0.2.0-e746256.tgz
 
 - 저장소: https://github.com/Dev-Forge-Regime/flowmat-editor (공개)
-- 커밋: `486cdd7558783aca1ad3cbb39dcdb63f6243ba43`
-- sha256: `12875fdd7209c1dd9190576cc3f739095563f9ec6cd56e0c08308468b010c36c`
+- 커밋: `e7462568747b1be574e8160c307fad0d8f4e7976`
+- sha256: `148c6773cbcc24196e876e98f0712e26977a49ebb97986f09727b09f19f37c3d`
 - 만든 도구: Node v22.24.0, npm 10.9.9
 - 만든 명령(저장소를 clone해 위 커밋을 checkout한 폴더에서). 패키지의 `npm run build`와 같고, 소스맵만 끕니다.
 

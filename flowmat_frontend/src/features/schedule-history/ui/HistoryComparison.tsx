@@ -1,9 +1,10 @@
+import { dateLocale } from '../../../shared/lib/dateLocale'
 import { useState } from 'react'
 import { compareHistory, type HistoryEntry, type HistoryKind } from '../model/compareHistory'
 
 function entryLabel(entry: HistoryEntry, index: number): string {
   const at = new Date(entry.savedAt)
-  const when = Number.isNaN(at.getTime()) ? entry.savedAt : at.toLocaleString()
+  const when = Number.isNaN(at.getTime()) ? entry.savedAt : at.toLocaleString(dateLocale())
   return `${index + 1}. ${when} · ${entry.savedBy} · ${entry.action} · ${entry.effectiveFrom ?? 'from the start'}`
 }
 

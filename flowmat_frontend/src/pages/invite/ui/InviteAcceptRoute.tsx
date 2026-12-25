@@ -1,3 +1,4 @@
+import { dateLocale } from '../../../shared/lib/dateLocale'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useAcceptInviteMutation } from '../../../entities/project/api/useAcceptInviteMutation'
@@ -117,7 +118,7 @@ export function InviteAcceptRoute() {
             {preview.expiredAt && (
               <>
                 <dt>{t('Expires')}</dt>
-                <dd>{new Date(preview.expiredAt).toLocaleString()}</dd>
+                <dd>{new Date(preview.expiredAt).toLocaleString(dateLocale())}</dd>
               </>
             )}
           </dl>

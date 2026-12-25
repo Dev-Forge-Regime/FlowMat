@@ -1,3 +1,4 @@
+import { dateLocale } from '../../../shared/lib/dateLocale'
 import { ItemSetupAttributesPanel } from './ItemSetupAttributesPanel'
 import { ItemDisposalCostPanel } from './ItemDisposalCostPanel'
 import { useBomWhereUsedQuery, useBomsQuery, useBuildableBomsQuery } from '../../../entities/bom/api/useBoms'
@@ -114,7 +115,7 @@ export function ItemDetail({
             {costHistory.slice(0, 5).map((change, index) => (
               <li key={`${change.changedAt}-${index}`}>
                 {costChangeText(change, formatQty)}{' '}
-                <span className="inspector-hint">· {change.changedBy} · {new Date(change.changedAt).toLocaleString()}</span>
+                <span className="inspector-hint">· {change.changedBy} · {new Date(change.changedAt).toLocaleString(dateLocale())}</span>
               </li>
             ))}
           </ul>
@@ -219,7 +220,7 @@ export function ItemDetail({
           <span>
             {t(inspections.length === 1 ? '{count} inspection' : '{count} inspections', { count: inspections.length })}
             {failed > 0 && <span className="ui-danger"> ({t('{count} failed', { count: failed })})</span>}
-            {inspections[0] && `, ${t('latest {type} {result} on {date}', { type: inspections[0].inspectionType, result: nameOf('inspectionResult', inspections[0].resultStatus), date: new Date(inspections[0].inspectedAt).toLocaleDateString() })}`}
+            {inspections[0] && `, ${t('latest {type} {result} on {date}', { type: inspections[0].inspectionType, result: nameOf('inspectionResult', inspections[0].resultStatus), date: new Date(inspections[0].inspectedAt).toLocaleDateString(dateLocale()) })}`}
             {' · '}
             {t(defects.length === 1 ? '{count} defect' : '{count} defects', { count: defects.length })}
             {openDefects > 0 && <span className="ui-warning"> ({t('{count} open', { count: openDefects })})</span>}
@@ -235,7 +236,7 @@ export function ItemDetail({
               {movements.map((movement) => (
                 <tr key={movement.inventoryTransactionId}>
                   <td className="inv-cell-dense ui-dim ui-nowrap-text">
-                    {movement.createdAt ? new Date(movement.createdAt).toLocaleString() : ''}
+                    {movement.createdAt ? new Date(movement.createdAt).toLocaleString(dateLocale()) : ''}
                   </td>
                   <td className="inv-cell-dense">{nameOf('ledgerType', movement.transactionType)}</td>
                   <td className="inv-cell-dense ui-right ui-nowrap-text" style={{ color: movement.quantityDelta < 0 ? 'var(--danger)' : movement.quantityDelta > 0 ? 'var(--success)' : undefined }}>

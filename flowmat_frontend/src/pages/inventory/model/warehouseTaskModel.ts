@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t'
 import type { PickListInput, PickListLine, PutawayInput, WarehouseTaskCompletionInput, WarehouseTaskDto } from '../../../entities/inventory/api/useWarehouseTasks'
 import type { InventoryDto, WorkOrderDto } from '../../../shared/types/api'
 
@@ -17,7 +18,7 @@ export function partQuantity(
 ): { quantity: number; error: null } | { quantity: null; error: string } {
   const quantity = Number(text)
   if (!text.trim() || !Number.isFinite(quantity) || quantity <= 0 || quantity > task.quantity) {
-    return { quantity: null, error: `Enter a quantity above 0 and at most ${task.quantity}.` }
+    return { quantity: null, error: t('Enter a quantity above 0 and at most {quantity}.', { quantity: task.quantity }) }
   }
   return { quantity, error: null }
 }
@@ -69,13 +70,13 @@ export function putawayPayload(
   record: InventoryDto | undefined,
   free: number,
 ): { input: PutawayInput; error: null } | { input: null; error: string } {
-  if (!record) return { input: null, error: 'Pick a stock record.' }
+  if (!record) return { input: null, error: t('Pick a stock record.') }
   const quantity = Number(form.quantity)
-  if (!form.quantity.trim() || !Number.isFinite(quantity) || quantity <= 0) return { input: null, error: 'Enter a quantity above 0.' }
-  if (quantity > free) return { input: null, error: `Only ${free} of this record is free to move.` }
+  if (!form.quantity.trim() || !Number.isFinite(quantity) || quantity <= 0) return { input: null, error: t('Enter a quantity above 0.') }
+  if (quantity > free) return { input: null, error: t('Only {free} of this record is free to move.', { free }) }
   const to = form.toLocation.trim()
-  if (!to) return { input: null, error: 'Say where the stock goes.' }
-  if (to.toLowerCase() === (record.location ?? '').trim().toLowerCase()) return { input: null, error: 'The stock is already there.' }
+  if (!to) return { input: null, error: t('Say where the stock goes.') }
+  if (to.toLowerCase() === (record.location ?? '').trim().toLowerCase()) return { input: null, error: t('The stock is already there.') }
   return { input: { inventoryId: record.inventoryId, quantity, toLocation: to, note: form.note.trim() || null }, error: null }
 }
 
@@ -94,22 +95,22 @@ export const EMPTY_PICK: PickForm = {
 
 export function pickPayload(form: PickForm): { input: PickListInput; error: null } | { input: null; error: string } {
   const staging = form.stagingLocation.trim()
-  if (!staging) return { input: null, error: 'Say where to pick to.' }
+  if (!staging) return { input: null, error: t('Say where to pick to.') }
   const note = form.note.trim() || null
   if (form.mode === 'order') {
-    if (!form.workOrderId) return { input: null, error: 'Pick a work order.' }
+    if (!form.workOrderId) return { input: null, error: t('Pick a work order.') }
     if (!form.quantity.trim()) return { input: { stagingLocation: staging, workOrderId: form.workOrderId, note }, error: null }
     const quantity = Number(form.quantity)
-    if (!Number.isFinite(quantity) || quantity <= 0) return { input: null, error: 'The quantity to pick for must be above 0.' }
+    if (!Number.isFinite(quantity) || quantity <= 0) return { input: null, error: t('The quantity to pick for must be above 0.') }
     return { input: { stagingLocation: staging, workOrderId: form.workOrderId, quantity, note }, error: null }
   }
   const lines = form.lines.filter((line) => line.itemId || line.quantity.trim())
-  if (lines.length === 0) return { input: null, error: 'Add an item to pick.' }
+  if (lines.length === 0) return { input: null, error: t('Add an item to pick.') }
   const parsed: { itemId: string; quantity: number }[] = []
   for (const line of lines) {
     const quantity = Number(line.quantity)
     if (!line.itemId || !line.quantity.trim() || !Number.isFinite(quantity) || quantity <= 0) {
-      return { input: null, error: 'Every line needs an item and a quantity above 0.' }
+      return { input: null, error: t('Every line needs an item and a quantity above 0.') }
     }
     parsed.push({ itemId: line.itemId, quantity })
   }
@@ -119,7 +120,7 @@ export function pickPayload(form: PickForm): { input: PickListInput; error: null
 /** e.g. "Short: FLOUR 4, SALT 0.2"; empty when everything could be planned. */
 export function shortageText(lines: PickListLine[]): string {
   const short = lines.filter((line) => line.shortage > 0)
-  return short.length === 0 ? '' : `Short: ${short.map((line) => `${line.itemCode} ${line.shortage}`).join(', ')}`
+  return short.length === 0 ? '' : t('Short: {items}', { items: short.map((line) => `${line.itemCode} ${line.shortage}`).join(', ') })
 }
 
 /** Who an open task can be given to (W7): the signed-in user and the project's active members, and whoever has it now. */

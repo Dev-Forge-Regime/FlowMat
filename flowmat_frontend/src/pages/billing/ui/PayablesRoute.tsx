@@ -20,6 +20,7 @@ import { BankWithdrawalPanel } from './BankWithdrawalPanel'
 import { OffsetForm } from './OffsetForm'
 import { AgingTable, newRequestId, PaymentTable, RecordPaymentForm } from './PaymentParts'
 import './billing.css'
+import { UnbilledReceipts } from './UnbilledReceipts'
 import { useEntryForm } from './useEntryForm'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { StatusMark } from '../../../shared/ui/StatusBadge'
@@ -40,8 +41,10 @@ export function PayablesRoute() {
   const { pay, apply, cancelPayment, release } = mutations
   const form = useEntryForm(t('Record an invoice or payment'))
   return <div className="billing-route app-page">
-    <Link to={`/projects/${encodeURIComponent(projectId)}/billing`} className="ui-back-link">{t('Back to invoices')}</Link>
-    <Link to={`/projects/${encodeURIComponent(projectId)}/billing/ledger?side=payable`} className="ui-back-link">{t('Partner ledger')}</Link>
+    <div className="ui-flex-row">
+      <Link to={`/projects/${encodeURIComponent(projectId)}/billing`} className="ui-back-link">{t('Back to invoices')}</Link>
+      <Link to={`/projects/${encodeURIComponent(projectId)}/billing/ledger?side=payable`} className="ui-back-link">{t('Partner ledger')}</Link>
+    </div>
     <PageHeader title={t('Payables')}>{form.button}</PageHeader>
     <p className="inspector-hint">{t('Record each supplier invoice from what was received, at the order prices, then what was paid. The balance shows how long each is past due.')}</p>
     <div className="billing-layout">
@@ -49,6 +52,7 @@ export function PayablesRoute() {
         <AgingTable title={t('What is owed to suppliers')} tableLabel={t('Payables')} partyLabel={t('Supplier')} invoicedLabel={t('Purchased')} settledLabel={t('Paid')}
           emptyText={t('Nothing is owed to suppliers.')} rows={owed.data?.map((row) => ({ ...row, settled: row.paid }))}
           isPending={owed.isPending} error={owed.error} asOf={asOf} onAsOf={setAsOf} />
+        <UnbilledReceipts projectId={projectId} />
         <PurchaseInvoiceList projectId={projectId} />
         <PaymentTable side="paid" partyLabel={t('Supplier')} dateLabel={t('Paid on')} isPending={payments.isPending} error={payments.error}
           rows={payments.data?.map((one) => ({ ...one, date: one.paidOn }))} applying={apply.isPending}
@@ -108,7 +112,7 @@ function NewPurchaseInvoice({ projectId, suppliers }: { projectId: string; suppl
             : form.receiptIds.filter((id) => id !== one.receiptId) })} />
         <span>{one.orderNumber} · {one.itemCode} · {one.quantity} {one.unitCode ?? ''} · {one.receivedOn} · {one.supplyAmount == null
           ? t('no price on the order') : won(one.supplyAmount)}{one.returnedOnLine > 0
-          ? ` · ${t('{quantity} returned on this line', { quantity: one.returnedOnLine })}` : ''}</span>
+          ? ` · ${t('{quantity} returned on this line', { quantity: `${one.returnedOnLine} ${one.unitCode ?? ''}`.trim() })}` : ''}</span>
       </label>)}
     </fieldset>}
     <div className="ui-flex-row">

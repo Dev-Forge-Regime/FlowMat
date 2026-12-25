@@ -21,9 +21,11 @@ import { overSaveLimit, type SaveLimit } from '../../../entities/editor-document
 import { DrawingSaver, type DrawingApi, type DrawingState, type SaveStatus } from '../model/drawingSaver'
 import { drawingPreferences } from '../model/drawingPreferences'
 import { downloadDxf } from '../model/drawingFiles'
+import { useLiveDrawing } from '../model/useLiveDrawing'
 import './drawing.css'
 
 interface Props {
+  workflowId: string
   api: DrawingApi
   loaded: ServerEditorDocument
   title: string
@@ -97,8 +99,8 @@ function openingCamera(document: ServerEditorDocument, processes: readonly Refer
     height: Math.max(...processes.map((box) => box.y + box.height)) - y }, width, height)
 }
 
-function Drawing({ api, loaded, title, back, canEdit, processes, userId, size }: Props & { size: { width: number; height: number } }) {
-  const [saver] = useState(() => new DrawingSaver(api, loaded, openedDocument(loaded)))
+function Drawing({ workflowId, api, loaded, title, back, canEdit, processes, userId, size }: Props & { size: { width: number; height: number } }) {
+  const [saver] = useState(() => new DrawingSaver(api, loaded, openedDocument(loaded), !canEdit))
   const editorRef = useRef<HTMLDivElement>(null)
   const history = useRef<DraftingHistory>(null)
   const state = useSyncExternalStore(saver.subscribe, saver.snapshot)
@@ -107,6 +109,7 @@ function Drawing({ api, loaded, title, back, canEdit, processes, userId, size }:
   const [grid, setGrid] = useState(() => drawingPreferences.grid(userId))
 
   useLeaveWarning(unsaved, saver)
+  useLiveDrawing(workflowId, saver, editorRef)
 
   // Someone else's change goes into the editor's undo history too, so it keeps my steps and never takes back theirs.
   useEffect(() => {
@@ -192,7 +195,9 @@ function Drawing({ api, loaded, title, back, canEdit, processes, userId, size }:
           </div>
         )}
       </header>
-      {canEdit && <Attention state={state} saver={saver} onExportDxf={exportDxf} />}
+      {canEdit
+        ? <Attention state={state} saver={saver} onExportDxf={exportDxf} />
+        : <ReaderAttention state={state} />}
       {notice && <p className="drawing-notice" role="status">{notice}</p>}
       <div ref={editorRef} className="drawing-editor">
         <DraftingEditor document={state.document} onChange={edit} width={size.width} height={size.height}
@@ -308,11 +313,24 @@ function Attention({ state, saver, onExportDxf }: { state: DrawingState; saver: 
     return (
       <div className="drawing-notice" role="status">
         {t('Changes someone else saved were added to your drawing.')}{' '}
+        {state.unitsTaken && `${t('The drawing is now in {unit}.', { unit: state.unitsTaken })} `}
         <button type="button" onClick={() => setDismissed(state.merged)}>{t('OK')}</button>
       </div>
     )
   }
   return null
+}
+
+/** Why someone who may only read no longer sees what others save; there is nothing of theirs to save or discard. */
+function ReaderAttention({ state }: { state: DrawingState }) {
+  if (state.status !== 'failed') return null
+  return (
+    <div className="drawing-alert" role="alert">
+      <p>{state.failure}</p>
+      {state.failure === new NewerDrawingError().message
+        && <button type="button" onClick={() => window.location.reload()}>{t('Reload the page')}</button>}
+    </div>
+  )
 }
 
 /**

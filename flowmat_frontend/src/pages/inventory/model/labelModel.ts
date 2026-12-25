@@ -1,3 +1,5 @@
+import { nameOf, t } from '../../../shared/i18n/t'
+import { currentLanguage } from '../../../shared/i18n/language'
 import type { StorageLocationDto } from '../../../entities/inventory/api/useStorageLocations'
 
 /*
@@ -66,7 +68,7 @@ export function barcodeSvg(text: string): string | null {
   }
   const width = modules.length + 2 * QUIET
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${HEIGHT}" preserveAspectRatio="none" role="img" `
-    + `aria-label="Barcode ${escapeHtml(text)}" shape-rendering="crispEdges"><rect width="${width}" height="${HEIGHT}" fill="#fff"/>`
+    + `aria-label="${escapeHtml(t('Barcode {code}', { code: text }))}" shape-rendering="crispEdges"><rect width="${width}" height="${HEIGHT}" fill="#fff"/>`
     + `<g fill="#000">${bars.join('')}</g></svg>`
 }
 
@@ -74,17 +76,18 @@ export function barcodeSvg(text: string): string | null {
 export function labelSheetHtml(places: Pick<StorageLocationDto, 'locationCode' | 'path' | 'locationType'>[]): string {
   const labels = places.map((place) => {
     const svg = barcodeSvg(place.locationCode)
-    return `<div class="label">${svg ?? '<p class="missing">No barcode: the code has characters a barcode cannot hold.</p>'}`
+    return `<div class="label">${svg ?? `<p class="missing">${escapeHtml(t('No barcode: the code has characters a barcode cannot hold.'))}</p>`}`
       + `<div class="code">${escapeHtml(place.locationCode)}</div>`
-      + `<div class="path">${escapeHtml(place.path)} · ${escapeHtml(place.locationType)}</div></div>`
+      + `<div class="path">${escapeHtml(place.path)} · ${escapeHtml(nameOf('locationType', place.locationType))}</div></div>`
   })
-  return '<!doctype html><html><head><meta charset="utf-8"><title>Location labels</title><style>'
+  return '<!doctype html><html lang="' + currentLanguage() + '"><head><meta charset="utf-8"><title>' + escapeHtml(t('Location labels')) + '</title><style>'
     + 'body{font-family:system-ui,sans-serif;margin:12mm;color:#000;background:#fff}'
     + '.sheet{display:grid;grid-template-columns:repeat(auto-fill,minmax(62mm,1fr));gap:4mm}'
     + '.label{border:1px dashed #999;padding:3mm;break-inside:avoid;text-align:center}'
     + '.label svg{display:block;width:100%;height:16mm}.code{font-size:16pt;font-weight:700;margin-top:1mm}'
     + '.path{font-size:9pt;color:#444}.missing{font-size:9pt;color:#b91c1c;margin:0}'
     + '@media print{.noprint{display:none}.label{border-color:#ddd}}</style></head><body>'
-    + `<p class="noprint"><button type="button" onclick="window.print()">Print</button> ${places.length} label${places.length === 1 ? '' : 's'}</p>`
+    + `<p class="noprint"><button type="button" onclick="window.print()">${escapeHtml(t('Print'))}</button> ${escapeHtml(places.length === 1
+      ? t('{count} label', { count: places.length }) : t('{count} labels', { count: places.length }))}</p>`
     + `<div class="sheet">${labels.join('')}</div></body></html>`
 }

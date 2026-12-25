@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
+import { clickTool } from './support/drawingTools'
 
 test.skip(!process.env.REAL_API_E2E, 'Needs the real backend and demo seed')
 
@@ -24,19 +25,19 @@ test('what is drawn is saved as it is, stays undoable, and two people\'s shapes 
     const page = first.page
     await open(page, workflowId)
     // Zoomed in, a pressed point is a long decimal in the drawing.
-    for (let step = 0; step < 3; step++) await tool(page, 'Zoom in').click()
+    for (let step = 0; step < 3; step++) await clickTool(page, 'Zoom in')
 
-    await tool(page, 'Layers').click()
+    await clickTool(page, 'Layers')
     await page.getByRole('button', { name: 'Add layer' }).click()
-    await tool(page, 'Layers').click()
+    await clickTool(page, 'Layers')
     await saved(page)
 
-    await tool(page, 'Rectangle').click()
+    await clickTool(page, 'Rectangle')
     await press(page, 303, 207)
     await press(page, 437, 311)
     await saved(page)
 
-    await tool(page, 'Line').click()
+    await clickTool(page, 'Line')
     for (const point of ['123.456789012,-45.000000007', '@77.700000000003<33.3']) {
       await page.getByLabel('Point or distance').fill(point)
       await page.getByLabel('Point or distance').press('Enter')
@@ -44,31 +45,31 @@ test('what is drawn is saved as it is, stays undoable, and two people\'s shapes 
     await page.keyboard.press('Escape')
     await saved(page)
 
-    await tool(page, 'Linear dimension').click()
+    await clickTool(page, 'Linear dimension')
     await press(page, 303, 401)
     await press(page, 437, 401)
     await press(page, 370, 449)
     await saved(page)
 
-    await tool(page, 'Insert block').click()
+    await clickTool(page, 'Insert block')
     await press(page, 601, 259)
     await saved(page)
 
-    await tool(page, 'Multiline text').click()
+    await clickTool(page, 'Multiline text')
     await press(page, 603, 401)
     await press(page, 801, 449)
     await page.getByRole('textbox', { name: 'Words' }).fill('원료 구역\n두 번째 줄')
     await page.keyboard.press('Control+Enter')
     await saved(page)
 
-    await tool(page, 'Leader').click()
+    await clickTool(page, 'Leader')
     await press(page, 603, 561)
     await press(page, 701, 503)
     await page.keyboard.press('Enter')
     await page.getByRole('textbox', { name: 'Note' }).fill('M8\n4 holes')
     await page.keyboard.press('Control+Enter')
     await saved(page)
-    await tool(page, 'Select').click()
+    await clickTool(page, 'Select')
 
     await expect.poll(async () => (await stored()).elements.map((element) => element.type).sort())
       .toEqual(['dimension', 'insert', 'leader', 'line', 'rectangle', 'text'])
@@ -80,13 +81,13 @@ test('what is drawn is saved as it is, stays undoable, and two people\'s shapes 
     await expect(page.getByText('Changes someone else saved were added to your drawing.')).toHaveCount(0)
 
     // Every step is still there to take back: the six elements, then the layer.
-    for (let step = 0; step < 7; step++) await tool(page, 'Undo').click()
+    for (let step = 0; step < 7; step++) await clickTool(page, 'Undo')
     await saved(page)
     await expect.poll(async () => {
       const now = await stored()
       return [now.elements.length, now.layers?.length ?? 0, now.blocks?.length ?? 0]
     }).toEqual([0, 0, 0])
-    for (let step = 0; step < 7; step++) await tool(page, 'Redo').click()
+    for (let step = 0; step < 7; step++) await clickTool(page, 'Redo')
     await saved(page)
     await expect.poll(async () => content(await stored())).toEqual(content(drawn))
 
@@ -101,13 +102,13 @@ test('what is drawn is saved as it is, stays undoable, and two people\'s shapes 
     // A second person opens it; then each draws a shape the other has not seen.
     second = await signIn(browser)
     await open(second.page, workflowId)
-    await tool(page, 'Circle').click()
+    await clickTool(page, 'Circle')
     await press(page, 200, 150)
     await press(page, 240, 150)
     await saved(page)
     await expect.poll(async () => (await stored()).elements.length).toBe(7)
 
-    await tool(second.page, 'Polygon').click()
+    await clickTool(second.page, 'Polygon')
     await press(second.page, 900, 150)
     await press(second.page, 940, 150)
     await expect(second.page.getByText('Changes someone else saved were added to your drawing.')).toBeVisible()
@@ -115,7 +116,7 @@ test('what is drawn is saved as it is, stays undoable, and two people\'s shapes 
     await expect.poll(async () => (await stored()).elements.length).toBe(8)
 
     // The second person's undo takes back their own shape only.
-    await tool(second.page, 'Undo').click()
+    await clickTool(second.page, 'Undo')
     await saved(second.page)
     await expect.poll(async () => (await stored()).elements.length).toBe(7)
     expect((await stored()).elements.some((element) => element.type === 'ellipse')).toBe(true)
@@ -143,11 +144,11 @@ test('a dimension keeps what it follows on the server, and follows after the dra
   }
   try {
     await open(page, workflowId)
-    await tool(page, 'Rectangle').click()
+    await clickTool(page, 'Rectangle')
     await press(page, 300, 300)
     await press(page, 440, 390)
     await saved(page)
-    await tool(page, 'Linear dimension').click()
+    await clickTool(page, 'Linear dimension')
     await press(page, 300, 300)
     await press(page, 440, 300)
     await press(page, 370, 240)
@@ -164,7 +165,7 @@ test('a dimension keeps what it follows on the server, and follows after the dra
 
     const id = (await stored()).elements.find((element) => element.type === 'rectangle')!.id
     const box = (await surface(page).locator(`[data-element-id="${id}"]`).boundingBox())!
-    await tool(page, 'Select').click()
+    await clickTool(page, 'Select')
     await page.mouse.click(box.x + 1, box.y + box.height / 2)
     await page.mouse.move(box.x + box.width, box.y + box.height)
     await page.mouse.down()
@@ -190,15 +191,15 @@ test('a point, a construction line and a spline are kept by the server as they w
     .json()).data as Stored
   try {
     await open(page, workflowId)
-    await tool(page, 'Point').click()
+    await clickTool(page, 'Point')
     await press(page, 203, 121)
     await saved(page)
-    await tool(page, 'Construction line').click()
+    await clickTool(page, 'Construction line')
     await press(page, 303, 301)
     await press(page, 421, 343)
     await page.keyboard.press('Escape')
     await saved(page)
-    await tool(page, 'Spline').click()
+    await clickTool(page, 'Spline')
     await press(page, 501, 303)
     await press(page, 563, 207)
     await press(page, 619, 301)
@@ -232,10 +233,10 @@ test('a table and its cell text are kept by the server as they were written', as
     .json()).data as Stored
   try {
     await open(page, workflowId)
-    await tool(page, 'Table').click()
+    await clickTool(page, 'Table')
     await press(page, 303, 251)
     await saved(page)
-    await tool(page, 'Select').click()
+    await clickTool(page, 'Select')
     const box = (await shapes(page).first().boundingBox())!
     await page.mouse.click(box.x + 1, box.y + box.height / 6)
     await page.getByLabel('Cell text').fill('부품표\n두 줄')
@@ -256,6 +257,98 @@ test('a table and its cell text are kept by the server as they were written', as
   }
 })
 
+test('what someone else saves appears while the drawing is open, once no tool is in use', async ({ browser }) => {
+  test.setTimeout(90_000)
+  const first = await signIn(browser)
+  const second = await signIn(browser)
+  const made = await first.page.request.post('/api/workflows', { headers: first.headers,
+    data: { projectId: 'prj_demo_main', workflowName: `Live ${Date.now()}` } })
+  expect(made.ok()).toBe(true)
+  const workflowId = (await made.json()).data.workflowId as string
+  const version = async () => ((await (await first.page.request.get(`/api/workflows/${workflowId}/editor-document`,
+    { headers: first.headers })).json()).data as Stored).version
+  const draw = async (page: Page, x: number) => {
+    await clickTool(page, 'Rectangle')
+    await press(page, x, 200)
+    await press(page, x + 100, 270)
+    await clickTool(page, 'Select')
+    await saved(page)
+  }
+  try {
+    await open(first.page, workflowId)
+    await open(second.page, workflowId)
+
+    await draw(second.page, 200)
+    await expect(shapes(first.page)).toHaveCount(1)
+    await expect(first.page.getByText('Changes someone else saved were added to your drawing.')).toBeVisible()
+    const after = await version()
+
+    // With a tool chosen, the drawing under it stays as it is until the person is back on Select.
+    await clickTool(first.page, 'Line')
+    await draw(second.page, 400)
+    await first.page.waitForTimeout(1500)
+    await expect(shapes(first.page)).toHaveCount(1)
+    await clickTool(first.page, 'Select')
+    await expect(shapes(first.page)).toHaveCount(2)
+    await saved(first.page)
+    // Showing it saved nothing: only the second person's shape moved the version on.
+    expect(await version()).toBe(after + 1)
+
+    // My undo takes back my own shape, not the two that arrived.
+    await draw(first.page, 600)
+    await expect(shapes(second.page)).toHaveCount(3)
+    await clickTool(first.page, 'Undo')
+    await saved(first.page)
+    await expect(shapes(first.page)).toHaveCount(2)
+    await expect(shapes(second.page)).toHaveCount(2)
+  } finally {
+    await first.page.request.delete(`/api/workflows/${workflowId}`, { headers: first.headers })
+    await first.page.context().close()
+    await second.page.context().close()
+  }
+})
+
+test('what was saved while the connection was down appears when it comes back', async ({ browser }) => {
+  test.setTimeout(90_000)
+  const first = await signIn(browser)
+  const second = await signIn(browser)
+  const made = await first.page.request.post('/api/workflows', { headers: first.headers,
+    data: { projectId: 'prj_demo_main', workflowName: `Reconnect ${Date.now()}` } })
+  expect(made.ok()).toBe(true)
+  const workflowId = (await made.json()).data.workflowId as string
+  // The first person's channel goes through here, so it can be cut.
+  let down = false
+  const open_: Array<{ close(): Promise<void> }> = []
+  await first.page.routeWebSocket(/\/api\/ws\//, (socket) => {
+    if (down) {
+      void socket.close()
+      return
+    }
+    socket.connectToServer()
+    open_.push(socket)
+  })
+  try {
+    await open(first.page, workflowId)
+    await open(second.page, workflowId)
+    await expect.poll(() => open_.length).toBeGreaterThan(0)
+    down = true
+    await Promise.all(open_.splice(0).map((socket) => socket.close()))
+    await clickTool(second.page, 'Rectangle')
+    await press(second.page, 200, 200)
+    await press(second.page, 300, 270)
+    await saved(second.page)
+    await first.page.waitForTimeout(1000)
+    await expect(shapes(first.page)).toHaveCount(0)
+    down = false
+    await expect(shapes(first.page)).toHaveCount(1, { timeout: 20_000 })
+    await saved(first.page)
+  } finally {
+    await first.page.request.delete(`/api/workflows/${workflowId}`, { headers: first.headers })
+    await first.page.context().close()
+    await second.page.context().close()
+  }
+})
+
 interface Stored { version: number; units?: string; layers?: unknown[]; blocks?: unknown[]
   elements: Array<Record<string, unknown> & { id: string; type: string }> }
 
@@ -268,8 +361,6 @@ function content({ units, layers, blocks, elements }: Stored) {
 
 const surface = (page: Page) => page.locator('.drawing-page .flowmat-editor-surface')
 const shapes = (page: Page) => surface(page).locator('[data-element-id]')
-const tool = (page: Page, name: string) => page.locator('.flowmat-drafting [role="toolbar"]')
-  .getByRole('button', { name, exact: true })
 const saveState = (page: Page) => page.getByRole('status', { name: 'Save state' })
 const saved = (page: Page) => expect(saveState(page)).toHaveText('Saved')
 

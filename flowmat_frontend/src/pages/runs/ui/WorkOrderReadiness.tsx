@@ -3,6 +3,7 @@ import { errorMessage } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
 import type { ReadinessCheckStatus, WorkOrderReadinessDto } from '../../../shared/types/api'
 import { orderedChecks, readinessHeadline, subAssemblyToMake } from '../model/readinessModel'
+import { checkText } from '../model/checkText'
 import { t } from '../../../shared/i18n/t'
 
 type Material = WorkOrderReadinessDto['materials'][number]
@@ -33,24 +34,24 @@ export function WorkOrderReadiness({ workOrderId, makeable, planned, onMake }: {
 
   function makeCell(material: Material) {
     if (!makeable?.has(material.itemId)) return '-'
-    if (material.shortageQuantity <= 0) return 'own BOM'
+    if (material.shortageQuantity <= 0) return t('own BOM')
     const already = planned?.get(material.itemId) ?? 0
     const quantity = subAssemblyToMake(material.shortageQuantity, already)
-    if (quantity <= 0) return <span className="inspector-hint">open work orders make {formatQty(already)}</span>
+    if (quantity <= 0) return <span className="inspector-hint">{t('open work orders make {quantity}', { quantity: formatQty(already) })}</span>
     return (
       <>
         <button type="button" data-act="tiny" aria-label={t('Make {itemCode} with a work order', { itemCode: material.itemCode })}
           onClick={() => onMake?.(material, quantity)}>
-          Make {formatQty(quantity)}
+          {t('Make {quantity}', { quantity: formatQty(quantity) })}
         </button>
-        {already > 0 && <span className="inspector-hint"> ({formatQty(already)} already planned)</span>}
+        {already > 0 && <span className="inspector-hint"> {t('({quantity} already planned)', { quantity: formatQty(already) })}</span>}
       </>
     )
   }
 
   if (query.isLoading) return <p className="inspector-hint">{t('Checking...')}</p>
   if (query.isError) {
-    return <p className="ui-danger ui-caption">{errorMessage(query.error, 'Readiness could not be checked.')}</p>
+    return <p className="ui-danger ui-caption">{errorMessage(query.error, t('Readiness could not be checked.'))}</p>
   }
   if (!readiness) return null
 
@@ -68,7 +69,7 @@ export function WorkOrderReadiness({ workOrderId, makeable, planned, onMake }: {
             <span aria-label={MARK[check.status].label} style={{ color: MARK[check.status].color, width: 12 }}>
               {MARK[check.status].symbol}
             </span>
-            {check.message}
+            {checkText(check.message)}
           </li>
         ))}
       </ul>

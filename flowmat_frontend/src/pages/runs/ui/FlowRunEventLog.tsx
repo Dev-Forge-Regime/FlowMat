@@ -1,3 +1,4 @@
+import { dateLocale } from '../../../shared/lib/dateLocale'
 import { useMemo } from 'react'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { rawFlowRunEventsJson, validatedFlowRunEventPayloadJson, type FlowRunEvent } from '../model/flowRunEventsJson'
@@ -118,7 +119,7 @@ export function FlowRunEventLog({
     <ol className="ui-mt0">
       {visibleEvents.map((event) => (
         <li key={event.eventId}><details>
-          <summary>{new Date(event.occurredAt).toLocaleString()} · {nameOf('runEvent', event.eventType)}
+          <summary>{new Date(event.occurredAt).toLocaleString(dateLocale())} · {nameOf('runEvent', event.eventType)}
             {filteredConnectionDetail(event, connections)}
             {event.stepId ? ` · ${t('step #{step}', { step: steps.find((step) => step.stepId === event.stepId)?.sequenceNo
               ?? event.stepId.slice(0, 8) })}` : ''} · {event.actorId}</summary>

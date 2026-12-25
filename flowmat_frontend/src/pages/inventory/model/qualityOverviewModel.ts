@@ -1,12 +1,13 @@
+import { t } from '../../../shared/i18n/t'
 import type { InspectionTarget } from '../../../entities/quality/model/qualityModel'
 import type { ItemDto, LotDto } from '../../../shared/types/api'
 
 /** Windows the quality overview can show, in days; null is all time. */
 export const QUALITY_PERIODS = [
-  { days: 7, label: 'Last 7 days' },
-  { days: 30, label: 'Last 30 days' },
-  { days: 90, label: 'Last 90 days' },
-  { days: null, label: 'All time' },
+  { days: 7, get label() { return t('Last 7 days') } },
+  { days: 30, get label() { return t('Last 30 days') } },
+  { days: 90, get label() { return t('Last 90 days') } },
+  { days: null, get label() { return t('All time') } },
 ] as const
 
 /**
