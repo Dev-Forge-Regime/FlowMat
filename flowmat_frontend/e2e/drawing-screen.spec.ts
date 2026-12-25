@@ -1001,3 +1001,26 @@ test('the sheets fit and stay apart from the tools, in Korean, 1440 to 390 wide'
     await page.getByRole('button', { name: '용지로 돌아가기' }).or(page.getByRole('button', { name: '그리기 마침' })).click()
   }
 })
+
+// While a sheet is drawn on, the model's editor stays in the page out of sight with Select still chosen: it is the sheet's
+// tool that says whether others' changes have to wait.
+test('others\' changes wait while a tool is in hand on the paper, and come in on Select', async ({ page }) => {
+  const said = await channel(page)
+  const server = await serve(page)
+  savedElsewhere(server.drawing, { layouts: [sheet('layout-1', 'Plan')], schemaVersion: 6 })
+  await page.reload()
+  await page.getByRole('tab', { name: 'Plan' }).click()
+  await page.getByRole('button', { name: 'Draw on the paper' }).click()
+  await clickTool(page, 'Line')
+  await page.waitForTimeout(500)
+
+  savedElsewhere(server.drawing, { elements: [{ ...rectangle }] })
+  said.tell()
+  const words = page.getByText('Changes someone else saved were added to your drawing.')
+  await page.waitForTimeout(1500)
+  await expect(words).toHaveCount(0)
+
+  await clickTool(page, 'Select')
+  await expect(words).toBeVisible()
+  expect(server.writes).toEqual([])
+})
