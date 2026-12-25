@@ -8,7 +8,7 @@ import java.time.OffsetDateTime;
 import lombok.Getter;
 import lombok.Setter;
 
-/** One closing or reopening of a receipt no invoice is waited for (ADR-106, V180). Never changed. */
+/** One closing or reopening of a receipt no invoice is waited for (ADR-106, V182). Never changed. */
 @Getter
 @Setter
 @Entity

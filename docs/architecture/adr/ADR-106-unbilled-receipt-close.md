@@ -26,10 +26,10 @@
    - 그 줄의 반품에 금액이 0보다 큰 공급처 대변(PO47)이 없다. 대변이 있으면 공급처가 전표를 보내고 상계할 것이므로 기다리는 입고다.
 2. **일부만 돌려보낸 줄은 그대로**다. 어느 입고에서 뺄지 정해진 것이 없다. 반품 수량은 지금처럼 옆에 적는다.
 3. **사람이 닫는다.** 그 밖의 "받지 않을 전표"(공급처가 청구하지 않기로 함, 교체로 두 번 보이는 것, 일부 반품)는 입고 건마다 사유를 적어 닫고, 다시 열 수 있다. 프로젝트 쓰기 권한이다.
-4. **기록.** 새 표 `unbilled_receipt_close`(V180, 더하기만): 입고 id, 한 일(`close`·`reopen`), 사유(닫을 때 필수), 누가, 언제, 요청 id. 한 줄씩 쌓고 고치지 않는다. 지금 상태는 그 입고의 가장 늦은 줄이다. **원장, 입고, 재고, 발주 기록은 고치지 않는다.**
+4. **기록.** 새 표 `unbilled_receipt_close`(V182, 더하기만): 입고 id, 한 일(`close`·`reopen`), 사유(닫을 때 필수), 누가, 언제, 요청 id. 한 줄씩 쌓고 고치지 않는다. 지금 상태는 그 입고의 가장 늦은 줄이다. **원장, 입고, 재고, 발주 기록은 고치지 않는다.**
 5. **닫아도 전표는 적을 수 있다.** 매입 전표의 후보에는 그대로 나오고 "닫음: 사유"라고 적는다. 닫은 입고를 전표에 올리면 "받지 않는다"는 판단이 틀렸다는 뜻이므로, 같은 트랜잭션에서 `reopen` 한 줄(사유에 전표 번호)을 더한다. 그 전표를 취소하면 열린 채로 목록에 돌아온다. 저절로 빠진 것도 후보에는 그대로 나온다.
 6. **마감([ADR-102](ADR-102-month-close.md))과 무관**하다. 어느 잔액도 바뀌지 않으므로 닫힌 달의 입고도 닫고 열 수 있다. 마감 전 미리보기의 "전표 없는 입고" 건수에서는 닫은 것과 저절로 빠진 것을 뺀다.
-7. **API(더하기만, 2.8.0).** `POST /purchase-invoices/unbilled/{receiptId}/close` `{projectId, reason, requestId}`, `.../reopen` `{projectId, requestId}`, `GET /purchase-invoices/unbilled/closed?projectId&limit&cursor`([ADR-103](ADR-103-list-paging.md)의 모양). 후보와 내역 응답에 `replacementOnLine`, `closedReason`(없으면 null)을 더한다.
+7. **API(더하기만, 2.10.0).** `POST /purchase-invoices/unbilled/{receiptId}/close` `{projectId, reason, requestId}`, `.../reopen` `{projectId, requestId}`, `GET /purchase-invoices/unbilled/closed?projectId&limit&cursor`([ADR-103](ADR-103-list-paging.md)의 모양). 후보와 내역 응답에 `replacementOnLine`, `closedReason`(없으면 null)을 더한다.
    - 닫기와 열기는 청구 잠금 안에서 그 입고가 이 프로젝트의 것인지(아니면 404), 이미 전표에 있지 않은지(409) 본다. 같은 `requestId`는 지금 상태로 답하고, 다른 입고에 쓴 `requestId`는 409다.
 8. **화면.** 전표 없는 입고의 내역마다 "전표 안 옴"(사유 칸), 아래에 "닫은 입고" 목록과 "다시 열기". 교체 반품이 있는 줄은 반품 수량 옆에 "그중 N은 교체"를 적는다. 두 번 보이는 까닭을 알아야 어느 것을 닫을지 정할 수 있다.
 
