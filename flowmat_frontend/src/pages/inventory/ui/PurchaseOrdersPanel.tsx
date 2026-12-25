@@ -406,7 +406,7 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
           {approval === 'needed' && canApprove(selected, me, owner) && <button type="button" disabled={approve.isPending}
             onClick={() => approve.mutate(selected.purchaseOrderId)}>{t('Approve')}</button>}
           {actions.order && approval !== 'needed' && <button type="button" disabled={order.isPending}
-            onClick={() => order.mutate(selected.purchaseOrderId)}>{t('Order')}</button>}
+            onClick={() => order.mutate(selected.purchaseOrderId)}>{nameOf('purchaseAction', 'Order')}</button>}
           {actions.receive && <button type="button" onClick={() => startReceive(selected)}>{t('Receive')}</button>}
           {actions.receive && <button type="button" onClick={() => startDates(selected)}>{t('Change dates')}</button>}
           {returnable.length > 0 && <button type="button" onClick={startReturn}>{t('Return to supplier')}</button>}
@@ -443,7 +443,7 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
           {receive.isError && <p role="alert">{errorMessage(receive.error, t('The receipt was refused.'))}</p>}
         </form>}
         {returning && <form aria-label={t('Return to supplier')} onSubmit={submitReturn} className="ui-subform ui-subform--wide">
-          <label>{t('Line')}<select value={returning.lineId} onChange={(event) => {
+          <label>{nameOf('purchaseColumn', 'Line')}<select value={returning.lineId} onChange={(event) => {
             const choice = returnable.find((one) => one.lineId === event.target.value)
             setReturning({ ...returning, lineId: event.target.value, inventoryId: choice?.records[0]?.inventoryId ?? '' })
           }}>

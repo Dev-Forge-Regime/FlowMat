@@ -7,7 +7,7 @@ import { errorMessage } from '../../../shared/lib/errorMessage'
 import {
   finishNote, inspectionText, limitText, ncrForValue, personDecides, outOfLimitsNcrDescription, progressText, suggestedNcrTitle, undoneLine,
 } from '../../inventory/model/workInstructionModel'
-import { t } from '../../../shared/i18n/t'
+import { nameOf, t } from '../../../shared/i18n/t'
 
 /**
  * The run's work instruction checklist (docs/domain/work-instruction.md): the released steps of the run's product, each
@@ -87,8 +87,8 @@ export function RunInstructionChecklist({ projectId, runId }: { projectId: strin
                     <select aria-label={t('Result for step {stepNo}', { stepNo: step.stepNo })} value={results[step.stepId] ?? ''} data-gap="after"
                       onChange={(event) => setResults({ ...results, [step.stepId]: event.target.value as 'pass' | 'fail' | '' })}>
                       <option value="">{step.standardName ?? t('Result')}…</option>
-                      <option value="pass">{t('Pass')}</option>
-                      <option value="fail">{t('Fail')}</option>
+                      <option value="pass">{nameOf('checkResult', 'Pass')}</option>
+                      <option value="fail">{nameOf('checkResult', 'Fail')}</option>
                     </select>
                   )}
                   <button type="button" data-act="tiny" disabled={check.isPending || (personDecides(step) && !results[step.stepId])}

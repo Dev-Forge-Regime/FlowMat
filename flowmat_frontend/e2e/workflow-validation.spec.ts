@@ -61,6 +61,7 @@ test('workflow check, inline condition error, and port deletion stay in sync', a
     await page.locator(`.react-flow__node[data-id="${target.processId}"]`)
       .click({ position: { x: 24, y: 18 } })
     await page.getByRole('button', { name: 'Delete Port' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Delete Port' }).click()
     await expect(edge).toHaveCount(0)
     const connections = await page.request.get(`/api/process-connections?workflowId=${workflowId}`, { headers })
     expect(connections.ok()).toBe(true)

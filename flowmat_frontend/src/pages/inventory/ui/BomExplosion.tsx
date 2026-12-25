@@ -19,8 +19,8 @@ export function BomExplosion({ bomId, quantity }: { bomId: string; quantity: num
   return (
     <details className="ui-fold-more">
       <summary className="ui-click ui-small">{t('Through sub-assemblies (all levels)')}</summary>
-      <AsOfInput label="Explosion as of" value={on} onChange={setOn} />
-      {query.isError && <p role="alert" className="ui-danger ui-caption">{errorMessage(query.error, 'Could not explode the BOM.')}</p>}
+      <AsOfInput label={t('Explosion as of')} value={on} onChange={setOn} />
+      {query.isError && <p role="alert" className="ui-danger ui-caption">{errorMessage(query.error, t('Could not explode the BOM.'))}</p>}
       {explosion && (
         <div role="region" aria-label={t('BOM explosion')} className="ui-grid ui-caption ui-follow--snug">
           <span>{explosionSummary(explosion)}{explosion.asOf ? ` · ${t('as of {day}', { day: explosion.asOf })}` : ''}</span>

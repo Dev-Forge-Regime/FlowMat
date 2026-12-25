@@ -71,7 +71,7 @@ export function StockAlerts({ projectId, onShowRow }: { projectId: string; onSho
               style={{ opacity: alert.resolved ? 0.6 : 1 }}
             >
               <span style={{ background: style.bg, color: style.fg, borderRadius: 999, padding: '1px 8px', fontWeight: 600 }}>
-                {alert.resolved ? 'closed' : alert.severity}
+                {alert.resolved ? t('closed') : nameOf('alertSeverity', alert.severity)}
               </span>
               <span className="ui-field--grow">{describeAlert(alert, formatQty)}</span>
               <span className="ui-meta--faint">{new Date(alert.triggeredAt).toLocaleString(dateLocale())}</span>
