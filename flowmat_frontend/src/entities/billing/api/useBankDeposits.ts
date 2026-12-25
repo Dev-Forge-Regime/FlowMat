@@ -13,9 +13,12 @@ export interface BankDepositRowInput {
   partnerId: string | null
   /** Sent only when true: record it although a payment like it is already there (ADR-073 decision 6). */
   allowDuplicate?: boolean
+  /** Sent only when true: not to be recorded, as when the file shows the money going back (ADR-100). */
+  skip?: boolean
 }
 
 export type BankDepositStatus = 'match' | 'ambiguous' | 'unmatched' | 'error' | 'recorded' | 'already' | 'duplicate'
+  | 'skipped'
 
 export interface BankDepositRowResult {
   row: number

@@ -139,6 +139,11 @@ public class BankDepositImportService {
                     false, false, null));
                 continue;
             }
+            if (!dryRun && Boolean.TRUE.equals(row.skip())) {
+                results.add(new RowResult(number, on, amount, depositor, "skipped", null, null, List.of(), null, null, false, false,
+                    null));
+                continue;
+            }
             String name = normalized(depositor);
             List<BankDepositorMemory> memory = remembered.getOrDefault(name, List.of());
             String chosen = trimmed(row.partnerId());

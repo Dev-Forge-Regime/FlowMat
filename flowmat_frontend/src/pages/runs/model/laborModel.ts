@@ -16,7 +16,7 @@ export function laborChoices(people: RunLaborPerson[], workers: { userId: string
     seen.add(userId)
     choices.push({ userId, label })
   }
-  people.forEach((person) => { if (person.sharePercent != null) add(person.userId, `${person.userId} · crew ${person.sharePercent}%`) })
+  people.forEach((person) => { if (person.sharePercent != null) add(person.userId, t('{userId} · crew {share}%', { userId: person.userId, share: person.sharePercent })) })
   people.forEach((person) => add(person.userId, person.userId))
   workers.forEach((worker) => add(worker.userId, worker.userId))
   return choices
@@ -31,17 +31,22 @@ export function firstWorker(people: RunLaborPerson[]): string {
 /** Where the suggested minutes come from (LB4); null without a suggestion. */
 export function suggestionHint(person: RunLaborPerson | undefined): string | null {
   if (!person || person.suggestedMinutes == null || person.sharePercent == null) return null
-  const share = person.sharePercent < 100 ? ` at ${person.sharePercent}%` : ''
-  return person.suggestedFrom === 'shifts'
-    ? `Suggested from ${person.userId}'s shifts during the run${share}, less what is recorded.`
-    : `Suggested from the run's time${share}, less what is recorded (${person.userId} has no shifts).`
+  const values = { userId: person.userId, share: person.sharePercent }
+  if (person.suggestedFrom === 'shifts') {
+    return person.sharePercent < 100
+      ? t('Suggested from {userId}\'s shifts during the run at {share}%, less what is recorded.', { ...values })
+      : t('Suggested from {userId}\'s shifts during the run, less what is recorded.', { ...values })
+  }
+  return person.sharePercent < 100
+    ? t('Suggested from the run\'s time at {share}%, less what is recorded ({userId} has no shifts).', { ...values })
+    : t('Suggested from the run\'s time, less what is recorded ({userId} has no shifts).', { ...values })
 }
 
 /** "75 min: kim 45, demo-owner 30", or "No worked time yet". */
 export function laborSummary(labor: Pick<RunLabor, 'workedMinutes' | 'people'>): string {
   const counted = labor.people.filter((person) => person.workedMinutes > 0)
   if (counted.length === 0) return t('No worked time yet')
-  return `${labor.workedMinutes} min: ${counted.map((person) => `${person.userId} ${person.workedMinutes}`).join(', ')}`
+  return `${t('{minutes} min', { minutes: labor.workedMinutes })}: ${counted.map((person) => `${person.userId} ${person.workedMinutes}`).join(', ')}`
 }
 
 /**
@@ -62,8 +67,10 @@ export function stepSuggestion(step: RunLaborStep | undefined, person: RunLaborP
 /** Where a step suggestion comes from, e.g. "Suggested from Mix's time at 50%, less what is recorded." */
 export function stepHint(step: RunLaborStep | undefined, person: RunLaborPerson | undefined): string | null {
   if (!step || !person) return null
-  const share = person.sharePercent != null && person.sharePercent < 100 ? ` at ${person.sharePercent}%` : ''
-  return `Suggested from ${step.nodeName ?? 'the step'}'s time${share}, less what is recorded.`
+  const values = { step: step.nodeName ?? t('the step'), share: person.sharePercent ?? 100 }
+  return values.share < 100
+    ? t('Suggested from {step}\'s time at {share}%, less what is recorded.', { ...values })
+    : t('Suggested from {step}\'s time, less what is recorded.', { ...values })
 }
 
 /** "By step: Mix 30, whole run 10" when any record names a step; empty otherwise. */
@@ -73,7 +80,7 @@ export function stepSummary(labor: Pick<RunLabor, 'lines'> & { steps?: RunLaborS
   const parts = (labor.steps ?? []).filter((step) => step.workedMinutes > 0)
     .map((step) => `${step.nodeName ?? step.stepId} ${step.workedMinutes}`)
   const whole = counted.filter((line) => !line.stepId).reduce((sum, line) => sum + line.workedMinutes, 0)
-  return `By step: ${[...parts, ...(whole > 0 ? [`whole run ${whole}`] : [])].join(', ')}`
+  return t('By step: {parts}', { parts: [...parts, ...(whole > 0 ? [t('whole run {minutes}', { minutes: whole })] : [])].join(', ') })
 }
 
 /**
@@ -81,22 +88,29 @@ export function stepSummary(labor: Pick<RunLabor, 'lines'> & { steps?: RunLaborS
  * min less than planned".
  */
 export function comparisonLine(person: WorkOrderLaborComparisonDto['people'][number], runs: number): string {
-  const share = person.sharePercent != null && person.sharePercent < 100 ? ` at ${person.sharePercent}%` : ''
-  const planned = person.sharePercent == null ? 'not in the crew'
-    : person.plannedMinutes == null ? 'no planned time' : `planned ${person.plannedMinutes} min${share}`
-  const actual = runs === 0 ? 'no run yet' : `actual ${person.actualMinutes} min`
+  const share = person.sharePercent ?? 100
+  const planned = person.sharePercent == null ? t('not in the crew')
+    : person.plannedMinutes == null ? t('no planned time')
+      : share < 100 ? t('planned {minutes} min at {share}%', { minutes: person.plannedMinutes, share })
+        : t('planned {minutes} min', { minutes: person.plannedMinutes })
+  const actual = runs === 0 ? t('no run yet') : t('actual {minutes} min', { minutes: person.actualMinutes })
   const gap = person.plannedMinutes == null ? 0 : person.actualMinutes - person.plannedMinutes
   const diff = runs === 0 || person.plannedMinutes == null ? ''
-    : gap === 0 ? ' · as planned' : ` · ${Math.abs(gap)} min ${gap > 0 ? 'more' : 'less'} than planned`
+    : ` · ${gap === 0 ? t('as planned')
+      : gap > 0 ? t('{minutes} min more than planned', { minutes: gap })
+        : t('{minutes} min less than planned', { minutes: -gap })}`
   return `${person.userId}: ${planned} · ${actual}${diff}`
 }
 
 /** The whole crew in a line: "All: planned 480 min known so far · actual 320 min over 1 run". */
 export function comparisonTotal(value: Pick<WorkOrderLaborComparisonDto, 'plannedMinutes' | 'plannedComplete' | 'runs' | 'actualMinutes'>): string {
-  const planned = value.plannedMinutes == null ? 'no planned time'
-    : `planned ${value.plannedMinutes} min${value.plannedComplete ? '' : ' known so far'}`
-  const actual = value.runs === 0 ? 'no run yet' : `actual ${value.actualMinutes} min over ${value.runs} run${value.runs === 1 ? '' : 's'}`
-  return `All: ${planned} · ${actual}`
+  const planned = value.plannedMinutes == null ? t('no planned time')
+    : value.plannedComplete ? t('planned {minutes} min', { minutes: value.plannedMinutes })
+      : t('planned {minutes} min known so far', { minutes: value.plannedMinutes })
+  const actual = value.runs === 0 ? t('no run yet')
+    : value.runs === 1 ? t('actual {minutes} min over {count} run', { minutes: value.actualMinutes, count: value.runs })
+      : t('actual {minutes} min over {count} runs', { minutes: value.actualMinutes, count: value.runs })
+  return t('All: {planned} · {actual}', { planned, actual })
 }
 
 /**
@@ -108,22 +122,26 @@ export function comparisonSteps(value: Pick<WorkOrderLaborComparisonDto, 'steps'
   const steps = (value.steps ?? []).filter((step) => step.actualMinutes > 0 || step.plannedMinutes != null)
   if (steps.length === 0) return ''
   const whole = value.wholeRunMinutes ?? 0
-  return `By step: ${[...steps.map((step) => `${step.nodeName ?? step.nodeId} ${step.actualMinutes}`
-    + `${step.plannedMinutes != null ? ` of ${step.plannedMinutes} planned` : ''}${stepPeople(step)}`),
-  ...(whole > 0 ? [`whole run ${whole}`] : [])].join(', ')}`
+  const parts = steps.map((step) => {
+    const name = step.nodeName ?? step.nodeId
+    const text = step.plannedMinutes == null ? `${name} ${step.actualMinutes}`
+      : t('{name} {actual} of {planned} planned', { name, actual: step.actualMinutes, planned: step.plannedMinutes })
+    return `${text}${stepPeople(step)}`
+  })
+  return t('By step: {parts}', { parts: [...parts, ...(whole > 0 ? [t('whole run {minutes}', { minutes: whole })] : [])].join(', ') })
 }
 
 /** " (kim 100 of 120, lee 0 of 60, dan 20)" when the step's plan is split among people (LB29); empty otherwise. */
 function stepPeople(step: NonNullable<WorkOrderLaborComparisonDto['steps']>[number]): string {
   const people = step.people ?? []
   if (!people.some((person) => person.plannedMinutes != null)) return ''
-  return ` (${people.map((person) => `${person.userId} ${person.actualMinutes}`
-    + `${person.plannedMinutes != null ? ` of ${person.plannedMinutes}` : ''}`).join(', ')})`
+  return ` (${people.map((person) => person.plannedMinutes == null ? `${person.userId} ${person.actualMinutes}`
+    : t('{userId} {actual} of {planned}', { userId: person.userId, actual: person.actualMinutes, planned: person.plannedMinutes })).join(', ')})`
 }
 
 /** "Planned by step: 420 min" once a step plan is set (LB23); empty otherwise. */
 export function stepPlanTotal(value: Pick<WorkOrderLaborComparisonDto, 'stepPlannedMinutes'>): string {
-  return value.stepPlannedMinutes == null ? '' : `Planned by step: ${value.stepPlannedMinutes} min`
+  return value.stepPlannedMinutes == null ? '' : t('Planned by step: {minutes} min', { minutes: value.stepPlannedMinutes })
 }
 
 /** The nodes a run passes itself; nobody works on them (docs/architecture/adr/ADR-011-production-steps.md). */
@@ -176,7 +194,7 @@ export function stepPlanPayload(rows: StepPlanRow[]):
     const typed = row.minutes.trim()
     const minutes = wholeMinutes(typed)
     if (typed && minutes == null) {
-      return { steps: null, error: `${row.nodeName}: enter whole minutes from 1 to 100000, or leave it empty.` }
+      return { steps: null, error: t('{name}: enter whole minutes from 1 to 100000, or leave it empty.', { name: row.nodeName }) }
     }
     const people: { userId: string; plannedMinutes: number }[] = []
     for (const person of row.people) {
@@ -184,16 +202,16 @@ export function stepPlanPayload(rows: StepPlanRow[]):
       if (!own) continue
       const part = wholeMinutes(own)
       if (part == null) {
-        return { steps: null, error: `${row.nodeName} · ${person.userId}: enter whole minutes from 1 to 100000, or leave it empty.` }
+        return { steps: null, error: t('{name}: enter whole minutes from 1 to 100000, or leave it empty.', { name: `${row.nodeName} · ${person.userId}` }) }
       }
       people.push({ userId: person.userId, plannedMinutes: part })
     }
     if (people.length > 0) {
       const total = people.reduce((sum, person) => sum + person.plannedMinutes, 0)
-      if (total > 100000) return { steps: null, error: `${row.nodeName}: the people's minutes add up to more than 100000.` }
+      if (total > 100000) return { steps: null, error: t('{name}: the people\'s minutes add up to more than 100000.', { name: row.nodeName }) }
       if (minutes != null && minutes !== total) {
         return { steps: null,
-          error: `${row.nodeName}: the people's minutes add up to ${total}, not ${minutes}; leave ${row.nodeName}'s minutes empty or make them agree.` }
+          error: t('{name}: the people\'s minutes add up to {total}, not {minutes}; leave {name}\'s minutes empty or make them agree.', { name: row.nodeName, total, minutes }) }
       }
       steps.push({ nodeId: row.nodeId, people })
     } else if (minutes != null) {
@@ -212,11 +230,11 @@ function wholeMinutes(typed: string): number | null {
 /** The clock times to send with worked time, as typed in the browser's time (LB31): both or neither, the end later; the server checks again. */
 export function laborTimes(from: string, to: string): { workedFrom?: string; workedTo?: string; error: string | null } {
   if (!from && !to) return { error: null }
-  if (!from || !to) return { error: 'Give both Worked from and Worked to, or neither.' }
+  if (!from || !to) return { error: t('Give both Worked from and Worked to, or neither.') }
   const start = new Date(from)
   const end = new Date(to)
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return { error: 'Enter the clock times as a date and time.' }
-  if (end.getTime() <= start.getTime()) return { error: 'Worked to must be after Worked from.' }
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return { error: t('Enter the clock times as a date and time.') }
+  if (end.getTime() <= start.getTime()) return { error: t('Worked to must be after Worked from.') }
   return { workedFrom: start.toISOString(), workedTo: end.toISOString(), error: null }
 }
 

@@ -4,6 +4,8 @@ import { suggestAllocations, type OpenInvoiceLike } from './paymentModel'
 import {
   directionOf, findColumns, findTitle, isMinus, isNotATransaction, isNothing, unread, unsigned, type FieldNames,
 } from './statementTable'
+import { DEPOSITED, statementRows } from './statementColumns'
+import type { StatementLine } from './reversals'
 
 /**
  * The columns read from a bank statement for money that went out (docs/architecture/adr/ADR-095-bank-withdrawals.md), by the
@@ -69,6 +71,31 @@ export function withdrawalRowsFromCsv(text: string): WithdrawalCsvRead {
   })
   if (rows.length === 0) return { ok: false, error: 'noRows' }
   return { ok: true, rows }
+}
+
+/**
+ * The file's money that came in, read with the withdrawals' own name and memo columns, to find payments that came back
+ * (ADR-100). Nothing for a file the withdrawals cannot be read from.
+ */
+export function withdrawalOpposites(text: string): StatementLine[] {
+  const parsed = statementRows(text)
+  const table = findTitle(parsed, has('amount')) ?? findTitle(parsed, has('single'))
+  if (!table) return []
+  const at = findColumns(table.header, COLUMNS, 'names')
+  const first = (cells: string[], columns: number[]) => columns.map((one) => (cells[one] ?? '').trim()).find(Boolean) ?? ''
+  const oneColumn = at.amount.length === 0
+  const came = oneColumn ? at.single : findColumns(table.header, [{ field: 'in', known: DEPOSITED, also: [] }], 'names').in
+  const signed = oneColumn && table.data.some((cells) => isMinus(cells[at.single[0]] ?? ''))
+  return table.data.flatMap((cells) => {
+    const date = first(cells, at.paidOn)
+    const amount = first(cells, came)
+    if (isNotATransaction(cells, date) || isNothing(amount)) return []
+    if (oneColumn) {
+      const { way, undone } = directionOf(amount, first(cells, at.kind), signed)
+      if (way !== 'in' || undone || isMinus(amount)) return []
+    } else if (isMinus(amount)) return []
+    return [{ date, amount: unsigned(amount), name: first(cells, at.payee), memo: first(cells, at.memo) }]
+  })
 }
 
 export interface PlannedPayment {
