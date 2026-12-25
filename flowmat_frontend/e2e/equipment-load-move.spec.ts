@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 // The new start is typed in the browser's time.
@@ -21,7 +22,7 @@ async function mockApi(page: Page, role: 'owner' | 'editor', writes: { method: s
     if (url.pathname === '/api/project-members') return ok(route, [
       { projectMemberId: 'm1', projectId, userId: 'demo-owner', projectRole: role, memberStatus: 'active' },
     ])
-    if (url.pathname === '/api/work-orders') return ok(route, [
+    if (mockedPath(request) === '/api/work-orders') return ok(route, [
       { ...base, workOrderId: 'd', workOrderNumber: 'WO-D', workOrderTitle: 'Draft loaves', workOrderStatus: 'draft',
         plannedStartAt: '2030-01-07T09:00:00Z', plannedEndAt: '2030-01-07T13:00:00Z' },
       { ...base, workOrderId: 'a', workOrderNumber: 'WO-A', workOrderTitle: 'Approved loaves', workOrderStatus: 'approved',

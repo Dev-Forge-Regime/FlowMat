@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { loadFlowKernel, type KernelWalk } from '../../../shared/lib/flowKernel'
 import { toKernelGraph } from '../../../entities/workflow/model/toKernelGraph'
 import type { WorkflowCanvasViewModel } from '../../../entities/workflow/model/types'
-import { useWorkOrdersQuery } from '../../../entities/production/api/useWorkOrders'
+import { useProjectOpenWorkOrdersQuery } from '../../../entities/production/api/useWorkOrders'
 import { fetchWorkOrderWorkingTime } from '../../../entities/production/api/workOrderWorkingTime'
 import { t } from '../../../shared/i18n/t'
 import {
@@ -45,7 +45,7 @@ export function TryFlowPanel({ canvas, nameOf, onSelectProcess }: {
   const [timed, setTimed] = useState<{ start: string; equipmentCode: string | null } | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
   const setFlows = useTryFlowStore((state) => state.setFlows)
-  const workOrders = useWorkOrdersQuery(canvas.workflow.projectId)
+  const workOrders = useProjectOpenWorkOrdersQuery(canvas.workflow.projectId)
   // Orders on this workflow that can still run; cancelled and completed ones keep no time to try against.
   const orders = useMemo(() => (workOrders.data ?? []).filter((order) => order.workflowId === canvas.workflow.workflowId
     && order.workOrderStatus !== 'cancelled' && order.workOrderStatus !== 'completed'), [canvas.workflow.workflowId, workOrders.data])

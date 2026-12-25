@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 function deferred() {
@@ -27,7 +28,7 @@ test('saving crew preserves a selection changed while the response is pending', 
   let saves = 0
   await page.route(/^https?:\/\/[^/]+\/api\//, async route => {
     const request = route.request()
-    const { pathname } = new URL(request.url())
+    const pathname = mockedPath(request)
     if (await answerAuth(route, pathname)) return
     if (pathname === '/api/work-orders/wo-worker-editor/crew') {
       if (request.method() === 'PUT') {
@@ -90,7 +91,7 @@ test('adding a day off preserves the next dates and reason typed before the repl
   let saves = 0
   await page.route(/^https?:\/\/[^/]+\/api\//, async route => {
     const request = route.request()
-    const { pathname } = new URL(request.url())
+    const pathname = mockedPath(request)
     if (await answerAuth(route, pathname)) return
     if (pathname === `/api/projects/${projectId}/workers/kim/days-off` && request.method() === 'POST') {
       saves += 1

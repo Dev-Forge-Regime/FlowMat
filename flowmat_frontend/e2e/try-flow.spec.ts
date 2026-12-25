@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 // The start typed into the panel is local time; Seoul keeps its offset (+09:00) fixed for the times below.
@@ -24,7 +25,7 @@ test('trying the flow follows a split and a loss to the end and shows what reach
   const requests: string[] = []
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const request = route.request()
-    const { pathname } = new URL(request.url())
+    const pathname = mockedPath(request)
     if (await answerAuth(route, pathname)) return
     requests.push(`${request.method()} ${pathname}`)
     if (request.method() !== 'GET') {
@@ -92,7 +93,7 @@ test('trying the flow with a work order says when each step could start and what
       return ok(route, { schemaVersion: 1, camera: { x: 0, y: 0, z: 1 }, nextElementSeq: 1, version: 0, versionNonce: 0, elements: [] })
     }
     if (url.pathname === '/api/workflows') return ok(route, [workflow])
-    if (url.pathname === '/api/work-orders') {
+    if (mockedPath(request) === '/api/work-orders') {
       return ok(route, [
         { workOrderId: 'wo-1', projectId: 'prj-e2e', workflowId: 'wf-try', workOrderNumber: 'WO-1', workOrderTitle: 'Morning bake',
           workOrderStatus: 'approved', equipmentId: 'eq-press' },

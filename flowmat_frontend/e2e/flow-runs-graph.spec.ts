@@ -1,4 +1,5 @@
 import { expect, test, type Route } from '@playwright/test'
+import { documentAnswer, mockedPath } from './support/documentLists'
 
 type GraphStep = {
   stepId: string
@@ -21,12 +22,13 @@ test('graph Flow Run shows the exact source step and connection policy', async (
   const now = new Date().toISOString()
   const ok = (route: Route, data: unknown) => route.fulfill({
     status: 200, contentType: 'application/json',
-    body: JSON.stringify({ success: true, data, message: null }),
+    body: JSON.stringify({ success: true, message: null,
+      data: (Array.isArray(data) ? documentAnswer(route.request().url(), data) : undefined) ?? data }),
   })
 
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const request = route.request()
-    const { pathname } = new URL(request.url())
+    const pathname = mockedPath(request)
     const method = request.method()
     if (pathname === '/api/auth/csrf') return route.fulfill({
       status: 200, headers: { 'content-type': 'application/json', 'set-cookie': 'XSRF-TOKEN=test-csrf; Path=/' },

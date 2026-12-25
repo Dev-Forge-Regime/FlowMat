@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 test.use({ timezoneId: 'Asia/Seoul', locale: 'en-US' })
@@ -12,7 +13,7 @@ for (const scenario of ['automatic', 'explicit-error'] as const) {
       bomName: 'Dated formula', bomVersion: 2, bomStatus: 'approved', baseQuantity: 1, baseUnit: 'ea',
       effectiveFrom: '2030-02-01', effectiveTo: '2030-02-28', lines: [] }]
     await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
-      const request = route.request(), { pathname } = new URL(request.url())
+      const request = route.request(), pathname = mockedPath(request)
       if (await answerAuth(route, pathname)) return
       if (pathname === '/api/project-members') return ok(route, [{ projectMemberId: 'pm', projectId,
         userId: 'demo-owner', projectRole: 'owner', memberStatus: 'active' }])
