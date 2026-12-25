@@ -31,6 +31,7 @@ import org.myweb.flowmat.domain.sales.repository.SalesShipmentRepository;
 import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
 import org.myweb.flowmat.global.id.IdGenerator;
+import org.myweb.flowmat.global.util.DocumentNumbers;
 import org.myweb.flowmat.global.util.StorableText;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -72,7 +73,7 @@ public class SalesReturnService {
         access.requireProjectReadAccess(project);
         List<SalesReturn> found = returns.findAllByProjectId(project).stream()
             .filter(one -> salesOrderId == null || salesOrderId.isBlank() || salesOrderId.trim().equals(one.getSalesOrderId()))
-            .sorted(Comparator.comparing(SalesReturn::getReturnNumber).reversed())
+            .sorted(Comparator.comparing(SalesReturn::getReturnNumber, DocumentNumbers.ORDER).reversed())
             .toList();
         return responses(found);
     }

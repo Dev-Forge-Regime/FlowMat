@@ -39,6 +39,7 @@ import org.myweb.flowmat.domain.sales.application.publicapi.ShipmentView;
 import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
 import org.myweb.flowmat.global.id.IdGenerator;
+import org.myweb.flowmat.global.util.DocumentNumbers;
 import org.myweb.flowmat.global.util.StorableText;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -85,7 +86,7 @@ public class SalesInvoiceService {
         List<SalesInvoice> found = invoices.findAllByProjectId(project).stream()
             .filter(one -> partnerId == null || partnerId.isBlank() || partnerId.trim().equals(one.getPartnerId()))
             .filter(one -> status == null || status.isBlank() || status.trim().equals(one.getStatus()))
-            .sorted(Comparator.comparing(SalesInvoice::getInvoiceNumber).reversed())
+            .sorted(Comparator.comparing(SalesInvoice::getInvoiceNumber, DocumentNumbers.ORDER).reversed())
             .toList();
         List<String> foundIds = found.stream().map(SalesInvoice::getInvoiceId).toList();
         Map<String, List<SalesInvoiceLine>> linesOf = found.isEmpty() ? Map.of()
@@ -181,7 +182,7 @@ public class SalesInvoiceService {
             }
             chosen.add(shipment);
         }
-        chosen.sort(Comparator.comparing(ShipmentView::shipmentNumber));
+        chosen.sort(Comparator.comparing(ShipmentView::shipmentNumber, DocumentNumbers.ORDER));
 
         SalesInvoice invoice = new SalesInvoice();
         invoice.setInvoiceId(ids.generate());
@@ -301,7 +302,7 @@ public class SalesInvoiceService {
         List<SalesInvoice> found = invoices.findAllByProjectId(project).stream()
             .filter(one -> SalesInvoice.ISSUED.equals(one.getStatus()))
             .filter(one -> !one.getIssueDate().isBefore(from) && !one.getIssueDate().isAfter(to))
-            .sorted(Comparator.comparing(SalesInvoice::getIssueDate).thenComparing(SalesInvoice::getInvoiceNumber))
+            .sorted(Comparator.comparing(SalesInvoice::getIssueDate).thenComparing(SalesInvoice::getInvoiceNumber, DocumentNumbers.ORDER))
             .toList();
         Map<String, List<SalesInvoiceLine>> linesOf = found.isEmpty() ? Map.of()
             : invoiceLines.findAllByInvoiceIdIn(found.stream().map(SalesInvoice::getInvoiceId).toList()).stream()
@@ -322,7 +323,7 @@ public class SalesInvoiceService {
             .filter(SalesCreditNote::issued)
             .filter(one -> !one.getIssueDate().isBefore(from) && !one.getIssueDate().isAfter(to))
             .sorted(Comparator.comparing(SalesCreditNote::getIssueDate)
-                .thenComparing(SalesCreditNote::getCreditNumber))
+                .thenComparing(SalesCreditNote::getCreditNumber, DocumentNumbers.ORDER))
             .toList();
         Map<String, SalesInvoice> amended = notes.isEmpty() ? Map.of() : invoices.findAllById(notes.stream()
             .map(SalesCreditNote::getInvoiceId).distinct().toList()).stream()

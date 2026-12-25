@@ -33,6 +33,9 @@ describe('overviewModel', () => {
       { salesOrderId: 'b', orderNumber: 'SO-0002', partnerName: 'Bakery', revenue: 3000, cost: null, margin: null, rate: null },
       { salesOrderId: 'a', orderNumber: 'SO-0001', partnerName: 'Bakery', revenue: 3000, cost: 2000, margin: 1000, rate: 1000 / 3000 }])
     expect(openOrders(orders)).toEqual({ count: 2, value: 2 * 6 * 300 })
+    // The newest number first, past four digits too.
+    const many = [order('c', 'SO-9999', 'bread'), order('d', 'SO-10000', 'bread')] as unknown as SalesOrderDto[]
+    expect(orderMargins(many, items, 1).map((one) => one.orderNumber)).toEqual(['SO-10000'])
   })
 
   it('splits what is owed into past due and counts late work orders', () => {
