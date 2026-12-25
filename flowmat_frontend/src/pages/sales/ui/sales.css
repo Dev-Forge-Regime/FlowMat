@@ -112,3 +112,21 @@
   padding: 6px 8px;
   vertical-align: top;
 }
+
+/* The form's column is narrow: what acts on a shipment or a return goes on lines of its own rather than out of sight. */
+.sales-layout td.ui-cluster {
+  flex-wrap: wrap;
+}
+
+/* The order's tables (its lines, shipments and returns) keep their buttons inside that column. */
+.sales-layout > :last-child table :is(th, td) {
+  padding-inline: 4px;
+}
+
+.sales-layout > :last-child table td.num {
+  white-space: normal;
+}
+
+.sales-layout form select[data-width='item'] {
+  max-width: 110px;
+}
