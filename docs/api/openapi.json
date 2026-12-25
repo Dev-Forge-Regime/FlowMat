@@ -4451,6 +4451,20 @@
         },
         "type" : "object"
       },
+      "ApiResponseStockByPlaceResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/StockByPlaceResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseStockImportResponse" : {
         "properties" : {
           "data" : {
@@ -20696,6 +20710,66 @@
         },
         "type" : "object"
       },
+      "StockByPlaceResponse" : {
+        "properties" : {
+          "places" : {
+            "items" : {
+              "$ref" : "#/components/schemas/StockByPlaceResponsePlace"
+            },
+            "type" : "array"
+          },
+          "unlisted" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "StockByPlaceResponseItem" : {
+        "properties" : {
+          "itemCode" : {
+            "type" : "string"
+          },
+          "itemId" : {
+            "type" : "string"
+          },
+          "storageCondition" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "StockByPlaceResponsePlace" : {
+        "properties" : {
+          "condition" : {
+            "type" : "string"
+          },
+          "items" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "locationId" : {
+            "type" : "string"
+          },
+          "mismatched" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "records" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "wanting" : {
+            "items" : {
+              "$ref" : "#/components/schemas/StockByPlaceResponseItem"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
       "StockImportRequest" : {
         "properties" : {
           "dryRun" : {
@@ -24963,7 +25037,7 @@
       "url" : "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
     "title" : "FlowMat API",
-    "version" : "2.17.0"
+    "version" : "2.19.0"
   },
   "openapi" : "3.1.0",
   "paths" : {
@@ -29920,6 +29994,13 @@
         }, {
           "in" : "query",
           "name" : "itemId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "location",
           "required" : false,
           "schema" : {
             "type" : "string"
@@ -40438,6 +40519,31 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ApiResponseListStorageLocationResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "storage-location-controller" ]
+      }
+    },
+    "/storage-locations/stock" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseStockByPlaceResponse"
                 }
               }
             },

@@ -57,6 +57,8 @@
 | 요청 | 권한 | 설명 |
 |---|---|---|
 | `GET /storage-locations?projectId=` | 읽기 | 트리 순서(부모 다음 자식)로 전체. 각 위치에 `path`("S1 / WH1 / Z1"), `depth`, `stockRecords`(재고를 가진 행 수), `itemCount` |
+| `GET /storage-locations/stock?projectId=` | 읽기 | 위치마다 안쪽 위치까지 센 재고 줄(`records`)과 품목 수(`items`), 그 위치에 바로 있는 줄 가운데 보관 조건이 다른 수(`mismatched`)와 그 품목(`wanting`), 위치의 조건(`condition`). 목록에 없는 위치 이름은 `unlisted` |
+| `GET /inventories?projectId=&location=` | 읽기 | 위치 하나(코드, 대소문자 무시)와 그 안쪽의 재고 모두. 목록에 없으면 400 |
 | `POST /storage-locations` | 쓰기 | `{projectId, locationCode, locationType, parentLocationId?, locationName?, note?, storageCondition?}` |
 | `PUT /storage-locations/{id}` | 쓰기 | 준 필드만 변경. `clearParent: true`는 최상위로, `active: false/true`, 빈 이름·메모는 지움 |
 | `DELETE /storage-locations/{id}` | 쓰기 | 소프트 삭제(L7) |
