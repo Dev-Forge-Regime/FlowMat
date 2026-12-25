@@ -45,6 +45,7 @@ import org.myweb.flowmat.domain.sales.application.publicapi.SalesReturnQuery;
 import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
 import org.myweb.flowmat.global.id.IdGenerator;
+import org.myweb.flowmat.global.util.DocumentNumbers;
 import org.myweb.flowmat.global.util.StorableText;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -88,7 +89,7 @@ public class CreditNoteService implements ReturnCancelGuard, ShipmentAllowanceSo
         access.requireProjectReadAccess(project);
         List<SalesCreditNote> found = creditNotes.findAllByProjectId(project).stream()
             .filter(one -> invoiceId == null || invoiceId.isBlank() || invoiceId.trim().equals(one.getInvoiceId()))
-            .sorted(Comparator.comparing(SalesCreditNote::getCreditNumber).reversed())
+            .sorted(Comparator.comparing(SalesCreditNote::getCreditNumber, DocumentNumbers.ORDER).reversed())
             .toList();
         return responses(found);
     }
@@ -169,7 +170,7 @@ public class CreditNoteService implements ReturnCancelGuard, ShipmentAllowanceSo
             .collect(Collectors.groupingBy(PaymentAllocation::getPaymentId,
                 Collectors.reducing(BigDecimal.ZERO, PaymentAllocation::getAmount, BigDecimal::add)));
         List<CustomerPayment> latest = payments.findAllById(on.keySet()).stream()
-            .sorted(Comparator.comparing(CustomerPayment::getReceivedOn).thenComparing(CustomerPayment::getPaymentNumber).reversed())
+            .sorted(Comparator.comparing(CustomerPayment::getReceivedOn).thenComparing(CustomerPayment::getPaymentNumber, DocumentNumbers.ORDER).reversed())
             .toList();
         List<CreditPreviewResponse.Release> plan = new ArrayList<>();
         BigDecimal left = shortfall;
@@ -282,7 +283,7 @@ public class CreditNoteService implements ReturnCancelGuard, ShipmentAllowanceSo
             }
             chosen.add(one);
         }
-        chosen.sort(Comparator.comparing(ReturnView::returnNumber));
+        chosen.sort(Comparator.comparing(ReturnView::returnNumber, DocumentNumbers.ORDER));
         checkAgainstReductions(invoice, lineOf, chosen);
 
         SalesCreditNote note = new SalesCreditNote();

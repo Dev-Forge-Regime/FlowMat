@@ -30,16 +30,16 @@ export function WorkerAttendancePay({ projectId, userId }: { projectId: string; 
     <section aria-label={t('Pay with premiums')} className="ui-stack--tight ui-follow">
       <strong>{t('Pay with premiums')}</strong>
       <form aria-label={t('Pay period')} noValidate onSubmit={submit} className="ui-toolbar-end">
-        <label className="ui-field">From
+        <label className="ui-field">{t('From date')}
           <input aria-label={t('Pay from')} type="date" value={shownFrom} onChange={(event) => setFrom(event.target.value)} />
         </label>
-        <label className="ui-field">To
+        <label className="ui-field">{t('To date')}
           <input aria-label={t('Pay to')} type="date" value={shownTo} onChange={(event) => setTo(event.target.value)} />
         </label>
         <button type="submit">{t('Show pay')}</button>
       </form>
       {problem && <p role="alert">{problem}</p>}
-      {query.isError && <p role="alert">{errorMessage(query.error, 'Could not load the pay.')}</p>}
+      {query.isError && <p role="alert">{errorMessage(query.error, t('Could not load the pay.'))}</p>}
       {data && data.days.length > 0 && (
         <ul aria-label={t('Pay by day')} className="ui-tight ui-indented">
           {data.days.map((day) => <li key={day.workDate}>{payDayText(day)}</li>)}

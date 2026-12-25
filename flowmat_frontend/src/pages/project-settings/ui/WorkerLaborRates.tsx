@@ -54,11 +54,11 @@ export function WorkerLaborRates({ projectId, userId }: { projectId: string; use
       )}
       {data && (
         <form aria-label={t('Set labor rate')} onSubmit={submit} className="ui-toolbar-end">
-          <label className="ui-field">Per hour
+          <label className="ui-field">{t('Per hour')}
             <input aria-label={t('Hourly rate')} inputMode="decimal" placeholder={t('unknown')} value={rate}
               onChange={(event) => setRate(event.target.value)} />
           </label>
-          <label className="ui-field">Applies from
+          <label className="ui-field">{t('Applies from')}
             <input aria-label={t('Rate applies from')} type="date" min={data.today} value={from} disabled={first && fromStart}
               onChange={(event) => setFrom(event.target.value)} />
           </label>
@@ -68,7 +68,7 @@ export function WorkerLaborRates({ projectId, userId }: { projectId: string; use
               {t('From the start (worked time already recorded gets this rate)')}
             </label>
           )}
-          <label className="ui-field">Reason
+          <label className="ui-field">{t('Reason')}
             <input aria-label={t('Rate reason')} maxLength={200} value={reason} onChange={(event) => setReason(event.target.value)} />
           </label>
           <button type="submit" disabled={set.isPending}>{t('Save rate')}</button>

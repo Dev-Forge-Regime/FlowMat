@@ -51,3 +51,35 @@ export function allowanceEntry(lines: AllowanceLineDto[], typed: Record<string, 
   return { allowances, supply, tax, total: supply + tax,
     error: error ?? (allowances.length === 0 ? t('Enter an amount to take off a line.') : null) }
 }
+
+/** A rate as typed, in hundredths of a percent: more than 0, at most 100, two decimals. Null when it is not one. */
+export function rateInHundredths(text: string): bigint | null {
+  const found = /^(\d{1,3})(?:\.(\d{0,2}))?$/.exec(text.trim())
+  if (!found) return null
+  const value = BigInt(found[1]) * 100n + BigInt((found[2] ?? '').padEnd(2, '0'))
+  return value > 0n && value <= 10000n ? value : null
+}
+
+/**
+ * One rate off a whole invoice as an amount per line (ADR-104), of what each line has left. The total is that rate of what is
+ * left of all lines, cut to the won; each line first gets its own share cut to the won, and the won still missing go one each
+ * to the lines that lost the largest part of a won, the earlier line first. So no line gets more than it has left. Lines that
+ * come to 0 are left out. Null when the rate is not one. Worked in whole numbers, so large amounts lose nothing.
+ */
+export function spreadRate(lines: AllowanceLineDto[], rate: string): Record<string, string> | null {
+  const hundredths = rateInHundredths(rate)
+  if (hundredths === null) return null
+  const open = lines.filter((line) => line.leftSupply > 0).map((line) => {
+    const times = BigInt(Math.round(line.leftSupply)) * hundredths
+    return { id: line.invoiceLineId, lineNo: line.lineNo, left: BigInt(Math.round(line.leftSupply)), share: times / 10000n,
+      lost: times % 10000n }
+  })
+  const total = (open.reduce((sum, one) => sum + one.left, 0n) * hundredths) / 10000n
+  let missing = total - open.reduce((sum, one) => sum + one.share, 0n)
+  for (const one of [...open].sort((a, b) => (a.lost === b.lost ? a.lineNo - b.lineNo : a.lost > b.lost ? -1 : 1))) {
+    if (missing <= 0n) break
+    one.share += 1n
+    missing -= 1n
+  }
+  return Object.fromEntries(open.filter((one) => one.share > 0n).map((one) => [one.id, one.share.toString()]))
+}

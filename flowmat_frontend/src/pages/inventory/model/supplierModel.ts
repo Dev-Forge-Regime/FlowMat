@@ -1,5 +1,6 @@
 import type { PurchaseOrderDto, PurchaseOrderInput } from '../../../entities/purchasing/api/usePurchaseOrders'
 import type { SupplierDto, SupplierInput, SupplierItemDto } from '../../../entities/purchasing/api/useSuppliers'
+import { compareDocumentNumbers } from '../../../shared/lib/documentNumber'
 import { formatQty } from '../../../shared/lib/formatQty'
 import { projectToday } from './equipmentScheduleModel'
 import { isLate, knownSuppliers, owedQuantity, returnValue } from './purchaseOrderModel'
@@ -303,7 +304,7 @@ export function priceHistory(orders: PurchaseOrderDto[], itemId: string, timeZon
     .flatMap((order) => order.lines.filter((line) => line.itemId === itemId && line.unitPrice != null)
       .map((line) => ({ at: order.orderedAt as string, point: { date: projectToday(timeZone, new Date(order.orderedAt as string)),
         supplierName: order.supplierName.trim(), orderNumber: order.orderNumber, unitPrice: line.unitPrice as number } })))
-    .sort((one, other) => other.at.localeCompare(one.at) || other.point.orderNumber.localeCompare(one.point.orderNumber))
+    .sort((one, other) => other.at.localeCompare(one.at) || compareDocumentNumbers(other.point.orderNumber, one.point.orderNumber))
     .map((one) => one.point)
 }
 

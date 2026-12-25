@@ -2,6 +2,7 @@ import type { ReceivableDto, SalesInvoiceDto } from '../../../entities/billing/a
 import type { PayableDto, PurchaseInvoiceDto } from '../../../entities/billing/api/usePurchases'
 import type { OpportunityDto } from '../../../entities/crm/api/useCrm'
 import type { SalesOrderDto } from '../../../entities/sales/api/useSalesOrders'
+import { compareDocumentNumbers } from '../../../shared/lib/documentNumber'
 import type { InventoryDto, ItemDto, ReorderLineDto, WorkOrderDto } from '../../../shared/types/api'
 
 /** The last `count` months ending with today's, as yyyy-mm, oldest first. */
@@ -125,7 +126,7 @@ export function orderMargins(orders: SalesOrderDto[], items: ItemDto[], limit = 
   const costOf = new Map(items.map((item) => [item.itemId, item.unitCost && item.unitCost > 0 ? item.unitCost : null]))
   return orders
     .filter((one) => one.status === 'confirmed')
-    .sort((a, b) => b.orderNumber.localeCompare(a.orderNumber))
+    .sort((a, b) => compareDocumentNumbers(b.orderNumber, a.orderNumber))
     .slice(0, limit)
     .map((one) => {
       const revenue = one.lines.reduce((sum, line) => sum + line.lineValue, 0)

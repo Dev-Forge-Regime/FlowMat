@@ -25,6 +25,7 @@ import org.myweb.flowmat.domain.project.application.publicapi.ProjectAccess;
 import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
 import org.myweb.flowmat.global.id.IdGenerator;
+import org.myweb.flowmat.global.util.DocumentNumbers;
 import org.myweb.flowmat.global.util.StorableText;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -55,7 +56,7 @@ public class RefundService {
         String project = required(projectId, "projectId");
         access.requireProjectReadAccess(project);
         return responses(refunds.findAllByProjectId(project).stream()
-            .sorted(Comparator.comparing(CustomerRefund::getRefundNumber).reversed()).toList());
+            .sorted(Comparator.comparing(CustomerRefund::getRefundNumber, DocumentNumbers.ORDER).reversed()).toList());
     }
 
     @Transactional

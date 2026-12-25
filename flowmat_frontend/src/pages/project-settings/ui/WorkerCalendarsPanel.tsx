@@ -152,7 +152,7 @@ function WorkerCalendarEditor({ projectId, worker, today, editable, copyTargets,
         <DayHistory projectId={projectId} userId={worker.userId} />
         {worker.daysOff.length > 0 && <ul>{worker.daysOff.map((off) => <li key={off.dayOffId}>{t('Off {when}', { when: dayOffText(off) })}</li>)}</ul>}
         {(worker.days ?? []).length > 0 && <ul>{(worker.days ?? []).map((day) => <li key={day.date}>{workerDayText(day)}</li>)}</ul>}
-        <p className="inspector-hint">Only the project owner or {worker.userId} can change this calendar.</p>
+        <p className="inspector-hint">{t('Only the project owner or {userId} can change this calendar.', { userId: worker.userId })}</p>
       </div>
     )
   }
@@ -451,7 +451,7 @@ function WorkerDayChanges({ projectId, worker, copyTargets }: { projectId: strin
           onChange={(event) => setForm((current) => ({ ...current, through: event.target.value }))} />
         <label>
           <input type="checkbox" checked={form.closed}
-            onChange={(event) => setForm((current) => ({ ...current, closed: event.target.checked }))} /> Off that day
+            onChange={(event) => setForm((current) => ({ ...current, closed: event.target.checked }))} /> {t('Off that day')}
         </label>
         {!form.closed && form.shifts.map((shift, index) => (
           <span key={index} className="ui-inline-flex ui-choice--tight">

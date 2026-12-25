@@ -15,6 +15,7 @@ import org.myweb.flowmat.domain.sales.domain.entity.SalesShipmentLine;
 import org.myweb.flowmat.domain.sales.repository.SalesOrderRepository;
 import org.myweb.flowmat.domain.sales.repository.SalesShipmentLineRepository;
 import org.myweb.flowmat.domain.sales.repository.SalesShipmentRepository;
+import org.myweb.flowmat.global.util.DocumentNumbers;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -48,7 +49,7 @@ class SalesShipmentQueryImpl implements SalesShipmentQuery {
         }
         return views(shipments.findAllBySalesOrderIdIn(byId.keySet()).stream()
             .filter(one -> SalesShipment.SHIPPED.equals(one.getStatus()))
-            .sorted(Comparator.comparing(SalesShipment::getShipmentNumber).reversed())
+            .sorted(Comparator.comparing(SalesShipment::getShipmentNumber, DocumentNumbers.ORDER).reversed())
             .toList());
     }
 

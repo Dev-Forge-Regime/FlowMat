@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import org.myweb.flowmat.global.util.DocumentNumbers;
 
 /**
  * How a payment is spread over a customer's open invoices (docs/architecture/adr/ADR-057-customer-payments.md decision 3) and how a
@@ -29,7 +30,7 @@ public final class Allocations {
     /** Fills the invoices that fall due first, then by number, until the money runs out; invoices with nothing left are skipped. */
     public static List<Share> fill(List<Open> open, BigDecimal amount) {
         List<Open> ordered = open.stream()
-            .sorted(Comparator.comparing(Open::dueDate).thenComparing(Open::invoiceNumber))
+            .sorted(Comparator.comparing(Open::dueDate).thenComparing(Open::invoiceNumber, DocumentNumbers.ORDER))
             .toList();
         List<Share> shares = new ArrayList<>();
         BigDecimal left = amount;

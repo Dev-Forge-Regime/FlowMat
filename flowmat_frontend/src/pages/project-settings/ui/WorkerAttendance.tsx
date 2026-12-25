@@ -108,10 +108,10 @@ export function WorkerAttendance({ projectId, userId }: { projectId: string; use
       <summary>{t('Attendance')}</summary>
       {query.isError && <p role="alert">{errorMessage(query.error, t('Could not load the attendance.'))}</p>}
       {data && (data.open
-        ? <p aria-label={t('At work')}>Clocked in since {savedAtText(data.open.clockIn)}.{' '}
+        ? <p aria-label={t('At work')}>{t('Clocked in since {time}.', { time: savedAtText(data.open.clockIn) })}{' '}
           <button type="button" disabled={clockOut.isPending}
             onClick={() => data.open && clockOut.mutate({ attendanceId: data.open.attendanceId })}>{t('Clock out now')}</button></p>
-        : <p aria-label={t('At work')}>Not clocked in.{' '}
+        : <p aria-label={t('At work')}>{t('Not clocked in.')}{' '}
           <button type="button" disabled={record.isPending}
             onClick={() => record.mutate({ requestId: newRequestId(), clockIn: new Date().toISOString() })}>{t('Clock in now')}</button></p>)}
       {days.length > 0 && (
@@ -141,13 +141,13 @@ export function WorkerAttendance({ projectId, userId }: { projectId: string; use
       )}
       {data && (
         <form aria-label={t('Record attendance')} onSubmit={submit} className="ui-toolbar-end">
-          <label className="ui-field">Clock in
+          <label className="ui-field">{t('Clock in')}
             <input type="datetime-local" aria-label={t('Clock in')} value={clockIn} onChange={(event) => editDraft({ clockIn: event.target.value })} />
           </label>
-          <label className="ui-field">Clock out
+          <label className="ui-field">{t('Clock out')}
             <input type="datetime-local" aria-label={t('Clock out')} value={clockOutAt} onChange={(event) => editDraft({ clockOutAt: event.target.value })} />
           </label>
-          <label className="ui-field">Note
+          <label className="ui-field">{t('Note')}
             <input aria-label={t('Attendance note')} maxLength={200} value={note} onChange={(event) => editDraft({ note: event.target.value })} />
           </label>
           <button type="submit" disabled={record.isPending}>{t('Save attendance')}</button>
@@ -158,10 +158,10 @@ export function WorkerAttendance({ projectId, userId }: { projectId: string; use
       {data && (
         <form aria-label={t('Attendance CSV')} onSubmit={(event) => void downloadCsv(event)}
           className="ui-toolbar-end ui-follow--snug">
-          <label className="ui-field">From
+          <label className="ui-field">{t('From date')}
             <input type="date" aria-label={t('Download from')} value={exportFrom ?? data.from} onChange={(event) => setExportFrom(event.target.value)} />
           </label>
-          <label className="ui-field">To
+          <label className="ui-field">{t('To date')}
             <input type="date" aria-label={t('Download to')} value={exportTo ?? data.today} onChange={(event) => setExportTo(event.target.value)} />
           </label>
           <button type="submit" disabled={exporting}>{exporting ? t('Reading...') : t('Download CSV')}</button>
