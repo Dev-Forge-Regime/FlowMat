@@ -59,6 +59,7 @@ public class CustomerPaymentService {
     private final AllocationReleases releases;
     private final PaymentReleaseRepository released;
     private final PartnerQuery partners;
+    private final ClosedMonths closedMonths;
     private final ProjectAccess access;
     private final IdGenerator ids;
 
@@ -104,6 +105,7 @@ public class CustomerPaymentService {
         if (request.receivedOn() == null) {
             throw bad("receivedOn is required.");
         }
+        closedMonths.requireOpen(projectId, request.receivedOn());
         BigDecimal amount = Allocations.won(request.amount());
         if (amount == null) {
             throw bad("amount is whole won, more than 0 and at most " + Allocations.MAX_AMOUNT.toPlainString() + ".");
@@ -187,6 +189,7 @@ public class CustomerPaymentService {
         if (CustomerPayment.CANCELLED.equals(payment.getStatus())) {
             return responses(List.of(payment)).get(0);
         }
+        closedMonths.requireOpen(payment.getProjectId(), payment.getReceivedOn());
         String reason = request == null ? null : text(request.reason(), "reason", MAX_NOTE);
         if (reason == null) {
             throw bad("Say why the payment is cancelled.");

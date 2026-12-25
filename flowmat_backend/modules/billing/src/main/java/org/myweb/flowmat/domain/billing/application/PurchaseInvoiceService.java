@@ -68,6 +68,7 @@ public class PurchaseInvoiceService {
     private final PurchaseReceiptQuery receipts;
     private final PartnerQuery partners;
     private final ProjectCalendarQuery calendar;
+    private final ClosedMonths closedMonths;
     private final ProjectAccess access;
     private final IdGenerator ids;
 
@@ -134,6 +135,7 @@ public class PurchaseInvoiceService {
         if (request.issueDate() == null) {
             throw bad("issueDate is required.");
         }
+        closedMonths.requireOpen(projectId, request.issueDate());
         String number = text(request.supplierInvoiceNumber(), "supplierInvoiceNumber", MAX_NUMBER);
         if (number != null && invoices.findAllByProjectId(projectId).stream().anyMatch(one -> PurchaseInvoice.RECORDED.equals(one.getStatus())
             && supplier.partnerId().equals(one.getPartnerId()) && one.getSupplierInvoiceNumber() != null
@@ -233,6 +235,7 @@ public class PurchaseInvoiceService {
         if (PurchaseInvoice.CANCELLED.equals(invoice.getStatus())) {
             return responses(List.of(invoice)).get(0);
         }
+        closedMonths.requireOpen(projectId, invoice.getIssueDate());
         String reason = text(reasonGiven, "reason", MAX_NOTE);
         if (reason == null) {
             throw bad("Say why the purchase invoice is cancelled.");

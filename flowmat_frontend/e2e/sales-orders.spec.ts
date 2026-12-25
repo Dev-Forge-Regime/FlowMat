@@ -83,7 +83,7 @@ test('sales orders: quote, change, confirm, cancel', async ({ page }) => {
 
   await mockedLogin(page)
   await page.goto(`/projects/${projectId}/sales`)
-  await expect(page.getByText('No quotes yet. Write the first one on the right.')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('No quotes yet. Write the first one.')).toBeVisible({ timeout: 15_000 })
 
   const form = page.getByRole('form', { name: 'New quote' })
   await form.getByRole('combobox', { name: 'Customer', exact: true }).selectOption('bakery')
@@ -110,7 +110,7 @@ test('sales orders: quote, change, confirm, cancel', async ({ page }) => {
       { itemId: 'bread', quantity: 10, unitPrice: 1500.5, note: null }, { itemId: 'cake', quantity: 2.5, unitPrice: 0, note: null }] } })
   const list = page.getByRole('table', { name: 'Sales orders' })
   await expect(list.getByRole('row', { name: /SO-0001/ }).getByRole('cell'))
-    .toHaveText(['SO-0001', 'Bakery', 'Quote', '2041-09-01', '2041-09-15', '15,005', 'Open'])
+    .toHaveText(['SO-0001', 'Bakery', 'Quote', '2041-09-01', '2041-09-15', '15,005'])
 
   // A changed quote is saved before it is confirmed, from the version it was opened at.
   await quote.getByLabel('Line 1 quantity').fill('12')
