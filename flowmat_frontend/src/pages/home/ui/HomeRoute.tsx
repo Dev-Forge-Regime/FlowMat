@@ -321,10 +321,10 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
         </header>
 
         <h1 className="mb-1.5 text-2xl font-bold tracking-tight">
-          {currentUser ? `안녕하세요, ${currentUser.userName}님` : '안녕하세요'}
+          {currentUser ? t('Hello, {userName}', { userName: currentUser.userName }) : t('Hello')}
         </h1>
         <p className="mb-8 text-[14.5px] text-[var(--hp-muted)]">
-          오늘도 생산 흐름을 정리해볼까요.
+          {t("Let's get your production flow in order today.")}
         </p>
 
         {currentUser?.userId && <NotificationsPanel userId={currentUser.userId} />}
@@ -352,18 +352,18 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
             className="flex h-full min-w-0 flex-col rounded-2xl bg-[var(--hp-card)] p-5 ring-1 ring-transparent transition focus-within:bg-[var(--hp-card-2)] focus-within:ring-[var(--accent)]"
           >
             <label className="mb-1 block text-[13px] font-semibold">
-              새 프로젝트
+              {t('New project')}
             </label>
             <p className="mb-3 text-xs text-[var(--hp-muted)]">
               {ownDataStart
                 ? t('Opens the guide for bringing in your items, BOMs and stock.')
-                : purpose === 'erp' ? '공정도 없이 거래처 화면을 엽니다.' : '첫 공정도도 함께 만들고 편집기를 엽니다.'}
+                : purpose === 'erp' ? t('Opens the partners screen, without a flow chart.') : t('Also makes the first flow chart and opens the editor.')}
             </p>
 
             <input
               value={projectName}
               onChange={(event) => setProjectName(event.target.value)}
-              placeholder="프로젝트 이름"
+              placeholder={t('Project name')}
               required
               className="mb-2 w-full rounded-[11px] border-2 border-[var(--hp-line)] bg-[var(--hp-bg)] px-3.5 py-2.5 text-sm text-[var(--hp-text)] outline-none placeholder:text-[var(--hp-faint)] focus:border-[var(--accent)] focus:shadow-[0_0_0_3px_var(--accent-bg)]"
             />
@@ -371,30 +371,30 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
             <textarea
               value={projectDesc}
               onChange={(event) => setProjectDesc(event.target.value)}
-              placeholder="설명 (선택)"
+              placeholder={t('Description (optional)')}
               rows={2}
               className="mb-2 w-full resize-none rounded-[11px] border-2 border-[var(--hp-line)] bg-[var(--hp-bg)] px-3.5 py-2.5 text-sm text-[var(--hp-text)] outline-none placeholder:text-[var(--hp-faint)] focus:border-[var(--accent)] focus:shadow-[0_0_0_3px_var(--accent-bg)]"
             />
 
             <select
-              aria-label="쓰임"
+              aria-label={t('What it is for')}
               value={purpose}
               onChange={(event) => setPurpose(event.target.value as keyof typeof EDITION_PRESETS)}
               className="mb-2 w-full rounded-[11px] border-2 border-[var(--hp-line)] bg-[var(--hp-bg)] px-3.5 py-2.5 text-sm text-[var(--hp-text)] outline-none focus:border-[var(--accent)]"
             >
-              <option value="all">전체: ERP, MES, 공정도</option>
-              <option value="erp">ERP만: 거래처·영업·구매·전표 (공정도 없이)</option>
-              <option value="mes">MES와 공정도</option>
+              <option value="all">{t('Everything: ERP, MES, flow charts')}</option>
+              <option value="erp">{t('ERP only: partners, sales, purchasing, invoices (no flow charts)')}</option>
+              <option value="mes">{t('MES and flow charts')}</option>
             </select>
 
             {teamOrganizations.length > 0 && (
               <select
-                aria-label="조직"
+                aria-label={t('Organization')}
                 value={chosenOrganizationId}
                 onChange={(event) => setOrganizationId(event.target.value)}
                 className="mb-2 w-full rounded-[11px] border-2 border-[var(--hp-line)] bg-[var(--hp-bg)] px-3.5 py-2.5 text-sm text-[var(--hp-text)] outline-none focus:border-[var(--accent)]"
               >
-                <option value="">개인 작업 공간 (기본)</option>
+                <option value="">{t('Personal workspace (default)')}</option>
                 {teamOrganizations.map((organization) => (
                   <option key={organization.organizationId} value={organization.organizationId}>
                     {organization.organizationName}
@@ -408,14 +408,14 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
               disabled={createProjectMutation.isPending || createWorkflowMutation.isPending || !currentUser?.userId}
               className="mt-auto flex h-11 w-full items-center justify-center rounded-[11px] bg-[var(--accent-strong)] text-sm font-bold text-[var(--on-accent)] transition hover:brightness-90 active:scale-[0.98] disabled:opacity-60"
             >
-              {createProjectMutation.isPending ? '만드는 중...' : '만들기'}
+              {createProjectMutation.isPending ? t('Creating...') : t('Create')}
             </button>
 
             {createProjectMutation.isError && (
               <p className="mt-2 text-[12.5px] text-[var(--hp-danger)]">
                 {createProjectMutation.error instanceof Error
                   ? createProjectMutation.error.message
-                  : '프로젝트 생성에 실패했습니다.'}
+                  : t('Could not create the project.')}
               </p>
             )}
           </form>
@@ -428,18 +428,18 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
               className="mb-3.5 flex min-w-0 items-baseline gap-1.5 text-[13px] font-semibold"
               title={selectedProjectId}
             >
-              <span className="flex-shrink-0">새 공정도</span>
+              <span className="flex-shrink-0">{t('New flow chart')}</span>
               <span className="truncate text-xs font-normal text-[var(--hp-faint)]">
                 {selectedProject
                   ? `· ${selectedProject.projectName}`
-                  : '· 프로젝트를 먼저 선택해주세요'}
+                  : t('· choose a project first')}
               </span>
             </label>
 
             <input
               value={workflowName}
               onChange={(event) => setWorkflowName(event.target.value)}
-              placeholder="공정도 이름"
+              placeholder={t('Flow chart name')}
               required
               className="mb-2 w-full rounded-[11px] border-2 border-[var(--hp-line)] bg-[var(--hp-bg)] px-3.5 py-2.5 text-sm text-[var(--hp-text)] outline-none placeholder:text-[var(--hp-faint)] focus:border-[var(--accent)] focus:shadow-[0_0_0_3px_var(--accent-bg)]"
             />
@@ -447,7 +447,7 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
             <textarea
               value={workflowDesc}
               onChange={(event) => setWorkflowDesc(event.target.value)}
-              placeholder="설명 (선택)"
+              placeholder={t('Description (optional)')}
               rows={2}
               className="mb-2 w-full resize-none rounded-[11px] border-2 border-[var(--hp-line)] bg-[var(--hp-bg)] px-3.5 py-2.5 text-sm text-[var(--hp-text)] outline-none placeholder:text-[var(--hp-faint)] focus:border-[var(--accent)] focus:shadow-[0_0_0_3px_var(--accent-bg)]"
             />
@@ -457,19 +457,19 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
               disabled={!selectedProjectId || createWorkflowMutation.isPending}
               className="mt-auto flex h-11 w-full items-center justify-center rounded-[11px] bg-[var(--accent-strong)] text-sm font-bold text-[var(--on-accent)] transition hover:brightness-90 active:scale-[0.98] disabled:opacity-60"
             >
-              {createWorkflowMutation.isPending ? '만드는 중...' : '만들기'}
+              {createWorkflowMutation.isPending ? t('Creating...') : t('Create')}
             </button>
 
             {createWorkflowMutation.isError && (
               <p className="mt-2 text-[12.5px] text-[var(--hp-danger)]">
                 {createWorkflowMutation.error instanceof Error
                   ? createWorkflowMutation.error.message
-                  : '공정도 생성에 실패했습니다.'}
+                  : t('Could not create the flow chart.')}
               </p>
             )}
-          </form> : <section aria-label="ERP로 시작하기" className="flex h-full min-w-0 flex-col rounded-2xl bg-[var(--hp-card)] p-5">
-            <h2 className="mb-1 text-[13px] font-semibold">ERP로 시작하기</h2>
-            <p className="mb-3 text-xs text-[var(--hp-muted)]">이 프로젝트는 공정도 없이 씁니다. 거래처를 넣고 견적·수주, 출하, 매출 전표, 입금 순서로 갑니다.</p>
+          </form> : <section aria-label={t('Start with ERP')} className="flex h-full min-w-0 flex-col rounded-2xl bg-[var(--hp-card)] p-5">
+            <h2 className="mb-1 text-[13px] font-semibold">{t('Start with ERP')}</h2>
+            <p className="mb-3 text-xs text-[var(--hp-muted)]">{t('This project is used without flow charts. Add partners, then go on to quotes and orders, shipments, sales invoices and payments.')}</p>
             <div className="flex flex-wrap gap-2">
               {projectLinks.filter((item) => item.module === 'erp').map((item) => (
                 <Link key={item.label} to={item.to} className="rounded-full border border-[var(--hp-line)] px-3 py-1 text-[12.5px] text-[var(--hp-muted)] hover:border-[var(--accent)] hover:text-[var(--hp-text)]">
@@ -484,24 +484,24 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
         </div>
 
         <div className="mb-3.5 flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-[var(--hp-muted)]">프로젝트</h2>
+          <h2 className="text-sm font-semibold text-[var(--hp-muted)]">{t('Projects')}</h2>
         </div>
 
         {isProjectsLoading && (
-          <p className="mb-4 text-sm text-[var(--hp-muted)]">불러오는 중...</p>
+          <p className="mb-4 text-sm text-[var(--hp-muted)]">{t('Loading...')}</p>
         )}
 
         {isProjectsError && (
           <p className="mb-4 text-sm text-[var(--hp-danger)]">
             {projectsError instanceof Error
               ? projectsError.message
-              : '프로젝트를 불러오지 못했습니다.'}
+              : t('Could not load the projects.')}
           </p>
         )}
 
         {!isProjectsLoading && !isProjectsError && projects.length === 0 && (
           <p className="mb-4 text-sm text-[var(--hp-faint)]">
-            아직 프로젝트가 없습니다. 위에서 새로 만들어보세요.
+            {t('No projects yet. Create one above.')}
           </p>
         )}
 
@@ -547,24 +547,24 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
 
         {flowOn && <>
         <div className="mb-3.5 flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-[var(--hp-muted)]">공정도</h2>
+          <h2 className="text-sm font-semibold text-[var(--hp-muted)]">{t('Flow charts')}</h2>
         </div>
 
         {!selectedProjectId && (
           <p className="text-sm text-[var(--hp-faint)]">
-            먼저 프로젝트를 선택해주세요.
+            {t('Choose a project first.')}
           </p>
         )}
 
         {selectedProjectId && isWorkflowsLoading && (
-          <p className="text-sm text-[var(--hp-muted)]">불러오는 중...</p>
+          <p className="text-sm text-[var(--hp-muted)]">{t('Loading...')}</p>
         )}
 
         {selectedProjectId && isWorkflowsError && (
           <p className="text-sm text-[var(--hp-danger)]">
             {workflowsError instanceof Error
               ? workflowsError.message
-              : '공정도를 불러오지 못했습니다.'}
+              : t('Could not load the flow charts.')}
           </p>
         )}
 
@@ -573,7 +573,7 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
           !isWorkflowsError &&
           workflows.length === 0 && (
             <p className="text-sm text-[var(--hp-faint)]">
-              이 프로젝트에는 아직 공정도가 없습니다.
+              {t('This project has no flow charts yet.')}
             </p>
           )}
 
@@ -688,7 +688,7 @@ export function HomeRoute() {
         })
       } else {
         if (!isEmailVerified) {
-          throw new Error('회원가입 전에 이메일 인증을 완료해주세요.')
+          throw new Error(t('Verify your e-mail before signing up.'))
         }
 
         await signupMutation.mutateAsync({
@@ -722,7 +722,7 @@ export function HomeRoute() {
           ? error.message
           : error && typeof error === 'object' && 'message' in error
             ? String((error as { message: unknown }).message)
-            : '인증 처리에 실패했습니다.'
+            : t('Could not sign you in or up.')
 
       setAuthError(message)
       setShowDormantHelp(message.toLowerCase().includes('dormant'))
@@ -739,12 +739,12 @@ export function HomeRoute() {
 
     try {
       await sendEmailCodeMutation.mutateAsync(authEmail.trim())
-      setAuthInfo('이메일 인증 코드를 전송했습니다.')
+      setAuthInfo(t('A verification code was sent to your e-mail.'))
     } catch (error) {
       setAuthError(
         error instanceof Error
           ? error.message
-          : '이메일 인증 코드 전송에 실패했습니다.'
+          : t('Could not send the verification code.')
       )
     }
   }
@@ -760,13 +760,13 @@ export function HomeRoute() {
       })
 
       setIsEmailVerified(true)
-      setAuthInfo('이메일 인증이 완료되었습니다.')
+      setAuthInfo(t('Your e-mail is verified.'))
     } catch (error) {
       setIsEmailVerified(false)
       setAuthError(
         error instanceof Error
           ? error.message
-          : '이메일 인증에 실패했습니다.'
+          : t('Could not verify the e-mail.')
       )
     }
   }
@@ -778,13 +778,13 @@ export function HomeRoute() {
     try {
       await requestDormantReactivationMutation.mutateAsync(authUserId.trim())
       setAuthInfo(
-        '휴면 계정이라면 등록된 이메일로 재활성화 안내를 전송했습니다.'
+        t('If the account is dormant, reactivation instructions were sent to its e-mail.')
       )
     } catch (error) {
       setAuthError(
         error instanceof Error
           ? error.message
-          : '휴면 계정 재활성화 요청에 실패했습니다.'
+          : t('Could not request reactivation.')
       )
     }
   }
@@ -794,8 +794,8 @@ export function HomeRoute() {
     setAuthInfo(null)
 
     const confirmed = await askConfirm({
-      message: '계정을 휴면 상태로 전환하고 지금 로그아웃하시겠습니까?',
-      action: '휴면 상태로 전환',
+      message: t('Make the account dormant and log out now?'),
+      action: t('Make dormant'),
     })
 
     if (!confirmed) {
@@ -809,13 +809,13 @@ export function HomeRoute() {
       setAuthMode('login')
       setAuthPassword('')
       setAuthInfo(
-        '계정이 휴면 상태로 전환되었습니다. 재활성화 이메일을 통해 다시 로그인할 수 있습니다.'
+        t('The account is dormant now. You can log in again through the reactivation e-mail.')
       )
     } catch (error) {
       setAuthError(
         error instanceof Error
           ? error.message
-          : '휴면 상태 전환에 실패했습니다.'
+          : t('Could not make the account dormant.')
       )
     }
   }
@@ -869,7 +869,7 @@ export function HomeRoute() {
           </h1>
 
           <p className="mb-6 text-[13px] leading-relaxed text-[var(--hp-muted)]">
-            범용 공정도를 한눈에 설계하고 추적하세요.
+            {t('Design and follow any process flow at a glance.')}
           </p>
 
           <form
@@ -922,7 +922,7 @@ export function HomeRoute() {
                       onChange={(event) =>
                         setAuthUserName(event.target.value)
                       }
-                      placeholder="홍길동"
+                      placeholder={t('Jane Doe')}
                       required
                       className="w-full rounded-[9px] border border-[var(--hp-line)] bg-[var(--hp-tint)] px-3 py-2.5 text-sm text-[var(--hp-text)] outline-none transition placeholder:text-[var(--hp-faint)] focus:border-[var(--accent)] focus:bg-[var(--accent)]/[0.03] focus:shadow-[0_0_0_3px_var(--accent-bg)]"
                     />
@@ -937,7 +937,7 @@ export function HomeRoute() {
                       onChange={(event) =>
                         setAuthNickname(event.target.value)
                       }
-                      placeholder="닉네임"
+                      placeholder={t('Nickname')}
                       required
                       className="w-full rounded-[9px] border border-[var(--hp-line)] bg-[var(--hp-tint)] px-3 py-2.5 text-sm text-[var(--hp-text)] outline-none transition placeholder:text-[var(--hp-faint)] focus:border-[var(--accent)] focus:bg-[var(--accent)]/[0.03] focus:shadow-[0_0_0_3px_var(--accent-bg)]"
                     />
@@ -989,7 +989,7 @@ export function HomeRoute() {
                       onChange={(event) =>
                         setAuthEmailCode(event.target.value)
                       }
-                      placeholder="인증 코드"
+                      placeholder={t('Verification code')}
                       required
                       disabled={isEmailVerified}
                       className="min-w-0 flex-1 rounded-[9px] border border-[var(--hp-line)] bg-[var(--hp-tint)] px-3 py-2.5 text-sm text-[var(--hp-text)] outline-none transition placeholder:text-[var(--hp-faint)] focus:border-[var(--accent)] focus:bg-[var(--accent)]/[0.03] focus:shadow-[0_0_0_3px_var(--accent-bg)] disabled:opacity-60"
@@ -1080,7 +1080,7 @@ export function HomeRoute() {
               />
               {authMode === 'signup' && (
                 <p id="signup-password-rule" className="mt-1 text-[11px] text-[var(--hp-muted)]">
-                  8자 이상, 아이디·이메일과 다르게
+                  {t('At least 8 characters, not your user ID or e-mail')}
                 </p>
               )}
             </div>
@@ -1131,8 +1131,8 @@ export function HomeRoute() {
 
             <div className="mt-4 text-center text-xs text-[var(--hp-muted)]">
               {authMode === 'login'
-                ? '계정이 없으신가요? '
-                : '이미 계정이 있으신가요? '}
+                ? t('No account yet? ')
+                : t('Already have an account? ')}
 
               <button
                 type="button"
