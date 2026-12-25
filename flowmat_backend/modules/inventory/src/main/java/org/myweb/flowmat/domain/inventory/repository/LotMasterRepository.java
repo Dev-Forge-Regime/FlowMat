@@ -5,11 +5,12 @@ import java.util.List;
 import java.util.Optional;
 import org.myweb.flowmat.domain.inventory.domain.entity.LotMaster;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-public interface LotMasterRepository extends JpaRepository<LotMaster, String> {
+public interface LotMasterRepository extends JpaRepository<LotMaster, String>, JpaSpecificationExecutor<LotMaster> {
 
     boolean existsByProjectIdAndLotNoIgnoreCase(String projectId, String lotNo);
 
