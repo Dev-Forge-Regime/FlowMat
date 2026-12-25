@@ -6,6 +6,8 @@ import { errorMessage } from '../../../shared/lib/errorMessage'
 import { localToday } from '../../../shared/lib/localDate'
 import { won } from '../model/billingModel'
 import { StatusMark } from '../../../shared/ui/StatusBadge'
+import { ClosedCancelNote, ClosedDateNote, useClosedThrough } from './ClosedMonth'
+import { inClosedMonth } from '../model/periodCloseModel'
 
 function newRequestId(): string {
   return typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `write-off-${Date.now()}-${Math.random()}`
@@ -33,6 +35,7 @@ export function WriteOffPanel({ projectId, invoice, onClose }: { projectId: stri
   const [problem, setProblem] = useState<string | null>(null)
   const [reasons, setReasons] = useState<Record<string, string>>({})
   const requestId = useRef(newRequestId())
+  const closed = useClosedThrough()
   const mine = (list.data ?? []).filter((one) => one.invoiceId === invoice.invoiceId)
   const shown = problem ?? (writeOff.isError ? errorMessage(writeOff.error) : cancel.isError ? errorMessage(cancel.error) : null)
 
@@ -61,6 +64,7 @@ export function WriteOffPanel({ projectId, invoice, onClose }: { projectId: stri
         onChange={(event) => setReason(event.target.value)} /></label>
       <button type="button" disabled={writeOff.isPending} onClick={submit}>{t('Write off')}</button>
     </div>}
+    <ClosedDateNote closedThrough={closed} date={writtenOffOn} />
     {shown && <p role="alert">{shown}</p>}
     {mine.length > 0 && <table aria-label={t('Write-offs')} data-width="full" data-align="left">
       <thead><tr><th>{t('Number')}</th><th>{t('Written off on')}</th><th>{t('Amount')}</th><th>{t('Reason')}</th><th>{t('Status')}</th><th /></tr></thead>
@@ -69,10 +73,12 @@ export function WriteOffPanel({ projectId, invoice, onClose }: { projectId: stri
         <td><StatusMark tone={one.status === 'issued' ? 'good' : 'off'}>{one.status === 'issued' ? t('Written off') : t('Cancelled')}</StatusMark></td>
         <td>{one.status === 'issued' && <span className="ui-cluster">
           <input aria-label={t('Reason to cancel {number}', { number: one.writeOffNumber })} value={reasons[one.writeOffId] ?? ''}
-            maxLength={500} data-width="reason" onChange={(event) => setReasons({ ...reasons, [one.writeOffId]: event.target.value })} />
-          <button type="button" disabled={cancel.isPending || !(reasons[one.writeOffId] ?? '').trim()}
+            maxLength={500} data-width="reason" disabled={inClosedMonth(closed, one.writtenOffOn)}
+            onChange={(event) => setReasons({ ...reasons, [one.writeOffId]: event.target.value })} />
+          <button type="button" disabled={inClosedMonth(closed, one.writtenOffOn) || cancel.isPending || !(reasons[one.writeOffId] ?? '').trim()}
             onClick={() => cancel.mutate({ writeOffId: one.writeOffId, reason: (reasons[one.writeOffId] ?? '').trim() })}>
             {t('Cancel write-off')}</button>
+          {inClosedMonth(closed, one.writtenOffOn) && <ClosedCancelNote closedThrough={closed!} />}
         </span>}</td>
       </tr>)}</tbody>
     </table>}

@@ -10,6 +10,8 @@ import { won } from '../model/billingModel'
 import { creditNotePayload, creditTotals } from '../model/creditNoteModel'
 import { AllowanceForm } from './AllowanceForm'
 import { StatusMark } from '../../../shared/ui/StatusBadge'
+import { ClosedCancelNote, ClosedDateNote, useClosedThrough } from './ClosedMonth'
+import { inClosedMonth } from '../model/periodCloseModel'
 
 function newRequestId(): string {
   return typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `credit-${Date.now()}-${Math.random()}`
@@ -29,6 +31,7 @@ export function CreditNotePanel({ projectId, invoice, onClose }: { projectId: st
   const [problem, setProblem] = useState<string | null>(null)
   const [reasons, setReasons] = useState<Record<string, string>>({})
   const requestId = useRef(newRequestId())
+  const closed = useClosedThrough()
   const rows = candidates.data ?? []
   const totals = creditTotals(rows, chosen, invoice.taxType)
   const shown = problem ?? (issue.isError ? errorMessage(issue.error) : null)
@@ -73,6 +76,7 @@ export function CreditNotePanel({ projectId, invoice, onClose }: { projectId: st
         <label>{t('Issue date')}<input type="date" value={issueDate} onChange={(event) => setIssueDate(event.target.value)} /></label>
         <label className="ui-field--rest">{t('Reason')}<input value={reason} maxLength={500} onChange={(event) => setReason(event.target.value)} /></label>
       </div>
+      <ClosedDateNote closedThrough={closed} date={issueDate} />
       {plan && <div aria-label={t('Payments to release')} role="group" className="ui-stack--close">
         <p className="ui-flush">{t('{shortfall} more than is still owed. These payments come off the invoice first:',
           { shortfall: won(plan.shortfall) })}</p>
@@ -105,10 +109,12 @@ export function CreditNotePanel({ projectId, invoice, onClose }: { projectId: st
             {t('Print')}</Link>
           {one.status === 'issued' && <>
           <input aria-label={t('Reason to cancel {number}', { number: one.creditNumber })} value={reasons[one.creditNoteId] ?? ''}
-            maxLength={500} data-width="reason" onChange={(event) => setReasons({ ...reasons, [one.creditNoteId]: event.target.value })} />
-          <button type="button" disabled={cancel.isPending || !(reasons[one.creditNoteId] ?? '').trim()}
+            maxLength={500} data-width="reason" disabled={inClosedMonth(closed, one.issueDate)}
+            onChange={(event) => setReasons({ ...reasons, [one.creditNoteId]: event.target.value })} />
+          <button type="button" disabled={inClosedMonth(closed, one.issueDate) || cancel.isPending || !(reasons[one.creditNoteId] ?? '').trim()}
             onClick={() => cancel.mutate({ creditNoteId: one.creditNoteId, reason: (reasons[one.creditNoteId] ?? '').trim() })}>
             {t('Cancel credit note')}</button>
+          {inClosedMonth(closed, one.issueDate) && <ClosedCancelNote closedThrough={closed!} />}
           </>}
         </td>
       </tr>)}</tbody>

@@ -8,6 +8,8 @@ import { won } from '../model/billingModel'
 import { methodText } from '../model/paymentModel'
 import { newRequestId } from './PaymentParts'
 import { StatusMark } from '../../../shared/ui/StatusBadge'
+import { ClosedCancelNote, ClosedDateNote, useClosedThrough } from './ClosedMonth'
+import { inClosedMonth } from '../model/periodCloseModel'
 
 const METHODS: RefundMethod[] = ['bank_transfer', 'cash', 'other']
 
@@ -36,6 +38,7 @@ export function RefundPanel({ projectId, payments }: { projectId: string; paymen
   const [problem, setProblem] = useState<string | null>(null)
   const [reasons, setReasons] = useState<Record<string, string>>({})
   const requestId = useRef(newRequestId('refund'))
+  const closed = useClosedThrough()
   const chosen = open.find((one) => one.paymentId === paymentId) ?? null
   const refunds = list.data ?? []
   const shown = problem ?? (refund.isError ? errorMessage(refund.error) : cancel.isError ? errorMessage(cancel.error) : null)
@@ -77,6 +80,7 @@ export function RefundPanel({ projectId, payments }: { projectId: string; paymen
           onChange={(event) => setReason(event.target.value)} /></label>
         <button type="button" disabled={refund.isPending} onClick={submit}>{t('Refund')}</button>
       </div>}
+    <ClosedDateNote closedThrough={closed} date={refundedOn} />
     {shown && <p role="alert">{shown}</p>}
     {refunds.length > 0 && <table aria-label={t('Refunds')} data-width="full" data-align="left">
       <thead><tr><th>{t('Number')}</th><th>{t('Payment')}</th><th>{t('Customer')}</th><th>{t('Refunded on')}</th><th>{t('Amount')}</th>
@@ -86,10 +90,12 @@ export function RefundPanel({ projectId, payments }: { projectId: string; paymen
         <td>{one.reason}</td><td><StatusMark tone={one.status === 'issued' ? 'good' : 'off'}>{one.status === 'issued' ? t('Refunded') : t('Cancelled')}</StatusMark></td>
         <td>{one.status === 'issued' && <span className="ui-cluster">
           <input aria-label={t('Reason to cancel {number}', { number: one.refundNumber })} value={reasons[one.refundId] ?? ''}
-            maxLength={500} data-width="reason" onChange={(event) => setReasons({ ...reasons, [one.refundId]: event.target.value })} />
-          <button type="button" disabled={cancel.isPending || !(reasons[one.refundId] ?? '').trim()}
+            maxLength={500} data-width="reason" disabled={inClosedMonth(closed, one.refundedOn)}
+            onChange={(event) => setReasons({ ...reasons, [one.refundId]: event.target.value })} />
+          <button type="button" disabled={inClosedMonth(closed, one.refundedOn) || cancel.isPending || !(reasons[one.refundId] ?? '').trim()}
             onClick={() => cancel.mutate({ refundId: one.refundId, reason: (reasons[one.refundId] ?? '').trim() })}>
             {t('Cancel refund')}</button>
+          {inClosedMonth(closed, one.refundedOn) && <ClosedCancelNote closedThrough={closed!} />}
         </span>}</td>
       </tr>)}</tbody>
     </table>}

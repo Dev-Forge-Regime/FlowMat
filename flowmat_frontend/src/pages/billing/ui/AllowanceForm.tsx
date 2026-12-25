@@ -7,6 +7,7 @@ import { errorMessage } from '../../../shared/lib/errorMessage'
 import { localToday } from '../../../shared/lib/localDate'
 import { won } from '../model/billingModel'
 import { allowanceEntry } from '../model/creditNoteModel'
+import { ClosedDateNote, useClosedThrough } from './ClosedMonth'
 
 function newRequestId(): string {
   return typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `allowance-${Date.now()}-${Math.random()}`
@@ -25,6 +26,7 @@ export function AllowanceForm({ projectId, invoice }: { projectId: string; invoi
   const [problem, setProblem] = useState<string | null>(null)
   const [freed, setFreed] = useState(0)
   const requestId = useRef(newRequestId())
+  const closed = useClosedThrough()
   const rows = lines.data ?? []
   const entry = allowanceEntry(rows, typed, invoice.taxType)
   const over = entry.error == null && entry.total > invoice.balance
@@ -64,6 +66,7 @@ export function AllowanceForm({ projectId, invoice }: { projectId: string; invoi
       <label>{t('Issue date')}<input type="date" value={issueDate} onChange={(event) => setIssueDate(event.target.value)} /></label>
       <label className="ui-field--rest">{t('Reason')}<input value={reason} maxLength={500} onChange={(event) => setReason(event.target.value)} /></label>
     </div>
+    <ClosedDateNote closedThrough={closed} date={issueDate} />
     {plan && <div aria-label={t('Payments to release')} role="group" className="ui-stack--close">
       <p className="ui-flush">{t('{shortfall} more than is still owed. These payments come off the invoice first:',
         { shortfall: won(plan.shortfall) })}</p>

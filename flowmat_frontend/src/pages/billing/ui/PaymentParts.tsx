@@ -19,6 +19,8 @@ import {
 import { StatusMark } from '../../../shared/ui/StatusBadge'
 import type { ReleaseInput } from '../../../entities/billing/api/useBilling'
 import { askConfirm } from '../../../shared/ui/ask'
+import { ClosedCancelNote, ClosedDateNote, useClosedThrough } from './ClosedMonth'
+import { inClosedMonth } from '../model/periodCloseModel'
 
 export function newRequestId(prefix: string): string {
   return typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${prefix}-${Date.now()}-${Math.random()}`
@@ -80,6 +82,7 @@ export function RecordPaymentForm<M extends string>({ side, formLabel, partyLabe
   const [shares, setShares] = useState<Record<string, string>>({})
   const [problem, setProblem] = useState<string | null>(null)
   const requestId = useRef(newRequestId('payment'))
+  const closed = useClosedThrough()
   const open = openInvoices(invoices, form.partnerId)
   const amount = parseWon(form.amount) ?? 0
   // A new partner or amount fills the invoices that fall due first again; typed shares stay until then.
@@ -114,6 +117,7 @@ export function RecordPaymentForm<M extends string>({ side, formLabel, partyLabe
       <label>{t('Amount (won)')}<input inputMode="numeric" value={form.amount} maxLength={22}
         onChange={(event) => change({ ...form, amount: event.target.value })} /></label>
     </div>
+    <ClosedDateNote closedThrough={closed} date={form.date} />
     <div className="ui-flex-row">
       <label>{t('Method')}<select value={form.method} onChange={(event) => change({ ...form, method: event.target.value as M })}>
         {methods.map((method) => <option key={method} value={method}>{methodText(method as never)}</option>)}
@@ -229,6 +233,7 @@ export function PaymentTable({ side, partyLabel, dateLabel, rows, isPending, err
   const [release, setRelease] = useState<ReleaseForm | null>(null)
   const [reasons, setReasons] = useState<Record<string, string>>({})
   const applyIds = useRef<Record<string, string>>({})
+  const closed = useClosedThrough()
   const words = paymentWords(side)
   return <section aria-label={words.heading} className="ui-scroller">
     <h2 className="ui-flush">{words.heading}</h2>
@@ -251,9 +256,11 @@ export function PaymentTable({ side, partyLabel, dateLabel, rows, isPending, err
           }}>{t('Put on invoices')}</button>}
           {one.status === 'recorded' && <>
             <input aria-label={t('Reason to cancel {number}', { number: one.paymentNumber })} value={reasons[one.paymentId] ?? ''}
-              maxLength={500} data-width="reason" onChange={(event) => setReasons({ ...reasons, [one.paymentId]: event.target.value })} />
-            <button type="button" disabled={cancelling || !(reasons[one.paymentId] ?? '').trim()}
+              maxLength={500} data-width="reason" disabled={inClosedMonth(closed, one.date)}
+              onChange={(event) => setReasons({ ...reasons, [one.paymentId]: event.target.value })} />
+            <button type="button" disabled={inClosedMonth(closed, one.date) || cancelling || !(reasons[one.paymentId] ?? '').trim()}
               onClick={() => onCancel(one.paymentId, (reasons[one.paymentId] ?? '').trim())}>{words.cancel}</button>
+            {inClosedMonth(closed, one.date) && <ClosedCancelNote closedThrough={closed!} />}
           </>}
         </td>
       </tr>)}</tbody>
