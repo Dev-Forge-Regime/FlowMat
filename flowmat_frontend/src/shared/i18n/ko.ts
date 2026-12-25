@@ -4874,7 +4874,7 @@ export const ko: Record<string, string> = {
   'number, customer or payer': '번호, 고객, 입금자',
   'Search supplier payments': '지급 찾기',
   'number, supplier or reference': '번호, 공급처, 참조',
-  'Only with money on no invoice': '전표에 없는 돈이 남은 것만',
+  'Only with money on no invoice': '미배분이 남은 것만',
   'Could not load the payments to refund from.': '환불할 입금을 불러오지 못했습니다.',
   'number or title': '번호, 제목',
   'number, customer, reference or item': '번호, 고객, 참조, 품목',
