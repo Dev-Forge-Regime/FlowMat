@@ -4,7 +4,6 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -27,6 +26,7 @@ import org.myweb.flowmat.domain.partner.application.publicapi.PartnerView;
 import org.myweb.flowmat.domain.project.application.publicapi.ProjectAccess;
 import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
+import org.myweb.flowmat.global.util.DocumentNumbers;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -146,7 +146,7 @@ public class BankWithdrawalImportService {
             String duplicate = supplier == null ? null
                 : there.getOrDefault(sameKey(supplier.partnerId(), on, amount), List.of()).stream()
                     .filter(one -> !fromThisFile.contains(one.getRequestId()))
-                    .map(SupplierPayment::getPaymentNumber).min(Comparator.naturalOrder()).orElse(null);
+                    .map(SupplierPayment::getPaymentNumber).min(DocumentNumbers.ORDER).orElse(null);
             if (dryRun) {
                 if (supplier == null) {
                     unmatched++;

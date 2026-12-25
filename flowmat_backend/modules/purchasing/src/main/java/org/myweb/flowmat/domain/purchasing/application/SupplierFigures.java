@@ -136,7 +136,8 @@ final class SupplierFigures {
             }
         }
         return sums.values().stream()
-            .map(sum -> new Spend(sum.supplierName, sum.orders, sum.ordered, sum.received, sum.returned, sum.unpriced))
+            .map(sum -> new Spend(sum.supplierName, sum.orders, rounded(sum.ordered), rounded(sum.received), rounded(sum.returned),
+                sum.unpriced))
             .sorted(Comparator.comparing(Spend::ordered).reversed().thenComparing(Spend::supplierName, String.CASE_INSENSITIVE_ORDER)).toList();
     }
 
@@ -165,7 +166,7 @@ final class SupplierFigures {
                 }
             }
         }
-        return sums.values().stream().map(sum -> new Credit(sum.supplierName, sum.returns, sum.due, sum.unpriced))
+        return sums.values().stream().map(sum -> new Credit(sum.supplierName, sum.returns, rounded(sum.due), sum.unpriced))
             .sorted(Comparator.comparing(Credit::due).reversed().thenComparing(Credit::supplierName, String.CASE_INSENSITIVE_ORDER)).toList();
     }
 
@@ -214,9 +215,14 @@ final class SupplierFigures {
             .atZoneSameInstant(zone).toLocalDate();
     }
 
-    /** Four decimals after every addition, as the order values are kept; nothing for a line without a price. */
+    /** Added exactly, so that the order the rows are read in makes no difference; nothing for a line without a price. */
     private static BigDecimal add(BigDecimal sum, BigDecimal quantity, BigDecimal price) {
-        return price == null ? sum : sum.add(quantity.multiply(price)).setScale(4, RoundingMode.HALF_UP);
+        return price == null ? sum : sum.add(quantity.multiply(price));
+    }
+
+    /** Four decimals, as the order values are kept; rounded once, when everything is added. */
+    private static BigDecimal rounded(BigDecimal sum) {
+        return sum.setScale(4, RoundingMode.HALF_UP);
     }
 
     private static <S extends Named> S of(Map<String, S> sums, PurchaseOrder order, Function<String, S> start) {

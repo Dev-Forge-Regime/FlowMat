@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import type { PurchaseOrderDatesInput, PurchaseOrderDto, PurchaseReturnInput } from '../src/entities/purchasing/api/usePurchaseOrders'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
+import { purchaseOrderAnswer, readsPurchaseOrders } from './support/purchaseOrders'
 
 test.use({ timezoneId: 'UTC', locale: 'en-US' })
 
@@ -98,7 +99,7 @@ async function serve(page: Page, mode: 'dates' | 'return', options: { secondOrde
       return ok(route, response)
     }
     if (request.method() === 'GET') {
-      if (pathname === '/api/purchase-orders') return ok(route, orders)
+      if (readsPurchaseOrders(request)) return ok(route, purchaseOrderAnswer(request.url(), orders))
       if (pathname === '/api/inventories') return ok(route, stock)
       if (pathname === '/api/projects') return ok(route, [project])
       if (pathname === `/api/projects/${projectId}`) return ok(route, project)
@@ -197,7 +198,7 @@ test('the previous date response cannot close a new dates form on another order'
     await second.form.getByLabel('Order expected').fill('2041-09-20')
     await second.form.getByLabel('Reason', { exact: true }).fill('Second order delivery')
     const refreshed = page.waitForResponse((response) => response.request().method() === 'GET'
-      && new URL(response.url()).pathname === '/api/purchase-orders')
+      && new URL(response.url()).pathname === '/api/purchase-orders/search')
     fixture.releaseFirstResponse()
     await refreshed
     await expect(second.form.getByLabel('Order expected')).toHaveValue('2041-09-20')
@@ -275,7 +276,7 @@ test('the previous return response cannot close a new return form on another ord
     await second.form.getByLabel('Return quantity').fill('2')
     await second.form.getByLabel('Return reason').fill('Second order damage')
     const refreshed = page.waitForResponse((response) => response.request().method() === 'GET'
-      && new URL(response.url()).pathname === '/api/purchase-orders')
+      && new URL(response.url()).pathname === '/api/purchase-orders/search')
     fixture.releaseFirstResponse()
     await refreshed
     await expect(second.form.getByLabel('Return quantity')).toHaveValue('2')

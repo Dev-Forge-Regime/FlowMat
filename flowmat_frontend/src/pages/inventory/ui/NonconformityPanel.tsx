@@ -2,7 +2,7 @@ import { dateLocale } from '../../../shared/lib/dateLocale'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useProjectTimeZone } from '../../../entities/project/api/useProjectTimeZone'
-import { usePurchaseOrdersQuery } from '../../../entities/purchasing/api/usePurchaseOrders'
+import { useMatchingPurchaseOrdersQuery } from '../../../entities/purchasing/api/usePurchaseOrders'
 import { useDefectsQuery } from '../../../entities/quality/api/useQuality'
 import {
   useNonconformitiesQuery,
@@ -187,14 +187,15 @@ function NonconformityDetail({ projectId, ncr, onFollowUp }: {
 }) {
   const { update, addAction, finishAction, close, cancel, verify, setVerificationDue } = useNonconformityMutations(projectId)
   const today = zoneDay(useProjectTimeZone(projectId).query.data?.timeZone)
-  const purchaseOrders = usePurchaseOrdersQuery(projectId).data ?? []
   // Returned to the supplier: the purchase orders the LOT came on say who that is (docs/domain/purchasing.md PO13).
-  const origins = ncr.lotNo && ncr.itemId ? lotOrigins(purchaseOrders, { lotNo: ncr.lotNo, itemId: ncr.itemId }) : []
+  const lot = ncr.lotNo && ncr.itemId ? { lotNo: ncr.lotNo, itemId: ncr.itemId } : null
+  const broughtBy = useMatchingPurchaseOrdersQuery(projectId, lot).data ?? []
+  const origins = lot ? lotOrigins(broughtBy, lot) : []
   const supplier = originSuppliers(origins)
   // It goes back from the order it came on (PO26, PO37).
-  const backFrom = originOrders(origins, purchaseOrders)
+  const backFrom = originOrders(origins, broughtBy)
   // What went back naming this NCR (PO43).
-  const sentBack = ncrReturns(purchaseOrders, ncr.nonconformityId)
+  const sentBack = ncrReturns(useMatchingPurchaseOrdersQuery(projectId, { nonconformityId: ncr.nonconformityId }).data ?? [], ncr.nonconformityId)
   // Null until changed: the suggested day follows the project's today once its time zone is known.
   const [checkBy, setCheckBy] = useState<string | null>(null)
   const closeCheckBy = checkBy ?? addDays(today, CHECK_AFTER_DAYS)
