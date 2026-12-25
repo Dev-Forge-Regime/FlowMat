@@ -7,6 +7,7 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.billing.domain.entity.SalesCreditNote;
 import org.myweb.flowmat.domain.billing.repository.SalesCreditNoteRepository;
+import org.myweb.flowmat.global.util.InBatches;
 import org.springframework.stereotype.Component;
 
 /**
@@ -25,11 +26,11 @@ class InvoiceCredits {
         if (invoiceIds.isEmpty()) {
             return Map.of();
         }
-        Map<String, BigDecimal> off = new java.util.HashMap<>(creditNotes.findAllByInvoiceIdIn(invoiceIds).stream()
+        Map<String, BigDecimal> off = new java.util.HashMap<>(InBatches.of(invoiceIds, creditNotes::findAllByInvoiceIdIn).stream()
             .filter(SalesCreditNote::issued)
             .collect(Collectors.groupingBy(SalesCreditNote::getInvoiceId,
                 Collectors.reducing(BigDecimal.ZERO, SalesCreditNote::getTotalAmount, BigDecimal::add))));
-        writeOffs.findAllByInvoiceIdIn(invoiceIds).stream()
+        InBatches.of(invoiceIds, writeOffs::findAllByInvoiceIdIn).stream()
             .filter(org.myweb.flowmat.domain.billing.domain.entity.SalesWriteOff::issued)
             .forEach(one -> off.merge(one.getInvoiceId(), one.getAmount(), BigDecimal::add));
         return off;

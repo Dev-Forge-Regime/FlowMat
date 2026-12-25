@@ -83,8 +83,8 @@ export function RunEquipmentTimePanel({ projectId, runId, open }: { projectId: s
                   {line.rateBasis === 'estimated' && <span className="inspector-hint"> {t('· estimated rate')}</span>}
                 </td>
                 <td className="ui-right">{line.runningMinutes}</td>
-                <td className="ui-right">{line.hourlyCost == null ? 'no rate' : `${formatQty(line.hourlyCost)}/h`}</td>
-                <td className="ui-right">{line.runningCost == null ? 'unknown' : formatQty(line.runningCost)}</td>
+                <td className="ui-right">{line.hourlyCost == null ? t('no rate') : t('{rate}/h', { rate: formatQty(line.hourlyCost) })}</td>
+                <td className="ui-right">{line.runningCost == null ? t('unknown') : formatQty(line.runningCost)}</td>
                 <td>
                   {open && !line.cancelled && (
                     <button

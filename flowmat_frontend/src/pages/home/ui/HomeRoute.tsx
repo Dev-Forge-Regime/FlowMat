@@ -428,7 +428,7 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
               className="mb-3.5 flex min-w-0 items-baseline gap-1.5 text-[13px] font-semibold"
               title={selectedProjectId}
             >
-              <span className="flex-shrink-0">새 워크플로우</span>
+              <span className="flex-shrink-0">새 공정도</span>
               <span className="truncate text-xs font-normal text-[var(--hp-faint)]">
                 {selectedProject
                   ? `· ${selectedProject.projectName}`
@@ -439,7 +439,7 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
             <input
               value={workflowName}
               onChange={(event) => setWorkflowName(event.target.value)}
-              placeholder="워크플로우 이름"
+              placeholder="공정도 이름"
               required
               className="mb-2 w-full rounded-[11px] border-2 border-[var(--hp-line)] bg-[var(--hp-bg)] px-3.5 py-2.5 text-sm text-[var(--hp-text)] outline-none placeholder:text-[var(--hp-faint)] focus:border-[var(--accent)] focus:shadow-[0_0_0_3px_var(--accent-bg)]"
             />
@@ -464,7 +464,7 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
               <p className="mt-2 text-[12.5px] text-[var(--hp-danger)]">
                 {createWorkflowMutation.error instanceof Error
                   ? createWorkflowMutation.error.message
-                  : '워크플로우 생성에 실패했습니다.'}
+                  : '공정도 생성에 실패했습니다.'}
               </p>
             )}
           </form> : <section aria-label="ERP로 시작하기" className="flex h-full min-w-0 flex-col rounded-2xl bg-[var(--hp-card)] p-5">
@@ -547,7 +547,7 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
 
         {flowOn && <>
         <div className="mb-3.5 flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-[var(--hp-muted)]">워크플로우</h2>
+          <h2 className="text-sm font-semibold text-[var(--hp-muted)]">공정도</h2>
         </div>
 
         {!selectedProjectId && (
@@ -564,7 +564,7 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
           <p className="text-sm text-[var(--hp-danger)]">
             {workflowsError instanceof Error
               ? workflowsError.message
-              : '워크플로우를 불러오지 못했습니다.'}
+              : '공정도를 불러오지 못했습니다.'}
           </p>
         )}
 
@@ -573,7 +573,7 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
           !isWorkflowsError &&
           workflows.length === 0 && (
             <p className="text-sm text-[var(--hp-faint)]">
-              이 프로젝트에는 아직 워크플로우가 없습니다.
+              이 프로젝트에는 아직 공정도가 없습니다.
             </p>
           )}
 
@@ -869,7 +869,7 @@ export function HomeRoute() {
           </h1>
 
           <p className="mb-6 text-[13px] leading-relaxed text-[var(--hp-muted)]">
-            범용 워크플로우를 한눈에 설계하고 추적하세요.
+            범용 공정도를 한눈에 설계하고 추적하세요.
           </p>
 
           <form

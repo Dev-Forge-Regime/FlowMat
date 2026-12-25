@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t'
 export type FlowRunEvent = {
   eventId: string
   eventType: string
@@ -18,15 +19,15 @@ type FlowRunEventsJsonSource = {
   events: readonly EventJsonSource[]
 }
 
-const invalidPayloadMessage = 'Event payload JSON is invalid. Download is unavailable.'
+const invalidPayloadMessage = () => t('Event payload JSON is invalid. Download is unavailable.')
 
 export function validatedFlowRunEventPayloadJson(value: unknown): string | null | undefined {
   if (value === undefined || value === null) return value
-  if (typeof value !== 'string') throw new Error(invalidPayloadMessage)
+  if (typeof value !== 'string') throw new Error(invalidPayloadMessage())
   try {
     JSON.parse(value)
   } catch {
-    throw new Error(invalidPayloadMessage)
+    throw new Error(invalidPayloadMessage())
   }
   return value
 }
