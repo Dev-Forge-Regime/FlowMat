@@ -32,6 +32,7 @@ test('sales credit notes: take a return off an invoice and cancel the credit not
     const method = request.method()
     if (method === 'GET' && ['/api/projects', '/api/organizations', '/api/notifications', '/api/partners',
       '/api/sales-invoices/candidates'].includes(pathname)) return ok(route, [])
+    if (method === 'GET' && pathname === '/api/period-closes') return ok(route, [])
     if (method === 'GET' && pathname === '/api/notifications/unread-count') return ok(route, { unread: 0 })
     if (method === 'GET' && pathname === `/api/billing-profiles/${projectId}`) return ok(route, null)
     if (method === 'GET' && pathname === `/api/accounting-profiles/${projectId}`) return ok(route, null)

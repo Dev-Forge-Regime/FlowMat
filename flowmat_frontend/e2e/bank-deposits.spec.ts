@@ -25,6 +25,7 @@ test('bank deposits: check a statement, choose a customer, record', async ({ pag
     if (await answerAuth(route, pathname)) return
     const method = request.method()
     if (method === 'GET' && ['/api/projects', '/api/organizations', '/api/notifications'].includes(pathname)) return ok(route, [])
+    if (method === 'GET' && pathname === '/api/period-closes') return ok(route, [])
     if (method === 'GET' && pathname === '/api/notifications/unread-count') return ok(route, { unread: 0 })
     if (method === 'GET' && pathname === '/api/partners') return ok(route, customers)
     if (method === 'GET' && ['/api/sales-invoices', '/api/receivables', '/api/customer-payments', '/api/customer-refunds'].includes(pathname)) return ok(route, [])

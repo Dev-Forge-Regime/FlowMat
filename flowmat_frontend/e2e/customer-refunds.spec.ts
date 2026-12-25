@@ -28,6 +28,7 @@ test('customer refunds: give back money on no invoice and cancel it', async ({ p
     if (await answerAuth(route, pathname)) return
     const method = request.method()
     if (method === 'GET' && ['/api/projects', '/api/organizations', '/api/notifications'].includes(pathname)) return ok(route, [])
+    if (method === 'GET' && pathname === '/api/period-closes') return ok(route, [])
     if (method === 'GET' && pathname === '/api/notifications/unread-count') return ok(route, { unread: 0 })
     if (method === 'GET' && pathname === '/api/partners') return ok(route, [customer])
     if (method === 'GET' && ['/api/sales-invoices', '/api/receivables'].includes(pathname)) return ok(route, [])

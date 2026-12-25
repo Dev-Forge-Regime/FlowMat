@@ -30,6 +30,7 @@ test('sales write-offs: write off part of an invoice and cancel it', async ({ pa
     if (await answerAuth(route, pathname)) return
     const method = request.method()
     if (method === 'GET' && ['/api/projects', '/api/organizations', '/api/notifications'].includes(pathname)) return ok(route, [])
+    if (method === 'GET' && pathname === '/api/period-closes') return ok(route, [])
     if (method === 'GET' && pathname === '/api/notifications/unread-count') return ok(route, { unread: 0 })
     if (method === 'GET' && pathname === '/api/partners') return ok(route, [customer])
     if (method === 'GET' && pathname === `/api/billing-profiles/${projectId}`) {
