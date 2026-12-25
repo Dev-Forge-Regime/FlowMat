@@ -1,0 +1,11 @@
+package org.myweb.flowmat.domain.billing.api.dto.response;
+
+import java.util.List;
+
+/**
+ * One page of sales invoices, newest first (docs/architecture/adr/ADR-103-list-paging.md).
+ *
+ * @param nextCursor asks for the next page; null at the end
+ */
+public record SalesInvoicePageResponse(List<SalesInvoiceResponse> items, String nextCursor) {
+}
