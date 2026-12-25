@@ -21,9 +21,9 @@ export function RunWasteDisposalPanel({ runId }: { runId: string }) {
         <tbody>{value.lines.map((line) => <tr key={line.itemId}>
           <td>{line.itemCode}{line.itemName ? ` · ${line.itemName}` : ''}
             {line.costBasis === 'ESTIMATED' && <span> {t('· estimated cost')}</span>}</td>
-          <td className="ui-right">{line.quantity == null ? 'unknown quantity' : `${formatQty(line.quantity)} ${line.unit ?? ''}`}</td>
-          <td className="ui-right">{line.unitDisposalCost == null ? 'no disposal cost' : formatQty(line.unitDisposalCost)}</td>
-          <td className="ui-right">{line.cost == null ? 'unknown cost' : formatQty(line.cost)}</td>
+          <td className="ui-right">{line.quantity == null ? t('unknown quantity') : `${formatQty(line.quantity)} ${line.unit ?? ''}`}</td>
+          <td className="ui-right">{line.unitDisposalCost == null ? t('no disposal cost') : formatQty(line.unitDisposalCost)}</td>
+          <td className="ui-right">{line.cost == null ? t('unknown cost') : formatQty(line.cost)}</td>
         </tr>)}</tbody>
       </table>
       <p>{value.costComplete ? t('Total disposal cost') : t('Known disposal cost subtotal')}: {formatQty(value.disposalCost)}</p>

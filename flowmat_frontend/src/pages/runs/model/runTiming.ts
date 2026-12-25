@@ -1,3 +1,4 @@
+import { nameOf, t } from '../../../shared/i18n/t'
 import type { RunLabor } from '../../../entities/production/api/useRunLabor'
 import type { RunStepDto } from '../../../entities/production/api/useRunSteps'
 
@@ -37,12 +38,12 @@ const MINUTE = 60_000
 
 /** "< 1 min", "12 min", "2 h 5 min", or from a day on "5 d 3 h". */
 export function spanText(ms: number): string {
-  if (ms < MINUTE) return '< 1 min'
+  if (ms < MINUTE) return t('< 1 min')
   const minutes = Math.round(ms / MINUTE)
-  if (minutes < 60) return `${minutes} min`
+  if (minutes < 60) return t('{minutes} min', { minutes })
   const hours = Math.floor(minutes / 60)
-  if (hours >= 24) return hours % 24 === 0 ? `${hours / 24} d` : `${Math.floor(hours / 24)} d ${hours % 24} h`
-  return minutes % 60 === 0 ? `${hours} h` : `${hours} h ${minutes % 60} min`
+  if (hours >= 24) return hours % 24 === 0 ? t('{days} d', { days: hours / 24 }) : t('{days} d {hours} h', { days: Math.floor(hours / 24), hours: hours % 24 })
+  return minutes % 60 === 0 ? t('{hours} h', { hours }) : t('{hours} h {minutes} min', { hours, minutes: minutes % 60 })
 }
 
 /**
@@ -83,7 +84,7 @@ export function runTiming(steps: TimedStep[], labor: LaborLine[], now: number): 
     const open = at != null && ended == null && step.status === 'running'
     const until = ended ?? (open ? now : at)
     const span: Span = at != null && until != null ? { at, until, open } : ended != null ? { at: ended, until: ended, open: false } : null
-    const length = !span ? (step.status === 'planned' ? 'not started' : step.status) : `${open ? '≥ ' : ''}${spanText(span.until - span.at)}`
+    const length = !span ? (step.status === 'planned' ? t('not started') : nameOf('stepStatus', step.status)) : `${open ? '≥ ' : ''}${spanText(span.until - span.at)}`
     spans.push({ row: { id: step.stepId, label: step.nodeName ?? step.nodeId, depth, kind: 'step', status: step.status, open,
       length }, span })
     for (const line of workedOn.get(step.stepId) ?? []) laborRow(line, depth + 1, line.userId)
@@ -92,7 +93,7 @@ export function runTiming(steps: TimedStep[], labor: LaborLine[], now: number): 
   for (const root of children.get(null) ?? []) visit(root, 0)
   // Steps whose sources only lead back to each other still show, from the earliest.
   for (const step of [...steps].sort((left, right) => left.sequenceNo - right.sequenceNo)) visit(step, 0)
-  for (const line of workedOn.get(null) ?? []) laborRow(line, 0, `${line.userId} (whole run)`)
+  for (const line of workedOn.get(null) ?? []) laborRow(line, 0, t('{userId} (whole run)', { userId: line.userId }))
 
   const times = spans.flatMap(({ span }) => (span ? [span.at, span.until] : []))
   if (times.length === 0) return null

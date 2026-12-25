@@ -1,16 +1,42 @@
 package org.myweb.flowmat.domain.billing.repository;
 
 import jakarta.persistence.LockModeType;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import org.myweb.flowmat.domain.billing.domain.entity.PurchaseInvoice;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-public interface PurchaseInvoiceRepository extends JpaRepository<PurchaseInvoice, String> {
+public interface PurchaseInvoiceRepository extends JpaRepository<PurchaseInvoice, String>, JpaSpecificationExecutor<PurchaseInvoice> {
     List<PurchaseInvoice> findAllByProjectId(String projectId);
+
+    /** Not cancelled and with something left to pay, newest first; one partner's when a partner is given. */
+    @Query("""
+        select i from PurchaseInvoice i
+        where i.projectId = :projectId and i.status = 'recorded' and (:partnerId is null or i.partnerId = :partnerId)
+          and i.totalAmount > (select coalesce(sum(a.amount), 0) from SupplierPaymentAllocation a where a.invoiceId = i.invoiceId and a.releasedAt is null)
+        order by i.createdAt desc, i.invoiceId desc
+        """)
+    List<PurchaseInvoice> findOpen(@Param("projectId") String projectId, @Param("partnerId") String partnerId);
+
+    /** Supply amounts by day of issue, cancelled invoices left out; one partner's when a partner is given. */
+    @Query("""
+        select i.issueDate as day, sum(i.supplyAmount) as supplyAmount from PurchaseInvoice i
+        where i.projectId = :projectId and i.status = 'recorded' and i.issueDate between :from and :to
+          and (:partnerId is null or i.partnerId = :partnerId)
+        group by i.issueDate order by i.issueDate
+        """)
+    List<DaySupply> sumSupplyByDay(@Param("projectId") String projectId, @Param("from") LocalDate from, @Param("to") LocalDate to,
+                                   @Param("partnerId") String partnerId);
+
+    /** Each partner and name on an invoice, those of the newest invoice first. */
+    @Query("select i.partnerId as partnerId, i.partnerName as partnerName from PurchaseInvoice i where i.projectId = :projectId "
+        + "group by i.partnerId, i.partnerName order by max(i.createdAt) desc, i.partnerName")
+    List<PartnerName> findPartnerNames(@Param("projectId") String projectId);
 
     long countByProjectId(String projectId);
 

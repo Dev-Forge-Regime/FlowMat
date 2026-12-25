@@ -475,6 +475,20 @@
         },
         "type" : "object"
       },
+      "ApiResponseClosedReceiptPageResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/ClosedReceiptPageResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseConnectorProfileReadinessResponse" : {
         "properties" : {
           "data" : {
@@ -1109,6 +1123,20 @@
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/InventoryTransferResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseInvoiceSupplyTotalsResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/InvoiceSupplyTotalsResponse"
           },
           "message" : {
             "type" : "string"
@@ -1936,6 +1964,23 @@
           "data" : {
             "items" : {
               "$ref" : "#/components/schemas/InvoiceCandidateResponse"
+            },
+            "type" : "array"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseListInvoicePartnerResponse" : {
+        "properties" : {
+          "data" : {
+            "items" : {
+              "$ref" : "#/components/schemas/InvoicePartnerResponse"
             },
             "type" : "array"
           },
@@ -3409,6 +3454,20 @@
         },
         "type" : "object"
       },
+      "ApiResponseOrdersToShipResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/OrdersToShipResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseOrganizationMemberResponse" : {
         "properties" : {
           "data" : {
@@ -3857,6 +3916,20 @@
         },
         "type" : "object"
       },
+      "ApiResponsePurchaseInvoicePageResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/PurchaseInvoicePageResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponsePurchaseInvoiceResponse" : {
         "properties" : {
           "data" : {
@@ -4151,10 +4224,38 @@
         },
         "type" : "object"
       },
+      "ApiResponseSalesInvoicePageResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/SalesInvoicePageResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseSalesInvoiceResponse" : {
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/SalesInvoiceResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseSalesOrderPageResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/SalesOrderPageResponse"
           },
           "message" : {
             "type" : "string"
@@ -4449,6 +4550,20 @@
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/SupplierResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseUnbilledStateResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/UnbilledStateResponse"
           },
           "message" : {
             "type" : "string"
@@ -6596,6 +6711,41 @@
             "type" : "string"
           },
           "zIndex" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ClosedReceiptPageResponse" : {
+        "properties" : {
+          "nextCursor" : {
+            "type" : "string"
+          },
+          "rows" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ClosedReceiptPageResponseRow"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "ClosedReceiptPageResponseRow" : {
+        "properties" : {
+          "closedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "closedBy" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "receipt" : {
+            "$ref" : "#/components/schemas/PurchaseCandidateResponse"
+          },
+          "supplierName" : {
             "type" : "string"
           }
         },
@@ -11044,6 +11194,42 @@
         },
         "type" : "object"
       },
+      "InvoicePartnerResponse" : {
+        "properties" : {
+          "partnerId" : {
+            "type" : "string"
+          },
+          "partnerName" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "InvoiceSupplyTotalsResponse" : {
+        "properties" : {
+          "months" : {
+            "items" : {
+              "$ref" : "#/components/schemas/InvoiceSupplyTotalsResponseMonth"
+            },
+            "type" : "array"
+          },
+          "supplyAmount" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "InvoiceSupplyTotalsResponseMonth" : {
+        "properties" : {
+          "month" : {
+            "type" : "string"
+          },
+          "supplyAmount" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
       "ItemCostChangeResponse" : {
         "properties" : {
           "changedAt" : {
@@ -12695,6 +12881,18 @@
             "type" : "integer"
           },
           "weightedAmount" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "OrdersToShipResponse" : {
+        "properties" : {
+          "count" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "value" : {
             "type" : "number"
           }
         },
@@ -16053,6 +16251,9 @@
       },
       "PurchaseCandidateResponse" : {
         "properties" : {
+          "closedReason" : {
+            "type" : "string"
+          },
           "itemCode" : {
             "type" : "string"
           },
@@ -16081,6 +16282,9 @@
           "receivedOn" : {
             "format" : "date",
             "type" : "string"
+          },
+          "replacementOnLine" : {
+            "type" : "number"
           },
           "returnedOnLine" : {
             "type" : "number"
@@ -16117,6 +16321,20 @@
             "type" : "number"
           },
           "creditNote" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PurchaseInvoicePageResponse" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PurchaseInvoiceResponse"
+            },
+            "type" : "array"
+          },
+          "nextCursor" : {
             "type" : "string"
           }
         },
@@ -18766,6 +18984,20 @@
         },
         "type" : "object"
       },
+      "SalesInvoicePageResponse" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SalesInvoiceResponse"
+            },
+            "type" : "array"
+          },
+          "nextCursor" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "SalesInvoiceRequest" : {
         "properties" : {
           "issueDate" : {
@@ -19131,6 +19363,20 @@
             "type" : "string"
           },
           "workOrderNumber" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "SalesOrderPageResponse" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SalesOrderResponse"
+            },
+            "type" : "array"
+          },
+          "nextCursor" : {
             "type" : "string"
           }
         },
@@ -21292,6 +21538,34 @@
           "version" : {
             "format" : "int64",
             "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "UnbilledCloseRequest" : {
+        "properties" : {
+          "projectId" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "requestId" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "UnbilledStateResponse" : {
+        "properties" : {
+          "closed" : {
+            "type" : "boolean"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "receiptId" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -24420,7 +24694,7 @@
       "url" : "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
     "title" : "FlowMat API",
-    "version" : "2.10.0"
+    "version" : "2.11.0"
   },
   "openapi" : "3.1.0",
   "paths" : {
@@ -36583,6 +36857,172 @@
         "tags" : [ "purchase-invoice-controller" ]
       }
     },
+    "/purchase-invoices/open" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "partnerId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListPurchaseInvoiceResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "invoice-search-controller" ]
+      }
+    },
+    "/purchase-invoices/partners" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListInvoicePartnerResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "invoice-search-controller" ]
+      }
+    },
+    "/purchase-invoices/search" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "partnerId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponsePurchaseInvoicePageResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "invoice-search-controller" ]
+      }
+    },
+    "/purchase-invoices/supply-totals" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "partnerId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseInvoiceSupplyTotalsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "invoice-search-controller" ]
+      }
+    },
     "/purchase-invoices/unbilled" : {
       "get" : {
         "parameters" : [ {
@@ -36599,6 +37039,114 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ApiResponseListUnbilledSupplierResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "purchase-invoice-controller" ]
+      }
+    },
+    "/purchase-invoices/unbilled/closed" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseClosedReceiptPageResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "purchase-invoice-controller" ]
+      }
+    },
+    "/purchase-invoices/unbilled/{receiptId}/close" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "receiptId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UnbilledCloseRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseUnbilledStateResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "purchase-invoice-controller" ]
+      }
+    },
+    "/purchase-invoices/unbilled/{receiptId}/reopen" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "receiptId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UnbilledCloseRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseUnbilledStateResponse"
                 }
               }
             },
@@ -37733,6 +38281,172 @@
         "tags" : [ "billing-controller" ]
       }
     },
+    "/sales-invoices/open" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "partnerId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListSalesInvoiceResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "invoice-search-controller" ]
+      }
+    },
+    "/sales-invoices/partners" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListInvoicePartnerResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "invoice-search-controller" ]
+      }
+    },
+    "/sales-invoices/search" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "partnerId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseSalesInvoicePageResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "invoice-search-controller" ]
+      }
+    },
+    "/sales-invoices/supply-totals" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "partnerId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseInvoiceSupplyTotalsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "invoice-search-controller" ]
+      }
+    },
     "/sales-invoices/tax-export" : {
       "get" : {
         "parameters" : [ {
@@ -38070,6 +38784,85 @@
           }
         },
         "tags" : [ "sales-order-controller" ]
+      }
+    },
+    "/sales-orders/search" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseSalesOrderPageResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sales-order-search-controller" ]
+      }
+    },
+    "/sales-orders/to-ship" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseOrdersToShipResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sales-order-search-controller" ]
       }
     },
     "/sales-orders/{salesOrderId}" : {

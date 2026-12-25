@@ -85,8 +85,7 @@ export function RunCorrectionsPanel({ projectId, run, runItems, items, inventori
     <section aria-label={t('Corrections')} className="ui-panel">
       <h3>{t('Corrections')}</h3>
       <p className="inspector-hint ui-mt0">
-        This run is finished. Wrong recordings are corrected here: the original rows stay, and stock, recordings and LOT
-        genealogy change together once the project owner approves.
+        {t('This run is finished. Wrong recordings are corrected here: the original rows stay, and stock, recordings and LOT genealogy change together once the project owner approves.')}
       </p>
 
       {correctionsQuery.isError && (
@@ -164,7 +163,7 @@ export function RunCorrectionsPanel({ projectId, run, runItems, items, inventori
       )}
 
       {pending ? (
-        <p className="inspector-hint">Correction #{pending.correctionNo} is waiting for approval; request the next one after it.</p>
+        <p className="inspector-hint">{t('Correction #{correctionNo} is waiting for approval; request the next one after it.', { correctionNo: pending.correctionNo })}</p>
       ) : !open ? (
         <button type="button" onClick={() => setOpen(true)}>{t('Request correction')}</button>
       ) : (

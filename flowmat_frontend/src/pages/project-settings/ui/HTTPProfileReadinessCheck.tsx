@@ -13,7 +13,7 @@ export function HTTPProfileReadinessCheck({ projectId, profileVersionId, profile
   const messages = valid ? [...new Set(result.blockers.map(blockerMessage))] : []
   return <section aria-label={t('Execution configuration for {profileName}', { profileName })} className="ui-stack--snug ui-field--shrink">
     <button type="button" disabled={disabled || check.isPending} onClick={() => { check.mutate() }}>
-      {check.isPending ? 'Checking execution configuration...' : 'Check execution configuration'}
+      {check.isPending ? t('Checking execution configuration...') : t('Check execution configuration')}
     </button>
     <small>{t('Credential values have not been checked, and no connection has been tested. This check does not send an HTTP request.')}</small>
     {check.isError && <p role="alert">{t('Could not check execution configuration. Try again.')}</p>}
@@ -30,11 +30,11 @@ export function HTTPProfileReadinessCheck({ projectId, profileVersionId, profile
 
 function blockerMessage(code: unknown): string {
   switch (code) {
-    case 'CONNECTOR_DISABLED': return 'HTTP execution is disabled in the server configuration.'
-    case 'PROFILE_RETIRED': return 'This profile has been removed. Its revisions cannot send new requests.'
-    case 'PROFILE_DISABLED': return 'This profile is disabled.'
-    case 'TARGET_POLICY_REJECTED': return 'The destination does not meet the approved server target policy.'
-    case 'CREDENTIAL_CONFIGURATION_UNAVAILABLE': return 'The registered credential configuration is unavailable for this project.'
-    default: return 'An execution configuration requirement could not be verified.'
+    case 'CONNECTOR_DISABLED': return t('HTTP execution is disabled in the server configuration.')
+    case 'PROFILE_RETIRED': return t('This profile has been removed. Its revisions cannot send new requests.')
+    case 'PROFILE_DISABLED': return t('This profile is disabled.')
+    case 'TARGET_POLICY_REJECTED': return t('The destination does not meet the approved server target policy.')
+    case 'CREDENTIAL_CONFIGURATION_UNAVAILABLE': return t('The registered credential configuration is unavailable for this project.')
+    default: return t('An execution configuration requirement could not be verified.')
   }
 }

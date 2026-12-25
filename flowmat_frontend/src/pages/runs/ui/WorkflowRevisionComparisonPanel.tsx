@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useWorkflowRevisionComparison, workflowRevisionComparisonPrefix, type WorkflowRevisionChange } from '../../../entities/workflow/api/useWorkflowRevisionComparison'
 import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
 import type { WorkflowRevisionDto } from '../../../shared/types/api'
-import { t } from '../../../shared/i18n/t'
+import { nameOf, t } from '../../../shared/i18n/t'
 
 interface Props {
   userId: string
@@ -40,13 +40,13 @@ function Comparison({ userId, projectId, workflowId, revisions }: Props) {
     {open && <>
       <div className="ui-toolbar-end ui-toolbar-end--spaced ui-field--shrink">
         {([['From revision', from, setFrom], ['To revision', to, setTo]] as const).map(([label, value, update]) =>
-          <label key={label} className="ui-field ui-bounded">{label}
+          <label key={label} className="ui-field ui-bounded">{t(label)}
             <select value={value} data-width="bounded" onChange={(event) => {
               update(event.target.value)
               setOffsets([0])
             }}>
               {!revisions.some((item) => item.workflowRevisionId === value) && <option value={value}>{t('Unavailable revision')}</option>}
-              {sorted.map((item) => <option key={item.workflowRevisionId} value={item.workflowRevisionId}>v{item.revisionNo} · {item.status}</option>)}
+              {sorted.map((item) => <option key={item.workflowRevisionId} value={item.workflowRevisionId}>v{item.revisionNo} · {nameOf('revisionStatus', item.status)}</option>)}
             </select>
           </label>)}
         <button type="button" onClick={() => { setFrom(to); setTo(from); setOffsets([0]) }}>{t('Swap revisions')}</button>
@@ -95,7 +95,7 @@ function ComparisonResults({ userId, projectId, workflowId, from, to, valid, off
     {accessDenied && !query.isError && <p role="alert">{t('The revision comparison is unavailable. Refresh comparison to check access again.')}</p>}
     {query.isError && <p role="alert">{errorMessage(query.error, t('Could not load the revision comparison.'))}</p>}
     {current && <>
-      <p role="status">{current.totalChanges} changes</p>
+      <p role="status">{t('{count} changes', { count: current.totalChanges })}</p>
       {current.totalChanges === 0 && <p>{t('No differences between these revisions.')}</p>}
       <div aria-label={t('Revision changes')} className="ui-stack--12 ui-field--shrink">
         {current.changes.map((item, index) => <Change key={`${offset + index}:${item.section}:${item.entityId}:${item.path}`} item={item} />)}
@@ -103,7 +103,7 @@ function ComparisonResults({ userId, projectId, workflowId, from, to, valid, off
     </>}
     <div className="ui-wrap-row ui-field--shrink">
       <button type="button" disabled={busy || accessDenied || offsets.length === 1} onClick={() => setOffsets((values) => values.slice(0, -1))}>{t('Previous changes')}</button>
-      <span>Page {offsets.length}</span>
+      <span>{t('Page {page}', { page: offsets.length })}</span>
       <button type="button" disabled={busy || !current || current.nextOffset === null} onClick={() => {
         const next = current?.nextOffset
         if (next != null) setOffsets((values) => [...values, next])
@@ -115,15 +115,15 @@ function ComparisonResults({ userId, projectId, workflowId, from, to, valid, off
 function Change({ item }: { item: WorkflowRevisionChange }) {
   const exact = (item.kind === 'added' || typeof item.beforeJson === 'string')
     && (item.kind === 'removed' || typeof item.afterJson === 'string')
-  return <article aria-label={`${item.kind} ${item.section} ${item.entityId ?? ''} ${item.path}`} className="ui-change ui-long-text ui-bounded">
-    <h3 className="ui-flush ui-long-text ui-bounded">{item.kind} · {item.section}{item.entityId === null ? '' : ` · ${item.entityId}`}</h3>
+  return <article aria-label={`${nameOf('changeKind', item.kind)} ${nameOf('changeSection', item.section)} ${item.entityId ?? ''} ${item.path}`} className="ui-change ui-long-text ui-bounded">
+    <h3 className="ui-flush ui-long-text ui-bounded">{nameOf('changeKind', item.kind)} · {nameOf('changeSection', item.section)}{item.entityId === null ? '' : ` · ${item.entityId}`}</h3>
     <code style={wrapped}>{item.path || t('(whole value)')}</code>
     {!exact && <p role="alert">{t('Exact JSON is unavailable for this change.')}</p>}
     {exact && <div className="ui-change__sides">
       {([['Before', item.kind === 'added' ? t('Absent') : item.beforeJson], ['After', item.kind === 'removed' ? t('Absent') : item.afterJson]] as const)
         .map(([label, json]) => <div key={label} style={wrapped}>
-          <h4 className="ui-mb4">{label}</h4>
-          <pre aria-label={label} className="ui-flush ui-preserve ui-long-text ui-bounded">{json}</pre>
+          <h4 className="ui-mb4">{t(label)}</h4>
+          <pre aria-label={t(label)} className="ui-flush ui-preserve ui-long-text ui-bounded">{json}</pre>
         </div>)}
     </div>}
   </article>
