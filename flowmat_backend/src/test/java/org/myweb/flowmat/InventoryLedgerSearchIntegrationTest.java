@@ -18,6 +18,7 @@ import org.myweb.flowmat.global.security.JwtProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -30,6 +31,7 @@ class InventoryLedgerSearchIntegrationTest extends IntegrationTestSupport {
     @Autowired private JwtProvider jwtProvider;
     @Autowired private ObjectMapper objectMapper;
     @Autowired private ItemRepository itemRepository;
+    @Autowired private JdbcTemplate jdbc;
 
     @Test
     void pagesWalkTheWholeFilteredLedgerNewestFirstWithoutRepeats() throws Exception {
@@ -57,6 +59,22 @@ class InventoryLedgerSearchIntegrationTest extends IntegrationTestSupport {
         assertThat(pages).isEqualTo(3);
         assertThat(paged).containsExactlyElementsOf(all);
 
+        // Where its record is, once, though five movements name it.
+        JsonNode places = search("itemId", item).path("places");
+        assertThat(places).hasSize(1);
+        String location = jdbc.queryForObject("select location from inventory where inventory_id = ?", String.class, row);
+        assertThat(places.get(0).path("inventoryId").asText()).isEqualTo(row);
+        assertThat(places.get(0).path("location").isNull() ? null : places.get(0).path("location").asText()).isEqualTo(location);
+        assertThat(places.get(0).path("lotNo").isNull()).isTrue();
+        jdbc.update("insert into lot_master(lot_id, project_id, item_id, lot_no) values (?, ?, ?, ?)", "lot-" + item, DEMO_PROJECT, item, "LOT-" + item);
+        jdbc.update("update inventory set lot_id = ?, location = 'Shelf 9' where inventory_id = ?", "lot-" + item, row);
+        places = search("itemId", item, "limit", "2").path("places");
+        assertThat(places).hasSize(1);
+        assertThat(places.get(0).path("location").asText()).isEqualTo("Shelf 9");
+        assertThat(places.get(0).path("lotNo").asText()).isEqualTo("LOT-" + item);
+        jdbc.update("update inventory set deleted_yn = 'Y' where inventory_id = ?", row);
+        assertThat(search("itemId", item).path("places")).isEmpty();
+
         assertThat(ids(search("itemId", item, "type", "issue"))).hasSize(3);
         assertThat(ids(search("itemId", item, "text", "PICK"))).hasSize(3);
         // "_" and "%" are matched literally, not as wildcards.
@@ -73,6 +91,9 @@ class InventoryLedgerSearchIntegrationTest extends IntegrationTestSupport {
     void badPagingAndOutsidersAreRefused() throws Exception {
         call(get("/inventory-transactions/search").param("projectId", DEMO_PROJECT).param("cursor", "not-a-cursor"))
             .andExpect(status().isBadRequest());
+        for (String field : List.of("text", "itemId", "type")) {
+            call(get("/inventory-transactions/search").param("projectId", DEMO_PROJECT).param(field, "a\0b")).andExpect(status().isBadRequest());
+        }
         call(get("/inventory-transactions/search").param("projectId", DEMO_PROJECT).param("limit", "0"))
             .andExpect(status().isBadRequest());
         call(get("/inventory-transactions/search").param("projectId", DEMO_PROJECT).param("limit", "501"))
