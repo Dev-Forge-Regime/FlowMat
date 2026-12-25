@@ -135,6 +135,22 @@ class PurchaseCreditNoteIntegrationTest extends PurchaseCreditFixture {
     }
 
     @Test
+    void anEarlierPartStaysWhileTheNoteThatFreedTheReceiptsStands() throws Exception {
+        receive(10, 1000);
+        JsonNode bought = bill(today, null);
+        JsonNode part = ok(post("/purchase-credit-notes"), note(bought, "4000"));
+        Map<String, Object> rest = note(bought, "6000");
+        rest.put("freeReceipts", true);
+        JsonNode last = ok(post("/purchase-credit-notes"), rest);
+        bill(today, null);
+
+        // Cancelling the part would owe 4,400 on the first invoice for receipts that are on the new one.
+        assertTrue(call(post(cancel(part)), because("Wrong"), 409).asText().contains("PCN-0002"));
+        assertDecimal("0", invoice(bought).path("balance"));
+        call(post(cancel(last)), because("Wrong"), 409);
+    }
+
+    @Test
     void aClosedMonthTakesNeitherACreditNoteNorItsCancellation() throws Exception {
         String lastMonth = YearMonth.from(today).minusMonths(1).toString();
         receive(10, 1000);

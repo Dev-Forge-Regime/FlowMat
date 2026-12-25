@@ -1489,5 +1489,6 @@
 "refundedOn cannot be before {0} was paid on {1}.": "받은 날은 {0}의 지급일 {1}보다 앞설 수 없습니다.",
 "Say why the money came back.": "돈이 돌아온 이유를 적으세요.",
 "Nothing of {0} is left off invoices to come back; release it from an invoice first.": "{0}에는 전표에 없는 돈이 없어 돌려받을 수 없습니다. 먼저 전표에서 푸세요.",
-"Only {0} of {1} is on no invoice; record at most that.": "{1} 가운데 전표에 없는 돈은 {0}뿐입니다. 그 이하로 적으세요."
+"Only {0} of {1} is on no invoice; record at most that.": "{1} 가운데 전표에 없는 돈은 {0}뿐입니다. 그 이하로 적으세요.",
+"{0} let this invoice's receipts be billed again; cancel {1} first.": "{0}이(가) 이 전표의 입고를 다시 청구할 수 있게 했습니다. {1}을(를) 먼저 취소하세요."
 }

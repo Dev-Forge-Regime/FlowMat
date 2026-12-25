@@ -247,6 +247,13 @@ public class PurchaseCreditNoteService {
         if (reason == null) {
             throw bad("Say why the credit note is cancelled.");
         }
+        // While a credit note that let the receipts go stands, nothing on the invoice is owed again: they may be billed elsewhere.
+        String freeing = recorded(note.getInvoiceId()).stream()
+            .filter(one -> one.isFreesReceipts() && !one.getCreditNoteId().equals(creditNoteId))
+            .map(PurchaseCreditNote::getCreditNumber).findFirst().orElse(null);
+        if (freeing != null) {
+            throw conflict(freeing + " let this invoice's receipts be billed again; cancel " + freeing + " first.");
+        }
         if (note.isFreesReceipts()) {
             billAgain(note);
         }
