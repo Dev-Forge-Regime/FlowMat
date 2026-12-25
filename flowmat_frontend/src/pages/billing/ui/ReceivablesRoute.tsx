@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
   useCustomerPaymentsQuery,
-  useInvoicesQuery,
+  useOpenInvoicesQuery,
   usePaymentMutations,
   useReceivablesQuery,
   type PaymentMethod,
@@ -27,7 +27,7 @@ export function ReceivablesRoute() {
   const [asOf, setAsOf] = useState(() => localToday(new Date()))
   const owed = useReceivablesQuery(projectId, asOf)
   const customers = (usePartnersQuery(projectId).data ?? []).filter((one) => one.customer)
-  const invoices = useInvoicesQuery(projectId).data ?? []
+  const invoices = useOpenInvoicesQuery(projectId).data ?? []
   const payments = useCustomerPaymentsQuery(projectId)
   const { record, apply, cancel, release } = usePaymentMutations(projectId)
   const form = useEntryForm(t('Record a payment'))

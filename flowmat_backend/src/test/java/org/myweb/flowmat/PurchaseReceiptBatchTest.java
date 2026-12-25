@@ -35,7 +35,7 @@ class PurchaseReceiptBatchTest {
         });
         PurchaseReceiptQueryImpl query = new PurchaseReceiptQueryImpl(mock(PurchaseOrderRepository.class),
             mock(PurchaseOrderLineRepository.class), receipts, mock(PurchaseReturnRepository.class), mock(CatalogQuery.class),
-            mock(ProjectAccess.class));
+            mock(ProjectAccess.class), mock(PurchaseCreditRepository.class), mock(PurchaseCreditChangeRepository.class));
 
         query.find("project", IntStream.range(0, 2500).mapToObj(at -> "receipt-" + at).toList());
 
@@ -58,7 +58,7 @@ class PurchaseReceiptBatchTest {
             return List.of();
         });
         PurchaseReceiptQueryImpl query = new PurchaseReceiptQueryImpl(orders, mock(PurchaseOrderLineRepository.class), receipts,
-            mock(PurchaseReturnRepository.class), mock(CatalogQuery.class), mock(ProjectAccess.class));
+            mock(PurchaseReturnRepository.class), mock(CatalogQuery.class), mock(ProjectAccess.class), mock(PurchaseCreditRepository.class), mock(PurchaseCreditChangeRepository.class));
 
         query.receivedFrom("project", "mill", "Mill Co");
 

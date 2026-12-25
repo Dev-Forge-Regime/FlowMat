@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 test.use({ timezoneId: 'UTC', locale: 'en-US' })
@@ -13,7 +14,8 @@ test('month close: look, close, be told on a closed date, and reopen', async ({ 
     history: closed ? [{ action: 'close', closedThrough: closed, reason: null, actedBy: 'u', actedAt: '2041-10-05T00:00:00Z' }] : [] })
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const request = route.request()
-    const { pathname, searchParams } = new URL(request.url())
+    const pathname = mockedPath(request)
+    const { searchParams } = new URL(request.url())
     if (await answerAuth(route, pathname)) return
     if (pathname === '/api/notifications/unread-count') return ok(route, { unread: 0 })
     if (pathname === '/api/period-closes/preview') {
@@ -81,7 +83,7 @@ test('month close: look, close, be told on a closed date, and reopen', async ({ 
 // Someone who is not the owner sees which months are closed and is told who can change that.
 test('month close: not the owner sees the month and no close button', async ({ page }) => {
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
-    const { pathname } = new URL(route.request().url())
+    const pathname = mockedPath(route.request())
     if (await answerAuth(route, pathname)) return
     if (pathname === '/api/notifications/unread-count') return ok(route, { unread: 0 })
     if (pathname === '/api/period-closes') {
@@ -103,7 +105,7 @@ test('month close: a list with closed and open rows keeps its names on a wide sc
     taxType: 'taxable', issueDate, dueDate: issueDate, partnerId: 'b', partnerName: '예시 제과 협동조합 남부지점',
     supplyAmount: 12345678, taxAmount: 1234567, totalAmount: 13580245, paidAmount: 0, balance: 13580245, lines: [] })
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
-    const { pathname } = new URL(route.request().url())
+    const pathname = mockedPath(route.request())
     if (await answerAuth(route, pathname)) return
     if (pathname === '/api/notifications/unread-count') return ok(route, { unread: 0 })
     if (pathname === '/api/period-closes') {

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 test.use({ timezoneId: 'UTC', locale: 'en-US' })
@@ -21,7 +22,7 @@ test('overview: the day at a glance for an ERP project', async ({ page }) => {
     days31To60: 0, days61To90: 0, over90: 0, unapplied: 0, invoiced: balance, received: 0, paid: 0, openInvoices: 1, oldestOpenDueDate: null })
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const request = route.request()
-    const { pathname } = new URL(request.url())
+    const pathname = mockedPath(request)
     if (pathname === `/api/projects/${projectId}/edition`) {
       return ok(route, { projectId, erp: true, mes: false, flow: false, version: 1, updatedBy: 'demo-owner', updatedAt: null })
     }

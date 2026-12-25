@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 test.use({ timezoneId: 'UTC', locale: 'en-US' })
@@ -17,7 +18,7 @@ test('record the ticked withdrawals of a bank statement as supplier payments', a
   const mill = { status: 'match', partnerId: 'mill', partnerName: 'Mill' }
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const request = route.request()
-    const { pathname } = new URL(request.url())
+    const pathname = mockedPath(request)
     if (await answerAuth(route, pathname)) return
     if (pathname === '/api/notifications/unread-count') return ok(route, { unread: 0 })
     if (pathname === '/api/partners') return ok(route, [supplier('mill', 'Mill'), supplier('dairy', 'Dairy Farm')])
@@ -72,7 +73,7 @@ test('a remembered payee name is suggested, not ticked, and can be forgotten', a
   let forgotten = false
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const request = route.request()
-    const { pathname } = new URL(request.url())
+    const pathname = mockedPath(request)
     if (await answerAuth(route, pathname)) return
     if (pathname === '/api/notifications/unread-count') return ok(route, { unread: 0 })
     if (pathname === '/api/partners') {
