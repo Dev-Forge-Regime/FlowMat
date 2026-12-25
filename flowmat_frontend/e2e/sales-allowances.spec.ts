@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 test.use({ timezoneId: 'UTC', locale: 'en-US' })
@@ -22,7 +23,7 @@ for (const paid of [false, true]) {
       createdBy: 'demo-owner', createdAt: '2041-09-07T09:00:00Z', cancelledBy: null, cancelledAt: null, cancelReason: null }
     await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
       const request = route.request()
-      const { pathname } = new URL(request.url())
+      const pathname = mockedPath(request)
       if (await answerAuth(route, pathname)) return
       if (pathname === '/api/notifications/unread-count') return ok(route, { unread: 0 })
       if (pathname.startsWith('/api/billing-profiles/') || pathname.startsWith('/api/accounting-profiles/')) return ok(route, null)
@@ -89,7 +90,7 @@ test('sales allowance: a rate fills the lines, which are what is sent', async ({
     itemName: 'Bread', unitCode: 'ea', quantity: 1, unitPrice: left, supplyAmount: left, creditedSupply: 0, leftSupply: left })
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const request = route.request()
-    const { pathname } = new URL(request.url())
+    const pathname = mockedPath(request)
     if (await answerAuth(route, pathname)) return
     if (pathname === '/api/notifications/unread-count') return ok(route, { unread: 0 })
     if (pathname.startsWith('/api/billing-profiles/') || pathname.startsWith('/api/accounting-profiles/')) return ok(route, null)

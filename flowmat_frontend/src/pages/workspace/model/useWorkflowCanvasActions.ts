@@ -22,6 +22,7 @@ import {
   type WorkflowNodeDefinition,
   type WorkflowPaletteTool,
 } from '../../../entities/workflow/model/nodeCatalog'
+import { t } from '../../../shared/i18n/t'
 import type { NodePickerState } from './canvasInteractionStore'
 
 // Module-level constants computed once and reused for the lifetime of the module
@@ -85,7 +86,7 @@ export function useWorkflowCanvasActions({
     try {
       const created = await createProcessMutation.mutateAsync({
         workflowId: canvas.workflow.workflowId,
-        processName: `${defaultDefinition.label} ${nextIndex}`,
+        processName: `${t(defaultDefinition.label)} ${nextIndex}`,
         processType: defaultDefinition.processType,
         nodeType: defaultDefinition.nodeType,
         colorScheme: defaultDefinition.colorScheme,
@@ -93,17 +94,17 @@ export function useWorkflowCanvasActions({
         posY: y,
         width: defaultDefinition.width,
         height: defaultDefinition.height,
-        processDesc: `Created from the canvas toolbar (${nextIndex}).`,
+        processDesc: t('Created from the canvas toolbar ({number}).', { number: nextIndex }),
       })
       let currentProcessId = created.processId
       commandHistory.push({
-        label: `Create "${created.processName}"`,
+        label: t('Create "{name}"', { name: created.processName }),
         undo: async () => {
           await deleteProcessMutation.mutateAsync(currentProcessId)
         },
       })
     } catch (error) {
-      setWorkspaceMessage(error instanceof Error ? error.message : 'Failed to create node.')
+      setWorkspaceMessage(error instanceof Error ? error.message : t('Failed to create node.'))
     }
   }
 
@@ -123,7 +124,7 @@ export function useWorkflowCanvasActions({
     try {
       const created = await createProcessMutation.mutateAsync({
         workflowId: canvas.workflow.workflowId,
-        processName: `${definition.label} ${nextIndex}`,
+        processName: `${t(definition.label)} ${nextIndex}`,
         processType: definition.processType,
         nodeType: definition.nodeType,
         colorScheme: definition.colorScheme,
@@ -131,12 +132,12 @@ export function useWorkflowCanvasActions({
         posY: Math.round(position.y),
         width: definition.width,
         height: definition.height,
-        processDesc: `Created on canvas at (${Math.round(position.x)}, ${Math.round(position.y)}).`,
+        processDesc: t('Created on canvas at ({x}, {y}).', { x: Math.round(position.x), y: Math.round(position.y) }),
       })
       if (options?.pushHistory !== false) {
         const currentProcessId = created.processId
         commandHistory.push({
-          label: `Create "${created.processName}"`,
+          label: t('Create "{name}"', { name: created.processName }),
           undo: async () => {
             await deleteProcessMutation.mutateAsync(currentProcessId)
           },
@@ -144,7 +145,7 @@ export function useWorkflowCanvasActions({
       }
       return created
     } catch (error) {
-      setWorkspaceMessage(error instanceof Error ? error.message : 'Failed to create node.')
+      setWorkspaceMessage(error instanceof Error ? error.message : t('Failed to create node.'))
       return null
     }
   }
@@ -225,14 +226,14 @@ export function useWorkflowCanvasActions({
     try {
       const connection = await createConnectionMutation.mutateAsync(connectionInput)
       commandHistory.push({
-        label: `Create "${created.processName}" from connection`,
+        label: t('Create "{name}" from connection', { name: created.processName }),
         undo: async () => {
           await deleteConnectionMutation.mutateAsync(connection.connectionId)
           await deleteProcessMutation.mutateAsync(created.processId)
         },
       })
     } catch (error) {
-      setWorkspaceMessage(error instanceof Error ? error.message : 'Failed to create connection.')
+      setWorkspaceMessage(error instanceof Error ? error.message : t('Failed to create connection.'))
     }
   }
 
@@ -295,7 +296,7 @@ export function useWorkflowCanvasActions({
       clearSelection()
 
       commandHistory.push({
-        label: `Insert "${created.processName}" into connection`,
+        label: t('Insert "{name}" into connection', { name: created.processName }),
         undo: async () => {
           await deleteConnectionMutation.mutateAsync(upstream.connectionId)
           await deleteConnectionMutation.mutateAsync(downstream.connectionId)
@@ -305,7 +306,7 @@ export function useWorkflowCanvasActions({
       })
     } catch (error) {
       setWorkspaceMessage(
-        error instanceof Error ? error.message : 'Failed to insert node into connection.'
+        error instanceof Error ? error.message : t('Failed to insert node into connection.')
       )
     }
   }
@@ -317,7 +318,7 @@ export function useWorkflowCanvasActions({
     try {
       await updateProcessMutation.mutateAsync(input)
     } catch (error) {
-      setWorkspaceMessage(error instanceof Error ? error.message : 'Failed to update node.')
+      setWorkspaceMessage(error instanceof Error ? error.message : t('Failed to update node.'))
       throw error
     }
 
@@ -338,7 +339,7 @@ export function useWorkflowCanvasActions({
       const isPositionOnly = Object.keys(input).filter((k) => k !== 'processId').every(
         (k) => k === 'posX' || k === 'posY'
       )
-      const label = isPositionOnly ? `Move "${node.name}"` : `Edit "${node.name}"`
+      const label = isPositionOnly ? t('Move "{name}"', { name: node.name }) : t('Edit "{name}"', { name: node.name })
 
       commandHistory.push({
         label,
@@ -354,7 +355,7 @@ export function useWorkflowCanvasActions({
     try {
       await createProcessIoMutation.mutateAsync(input)
     } catch (error) {
-      setWorkspaceMessage(errorMessage(error, 'Failed to create port.'))
+      setWorkspaceMessage(errorMessage(error, t('Failed to create port.')))
       throw error
     }
   }
@@ -365,7 +366,7 @@ export function useWorkflowCanvasActions({
     try {
       await updateProcessIoMutation.mutateAsync(input)
     } catch (error) {
-      setWorkspaceMessage(errorMessage(error, 'Failed to update port.'))
+      setWorkspaceMessage(errorMessage(error, t('Failed to update port.')))
       throw error
     }
   }
@@ -376,7 +377,7 @@ export function useWorkflowCanvasActions({
     try {
       await deleteProcessIoMutation.mutateAsync(processIoId)
     } catch (error) {
-      setWorkspaceMessage(error instanceof Error ? error.message : 'Failed to delete port.')
+      setWorkspaceMessage(error instanceof Error ? error.message : t('Failed to delete port.'))
       throw error
     }
   }
@@ -389,7 +390,7 @@ export function useWorkflowCanvasActions({
     try {
       const created = await createProcessMutation.mutateAsync({
         workflowId: canvas.workflow.workflowId,
-        processName: `${node.name} (Copy)`, 
+        processName: t('{name} (Copy)', { name: node.name }),
         processType: node.processType,
         nodeType: node.nodeType,
         colorScheme: node.colorScheme,
@@ -400,11 +401,11 @@ export function useWorkflowCanvasActions({
         processDesc: node.description ?? undefined,
       })
       commandHistory.push({
-        label: `Duplicate "${node.name}"`,
+        label: t('Duplicate "{name}"', { name: node.name }),
         undo: async () => { await deleteProcessMutation.mutateAsync(created.processId) },
       })
     } catch (error) {
-      setWorkspaceMessage(error instanceof Error ? error.message : 'Failed to duplicate node.')
+      setWorkspaceMessage(error instanceof Error ? error.message : t('Failed to duplicate node.'))
     }
   }
 
@@ -440,12 +441,12 @@ export function useWorkflowCanvasActions({
         positions.map((p) => updateProcessMutation.mutateAsync(p))
       )
     } catch (error) {
-      setWorkspaceMessage(error instanceof Error ? error.message : 'Failed to apply layout.')
+      setWorkspaceMessage(error instanceof Error ? error.message : t('Failed to apply layout.'))
       return
     }
 
     commandHistory.push({
-      label: 'Auto layout',
+      label: t('Auto layout'),
       undo: async () => {
         await Promise.all(oldPositions.map((p) => updateProcessMutation.mutateAsync(p)))
       },
@@ -462,14 +463,14 @@ export function useWorkflowCanvasActions({
     try {
       await updateConnectionMutation.mutateAsync(input)
     } catch (error) {
-      setWorkspaceMessage(errorMessage(error, 'Failed to update connection.'))
+      setWorkspaceMessage(errorMessage(error, t('Failed to update connection.')))
       throw error
     }
 
     if (edge) {
       const oldInput = connectionUndoInput(edge, input)
       commandHistory.push({
-        label: 'Edit connection',
+        label: t('Edit connection'),
         undo: async () => { await updateConnectionMutation.mutateAsync(oldInput) },
         redo: async () => { await updateConnectionMutation.mutateAsync(input) },
       })
@@ -485,7 +486,7 @@ export function useWorkflowCanvasActions({
       clearSelection()
     } catch (error) {
       setWorkspaceMessage(
-        error instanceof Error ? error.message : 'Failed to delete connection.'
+        error instanceof Error ? error.message : t('Failed to delete connection.')
       )
       return
     }
@@ -501,7 +502,7 @@ export function useWorkflowCanvasActions({
       })
       let currentConnectionId = connectionId
       commandHistory.push({
-        label: 'Delete connection',
+        label: t('Delete connection'),
         undo: async () => {
           const restored = await createConnectionMutation.mutateAsync(restoreInput)
           currentConnectionId = restored.connectionId
@@ -542,7 +543,7 @@ export function useWorkflowCanvasActions({
 
       clearSelection()
     } catch (error) {
-      setWorkspaceMessage(error instanceof Error ? error.message : 'Failed to delete selection.')
+      setWorkspaceMessage(error instanceof Error ? error.message : t('Failed to delete selection.'))
     }
   }
 
@@ -562,7 +563,7 @@ export function useWorkflowCanvasActions({
       await deleteProcessMutation.mutateAsync(processId)
       clearSelection()
     } catch (error) {
-      setWorkspaceMessage(error instanceof Error ? error.message : 'Failed to delete node.')
+      setWorkspaceMessage(error instanceof Error ? error.message : t('Failed to delete node.'))
     }
   }
 
@@ -574,13 +575,13 @@ export function useWorkflowCanvasActions({
       const created = await createConnectionMutation.mutateAsync(connectionInput)
       let currentConnectionId = created.connectionId
       commandHistory.push({
-        label: 'Add connection',
+        label: t('Add connection'),
         undo: async () => {
           await deleteConnectionMutation.mutateAsync(currentConnectionId)
         },
       })
     } catch (error) {
-      setWorkspaceMessage(error instanceof Error ? error.message : 'Failed to create connection.')
+      setWorkspaceMessage(error instanceof Error ? error.message : t('Failed to create connection.'))
     }
   }
 
