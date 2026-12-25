@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t'
 import { flowRunJsonDisplay } from '../model/flowRunJson'
 
 export function FlowRunJsonValue({ label, json, value, showAbsent = false }: {
@@ -11,10 +12,10 @@ export function FlowRunJsonValue({ label, json, value, showAbsent = false }: {
   return <div>
     <strong>{label}</strong>
     <pre className="ui-preserve ui-long-text">
-      {display.present ? display.text : 'No JSON value.'}
+      {display.present ? display.text : t('No JSON value.')}
     </pre>
     {display.present && display.legacy && <p className="inspector-hint">
-      Legacy JSON response: numeric precision may already be lost.
+      {t('Legacy JSON response: numeric precision may already be lost.')}
     </p>}
   </div>
 }

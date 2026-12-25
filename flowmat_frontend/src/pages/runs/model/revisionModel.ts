@@ -13,10 +13,14 @@ function stamp(iso: string): string {
 
 /** e.g. "published by demo-owner 2026-10-03 07:05", and for a retired one also "· retired by kim 2026-10-04 09:00". */
 export function revisionLine(revision: WorkflowRevisionDto): string {
-  const published = `published by ${revision.publishedBy} ${stamp(revision.publishedAt)}`
+  const published = t('published by {who} {when}', { who: revision.publishedBy, when: stamp(revision.publishedAt) })
   if (revision.status !== 'retired') return published
-  const by = revision.retiredBy ? ` by ${revision.retiredBy}` : ''
-  return `${published} · retired${by}${revision.retiredAt ? ` ${stamp(revision.retiredAt)}` : ''}`
+  const who = revision.retiredBy
+  const when = revision.retiredAt ? stamp(revision.retiredAt) : null
+  const retired = who
+    ? when ? t('retired by {who} {when}', { who, when }) : t('retired by {who}', { who })
+    : when ? t('retired {when}', { when }) : t('retired')
+  return `${published} · ${retired}`
 }
 
 /** The newest revision new runs can start from; the server lists the newest number first. */

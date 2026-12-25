@@ -1,3 +1,4 @@
+import { nameOf, t } from '../../../shared/i18n/t'
 import type {
   InventoryDto,
   LotDto,
@@ -39,7 +40,7 @@ export function voidableRecordings(items: ProductionRunItemDto[]): ProductionRun
  */
 export function buildCorrectionRequest(draft: CorrectionDraft, currentOutputQty: number | null): CorrectionRequestResult {
   const reason = draft.reason.trim()
-  if (!reason) return { ok: false, error: 'Give a reason for the correction.' }
+  if (!reason) return { ok: false, error: t('Give a reason for the correction.') }
 
   const lines: RunCorrectionLineRequest[] = draft.voidRunItemIds.map((targetRunItemId) => ({
     kind: 'void_item',
@@ -47,11 +48,11 @@ export function buildCorrectionRequest(draft: CorrectionDraft, currentOutputQty:
   }))
   for (const [index, add] of draft.adds.entries()) {
     const qty = Number(add.qty)
-    if (!add.itemId) return { ok: false, error: `Added recording ${index + 1}: choose the item.` }
+    if (!add.itemId) return { ok: false, error: t('Added recording {number}: choose the item.', { number: index + 1 }) }
     if (add.qty.trim() === '' || !Number.isFinite(qty) || qty <= 0) {
-      return { ok: false, error: `Added recording ${index + 1}: the quantity must be greater than 0.` }
+      return { ok: false, error: t('Added recording {number}: the quantity must be greater than 0.', { number: index + 1 }) }
     }
-    if (!add.unit.trim()) return { ok: false, error: `Added recording ${index + 1}: give the unit.` }
+    if (!add.unit.trim()) return { ok: false, error: t('Added recording {number}: give the unit.', { number: index + 1 }) }
     lines.push({
       kind: 'add_item',
       direction: add.direction,
@@ -63,13 +64,13 @@ export function buildCorrectionRequest(draft: CorrectionDraft, currentOutputQty:
   }
   if (draft.outputQty.trim() !== '') {
     const afterQty = Number(draft.outputQty)
-    if (!Number.isFinite(afterQty) || afterQty < 0) return { ok: false, error: 'The output quantity must be 0 or more.' }
+    if (!Number.isFinite(afterQty) || afterQty < 0) return { ok: false, error: t('The output quantity must be 0 or more.') }
     if (afterQty === Number(currentOutputQty ?? 0)) {
-      return { ok: false, error: `The run's output is already ${afterQty}.` }
+      return { ok: false, error: t('The run\'s output is already {quantity}.', { quantity: afterQty }) }
     }
     lines.push({ kind: 'set_output_qty', afterQty })
   }
-  if (lines.length === 0) return { ok: false, error: 'Choose at least one change.' }
+  if (lines.length === 0) return { ok: false, error: t('Choose at least one change.') }
   return { ok: true, body: { reason, lines } }
 }
 
@@ -82,28 +83,30 @@ export function describeCorrectionLine(
   equipmentLabel?: (equipmentId: string) => string,
 ): string {
   if (line.kind === 'set_output_qty') {
-    return `Output ${formatQty(line.beforeQty)} → ${formatQty(line.afterQty)}`
+    return t('Output {before} → {after}', { before: formatQty(line.beforeQty), after: formatQty(line.afterQty) })
   }
-  if (line.kind === 'cancel_setup') return 'Cancel a setup'
+  const equipmentName = () => (equipmentLabel ? equipmentLabel(line.equipmentId!) : line.equipmentId!)
+  if (line.kind === 'cancel_setup') return t('Cancel a setup')
   if (line.kind === 'add_setup') {
-    const on = line.equipmentId ? ` on ${equipmentLabel ? equipmentLabel(line.equipmentId) : line.equipmentId}` : ''
-    return `Add a setup of ${line.setupMinutes ?? '?'} min${on}`
+    const minutes = line.setupMinutes ?? '?'
+    return line.equipmentId ? t('Add a setup of {minutes} min on {equipment}', { minutes, equipment: equipmentName() }) : t('Add a setup of {minutes} min', { minutes })
   }
-  if (line.kind === 'cancel_running_time') return 'Cancel running time'
+  if (line.kind === 'cancel_running_time') return t('Cancel running time')
   if (line.kind === 'add_running_time') {
-    const on = line.equipmentId ? ` on ${equipmentLabel ? equipmentLabel(line.equipmentId) : line.equipmentId}` : ''
-    return `Add ${line.runningMinutes ?? '?'} min of running time${on}`
+    const minutes = line.runningMinutes ?? '?'
+    return line.equipmentId ? t('Add {minutes} min of running time on {equipment}', { minutes, equipment: equipmentName() }) : t('Add {minutes} min of running time', { minutes })
   }
-  if (line.kind === 'cancel_labor') return 'Cancel worked time'
+  if (line.kind === 'cancel_labor') return t('Cancel worked time')
   if (line.kind === 'add_labor') {
-    return `Add ${line.workedMinutes ?? '?'} min worked by ${line.userId ?? '?'}${line.stepId ? ' on a step' : ''}`
+    const values = { minutes: line.workedMinutes ?? '?', who: line.userId ?? '?' }
+    return line.stepId ? t('Add {minutes} min worked by {who} on a step', { ...values }) : t('Add {minutes} min worked by {who}', { ...values })
   }
   if (line.kind === 'void_item') {
     const target = runItems.find((item) => item.productionRunItemId === line.targetRunItemId)
-    if (!target) return 'Void a recording'
-    return `Void ${target.direction} ${itemLabel(target.itemId)} ${formatQty(target.actualQty ?? target.plannedQty)} ${target.unit}`
+    if (!target) return t('Void a recording')
+    return t('Void {direction} {item} {quantity} {unit}', { direction: nameOf('direction', target.direction), item: itemLabel(target.itemId), quantity: formatQty(target.actualQty ?? target.plannedQty), unit: target.unit })
   }
-  return `Add ${line.direction ?? ''} ${line.itemId ? itemLabel(line.itemId) : ''} ${formatQty(line.qty)} ${line.unit ?? ''}`
+  return t('Add {direction} {item} {quantity} {unit}', { direction: nameOf('direction', line.direction ?? ''), item: line.itemId ? itemLabel(line.itemId) : '', quantity: formatQty(line.qty), unit: line.unit ?? '' })
     .replace(/\s+/g, ' ')
     .trim()
 }
@@ -111,11 +114,11 @@ export function describeCorrectionLine(
 export function correctionStatusLabel(status: RunCorrectionStatus): string {
   switch (status) {
     case 'pending_approval':
-      return 'waiting for approval'
+      return t('waiting for approval')
     case 'applied':
-      return 'applied'
+      return t('applied')
     case 'rejected':
-      return 'rejected'
+      return t('rejected')
   }
 }
 
