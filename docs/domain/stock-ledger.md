@@ -15,7 +15,7 @@
 | `limit` | 1~500, 기본 100. 벗어나면 400 |
 | `cursor` | 앞 페이지의 `nextCursor`. 잘못된 값은 400 |
 
-응답은 `{ items: [...], nextCursor }`이고, 순서는 `(created_at, id)` 최신순이다.
+응답은 `{ items: [...], nextCursor, places: [...] }`이고, 순서는 `(created_at, id)` 최신순이다. `places`는 그 쪽에 나온 재고 행의 지금 위치와 LOT 번호(`inventoryId`, `location`, `lotNo`)를 한 번씩 담는다. 지운 행은 없다.
 - **키셋 페이징**이다. 커서는 앞 페이지 마지막 행의 `(시각, id)`다. 그래서 페이지 사이에 새 이동이 기록돼도 행이 겹치거나 밀리지 않는다.
 - 총 건수는 세지 않는다.
 - 공용 `PageResponse`는 offset·총계 방식이라 쓰지 않았다.

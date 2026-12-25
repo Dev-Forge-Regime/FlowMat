@@ -9,13 +9,21 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.inventory.api.dto.response.InventoryTransactionPageResponse;
+import org.myweb.flowmat.domain.inventory.domain.entity.Inventory;
 import org.myweb.flowmat.domain.inventory.domain.entity.InventoryTransaction;
+import org.myweb.flowmat.domain.inventory.domain.entity.LotMaster;
+import org.myweb.flowmat.domain.inventory.repository.InventoryRepository;
 import org.myweb.flowmat.domain.inventory.repository.InventoryTransactionRepository;
+import org.myweb.flowmat.domain.inventory.repository.LotMasterRepository;
 import org.myweb.flowmat.domain.project.application.publicapi.ProjectAccess;
 import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
+import org.myweb.flowmat.global.util.StorableText;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
@@ -35,6 +43,8 @@ public class InventoryTransactionSearchService {
     static final int MAX_LIMIT = 500;
 
     private final InventoryTransactionRepository inventoryTransactionRepository;
+    private final InventoryRepository inventoryRepository;
+    private final LotMasterRepository lotMasterRepository;
     private final ProjectAccess projectAccessService;
 
     /**
@@ -64,6 +74,9 @@ public class InventoryTransactionSearchService {
         String typeFilter = trimToNull(type);
         String itemFilter = trimToNull(itemId);
         String needle = trimToNull(text);
+        StorableText.require(typeFilter, "type");
+        StorableText.require(itemFilter, "itemId");
+        StorableText.require(needle, "text");
 
         Specification<InventoryTransaction> spec = (root, query, cb) -> {
             List<Predicate> where = new ArrayList<>();
@@ -107,7 +120,16 @@ public class InventoryTransactionSearchService {
         String next = more && last != null && last.getCreatedAt() != null
             ? new Cursor(last.getCreatedAt(), last.getInventoryTransactionId()).encode()
             : null;
-        return new InventoryTransactionPageResponse(page.stream().map(InventoryTransactionServiceImpl::toResponse).toList(), next);
+        return new InventoryTransactionPageResponse(page.stream().map(InventoryTransactionServiceImpl::toResponse).toList(), next, places(page));
+    }
+
+    private List<InventoryTransactionPageResponse.Place> places(List<InventoryTransaction> page) {
+        List<Inventory> records = inventoryRepository.findAllById(page.stream().map(InventoryTransaction::getInventoryId).distinct().toList())
+            .stream().filter(one -> "N".equals(one.getDeletedYn())).toList();
+        Map<String, String> lotNos = lotMasterRepository.findAllById(records.stream().map(Inventory::getLotId).filter(Objects::nonNull).distinct().toList())
+            .stream().collect(Collectors.toMap(LotMaster::getLotId, LotMaster::getLotNo));
+        return records.stream().map(one -> new InventoryTransactionPageResponse.Place(one.getInventoryId(), one.getLocation(),
+            one.getLotId() == null ? null : lotNos.get(one.getLotId()))).toList();
     }
 
     /** Where the previous page ended: base64url of "createdAt|id". Opaque to clients. */

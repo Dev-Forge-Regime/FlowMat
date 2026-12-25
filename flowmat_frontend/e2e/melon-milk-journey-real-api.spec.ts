@@ -130,7 +130,7 @@ test('melon milk: from a target of 1,000 bottles to a confirmed draft plan', asy
     await panel.getByRole('button', { name: 'Plan', exact: true }).click()
     await expect(panel.getByRole('row', { name: /Raw milk/ })).toContainText('184.0564 kg')
     await expect(panel.getByRole('row', { name: /Raw milk/ })).toContainText('34.0564 kg short')
-    await expect(panel.getByText('Can make 814 now')).toBeVisible()
+    await expect(panel.getByText('Can make 814 ea now')).toBeVisible()
     await expect(panel.getByText('Bottleneck: Mix')).toBeVisible()
     await panel.getByRole('row', { name: /Raw milk/ }).click()
     await expect(page.locator('.react-flow__node.is-traced')).toHaveCount(4)
