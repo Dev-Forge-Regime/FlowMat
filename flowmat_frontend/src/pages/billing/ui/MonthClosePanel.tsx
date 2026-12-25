@@ -56,16 +56,19 @@ function Closing({ projectId, state }: { projectId: string; state: PeriodCloseDt
   return <>
     <p className="ui-flush">{closed ? t('Closed through {month}.', { month: closed }) : t('No month is closed.')}</p>
     <p className="inspector-hint ui-flush">{t('In a closed month no invoice, payment, refund or write-off is recorded or cancelled.')}</p>
+    {!state.canManage && <p className="inspector-hint ui-flush">{t('Only the project owner can close or reopen months.')}</p>}
     {state.canManage && open && <div className="ui-toolbar-end">
       <label>{t('Close through')}<input type="month" value={month} max={state.latestClosable}
         onChange={(event) => { setMonth(event.target.value); setLooking(null) }} /></label>
       <button type="button" disabled={!fits} onClick={() => setLooking(month)}>{t('Review before closing')}</button>
     </div>}
+    {state.canManage && month > state.latestClosable
+      && <p role="status" className="ui-warning ui-flush">{t('Only a month that has ended can be closed.')}</p>}
     {looking && preview.isError && <p role="alert">{errorMessage(preview.error)}</p>}
     {looking && preview.data && <div role="group" aria-label={t('What closing {month} closes', { month: looking })} className="ui-stack--close">
       <Holds preview={preview.data} />
       <span className="ui-cluster">
-        <button type="button" disabled={close.isPending} onClick={() =>
+        <button type="button" disabled={close.isPending || looking > state.latestClosable} onClick={() =>
           close.mutate({ throughMonth: looking, reason: null, requestId: closeId.current },
             { onSuccess: () => { closeId.current = newRequestId('close'); setLooking(null) } })}>
           {t('Close through {month}', { month: looking })}</button>
@@ -101,8 +104,8 @@ function Holds({ preview }: { preview: PeriodClosePreviewDto }) {
     { label: t('Money paid'), sum: preview.supplierPayments },
   ]
   return <>
-    <p className="ui-flush">{preview.fromMonth
-      ? t('{from} to {to} closes. It holds:', { from: preview.fromMonth, to: preview.throughMonth })
+    <p className="ui-flush">{preview.fromMonth === preview.throughMonth ? t('{month} closes. It holds:', { month: preview.throughMonth })
+      : preview.fromMonth ? t('{from} to {to} closes. It holds:', { from: preview.fromMonth, to: preview.throughMonth })
       : t('Every month up to {to} closes. It holds:', { to: preview.throughMonth })}</p>
     <ul className="ui-flush">
       {sums.map((one) => <li key={one.label}>{one.label}: {t('{count} · {total}', { count: one.sum.count, total: won(one.sum.total) })}</li>)}

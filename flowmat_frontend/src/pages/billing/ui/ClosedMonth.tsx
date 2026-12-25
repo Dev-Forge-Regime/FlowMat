@@ -16,7 +16,7 @@ export function ClosedDateNote({ closedThrough, date }: { closedThrough: string 
     {t('Closed through {month}; only the project owner can reopen it.', { month: closedThrough! })}</p>
 }
 
-/** Said beside a cancel button that cannot be used. */
+/** Said beside a cancel button that cannot be used; short, so that a row of a narrow table does not grow tall with it. */
 export function ClosedCancelNote({ closedThrough }: { closedThrough: string }) {
-  return <span className="inspector-hint">{t('Closed through {month}; only the project owner can reopen it.', { month: closedThrough })}</span>
+  return <span className="inspector-hint ui-nowrap-text">{t('Closed through {month}.', { month: closedThrough })}</span>
 }

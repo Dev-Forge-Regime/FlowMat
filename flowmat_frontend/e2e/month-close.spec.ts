@@ -40,6 +40,11 @@ test('month close: look, close, be told on a closed date, and reopen', async ({ 
   await page.goto(`/projects/${projectId}/billing`)
   const panel = page.getByRole('region', { name: 'Month close' })
   await expect(panel).toContainText('No month is closed.')
+  // A month that has not ended cannot be closed.
+  await panel.getByLabel('Close through').fill('2041-10')
+  await expect(panel).toContainText('Only a month that has ended can be closed.')
+  await expect(panel.getByRole('button', { name: 'Review before closing' })).toBeDisabled()
+  await panel.getByLabel('Close through').fill('2041-09')
   await panel.getByRole('button', { name: 'Review before closing' }).click()
   const holds = panel.getByRole('group', { name: 'What closing 2041-09 closes' })
   await expect(holds).toContainText('Every month up to 2041-09 closes.')
@@ -50,7 +55,7 @@ test('month close: look, close, be told on a closed date, and reopen', async ({ 
   // The invoice of the closed month keeps its cancel button, unusable, with the reason.
   const invoices = page.getByRole('table', { name: 'Invoices' })
   await expect(invoices.getByRole('button', { name: 'Cancel invoice' })).toBeDisabled()
-  await expect(invoices).toContainText('Closed through 2041-09; only the project owner can reopen it.')
+  await expect(invoices).toContainText('Closed through 2041-09.')
 
   // A date in a closed month is told before anything is sent.
   await page.getByRole('button', { name: 'New invoice' }).click()
@@ -68,4 +73,23 @@ test('month close: look, close, be told on a closed date, and reopen', async ({ 
   await expect(panel).toContainText('Closed through 2041-07.')
   expect(sent.map((one) => [one.path, one.body.throughMonth, one.body.reason])).toEqual([
     ['/api/period-closes', '2041-09', null], ['/api/period-closes/reopen', '2041-07', 'Late bill']])
+})
+
+// Someone who is not the owner sees which months are closed and is told who can change that.
+test('month close: not the owner sees the month and no close button', async ({ page }) => {
+  await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
+    const { pathname } = new URL(route.request().url())
+    if (await answerAuth(route, pathname)) return
+    if (pathname === '/api/notifications/unread-count') return ok(route, { unread: 0 })
+    if (pathname === '/api/period-closes') {
+      return ok(route, { closedThrough: '2041-08', latestClosable: '2041-09', canManage: false, history: [] })
+    }
+    return ok(route, [])
+  })
+  await mockedLogin(page)
+  await page.goto('/projects/prj-close/billing')
+  const panel = page.getByRole('region', { name: 'Month close' })
+  await expect(panel).toContainText('Closed through 2041-08.')
+  await expect(panel).toContainText('Only the project owner can close or reopen months.')
+  await expect(panel.getByRole('button')).toHaveCount(0)
 })
