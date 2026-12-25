@@ -30,50 +30,50 @@ export function PremiumRuleForm({ label, today, pending, onSave }: {
   return (
     <>
       <form aria-label={label} noValidate onSubmit={submit} className="ui-toolbar-end">
-        <label className="ui-field">Overtime after (h)
+        <label className="ui-field">{t('Overtime after (h)')}
           <input aria-label={t('Overtime after hours')} inputMode="decimal" placeholder="8" {...field('overtimeAfterHours')} />
         </label>
-        <label className="ui-field">Overtime +%
+        <label className="ui-field">{t('Overtime +%')}
           <input aria-label={t('Overtime percent')} inputMode="numeric" placeholder="50" {...field('overtimePercent')} />
         </label>
-        <label className="ui-field">Week over (h)
+        <label className="ui-field">{t('Week over (h)')}
           <input aria-label={t('Weekly hours before overtime')} inputMode="decimal" placeholder="40" {...field('weeklyOvertimeAfterHours')} />
         </label>
-        <label className="ui-field">Week +%
+        <label className="ui-field">{t('Week +%')}
           <input aria-label={t('Percent past the weekly hours')} inputMode="numeric" placeholder="50" {...field('weeklyOvertimePercent')} />
         </label>
-        <label className="ui-field">Week starts
+        <label className="ui-field">{t('Week starts')}
           <select aria-label={t('Week starts on')} {...field('weekStartsOn')}>
-            {WEEKDAYS.map((name, index) => <option key={name} value={String(index + 1)}>{name}</option>)}
+            {WEEKDAYS.map((name, index) => <option key={name} value={String(index + 1)}>{t(name)}</option>)}
           </select>
         </label>
-        <label className="ui-field">Night from
+        <label className="ui-field">{t('Night from')}
           <input aria-label={t('Night start')} type="time" {...field('nightStart')} />
         </label>
-        <label className="ui-field">Night to
+        <label className="ui-field">{t('Night to')}
           <input aria-label={t('Night end')} type="time" {...field('nightEnd')} />
         </label>
-        <label className="ui-field">Night +%
+        <label className="ui-field">{t('Night +%')}
           <input aria-label={t('Night percent')} inputMode="numeric" placeholder="50" {...field('nightPercent')} />
         </label>
-        <label className="ui-field">Holidays +%
+        <label className="ui-field">{t('Holidays +%')}
           <input aria-label={t('Holiday percent')} inputMode="numeric" placeholder="50" {...field('holidayPercent')} />
         </label>
         <label className="ui-choice ui-choice--tight">
           <input type="checkbox" aria-label={t('Rest days as holidays')} checked={form.restDaysAsHolidays}
             onChange={(event) => setForm((current) => ({ ...current, restDaysAsHolidays: event.target.checked }))} />
-          Rest days count as holidays
+          {t('Rest days count as holidays')}
         </label>
-        <label className="ui-field">Holiday over (h)
+        <label className="ui-field">{t('Holiday over (h)')}
           <input aria-label={t('Holiday hours before more')} inputMode="decimal" placeholder="8" {...field('holidayOvertimeAfterHours')} />
         </label>
-        <label className="ui-field">Holiday over +%
+        <label className="ui-field">{t('Holiday over +%')}
           <input aria-label={t('Percent past the holiday hours')} inputMode="numeric" placeholder="50" {...field('holidayOvertimePercent')} />
         </label>
-        <label className="ui-field">Applies from
+        <label className="ui-field">{t('Applies from')}
           <input aria-label={t('Premiums apply from')} type="date" min={today} {...field('effectiveFrom')} />
         </label>
-        <label className="ui-field">Reason
+        <label className="ui-field">{t('Reason')}
           <input aria-label={t('Premiums reason')} maxLength={200} {...field('reason')} />
         </label>
         <button type="submit" disabled={pending}>{t('Save premiums')}</button>

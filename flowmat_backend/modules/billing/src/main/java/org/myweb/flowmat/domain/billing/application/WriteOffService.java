@@ -23,6 +23,7 @@ import org.myweb.flowmat.domain.project.application.publicapi.ProjectAccess;
 import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
 import org.myweb.flowmat.global.id.IdGenerator;
+import org.myweb.flowmat.global.util.DocumentNumbers;
 import org.myweb.flowmat.global.util.StorableText;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -41,6 +42,7 @@ public class WriteOffService {
     private final SalesInvoiceRepository invoices;
     private final PaymentAllocationRepository allocations;
     private final InvoiceCredits invoiceCredits;
+    private final ClosedMonths closedMonths;
     private final ProjectAccess access;
     private final IdGenerator ids;
 
@@ -50,7 +52,7 @@ public class WriteOffService {
         String project = required(projectId, "projectId");
         access.requireProjectReadAccess(project);
         return responses(writeOffs.findAllByProjectId(project).stream()
-            .sorted(Comparator.comparing(SalesWriteOff::getWriteOffNumber).reversed()).toList());
+            .sorted(Comparator.comparing(SalesWriteOff::getWriteOffNumber, DocumentNumbers.ORDER).reversed()).toList());
     }
 
     @Transactional
@@ -77,6 +79,7 @@ public class WriteOffService {
         if (request.writtenOffOn() == null) {
             throw bad("writtenOffOn is required.");
         }
+        closedMonths.requireOpen(projectId, request.writtenOffOn());
         if (request.writtenOffOn().isBefore(invoice.getIssueDate())) {
             throw bad("writtenOffOn cannot be before " + invoice.getInvoiceNumber() + " issued on " + invoice.getIssueDate() + ".");
         }
@@ -127,6 +130,7 @@ public class WriteOffService {
         if (!writeOff.issued()) {
             return responses(List.of(writeOff)).get(0);
         }
+        closedMonths.requireOpen(projectId, writeOff.getWrittenOffOn());
         String reason = request == null ? null : text(request.reason(), "reason", MAX_NOTE);
         if (reason == null) {
             throw bad("Say why the write-off is cancelled.");

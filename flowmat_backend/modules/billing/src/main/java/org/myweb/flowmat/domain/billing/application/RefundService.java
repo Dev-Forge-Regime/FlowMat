@@ -25,6 +25,7 @@ import org.myweb.flowmat.domain.project.application.publicapi.ProjectAccess;
 import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
 import org.myweb.flowmat.global.id.IdGenerator;
+import org.myweb.flowmat.global.util.DocumentNumbers;
 import org.myweb.flowmat.global.util.StorableText;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -45,6 +46,7 @@ public class RefundService {
     private final PaymentAllocationRepository allocations;
     private final PaymentRefunds paymentRefunds;
     private final SalesInvoiceRepository invoices;
+    private final ClosedMonths closedMonths;
     private final ProjectAccess access;
     private final IdGenerator ids;
 
@@ -54,7 +56,7 @@ public class RefundService {
         String project = required(projectId, "projectId");
         access.requireProjectReadAccess(project);
         return responses(refunds.findAllByProjectId(project).stream()
-            .sorted(Comparator.comparing(CustomerRefund::getRefundNumber).reversed()).toList());
+            .sorted(Comparator.comparing(CustomerRefund::getRefundNumber, DocumentNumbers.ORDER).reversed()).toList());
     }
 
     @Transactional
@@ -82,6 +84,7 @@ public class RefundService {
         if (request.refundedOn() == null) {
             throw bad("refundedOn is required.");
         }
+        closedMonths.requireOpen(projectId, request.refundedOn());
         if (request.refundedOn().isBefore(payment.getReceivedOn())) {
             throw bad("refundedOn cannot be before " + payment.getPaymentNumber() + " came in on " + payment.getReceivedOn() + ".");
         }
@@ -138,6 +141,7 @@ public class RefundService {
         if (!refund.issued()) {
             return responses(List.of(refund)).get(0);
         }
+        closedMonths.requireOpen(projectId, refund.getRefundedOn());
         String reason = request == null ? null : text(request.reason(), "reason", MAX_NOTE);
         if (reason == null) {
             throw bad("Say why the refund is cancelled.");

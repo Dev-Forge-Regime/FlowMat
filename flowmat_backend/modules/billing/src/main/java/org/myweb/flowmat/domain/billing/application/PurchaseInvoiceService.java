@@ -43,6 +43,7 @@ import org.myweb.flowmat.domain.purchasing.application.publicapi.ReceiptView;
 import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
 import org.myweb.flowmat.global.id.IdGenerator;
+import org.myweb.flowmat.global.util.DocumentNumbers;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -68,6 +69,7 @@ public class PurchaseInvoiceService {
     private final PurchaseReceiptQuery receipts;
     private final PartnerQuery partners;
     private final ProjectCalendarQuery calendar;
+    private final ClosedMonths closedMonths;
     private final ProjectAccess access;
     private final IdGenerator ids;
 
@@ -79,7 +81,7 @@ public class PurchaseInvoiceService {
         List<PurchaseInvoice> found = invoices.findAllByProjectId(project).stream()
             .filter(one -> partnerId == null || partnerId.isBlank() || partnerId.trim().equals(one.getPartnerId()))
             .filter(one -> status == null || status.isBlank() || status.trim().equals(one.getStatus()))
-            .sorted(Comparator.comparing(PurchaseInvoice::getInvoiceNumber).reversed())
+            .sorted(Comparator.comparing(PurchaseInvoice::getInvoiceNumber, DocumentNumbers.ORDER).reversed())
             .toList();
         return responses(found);
     }
@@ -134,6 +136,7 @@ public class PurchaseInvoiceService {
         if (request.issueDate() == null) {
             throw bad("issueDate is required.");
         }
+        closedMonths.requireOpen(projectId, request.issueDate());
         String number = text(request.supplierInvoiceNumber(), "supplierInvoiceNumber", MAX_NUMBER);
         if (number != null && invoices.findAllByProjectId(projectId).stream().anyMatch(one -> PurchaseInvoice.RECORDED.equals(one.getStatus())
             && supplier.partnerId().equals(one.getPartnerId()) && one.getSupplierInvoiceNumber() != null
@@ -233,6 +236,7 @@ public class PurchaseInvoiceService {
         if (PurchaseInvoice.CANCELLED.equals(invoice.getStatus())) {
             return responses(List.of(invoice)).get(0);
         }
+        closedMonths.requireOpen(projectId, invoice.getIssueDate());
         String reason = text(reasonGiven, "reason", MAX_NOTE);
         if (reason == null) {
             throw bad("Say why the purchase invoice is cancelled.");

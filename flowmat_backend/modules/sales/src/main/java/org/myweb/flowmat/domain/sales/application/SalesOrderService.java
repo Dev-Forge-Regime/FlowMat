@@ -39,6 +39,7 @@ import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
 import org.myweb.flowmat.global.id.IdGenerator;
 import org.myweb.flowmat.global.outbox.OutboxWriter;
+import org.myweb.flowmat.global.util.DocumentNumbers;
 import org.myweb.flowmat.global.util.StorableText;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -80,7 +81,7 @@ public class SalesOrderService {
         String wanted = status == null || status.isBlank() ? null : status(status);
         List<SalesOrder> found = orders.findAllByProjectId(project).stream()
             .filter(order -> wanted == null || wanted.equals(order.getStatus()))
-            .sorted(Comparator.comparing(SalesOrder::getOrderNumber).reversed())
+            .sorted(Comparator.comparing(SalesOrder::getOrderNumber, DocumentNumbers.ORDER).reversed())
             .toList();
         Map<String, List<SalesOrderLine>> byOrder = found.isEmpty() ? Map.of()
             : lines.findAllBySalesOrderIdIn(found.stream().map(SalesOrder::getSalesOrderId).toList()).stream()

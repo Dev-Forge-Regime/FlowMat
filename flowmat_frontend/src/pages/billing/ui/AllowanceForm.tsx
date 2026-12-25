@@ -6,7 +6,8 @@ import { t } from '../../../shared/i18n/t'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { localToday } from '../../../shared/lib/localDate'
 import { won } from '../model/billingModel'
-import { allowanceEntry } from '../model/creditNoteModel'
+import { allowanceEntry, rateInHundredths, spreadRate } from '../model/creditNoteModel'
+import { ClosedDateNote, useClosedThrough } from './ClosedMonth'
 
 function newRequestId(): string {
   return typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `allowance-${Date.now()}-${Math.random()}`
@@ -20,17 +21,46 @@ export function AllowanceForm({ projectId, invoice }: { projectId: string; invoi
   const lines = useAllowanceLinesQuery(invoice.invoiceId)
   const { issue } = useCreditNoteMutations(projectId)
   const [typed, setTyped] = useState<Record<string, string>>({})
+  /** One rate for the whole invoice; while it is filled the line amounts are worked out from it (ADR-104). */
+  const [rate, setRate] = useState('')
+  /** The reason last suggested from a rate; only that, or an empty one, is ever written over. */
+  const suggested = useRef('')
   const [issueDate, setIssueDate] = useState(() => localToday(new Date()))
   const [reason, setReason] = useState('')
   const [problem, setProblem] = useState<string | null>(null)
   const [freed, setFreed] = useState(0)
   const requestId = useRef(newRequestId())
+  const closed = useClosedThrough()
   const rows = lines.data ?? []
-  const entry = allowanceEntry(rows, typed, invoice.taxType)
+  const spread = rate.trim() ? spreadRate(rows, rate) : null
+  const amounts = rate.trim() ? spread ?? {} : typed
+  const entry = allowanceEntry(rows, amounts, invoice.taxType)
   const over = entry.error == null && entry.total > invoice.balance
   const preview = useAllowancePreviewQuery(invoice.invoiceId, entry.allowances, over)
   const plan = over && preview.data?.releasable ? preview.data : null
   const shown = problem ?? (issue.isError ? errorMessage(issue.error) : null)
+
+  function suggest(next: string) {
+    const was = suggested.current
+    suggested.current = next
+    setReason((now) => (now.trim() === '' || now === was ? next : now))
+  }
+
+  function typeRate(text: string) {
+    setProblem(null)
+    // Cleared, the amounts the rate filled go with it.
+    setTyped({})
+    setRate(text)
+    suggest(rateInHundredths(text) === null ? '' : t('{rate}% off the whole invoice', { rate: text.trim().replace(/\.$/, '') }))
+  }
+
+  /** A line typed by hand starts from what is shown, and the rate no longer says what the lines come to. */
+  function typeLine(lineId: string, text: string) {
+    setProblem(null)
+    setTyped({ ...amounts, [lineId]: text })
+    if (rate) suggest('')
+    setRate('')
+  }
 
   function submit() {
     const why = entry.error ?? (!issueDate ? t('Give the date.') : !reason.trim() ? t('Say why the invoice is reduced.')
@@ -44,6 +74,7 @@ export function AllowanceForm({ projectId, invoice }: { projectId: string; invoi
       setFreed(releases.reduce((sum, one) => sum + one.amount, 0))
       requestId.current = newRequestId()
       setTyped({})
+      setRate('')
       setReason('')
     } })
   }
@@ -51,12 +82,18 @@ export function AllowanceForm({ projectId, invoice }: { projectId: string; invoi
   return <fieldset aria-label={t('Price reduction')} className="ui-stack--close">
     <legend>{t('Price reduction')}</legend>
     {lines.isError && <p role="alert">{errorMessage(lines.error)}</p>}
+    {rows.length > 0 && <label className="ui-choice">
+      <span className="ui-field--rest">{t('Rate off the whole invoice (%)')}</span>
+      <input aria-label={t('Rate off the whole invoice (%)')} inputMode="decimal" data-width="money" maxLength={6} value={rate}
+        onChange={(event) => typeRate(event.target.value)} />
+    </label>}
+    {rate.trim() !== '' && spread === null && <p className="inspector-hint ui-flush">{t('A rate is more than 0 and at most 100, with up to two decimals.')}</p>}
     {rows.map((line) => <label key={line.invoiceLineId} className="ui-choice">
       <span className="ui-field--rest">{t('{n}. {item} · billed {billed} · {left} left', { n: line.lineNo,
         item: line.itemName, billed: won(line.supplyAmount), left: won(line.leftSupply) })}</span>
       <input aria-label={t('Amount off line {n}', { n: line.lineNo })} inputMode="numeric" data-width="money" maxLength={22}
-        disabled={line.leftSupply <= 0} value={typed[line.invoiceLineId] ?? ''}
-        onChange={(event) => { setProblem(null); setTyped({ ...typed, [line.invoiceLineId]: event.target.value }) }} />
+        disabled={line.leftSupply <= 0} value={amounts[line.invoiceLineId] ?? ''}
+        onChange={(event) => typeLine(line.invoiceLineId, event.target.value)} />
     </label>)}
     <span aria-label={t('Credit amounts')}>{t('Supply {supply} · Tax {tax} · Total {total}', { supply: won(entry.supply),
       tax: won(entry.tax), total: won(entry.total) })}</span>
@@ -64,6 +101,7 @@ export function AllowanceForm({ projectId, invoice }: { projectId: string; invoi
       <label>{t('Issue date')}<input type="date" value={issueDate} onChange={(event) => setIssueDate(event.target.value)} /></label>
       <label className="ui-field--rest">{t('Reason')}<input value={reason} maxLength={500} onChange={(event) => setReason(event.target.value)} /></label>
     </div>
+    <ClosedDateNote closedThrough={closed} date={issueDate} />
     {plan && <div aria-label={t('Payments to release')} role="group" className="ui-stack--close">
       <p className="ui-flush">{t('{shortfall} more than is still owed. These payments come off the invoice first:',
         { shortfall: won(plan.shortfall) })}</p>

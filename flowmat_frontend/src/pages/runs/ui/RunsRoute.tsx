@@ -195,7 +195,7 @@ export function RunsRoute() {
                 <p className="ui-danger">{errorMessage(runsQuery.error, t('Failed to load runs.'))}</p>
               )}
               {!runsQuery.isLoading && runs.length === 0 && (
-                <EmptyState message={t('No runs for this workflow yet. Start one from the form on the right.')} />
+                <EmptyState message={t('No runs for this workflow yet. Start one with the form.')} />
               )}
               {runs.length > 0 && (
                 <table aria-label={t('Run list')} data-width="full" data-density="cozy">

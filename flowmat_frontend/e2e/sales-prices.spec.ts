@@ -54,7 +54,7 @@ test('sales prices: keep a customer price and start a quote line from it', async
 
   await mockedLogin(page)
   await page.goto(`/projects/${projectId}/sales`)
-  await expect(page.getByText('No quotes yet. Write the first one on the right.')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('No quotes yet. Write the first one.')).toBeVisible({ timeout: 15_000 })
 
   // The customer's prices: one kept, one added; a wrong price is stopped before it is sent.
   await page.getByText('Customer prices', { exact: true }).click()

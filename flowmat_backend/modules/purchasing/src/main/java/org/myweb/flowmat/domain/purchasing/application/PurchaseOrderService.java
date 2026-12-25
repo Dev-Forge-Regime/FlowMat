@@ -128,9 +128,8 @@ public class PurchaseOrderService {
         String project = required(projectId, "projectId");
         access.requireProjectReadAccess(project);
         String wanted = status == null || status.isBlank() ? null : status(status);
-        return responses(orders.findAllByProjectIdOrderByCreatedAtDescPurchaseOrderIdDesc(project).stream()
-            .filter(order -> wanted == null || wanted.equals(order.getStatus()))
-            .toList());
+        return responses(wanted == null ? orders.findAllByProjectIdOrderByCreatedAtDescPurchaseOrderIdDesc(project)
+            : orders.findAllByProjectIdAndStatusOrderByCreatedAtDescPurchaseOrderIdDesc(project, wanted));
     }
 
     @Transactional(readOnly = true)
@@ -836,7 +835,7 @@ public class PurchaseOrderService {
         return responses(List.of(order)).get(0);
     }
 
-    private List<PurchaseOrderResponse> responses(List<PurchaseOrder> found) {
+    List<PurchaseOrderResponse> responses(List<PurchaseOrder> found) {
         if (found.isEmpty()) {
             return List.of();
         }
@@ -939,7 +938,7 @@ public class PurchaseOrderService {
         return reason;
     }
 
-    private static String status(String value) {
+    static String status(String value) {
         String status = value.trim().toLowerCase(Locale.ROOT);
         if (!STATUSES.contains(status)) {
             throw bad("status is one of " + String.join(", ", STATUSES) + ".");

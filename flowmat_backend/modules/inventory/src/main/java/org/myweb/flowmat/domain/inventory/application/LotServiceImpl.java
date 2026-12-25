@@ -99,7 +99,12 @@ public class LotServiceImpl implements LotService {
             .findAllByLotIdInAndDeletedYn(lots.stream().map(LotMaster::getLotId).toList(), NOT_DELETED)
             .stream()
             .collect(Collectors.groupingBy(Inventory::getLotId));
-        return lots.stream().map(lot -> toResponse(lot, stockByLot.getOrDefault(lot.getLotId(), List.of()))).toList();
+        // Asked once: every LOT here is of this project, and the answer reads the project each time.
+        LocalDate today = projectCalendar.today(projectId.trim());
+        return lots.stream().map(lot -> {
+            List<Inventory> stock = stockByLot.getOrDefault(lot.getLotId(), List.of());
+            return toResponse(lot, sum(stock, Inventory::getQuantity), sum(stock, Inventory::getReservedQuantity), today);
+        }).toList();
     }
 
     @Override
@@ -310,6 +315,10 @@ public class LotServiceImpl implements LotService {
     }
 
     private LotResponse toResponse(LotMaster lot, BigDecimal onHand, BigDecimal reserved) {
+        return toResponse(lot, onHand, reserved, projectCalendar.today(lot.getProjectId()));
+    }
+
+    private static LotResponse toResponse(LotMaster lot, BigDecimal onHand, BigDecimal reserved, LocalDate today) {
         return new LotResponse(
             lot.getLotId(),
             lot.getProjectId(),
@@ -323,7 +332,7 @@ public class LotServiceImpl implements LotService {
             lot.getProductionRunId(),
             onHand,
             reserved,
-            lot.isExpiredOn(projectCalendar.today(lot.getProjectId()))
+            lot.isExpiredOn(today)
         );
     }
 

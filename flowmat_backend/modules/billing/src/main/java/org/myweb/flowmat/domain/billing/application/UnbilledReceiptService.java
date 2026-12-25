@@ -2,6 +2,7 @@ package org.myweb.flowmat.domain.billing.application;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -109,6 +110,17 @@ public class UnbilledReceiptService {
             one.itemName(), one.unitCode(), one.quantity(), one.unitPrice(),
             one.unitPrice() == null ? null : InvoiceAmounts.lineSupply(one.quantity(), one.unitPrice()), one.lotNo(),
             calendar.date(project, one.receivedAt().toInstant()), one.returnedOnLine());
+    }
+
+    /** How many receipts up to a day are on no invoice (ADR-102 shows it before closing). */
+    @Transactional(readOnly = true)
+    public long countReceivedBy(String projectId, LocalDate day) {
+        access.requireProjectReadAccess(projectId);
+        Set<String> taken = new HashSet<>(invoiced.findReceiptIdsByProjectId(projectId));
+        ZoneId zone = calendar.zone(projectId);
+        return receipts.refs(projectId).stream()
+            .filter(one -> !taken.contains(one.receiptId()) && !one.receivedAt().atZoneSameInstant(zone).toLocalDate().isAfter(day))
+            .count();
     }
 
     /** The one supplier an order that carries only a name means, or null when none or more than one goes by it. */

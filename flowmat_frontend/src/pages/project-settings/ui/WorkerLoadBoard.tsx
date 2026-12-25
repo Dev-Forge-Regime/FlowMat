@@ -32,9 +32,9 @@ export function WorkerLoadBoard({ projectId }: { projectId: string }) {
         <button type="button" onClick={() => setStart(shiftWeeks(start, 1))}>{t('Next week')}</button>
         <button type="button" onClick={() => setStart(weekStart(new Date()))}>{t('This week')}</button>
         <button type="button" disabled={query.isFetching} onClick={() => void query.refetch()}>
-          {query.isFetching ? 'Loading...' : 'Refresh'}</button>
+          {query.isFetching ? t('Loading...') : t('Refresh')}</button>
       </div>
-      {query.isError && <p role="alert">{errorMessage(query.error, 'Failed to load the worker load.')}</p>}
+      {query.isError && <p role="alert">{errorMessage(query.error, t('Failed to load the worker load.'))}</p>}
       {rows.length > 0 && <div className="ui-scroll-x"><table aria-label={t('Load by worker')} data-width="full" data-align="left" data-density="load">
         <thead><tr><th>{t('Worker')}</th><th>{t('Shifts')}</th><th>{t('Planned')}</th>
           <th>{t('Drafts')}</th><th>{t('Load')}</th><th>{t('Orders')}</th></tr></thead>
@@ -58,7 +58,7 @@ export function WorkerLoadBoard({ projectId }: { projectId: string }) {
                   {overlapText(overlap, row.calendarSet)}
                 </div>
               ))}
-              {row.unplannedOrders > 0 && <div className="inspector-hint">{row.unplannedOrders} open order(s) without planned dates</div>}
+              {row.unplannedOrders > 0 && <div className="inspector-hint">{t('{count} open order(s) without planned dates', { count: row.unplannedOrders })}</div>}
             </td>
           </tr>
         })}</tbody>
