@@ -1,5 +1,5 @@
 import type { ReleaseInput } from './useBilling'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { httpClient } from '../../../shared/api/httpClient'
 import { usePagedList } from '../../../shared/api/pagedList'
 import { unwrapApiResponse } from '../../../shared/api/unwrapApiResponse'
@@ -49,6 +49,10 @@ export interface PurchaseCandidateDto {
   lotNo: string | null
   receivedOn: string
   returnedOnLine: number
+  /** How much of what went back on the line is to be replaced there. */
+  replacementOnLine: number
+  /** Why no invoice is waited for it (ADR-106); null when it is not closed. */
+  closedReason: string | null
 }
 
 /** What was received from one supplier and is on no purchase invoice yet; it is in no payable balance (ADR-101). */
@@ -203,6 +207,41 @@ export function useUnbilledReceiptsQuery(projectId: string, enabled = true) {
     queryFn: async () => unwrapApiResponse(await httpClient.get<ApiEnvelope<UnbilledSupplierDto[]>>(
       `/purchase-invoices/unbilled?projectId=${encodeURIComponent(projectId)}`)),
   })
+}
+
+/** A receipt a person said no invoice will come for (ADR-106). */
+export interface ClosedReceiptDto {
+  receipt: PurchaseCandidateDto
+  supplierName: string | null
+  reason: string
+  closedBy: string
+  closedAt: string
+}
+
+export function useClosedReceiptsQuery(projectId: string, enabled: boolean) {
+  return useInfiniteQuery({
+    queryKey: ['purchase-unbilled', projectId, 'closed'],
+    enabled: Boolean(projectId) && enabled,
+    initialPageParam: '',
+    queryFn: async ({ pageParam }) => unwrapApiResponse(await httpClient.get<ApiEnvelope<{ rows: ClosedReceiptDto[]; nextCursor: string | null }>>(
+      `/purchase-invoices/unbilled/closed?projectId=${encodeURIComponent(projectId)}${pageParam ? `&cursor=${encodeURIComponent(pageParam)}` : ''}`)),
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+  })
+}
+
+export function useReceiptClosing(projectId: string) {
+  const client = useQueryClient()
+  const send = (action: 'close' | 'reopen') => async ({ receiptId, ...body }: { receiptId: string; reason?: string; requestId: string }) =>
+    unwrapApiResponse(await httpClient.post<ApiEnvelope<{ closed: boolean }>>(
+      `/purchase-invoices/unbilled/${encodeURIComponent(receiptId)}/${action}`, { projectId, ...body }))
+  const refresh = () => Promise.all([
+    client.invalidateQueries({ queryKey: ['purchase-unbilled', projectId] }),
+    client.invalidateQueries({ queryKey: ['purchase-candidates', projectId] }),
+  ])
+  return {
+    close: useMutation({ mutationFn: send('close'), onSuccess: refresh }),
+    reopen: useMutation({ mutationFn: send('reopen'), onSuccess: refresh }),
+  }
 }
 
 /** The payments a page at a time, newest first; `open` keeps those with money left on no invoice (ADR-103). */
