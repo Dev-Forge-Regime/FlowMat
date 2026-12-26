@@ -19,6 +19,7 @@ public interface PurchaseInvoiceRepository extends JpaRepository<PurchaseInvoice
         select i from PurchaseInvoice i
         where i.projectId = :projectId and i.status = 'recorded' and (:partnerId is null or i.partnerId = :partnerId)
           and i.totalAmount > (select coalesce(sum(a.amount), 0) from SupplierPaymentAllocation a where a.invoiceId = i.invoiceId and a.releasedAt is null)
+            + (select coalesce(sum(c.totalAmount), 0) from PurchaseCreditNote c where c.invoiceId = i.invoiceId and c.status = 'recorded')
         order by i.createdAt desc, i.invoiceId desc
         """)
     List<PurchaseInvoice> findOpen(@Param("projectId") String projectId, @Param("partnerId") String partnerId);

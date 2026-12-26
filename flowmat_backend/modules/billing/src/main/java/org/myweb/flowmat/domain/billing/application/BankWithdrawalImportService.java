@@ -176,7 +176,7 @@ public class BankWithdrawalImportService {
             }
             SupplierPaymentResponse payment = payments.record(new SupplierPaymentRequest(project, supplier.partnerId(), on, amount,
                 "bank_transfer", BankDepositImportService.reference(payee, BankDepositImportService.trimmed(row.memo())), null, null,
-                requestId, null));
+                requestId, null, null));
             done++;
             // Remembered when the person's pick says more than the names do: the payee is not the supplier's own name, or the
             // name was tied to someone else before.
