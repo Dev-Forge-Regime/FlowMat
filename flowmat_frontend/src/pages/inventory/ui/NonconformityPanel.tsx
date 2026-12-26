@@ -133,7 +133,7 @@ export function NonconformityPanel({ projectId }: { projectId: string }) {
                       : form.defectLogIds.filter((id) => id !== defect.defectLogId),
                   })}
                 />
-                {defect.defectType} · {defect.severity} · {formatQty(defect.quantity)} {defect.itemCode ?? ''}{defect.lotNo ? ` · LOT ${defect.lotNo}` : ''}
+                {defect.defectType} · {t(defect.severity)} · {formatQty(defect.quantity)} {defect.itemCode ?? ''}{defect.lotNo ? ` · LOT ${defect.lotNo}` : ''}
               </label>
             ))}
           </fieldset>
@@ -153,7 +153,7 @@ export function NonconformityPanel({ projectId }: { projectId: string }) {
             <tr key={ncr.nonconformityId} style={{ fontWeight: ncr.nonconformityId === selectedId ? 600 : undefined }}>
               <td>{ncr.ncrNo}</td>
               <td>{ncr.title}</td>
-              <td>{ncr.severity}</td>
+              <td>{t(ncr.severity)}</td>
               <td>{subjectText(ncr) || '-'}</td>
               <td>
                 {actionProgress(ncr)}
@@ -262,7 +262,7 @@ function NonconformityDetail({ projectId, ncr, onFollowUp }: {
     <article aria-label={t('Nonconformity {ncrNo}', { ncrNo: ncr.ncrNo })} className="ui-record">
       <h4 className="ui-mb4">{ncr.ncrNo} · {ncr.title} <span className="inspector-hint">({nameOf('ncrStatus', ncr.status)})</span></h4>
       <p className="inspector-hint ui-para">
-        {ncr.severity}{subjectText(ncr) ? ` · ${subjectText(ncr)}` : ''} · {t('raised by {name}', { name: ncr.raisedBy })} {new Date(ncr.raisedAt).toLocaleString(dateLocale())}
+        {t(ncr.severity)}{subjectText(ncr) ? ` · ${subjectText(ncr)}` : ''} · {t('raised by {name}', { name: ncr.raisedBy })} {new Date(ncr.raisedAt).toLocaleString(dateLocale())}
         {ncr.closedAt && ` · ${t('{status} by {name}', { status: nameOf('ncrStatus', ncr.status), name: ncr.closedBy ?? '' })} ${new Date(ncr.closedAt).toLocaleString(dateLocale())}`}
       </p>
       {ncr.description && <p className="ui-para">{ncr.description}</p>}
@@ -309,7 +309,7 @@ function NonconformityDetail({ projectId, ncr, onFollowUp }: {
         <ul aria-label={t('Gathered defects')} className="ui-list ui-para">
           {ncr.defects.map((defect) => (
             <li key={defect.defectLogId}>
-              {defect.defectType} · {defect.severity} · {formatQty(defect.quantity)} {defect.itemCode ?? ''}
+              {defect.defectType} · {t(defect.severity)} · {formatQty(defect.quantity)} {defect.itemCode ?? ''}
               {defect.lotNo ? ` · LOT ${defect.lotNo}` : ''}{defect.resolved ? ' ' + t('· resolved') : ''}
             </li>
           ))}

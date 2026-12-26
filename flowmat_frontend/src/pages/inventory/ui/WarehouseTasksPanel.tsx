@@ -166,7 +166,7 @@ export function WarehouseTasksPanel({ projectId, items }: { projectId: string; i
         {rowError && <p role="alert" className="ui-danger">{rowError}</p>}
         {tasksQuery.isSuccess && tasks.length === 0 && <p className="inspector-hint">{search.text ? t('No tasks match.') : status ? t('No tasks {status}.', { status: nameOf('warehouseTaskStatus', status) }) : t('No tasks.')}</p>}
         {tasks.length > 0 && (
-          <div className="ui-scroll-x"><table aria-label={t('Task list')} data-width="full">
+          <div className="ui-scroll-x"><table aria-label={t('Task list')} data-width="full" data-gap="below">
             <thead><tr><th>{t('No.')}</th><th>{t('Kind')}</th><th>{t('Item')}</th><th className="num">{t('Qty')}</th><th>{t('From')}</th><th>{t('To')}</th><th>{t('Work order')}</th><th>{t('Assigned')}</th><th>{t('Status')}</th><th /></tr></thead>
             <tbody>{tasks.map((task) => (
               <tr key={task.taskId}>

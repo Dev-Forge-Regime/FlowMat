@@ -209,7 +209,7 @@ export function RunsRoute() {
                 <EmptyState message={search.text ? t('No runs match.') : t('No runs for this workflow yet. Start one with the form.')} />
               )}
               {runs.length > 0 && (
-                <table aria-label={t('Run list')} data-width="full" data-density="cozy">
+                <table aria-label={t('Run list')} data-width="full" data-density="cozy" data-gap="below">
                   <thead>
                     <tr className="ui-thead-row">
                       <th className="ui-nowrap-text">{t('Run')}</th>
