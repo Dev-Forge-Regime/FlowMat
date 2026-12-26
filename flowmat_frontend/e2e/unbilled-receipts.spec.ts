@@ -243,6 +243,14 @@ test('payables: what was waiting at the end of a past day', async ({ page }) => 
     }
     return ok(route, [])
   })
+  // Every day the server was asked for, of the list and of what is owed.
+  const readAsOf: string[] = []
+  page.on('request', (request) => {
+    const url = new URL(request.url())
+    if (url.pathname === '/api/purchase-invoices/unbilled' || url.pathname === '/api/payables') {
+      readAsOf.push(`${url.pathname.split('/').pop()} ${url.searchParams.get('asOf') ?? 'now'}`)
+    }
+  })
   await mockedLogin(page)
   await page.goto('/projects/prj-asof/billing/payables')
   const section = page.getByRole('region', { name: 'Received with no invoice' })
@@ -261,4 +269,14 @@ test('payables: what was waiting at the end of a past day', async ({ page }) => 
 
   await section.getByRole('button', { name: 'Show as of now' }).click()
   await expect(section.getByText('1 receipts')).toBeVisible()
+
+  // Typed key by key, a year passes 2, 20 and 202 on its way: nothing is read for those.
+  readAsOf.length = 0
+  for (const field of [section.getByLabel('Receipts waiting as of'), page.getByLabel('As of', { exact: true })]) {
+    await field.click({ position: { x: 14, y: 10 } })
+    await field.pressSequentially('07312025')
+    await expect(field).toHaveValue('2025-07-31')
+  }
+  await expect.poll(() => readAsOf.filter((one) => one.endsWith('2025-07-31')).length).toBe(2)
+  expect(readAsOf.filter((one) => /\s0\d{3}-/.test(one))).toEqual([])
 })

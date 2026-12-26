@@ -3,6 +3,7 @@ import { fetchUnbilledExport, useClosedReceiptsQuery, useReceiptClosing, useUnbi
 import { t } from '../../../shared/i18n/t'
 import { dateLocale } from '../../../shared/lib/dateLocale'
 import { errorMessage } from '../../../shared/lib/errorMessage'
+import { DateInput } from '../../../shared/ui/DateInput'
 import { localToday } from '../../../shared/lib/localDate'
 import { EmptyState, LoadingState } from '../../../shared/ui/States'
 import { won } from '../model/billingModel'
@@ -41,8 +42,8 @@ export function UnbilledReceipts({ projectId }: { projectId: string }) {
     <h2 className="ui-flush">{t('Received with no invoice')}</h2>
     <p className="inspector-hint">{t('Goods that arrived and are on no supplier invoice yet, at the order prices before tax. They are in no balance above.')}</p>
     <div className="ui-toolbar-end">
-      <label>{t('As of')}<input type="date" aria-label={t('Receipts waiting as of')} value={asOf} max={localToday(new Date())}
-        onChange={(event) => { setAsOf(event.target.value); setFailure(null) }} /></label>
+      <label>{t('As of')}<DateInput label={t('Receipts waiting as of')} value={asOf} max={localToday(new Date())}
+        onChange={(day) => { setAsOf(day); setFailure(null) }} /></label>
       {asOf && <button type="button" onClick={() => setAsOf('')}>{t('Show as of now')}</button>}
       <button type="button" disabled={busy} onClick={() => void download()}>{t('Download CSV')}</button>
     </div>
