@@ -262,9 +262,9 @@ export function StockPanel({ projectId, items, unitOf }: {
                   <td className="inv-cell-roomy">{itemLabel.get(inv.itemId) ?? inv.itemId}</td>
                   <td className="inv-cell-roomy">{inv.lotNo ? <code>{inv.lotNo}</code> : '-'}</td>
                   <td className="inv-cell-roomy ui-dim">{inv.location ?? '-'}</td>
-                  <td className="inv-cell-roomy ui-right">{withUnit(formatQty(inv.quantity), inv.itemId)}</td>
-                  <td className="inv-cell-roomy ui-right ui-dim">{withUnit(formatQty(inv.reservedQuantity), inv.itemId)}</td>
-                  <td className="inv-cell-roomy ui-right" style={{ fontWeight: 600, color: Number(inv.availableQuantity) < 0 ? 'var(--danger)' : undefined }}>
+                  <td className="inv-cell-roomy ui-right ui-nowrap-text">{withUnit(formatQty(inv.quantity), inv.itemId)}</td>
+                  <td className="inv-cell-roomy ui-right ui-nowrap-text ui-dim">{withUnit(formatQty(inv.reservedQuantity), inv.itemId)}</td>
+                  <td className="inv-cell-roomy ui-right ui-nowrap-text" style={{ fontWeight: 600, color: Number(inv.availableQuantity) < 0 ? 'var(--danger)' : undefined }}>
                     {withUnit(formatQty(inv.availableQuantity), inv.itemId)}
                   </td>
                   <td className="inv-cell-roomy">
@@ -343,6 +343,7 @@ export function StockPanel({ projectId, items, unitOf }: {
                   inventory={historyInventory}
                   earlier={earlier}
                   onUseEarlier={earlier ? () => setHistoryFor(earlier.inventory.inventoryId) : undefined}
+                  unit={unitByItem.get(historyInventory.itemId)}
                   packUnit={historyItem?.purchaseUnit}
                   packQty={historyItem?.purchaseUnitQty}
                   itemCode={historyItem?.itemCode}
@@ -380,11 +381,11 @@ export function StockPanel({ projectId, items, unitOf }: {
                         {tx.createdAt ? new Date(tx.createdAt).toLocaleString(dateLocale()) : '-'}
                       </td>
                       <td className="inv-cell-roomy"><code>{nameOf('ledgerType', tx.transactionType)}</code></td>
-                      <td className="inv-cell-roomy ui-right" style={{ color: Number(tx.quantityDelta) < 0 ? 'var(--danger)' : 'var(--success)' }}>
+                      <td className="inv-cell-roomy ui-right ui-nowrap-text" style={{ color: Number(tx.quantityDelta) < 0 ? 'var(--danger)' : 'var(--success)' }}>
                         {withUnit(signed(tx.quantityDelta), historyInventory?.itemId)}
                       </td>
-                      <td className="inv-cell-roomy ui-right">{withUnit(formatQty(tx.quantityAfter), historyInventory?.itemId)}</td>
-                      <td className="inv-cell-roomy ui-right">{withUnit(formatQty(tx.availableAfter), historyInventory?.itemId)}</td>
+                      <td className="inv-cell-roomy ui-right ui-nowrap-text">{withUnit(formatQty(tx.quantityAfter), historyInventory?.itemId)}</td>
+                      <td className="inv-cell-roomy ui-right ui-nowrap-text">{withUnit(formatQty(tx.availableAfter), historyInventory?.itemId)}</td>
                       <td className="inv-cell-roomy ui-dim">{tx.note ?? '-'}</td>
                       <td className="inv-cell-roomy ui-nowrap-text">
                         {reversed.has(tx.inventoryTransactionId) ? (
