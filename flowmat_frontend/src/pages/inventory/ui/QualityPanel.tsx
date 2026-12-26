@@ -64,12 +64,18 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
       ? errorMessage(logMutation.error, t('The defect could not be saved.'))
       : null
 
-  function openForm(next: typeof form) {
-    recordMutation.reset()
-    logMutation.reset()
+  // What was searched for goes with the form it was typed in, however that closes.
+  function showForm(next: typeof form) {
     search.clear()
     setForm(next)
   }
+
+  function openForm(next: typeof form) {
+    recordMutation.reset()
+    logMutation.reset()
+    showForm(next)
+  }
+  const nothingToInspect = lotPages.isPending || (targets.length === 0 && !search.text)
   // With no LOT in the project the items are everything there is to choose from.
   const finder = (lots.length > 0 || search.input || search.text || lotPages.isError) && <>
     <SearchBox label={t('Search LOTs and items')} placeholder={t('LOT number or item')} search={search} />
@@ -121,10 +127,10 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
       <div className="ui-grid">
         {form === null && (
           <div className="ui-wrap-row ui-caption">
-            <button type="button" disabled={targets.length === 0 || lotPages.isPending} onClick={() => openForm('inspection')}>
+            <button type="button" disabled={nothingToInspect} onClick={() => openForm('inspection')}>
               {t('Record inspection')}
             </button>
-            <button type="button" disabled={targets.length === 0 || lotPages.isPending} onClick={() => openForm('defect')}>
+            <button type="button" disabled={nothingToInspect} onClick={() => openForm('defect')}>
               {t('Log defect')}
             </button>
             <span className="inspector-hint">
@@ -141,7 +147,7 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
             standards={standardsQuery.data ?? []}
             pending={recordMutation.isPending}
             onSubmit={(body) => recordMutation.mutateAsync(body)}
-            onDone={() => setForm(null)}
+            onDone={() => showForm(null)}
             onCancel={() => openForm(null)}
           />
         )}
@@ -155,7 +161,7 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
             pending={logMutation.isPending}
             onSubmit={async (body) => {
               await logMutation.mutateAsync(body)
-              setForm(null)
+              showForm(null)
             }}
             onCancel={() => openForm(null)}
           />

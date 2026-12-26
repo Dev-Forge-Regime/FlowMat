@@ -123,6 +123,40 @@ test('an inspection finds its LOT by typing and keeps it; a defect reads only it
   expect(wholeLists()).toEqual([])
 })
 
+test('a form saved with a search that finds nothing can be opened again', async ({ page }) => {
+  const { writes } = await mockProject(page, {})
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(`/projects/${projectId}/inventory?tab=quality`)
+  const kinds = [
+    { open: 'Record inspection', target: 'What was inspected', save: 'Save inspection' },
+    { open: 'Log defect', target: 'Where was it found', save: 'Save defect' },
+  ]
+  for (const kind of kinds) {
+    await page.getByRole('button', { name: kind.open, exact: true }).click()
+    const form = page.getByRole('form', { name: kind.open })
+    await expect(form.getByLabel('Search LOTs and items')).toHaveValue('')
+    await form.getByLabel('Search LOTs and items').fill('L003')
+    await form.getByLabel(kind.target).selectOption('lot:lot-003')
+    await form.getByLabel('Search LOTs and items').fill('zzz')
+    await expect(form).toContainText('No LOT or item matches.')
+    if (kind.open === 'Record inspection') {
+      // The four boxes of a measurement stand side by side inside the form on a phone.
+      const boxes = await Promise.all(['Measured', 'Min', 'Max', 'Unit'].map(async (name) => (await form.getByLabel(name, { exact: true }).boundingBox())!))
+      boxes.slice(1).forEach((box, index) => expect(box.x).toBeGreaterThanOrEqual(boxes[index].x + boxes[index].width))
+      expect(boxes[3].x + boxes[3].width).toBeLessThanOrEqual(390)
+      await form.getByLabel('Check *').fill('Visual')
+      await form.getByLabel('Result *').selectOption('pass')
+    } else {
+      await form.getByLabel('Defect *').fill('Crack')
+      await form.getByLabel('Quantity *').fill('1')
+    }
+    await form.getByRole('button', { name: kind.save }).click()
+    await expect(form).toHaveCount(0)
+    for (const { open } of kinds) await expect(page.getByRole('button', { name: open, exact: true })).toBeEnabled()
+  }
+  expect(writes.map((one) => one.body.lotId)).toEqual(['lot-003', 'lot-003'])
+})
+
 test('a count plan gathers stock over several searches', async ({ page }) => {
   const { writes, wholeLists } = await mockProject(page, {})
   await page.goto(`/projects/${projectId}/inventory?tab=count-plans`)
