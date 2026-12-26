@@ -5,7 +5,8 @@ export const ITEM_TYPE_SUGGESTIONS = ['generic', 'raw_material', 'component', 's
 
 /** The code of a kind typed or picked by its name on the screen; a kind of the person's own is kept as written. */
 export function itemTypeCode(typed: string): string {
-  return ITEM_TYPE_SUGGESTIONS.find((code) => nameOf('itemType', code) === typed.trim()) ?? typed
+  const name = typed.trim()
+  return ITEM_TYPE_SUGGESTIONS.find((code) => nameOf('itemType', code) === name) ?? name
 }
 
 export const RESOURCE_CATEGORIES = ['material', 'labor', 'energy', 'equipment', 'other']

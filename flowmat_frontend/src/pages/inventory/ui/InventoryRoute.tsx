@@ -115,7 +115,8 @@ export function InventoryRoute() {
   const EMPTY_ITEM_FORM = {
     itemCode: '',
     itemName: '',
-    itemType: 'generic',
+    // As it is shown and typed; the code goes to the server when the item is saved.
+    itemType: nameOf('itemType', 'generic'),
     resourceCategory: 'material',
     unitId: '',
     itemStatus: 'active',
@@ -158,7 +159,7 @@ export function InventoryRoute() {
     setForm({
       itemCode: item.itemCode,
       itemName: item.itemName,
-      itemType: item.itemType ?? 'generic',
+      itemType: nameOf('itemType', item.itemType ?? 'generic'),
       resourceCategory: item.resourceCategory ?? 'material',
       unitId: item.unitId ?? '',
       itemStatus: item.itemStatus,
@@ -199,7 +200,7 @@ export function InventoryRoute() {
           itemId: editingItem.itemId,
           projectId,
           itemName: form.itemName,
-          itemType: form.itemType.trim() || undefined,
+          itemType: itemTypeCode(form.itemType) || undefined,
           resourceCategory: form.resourceCategory,
           unitId: form.unitId,
           itemStatus: form.itemStatus,
@@ -214,7 +215,7 @@ export function InventoryRoute() {
           projectId,
           itemCode: form.itemCode,
           itemName: form.itemName,
-          itemType: form.itemType.trim() || undefined,
+          itemType: itemTypeCode(form.itemType) || undefined,
           resourceCategory: form.resourceCategory,
           unitId: form.unitId,
           itemStatus: form.itemStatus,
@@ -470,8 +471,8 @@ export function InventoryRoute() {
               <span>{t('Type')}</span>
               <input
                 list="item-type-suggestions"
-                value={nameOf('itemType', form.itemType)}
-                onChange={(e) => setForm((f) => ({ ...f, itemType: itemTypeCode(e.target.value) }))}
+                value={form.itemType}
+                onChange={(e) => setForm((f) => ({ ...f, itemType: e.target.value }))}
               />
               <datalist id="item-type-suggestions">
                 {ITEM_TYPE_SUGGESTIONS.map((type) => <option key={type} value={nameOf('itemType', type)} />)}

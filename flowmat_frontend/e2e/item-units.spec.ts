@@ -43,7 +43,13 @@ test('a new item needs a unit, the next one keeps it, and stock is shown in it',
   await field('코드 *').locator('input').fill('MILK')
   await field('이름 *').locator('input').fill('원유')
   await expect(field('종류').locator('input')).toHaveValue('일반')
-  await field('종류').locator('input').fill('원자재')
+  // A kind of one's own may begin with one of the names: it stays as typed, letter by letter.
+  const kind = field('종류').locator('input')
+  await kind.fill('')
+  await kind.pressSequentially('소모품 상자')
+  await expect(kind).toHaveValue('소모품 상자')
+  await kind.fill('')
+  await kind.pressSequentially('원자재')
   await add.click()
   // The browser points at the unit; nothing is sent without one.
   await expect(field('단위 *').locator('select')).toBeFocused()
@@ -54,6 +60,21 @@ test('a new item needs a unit, the next one keeps it, and stock is shown in it',
   expect(items[0]).toMatchObject({ itemCode: 'MILK', itemType: 'raw_material', unitId: 'unit_kg' })
   await expect(field('코드 *').locator('input')).toHaveValue('')
   await expect(field('단위 *').locator('select')).toHaveValue('unit_kg')
+
+  await field('코드 *').locator('input').fill('BAG')
+  await field('이름 *').locator('input').fill('비닐')
+  await kind.fill('')
+  await kind.pressSequentially('일반 비닐')
+  await add.click()
+  await expect(page.getByRole('cell', { name: '비닐', exact: true })).toBeVisible()
+  expect(items[1]).toMatchObject({ itemCode: 'BAG', itemType: '일반 비닐', unitId: 'unit_kg' })
+
+  // On a phone the button stays too, and nothing reaches past the screen where it could not be scrolled to.
+  await page.setViewportSize({ width: 390, height: 844 })
+  await field('코드 *').locator('input').evaluate((input) => input.scrollIntoView({ block: 'center' }))
+  await expect(add).toBeInViewport({ ratio: 1 })
+  expect(await page.locator('main.inventory-route').evaluate((main) => main.scrollWidth - main.clientWidth)).toBeLessThanOrEqual(0)
+  await page.setViewportSize({ width: 1280, height: 800 })
 
   await page.getByRole('tab', { name: '재고', exact: true }).click()
   const row = page.getByRole('table', { name: '재고 목록' }).getByRole('row').nth(1)
