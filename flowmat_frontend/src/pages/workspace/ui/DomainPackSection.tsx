@@ -26,8 +26,10 @@ export function DomainPackSection({ workflowId, canEdit, nodeCount }: {
 
   if (packs.isError || (packs.data && packs.data.length === 0)) return null
   return (
-    <section aria-label={t('Domain packs')} className="flex-shrink-0 border-t border-[var(--border)] px-2 py-2 text-xs">
-      <div className="mb-1 font-semibold text-[var(--text-h)]">{t('Domain packs')}</div>
+    <section aria-label={t('Domain packs')} className="max-h-1/2 flex-shrink-0 overflow-y-auto border-t border-[var(--border)] px-2 py-2 text-xs">
+      {/* Folded: the kinds of node above are what most flows are drawn with, and they need the room. */}
+      <details>
+      <summary className="mb-1 cursor-pointer font-semibold text-[var(--text-h)]">{t('Domain packs')}</summary>
       {packs.isPending && <p>{t('Loading packs...')}</p>}
       {(packs.data ?? []).map((pack) => (
         <div key={pack.packId} role="group" aria-label={pack.title} className="mb-2">
@@ -45,6 +47,7 @@ export function DomainPackSection({ workflowId, canEdit, nodeCount }: {
         </div>
       ))}
       {problem && <p role="alert">{problem}</p>}
+      </details>
     </section>
   )
 }

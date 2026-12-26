@@ -38,7 +38,7 @@ test('the palette lists nodes as rows, finds them by name or kind and keeps the 
   const view = palette.getByRole('group', { name: 'Palette view' })
   await expect(view.getByRole('button', { name: 'compact' })).toHaveAttribute('aria-pressed', 'true')
   await expect(palette.getByRole('button', { name: 'Process', exact: true })).toHaveAttribute('title', /.+/)
-  await expect(palette.getByText('Pick a workflow node, then click any empty canvas area.')).toHaveCount(0)
+  await expect(palette.getByText('Pick a workflow node, then click any empty canvas area. Hold Shift to place more than one.')).toHaveCount(0)
 
   // The search narrows the rows; Pointer stays only while it matches.
   await palette.getByRole('searchbox', { name: 'Search nodes' }).fill('equip')
@@ -51,7 +51,7 @@ test('the palette lists nodes as rows, finds them by name or kind and keeps the 
   await view.getByRole('button', { name: 'detailed' }).click()
   await expect(view.getByRole('button', { name: 'detailed' })).toHaveAttribute('aria-pressed', 'true')
   await expect(view.getByRole('button', { name: 'compact' })).toHaveAttribute('aria-pressed', 'false')
-  await expect(palette.getByText('Pick a workflow node, then click any empty canvas area.')).toBeVisible()
+  await expect(palette.getByText('Pick a workflow node, then click any empty canvas area. Hold Shift to place more than one.')).toBeVisible()
   await expect(palette.getByRole('button', { name: /^Process\s+\S/ })).toBeVisible()
   await page.reload()
   await expect(palette.getByRole('group', { name: 'Palette view' }).getByRole('button', { name: 'detailed' }))
