@@ -1173,3 +1173,30 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
     await expect(field).toBeFocused()
   })
 }
+
+// The windows that came with the newer editor, on the Korean screen: nothing of theirs is left in English.
+test('the properties window and the block editor speak Korean', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('flowmat.language', 'ko'))
+  const server = await serve(page)
+  savedElsewhere(server.drawing, { elements: [placed], blocks: [{ id: 'block-1', name: '펌프',
+    base: { x: 0, y: 0 }, elements: [part] }] as never })
+  await page.reload()
+  const box = (await shapes(page).first().boundingBox())!
+  await page.mouse.click(box.x + 1, box.y + box.height / 2)
+  // Words of three letters or more in what can be read or is said of a control; file format names are the same in Korean, and the workflow's name is its own.
+  const english = () => page.locator('.drawing-page').evaluate((root) => {
+    const said = [(root as HTMLElement).innerText, ...[...root.querySelectorAll('[aria-label], [title], [placeholder]')]
+      .filter((element) => element.checkVisibility({ visibilityProperty: true }))
+      .flatMap((element) => ['aria-label', 'title', 'placeholder'].map((name) => element.getAttribute(name) ?? ''))].join('\n')
+    return [...new Set(said.match(/[A-Za-z]{3,}/g) ?? [])].filter((word) => !['DXF', 'PDF', 'SVG', 'Press', 'line'].includes(word))
+  })
+
+  await clickTool(page, '속성')
+  await expect(page.getByRole('group', { name: '속성' })).toBeVisible()
+  expect(await english()).toEqual([])
+  await clickTool(page, '속성')
+  await page.getByRole('tab', { name: '블록·표' }).click()
+  await page.getByRole('button', { name: '블록 편집' }).click()
+  await expect(page.getByText('블록 편집: 펌프')).toBeVisible()
+  expect(await english()).toEqual([])
+})
