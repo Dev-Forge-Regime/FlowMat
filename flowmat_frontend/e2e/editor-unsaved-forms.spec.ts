@@ -180,3 +180,48 @@ test('leaving the flow or the page with something typed is asked about, and not 
   await expect(page).not.toHaveURL(/wf-forms/)
   await expect(question).toHaveCount(0)
 })
+
+test('logging out with something typed is asked about before anything is sent', async ({ page }) => {
+  const { writes } = await openFlow(page)
+  await pick(page, 'mix')
+  await page.getByRole('button', { name: 'Add Input', exact: true }).click()
+  await field(page, 'Port Name').locator('input').fill('Water')
+  const loggedOut: string[] = []
+  page.on('request', (request) => { if (request.url().endsWith('/api/auth/logout')) loggedOut.push(request.url()) })
+
+  const logout = async () => {
+    const account = page.locator('.shell-account__toggle')
+    if (!await account.isVisible()) await page.getByRole('button', { name: 'Open menu' }).click()
+    if (await account.getAttribute('aria-expanded') !== 'true') await account.click()
+    await page.getByRole('button', { name: 'Logout', exact: true }).click()
+  }
+  await logout()
+  const question = page.getByRole('dialog', { name: 'There is something you have not saved. Leave the flow?' })
+  await question.getByRole('button', { name: 'Go back' }).click()
+  await expect(question).toHaveCount(0)
+  expect(loggedOut).toEqual([])
+  await expect(field(page, 'Port Name').locator('input')).toHaveValue('Water')
+
+  // Agreed to once, it is not asked again on the way out.
+  await logout()
+  await question.getByRole('button', { name: 'Leave without saving' }).click()
+  await expect(page).not.toHaveURL(/wf-forms/)
+  await expect(question).toHaveCount(0)
+  expect(loggedOut).toHaveLength(1)
+  expect(writes.filter((write) => !write.path.startsWith('/api/auth'))).toEqual([])
+})
+
+test('what a process no longer shows once it is a gateway does not hold anyone back', async ({ page }) => {
+  await openFlow(page)
+  await pick(page, 'mix')
+  const requirements = page.getByRole('region', { name: 'Requirements', exact: true })
+  await requirements.getByRole('button', { name: 'Edit requirements' }).click()
+  await requirements.getByRole('button', { name: 'Add requirement' }).click()
+  const kind = field(page, 'Node Type').locator('select')
+  await kind.focus()
+  await kind.selectOption('split')
+  await kind.press('Tab')
+  await expect(requirements).toHaveCount(0)
+  await page.locator('.workspace-topbar').getByRole('link', { name: /Home/ }).click()
+  await expect(page).not.toHaveURL(/wf-forms/)
+})

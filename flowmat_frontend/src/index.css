@@ -1976,8 +1976,7 @@ code {
   overflow-y: auto;
 }
 
-/* Inspector buttons (node, port, connection, requirements). The base layer strips button chrome, so Create Port and
-   Add Input read as plain text without this. Port rows keep their own look; Delete keeps its danger colors (S-3, 16th pass). */
+/* Above a form that came back with what was typed before. */
 .ws-unsaved {
   display: flex;
   flex-wrap: wrap;
@@ -2000,6 +1999,8 @@ code {
   max-width: 100%;
 }
 
+/* Inspector buttons (node, port, connection, requirements). The base layer strips button chrome, so Create Port and
+   Add Input read as plain text without this. Port rows keep their own look; Delete keeps its danger colors (S-3, 16th pass). */
 .inspector button:not(.inspector__port-row) {
   border: 1px solid #cbd5e1;
   border-radius: 8px;
