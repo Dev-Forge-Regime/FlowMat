@@ -1089,3 +1089,73 @@ test('a dimension style\'s factor, prefix and suffix are saved and there when th
   await expect(panel.getByLabel('Prefix')).toHaveValue('R ')
   await expect(panel.getByLabel('Suffix')).toHaveValue(' mm')
 })
+
+// A block of one rectangle, placed once.
+const part = { ...rectangle, id: 'inner-1', x: 0, y: 0, width: 80, height: 50 }
+const placed = { id: 'shape-2', type: 'insert', x: 200, y: 150, width: 80, height: 50, rotation: 0, opacity: 1,
+  parentId: null, locked: false, hidden: false, order: 1, geometry: { blockId: 'block-1', scale: 1 }, style: {},
+  version: 1, versionNonce: 1 }
+
+async function editingBlock(page: Page) {
+  const server = await serve(page)
+  savedElsewhere(server.drawing, { elements: [placed], blocks: [{ id: 'block-1', name: 'Pump',
+    base: { x: 0, y: 0 }, elements: [part] }] as never })
+  await page.reload()
+  const box = (await shapes(page).first().boundingBox())!
+  await page.mouse.click(box.x + 1, box.y + box.height / 2)
+  await page.getByRole('tab', { name: 'Blocks and tables' }).click()
+  await page.getByRole('button', { name: 'Edit block' }).click()
+  await expect(page.getByText('Editing block: Pump')).toBeVisible()
+  return server
+}
+
+test('a block being edited is not saved until it is closed, and leaving asks first', async ({ page }) => {
+  const server = await editingBlock(page)
+  expect((await surface(page).boundingBox())!.height).toBeGreaterThanOrEqual(300)
+  await clickTool(page, 'Line')
+  await press(page, 300, 300)
+  await press(page, 500, 300)
+  await page.keyboard.press('Escape')
+  await page.screenshot({ path: 'test-results/block-edit.png' })
+  expect(server.writes).toEqual([])
+
+  const staying = await answerNext(page, 'dismiss')
+  await page.getByRole('link', { name: 'Workflow' }).click()
+  expect(await staying.answered).toContain('block being edited is not saved')
+  await expect(page.getByText('Editing block: Pump')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Save and close' }).click()
+  await expect.poll(() => server.writes).toEqual(['PUT'])
+  await expect(saveState(page)).toHaveText('Saved')
+  expect((server.drawing.blocks as unknown as { elements: unknown[] }[])[0].elements).toHaveLength(2)
+  await page.getByRole('link', { name: 'Workflow' }).click()
+  await expect(page).not.toHaveURL(/\/drawing$/)
+})
+
+for (const [width, height] of [[1440, 900], [390, 844]]) {
+  test(`the properties window leaves the tools free and keeps what is typed while others save (${width})`, async ({ page }) => {
+    const said = await channel(page)
+    const server = await serve(page, { elements: [{ ...rectangle, x: 60, y: 200 }] })
+    await page.setViewportSize({ width, height })
+    await still(page)
+    const box = (await shapes(page).first().boundingBox())!
+    await page.mouse.click(box.x + 1, box.y + box.height / 2)
+    await clickTool(page, 'Properties')
+    const panel = page.getByRole('group', { name: 'Properties' })
+    await expect(panel).toBeVisible()
+    expect((await layout(page)).over).toEqual([])
+    const field = panel.getByRole('textbox').first()
+    await field.click()
+    await field.fill('123')
+    // Subscribed, and the read that follows connecting is over.
+    await page.waitForTimeout(500)
+
+    savedElsewhere(server.drawing, { elements: [...server.drawing.elements,
+      // Inside the view, which opens on what is drawn.
+      { ...rectangle, id: 'shape-9', x: 90, y: 220, width: 40, height: 30, order: 5 }] })
+    said.tell()
+    await expect(shapes(page)).toHaveCount(2)
+    await expect(field).toHaveValue('123')
+    await expect(field).toBeFocused()
+  })
+}
