@@ -12,9 +12,11 @@ export function useSearchText() {
   return { input, setInput, text, clear: () => { setInput(''); setText('') } }
 }
 
+/** Searches by itself; Enter, which a scanner sends too, does not send the form the box may stand in. */
 export function SearchBox({ label, placeholder, search }: { label: string; placeholder: string; search: ReturnType<typeof useSearchText> }) {
   return <label className="ui-caption ui-nowrap-text">{t('Search')}{' '}
-    <input type="search" aria-label={label} value={search.input} placeholder={placeholder} onChange={(event) => search.setInput(event.target.value)} />
+    <input type="search" aria-label={label} value={search.input} placeholder={placeholder} onChange={(event) => search.setInput(event.target.value)}
+      onKeyDown={(event) => { if (event.key === 'Enter') event.preventDefault() }} />
   </label>
 }
 

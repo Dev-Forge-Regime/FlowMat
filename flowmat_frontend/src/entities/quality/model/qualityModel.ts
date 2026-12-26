@@ -15,6 +15,8 @@ export interface InspectionTarget {
   key: string
   itemId: string
   lotId: string | null
+  /** The LOT's number, when it is known with the target. */
+  lotNo?: string
   direction: string
 }
 

@@ -21,12 +21,13 @@ const READS = /^(\/api\/(?:sales-orders|sales-invoices|purchase-invoices))\/(?!c
 
 const PAYMENT_READS = /^(\/api\/(?:customer|supplier)-payments)\/(search|open)$/
 const STOCK_READS = /^(\/api\/inventories)\/([^/]+)$/
+const LOT_READS = /^(\/api\/lots)\/search$/
 const WORK_READS = /^(\/api\/work-orders)\/(search|open|totals)$/
 
 /** The path a spec answers: the list's own for what is worked out from the list, else the one asked for. */
 export function mockedPath(request: Request): string {
   const { pathname } = new URL(request.url())
-  return request.method() === 'GET' ? (READS.exec(pathname) ?? WORK_READS.exec(pathname) ?? STOCK_READS.exec(pathname) ?? PAYMENT_READS.exec(pathname))?.[1] ?? pathname : pathname
+  return request.method() === 'GET' ? (READS.exec(pathname) ?? WORK_READS.exec(pathname) ?? STOCK_READS.exec(pathname) ?? LOT_READS.exec(pathname) ?? PAYMENT_READS.exec(pathname))?.[1] ?? pathname : pathname
 }
 
 /** What the server answers when these are all the documents, newest first; undefined for any other address. */
@@ -42,6 +43,7 @@ export function documentAnswer(url: string, given: readonly unknown[]): unknown 
   if (stock && stock !== 'totals' && stock !== 'search') return rows.find((one) => one.inventoryId === decodeURIComponent(stock)) ?? null
   if (stock === 'search') return stockPage(rows, searchParams)
   if (stock) return { records: rows.length, value: 0, uncosted: 0, low: rows.filter((one) => one.stockLevel === 'low').length }
+  if (LOT_READS.test(pathname)) return lotPage(rows, searchParams)
   const item = searchParams.get('itemId')
   if (item && /^\/api\/(inventories|lots)$/.test(pathname)) return rows.filter((one) => one.itemId === item)
   const what = READS.exec(pathname)?.[2]
@@ -82,6 +84,12 @@ function stockPage(rows: Record<string, unknown>[], asked: URLSearchParams): unk
   const q = asked.get('q')?.trim().toLowerCase()
   return page(rows.filter((one) => (!asked.get('itemId') || one.itemId === asked.get('itemId')) && (asked.get('low') !== 'true' || one.stockLevel === 'low')
     && (!q || [one.location, one.lotNo, one.itemId].some((text) => String(text ?? '').toLowerCase().includes(q)))), asked)
+}
+
+function lotPage(rows: Record<string, unknown>[], asked: URLSearchParams): unknown {
+  const q = asked.get('q')?.trim().toLowerCase()
+  return page(rows.filter((one) => (asked.get('status') !== 'open' || one.lotStatus !== 'closed')
+    && (!q || [one.lotNo, one.itemId].some((text) => String(text ?? '').toLowerCase().includes(q)))), asked)
 }
 
 function paymentAnswer(what: string, asked: URLSearchParams, payments: Record<string, unknown>[]): unknown {

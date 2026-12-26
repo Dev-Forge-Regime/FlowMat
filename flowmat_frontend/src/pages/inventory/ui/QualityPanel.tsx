@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
-import { useInventoriesQuery } from '../../../entities/inventory/api/useInventoriesQuery'
-import { useLotsQuery } from '../../../entities/inventory/api/useLots'
+import { useItemStockQuery } from '../../../entities/inventory/api/useInventoriesQuery'
+import { useOpenLotPages } from '../../../entities/inventory/api/useLots'
 import {
   useDefectsQuery,
   useLogDefectMutation,
@@ -20,6 +20,7 @@ import { formatQty } from '../../../shared/lib/formatQty'
 import type { ApiEnvelope, DefectDto, ItemDto, QualityInspectionDto } from '../../../shared/types/api'
 import { defectsCsv, inspectionsCsv } from '../model/qualityExportModel'
 import { QUALITY_PERIODS, formatRate, qualityTargets, windowStart } from '../model/qualityOverviewModel'
+import { MoreRows, SearchBox, useSearchText } from '../../../shared/ui/PagedList'
 import { nameOf, t } from '../../../shared/i18n/t'
 
 /**
@@ -32,7 +33,9 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
   const from = windowStart(days)
   const summaryQuery = useQualitySummaryQuery(projectId, from)
   const openQuery = useDefectsQuery(projectId, {}, true)
-  const inventoriesQuery = useInventoriesQuery(projectId)
+  // Scrapping is offered from the stock of the defect being resolved, so only that item's is read.
+  const [resolvingItemId, setResolvingItemId] = useState('')
+  const resolvingStock = useItemStockQuery(projectId, resolvingItemId)
   const resolveMutation = useResolveDefectMutation(projectId)
   const standardsQuery = useInspectionStandardsQuery(projectId)
 
@@ -42,25 +45,44 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
   }, [items])
   const summary = summaryQuery.data
   const open = openQuery.data ?? []
-  const lotsQuery = useLotsQuery(projectId)
+  const search = useSearchText()
+  const lotPages = useOpenLotPages(projectId, search.text)
+  const lots = useMemo(() => lotPages.data?.pages.flatMap((page) => page.items) ?? [], [lotPages.data])
   const recordMutation = useRecordInspectionMutation(projectId)
   const logMutation = useLogDefectMutation(projectId)
   const [form, setForm] = useState<null | 'inspection' | 'defect'>(null)
-  const targets = useMemo(() => qualityTargets(items, lotsQuery.data ?? []), [items, lotsQuery.data])
-  const lotNo = useMemo(() => new Map((lotsQuery.data ?? []).map((lot) => [lot.lotId, lot.lotNo])), [lotsQuery.data])
+  // The LOTs come from the server as they are looked for; the items are all here, so the same text narrows them on the screen.
+  const targets = useMemo(() => {
+    const text = search.text.toLowerCase()
+    return qualityTargets(items.filter((item) => `${item.itemCode}\n${item.itemName}`.toLowerCase().includes(text)), lots)
+  }, [items, lots, search.text])
   const targetLabel = (target: InspectionTarget) =>
-    target.lotId ? `LOT ${lotNo.get(target.lotId) ?? target.lotId} · ${itemLabel(target.itemId)}` : itemLabel(target.itemId)
+    target.lotId ? `LOT ${target.lotNo ?? target.lotId} · ${itemLabel(target.itemId)}` : itemLabel(target.itemId)
   const saveError = recordMutation.isError
     ? errorMessage(recordMutation.error, t('The inspection could not be saved.'))
     : logMutation.isError
       ? errorMessage(logMutation.error, t('The defect could not be saved.'))
       : null
 
+  // What was searched for goes with the form it was typed in, however that closes.
+  function showForm(next: typeof form) {
+    search.clear()
+    setForm(next)
+  }
+
   function openForm(next: typeof form) {
     recordMutation.reset()
     logMutation.reset()
-    setForm(next)
+    showForm(next)
   }
+  const nothingToInspect = lotPages.isPending || (targets.length === 0 && !search.text)
+  // With no LOT in the project the items are everything there is to choose from.
+  const finder = (lots.length > 0 || search.input || search.text || lotPages.isError) && <>
+    <SearchBox label={t('Search LOTs and items')} placeholder={t('LOT number or item')} search={search} />
+    {lotPages.isError && <p role="alert" className="ui-danger ui-flush">{errorMessage(lotPages.error, t('Could not load the LOTs.'))}</p>}
+    {lotPages.isSuccess && targets.length === 0 && <span className="inspector-hint">{t('No LOT or item matches.')}</span>}
+    <MoreRows query={lotPages} shown={lots.length} />
+  </>
   const [exportError, setExportError] = useState<string | null>(null)
 
   /** Fetches the full list only when asked, and saves the period's part of it. */
@@ -105,10 +127,10 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
       <div className="ui-grid">
         {form === null && (
           <div className="ui-wrap-row ui-caption">
-            <button type="button" disabled={targets.length === 0} onClick={() => openForm('inspection')}>
+            <button type="button" disabled={nothingToInspect} onClick={() => openForm('inspection')}>
               {t('Record inspection')}
             </button>
-            <button type="button" disabled={targets.length === 0} onClick={() => openForm('defect')}>
+            <button type="button" disabled={nothingToInspect} onClick={() => openForm('defect')}>
               {t('Log defect')}
             </button>
             <span className="inspector-hint">
@@ -120,11 +142,12 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
           <InspectionForm
             targets={targets}
             targetLabel={targetLabel}
+            finder={finder}
             productionRunId={null}
             standards={standardsQuery.data ?? []}
             pending={recordMutation.isPending}
             onSubmit={(body) => recordMutation.mutateAsync(body)}
-            onDone={() => setForm(null)}
+            onDone={() => showForm(null)}
             onCancel={() => openForm(null)}
           />
         )}
@@ -132,12 +155,13 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
           <DefectForm
             targets={targets}
             targetLabel={targetLabel}
+            finder={finder}
             productionRunId={null}
             fromInspection={null}
             pending={logMutation.isPending}
             onSubmit={async (body) => {
               await logMutation.mutateAsync(body)
-              setForm(null)
+              showForm(null)
             }}
             onCancel={() => openForm(null)}
           />
@@ -258,10 +282,14 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
             const item = record.itemId ? itemLabel(record.itemId) : (record.itemCode ?? '')
             return record.lotNo ? `${item} · LOT ${record.lotNo}` : item
           }}
-          stock={inventoriesQuery.data ?? []}
+          stock={resolvingStock.data ?? []}
+          onResolving={(defect) => setResolvingItemId(defect.itemId ?? '')}
           resolving={resolveMutation.isPending}
           onResolve={(defect, resolution) => resolveMutation.mutateAsync({ defectLogId: defect.defectLogId, ...resolution })}
         />
+        {resolvingItemId && resolvingStock.isError && (
+          <p role="alert" className="ui-danger ui-caption">{errorMessage(resolvingStock.error, t('Could not load the stock.'))}</p>
+        )}
         {resolveMutation.isError && (
           <p role="alert" className="ui-danger ui-caption">
             {errorMessage(resolveMutation.error, t('The defect could not be resolved.'))}
