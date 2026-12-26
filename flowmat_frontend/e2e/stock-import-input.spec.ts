@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 for (const mode of ['file-order', 'check-order', 'cancel-check', 'read-error', 'receive-lock', 'duplicate-column'] as const) {
@@ -16,7 +17,7 @@ for (const mode of ['file-order', 'check-order', 'cancel-check', 'read-error', '
     const gate = new Promise<void>((resolve) => { release = resolve })
     await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
       const request = route.request()
-      const { pathname } = new URL(request.url())
+      const pathname = mockedPath(request)
       if (await answerAuth(route, pathname)) return
       if (request.method() === 'POST' && pathname === '/api/inventories/import') {
         const body = request.postDataJSON() as Input

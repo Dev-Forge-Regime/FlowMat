@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 import { onceAsk } from './support/ask'
 
@@ -20,7 +21,7 @@ test('renaming a stocked place refreshes previously opened Stock and Tasks tabs'
   // Every API request is answered here; this test never writes to a development database.
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const request = route.request()
-    const { pathname } = new URL(request.url())
+    const pathname = mockedPath(request)
     if (await answerAuth(route, pathname)) return
     if (request.method() === 'PUT' && pathname === '/api/storage-locations/source') {
       const code = (request.postDataJSON() as { locationCode: string }).locationCode

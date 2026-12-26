@@ -18,7 +18,8 @@ public record PartnerLedgerResponse(String projectId, String partnerId, String p
     /**
      * One thing that changed the balance.
      *
-     * @param kind          invoice, credit_note, write_off, payment or refund; purchase_invoice, supplier_payment or offset
+     * @param kind          invoice, credit_note, write_off, payment or refund; purchase_invoice, purchase_credit_note, supplier_payment,
+     *                      offset or supplier_refund
      * @param relatedNumber the invoice a credit note or write-off is on, the payment a refund gives back, or the supplier's own
      *                      invoice number; null when none
      * @param cancellation  this entry takes an earlier one back, dated the day it was cancelled

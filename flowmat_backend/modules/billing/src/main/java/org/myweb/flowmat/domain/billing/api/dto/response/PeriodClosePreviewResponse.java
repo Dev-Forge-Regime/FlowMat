@@ -7,7 +7,7 @@ import java.math.BigDecimal;
  * month is closed yet, so every month up to throughMonth closes. Cancelled documents are not counted.
  */
 public record PeriodClosePreviewResponse(String fromMonth, String throughMonth, Sum salesInvoices, Sum purchaseInvoices,
-                                         Sum customerPayments, Sum supplierPayments, long unbilledReceipts) {
+                                         Sum customerPayments, Sum supplierPayments, long unbilledReceipts, Sum purchaseCreditNotes) {
 
     public record Sum(int count, BigDecimal total) {
     }

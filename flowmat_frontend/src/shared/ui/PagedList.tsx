@@ -19,13 +19,15 @@ export function SearchBox({ label, placeholder, search }: { label: string; place
 }
 
 /** Under a list read a page at a time (docs/architecture/adr/ADR-103-list-paging.md): says that there is more, and loads it. */
-export function MoreRows({ query, shown }: {
+export function MoreRows({ query, shown, oldestFirst }: {
   query: { hasNextPage: boolean; isFetchingNextPage: boolean; fetchNextPage: () => unknown }
   shown: number
+  /** The list starts with the oldest, so what is not loaded is newer. */
+  oldestFirst?: boolean
 }) {
   if (!query.hasNextPage) return null
   return <p className="ui-caption">
-    {t('The newest {count} are shown; there are more.', { count: shown })}{' '}
+    {t(oldestFirst ? 'The oldest {count} are shown; there are more.' : 'The newest {count} are shown; there are more.', { count: shown })}{' '}
     <button type="button" disabled={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>
       {query.isFetchingNextPage ? t('Loading...') : t('Show more')}
     </button>

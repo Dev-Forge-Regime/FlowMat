@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 for (const scenario of ['blind-retry', 'changed', 'viewer', 'owner-baseline', 'record-retry', 'submit-retry'] as const) {
@@ -20,7 +21,7 @@ for (const scenario of ['blind-retry', 'changed', 'viewer', 'owner-baseline', 'r
     let submits = 0
     let adjustments = 0
     await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
-      const request = route.request(); const { pathname } = new URL(request.url())
+      const request = route.request(); const pathname = mockedPath(request)
       if (await answerAuth(route, pathname)) return
       if (pathname === '/api/items') return ok(route, stocks.map((stock) => ({ itemId: stock.itemId,
         itemCode: stock.itemId.toUpperCase(), itemName: `Material ${stock.itemId}`, itemStatus: 'active', unitId: 'kg' })))

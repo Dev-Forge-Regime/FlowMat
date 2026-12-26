@@ -1,13 +1,15 @@
 import { dateLocale } from '../../../shared/lib/dateLocale'
 import { useMemo, useState, type FormEvent } from 'react'
-import { useInventoriesQuery } from '../../../entities/inventory/api/useInventoriesQuery'
+import {
+  useInventoryTotalsQuery, useItemStockQuery, useStockPages, useStockRecordQuery,
+} from '../../../entities/inventory/api/useInventoriesQuery'
 import { useCreateInventoryMutation } from '../../../entities/inventory/api/useCreateInventoryMutation'
 import { useUpdateInventoryMutation } from '../../../entities/inventory/api/useUpdateInventoryMutation'
 import { useDeleteInventoryMutation } from '../../../entities/inventory/api/useDeleteInventoryMutation'
 import { useInventoryTransactionsQuery } from '../../../entities/inventory/api/useInventoryTransactionsQuery'
 import { useItemLotsQuery, useQuarantineMutation } from '../../../entities/inventory/api/useLots'
 import { useReverseTransactionMutation } from '../../../entities/inventory/api/useStockMovements'
-import { canReverse, reversedIds, stockValue } from '../model/stockModel'
+import { canReverse, reversedIds } from '../model/stockModel'
 import { StockMovementForm } from './StockMovementForm'
 import { LOCATION_OPTIONS_ID, LocationOptions } from './LocationOptions'
 import { useStorageLocationsQuery } from '../../../entities/inventory/api/useStorageLocations'
@@ -29,6 +31,7 @@ import { RowMenu } from '../../../shared/ui/RowMenu'
 import { StatusBadge } from '../../../shared/ui/StatusBadge'
 import { askConfirm, askText } from '../../../shared/ui/ask'
 import { EmptyState, LoadingState } from '../../../shared/ui/States'
+import { MoreRows, SearchBox, useSearchText } from '../../../shared/ui/PagedList'
 
 // Quarantine is not a free-form status: it goes through a quarantine / release movement (whole LOT when there is one).
 const INVENTORY_STATUSES = ['available', 'hold']
@@ -66,7 +69,11 @@ function signed(value: number): string {
 }
 
 export function StockPanel({ projectId, items }: { projectId: string; items: ItemDto[] }) {
-  const inventoriesQuery = useInventoriesQuery(projectId)
+  const [itemId, setItemId] = useState('')
+  const [lowOnly, setLowOnly] = useState(false)
+  const search = useSearchText()
+  const inventoriesQuery = useStockPages(projectId, { itemId, low: lowOnly, q: search.text })
+  const totals = useInventoryTotalsQuery(projectId).data
   const createMutation = useCreateInventoryMutation(projectId)
   const updateMutation = useUpdateInventoryMutation(projectId)
   const deleteMutation = useDeleteInventoryMutation(projectId)
@@ -76,14 +83,20 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
   const [form, setForm] = useState<StockForm>(EMPTY_FORM)
   // The LOT stock was just added for, so its receipt checks can be recorded right away.
   const [received, setReceived] = useState<{ lotId: string; lotNo: string; itemId: string } | null>(null)
+  // A record just added, when the list is too long to end with it.
+  const [added, setAdded] = useState<InventoryDto | null>(null)
   const transactionsQuery = useInventoryTransactionsQuery(historyFor)
 
-  const inventories = inventoriesQuery.data ?? []
+  const inventories = inventoriesQuery.data?.pages.flatMap((page) => page.items) ?? []
+  const narrowed = Boolean(itemId || lowOnly || search.text)
   const itemLabel = useMemo(
     () => new Map(items.map((item) => [item.itemId, `${item.itemCode} · ${item.itemName}`])),
     [items],
   )
-  const historyInventory = inventories.find((inv) => inv.inventoryId === historyFor)
+  // Read by itself: an alert opens a record that need not be on the pages loaded.
+  const historyInventory = useStockRecordQuery(projectId, historyFor, inventories.find((inv) => inv.inventoryId === historyFor)).data
+  const historyStock = useItemStockQuery(projectId, historyInventory?.itemId ?? '').data ?? []
+  const receivedStock = useItemStockQuery(projectId, received?.itemId ?? '').data ?? []
 
   function resetForm() {
     setForm(EMPTY_FORM)
@@ -129,6 +142,7 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
         })
       } else {
         const created = await createMutation.mutateAsync(payload)
+        setAdded(inventoriesQuery.hasNextPage ? created : null)
         setReceived(created.lotId ? { lotId: created.lotId, lotNo: created.lotNo ?? created.lotId, itemId: created.itemId } : null)
       }
       resetForm()
@@ -165,7 +179,7 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
   const saveError = createMutation.error ?? updateMutation.error
   // A 409 means the record moved since the form opened; the list is refetched, so offer its current values.
   const conflict = errorStatus(updateMutation.error) === 409
-  const latestEditing = editing ? inventories.find((inv) => inv.inventoryId === editing.inventoryId) : undefined
+  const latestEditing = useStockRecordQuery(projectId, conflict && editing ? editing.inventoryId : null).data
   const reserved = Number(form.reservedQuantity) || 0
   const available = form.quantity === '' ? null : Number(form.quantity) - reserved
 
@@ -190,15 +204,27 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
         {inventoriesQuery.isError && (
           <p className="ui-danger">{errorMessage(inventoriesQuery.error, t('Failed to load stock.'))}</p>
         )}
-        {!inventoriesQuery.isLoading && inventories.length === 0 && (
-          <EmptyState message={t('No stock records yet. Add one to track quantities and let runs consume it.')} />
-        )}
-        {inventories.length > 0 && <StockValue value={stockValue(inventories, items)} />}
-        {inventories.some((inv) => inv.stockLevel === 'low') && (
+        {totals && totals.records > 0 && <StockValue value={totals} />}
+        {totals && totals.low > 0 && (
           <p className="ui-danger ui-small ui-mt0">
-            {t('{count} stock record(s) are below their minimum.', { count: inventories.filter((inv) => inv.stockLevel === 'low').length })}
+            {t('{count} stock record(s) are below their minimum.', { count: totals.low })}
           </p>
         )}
+        {(narrowed || inventories.length > 0) && <div role="search" aria-label={t('Find stock')} className="ui-wrap-row ui-caption ui-mb2">
+          <label>{t('Item')}{' '}
+            <select value={itemId} onChange={(event) => setItemId(event.target.value)}>
+              <option value="">{t('All items')}</option>
+              {items.map((item) => <option key={item.itemId} value={item.itemId}>{item.itemCode} · {item.itemName}</option>)}
+            </select>
+          </label>
+          <SearchBox label={t('Search stock')} placeholder={t('place, LOT or item')} search={search} />
+          <label><input type="checkbox" checked={lowOnly} onChange={(event) => setLowOnly(event.target.checked)} />{' '}{t('Only below the minimum')}</label>
+        </div>}
+        {inventoriesQuery.isSuccess && inventories.length === 0 && (narrowed
+          ? <EmptyState message={t('No stock records match.')}>
+            <button type="button" onClick={() => { setItemId(''); setLowOnly(false); search.clear() }}>{t('Clear the filter')}</button>
+          </EmptyState>
+          : <EmptyState message={t('No stock records yet. Add one to track quantities and let runs consume it.')} />)}
         {inventories.length > 0 && (
           <table aria-label={t('Stock list')} data-width="full">
             <thead>
@@ -278,6 +304,11 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
             </tbody>
           </table>
         )}
+        <MoreRows query={inventoriesQuery} shown={inventories.length} oldestFirst />
+        {added && <p role="status" className="ui-caption">
+          {t('{item} was added at the end of the list.', { item: itemLabel.get(added.itemId) ?? added.itemId })}{' '}
+          <button type="button" onClick={() => { setItemId(added.itemId); setLowOnly(false); search.clear(); setAdded(null) }}>{t('Show this item')}</button>
+        </p>}
         {quarantineMutation.isError && (
           <p className="ui-danger ui-caption">
             {errorMessage(quarantineMutation.error, 'Failed to change quarantine.')}
@@ -295,7 +326,7 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
               {t('History — {item}', { item: historyInventory ? itemLabel.get(historyInventory.itemId) ?? historyInventory.itemId : historyFor })}
             </h3>
             {historyInventory && (() => {
-              const earlier = earlierToIssue(historyInventory, inventories, historyLots)
+              const earlier = earlierToIssue(historyInventory, historyStock, historyLots)
               const historyItem = items.find((item) => item.itemId === historyInventory.itemId)
               return (
                 // No key: switching to the sooner LOT keeps the movement and quantity already typed.
@@ -518,7 +549,7 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
         </form>
         {received && !editing && (
           <ReceivedLotChecks key={received.lotId} projectId={projectId} lot={received}
-            itemLabel={(itemId) => itemLabel.get(itemId) ?? itemId} stock={inventories} onClose={() => setReceived(null)} />
+            itemLabel={(itemId) => itemLabel.get(itemId) ?? itemId} stock={receivedStock} onClose={() => setReceived(null)} />
         )}
       </section>
     </div>
@@ -526,10 +557,10 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
 }
 
 /** The stock on hand priced at unit cost; records of items without a cost are called out rather than counted as 0. */
-function StockValue({ value }: { value: { total: number; uncosted: number } }) {
+function StockValue({ value }: { value: { value: number; uncosted: number } }) {
   return (
     <p className="ui-small ui-mb2 ui-mt0">
-      {t('Stock value')} <strong>{formatQty(value.total)}</strong>
+      {t('Stock value')} <strong>{formatQty(value.value)}</strong>
       {value.uncosted > 0 && (
         <span className="ui-dim">
           {' '}· {t(value.uncosted === 1 ? '{count} record not counted (item has no unit cost)' : '{count} records not counted (item has no unit cost)', { count: value.uncosted })}

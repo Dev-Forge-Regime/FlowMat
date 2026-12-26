@@ -7,6 +7,7 @@ export type LedgerSide = 'receivable' | 'payable'
 
 export type LedgerKind = 'invoice' | 'credit_note' | 'write_off' | 'payment' | 'refund' | 'purchase_invoice' | 'supplier_payment'
   | 'offset'
+  | 'purchase_credit_note' | 'supplier_refund'
 
 /** One thing that changed the balance (docs/architecture/adr/ADR-099-partner-ledger.md). */
 export interface LedgerEntryDto {

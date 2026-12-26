@@ -48,6 +48,7 @@ test('a putaway moves stock only when done, and a pick list plans from free stoc
     await page.goto(`/projects/${PROJECT}/inventory?tab=tasks`)
 
     const putaway = page.getByRole('form', { name: 'New putaway' })
+    await putaway.getByLabel('Search stock to choose').fill(DOCK)
     await putaway.getByLabel('Stock record').selectOption({ label: `${ITEM} · ${DOCK} · 10 free` }, { timeout: 15_000 })
     await putaway.getByLabel('Quantity').fill('6')
     await putaway.getByLabel('To', { exact: true }).fill(SHELF)
