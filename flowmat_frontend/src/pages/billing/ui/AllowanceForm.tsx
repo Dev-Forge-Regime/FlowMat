@@ -1,12 +1,13 @@
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { SalesInvoiceDto } from '../../../entities/billing/api/useBilling'
-import { useAllowanceLinesQuery, useAllowancePreviewQuery, useCreditNoteMutations } from '../../../entities/billing/api/useCreditNotes'
+import { useAllowanceLinesQuery, useAllowancePreviewQuery, useCreditNoteMutations,
+  useCreditNotesQuery } from '../../../entities/billing/api/useCreditNotes'
 import { t } from '../../../shared/i18n/t'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { localToday } from '../../../shared/lib/localDate'
 import { won } from '../model/billingModel'
-import { allowanceEntry, rateInHundredths, spreadRate } from '../model/creditNoteModel'
+import { allowanceEntry, leftToCredit, rateInHundredths, spreadRate } from '../model/creditNoteModel'
 import { ClosedDateNote, useClosedThrough } from './ClosedMonth'
 
 function newRequestId(): string {
@@ -20,6 +21,7 @@ function newRequestId(): string {
 export function AllowanceForm({ projectId, invoice }: { projectId: string; invoice: SalesInvoiceDto }) {
   const lines = useAllowanceLinesQuery(invoice.invoiceId)
   const { issue } = useCreditNoteMutations(projectId)
+  const notes = useCreditNotesQuery(projectId, invoice.invoiceId)
   const [typed, setTyped] = useState<Record<string, string>>({})
   /** One rate for the whole invoice; while it is filled the line amounts are worked out from it (ADR-104). */
   const [rate, setRate] = useState('')
@@ -34,7 +36,7 @@ export function AllowanceForm({ projectId, invoice }: { projectId: string; invoi
   const rows = lines.data ?? []
   const spread = rate.trim() ? spreadRate(rows, rate) : null
   const amounts = rate.trim() ? spread ?? {} : typed
-  const entry = allowanceEntry(rows, amounts, invoice.taxType)
+  const entry = allowanceEntry(rows, amounts, invoice.taxType, leftToCredit(invoice, notes.data ?? []))
   const over = entry.error == null && entry.total > invoice.balance
   const preview = useAllowancePreviewQuery(invoice.invoiceId, entry.allowances, over)
   const plan = over && preview.data?.releasable ? preview.data : null

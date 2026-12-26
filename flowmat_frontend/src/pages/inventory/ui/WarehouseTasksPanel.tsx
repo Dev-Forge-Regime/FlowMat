@@ -30,7 +30,7 @@ import {
   type AssigneeFilter,
 } from '../model/warehouseTaskModel'
 import { LOCATION_OPTIONS_ID, LocationOptions } from './LocationOptions'
-import { StockPicker } from './StockPicker'
+import { StockPicker } from '../../../entities/inventory/ui/StockPicker'
 import { TaskScan } from './TaskScan'
 import { t, nameOf } from '../../../shared/i18n/t'
 

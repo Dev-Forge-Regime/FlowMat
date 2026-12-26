@@ -117,9 +117,9 @@ export function OverviewRoute() {
     </form>}
     <section aria-label={t('Today at a glance')}><dl className="overview-tiles">
       {erp && <>
-        <Tile label={thisMonth ? t('Sales this month') : t('Sales in the period')} value={supply(salesPeriod)} sub={t('supply amount, won')} />
+        <Tile label={thisMonth ? t('Sales this month') : t('Sales in the period')} value={supply(salesPeriod)} sub={t('supply amount less credit notes, won')} />
         <Tile label={thisMonth ? t('Purchases this month') : t('Purchases in the period')} value={supply(purchasePeriod)}
-          sub={t('supply amount, won')} />
+          sub={t('supply amount less credit notes, won')} />
         <Tile label={t('Customers owe')} value={read(won(receivables.balance), receivableQuery)} late={receivables.overdue > 0}
           sub={t('{amount} past due', { amount: read(won(receivables.overdue), receivableQuery) })} />
         <Tile label={t('Owed to suppliers')} value={read(won(payables.balance), payableQuery)} late={payables.overdue > 0}
