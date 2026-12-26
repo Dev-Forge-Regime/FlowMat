@@ -135,15 +135,6 @@ export function assigneeChoices(
   return [...ids].sort((left, right) => left.localeCompare(right))
 }
 
-export type AssigneeFilter = 'anyone' | 'me' | 'nobody'
-
-/** The tasks given to me, or to no one yet; all of them for anyone. */
-export function tasksFor(tasks: WarehouseTaskDto[], filter: AssigneeFilter, me: string | null): WarehouseTaskDto[] {
-  if (filter === 'me') return tasks.filter((task) => me !== null && task.assignedTo === me)
-  if (filter === 'nobody') return tasks.filter((task) => !task.assignedTo)
-  return tasks
-}
-
 /** Resolve a scanner selection against current open tasks, so renamed places and partial moves stay current. */
 export function selectedScanTask(tasks: WarehouseTaskDto[], taskId: string | null): WarehouseTaskDto | null {
   if (!taskId) return null

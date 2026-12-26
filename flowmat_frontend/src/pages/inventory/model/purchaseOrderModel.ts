@@ -216,11 +216,6 @@ export function returnForm(choices: ReturnChoice[], nonconformityId = '', replac
     replacement }
 }
 
-/** The NCRs a return can name: open, with Return to supplier saved (PO42). */
-export function returnNcrChoices(ncrs: NonconformityDto[]): NonconformityDto[] {
-  return ncrs.filter((ncr) => ncr.status === 'open' && ncr.disposition === 'return_to_supplier')
-}
-
 /** "NCR-0001 · Sour yeast · YEAST LOT L-1". */
 export function ncrChoiceText(ncr: NonconformityDto): string {
   return `${ncr.ncrNo} · ${ncr.title}${ncr.itemCode ? ` · ${ncr.itemCode}` : ''}${ncr.lotNo ? ` LOT ${ncr.lotNo}` : ''}`

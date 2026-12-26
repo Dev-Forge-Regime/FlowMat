@@ -13,11 +13,10 @@ import { DefectForm, DefectList, InspectionForm } from '../../../entities/qualit
 import { useInspectionStandardsQuery } from '../../../entities/quality/api/useInspectionStandards'
 import { InspectionStandardsPanel } from './InspectionStandardsPanel'
 import { NonconformityPanel } from './NonconformityPanel'
-import { httpClient } from '../../../shared/api/httpClient'
-import { unwrapApiResponse } from '../../../shared/api/unwrapApiResponse'
+import { readEveryPage } from '../../../shared/api/pagedList'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
-import type { ApiEnvelope, DefectDto, ItemDto, QualityInspectionDto } from '../../../shared/types/api'
+import type { DefectDto, ItemDto, QualityInspectionDto } from '../../../shared/types/api'
 import { defectsCsv, inspectionsCsv } from '../model/qualityExportModel'
 import { QUALITY_PERIODS, formatRate, qualityTargets, windowStart } from '../model/qualityOverviewModel'
 import { MoreRows, SearchBox, useSearchText } from '../../../shared/ui/PagedList'
@@ -85,15 +84,15 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
   </>
   const [exportError, setExportError] = useState<string | null>(null)
 
-  /** Fetches the full list only when asked, and saves the period's part of it. */
+  /** Reads the period's records only when asked, all of them. */
   async function exportCsv(kind: 'inspections' | 'defects') {
     setExportError(null)
     try {
-      const query = `projectId=${encodeURIComponent(projectId)}`
+      const since: Record<string, string> = from ? { from } : {}
       const text =
         kind === 'inspections'
-          ? inspectionsCsv(unwrapApiResponse(await httpClient.get<ApiEnvelope<QualityInspectionDto[]>>(`/quality-inspections?${query}`)), from)
-          : defectsCsv(unwrapApiResponse(await httpClient.get<ApiEnvelope<DefectDto[]>>(`/defects?${query}&openOnly=false`)), from)
+          ? inspectionsCsv(await readEveryPage<QualityInspectionDto>('/quality-inspections', projectId, since))
+          : defectsCsv(await readEveryPage<DefectDto>('/defects', projectId, since))
       const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }))
       const link = document.createElement('a')
       link.href = url
