@@ -102,7 +102,7 @@ export function BomRevisionCompare({
                   <td className="ui-cell--snug ui-right ui-nowrap-text">
                     {sideText(line.after, itemLabel)}
                   </td>
-                  <td style={{ color: CHANGE_STYLE[line.change].color }} className="ui-cell--snug ui-strong">{CHANGE_STYLE[line.change].label}</td>
+                  <td style={{ color: CHANGE_STYLE[line.change].color }} className="ui-cell--snug ui-strong">{CHANGE_STYLE[line.change].label && t(CHANGE_STYLE[line.change].label)}</td>
                 </tr>
               ))}
             </tbody>
