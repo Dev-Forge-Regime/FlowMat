@@ -5,7 +5,6 @@ import type {
   StorageLocationType,
   StorageLocationUpdateInput,
 } from '../../../entities/inventory/api/useStorageLocations'
-import type { InventoryDto } from '../../../shared/types/api'
 
 /** From the outermost kind to the innermost; a place sits only inside a kind earlier in this list. */
 export const LOCATION_TYPES: StorageLocationType[] = ['site', 'warehouse', 'zone', 'location', 'bin']
@@ -102,58 +101,12 @@ export interface StockHeld {
   items: number
 }
 
-/**
- * Stock held at each place counting every place inside it (docs/domain/storage-location.md "화면"): records with stock
- * on hand or reserved, and their different items. Records are matched to places by code ignoring case, as the server
- * does; records at codes the list does not have count nowhere.
- */
-export function stockWithin(
-  locations: StorageLocationDto[],
-  stock: Pick<InventoryDto, 'itemId' | 'quantity' | 'reservedQuantity' | 'location'>[],
-): Map<string, StockHeld> {
-  const byCode = new Map(locations.map((one) => [one.locationCode.trim().toLowerCase(), one]))
-  const byId = new Map(locations.map((one) => [one.locationId, one]))
-  const records = new Map<string, number>()
-  const items = new Map<string, Set<string>>()
-  for (const row of stock) {
-    if (row.quantity === 0 && row.reservedQuantity === 0) continue
-    let place = row.location ? byCode.get(row.location.trim().toLowerCase()) : undefined
-    const seen = new Set<string>()
-    while (place && !seen.has(place.locationId)) {
-      seen.add(place.locationId)
-      records.set(place.locationId, (records.get(place.locationId) ?? 0) + 1)
-      items.set(place.locationId, (items.get(place.locationId) ?? new Set<string>()).add(row.itemId))
-      place = place.parentLocationId ? byId.get(place.parentLocationId) : undefined
-    }
-  }
-  return new Map(locations.map((one) => [one.locationId, {
-    records: records.get(one.locationId) ?? 0,
-    items: items.get(one.locationId)?.size ?? 0,
-  }]))
-}
-
 /** "empty" or "3 records, 2 items". */
 export function stockText(held: StockHeld): string {
   if (held.records === 0) return t('empty')
   const records = held.records === 1 ? t('{count} record', { count: held.records }) : t('{count} records', { count: held.records })
   const items = held.items === 1 ? t('{count} item', { count: held.items }) : t('{count} items', { count: held.items })
   return `${records}, ${items}`
-}
-
-/** Places stock records name that the list does not have, compared ignoring case as the server does, sorted. */
-export function unlistedPlaces(locations: StorageLocationDto[], used: (string | null | undefined)[]): string[] {
-  const listed = new Set(locations.map((one) => one.locationCode.trim().toLowerCase()))
-  const seen = new Set<string>()
-  const result: string[] = []
-  for (const raw of used) {
-    const code = raw?.trim()
-    if (!code) continue
-    const key = code.toLowerCase()
-    if (listed.has(key) || seen.has(key)) continue
-    seen.add(key)
-    result.push(code)
-  }
-  return result.sort((left, right) => left.localeCompare(right))
 }
 
 /** Places whose code, name or path contains the text, ignoring case; inactive ones only when asked for. */

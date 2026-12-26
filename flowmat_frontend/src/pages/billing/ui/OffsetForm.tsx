@@ -5,6 +5,7 @@ import { errorMessage } from '../../../shared/lib/errorMessage'
 import { localToday } from '../../../shared/lib/localDate'
 import { won } from '../model/billingModel'
 import { fullCredits, offsetPayload, type CreditUses } from '../model/offsetModel'
+import { namingTheBox } from '../model/purchaseCreditModel'
 import { newRequestId } from './PaymentParts'
 import { ClosedDateNote, useClosedThrough } from './ClosedMonth'
 
@@ -26,7 +27,10 @@ export function OffsetForm({ projectId, suppliers, pending, error, recorded, onR
   const credits = query.data ?? []
   const open = credits.filter((one) => one.leftAmount > 0)
   const total = open.reduce((sum, one) => sum + (Number((uses[one.returnId] ?? '').replace(/,/g, '')) || 0), 0)
-  const shown = problem ?? (error ? errorMessage(error) : null)
+  const shown = problem ?? (error ? namingTheBox(errorMessage(error)) : null)
+  // The server says so when a supplier credit note may be for the same return (ADR-107); the person then says it is not.
+  const asked = Boolean(error) && String((error as { message?: unknown }).message).includes('confirmSeparate')
+  const [separate, setSeparate] = useState(false)
 
   useEffect(() => {
     if (query.data) setUses(fullCredits(query.data))
@@ -36,7 +40,10 @@ export function OffsetForm({ projectId, suppliers, pending, error, recorded, onR
     event.preventDefault()
     const payload = offsetPayload(partnerId, paidOn, credits, uses, requestId.current)
     setProblem(payload.error)
-    if (payload.input) onRecord(payload.input, () => { requestId.current = newRequestId('offset') })
+    if (payload.input) {
+      onRecord(separate ? { ...payload.input, confirmSeparate: true } : payload.input,
+        () => { requestId.current = newRequestId('offset'); setSeparate(false) })
+    }
   }}>
     <h2 className="ui-flush">{t('Settle with return credits')}</h2>
     <p className="inspector-hint ui-flush">{t('What a supplier credited for returns settles their invoices without money.')}</p>
@@ -58,6 +65,9 @@ export function OffsetForm({ projectId, suppliers, pending, error, recorded, onR
       </label>)}
       <span aria-label={t('Offset total')}>{t('Offset: {amount}', { amount: won(total) })}</span>
     </fieldset>}
+    {(asked || separate) && <label className="ui-choice">
+      <input type="checkbox" checked={separate} onChange={(event) => setSeparate(event.target.checked)} />
+      {t('The return credit is for a different return')}</label>}
     {open.length > 0 && <button type="submit" disabled={pending}>{t('Record the offset')}</button>}
     {recorded && recorded.method === 'offset' && <p role="status">{t('{number} recorded.', { number: recorded.paymentNumber })}</p>}
     {shown && <p role="alert">{shown}</p>}

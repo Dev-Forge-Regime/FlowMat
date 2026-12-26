@@ -3531,6 +3531,11 @@ button[data-act='top'] {
   white-space: nowrap;
 }
 
+/* A column's name stays on one line; the table scrolls sideways instead (.ui-scroll-x around it). */
+.ui-nowrap-head th {
+  white-space: nowrap;
+}
+
 table[data-size='caption'] {
   font-size: var(--font-caption);
 }
@@ -4083,6 +4088,13 @@ table[data-gap='above-snug'] {
 .ui-field--fill {
   flex: 1;
   min-width: 160px;
+}
+
+/* Its entry is no wider than the field, so it does not lie under what follows it. */
+.ui-field--fill > input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
 }
 
 /* The same for a shorter entry, such as a holiday's name. */
@@ -5126,6 +5138,12 @@ button[data-act='accept-invite'] {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
+}
+
+/* Each box stays in its quarter; a box's own width pushed the last ones out of the form. */
+.q-measures input {
+  width: 100%;
+  min-width: 0;
 }
 
 .q-heading {

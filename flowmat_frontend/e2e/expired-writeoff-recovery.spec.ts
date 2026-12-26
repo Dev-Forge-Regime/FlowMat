@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 import { onAsk } from './support/ask'
 
@@ -15,7 +16,7 @@ for (const mode of ['success', 'lost-empty', 'lost-new', 'gateway-new'] as const
     const saved = new Map<string, unknown>()
     await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
       const request = route.request()
-      const { pathname } = new URL(request.url())
+      const pathname = mockedPath(request)
       if (await answerAuth(route, pathname)) return
       if (request.method() === 'POST' && pathname === '/api/lots/expired/write-off') {
         const body = request.postDataJSON() as (typeof requests)[number]
@@ -55,7 +56,7 @@ for (const mode of ['success', 'lost-empty', 'lost-new', 'gateway-new'] as const
     if (mode !== 'success') {
       await expect(panel).toContainText(mode === 'gateway-new' ? 'Gateway response failed' : 'Failed to fetch')
       if (mode.endsWith('new')) lots = [expired, newlyExpired]
-      const refreshed = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/lots')
+      const refreshed = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/lots/expiry-outlook')
       await page.clock.fastForward(31_000)
       await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
       await refreshed

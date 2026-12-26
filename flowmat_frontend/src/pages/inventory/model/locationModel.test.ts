@@ -10,8 +10,6 @@ import {
   placesInside,
   stockPlaceCodes,
   stockText,
-  stockWithin,
-  unlistedPlaces,
   updatePayload,
 } from './locationModel'
 
@@ -54,10 +52,9 @@ describe('parentOptions', () => {
   })
 })
 
-describe('stockPlaceCodes and unlistedPlaces', () => {
-  it('suggests active codes and finds places stock uses that the list lacks', () => {
+describe('stockPlaceCodes', () => {
+  it('suggests active codes', () => {
     expect(stockPlaceCodes(all)).toEqual(['S1', 'WH1', 'Z1', 'B1'])
-    expect(unlistedPlaces(all, ['wh1', ' Dock ', null, 'dock', 'attic', ''])).toEqual(['attic', 'Dock'])
   })
 })
 
@@ -68,23 +65,10 @@ describe('codesWithin', () => {
   })
 })
 
-describe('stockWithin', () => {
-  it('counts the stock of every place inside, matching codes ignoring case', () => {
-    const stock = [
-      { itemId: 'flour', quantity: 5, reservedQuantity: 0, location: 'b1' },
-      { itemId: 'sugar', quantity: 0, reservedQuantity: 2, location: 'Z1' },
-      { itemId: 'flour', quantity: 3, reservedQuantity: 0, location: 'Z1' },
-      { itemId: 'salt', quantity: 0, reservedQuantity: 0, location: 'B1' },
-      { itemId: 'salt', quantity: 4, reservedQuantity: 0, location: 'elsewhere' },
-      { itemId: 'salt', quantity: 4, reservedQuantity: 0, location: null },
-    ]
-    const held = stockWithin([site, warehouse, zone, bin], stock)
-    expect(held.get('b1')).toEqual({ records: 1, items: 1 })
-    expect(held.get('z1')).toEqual({ records: 3, items: 2 })
-    expect(held.get('wh1')).toEqual({ records: 3, items: 2 })
-    expect(held.get('s1')).toEqual({ records: 3, items: 2 })
-    expect(stockText(held.get('b1')!)).toBe('1 record, 1 item')
-    expect(stockText(held.get('s1')!)).toBe('3 records, 2 items')
+describe('stockText', () => {
+  it('says how many records and items a place holds', () => {
+    expect(stockText({ records: 1, items: 1 })).toBe('1 record, 1 item')
+    expect(stockText({ records: 3, items: 2 })).toBe('3 records, 2 items')
     expect(stockText({ records: 0, items: 0 })).toBe('empty')
   })
 })

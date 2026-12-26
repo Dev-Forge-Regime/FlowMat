@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { t } from '../../../shared/i18n/t'
 import { won } from '../../billing/model/billingModel'
-import type { MonthTotal } from '../model/overviewModel'
+import { chartReach, type MonthTotal } from '../model/overviewModel'
 
 const HEIGHT = 240
 const TOP = 20
@@ -23,19 +23,14 @@ function useWidth(): [RefObject<HTMLElement | null>, number] {
   return [ref, width]
 }
 
-/** A round number at or above the largest value, so the top grid line has a plain label. With no value at all, 1 is only a scale: the chart draws no grid line for it, whose labels would pile up on the 0. */
-function niceMax(value: number): number {
-  if (value <= 0) return 1
-  const step = 10 ** Math.floor(Math.log10(value))
-  return Math.ceil(value / step) * step
-}
-
-/** A bar of height h at x, its top corners rounded and its foot on the baseline. */
-function bar(x: number, width: number, height: number, base: number): string {
-  if (height <= 0) return ''
-  const r = Math.min(4, width / 2, height)
-  return `M${x},${base} V${base - height + r} Q${x},${base - height} ${x + r},${base - height} H${x + width - r}`
-    + ` Q${x + width},${base - height} ${x + width},${base - height + r} V${base} Z`
+/** A bar from the zero line, up for a height above 0 and down for one below, the far corners rounded. */
+function bar(x: number, width: number, height: number, zero: number): string {
+  if (height === 0) return ''
+  const r = Math.min(4, width / 2, Math.abs(height))
+  const end = zero - height
+  const near = end + Math.sign(height) * r
+  return `M${x},${zero} V${near} Q${x},${end} ${x + r},${end} H${x + width - r}`
+    + ` Q${x + width},${end} ${x + width},${near} V${zero} Z`
 }
 
 /**
@@ -45,23 +40,28 @@ function bar(x: number, width: number, height: number, base: number): string {
  */
 export function MonthlyChart({ months }: { months: MonthTotal[] }) {
   const [ref, WIDTH] = useWidth()
-  const max = niceMax(Math.max(...months.map((one) => Math.max(one.sales, one.purchases)), 0))
-  const plot = HEIGHT - TOP - BOTTOM
-  const base = TOP + plot
+  const { above, below } = chartReach(months)
+  // Room under the lowest bar for the latest month's number when it is below 0.
+  const plot = HEIGHT - TOP - BOTTOM - (below ? 14 : 0)
+  const base = TOP + (above / (above + below)) * plot
   const slot = (WIDTH - LEFT) / Math.max(months.length, 1)
   const barWidth = Math.min(28, (slot * 0.6 - BAR_GAP) / 2)
-  const scale = (value: number) => (value / max) * plot
+  const scale = (value: number) => (value / (above + below)) * plot
+  const grid = [...(above > 1 ? [above / 2, above] : []), ...(below ? [-below] : [])]
+    // One too near the zero line would print its number over the 0.
+    .filter((value) => Math.abs(scale(value)) >= 14)
+  const labelY = (value: number) => value < 0 ? base - scale(value) + 11 : base - scale(value) - 4
   const last = months.length - 1
   return <figure ref={ref} className="overview-chart ui-flush">
-    <figcaption><strong>{t('Sales and purchases by month')}</strong> · {t('supply amount, won')}</figcaption>
+    <figcaption><strong>{t('Sales and purchases by month')}</strong> · {t('supply amount less credit notes, won')}</figcaption>
     <ul className="overview-legend" aria-label={t('Legend')}>
       <li><span data-series="sales" />{t('Sales')}</li>
       <li><span data-series="purchases" />{t('Purchases')}</li>
     </ul>
     <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} width={WIDTH} height={HEIGHT} role="img" aria-label={t('Sales and purchases by month')}>
-      {(max > 1 ? [0.5, 1] : []).map((share) => <g key={share}>
-        <line x1={LEFT} x2={WIDTH} y1={base - plot * share} y2={base - plot * share} stroke="var(--ov-grid)" strokeWidth={1} />
-        <text x={LEFT - 8} y={base - plot * share + 4} textAnchor="end" fontSize={11} fill="var(--ov-muted)">{won(max * share)}</text>
+      {grid.map((value) => <g key={value}>
+        <line x1={LEFT} x2={WIDTH} y1={base - scale(value)} y2={base - scale(value)} stroke="var(--ov-grid)" strokeWidth={1} />
+        <text x={LEFT - 8} y={base - scale(value) + 4} textAnchor="end" fontSize={11} fill="var(--ov-muted)">{won(value)}</text>
       </g>)}
       <line x1={LEFT} x2={WIDTH} y1={base} y2={base} stroke="var(--ov-muted)" strokeWidth={1} />
       <text x={LEFT - 8} y={base + 4} textAnchor="end" fontSize={11} fill="var(--ov-muted)">0</text>
@@ -76,9 +76,9 @@ export function MonthlyChart({ months }: { months: MonthTotal[] }) {
           <g pointerEvents="none">
             <path d={bar(salesX, barWidth, scale(one.sales), base)} fill="var(--ov-series-1)" />
             <path d={bar(purchaseX, barWidth, scale(one.purchases), base)} fill="var(--ov-series-2)" />
-            {at === last && one.sales > 0 && <text x={salesX + barWidth / 2} y={base - scale(one.sales) - 4} textAnchor="middle" fontSize={11}
+            {at === last && one.sales !== 0 && <text x={salesX + barWidth / 2} y={labelY(one.sales)} textAnchor="middle" fontSize={11}
               fill="var(--ov-text)">{won(one.sales)}</text>}
-            {at === last && one.purchases > 0 && <text x={purchaseX + barWidth / 2} y={base - scale(one.purchases) - 4} textAnchor="middle"
+            {at === last && one.purchases !== 0 && <text x={purchaseX + barWidth / 2} y={labelY(one.purchases)} textAnchor="middle"
               fontSize={11} fill="var(--ov-text)">{won(one.purchases)}</text>}
           </g>
           <text x={center} y={HEIGHT - 8} textAnchor="middle" fontSize={11} fill="var(--ov-muted)">{one.month.slice(2).replace('-', '.')}</text>

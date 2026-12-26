@@ -32,6 +32,8 @@ export interface PurchaseInvoiceDto {
   cancelledBy: string | null
   cancelledAt: string | null
   cancelReason: string | null
+  /** What recorded supplier credit notes took off it (ADR-107); absent from a server before it. */
+  creditedAmount?: number
 }
 
 /** A receipt from the supplier on no recorded purchase invoice; supplyAmount is null when its order line has no price. */
@@ -105,6 +107,8 @@ export interface SupplierPaymentDto {
   cancelReason: string | null
   /** The return credits an offset used (ADR-068); absent from a server before it. */
   credits?: { returnId: string; orderNumber: string | null; creditNote: string | null; amount: number; live: boolean }[]
+  /** What the supplier gave back of it (ADR-107); absent from a server before it. */
+  refunded?: number
 }
 
 /** A supplier's return credit and what offsets can still use of it (docs/architecture/adr/ADR-068-return-credit-offset.md). */
@@ -133,6 +137,8 @@ export interface SupplierPaymentInput {
   requestId: string
   /** For an offset, the return credits it uses, adding up to the amount (ADR-068). */
   credits?: { returnId: string; amount: number }[]
+  /** For an offset, that a credit used is another return than a supplier credit note on its order and item (ADR-107). */
+  confirmSeparate?: boolean
 }
 
 /** What is owed to one supplier on a date, by days past due (ADR-058 decision 6). */

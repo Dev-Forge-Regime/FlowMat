@@ -91,7 +91,7 @@ export function countDue(row: InventoryDto, now: Date = new Date(), days = COUNT
 
 /** The local date a record was last counted, or "never". */
 export function lastCountedLabel(lastCheckedAt: string | null | undefined): string {
-  if (!lastCheckedAt) return 'never'
+  if (!lastCheckedAt) return t('never')
   const at = new Date(lastCheckedAt)
   return `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')}`
 }
@@ -104,3 +104,6 @@ export function filterCountRows(rows: InventoryDto[], filter: string, itemLabel:
     [itemLabel(row.itemId), row.lotNo ?? '', row.location ?? ''].some((value) => value.toLowerCase().includes(needle)),
   )
 }
+
+/** With more stock records than this a count is narrowed to an item or a place before anything is read (ADR-103). */
+export const COUNT_WHOLE_AT_MOST = 1_000
