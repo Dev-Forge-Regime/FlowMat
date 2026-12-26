@@ -25,7 +25,8 @@ test('a new item needs a unit, the next one keeps it, and stock is shown in it',
     if (pathname === '/api/units') return ok(route, [['kg', 'Kilogram', 'mass'], ['ea', 'Each', 'count']].map(([unitCode, unitName, unitType]) =>
       ({ unitId: `unit_${unitCode}`, unitCode, unitName, unitType, baseUnitCode: null, conversionRate: 1, activeYn: 'Y' })))
     if (pathname === '/api/material-requirements') return ok(route, { orders: 0, problems: [], lines: [] })
-    if (pathname === '/api/inventories') return ok(route, [{ inventoryId: 'inv-1', projectId: 'prj-e2e', itemId: 'item-1', lotId: null,
+    if (pathname === '/api/inventories/totals') return ok(route, { records: 1, value: 0, uncosted: 1, low: 0 })
+    if (pathname === '/api/inventories/search') return ok(route, [{ inventoryId: 'inv-1', projectId: 'prj-e2e', itemId: 'item-1', lotId: null,
       lotNo: null, quantity: 1500, reservedQuantity: 20, availableQuantity: 1480, location: null, inventoryStatus: 'available',
       minThreshold: null, maxThreshold: null, stockLevel: 'ok', version: 0 }])
     return ok(route, [])
