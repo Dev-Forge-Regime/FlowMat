@@ -115,3 +115,19 @@
 .inv-item-table :is(th, td):is(:nth-child(1), :nth-child(3), :nth-child(6)) {
   white-space: nowrap;
 }
+
+/* On a phone the page above scrolls sideways, and what sticks would stick to it, not to the screen. The Items tab keeps
+   its wide tables in their own scroll boxes, so there the page need not scroll. */
+@media (max-width: 760px) {
+  .inventory-route:has(.inv-item-submit) {
+    overflow-x: clip;
+  }
+}
+
+/* The item form is longer than the screen; its button stays in sight while the form is. */
+.inv-item-submit {
+  position: sticky;
+  bottom: 0;
+  padding-block: var(--space-2);
+  background: var(--bg);
+}

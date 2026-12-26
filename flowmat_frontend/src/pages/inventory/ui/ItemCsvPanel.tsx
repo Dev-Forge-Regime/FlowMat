@@ -154,35 +154,37 @@ export function ItemCsvPanel({ projectId, items, units }: { projectId: string; i
             {file.ignored.length > 0 && <span className="ui-dim"> · {t('ignored columns: {columns}', { columns: file.ignored.join(', ') })}</span>}
           </p>
           {listed.length > 0 && (
-            <table data-width="full" data-size="caption">
-              <tbody>
-                {listed.map((row) => (
-                  <tr key={row.row} className="ui-row" style={{ opacity: row.action === 'skipped' ? 0.6 : 1 }}>
-                    <td className="ui-cell--snug ui-cell--shrink">
-                      <input
-                        type="checkbox"
-                        aria-label={t('Import line {line}', { line: row.row + 1 })}
-                        title={t('Untick to leave this line out of the import')}
-                        checked={!leftOut.includes(row.row)}
-                        disabled={checking || saving || (!leftOut.includes(row.row) && lastIn)}
-                        onChange={(e) => void leaveOut(e.target.checked
-                          ? leftOut.filter((one) => one !== row.row)
-                          : [...leftOut, row.row])}
-                      />
-                    </td>
-                    <td className="ui-cell--snug ui-nowrap-text ui-meta--faint">{t('line {line}', { line: row.row + 1 })}</td>
-                    <td className="ui-cell--snug">
-                      <code>{row.itemCode ?? '-'}</code>
-                    </td>
-                    <td className="ui-cell--snug" style={{ color: row.action === 'error' ? 'var(--danger)' : undefined, fontWeight: row.action === 'error' ? 600 : 400 }}>
-                      {row.action === 'create' ? t('add') : row.action === 'skipped' ? t('left out') : row.action === 'update' ? t('update')
-                        : row.action === 'unchanged' ? t('unchanged') : t('error')}
-                    </td>
-                    <td className="ui-cell--snug">{row.message ?? ''}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="ui-scroll-x">
+              <table data-width="full" data-size="caption">
+                <tbody>
+                  {listed.map((row) => (
+                    <tr key={row.row} className="ui-row" style={{ opacity: row.action === 'skipped' ? 0.6 : 1 }}>
+                      <td className="ui-cell--snug ui-cell--shrink">
+                        <input
+                          type="checkbox"
+                          aria-label={t('Import line {line}', { line: row.row + 1 })}
+                          title={t('Untick to leave this line out of the import')}
+                          checked={!leftOut.includes(row.row)}
+                          disabled={checking || saving || (!leftOut.includes(row.row) && lastIn)}
+                          onChange={(e) => void leaveOut(e.target.checked
+                            ? leftOut.filter((one) => one !== row.row)
+                            : [...leftOut, row.row])}
+                        />
+                      </td>
+                      <td className="ui-cell--snug ui-nowrap-text ui-meta--faint">{t('line {line}', { line: row.row + 1 })}</td>
+                      <td className="ui-cell--snug">
+                        <code>{row.itemCode ?? '-'}</code>
+                      </td>
+                      <td className="ui-cell--snug" style={{ color: row.action === 'error' ? 'var(--danger)' : undefined, fontWeight: row.action === 'error' ? 600 : 400 }}>
+                        {row.action === 'create' ? t('add') : row.action === 'skipped' ? t('left out') : row.action === 'update' ? t('update')
+                          : row.action === 'unchanged' ? t('unchanged') : t('error')}
+                      </td>
+                      <td className="ui-cell--snug">{row.message ?? ''}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
           <div className="ui-inline ui-follow">
             <button type="button" disabled={check.errors > 0 || changes === 0 || checking || saving} onClick={() => void save()}>

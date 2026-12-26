@@ -105,7 +105,8 @@ test('a Korean browser enters items and stock in Korean, with a way back to the 
   // A seeded unit and the codes the form stores are named in Korean; the values sent stay the codes.
   const itemForm = page.locator('section').filter({ has: page.getByRole('heading', { name: '품목 추가' }) })
   const field = (label: string) => itemForm.locator('label').filter({ has: page.getByText(label, { exact: true }) })
-  await expect(field('단위').locator('option[value="unit_kg"]')).toHaveText('kg · 킬로그램 (무게)')
+  await expect(field('단위 *').locator('option[value="unit_kg"]')).toHaveText('kg · 킬로그램 (무게)')
+  await expect(field('종류').locator('input')).toHaveValue('일반')
   await expect(field('분류').locator('option[value="material"]')).toHaveText('자재')
   await expect(page.getByText('엑셀·CSV 가져오기', { exact: true })).toBeVisible()
   await page.getByRole('tab', { name: '재고', exact: true }).click()
