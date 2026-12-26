@@ -1,13 +1,13 @@
 import { useMemo, useRef, useState, type FormEvent } from 'react'
-import { useInventoriesQuery } from '../../../entities/inventory/api/useInventoriesQuery'
+import { useInventoryTotalsQuery, useScopedStockQuery } from '../../../entities/inventory/api/useInventoriesQuery'
 import { useStockAnalysisQuery } from '../../../entities/inventory/api/useStockAnalysis'
 import { useInventoryCountMutation, type InventoryCountResultDto, type InventoryCountInput } from '../../../entities/inventory/api/useInventoryCount'
 import { useStorageLocationsQuery } from '../../../entities/inventory/api/useStorageLocations'
 import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
 import type { ItemDto } from '../../../shared/types/api'
-import { ABC_COUNT_DAYS, COUNT_DUE_DAYS, buildCountLines, countDifference, countDue, countIntervalDays, filterCountRows, lastCountedLabel, snapshotCountEntries, type CountDraft } from '../model/countModel'
-import { countSheetCsv, entriesFromSheet } from '../model/countSheetModel'
+import { ABC_COUNT_DAYS, COUNT_DUE_DAYS, COUNT_WHOLE_AT_MOST, buildCountLines, countDifference, countDue, countIntervalDays, filterCountRows, lastCountedLabel, snapshotCountEntries, type CountDraft } from '../model/countModel'
+import { countSheetCsv, entriesFromSheet, sheetScopeText } from '../model/countSheetModel'
 import { codesWithin } from '../model/locationModel'
 import { t } from '../../../shared/i18n/t'
 import { TableFileInput, type TableFile } from '../../../shared/ui/TableFileInput'
@@ -15,15 +15,26 @@ import { TableFileInput, type TableFile } from '../../../shared/ui/TableFileInpu
 /**
  * Stock count (docs/domain/stock-count.md): type what is physically there for the records counted, then apply them all
  * at once. Blank records are left alone. If a record moved while counting, the whole count is refused and nothing
- * changes, so it can be counted again.
+ * changes, so it can be counted again. A small stock is read whole; a large one is narrowed to an item or a place first, and
+ * everything there is read, never a part of it (docs/architecture/adr/ADR-103-list-paging.md).
  */
 export function CountPanel({ projectId, items }: { projectId: string; items: ItemDto[] }) {
-  const inventoriesQuery = useInventoriesQuery(projectId)
   const countMutation = useInventoryCountMutation(projectId)
   const [filter, setFilter] = useState('')
   const [dueOnly, setDueOnly] = useState(false)
   // A listed place: only records there or at a place inside it (docs/domain/storage-location.md).
   const [place, setPlace] = useState('')
+  const [itemId, setItemId] = useState('')
+  const locations = useStorageLocationsQuery(projectId).data ?? []
+  const chosenPlace = locations.find((one) => one.locationId === place)
+  // Decided once, so that a record more or less while counting does not change what is on the screen.
+  const totalsQuery = useInventoryTotalsQuery(projectId)
+  const [whole, setWhole] = useState<boolean | null>(null)
+  if (whole === null && totalsQuery.data) setWhole(totalsQuery.data.records <= COUNT_WHOLE_AT_MOST)
+  const narrowed = whole === false || (whole === null && totalsQuery.isError)
+  const scoped = Boolean(itemId || chosenPlace)
+  const inventoriesQuery = useScopedStockQuery(projectId,
+    narrowed ? { itemId, location: chosenPlace?.locationCode ?? '' } : { itemId: '', location: '' }, narrowed ? scoped : whole === true)
   const [draft, setDraft] = useState<CountDraft>({ entries: {}, expectedQuantities: {} })
   const { entries, expectedQuantities } = draft
   const [note, setNote] = useState('')
@@ -38,7 +49,7 @@ export function CountPanel({ projectId, items }: { projectId: string; items: Ite
     const labels = new Map(items.map((item) => [item.itemId, `${item.itemCode} · ${item.itemName}`]))
     return (itemId: string) => labels.get(itemId) ?? itemId
   }, [items])
-  const allRows = inventoriesQuery.data ?? []
+  const allRows = (!narrowed || scoped) && inventoriesQuery.data ? inventoriesQuery.data : []
   // ABC classes over the last 90 days of use set how often each record is counted.
   const analysisQuery = useStockAnalysisQuery(projectId, 90)
   const abcByItem = useMemo(
@@ -48,8 +59,7 @@ export function CountPanel({ projectId, items }: { projectId: string; items: Ite
   const intervalOf = (itemId: string) => countIntervalDays(abcByItem.get(itemId))
   const isDue = (row: (typeof allRows)[number]) => countDue(row, new Date(), intervalOf(row.itemId))
   const due = allRows.filter(isDue).length
-  const locations = useStorageLocationsQuery(projectId).data ?? []
-  const within = place ? codesWithin(locations, place) : null
+  const within = place && !narrowed ? codesWithin(locations, place) : null
   const rows = filterCountRows(allRows, filter, itemLabel)
     .filter((row) => !dueOnly || isDue(row))
     .filter((row) => !within || within.has(row.location?.trim().toLowerCase() ?? ''))
@@ -58,8 +68,14 @@ export function CountPanel({ projectId, items }: { projectId: string; items: Ite
   const inputsLocked = countMutation.isPending || unconfirmed || loadingSheet
   const typed = Object.values(entries).filter((value) => value.trim() !== '').length
 
+  // What the rows are narrowed to, said on the screen and in the sheet.
+  const scope = [itemId && itemLabel(itemId), chosenPlace?.path, filter.trim() && `"${filter.trim()}"`, dueOnly && t('due for a count')]
+    .filter(Boolean).join(' · ')
+  // Typed counts belong to the records read; they are applied or cleared before others are read.
+  const scopeLocked = narrowed && (inputsLocked || typed > 0)
+
   function downloadSheet() {
-    const url = URL.createObjectURL(new Blob([countSheetCsv(rows, itemLabel, blindSheet)], { type: 'text/csv;charset=utf-8' }))
+    const url = URL.createObjectURL(new Blob([countSheetCsv(rows, itemLabel, blindSheet, scope)], { type: 'text/csv;charset=utf-8' }))
     const link = document.createElement('a')
     link.href = url
     link.download = `count-sheet-${new Date().toISOString().slice(0, 10)}.csv`
@@ -87,10 +103,19 @@ export function CountPanel({ projectId, items }: { projectId: string; items: Ite
         return
       }
       setDraft((current) => snapshotCountEntries(current, read.entries, allRows))
-      setSheetMessage(`Loaded ${read.filled} count${read.filled === 1 ? '' : 's'}${read.unknown ? `; ${read.unknown} record(s) not in the list skipped` : ''}. Check them, then apply.`)
+      const uncounted = rows.filter((row) => !read.entries[row.inventoryId] && !entries[row.inventoryId]?.trim()).length
+      setSheetMessage([
+        t(read.filled === 1 ? 'Loaded {count} count.' : 'Loaded {count} counts.', { count: read.filled }),
+        read.unknown > 0 && t(read.unknown === 1 ? '{count} counted record is not among those here and was skipped.'
+          : '{count} counted records are not among those here and were skipped.', { count: read.unknown }),
+        read.unknown > 0 && read.scope && sheetScopeText(read.scope),
+        uncounted > 0 && t(uncounted === 1 ? '{count} record shown has no count and stays as it is.'
+          : '{count} records shown have no count and stay as they are.', { count: uncounted }),
+        t('Check them, then apply.'),
+      ].filter(Boolean).join(' '))
     } catch {
       if (generation === sheetReadGeneration.current) {
-        setSheetMessage('The counted sheet could not be read. Choose the file again.')
+        setSheetMessage(t('The counted sheet could not be read. Choose the file again.'))
       }
     } finally {
       if (generation === sheetReadGeneration.current) setLoadingSheet(false)
@@ -105,7 +130,7 @@ export function CountPanel({ projectId, items }: { projectId: string; items: Ite
       // Replay the submitted operation, including rows removed since then; do not build a new partial count.
       input = countMutation.variables
     } else {
-      const built = buildCountLines(entries, inventoriesQuery.data ?? [], expectedQuantities)
+      const built = buildCountLines(entries, allRows, expectedQuantities)
       if (!built.ok) {
         setFormError(built.error)
         return
@@ -138,10 +163,19 @@ export function CountPanel({ projectId, items }: { projectId: string; items: Ite
           <span>{t('Filter')}</span>
           <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={t('item, LOT or location')} />
         </label>
+        {narrowed && (
+          <label className="ui-field ui-caption">
+            <span>{t('Item')}</span>
+            <select aria-label={t('Item')} value={itemId} disabled={scopeLocked} onChange={(e) => { setItemId(e.target.value); setSheetMessage(null) }}>
+              <option value="">{t('All items')}</option>
+              {items.map((item) => <option key={item.itemId} value={item.itemId}>{itemLabel(item.itemId)}</option>)}
+            </select>
+          </label>
+        )}
         {locations.length > 0 && (
           <label className="ui-field ui-caption">
             <span>{t('Place')}</span>
-            <select aria-label={t('Place')} value={place} onChange={(e) => setPlace(e.target.value)}>
+            <select aria-label={t('Place')} value={place} disabled={scopeLocked} onChange={(e) => { setPlace(e.target.value); setSheetMessage(null) }}>
               <option value="">{t('All places')}</option>
               {locations.map((one) => <option key={one.locationId} value={one.locationId}>{one.path}</option>)}
             </select>
@@ -203,7 +237,17 @@ export function CountPanel({ projectId, items }: { projectId: string; items: Ite
         </p>
       )}
 
-      {inventoriesQuery.isLoading && <p>{t('Loading stock...')}</p>}
+      {narrowed && !scoped && (
+        <p role="status" className="ui-flush">
+          {totalsQuery.data && t('This project has {count} stock records.', { count: totalsQuery.data.records })}{' '}
+          {t('Choose an item or a place to count what is there.')}
+        </p>
+      )}
+      {scopeLocked && typed > 0 && <p className="inspector-hint ui-flush">{t('Apply or clear these counts before choosing another item or place.')}</p>}
+      {scope && inventoriesQuery.isSuccess && (!narrowed || scoped) && (
+        <p aria-label={t('What is counted')} className="ui-caption ui-flush">{t('{count} shown of: {scope}', { count: rows.length, scope })}</p>
+      )}
+      {(inventoriesQuery.isLoading || (whole === null && totalsQuery.isPending)) && <p>{t('Loading stock...')}</p>}
       {inventoriesQuery.isError && <p className="ui-danger">{errorMessage(inventoriesQuery.error, 'Failed to load stock.')}</p>}
       <table data-width="full">
         <thead>
