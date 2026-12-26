@@ -6,6 +6,7 @@ import static org.myweb.flowmat.domain.workflow.editor.application.EditorFields.
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.BitSet;
 import java.util.Map;
+import java.util.Set;
 import org.myweb.flowmat.domain.workflow.editor.api.dto.request.EditorElementRequest;
 
 /**
@@ -23,6 +24,8 @@ final class EditorElementRules {
     }
 
     static final String INSERT = "insert";
+    /** The document version of the newer annotations, wipeouts and underlays. */
+    static final int ANNOTATION_VERSION = 7;
 
     private static final Rule NOTHING = (geometry, style) -> {
     };
@@ -46,7 +49,9 @@ final class EditorElementRules {
         entry("point", new Type(4, (geometry, style) -> lineStyle(style))),
         entry("xline", new Type(4, EditorElementRules::constructionLine)),
         entry("ray", new Type(4, EditorElementRules::constructionLine)),
-        entry("table", new Type(5, EditorElementRules::table))
+        entry("table", new Type(5, EditorElementRules::table)),
+        entry("wipeout", new Type(7, EditorElementRules::wipeout)),
+        entry("image", new Type(7, EditorElementRules::image))
     );
 
     private EditorElementRules() {
@@ -63,6 +68,23 @@ final class EditorElementRules {
             throw bad("The drawing holds an element of a type this server does not know: " + type + ".");
         }
         return known.version();
+    }
+
+    /**
+     * The oldest version that reads this element as it is: its type's, or 7 for what an element of an older type can hold
+     * since — a diameter or ordinate dimension, a tolerance, its own or its dimension style's ({@code toleranced} ids),
+     * a leader with further lines or a balloon.
+     */
+    static int version(String type, JsonNode geometry, JsonNode style, Set<String> toleranced) {
+        boolean later = switch (type) {
+            case "dimension" -> Set.of("diameter", "ordinate").contains(geometry.path("kind").textValue() == null ? ""
+                : geometry.path("kind").textValue())
+                || style.hasNonNull("tolerance")
+                || geometry.path("styleId").isTextual() && toleranced.contains(geometry.path("styleId").textValue());
+            case "leader" -> geometry.hasNonNull("branches") || geometry.hasNonNull("frame");
+            default -> false;
+        };
+        return later ? Math.max(ANNOTATION_VERSION, version(type)) : version(type);
     }
 
     static boolean isDrafting(String type) {
@@ -104,11 +126,13 @@ final class EditorElementRules {
 
     private static void dimension(JsonNode geometry, JsonNode style) {
         // The kinds are checked here only, not by the database, so a new one needs no migration.
-        String kind = EditorFields.oneOf(at(geometry, "kind"), "geometry.kind", "linear", "aligned", "radius", "angular");
-        if ("linear".equals(kind)) {
+        String kind = EditorFields.oneOf(at(geometry, "kind"), "geometry.kind", "linear", "aligned", "radius", "angular",
+            "diameter", "ordinate");
+        if ("linear".equals(kind) || "ordinate".equals(kind)) {
             EditorFields.oneOf(at(geometry, "axis"), "geometry.axis", "horizontal", "vertical");
         }
-        if ("angular".equals(kind)) {
+        // An ordinate dimension keeps the point it counts from.
+        if ("angular".equals(kind) || "ordinate".equals(kind)) {
             EditorFields.point(at(geometry, "vertex"), "geometry.vertex");
         }
         EditorFields.point(at(geometry, "from"), "geometry.from");
@@ -121,6 +145,64 @@ final class EditorElementRules {
             EditorFields.nonNegative(at(geometry, "precision"), "geometry.precision");
         }
         annotation(style);
+        if (at(style, "tolerance") != null) {
+            tolerance(at(style, "tolerance"));
+        }
+    }
+
+    /** What may be over and under the measured value, or the two limits it makes. */
+    private static void tolerance(JsonNode tolerance) {
+        if (!tolerance.isObject()) {
+            throw bad("style.tolerance must be a JSON object.");
+        }
+        EditorFields.nonNegative(tolerance.get("upper"), "style.tolerance.upper");
+        EditorFields.nonNegative(tolerance.get("lower"), "style.tolerance.lower");
+        if (tolerance.has("limits")) {
+            EditorFields.bool(tolerance.get("limits"), "style.tolerance.limits");
+        }
+        if (tolerance.has("precision")) {
+            EditorFields.nonNegative(tolerance.get("precision"), "style.tolerance.precision");
+        }
+    }
+
+    /** An area that hides what is under it: a closed polygon of at least 3 points. */
+    private static void wipeout(JsonNode geometry, JsonNode style) {
+        JsonNode points = at(geometry, "points");
+        if (points == null || !points.isArray() || points.size() < 3) {
+            throw bad("geometry.points must be a list of at least 3 points.");
+        }
+        for (int index = 0; index < points.size(); index++) {
+            EditorFields.point(points.get(index), "geometry.points[" + index + "]");
+        }
+        if (at(geometry, "frame") != null) {
+            EditorFields.bool(at(geometry, "frame"), "geometry.frame");
+        }
+        lineStyle(style);
+    }
+
+    /** An underlay: which file of the host's it shows (a key, not an address) and the file's own size. */
+    private static void image(JsonNode geometry, JsonNode style) {
+        JsonNode source = at(geometry, "source");
+        if (source == null || !source.isObject()) {
+            throw bad("geometry.source must be a JSON object.");
+        }
+        EditorFields.text(source.get("id"), "geometry.source.id");
+        if (source.get("name") == null || !source.get("name").isTextual()) {
+            throw bad("geometry.source.name must be a string.");
+        }
+        if (source.has("page")) {
+            double page = EditorFields.number(source.get("page"), "geometry.source.page");
+            if (page < 1 || page != Math.floor(page)) {
+                throw bad("geometry.source.page must be a whole number from 1.");
+            }
+        }
+        JsonNode pixels = at(geometry, "pixels");
+        for (String side : new String[] {"width", "height"}) {
+            if (EditorFields.number(at(pixels, side), "geometry.pixels." + side) <= 0) {
+                throw bad("geometry.pixels." + side + " must be greater than 0.");
+            }
+        }
+        lineStyle(style);
     }
 
     /** A line from an arrow tip to a note: the first point is the tip. */
@@ -132,6 +214,26 @@ final class EditorElementRules {
         }
         if (at(geometry, "arrow") != null) {
             EditorFields.oneOf(at(geometry, "arrow"), "geometry.arrow", "arrow", "none");
+        }
+        // Further lines from their own arrow tips to the note, and a circle round the note.
+        JsonNode branches = at(geometry, "branches");
+        if (branches != null) {
+            if (!branches.isArray()) {
+                throw bad("geometry.branches must be a list.");
+            }
+            for (int index = 0; index < branches.size(); index++) {
+                JsonNode branch = branches.get(index);
+                String field = "geometry.branches[" + index + "]";
+                if (!branch.isArray() || branch.isEmpty()) {
+                    throw bad(field + " must be a list of at least 1 point.");
+                }
+                for (int point = 0; point < branch.size(); point++) {
+                    EditorFields.point(branch.get(point), field + "[" + point + "]");
+                }
+            }
+        }
+        if (at(geometry, "frame") != null) {
+            EditorFields.oneOf(at(geometry, "frame"), "geometry.frame", "circle");
         }
         annotation(style);
     }
