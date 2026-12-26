@@ -186,7 +186,8 @@ export function CountPanel({ projectId, items }: { projectId: string; items: Ite
           <span
             title={t('Counted again after {A} days for A items, {B} for B, {C} for C and {COUNT_DUE_DAYS} for items without an ABC class (last 90 days of use)', { A: ABC_COUNT_DAYS.A, B: ABC_COUNT_DAYS.B, C: ABC_COUNT_DAYS.C, COUNT_DUE_DAYS })}
           >
-            {t('Due for a count ({due})', { due })}
+            {/* Not known before anything is read. */}
+            {t('Due for a count ({due})', { due: narrowed && !scoped ? '–' : due })}
           </span>
         </label>
         <label className="ui-field ui-caption ui-field--grow">
@@ -202,7 +203,7 @@ export function CountPanel({ projectId, items }: { projectId: string; items: Ite
             {t('blind')}
           </label>
           <TableFileInput className="ui-tiny" caption={<>{t('Load counted sheet')}{' '}</>} label={t('Load counted sheet')}
-            size="file" disabled={inputsLocked}
+            size="file" disabled={inputsLocked || !inventoriesQuery.data || (narrowed && !scoped)}
             // Made-up line under a title row: the sheet reader takes it when the columns are a count sheet's.
             accepts={(csv) => entriesFromSheet(csv, new Set(['1'])).ok} onFile={(file) => void loadSheet(file)} />
         </span>

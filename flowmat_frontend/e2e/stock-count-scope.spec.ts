@@ -58,6 +58,8 @@ test('a large stock is counted an item or a place at a time, whole each time', a
   const form = page.getByRole('form', { name: 'Stock count', exact: true })
   await expect(form).toContainText('This project has 1200 stock records. Choose an item or a place to count what is there.')
   await expect(form.getByLabel(/^Counted /)).toHaveCount(0)
+  await expect(form).toContainText('Due for a count (–)')
+  await expect(form.getByLabel('Load counted sheet')).toBeDisabled()
   expect(reads).toEqual([])
 
   await form.getByLabel('Place', { exact: true }).selectOption({ label: 'WH' })
