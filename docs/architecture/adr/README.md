@@ -107,6 +107,7 @@
 | [ADR-104](ADR-104-document-discount.md) | 전표 전체의 비율 할인 | **Accepted** 2026-12-25 | 할인 마이너스 전표의 줄 금액을 화면에서 나눠 채움. 남은 값 기준, 합계 버림, 원 나머지는 소수 부분이 큰 줄부터. 서버·마이그레이션 변경 없음 |
 | [ADR-106](ADR-106-unbilled-receipt-close.md) | 전표를 받지 않을 입고 닫기 | **Accepted** 2026-12-25 | 남은 것 없는 줄은 저절로, 그 밖은 사유를 적어 닫고 엶. V182는 더하기만. 원장·입고 기록은 그대로 |
 | [ADR-107](ADR-107-purchase-credit-notes.md) | 매입의 반대 문서: 마이너스 매입 전표와 지급 되돌림 | **Accepted** 2026-12-25 | 원 전표의 줄에서 공급가액을 뺌, 반품 크레딧의 남은 양을 상계와 함께 씀, 지급의 선급에서 되돌려 받음. V187, API 2.18.0 |
+| [ADR-108](ADR-108-partner-default-discount.md) | 거래처별 기본 할인율: 지금은 두지 않는다 | **Accepted** 2026-12-26 | 품목에 판매 정가가 없어 곱할 바탕이 없음. 고객마다 다른 값은 고객별 단가에 할인한 단가로 적음 |
 | [editor ADR-0001](../../editor/adr-0001-flowmat-editor-core-boundary.md) | 에디터 Core 경계 | Accepted 2026-08-12 | 순수 TypeScript editor core를 React Flow와 분리한다 |
 
 ## 규칙
