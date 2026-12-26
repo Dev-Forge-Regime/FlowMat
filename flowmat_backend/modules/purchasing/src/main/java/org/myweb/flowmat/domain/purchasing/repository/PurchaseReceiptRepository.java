@@ -19,7 +19,7 @@ public interface PurchaseReceiptRepository extends JpaRepository<PurchaseReceipt
     @Query("""
         select new org.myweb.flowmat.domain.purchasing.repository.ReceiptRow(
             r.receiptId, o.supplierId, o.supplierName, r.quantity, l.unitPrice, r.receivedAt, l.lineId, o.status, l.quantity,
-            l.receivedQuantity, l.replacementQuantity)
+            l.receivedQuantity, l.replacementQuantity, o.endedAt)
         from PurchaseReceipt r, PurchaseOrder o, PurchaseOrderLine l
         where o.purchaseOrderId = r.purchaseOrderId and l.lineId = r.lineId and o.projectId = :projectId
         order by r.receivedAt, r.receiptId

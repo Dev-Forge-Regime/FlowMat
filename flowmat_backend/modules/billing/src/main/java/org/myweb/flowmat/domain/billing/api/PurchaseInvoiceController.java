@@ -60,8 +60,23 @@ public class PurchaseInvoiceController {
 
     /** What was received and is on no supplier invoice yet, by supplier (ADR-101). It is in no payable balance. */
     @GetMapping("/purchase-invoices/unbilled")
-    public ApiResponse<List<UnbilledSupplierResponse>> unbilled(@RequestParam(value = "projectId", required = false) String projectId) {
-        return ApiResponse.ok(unbilled.unbilled(projectId));
+    public ApiResponse<List<UnbilledSupplierResponse>> unbilled(@RequestParam(value = "projectId", required = false) String projectId,
+                                                                @RequestParam(value = "asOf", required = false)
+                                                                @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate asOf) {
+        return ApiResponse.ok(unbilled.unbilled(projectId, asOf));
+    }
+
+    /** The same list, every receipt of it, as CSV (ADR-101, as of a day). */
+    @GetMapping(value = "/purchase-invoices/unbilled/export", produces = "text/csv")
+    public ResponseEntity<String> unbilledExport(@RequestParam(value = "projectId", required = false) String projectId,
+                                                 @RequestParam(value = "asOf", required = false)
+                                                 @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate asOf) {
+        String csv = unbilled.export(projectId, asOf);
+        return ResponseEntity.ok()
+            .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION,
+                "attachment; filename=\"unbilled-receipts" + (asOf == null ? "" : "-" + asOf) + ".csv\"")
+            .contentType(new org.springframework.http.MediaType("text", "csv", java.nio.charset.StandardCharsets.UTF_8))
+            .body("\uFEFF" + csv);
     }
 
     /** Says no supplier invoice will come for a receipt (ADR-106). */

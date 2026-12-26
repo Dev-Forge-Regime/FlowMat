@@ -17,6 +17,7 @@ import {
   type PaymentForm,
 } from '../model/paymentModel'
 import { MoreRows, SearchBox, useSearchText } from '../../../shared/ui/PagedList'
+import { DateInput } from '../../../shared/ui/DateInput'
 import { StatusMark } from '../../../shared/ui/StatusBadge'
 import type { ReleaseInput } from '../../../entities/billing/api/useBilling'
 import { askConfirm } from '../../../shared/ui/ask'
@@ -52,7 +53,7 @@ export function AgingTable({ title, tableLabel, partyLabel, invoicedLabel, settl
   return <section aria-label={title} className="ui-scroller">
     <div className="ui-flex-row ui-flex-row--end">
       <h2 className="ui-flush">{title}</h2>
-      <label>{t('As of')}<input type="date" value={asOf} onChange={(event) => onAsOf(event.target.value)} /></label>
+      <label>{t('As of')}<DateInput value={asOf} onChange={onAsOf} /></label>
     </div>
     {isPending && <p>{t('Loading...')}</p>}
     {Boolean(error) && <p role="alert">{errorMessage(error)}</p>}

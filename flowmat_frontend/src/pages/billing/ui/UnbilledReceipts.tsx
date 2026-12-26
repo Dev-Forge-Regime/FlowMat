@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { useClosedReceiptsQuery, useReceiptClosing, useUnbilledReceiptsQuery, type PurchaseCandidateDto } from '../../../entities/billing/api/usePurchases'
+import { fetchUnbilledExport, useClosedReceiptsQuery, useReceiptClosing, useUnbilledReceiptsQuery, type PurchaseCandidateDto } from '../../../entities/billing/api/usePurchases'
 import { t } from '../../../shared/i18n/t'
 import { dateLocale } from '../../../shared/lib/dateLocale'
 import { errorMessage } from '../../../shared/lib/errorMessage'
+import { DateInput } from '../../../shared/ui/DateInput'
+import { localToday } from '../../../shared/lib/localDate'
 import { EmptyState, LoadingState } from '../../../shared/ui/States'
 import { won } from '../model/billingModel'
 import { receiptText } from '../model/receiptText'
@@ -13,11 +15,40 @@ import { newRequestId } from './PaymentParts'
  * apart from what is owed: none of it is in a balance.
  */
 export function UnbilledReceipts({ projectId }: { projectId: string }) {
-  const query = useUnbilledReceiptsQuery(projectId)
+  /** Empty is now; a day shows what was waiting at the end of it, to read and not to change. */
+  const [asOf, setAsOf] = useState('')
+  const [failure, setFailure] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const query = useUnbilledReceiptsQuery(projectId, true, asOf)
   const rows = query.data ?? []
+  async function download() {
+    setFailure(null)
+    setBusy(true)
+    try {
+      const csv = await fetchUnbilledExport(projectId, asOf)
+      const link = document.createElement('a')
+      link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+      link.download = `unbilled-receipts-${asOf || localToday(new Date())}.csv`
+      link.click()
+      URL.revokeObjectURL(link.href)
+    } catch (error) {
+      setFailure(errorMessage(error))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return <section aria-label={t('Received with no invoice')} className="ui-scroller">
     <h2 className="ui-flush">{t('Received with no invoice')}</h2>
     <p className="inspector-hint">{t('Goods that arrived and are on no supplier invoice yet, at the order prices before tax. They are in no balance above.')}</p>
+    <div className="ui-toolbar-end">
+      <label>{t('As of')}<DateInput label={t('Receipts waiting as of')} value={asOf} max={localToday(new Date())}
+        onChange={(day) => { setAsOf(day); setFailure(null) }} /></label>
+      {asOf && <button type="button" onClick={() => setAsOf('')}>{t('Show as of now')}</button>}
+      <button type="button" disabled={busy} onClick={() => void download()}>{t('Download CSV')}</button>
+    </div>
+    {asOf && <p className="inspector-hint ui-flush">{t('As it stood at the end of {day}. Close and reopen receipts in the current list.', { day: asOf })}</p>}
+    {failure && <p role="alert">{failure}</p>}
     {query.isPending && <LoadingState message={t('Loading...')} />}
     {query.isError && <p role="alert">{errorMessage(query.error)}</p>}
     {query.isSuccess && rows.length === 0 && <EmptyState message={t('No receipt is waiting for an invoice.')} />}
@@ -31,13 +62,14 @@ export function UnbilledReceipts({ projectId }: { projectId: string }) {
         <td className="ui-nowrap-text"><span className="billing-unbilled__label">{t('Oldest arrival')} </span>{row.oldestReceivedOn}</td>
         <td><details>
           <summary>{t('{count} receipts', { count: row.receiptCount })}</summary>
-          <SupplierReceipts projectId={projectId} receipts={row.receipts} />
+          {asOf ? <ul>{row.receipts.map((one) => <li key={one.receiptId}>{receiptText(one)}</li>)}</ul>
+            : <SupplierReceipts projectId={projectId} receipts={row.receipts} />}
           {row.receiptCount > row.receipts.length
             && <p className="inspector-hint ui-flush">{t('and {count} more, newer', { count: row.receiptCount - row.receipts.length })}</p>}
         </details></td>
       </tr>)}</tbody>
     </table>}
-    <ClosedReceipts projectId={projectId} />
+    {!asOf && <ClosedReceipts projectId={projectId} />}
   </section>
 }
 
