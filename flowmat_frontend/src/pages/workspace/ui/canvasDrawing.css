@@ -1,0 +1,21 @@
+/*
+ * The drawing on the workflow canvas follows the theme, as the drawing screen does: dark ink is drawn light on a dark
+ * canvas, and what a wipeout is filled with is the canvas's own colour in each look.
+ */
+.workspace-canvas-viewport {
+  --flowmat-ink: var(--text-h);
+  --flowmat-background: var(--surface);
+}
+
+/* Without this React Flow paints its own near-black over the canvas in the dark theme, which no token matches. */
+.workspace-canvas-viewport[data-preset="classic"] .react-flow {
+  --xy-background-color: transparent;
+}
+
+.workspace-canvas-viewport[data-preset="blueprint"] {
+  --flowmat-background: color-mix(in srgb, var(--ax-frontend-fill) 45%, var(--surface));
+}
+
+.workspace-canvas-viewport[data-preset="editorial"] {
+  --flowmat-background: var(--bg);
+}

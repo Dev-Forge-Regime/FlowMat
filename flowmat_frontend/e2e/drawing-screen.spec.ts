@@ -1280,8 +1280,10 @@ for (const language of ['en', 'ko'] as const) {
     await expect.poll(() => leader()?.geometry.frame).toBe('circle')
     await page.getByRole('button', { name: ko ? '선 더하기' : 'Add line' }).click()
     await press(page, 700, 470)
+    await press(page, 700, 540)
     await page.keyboard.press('Enter')
-    await expect.poll(() => leader()?.geometry.branches?.length).toBe(1)
+    // Three arrowheads: the leader's own line and two more.
+    await expect.poll(() => leader()?.geometry.branches?.length).toBe(2)
     await expect(page.getByRole('button', { name: ko ? '선 빼기' : 'Remove line' })).toBeVisible()
     await expect(status).toHaveText(ko ? '저장됨' : 'Saved')
     const written = JSON.stringify(server.drawing)

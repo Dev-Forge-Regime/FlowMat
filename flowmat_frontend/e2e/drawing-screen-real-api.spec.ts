@@ -595,8 +595,10 @@ test('a wipeout, diameter and ordinate dimensions, a tolerance and a balloon lea
     await page.getByRole('button', { name: 'Apply', exact: true }).click()
     await page.getByRole('button', { name: 'Add line' }).click()
     await press(page, 700, 470)
+    await press(page, 700, 540)
     await page.keyboard.press('Enter')
-    await expect.poll(async () => JSON.stringify((await stored()).elements)).toContain('"branches"')
+    await expect.poll(async () => ((await stored()).elements.find((element) => element.type === 'leader') as unknown as
+      { geometry: { branches?: unknown[] } }).geometry.branches?.length).toBe(2)
     await saved(page)
     const drawn = await stored()
     expect(drawn.schemaVersion).toBe(7)

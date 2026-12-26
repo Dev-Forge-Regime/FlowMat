@@ -150,15 +150,26 @@ test('moving a shape takes the dimension that hangs on it along, in one save and
 })
 
 for (const width of [1280, 390]) {
-  test(`in the dark theme a wipeout on the canvas is the canvas's colour (${width})`, async ({ page }) => {
+  test(`in the dark theme the canvas draws light lines and a wipeout in its own colour (${width})`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })
     await page.addInitScript(() => localStorage.setItem('flowmat-theme-mode', 'dark'))
     await open(page)
-    const fill = await shape(page, 'wipeout-10').evaluate((node) =>
-      getComputedStyle(node.matches('polygon') ? node : node.querySelector('polygon')!).fill)
+    const paint = (id: string, tag: string, what: 'fill' | 'stroke') => shape(page, id).evaluate((node, [name, key]) =>
+      getComputedStyle(node.matches(name) ? node : node.querySelector(name)!)[key as 'fill' | 'stroke'], [tag, what])
     const ground = await page.locator('.workspace-canvas').first()
       .evaluate((node) => getComputedStyle(node).backgroundColor)
     expect(ground).toBe('rgb(26, 27, 34)')
-    expect(fill).toBe(ground)
+    // React Flow paints nothing of its own over it.
+    await expect(page.locator('.workspace-canvas .react-flow').first()).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    await expect(page.locator('.react-flow__background').first()).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    expect(await paint('wipeout-10', 'polygon', 'fill')).toBe(ground)
+    const heading = await page.evaluate(() => {
+      const probe = document.body.appendChild(document.createElement('i'))
+      probe.style.color = 'var(--text-h)'
+      const color = getComputedStyle(probe).color
+      probe.remove()
+      return color
+    })
+    expect(await paint('shape-2', 'line', 'stroke')).toBe(heading)
   })
 }

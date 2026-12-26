@@ -723,7 +723,8 @@ describe('what version 7 added', () => {
       from: { x: 50, y: 0 }, to: { x: 50, y: 40 }, offset: 0 } },
     { ...common, id: 'shape-3', type: 'leader', order: 3, style: { ...line, fontSize: 12, fontFamily: 'sans-serif', color: '#111827' },
       geometry: { points: [{ x: 0, y: 60 }, { x: 80, y: 0 }], text: '7', frame: 'circle',
-        branches: [[{ x: 20, y: 60 }, { x: 80, y: 0 }]] } },
+        branches: [[{ x: 20, y: 60 }, { x: 80, y: 0 }],
+        [{ x: 40, y: 60 }, { x: 80, y: 0 }]] } },
   ] } as BackendEditorDocumentDto)
   const move = (document: EditorDocument, id: string, x: number): EditorDocument =>
     ({ ...document, elements: document.elements.map((element) => (element.id === id ? { ...element, x } : element)) })

@@ -184,8 +184,12 @@ export function ExportController({ onReady, onSvgReady, onShareCardReady, onMoti
       const frame = el.closest('.workspace-canvas-viewport')
       frame?.classList.add('reading-exporting')
       const restoreLines = plainSelectedLines(el)
+      // The picture's ground is light in any theme, so the drawing is drawn in its own colours on it.
+      const ground = '#f4f3f8'
+      el.style.setProperty('--flowmat-ink', 'initial')
+      el.style.setProperty('--flowmat-background', ground)
       const options = {
-        backgroundColor: '#f4f3f8',
+        backgroundColor: ground,
         width: W,
         height: H,
         style: {
@@ -196,6 +200,8 @@ export function ExportController({ onReady, onSvgReady, onShareCardReady, onMoti
         },
       }
       const restore = () => {
+        el.style.removeProperty('--flowmat-ink')
+        el.style.removeProperty('--flowmat-background')
         restoreLines()
         frame?.classList.remove('reading-exporting')
       }
