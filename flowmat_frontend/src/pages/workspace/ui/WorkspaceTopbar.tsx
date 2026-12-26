@@ -85,11 +85,12 @@ export function WorkspaceTopbar({ workflow, activeTool, paletteDefinitions, edit
 }
 
 function toolHint(tool: WorkflowPaletteTool): string {
+  if (tool === 'select') return 'Click a node to see and edit it, or drag between handles to connect.'
   if (tool === 'annotation-freehand') {
     return 'Drag on empty canvas to sketch. Collaborators see a live preview before the final stroke is saved.'
   }
   if (tool === 'annotation-shape') return 'Click empty canvas to drop a shape annotation.'
   if (tool === 'annotation-text') return 'Click empty canvas to drop a text annotation.'
   if (tool.startsWith('editor-')) return 'Click empty canvas to create a backend editor element.'
-  return 'Click the canvas to place a node, then drag between handles to connect.'
+  return 'Click the canvas to place one node. Hold Shift to place more.'
 }

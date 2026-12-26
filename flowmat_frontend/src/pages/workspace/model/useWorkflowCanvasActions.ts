@@ -150,7 +150,8 @@ export function useWorkflowCanvasActions({
     }
   }
 
-  async function createNodeAt(position: { x: number; y: number }) {
+  /** Places one node, then hands the pointer back so the next click places no other; `keepTool` goes on placing. */
+  async function createNodeAt(position: { x: number; y: number }, keepTool = false) {
     if (activeTool === 'select') {
       clearSelection()
       return
@@ -159,7 +160,10 @@ export function useWorkflowCanvasActions({
     const definition = paletteDefinitions.find((item) => item.tool === activeTool)
     if (!definition) return
 
-    await createNodeOfDefinition(definition, position)
+    if (!keepTool) setActiveTool('select')
+    const created = await createNodeOfDefinition(definition, position)
+    // Nothing was placed, so the tool is still wanted, unless another was picked meanwhile.
+    if (!created && !keepTool) setActiveTool((current) => (current === 'select' ? definition.tool : current))
   }
 
   /**

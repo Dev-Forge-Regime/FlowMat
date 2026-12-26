@@ -117,6 +117,7 @@ export const ko: Record<string, string> = {
   'evidence:splitProcessId': '나누기 공정',
   'evidence:schemaJson': '데이터 스키마',
   '{count} errors stop it from being published. They are listed below.': '오류 {count}개를 고쳐야 발행할 수 있습니다. 아래 목록에서 고치세요.',
+  'Close check result': '검사 결과 닫기',
   'Check as drawn': '그린 대로 검사',
   'Nothing to fix as drawn.': '그린 대로는 고칠 것이 없습니다.',
 
@@ -157,6 +158,7 @@ export const ko: Record<string, string> = {
   'Plans use the published revision. Nothing is reserved.': '계획은 발행한 판으로 셉니다. 재고를 잡아 두지는 않습니다.',
   'Can make {count} now': '지금 {count}만큼 만들 수 있습니다',
   'Bottleneck: {name}': '병목: {name}',
+  'No finish time: some steps have no time set': '시간을 넣지 않아 끝나는 때를 셀 수 없음',
   'Finishes {at} if started now': '지금 시작하면 {at}에 끝납니다',
   'This graph cannot bring the target as planned.': '이 공정도로는 목표만큼 만들 수 없습니다.',
   Material: '재료',
@@ -423,7 +425,8 @@ export const ko: Record<string, string> = {
   'Search nodes': '노드 찾기',
   compact: '간단히',
   detailed: '자세히',
-  'Pick a workflow node, then click any empty canvas area.': '노드를 고른 뒤 캔버스의 빈 곳을 누르세요.',
+  'Pick a workflow node, then click any empty canvas area. Hold Shift to place more than one.':
+    '노드를 고른 뒤 캔버스의 빈 곳을 누르세요. Shift를 누른 채 누르면 이어서 놓습니다.',
   'No node matches.': '맞는 노드가 없습니다.',
   Process: '공정',
   'General transformation or work step.': '재료를 바꾸거나 일을 하는 단계',
@@ -463,8 +466,9 @@ export const ko: Record<string, string> = {
   // Top bar and the empty inspector
   'Double-click to rename workflow': '두 번 누르면 공정도 이름을 바꿉니다',
   'Current tool: {tool}.': '지금 도구: {tool}.',
-  'Click the canvas to place a node, then drag between handles to connect.':
-    '캔버스를 눌러 노드를 놓고, 연결점끼리 끌어 이으세요.',
+  'Click a node to see and edit it, or drag between handles to connect.': '노드를 누르면 내용을 보고 고칩니다. 연결점끼리 끌면 이어집니다.',
+  'Click the canvas to place one node. Hold Shift to place more.':
+    '캔버스를 누르면 노드를 하나 놓습니다. Shift를 누른 채 누르면 이어서 놓습니다.',
   'Drag on empty canvas to sketch. Collaborators see a live preview before the final stroke is saved.':
     '빈 캔버스에서 끌어 그리세요. 저장 전에도 함께 보는 사람에게 보입니다.',
   'Click empty canvas to drop a shape annotation.': '빈 캔버스를 눌러 도형 주석을 놓으세요.',
@@ -507,7 +511,7 @@ export const ko: Record<string, string> = {
   'issue:PROCESS_ISOLATED': '연결이 하나도 없는 공정',
   'issue:REQUIRED_INPUT_UNCONNECTED': '필수 입력에 연결이 없음',
   'issue:RESOURCE_TYPE_UNKNOWN': '모르는 자원 종류',
-  'issue:SCHEMA_UNVERIFIED': '스키마가 없어 확인하지 못한 연결',
+  'issue:SCHEMA_UNVERIFIED': '데이터 스키마가 없어 내용은 확인하지 못한 연결 (재료를 잇는 것이면 그대로 두어도 됨)',
   'issue:SPLIT_CONDITION': '나누기에서 나가는 연결에 조건이 있음',
   'issue:SPLIT_NO_REST': '나누기에 나머지 연결이 필요함',
   'issue:SPLIT_OUTSIDE_GATEWAY': '몫은 나누기에서만 나눌 수 있음',
@@ -3884,6 +3888,10 @@ export const ko: Record<string, string> = {
   'color:gray': '회색',
   'Deleting this node also deletes its port, and cannot be undone. Continue?': '이 노드를 지우면 포트 1개도 지워지고 되돌릴 수 없습니다. 계속할까요?',
   'Deleting this node also deletes its {count} ports, and cannot be undone. Continue?': '이 노드를 지우면 포트 {count}개도 지워지고 되돌릴 수 없습니다. 계속할까요?',
+  'Deleting this node also deletes its connections ({count}) and ports ({ports}), and cannot be undone. Continue?': '이 노드를 지우면 이어진 연결 {count}개와 포트 {ports}개도 지워지고 되돌릴 수 없습니다. 계속할까요?',
+  'Deleting {nodes} nodes also deletes their connections ({count}) and ports ({ports}), and cannot be undone. Continue?': '노드 {nodes}개를 지우면 이어진 연결 {count}개와 포트 {ports}개도 지워지고 되돌릴 수 없습니다. 계속할까요?',
+  'Deleting {nodes} nodes also deletes their connections ({count}, {implicit} not selected) and ports ({ports}), and cannot be undone. Continue?':
+    '노드 {nodes}개를 지우면 이어진 연결 {count}개(고르지 않은 것 {implicit}개)와 포트 {ports}개도 지워지고 되돌릴 수 없습니다. 계속할까요?',
   'Deleting {nodes} nodes also deletes their ports, and cannot be undone. Continue?': '노드 {nodes}개를 지우면 포트도 함께 지워지고 되돌릴 수 없습니다. 계속할까요?',
   'Delete node': '노드 지우기',
   'The draft against a published revision: + added, Δ changed. Moving a process is not a change.': '초안을 발행한 판과 견줍니다. + 추가, Δ 바뀜. 공정을 옮긴 것은 바뀐 것으로 치지 않습니다.',

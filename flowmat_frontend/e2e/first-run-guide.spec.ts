@@ -39,7 +39,8 @@ test('the Start here guide counts what is done and leads to the rest', async ({ 
   const guide = page.getByRole('group', { name: 'Start here' })
   // Items and a measured port are there; stock and a published revision are not.
   await expect(guide.locator('summary')).toHaveText('Start here · 2 of 5 done', { timeout: 15_000 })
-  await guide.locator('summary').click()
+  // Open until everything is done, with the next step marked.
+  await expect(guide.locator('[aria-current="step"]')).toContainText('Stock')
   await expect(guide.getByRole('link', { name: 'Stock' })).toHaveAttribute('href', '/projects/prj-e2e/inventory?tab=stock&from=wf-start')
   // It lives in the inspector while nothing is selected; selecting a process replaces it.
   await page.locator('.react-flow__node').filter({ hasText: 'Mix' }).click()

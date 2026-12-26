@@ -224,7 +224,7 @@ export function NodePaletteSidebar({ paletteDefinitions, activeTool, setActiveTo
           ) : (
             <div className="ws-palette-list">
               <p className="panel-placeholder ui-flush">
-                {t('Pick a workflow node, then click any empty canvas area.')}
+                {t('Pick a workflow node, then click any empty canvas area. Hold Shift to place more than one.')}
               </p>
               {definitions.map((definition) => (
                 <PaletteCard key={definition.tool} tool={definition.tool} label={definition.label}

@@ -106,7 +106,7 @@ test('the Plan panel plans from a target and lights a material’s path', async 
   await expect(panel.getByRole('row', { name: /Raw milk/ })).toContainText('220.8677')
   await expect(panel.getByRole('row', { name: /Electricity/ })).toContainText('not stocked')
   await expect(panel.getByLabel('Resources and cost')).toHaveText('Energy 27.6 kWh · Cost 226.3877')
-  await expect(panel.getByText('Can make 814 now')).toBeVisible()
+  await expect(panel.getByText('Can make 814 ea now')).toBeVisible()
   await expect(panel.getByText('Bottleneck: Mix')).toBeVisible()
   await expect(panel.getByRole('list', { name: 'Steps' })).toContainText('Mix: 1.8406 batches, 55.2169 min')
   await expect(panel.getByRole('list', { name: 'Loops' })).toHaveText('Mix: 18% of what passes comes back by c-back, for up to 10 rounds')

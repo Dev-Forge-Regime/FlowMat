@@ -377,13 +377,13 @@ export function NodeInspector({
       <section ref={portSectionRef} className="inspector__section ui-detail">
         <h4 className="ui-bar--flush">{editingPortId ? t('Edit port {name}', { name: portName(editingPortId) }) : t('Create Port')}</h4>
         {made && (
-          <p role="status" className="inspector-hint ui-para">
-            {t('Made the port {name}.', { name: made.name })}{' '}
+          <div className="ui-para">
+            <p role="status" className="inspector-hint">{t('Made the port {name}.', { name: made.name })}</p>
             <button type="button" disabled={!allPorts.some((port) => port.processIoId === made.processIoId)} onClick={() => {
               const port = allPorts.find((one) => one.processIoId === made.processIoId)
               if (port) selectPortForEdit(port)
             }}>{t('Change it')}</button>
-          </p>
+          </div>
         )}
         {itemsQuery.isLoading ? (
           <p className="panel-placeholder">{t('Loading project items...')}</p>
