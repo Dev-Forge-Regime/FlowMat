@@ -28,6 +28,8 @@ for (const mode of ['create', 'edit'] as const) for (const changed of [false, tr
       if (pathname === '/api/projects') return ok(route, [{ projectId, projectName: 'Draft preservation', ownerId: 'demo-owner' }])
       if (pathname === `/api/projects/${projectId}`) return ok(route, { projectId, projectName: 'Draft preservation', ownerId: 'demo-owner' })
       if (pathname === '/api/items') return ok(route, items)
+      if (pathname === '/api/units') return ok(route, [{ unitId: 'unit_kg', unitCode: 'kg', unitName: 'Kilogram', unitType: 'mass',
+        baseUnitCode: null, conversionRate: 1, activeYn: 'Y' }])
       return ok(route, [])
     })
     await mockedLogin(page)
@@ -41,6 +43,7 @@ for (const mode of ['create', 'edit'] as const) for (const changed of [false, tr
     const name = page.getByLabel('Name *', { exact: true })
     await code.fill('SAVED')
     await name.fill('Saved item')
+    if (mode === 'create') await page.getByLabel('Unit *', { exact: true }).selectOption('unit_kg')
     await page.getByRole('button', { name: mode === 'edit' ? 'Save' : 'Add', exact: true }).click()
     try {
       await expect.poll(() => commands.length).toBe(1)

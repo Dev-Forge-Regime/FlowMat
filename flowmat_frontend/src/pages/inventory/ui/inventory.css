@@ -115,3 +115,11 @@
 .inv-item-table :is(th, td):is(:nth-child(1), :nth-child(3), :nth-child(6)) {
   white-space: nowrap;
 }
+
+/* The item form is longer than the screen; its button stays in sight while the form is. */
+.inv-item-submit {
+  position: sticky;
+  bottom: 0;
+  padding-block: var(--space-2);
+  background: var(--bg);
+}

@@ -1,5 +1,12 @@
+import { nameOf } from '../../../shared/i18n/t'
+
 /** The stored codes the item form offers. The codes are what the server keeps; the screen names them through nameOf(). */
 export const ITEM_TYPE_SUGGESTIONS = ['generic', 'raw_material', 'component', 'semi_finished', 'finished_good', 'consumable']
+
+/** The code of a kind typed or picked by its name on the screen; a kind of the person's own is kept as written. */
+export function itemTypeCode(typed: string): string {
+  return ITEM_TYPE_SUGGESTIONS.find((code) => nameOf('itemType', code) === typed.trim()) ?? typed
+}
 
 export const RESOURCE_CATEGORIES = ['material', 'labor', 'energy', 'equipment', 'other']
 

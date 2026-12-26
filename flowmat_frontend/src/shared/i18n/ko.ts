@@ -302,6 +302,7 @@ export const ko: Record<string, string> = {
   Delete: '삭제',
   'Edit Item': '품목 고치기',
   'Add Item': '품목 추가',
+  'Choose a unit': '단위를 고르세요',
   'Code *': '코드 *',
   'e.g. MAT-001': '예: MAT-001',
   'Name *': '이름 *',
@@ -5670,7 +5671,6 @@ export const ko: Record<string, string> = {
   'purchaseOrderStatus:cancelled': '취소됨',
 
   // Left in English on the stock and margin screens
-  'Type: {name}': '종류: {name}',
   'Delete this stock record?': '이 재고 기록을 지울까요?',
   'Release LOT {lot} (every stock record of it)?': 'LOT {lot}의 격리를 풀까요? (이 LOT의 모든 재고 기록)',
   'Quarantine LOT {lot} (every stock record of it)?': 'LOT {lot}을 격리할까요? (이 LOT의 모든 재고 기록)',

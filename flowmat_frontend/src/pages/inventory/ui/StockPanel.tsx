@@ -65,7 +65,12 @@ function signed(value: number): string {
   return n > 0 ? `+${formatQty(n)}` : formatQty(n)
 }
 
-export function StockPanel({ projectId, items }: { projectId: string; items: ItemDto[] }) {
+export function StockPanel({ projectId, items, unitOf }: {
+  projectId: string
+  items: ItemDto[]
+  /** The code of an item's unit; empty for an item without one. */
+  unitOf(item: ItemDto | undefined): string
+}) {
   const inventoriesQuery = useInventoriesQuery(projectId)
   const createMutation = useCreateInventoryMutation(projectId)
   const updateMutation = useUpdateInventoryMutation(projectId)
@@ -83,6 +88,8 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
     () => new Map(items.map((item) => [item.itemId, `${item.itemCode} · ${item.itemName}`])),
     [items],
   )
+  const unitByItem = new Map(items.map((item) => [item.itemId, unitOf(item)]))
+  const withUnit = (quantity: string, itemId: string | undefined) => `${quantity} ${unitByItem.get(itemId ?? '') ?? ''}`.trim()
   const historyInventory = inventories.find((inv) => inv.inventoryId === historyFor)
 
   function resetForm() {
@@ -228,10 +235,10 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
                   <td className="inv-cell-roomy">{itemLabel.get(inv.itemId) ?? inv.itemId}</td>
                   <td className="inv-cell-roomy">{inv.lotNo ? <code>{inv.lotNo}</code> : '-'}</td>
                   <td className="inv-cell-roomy ui-dim">{inv.location ?? '-'}</td>
-                  <td className="inv-cell-roomy ui-right">{formatQty(inv.quantity)}</td>
-                  <td className="inv-cell-roomy ui-right ui-dim">{formatQty(inv.reservedQuantity)}</td>
+                  <td className="inv-cell-roomy ui-right">{withUnit(formatQty(inv.quantity), inv.itemId)}</td>
+                  <td className="inv-cell-roomy ui-right ui-dim">{withUnit(formatQty(inv.reservedQuantity), inv.itemId)}</td>
                   <td className="inv-cell-roomy ui-right" style={{ fontWeight: 600, color: Number(inv.availableQuantity) < 0 ? 'var(--danger)' : undefined }}>
-                    {formatQty(inv.availableQuantity)}
+                    {withUnit(formatQty(inv.availableQuantity), inv.itemId)}
                   </td>
                   <td className="inv-cell-roomy">
                     <StatusBadge kind="inventory" status={inv.inventoryStatus} />
@@ -239,8 +246,8 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
                       <span
                         title={
                           inv.stockLevel === 'low'
-                            ? t('Available is below the minimum of {quantity}', { quantity: formatQty(inv.minThreshold) })
-                            : t('On hand exceeds the maximum of {quantity}', { quantity: formatQty(inv.maxThreshold) })
+                            ? t('Available is below the minimum of {quantity}', { quantity: withUnit(formatQty(inv.minThreshold), inv.itemId) })
+                            : t('On hand exceeds the maximum of {quantity}', { quantity: withUnit(formatQty(inv.maxThreshold), inv.itemId) })
                         }
                         className={`status status--${LEVEL_BADGE[inv.stockLevel]!.tone} inv-level`}
                       >
@@ -342,10 +349,10 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
                       </td>
                       <td className="inv-cell-roomy"><code>{nameOf('ledgerType', tx.transactionType)}</code></td>
                       <td className="inv-cell-roomy ui-right" style={{ color: Number(tx.quantityDelta) < 0 ? 'var(--danger)' : 'var(--success)' }}>
-                        {signed(tx.quantityDelta)}
+                        {withUnit(signed(tx.quantityDelta), historyInventory?.itemId)}
                       </td>
-                      <td className="inv-cell-roomy ui-right">{formatQty(tx.quantityAfter)}</td>
-                      <td className="inv-cell-roomy ui-right">{formatQty(tx.availableAfter)}</td>
+                      <td className="inv-cell-roomy ui-right">{withUnit(formatQty(tx.quantityAfter), historyInventory?.itemId)}</td>
+                      <td className="inv-cell-roomy ui-right">{withUnit(formatQty(tx.availableAfter), historyInventory?.itemId)}</td>
                       <td className="inv-cell-roomy ui-dim">{tx.note ?? '-'}</td>
                       <td className="inv-cell-roomy ui-nowrap-text">
                         {reversed.has(tx.inventoryTransactionId) ? (
@@ -426,6 +433,7 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
                 type="number"
                 step="any"
                 value={form.quantity}
+                placeholder={unitByItem.get(form.itemId)}
                 onChange={(e) => setForm((f) => ({ ...f, quantity: e.target.value }))}
                 required
               />
@@ -443,8 +451,8 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
           </div>
           {available !== null && (
             <span className="ui-meta">
-              {t('Available will be')} <strong>{formatQty(available)}</strong>
-              {editing && ` ${t('(was {availableQuantity})', { availableQuantity: formatQty(editing.availableQuantity) })}`}
+              {t('Available will be')} <strong>{withUnit(formatQty(available), form.itemId)}</strong>
+              {editing && ` ${t('(was {availableQuantity})', { availableQuantity: withUnit(formatQty(editing.availableQuantity), editing.itemId) })}`}
             </span>
           )}
           <div className="ui-cols-2">
@@ -512,7 +520,7 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
           )}
           {conflict && latestEditing && (
             <button type="button" onClick={() => { updateMutation.reset(); startEdit(latestEditing) }}>
-              {t('Load latest values ({quantity} on hand)', { quantity: formatQty(latestEditing.quantity) })}
+              {t('Load latest values ({quantity} on hand)', { quantity: withUnit(formatQty(latestEditing.quantity), latestEditing.itemId) })}
             </button>
           )}
         </form>
