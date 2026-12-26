@@ -61,7 +61,7 @@ export function useWorkflowCanvasActions({
   const commandHistory = useCommandHistory()
 
   const [workspaceMessage, setWorkspaceMessageRaw] = useState<string | null>(null)
-  const [activeTool, setActiveTool] = useState<WorkflowPaletteTool>('process')
+  const [activeTool, setActiveTool] = useState<WorkflowPaletteTool>('select')
   const positionTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>())
   const messageTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -331,7 +331,7 @@ export function useWorkflowCanvasActions({
       const oldInput: UpdateProcessInput = { processId: input.processId }
       if (input.processName !== undefined) oldInput.processName = node.name
       if (input.colorScheme !== undefined) oldInput.colorScheme = node.colorScheme
-      if (input.processDesc !== undefined) oldInput.processDesc = node.description ?? undefined
+      if (input.processDesc !== undefined) oldInput.processDesc = node.description ?? ''
       if (input.processStatus !== undefined) oldInput.processStatus = node.status
       if (input.nodeType !== undefined) oldInput.nodeType = node.nodeType
       if (input.processType !== undefined) oldInput.processType = node.processType

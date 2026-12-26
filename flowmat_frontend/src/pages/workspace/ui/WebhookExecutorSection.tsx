@@ -5,6 +5,8 @@ import { useProjectRole } from '../../../entities/project/api/useProjectRole'
 import { useNodeExecutors, useProcessExecutor, useSaveProcessExecutor } from '../../../entities/workflow/api/nodeExecutors'
 import { t } from '../../../shared/i18n/t'
 import { translateServerMessage } from '../../../shared/i18n/serverMessages'
+import { formKey, formSaved, trackSaving, useKeptForm } from '../model/unsavedForms'
+import { UnsavedNotice } from './UnsavedNotice'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 
 const WEBHOOK = 'webhook.post'
@@ -23,7 +25,8 @@ export function WebhookExecutorSection({ processId, projectId }: { processId: st
   const descriptors = useNodeExecutors()
   const profiles = useHttpProfiles(projectId)
   const save = useSaveProcessExecutor(processId)
-  const [form, setForm] = useState<WebhookForm | null>(null)
+  const key = formKey(processId, 'webhook')
+  const { form, restored, open, change, close } = useKeptForm<WebhookForm>(key)
   const [problem, setProblem] = useState<string | null>(null)
   const [saved, setSaved] = useState<string | null>(null)
 
@@ -38,7 +41,7 @@ export function WebhookExecutorSection({ processId, projectId }: { processId: st
 
   function edit() {
     setProblem(null); setSaved(null)
-    setForm({
+    open({
       profileVersionId: typeof config?.profileVersionId === 'string' ? config.profileVersionId : '',
       operationId: typeof config?.operationId === 'string' ? config.operationId : '',
       idempotent: config?.idempotent === true,
@@ -54,9 +57,9 @@ export function WebhookExecutorSection({ processId, projectId }: { processId: st
       return
     }
     try {
-      await save.mutateAsync({ executorId: WEBHOOK, expectedVersion: executor.version,
-        config: { profileVersionId: form.profileVersionId, operationId: form.operationId, idempotent: form.idempotent } })
-      setForm(null); setSaved(t('Saved. Publish a revision to use the webhook in new runs.'))
+      await trackSaving(save.mutateAsync({ executorId: WEBHOOK, expectedVersion: executor.version,
+        config: { profileVersionId: form.profileVersionId, operationId: form.operationId, idempotent: form.idempotent } }))
+      formSaved(key, form); setSaved(t('Saved. Publish a revision to use the webhook in new runs.'))
     } catch (error) {
       setProblem(errorMessage(error, t('Could not save the webhook.')))
     }
@@ -67,7 +70,7 @@ export function WebhookExecutorSection({ processId, projectId }: { processId: st
     setProblem(null)
     try {
       await save.mutateAsync({ executorId: null, config: null, expectedVersion: executor.version })
-      setForm(null); setSaved(t('Webhook removed.'))
+      close(); setSaved(t('Webhook removed.'))
     } catch (error) {
       setProblem(errorMessage(error, t('Could not save the webhook.')))
     }
@@ -98,13 +101,14 @@ export function WebhookExecutorSection({ processId, projectId }: { processId: st
       </div>}
     </>}
     {form && <form aria-label={t('Webhook settings')} onSubmit={submit} className="ui-grid">
+      {restored && <UnsavedNotice onDiscard={() => { close(); setProblem(null) }} />}
       {enabledProfiles.length === 0 && <p>
         {t('This project has no enabled HTTP profile.')}{' '}
         <Link to={`/projects/${encodeURIComponent(projectId)}/settings`}>{t('Add one in project settings')}</Link>
       </p>}
       <label className="ui-field ui-field--shrink">{t('HTTP profile')}
         <select value={form.profileVersionId} onChange={(event) =>
-          setForm({ ...form, profileVersionId: event.target.value, operationId: '' })}>
+          change((now) => ({ ...now, profileVersionId: event.target.value, operationId: '' }))}>
           <option value="">{t('Choose a profile')}</option>
           {enabledProfiles.map((profile) => <option key={profile.profileId} value={profile.profileVersionId}>
             {profile.name} · {profile.baseOrigin}</option>)}
@@ -112,19 +116,19 @@ export function WebhookExecutorSection({ processId, projectId }: { processId: st
       </label>
       <label className="ui-field ui-field--shrink">{t('POST operation')}
         <select value={form.operationId} disabled={!chosenProfile} onChange={(event) =>
-          setForm({ ...form, operationId: event.target.value })}>
+          change((now) => ({ ...now, operationId: event.target.value }))}>
           <option value="">{t('Choose an operation')}</option>
           {postOperations.map((operation) => <option key={operation.operationId} value={operation.operationId}>
             {operation.operationId} · {operation.relativePath}</option>)}
         </select>
       </label>
       <label className="ws-long-choice">
-        <input type="checkbox" checked={form.idempotent} onChange={(event) => setForm({ ...form, idempotent: event.target.checked })} />
+        <input type="checkbox" checked={form.idempotent} onChange={(event) => change((now) => ({ ...now, idempotent: event.target.checked }))} />
         <span>{t('The receiver ignores a repeated Idempotency-Key, so a call whose result is unknown may be sent again')}</span>
       </label>
       <div className="ui-flex-row">
         <button type="submit" disabled={save.isPending}>{t('Save webhook')}</button>
-        <button type="button" onClick={() => { setForm(null); setProblem(null) }}>{t('Cancel')}</button>
+        <button type="button" onClick={() => { close(); setProblem(null) }}>{t('Cancel')}</button>
       </div>
     </form>}
     {problem && <p role="alert">{problem}</p>}

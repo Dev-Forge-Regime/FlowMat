@@ -5,7 +5,9 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.inventory.api.dto.request.StorageLocationCreateRequest;
 import org.myweb.flowmat.domain.inventory.api.dto.request.StorageLocationUpdateRequest;
+import org.myweb.flowmat.domain.inventory.api.dto.response.StockByPlaceResponse;
 import org.myweb.flowmat.domain.inventory.api.dto.response.StorageLocationResponse;
+import org.myweb.flowmat.domain.inventory.application.StockByPlaceService;
 import org.myweb.flowmat.domain.inventory.application.StorageLocationService;
 import org.myweb.flowmat.global.response.ApiResponse;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -24,10 +26,17 @@ import org.springframework.web.bind.annotation.RestController;
 public class StorageLocationController {
 
     private final StorageLocationService storageLocationService;
+    private final StockByPlaceService stockByPlaceService;
 
     @GetMapping
     public ApiResponse<List<StorageLocationResponse>> list(@RequestParam String projectId) {
         return ApiResponse.ok(storageLocationService.list(projectId));
+    }
+
+    /** What every place holds with the places inside it, stock kept under another condition, and places not on the list. */
+    @GetMapping("/stock")
+    public ApiResponse<StockByPlaceResponse> stock(@RequestParam(value = "projectId", required = false) String projectId) {
+        return ApiResponse.ok(stockByPlaceService.of(projectId));
     }
 
     @PostMapping

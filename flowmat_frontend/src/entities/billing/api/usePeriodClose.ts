@@ -20,6 +20,8 @@ export interface PeriodClosePreviewDto {
   customerPayments: { count: number; total: number }
   supplierPayments: { count: number; total: number }
   unbilledReceipts: number
+  /** ADR-107; absent from a server before it. */
+  purchaseCreditNotes?: { count: number; total: number }
 }
 
 export interface PeriodCloseInput {

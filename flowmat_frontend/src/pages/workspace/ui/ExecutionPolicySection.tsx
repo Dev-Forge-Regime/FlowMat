@@ -8,6 +8,8 @@ import {
   type PolicyForm,
 } from '../../../entities/workflow/model/executionPolicyModel'
 import { errorMessage } from '../../../shared/lib/errorMessage'
+import { formKey, formSaved, trackSaving, useKeptForm } from '../model/unsavedForms'
+import { UnsavedNotice } from './UnsavedNotice'
 import { t } from '../../../shared/i18n/t'
 
 type PolicyDraft = PolicyForm & { expectedVersion: number }
@@ -19,31 +21,34 @@ type PolicyDraft = PolicyForm & { expectedVersion: number }
 export function ExecutionPolicySection({ processId }: { processId: string }) {
   const query = useExecutionPolicyQuery(processId)
   const save = useSaveExecutionPolicyMutation(processId)
-  const [form, setForm] = useState<PolicyDraft | null>(null)
+  const key = formKey(processId, 'policy')
+  const { form, restored, open, change, close } = useKeptForm<PolicyDraft>(key)
   const [problem, setProblem] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
   const policy = query.data
   const failure = problem ?? (save.isError ? errorMessage(save.error) : query.isError ? errorMessage(query.error) : null)
 
-  function send(next: PolicyForm) {
+  async function send(next: PolicyForm) {
     if (!policy || !form) return
     const payload = policyPayload(next, form.expectedVersion)
     setProblem(payload.error)
     if (!payload.input) return
-    save.mutate(payload.input, {
-      onSuccess: () => {
-        setForm(null)
-        setSaved(true)
-      },
-    })
+    try {
+      const policyNow = await trackSaving(save.mutateAsync(payload.input))
+      if (next === form) formSaved<PolicyDraft>(key, form, (typed) => ({ ...typed, expectedVersion: policyNow.version }))
+      else close()
+      setSaved(true)
+    } catch {
+      // Said below the form, from the mutation.
+    }
   }
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    if (form) send(form)
+    if (form) void send(form)
   }
 
-  const set = (patch: Partial<PolicyForm>) => setForm((current) => current ? { ...current, ...patch } : null)
+  const set = (patch: Partial<PolicyForm>) => change((current) => ({ ...current, ...patch }))
 
   return (
     <section aria-label={t('Execution policy')} className="inspector__section ui-detail">
@@ -53,7 +58,7 @@ export function ExecutionPolicySection({ processId }: { processId: string }) {
         <>
           <p role="status" className="ui-para">{policySummary(policy)}</p>
           <button type="button" onClick={() => {
-            setForm({ ...policyForm(policy), expectedVersion: policy.version })
+            open({ ...policyForm(policy), expectedVersion: policy.version })
             setProblem(null)
             setSaved(false)
             save.reset()
@@ -65,6 +70,7 @@ export function ExecutionPolicySection({ processId }: { processId: string }) {
       )}
       {form && (
         <form aria-label={t('Edit execution policy')} onSubmit={submit} className="ui-grid">
+          {restored && <UnsavedNotice onDiscard={() => { close(); setProblem(null) }} />}
           <label className="ui-field"><span>{t('Time limit (s)')}</span>
             <input inputMode="numeric" value={form.timeoutSeconds} placeholder={t('none')} onChange={(event) => set({ timeoutSeconds: event.target.value })} />
           </label>
@@ -98,8 +104,8 @@ export function ExecutionPolicySection({ processId }: { processId: string }) {
           </p>
           <div className="ui-control-row">
             <button type="submit" disabled={save.isPending}>{save.isPending ? t('Saving...') : t('Save policy')}</button>
-            <button type="button" disabled={save.isPending} onClick={() => send(DEFAULT_POLICY_FORM)}>{t('Use defaults')}</button>
-            <button type="button" onClick={() => { setForm(null); setProblem(null) }}>{t('Cancel')}</button>
+            <button type="button" disabled={save.isPending} onClick={() => void send(DEFAULT_POLICY_FORM)}>{t('Use defaults')}</button>
+            <button type="button" onClick={() => { close(); setProblem(null) }}>{t('Cancel')}</button>
           </div>
         </form>
       )}

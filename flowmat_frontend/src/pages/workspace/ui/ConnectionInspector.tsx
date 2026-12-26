@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { errorMessage } from '../../../shared/lib/errorMessage'
+import { keepEdits } from '../../../shared/lib/keepEdits'
+import { forgetForm, formKey, formSaved, isChanged, keepForm, same, trackSaving, useUnsavedForms, type KeptForm } from '../model/unsavedForms'
+import { UnsavedNotice } from './UnsavedNotice'
 import { splitInput, type SplitKind } from '../model/splitShare'
 import { lossPercentText, lossRateInput } from '../model/lossPercent'
 import type {
@@ -40,60 +43,68 @@ const CONNECTION_TYPE_OPTIONS = [
   'equipment_flow',
 ]
 
+interface ConnectionForm {
+  label: string
+  connectionType: string
+  flowRate: string
+  unit: string
+  delayTimeSec: string
+  delayBasis: DelayBasis
+  lossRate: string
+  priority: string
+  conditionExpr: string
+  capacity: string
+  failurePolicy: 'stop' | 'skip' | 'retry'
+  defaultRoute: boolean
+  splitKind: SplitKind | ''
+  splitValue: string
+}
+
+function toConnectionForm(edge: CanvasEdgeViewModel | null): ConnectionForm {
+  return {
+    label: edge?.label ?? '',
+    connectionType: edge?.connectionType ?? 'material',
+    flowRate: edge?.flowRate ?? '',
+    unit: edge?.unit ?? '',
+    delayTimeSec: edge?.delayTimeSec != null ? String(edge.delayTimeSec) : '',
+    delayBasis: edge?.delayBasis ?? 'elapsed',
+    lossRate: lossPercentText(edge?.lossRate ?? null),
+    priority: edge?.priority != null ? String(edge.priority) : '',
+    conditionExpr: edge?.conditionExpr ?? '',
+    capacity: edge?.capacity != null ? String(edge.capacity) : '',
+    failurePolicy: edge?.failurePolicy ?? 'stop',
+    defaultRoute: edge?.defaultRoute ?? false,
+    splitKind: edge?.splitKind ?? '',
+    splitValue: edge?.splitValue != null ? String(edge.splitValue) : '',
+  }
+}
+
+/** Give it the connection's key: each connection has its own form, and what was typed for one waits for it. */
 export function ConnectionInspector({
   edge, onSubmit, onDelete, focusLabel, sourceIsExclusive = false, sourceIsSplit = false, sourceSchema = null,
 }: Props) {
   const labelRef = useRef<HTMLInputElement>(null)
-  const edgeIdRef = useRef<string | null>(null)
-  const draftChangedRef = useRef(false)
   const savingRef = useRef(false)
   const [isSaving, setIsSaving] = useState(false)
-  const [label, setLabel] = useState('')
-  const [connectionType, setConnectionType] = useState('material')
-  const [flowRate, setFlowRate] = useState('')
-  const [unit, setUnit] = useState('')
-  const [delayTimeSec, setDelayTimeSec] = useState('')
-  const [delayBasis, setDelayBasis] = useState<DelayBasis>('elapsed')
-  const [lossRate, setLossRate] = useState('')
-  const [priority, setPriority] = useState('')
-  const [conditionExpr, setConditionExpr] = useState('')
-  const [capacity, setCapacity] = useState('')
-  const [failurePolicy, setFailurePolicy] = useState<'stop' | 'skip' | 'retry'>('stop')
-  const [defaultRoute, setDefaultRoute] = useState(false)
-  const [splitKind, setSplitKind] = useState<SplitKind | ''>('')
-  const [splitValue, setSplitValue] = useState('')
+  const key = formKey(edge?.id ?? '', 'connection')
+  const kept = useUnsavedForms((state) => state.forms[key]) as KeptForm<ConnectionForm> | undefined
+  const [cameBack, setCameBack] = useState(() => isChanged(kept))
+  const saved = useMemo(() => toConnectionForm(edge), [edge])
+  // What the person changed stays while the connection is saved again elsewhere; the rest follows what is saved.
+  const form = kept ? keepEdits(kept.start, kept.form, saved) : saved
+  const { label, connectionType, flowRate, unit, delayTimeSec, delayBasis, lossRate, priority, conditionExpr, capacity,
+    failurePolicy, defaultRoute, splitKind, splitValue } = form
+  const set = (patch: Partial<ConnectionForm>) => {
+    const next = { ...form, ...patch }
+    if (same(saved, next)) forgetForm(key)
+    else keepForm(key, { start: saved, form: next })
+  }
   const [saveError, setSaveError] = useState<string | null>(null)
   const conditionReport = useConditionCheck(conditionExpr, useMemo(() => declaredAttributes(sourceSchema), [sourceSchema]))
 
   useEffect(() => {
     if (focusLabel) setTimeout(() => labelRef.current?.focus(), 50)
   }, [focusLabel, edge?.id])
-
-  useEffect(() => {
-    if (!edge) {
-      edgeIdRef.current = null
-      draftChangedRef.current = false
-      return
-    }
-    if (edgeIdRef.current === edge.id && draftChangedRef.current) return
-    edgeIdRef.current = edge.id
-    draftChangedRef.current = false
-    setSaveError(null)
-    setLabel(edge.label ?? '')
-    setConnectionType(edge.connectionType ?? 'material')
-    setFlowRate(edge.flowRate ?? '')
-    setUnit(edge.unit ?? '')
-    setDelayTimeSec(edge.delayTimeSec !== null ? String(edge.delayTimeSec) : '')
-    setDelayBasis(edge.delayBasis ?? 'elapsed')
-    setLossRate(lossPercentText(edge.lossRate))
-    setPriority(edge.priority !== null ? String(edge.priority) : '')
-    setConditionExpr(edge.conditionExpr ?? '')
-    setCapacity(edge.capacity !== null ? String(edge.capacity) : '')
-    setFailurePolicy(edge.failurePolicy)
-    setDefaultRoute(edge.defaultRoute ?? false)
-    setSplitKind(edge.splitKind ?? '')
-    setSplitValue(edge.splitValue != null ? String(edge.splitValue) : '')
-  }, [edge])
 
   if (!edge) return null
   const currentEdge = edge
@@ -119,9 +130,9 @@ export function ConnectionInspector({
     }
     savingRef.current = true
     setIsSaving(true)
-    draftChangedRef.current = false
+    if (kept) keepForm(key, { start: saved, form })
     try {
-      await onSubmit({
+      await trackSaving(onSubmit({
       connectionId: currentEdge.id,
       connectionLabel: label.trim() || null,
       connectionType: connectionType.trim(),
@@ -137,12 +148,11 @@ export function ConnectionInspector({
       failurePolicy,
       ...(sourceIsExclusive ? { defaultRoute } : {}),
       ...(sourceIsSplit && !('error' in split) ? split : {}),
-      })
+      }))
+      formSaved(key, form)
+      setCameBack(false)
     } catch (error) {
-      if (edgeIdRef.current === currentEdge.id) {
-        draftChangedRef.current = true
-        setSaveError(errorMessage(error, t('Could not save connection.')))
-      }
+      setSaveError(errorMessage(error, t('Could not save connection.')))
     } finally {
       savingRef.current = false
       setIsSaving(false)
@@ -159,21 +169,21 @@ export function ConnectionInspector({
         <dd className="ws-raw-id">{currentEdge.toProcessId}</dd>
       </dl>
 
-      <form onSubmit={handleSubmit} onChangeCapture={() => { draftChangedRef.current = true }}
-        aria-busy={isSaving} className="ui-stack ui-detail">
+      <form onSubmit={handleSubmit} aria-busy={isSaving} className="ui-stack ui-detail">
+        {cameBack && kept && <UnsavedNotice onDiscard={() => { forgetForm(key); setCameBack(false); setSaveError(null) }} />}
         <label className="ui-field">
           <span>{t('Label')}</span>
           <input
             ref={labelRef}
             value={label}
-            onChange={(e) => setLabel(e.target.value)}
+            onChange={(e) => set({ label: e.target.value })}
             placeholder={t('(none)')}
           />
         </label>
 
         <label className="ui-field">
           <span>{t('Connection Type')}</span>
-          <select value={connectionType} onChange={(e) => setConnectionType(e.target.value)}>
+          <select value={connectionType} onChange={(e) => set({ connectionType: e.target.value })}>
             {CONNECTION_TYPE_OPTIONS.map((option) => (
               <option key={option} value={option}>
                 {nameOf('connectionType', option)}
@@ -189,7 +199,7 @@ export function ConnectionInspector({
               type="number"
               step="0.01"
               value={flowRate}
-              onChange={(e) => setFlowRate(e.target.value)}
+              onChange={(e) => set({ flowRate: e.target.value })}
               placeholder={t('optional')}
             />
           </label>
@@ -197,7 +207,7 @@ export function ConnectionInspector({
             <span>{t('Unit')}</span>
             <input
               value={unit}
-              onChange={(e) => setUnit(e.target.value)}
+              onChange={(e) => set({ unit: e.target.value })}
               placeholder={t('optional')}
             />
           </label>
@@ -210,7 +220,7 @@ export function ConnectionInspector({
               type="number"
               step="0.1"
               value={delayTimeSec}
-              onChange={(e) => setDelayTimeSec(e.target.value)}
+              onChange={(e) => set({ delayTimeSec: e.target.value })}
               placeholder="0"
             />
           </label>
@@ -221,7 +231,7 @@ export function ConnectionInspector({
               step="0.01"
               min="0"
               value={lossRate}
-              onChange={(e) => setLossRate(e.target.value)}
+              onChange={(e) => set({ lossRate: e.target.value })}
               placeholder="0"
             />
           </label>
@@ -231,7 +241,7 @@ export function ConnectionInspector({
               type="number"
               step="1"
               value={priority}
-              onChange={(e) => setPriority(e.target.value)}
+              onChange={(e) => set({ priority: e.target.value })}
               placeholder="0"
             />
           </label>
@@ -239,7 +249,7 @@ export function ConnectionInspector({
 
         <label className="ui-field">
           <span>{t('Delay counts')}</span>
-          <select aria-label={t('Delay counts')} value={delayBasis} onChange={(e) => setDelayBasis(e.target.value as DelayBasis)}>
+          <select aria-label={t('Delay counts')} value={delayBasis} onChange={(e) => set({ delayBasis: e.target.value as DelayBasis })}>
             <option value="elapsed">{t('All time')}</option>
             <option value="working">{t('Working time')}</option>
           </select>
@@ -250,7 +260,7 @@ export function ConnectionInspector({
 
         <label className="ui-field">
           <span>{t('Condition expression')}</span>
-          <input value={conditionExpr} onChange={(e) => setConditionExpr(e.target.value)}
+          <input value={conditionExpr} onChange={(e) => set({ conditionExpr: e.target.value })}
             aria-invalid={conditionProblem(conditionReport) ? true : undefined} aria-describedby="connection-condition-check" />
           <ConditionCheckNote id="connection-condition-check" report={conditionReport} />
         </label>
@@ -258,11 +268,11 @@ export function ConnectionInspector({
         <div className="ws-field-pair">
           <label className="ui-field">
             <span>{t('Capacity')}</span>
-            <input type="number" min="0" step="0.01" value={capacity} onChange={(e) => setCapacity(e.target.value)} placeholder={t('optional')} />
+            <input type="number" min="0" step="0.01" value={capacity} onChange={(e) => set({ capacity: e.target.value })} placeholder={t('optional')} />
           </label>
           <label className="ui-field">
             <span>{t('Failure policy (metadata)')}</span>
-            <select value={failurePolicy} onChange={(e) => setFailurePolicy(e.target.value as 'stop' | 'skip' | 'retry')}>
+            <select value={failurePolicy} onChange={(e) => set({ failurePolicy: e.target.value as 'stop' | 'skip' | 'retry' })}>
               <option value="stop">{t('stop')}</option>
               <option value="skip">{t('skip')}</option>
               <option value="retry">{t('retry')}</option>
@@ -273,7 +283,7 @@ export function ConnectionInspector({
         {sourceIsExclusive && (
           <div className="ui-field">
             <label>
-              <input type="checkbox" checked={defaultRoute} onChange={(e) => setDefaultRoute(e.target.checked)} /> {t('Default route')}
+              <input type="checkbox" checked={defaultRoute} onChange={(e) => set({ defaultRoute: e.target.checked })} /> {t('Default route')}
             </label>
             <span className="inspector-hint">
               {t('This gateway tries its connections by priority, lowest first, and takes the first whose condition holds; the default route is taken when none holds. Keep one default at most.')}
@@ -285,7 +295,7 @@ export function ConnectionInspector({
           <div className="ui-field">
             <label className="ui-field">
               <span>{t('Share')}</span>
-              <select aria-label={t('Split share')} value={splitKind} onChange={(e) => setSplitKind(e.target.value as SplitKind | '')}>
+              <select aria-label={t('Split share')} value={splitKind} onChange={(e) => set({ splitKind: e.target.value as SplitKind | '' })}>
                 <option value="">{t('(none)')}</option>
                 <option value="share">{t('Percent')}</option>
                 <option value="fixed">{t('Fixed quantity')}</option>
@@ -296,7 +306,7 @@ export function ConnectionInspector({
               <label className="ui-field">
                 <span>{splitKind === 'share' ? t('Percent') : t('Quantity')}</span>
                 <input aria-label={t('Split value')} type="number" min="0" step="any" value={splitValue}
-                  onChange={(e) => setSplitValue(e.target.value)} />
+                  onChange={(e) => set({ splitValue: e.target.value })} />
               </label>
             )}
             <span className="inspector-hint">
