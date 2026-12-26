@@ -130,6 +130,8 @@ test('a count plan gathers stock over several searches', async ({ page }) => {
   await expect(panel).toContainText('The oldest 100 are shown; there are more.')
   await panel.getByLabel(/BIN-002 · LOT L002/).check()
   await panel.getByLabel('Search stock to count').fill('L129')
+  // Enter in the search box searches; it does not start the plan.
+  await panel.getByLabel('Search stock to count').press('Enter')
   await panel.getByLabel(/BIN-129 · LOT L129/).check()
   await expect(panel).toContainText('Also chosen, not in the list above: 1')
   await expect(panel.getByLabel(/BIN-002/)).toBeChecked()
@@ -138,6 +140,7 @@ test('a count plan gathers stock over several searches', async ({ page }) => {
   await panel.getByLabel('Search stock to count').fill('')
   await panel.getByRole('button', { name: 'Show more' }).click()
   await expect(panel.getByLabel(/BIN-129/)).toBeChecked()
+  expect(writes).toEqual([])
   await panel.getByRole('button', { name: 'Start plan (2)' }).click()
   await expect.poll(() => writes.length).toBe(1)
   expect(writes[0].body.inventoryIds).toEqual(['inv-002', 'inv-129'])

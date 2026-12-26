@@ -91,11 +91,13 @@ export function CountPlansPanel({ projectId, items }: { projectId: string; items
         <label>{t('Plan note')}<input value={note} maxLength={500} onChange={(event) => setNote(event.target.value)} /></label>
         {stocks.isLoading && <p>{t('Loading stock records...')}</p>}
         {stocks.isError && <p role="alert">{errorMessage(stocks.error)}</p>}
-        <SearchBox label={t('Search stock to count')} placeholder={t('place, LOT or item')} search={search} />
-        <label>{t('Item')} <select value={itemId} onChange={(event) => setItemId(event.target.value)}>
-          <option value="">{t('All items')}</option>
-          {items.map((item) => <option key={item.itemId} value={item.itemId}>{label(item.itemId)}</option>)}
-        </select></label>
+        <div className="ui-wrap-row ui-follow">
+          <SearchBox label={t('Search stock to count')} placeholder={t('place, LOT or item')} search={search} />
+          <label className="ui-caption">{t('Item')} <select value={itemId} onChange={(event) => setItemId(event.target.value)}>
+            <option value="">{t('All items')}</option>
+            {items.map((item) => <option key={item.itemId} value={item.itemId}>{label(item.itemId)}</option>)}
+          </select></label>
+        </div>
         {found.map(choice)}
         {stocks.isSuccess && found.length === 0 && <p className="inspector-hint">{t('No stock records match.')}</p>}
         <MoreRows query={stocks} shown={found.length} oldestFirst />
