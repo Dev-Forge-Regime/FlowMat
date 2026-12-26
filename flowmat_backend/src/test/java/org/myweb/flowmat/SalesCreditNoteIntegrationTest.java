@@ -90,6 +90,9 @@ class SalesCreditNoteIntegrationTest extends IntegrationTestSupport {
         JsonNode owed = call(get("/receivables").param("projectId", project), null, 200).get(0);
         assertDecimal("6600", owed.path("invoiced"));
         assertDecimal("6600", owed.path("balance"));
+        // The month's sales are less what came back.
+        assertDecimal("6000", call(get("/sales-invoices/supply-totals").param("projectId", project).param("from", today.toString())
+            .param("to", today.toString()), null, 200).path("supplyAmount"));
 
         // While it stands, neither the return nor the invoice is cancelled.
         call(post("/sales-returns/" + kept + "/cancel"), Map.of("reason", "Oops"), 409);
@@ -114,6 +117,8 @@ class SalesCreditNoteIntegrationTest extends IntegrationTestSupport {
 
         // Cancelled: the invoice is owed again in full less the 6,600 put on it, and the return can be cancelled.
         call(post("/sales-credit-notes/" + note.path("creditNoteId").asText() + "/cancel"), Map.of("reason", "Wrong price"), 200);
+        assertDecimal("8000", call(get("/sales-invoices/supply-totals").param("projectId", project).param("from", today.toString())
+            .param("to", today.toString()), null, 200).path("supplyAmount"));
         assertDecimal("2200", call(get("/sales-invoices/" + invoice), null, 200).path("balance"));
         assertEquals(2, call(get("/sales-invoices/" + invoice + "/credit-candidates"), null, 200).size());
         call(post("/sales-returns/" + kept + "/cancel"), Map.of("reason", "Kept after all"), 200);

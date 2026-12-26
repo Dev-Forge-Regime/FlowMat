@@ -320,7 +320,7 @@ it('counts dimension styles with the layers toward the limit of what the server 
 })
 
 describe('layouts, which this screen does not show yet', () => {
-  const sheet = (id: string, name: string, elements: unknown[] = []) => ({ id, name, paper: 'A3', landscape: true,
+  const sheet = (id: string, name: string, elements: unknown[] = []) => ({ id, name, paper: 'A3' as const, landscape: true,
     viewports: [{ id: 'v1', x: 10, y: 10, width: 200, height: 150, center: { x: 0, y: 0 }, scale: 50 }], elements })
   const withSheets = (layouts: unknown[] | undefined) => server({ ...draftingDrawingDto(),
     ...(layouts === undefined ? null : { layouts: layouts as BackendEditorDocumentDto['layouts'] }) })
@@ -359,6 +359,121 @@ describe('layouts, which this screen does not show yet', () => {
     await saver.edit({ ...document, layouts: document.layouts!.slice(1) })
     expect(saver.snapshot()).toMatchObject({ status: 'saved', conflicts: [] })
     expect(remote.now().layouts).toEqual([])
+  })
+
+  const drawnOn = (document: EditorDocument, update: (layout: NonNullable<EditorDocument['layouts']>[number]) => object) =>
+    ({ ...document, layouts: document.layouts!.map((layout, index) => (index ? layout : { ...layout, ...update(layout) })) })
+  const onPaper = (id: string, x = 10) => createRectangleElement({ id: toElementId(id), x, y: 10, width: 20, height: 10,
+    order: 1 })
+  const stored = (dto: BackendEditorDocumentDto) => dto.layouts![0]
+  async function together(theirs: (layout: ReturnType<typeof stored>) => void, mine: Parameters<typeof drawnOn>[1]) {
+    const { remote, saver } = await start(withSheets([sheet('layout-1', 'Plan', [onSheet('shape-90')])]))
+    remote.change((dto) => theirs(stored(dto)))
+    await saver.edit(drawnOn(saver.snapshot().document, mine))
+    return { remote, saver }
+  }
+  const theirShape = (layout: ReturnType<typeof stored>) => { layout.elements = [...layout.elements,
+    { ...onSheet('shape-91'), order: 2 } as never] }
+  const moveShape = (x: number) => (layout: ReturnType<typeof stored>) => { layout.elements = layout.elements.map((element) =>
+    ({ ...element, x, version: 1 })) }
+
+  it('keeps what two people put on one sheet, and the name one of them gave it', async () => {
+    const { remote, saver } = await together((layout) => { theirShape(layout); layout.name = 'Theirs' },
+      (layout) => ({ elements: [...layout.elements, onPaper('shape-92')] }))
+    expect(saver.snapshot()).toMatchObject({ status: 'saved', conflicts: [] })
+    expect(stored(remote.now()).name).toBe('Theirs')
+    expect(stored(remote.now()).elements.map((element) => element.id).sort()).toEqual(['shape-90', 'shape-91', 'shape-92'])
+    expect(saver.snapshot().document.layouts![0].elements).toHaveLength(3)
+  })
+
+  it('keeps a viewport one person moved while the other drew', async () => {
+    const { remote, saver } = await together((layout) => { layout.viewports = [{ ...layout.viewports[0], x: 77 }] },
+      (layout) => ({ elements: [...layout.elements, onPaper('shape-92')] }))
+    expect(saver.snapshot().status).toBe('saved')
+    expect(stored(remote.now()).viewports[0].x).toBe(77)
+    expect(stored(remote.now()).elements).toHaveLength(2)
+  })
+
+  it('stops when both changed the same shape of a sheet, or its name', async () => {
+    const shape = await together(moveShape(33),
+      (layout) => ({ elements: layout.elements.map((element) => ({ ...element, x: 44 })) }))
+    expect(shape.saver.snapshot()).toMatchObject({ status: 'conflict', conflicts: ['layouts'] })
+    const name = await together((layout) => { layout.name = 'Theirs' }, () => ({ name: 'Mine' }))
+    expect(name.saver.snapshot()).toMatchObject({ status: 'conflict', conflicts: ['layouts'] })
+    expect(stored(name.remote.now()).name).toBe('Theirs')
+  })
+
+  const ids = (dto: BackendEditorDocumentDto) => [...dto.elements, ...dto.layouts!.flatMap((layout) => layout.elements)]
+    .map((element) => element.id)
+
+  it('keeps both new shapes two people gave one number on one sheet', async () => {
+    const { remote, saver } = await together(theirShape, (layout) => ({ elements: [...layout.elements, onPaper('shape-91')] }))
+    expect(saver.snapshot()).toMatchObject({ status: 'saved', conflicts: [] })
+    expect(stored(remote.now()).elements).toHaveLength(3)
+    expect(new Set(ids(remote.now())).size).toBe(ids(remote.now()).length)
+  })
+
+  it('gives my new shape of a sheet another number when the model took its', async () => {
+    const { remote, saver } = await start(withSheets([sheet('layout-1', 'Plan', [onSheet('shape-90')])]))
+    remote.change((dto) => dto.elements.push({ ...dto.elements[0], id: 'shape-91', version: 1 }))
+    const line = createLineElement({ id: toElementId('shape-92'), start: { x: 0, y: 0 }, end: { x: 5, y: 0 }, order: 3 })
+    await saver.edit(drawnOn(saver.snapshot().document,
+      (layout) => ({ elements: [...layout.elements, onPaper('shape-91'), line] })))
+    expect(saver.snapshot()).toMatchObject({ status: 'saved', conflicts: [] })
+    expect(stored(remote.now()).elements).toHaveLength(3)
+    expect(stored(remote.now()).elements.map((element) => element.id)).not.toContain('shape-91')
+    expect(new Set(ids(remote.now())).size).toBe(ids(remote.now()).length)
+  })
+
+  it('numbers apart what two people drew on two sheets under one number', async () => {
+    const { remote, saver } = await start(withSheets([sheet('layout-1', 'Plan'), sheet('layout-2', 'Detail')]))
+    remote.change((dto) => { dto.layouts![1].elements = [{ ...onSheet('shape-91') } as never] })
+    await saver.edit(drawnOn(saver.snapshot().document, () => ({ elements: [onPaper('shape-91')] })))
+    expect(saver.snapshot()).toMatchObject({ status: 'saved', conflicts: [] })
+    const [first, second] = remote.now().layouts!
+    expect(second.elements[0].id).toBe('shape-91')
+    expect(first.elements[0].id).not.toBe('shape-91')
+  })
+
+  it('keeps both viewports two people put on one sheet under one number', async () => {
+    const port = (x: number) => ({ id: 'viewport-2', x, y: 0, width: 50, height: 50, center: { x: 0, y: 0 }, scale: 10 })
+    const { remote, saver } = await together((layout) => { layout.viewports = [...layout.viewports, port(100)] },
+      (layout) => ({ viewports: [...layout.viewports, port(200)] }))
+    expect(saver.snapshot()).toMatchObject({ status: 'saved', conflicts: [] })
+    expect(stored(remote.now()).viewports.map((viewport) => [viewport.id, viewport.x]))
+      .toEqual([['v1', 10], ['viewport-2', 100], ['viewport-3', 200]])
+  })
+
+  it('numbers my sheet when someone else made one of the same name', async () => {
+    const { remote, saver } = await start(withSheets([]))
+    remote.change((dto) => { dto.layouts = [sheet('layout-a', 'Layout1')] as never })
+    await saver.edit({ ...saver.snapshot().document,
+      layouts: [sheet('layout-b', 'layout1') as never] })
+    expect(saver.snapshot()).toMatchObject({ status: 'saved', conflicts: [] })
+    expect(remote.now().layouts!.map((layout) => layout.name)).toEqual(['Layout1', 'layout1 2'])
+  })
+
+  it('stops when one removed a sheet the other drew on', async () => {
+    const { remote, saver } = await start(withSheets([sheet('layout-1', 'Plan')]))
+    remote.change((dto) => { dto.layouts = [] })
+    await saver.edit(drawnOn(saver.snapshot().document, () => ({ elements: [onPaper('shape-92')] })))
+    expect(saver.snapshot()).toMatchObject({ status: 'conflict', conflicts: ['layouts'] })
+  })
+
+  it('takes a shape moved again after a save whose answer was lost for mine alone', async () => {
+    const { remote, saver } = await start(withSheets([sheet('layout-1', 'Plan', [onSheet('shape-90')])]))
+    const put = remote.api.put
+    vi.spyOn(remote.api, 'put').mockImplementationOnce(async (document) => {
+      await put(document)
+      throw new Error('The answer was lost')
+    })
+    const move = (x: number) => drawnOn(saver.snapshot().document,
+      (layout) => ({ elements: layout.elements.map((element) => ({ ...element, x })) }))
+    await saver.edit(move(44))
+    expect(saver.snapshot().status).toBe('failed')
+    await saver.edit(move(55))
+    expect(saver.snapshot()).toMatchObject({ status: 'saved', conflicts: [] })
+    expect(stored(remote.now()).elements[0].x).toBe(55)
   })
 
   it('gives a new shape another id when a layout saved meanwhile uses it', async () => {

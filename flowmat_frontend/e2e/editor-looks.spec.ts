@@ -72,8 +72,11 @@ test('one click places one node and hands the pointer back; Shift goes on placin
   await openLine(page)
   const nodes = page.locator('.react-flow__node')
   const palette = page.locator('.workspace-panel--left')
-  await palette.getByRole('button', { name: 'Process', exact: true }).click()
+  // The editor opens with the pointer, so a click on nothing places nothing.
+  await expect(page.getByText(/Current tool: Pointer\./)).toBeVisible()
   let spot = await emptySpot(page, 0.35)
+  await page.mouse.click(spot.x, spot.y)
+  await palette.getByRole('button', { name: 'Process', exact: true }).click()
   await page.mouse.click(spot.x, spot.y)
   await expect(nodes).toHaveCount(5)
   await expect(page.getByText(/Current tool: Pointer\./)).toBeVisible()
@@ -86,7 +89,11 @@ test('one click places one node and hands the pointer back; Shift goes on placin
   await page.keyboard.down('Shift')
   for (const [share, count] of [[0.6, 6], [0.75, 7]]) {
     spot = await emptySpot(page, share)
-    await page.mouse.click(spot.x, spot.y)
+    // A hand moves a little between pressing and letting go.
+    await page.mouse.move(spot.x, spot.y)
+    await page.mouse.down()
+    await page.mouse.move(spot.x + 2, spot.y + 2)
+    await page.mouse.up()
     await expect(nodes).toHaveCount(count)
   }
   await page.keyboard.up('Shift')
@@ -113,6 +120,7 @@ for (const width of [1280, 1440]) {
       await process.click({ position: { x: 24, y: 18 } })
       await expect(passport).toBeVisible()
       await expect.poll(() => overlap(passport, process)).toBe(0)
+      await expect.poll(() => overlap(passport, page.locator('.react-flow__node-toolbar'))).toBe(0)
       await expect(passport).not.toContainText(id)
       await passport.getByRole('button', { name: 'Close semantic passport' }).click()
     }

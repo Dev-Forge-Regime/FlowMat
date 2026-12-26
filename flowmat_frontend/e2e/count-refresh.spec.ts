@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 for (const change of ['changed', 'sheet', 'removed'] as const) {
@@ -14,7 +15,7 @@ for (const change of ['changed', 'sheet', 'removed'] as const) {
     const submitted: { inventoryId: string; countedQuantity: number; expectedQuantity: number }[][] = []
     await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
       const request = route.request()
-      const { pathname } = new URL(request.url())
+      const pathname = mockedPath(request)
       if (await answerAuth(route, pathname)) return
       if (request.method() === 'POST' && pathname === '/api/inventory-counts') {
         const { lines } = request.postDataJSON() as { lines: (typeof submitted)[number] }

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 /**
@@ -19,7 +20,7 @@ async function mockRun(page: Page) {
     actualOutputQty: null, workOrderId: null, bomId: null, bomVersion: null }
   const items = [item('flour', 'RM-FLOUR-001', '강력분 밀가루 (제빵용, 20kg 포대)'), item('bread', 'FG-BREAD-001', '식빵 500g')]
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
-    const { pathname } = new URL(route.request().url())
+    const pathname = mockedPath(route.request())
     if (await answerAuth(route, pathname)) return
     if (pathname === '/api/production-runs/run-wide') return ok(route, run)
     if (pathname === '/api/production-runs/run-wide/items') {

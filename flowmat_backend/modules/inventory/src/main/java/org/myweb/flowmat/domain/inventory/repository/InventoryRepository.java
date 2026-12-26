@@ -274,6 +274,30 @@ public interface InventoryRepository extends JpaRepository<Inventory, String>, J
         """)
     long countHeldItemsAtLocation(@Param("projectId") String projectId, @Param("location") String location);
 
+    interface PlaceItemRecords {
+        String getLocation();
+        String getItemId();
+        long getRecords();
+    }
+
+    /** Records with something on hand or reserved, counted by the place as they spell it and the item. */
+    @Query("""
+        select i.location as location, i.itemId as itemId, count(i) as records from Inventory i
+        where i.projectId = :projectId and i.deletedYn = 'N' and i.location is not null
+          and (i.quantity <> 0 or i.reservedQuantity <> 0)
+        group by i.location, i.itemId
+        """)
+    List<PlaceItemRecords> heldRecordsByPlaceAndItem(@Param("projectId") String projectId);
+
+    /** Live records at any of the places, given as trimmed lower-case codes; one item's when an item is given; oldest first. */
+    @Query("""
+        select i from Inventory i
+        where i.projectId = :projectId and i.deletedYn = 'N' and lower(trim(i.location)) in :codes
+          and (:itemId is null or i.itemId = :itemId)
+        order by i.createdAt asc
+        """)
+    List<Inventory> findAllAtPlaces(@Param("projectId") String projectId, @Param("codes") Collection<String> codes, @Param("itemId") String itemId);
+
     /** Every location text the project's live stock records name, empty or not. */
     @Query("""
         select distinct i.location from Inventory i

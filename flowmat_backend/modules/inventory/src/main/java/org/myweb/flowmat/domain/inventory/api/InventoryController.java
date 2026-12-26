@@ -26,8 +26,9 @@ public class InventoryController {
 
     @GetMapping
     public ApiResponse<List<InventoryResponse>> listInventories(@RequestParam("projectId") String projectId,
-                                                              @RequestParam(value = "itemId", required = false) String itemId) {
-        return ApiResponse.ok(inventoryService.listInventories(projectId, itemId));
+                                                              @RequestParam(value = "itemId", required = false) String itemId,
+                                                              @RequestParam(value = "location", required = false) String location) {
+        return ApiResponse.ok(inventoryService.listInventories(projectId, itemId, location));
     }
 
     @PostMapping

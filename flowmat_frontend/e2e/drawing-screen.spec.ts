@@ -945,19 +945,33 @@ test('two people changing different layouts keep both changes', async ({ page })
     .toEqual([['Plan', ['line']], ['Detail B', []]])
 })
 
-// A layout is one thing to merge: neither person's change of it is written over the other's without asking.
-test('two people changing the same layout are asked which to keep', async ({ page }) => {
+// On one sheet, only the same thing changed by both is a question.
+test('a line drawn on a layout someone else renamed keeps both', async ({ page }) => {
   const server = await drawOnSheetWhile(page, (drawing) => renamed(drawing, 'layout-1'))
+
+  await expect(saveState(page)).toHaveText('Saved')
+  expect(sheets(server.drawing)[0]).toMatchObject({ name: 'Plan B', elements: [{ type: 'line' }] })
+})
+
+test('two people renaming the same layout are asked which to keep', async ({ page }) => {
+  const server = await serve(page)
+  savedElsewhere(server.drawing, { layouts: [sheet('layout-1', 'Plan')], schemaVersion: 6 })
+  await page.reload()
+  await page.getByRole('tab', { name: 'Plan' }).click()
+  savedElsewhere(server.drawing, renamed(server.drawing, 'layout-1'))
+  const name = page.getByLabel('Layout name')
+  await name.fill('Mine')
+  await name.press('Enter')
 
   await expect(page.getByRole('alert')).toContainText('Someone else changed the same part of this drawing')
   await expect(page.getByRole('alert')).toContainText('layouts')
-  expect(sheets(server.drawing)[0]).toMatchObject({ name: 'Plan B', elements: [] })
+  expect(sheets(server.drawing)[0].name).toBe('Plan B')
 
   const accepting = await answerNext(page, 'accept')
   await page.getByRole('button', { name: 'Save mine over theirs' }).click()
   await accepting.answered
   await expect(saveState(page)).toHaveText('Saved')
-  expect(sheets(server.drawing).map((one) => [one.name, one.elements.length])).toEqual([['Plan', 1], ['Detail', 0]])
+  expect(sheets(server.drawing).map((one) => one.name)).toEqual(['Mine'])
 })
 
 // Someone deletes the layout being looked at while the other types in a field of the screen: the typing stays put.

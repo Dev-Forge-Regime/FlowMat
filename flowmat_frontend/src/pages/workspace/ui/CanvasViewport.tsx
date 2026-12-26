@@ -558,6 +558,7 @@ export function CanvasViewport({
     [setHoveredEdgeId]
   )
 
+  const placingNode = activeTool !== 'select' && !isWorkflowEditorTool(activeTool) && !activeTool.startsWith('annotation-')
   const handlePaneClick = useCallback(
     (event: MouseEvent) => {
       if (!reactFlowInstance) return
@@ -743,6 +744,9 @@ export function CanvasViewport({
         snapGrid={[8, 8]}
         deleteKeyCode={null}
         panOnDrag={activeTool !== 'annotation-freehand'}
+        // With a node in hand Shift goes on placing, not selecting, and a hand that shakes a little still clicks.
+        selectionKeyCode={placingNode ? null : 'Shift'}
+        paneDragThreshold={placingNode ? 5 : 1}
         selectionOnDrag={activeTool !== 'annotation-freehand'}
         elementsSelectable={activeTool !== 'annotation-freehand'}
         nodesDraggable={activeTool !== 'annotation-freehand'}

@@ -10,6 +10,8 @@ import {
   type RequirementPer,
 } from '../../../entities/workflow/api/useProcessRequirements'
 import { errorMessage } from '../../../shared/lib/errorMessage'
+import { formKey, formSaved, trackSaving, useKeptForm } from '../model/unsavedForms'
+import { UnsavedNotice } from './UnsavedNotice'
 import { nameOf, t } from '../../../shared/i18n/t'
 
 type Row = { kind: RequirementKind; ref: string; amount: string; unit: string; per: RequirementPer }
@@ -34,7 +36,8 @@ export function RequirementsSection({ processId, projectId }: { processId: strin
   const save = useSaveProcessRequirementsMutation(processId)
   const equipment = useEquipmentQuery(projectId)
   const members = useProjectMembersQuery(projectId)
-  const [rows, setRows] = useState<Row[] | null>(null)
+  const key = formKey(processId, 'requirements')
+  const { form: rows, restored, open, change, close } = useKeptForm<Row[]>(key)
   const [problem, setProblem] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
   const names = new Map((equipment.data ?? []).map((one) => [one.equipmentId, one.equipmentCode ?? one.equipmentName]))
@@ -48,7 +51,7 @@ export function RequirementsSection({ processId, projectId }: { processId: strin
     return `${kindLabel(requirement.kind)}${what ? ` ${what}` : ''}: ${amount} ${perLabel(requirement.per)}`
   }
 
-  function submit(event: FormEvent) {
+  async function submit(event: FormEvent) {
     event.preventDefault()
     if (!rows) return
     const input: ProcessRequirementInput[] = []
@@ -61,11 +64,17 @@ export function RequirementsSection({ processId, projectId }: { processId: strin
       input.push({ kind: row.kind, ref: row.ref.trim() || null, amount, unit: row.unit.trim() || null, per: row.per })
     }
     setProblem(null)
-    save.mutate(input, { onSuccess: () => { setRows(null); setSaved(true) } })
+    try {
+      await trackSaving(save.mutateAsync(input))
+      formSaved(key, rows)
+      setSaved(true)
+    } catch {
+      // Said below the form, from the mutation.
+    }
   }
 
   const set = (index: number, patch: Partial<Row>) =>
-    setRows((current) => current?.map((row, at) => at === index ? { ...row, ...patch } : row) ?? null)
+    change((current) => current.map((row, at) => at === index ? { ...row, ...patch } : row))
 
   return (
     <section aria-label={t('Requirements')} className="inspector__section ui-detail">
@@ -78,7 +87,7 @@ export function RequirementsSection({ processId, projectId }: { processId: strin
             : <ul className="ui-list ui-para">{query.data.map((one) =>
               <li key={one.processRequirementId}>{describe(one)}</li>)}</ul>}
           <button type="button" onClick={() => {
-            setRows(query.data.map((one) => ({ kind: one.kind, ref: one.ref ?? '', amount: String(one.amount),
+            open(query.data.map((one): Row => ({ kind: one.kind, ref: one.ref ?? '', amount: String(one.amount),
               unit: one.unit ?? '', per: one.per })))
             setProblem(null)
             setSaved(false)
@@ -89,6 +98,7 @@ export function RequirementsSection({ processId, projectId }: { processId: strin
       {saved && !rows && <p className="inspector-hint ui-follow">{t('Saved. Plans use them once a revision is published.')}</p>}
       {rows && (
         <form aria-label={t('Edit requirements')} onSubmit={submit} className="ui-grid">
+          {restored && <UnsavedNotice onDiscard={() => { close(); setProblem(null) }} />}
           {rows.map((row, index) => (
             <fieldset key={index} aria-label={t('Requirement {index}', { index: index + 1 })} className="ws-requirement">
               <select aria-label={t('Kind')} value={row.kind} onChange={(event) => {
@@ -126,15 +136,15 @@ export function RequirementsSection({ processId, projectId }: { processId: strin
                 <option value="batch">{t('per batch')}</option>
                 <option value="output_unit">{t('per output unit')}</option>
               </select>
-              <button type="button" onClick={() => setRows((current) => current?.filter((_, at) => at !== index) ?? null)}>{t('Remove')}</button>
+              <button type="button" onClick={() => change((current) => current.filter((_, at) => at !== index))}>{t('Remove')}</button>
             </fieldset>
           ))}
-          <button type="button" disabled={rows.length >= 20} onClick={() => setRows((current) => [...(current ?? []), emptyRow()])}>
+          <button type="button" disabled={rows.length >= 20} onClick={() => change((current) => [...current, emptyRow()])}>
             {t('Add requirement')}
           </button>
           <div className="ui-control-row">
             <button type="submit" disabled={save.isPending}>{save.isPending ? t('Saving...') : t('Save requirements')}</button>
-            <button type="button" onClick={() => { setRows(null); setProblem(null) }}>{t('Cancel')}</button>
+            <button type="button" onClick={() => { close(); setProblem(null) }}>{t('Cancel')}</button>
           </div>
         </form>
       )}
