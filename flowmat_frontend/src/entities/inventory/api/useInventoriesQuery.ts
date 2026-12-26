@@ -1,5 +1,6 @@
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { httpClient } from '../../../shared/api/httpClient'
+import { usePagedList } from '../../../shared/api/pagedList'
 import { unwrapApiResponse } from '../../../shared/api/unwrapApiResponse'
 import type { ApiEnvelope, InventoryDto } from '../../../shared/types/api'
 
@@ -51,5 +52,23 @@ export function useInventoryTotalsQuery(projectId: string) {
     queryFn: async () => unwrapApiResponse(
       await httpClient.get<ApiEnvelope<InventoryTotalsDto>>(`/inventories/totals?projectId=${encodeURIComponent(projectId)}`)),
     enabled: Boolean(projectId),
+  })
+}
+
+/** Stock records a page at a time, oldest first; `q` is looked for in the place, the LOT number and the item (ADR-103). */
+export function useStockPages(projectId: string, filter: { itemId: string; low: boolean; q: string }) {
+  return usePagedList<InventoryDto>(['inventories', projectId], '/inventories', projectId, {
+    ...(filter.itemId && { itemId: filter.itemId }), ...(filter.low && { low: 'true' }), ...(filter.q && { q: filter.q }),
+  })
+}
+
+/** One stock record, whatever page it is on; `known` shows until it is read. */
+export function useStockRecordQuery(projectId: string, inventoryId: string | null, known?: InventoryDto) {
+  return useQuery<InventoryDto>({
+    queryKey: ['inventories', projectId, 'one', inventoryId],
+    queryFn: async () => unwrapApiResponse(
+      await httpClient.get<ApiEnvelope<InventoryDto>>(`/inventories/${encodeURIComponent(inventoryId ?? '')}`)),
+    enabled: Boolean(projectId && inventoryId),
+    placeholderData: known?.inventoryId === inventoryId ? known : undefined,
   })
 }
