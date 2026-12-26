@@ -1,5 +1,6 @@
 package org.myweb.flowmat.domain.billing.application;
 
+import org.myweb.flowmat.domain.billing.domain.entity.SupplierRefund;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Expression;
@@ -92,7 +93,8 @@ public class PaymentSearchService {
     private static Specification<SupplierPayment> openSupplier() {
         return (root, query, cb) -> cb.and(cb.equal(root.get("status"), SupplierPayment.RECORDED),
             cb.greaterThan(root.<BigDecimal>get("amount"),
-                spent(cb, query, root, SupplierPaymentAllocation.class, (builder, one) -> builder.isNull(one.get("releasedAt")))));
+                cb.sum(spent(cb, query, root, SupplierPaymentAllocation.class, (builder, one) -> builder.isNull(one.get("releasedAt"))),
+                    spent(cb, query, root, SupplierRefund.class, (builder, one) -> builder.equal(one.get("status"), SupplierRefund.RECORDED)))));
     }
 
     /** What the rows of a kind that still count took of the payment. */

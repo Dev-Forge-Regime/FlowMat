@@ -1,5 +1,7 @@
 package org.myweb.flowmat.domain.billing.application;
 
+import org.myweb.flowmat.domain.billing.domain.entity.PurchaseCreditNote;
+import org.myweb.flowmat.domain.billing.repository.PurchaseCreditNoteRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -41,6 +43,7 @@ public class PeriodCloseService {
     private final BillingPeriodCloseRepository closes;
     private final SalesInvoiceRepository salesInvoices;
     private final PurchaseInvoiceRepository purchaseInvoices;
+    private final PurchaseCreditNoteRepository purchaseCreditNotes;
     private final CustomerPaymentRepository customerPayments;
     private final SupplierPaymentRepository supplierPayments;
     private final UnbilledReceiptService unbilled;
@@ -80,7 +83,10 @@ public class PeriodCloseService {
             sum(supplierPayments.findAllByProjectId(project).stream()
                 .filter(one -> SupplierPayment.RECORDED.equals(one.getStatus()) && closing.apply(one.getPaidOn()))
                 .map(SupplierPayment::getAmount).toList()),
-            unbilled.countReceivedBy(project, until));
+            unbilled.countReceivedBy(project, until),
+            sum(purchaseCreditNotes.findAllByProjectId(project).stream()
+                .filter(one -> one.recorded() && closing.apply(one.getIssueDate()))
+                .map(PurchaseCreditNote::getTotalAmount).toList()));
     }
 
     /** Closes through a month that has ended, later than what is closed already. The owner only; a repeat changes nothing. */

@@ -1,7 +1,7 @@
 import type { Request } from '@playwright/test'
 
 /**
- * Sales orders, invoices, payments and work orders as the server answers them from the documents a spec gives (docs/architecture/adr/ADR-103-list-paging.md):
+ * Sales orders, invoices, payments, work orders and stock as the server answers them from the documents a spec gives (docs/architecture/adr/ADR-103-list-paging.md):
  * a page, one of them, the open ones, sums. A spec says only what the documents are, at the list's own address.
  */
 interface Doc {
@@ -20,12 +20,13 @@ interface Doc {
 const READS = /^(\/api\/(?:sales-orders|sales-invoices|purchase-invoices))\/(?!candidates$|tax-export$|unbilled$)([^/]+)$/
 
 const PAYMENT_READS = /^(\/api\/(?:customer|supplier)-payments)\/(search|open)$/
+const STOCK_READS = /^(\/api\/inventories)\/([^/]+)$/
 const WORK_READS = /^(\/api\/work-orders)\/(search|open|totals)$/
 
 /** The path a spec answers: the list's own for what is worked out from the list, else the one asked for. */
 export function mockedPath(request: Request): string {
   const { pathname } = new URL(request.url())
-  return request.method() === 'GET' ? (READS.exec(pathname) ?? WORK_READS.exec(pathname) ?? PAYMENT_READS.exec(pathname))?.[1] ?? pathname : pathname
+  return request.method() === 'GET' ? (READS.exec(pathname) ?? WORK_READS.exec(pathname) ?? STOCK_READS.exec(pathname) ?? PAYMENT_READS.exec(pathname))?.[1] ?? pathname : pathname
 }
 
 /** What the server answers when these are all the documents, newest first; undefined for any other address. */
@@ -35,6 +36,14 @@ export function documentAnswer(url: string, given: readonly unknown[]): unknown 
   if (work) return workOrderAnswer(work, searchParams, given as Record<string, unknown>[])
   const paid = PAYMENT_READS.exec(pathname)?.[2]
   if (paid) return paymentAnswer(paid, searchParams, given as Record<string, unknown>[])
+  const rows = given as Record<string, unknown>[]
+  // The value needs the items' costs: a spec that shows it answers the totals itself.
+  const stock = STOCK_READS.exec(pathname)?.[2]
+  if (stock && stock !== 'totals' && stock !== 'search') return rows.find((one) => one.inventoryId === decodeURIComponent(stock)) ?? null
+  if (stock === 'search') return stockPage(rows, searchParams)
+  if (stock) return { records: rows.length, value: 0, uncosted: 0, low: rows.filter((one) => one.stockLevel === 'low').length }
+  const item = searchParams.get('itemId')
+  if (item && /^\/api\/(inventories|lots)$/.test(pathname)) return rows.filter((one) => one.itemId === item)
   const what = READS.exec(pathname)?.[2]
   if (!what) return undefined
   const docs = given as Doc[]
@@ -67,6 +76,12 @@ function page(matching: unknown[], asked: URLSearchParams) {
   const from = Number(asked.get('cursor') ?? 0)
   const to = from + Number(asked.get('limit') ?? 100)
   return { items: matching.slice(from, to), nextCursor: to < matching.length ? String(to) : null }
+}
+
+function stockPage(rows: Record<string, unknown>[], asked: URLSearchParams): unknown {
+  const q = asked.get('q')?.trim().toLowerCase()
+  return page(rows.filter((one) => (!asked.get('itemId') || one.itemId === asked.get('itemId')) && (asked.get('low') !== 'true' || one.stockLevel === 'low')
+    && (!q || [one.location, one.lotNo, one.itemId].some((text) => String(text ?? '').toLowerCase().includes(q)))), asked)
 }
 
 function paymentAnswer(what: string, asked: URLSearchParams, payments: Record<string, unknown>[]): unknown {

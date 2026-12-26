@@ -38,6 +38,7 @@ public class PayableService {
     private final SupplierPaymentAllocationRepository allocations;
     private final SupplierPaymentRepository payments;
     private final PartnerQuery partners;
+    private final PurchaseCredits credits;
     private final ProjectCalendarQuery calendar;
     private final ProjectAccess access;
 
@@ -60,12 +61,16 @@ public class PayableService {
         List<SupplierPayment> recorded = payments.findAllByProjectId(project).stream()
             .filter(one -> SupplierPayment.RECORDED.equals(one.getStatus())).toList();
 
+        Map<String, BigDecimal> creditedOf = credits.byInvoice(recordedInvoices.stream().map(PurchaseInvoice::getInvoiceId).toList());
+        Map<String, BigDecimal> refundedOf = credits.refundedByPayment(recorded.stream().map(SupplierPayment::getPaymentId).toList());
         Map<String, Row> rows = new HashMap<>();
         for (PurchaseInvoice invoice : recordedInvoices) {
             Row row = rows.computeIfAbsent(invoice.getPartnerId(), id -> new Row(invoice.getPartnerName()));
             BigDecimal paid = paidOf.getOrDefault(invoice.getInvoiceId(), BigDecimal.ZERO);
-            BigDecimal balance = invoice.getTotalAmount().subtract(paid);
-            row.invoiced = row.invoiced.add(invoice.getTotalAmount());
+            // Bought is what was billed less what the supplier's credit notes took back (ADR-107).
+            BigDecimal bought = invoice.getTotalAmount().subtract(creditedOf.getOrDefault(invoice.getInvoiceId(), BigDecimal.ZERO));
+            BigDecimal balance = bought.subtract(paid);
+            row.invoiced = row.invoiced.add(bought);
             row.paid = row.paid.add(paid);
             if (balance.signum() > 0) {
                 row.aged[Allocations.bucket(invoice.getDueDate(), on)] = row.aged[Allocations.bucket(invoice.getDueDate(), on)].add(balance);
@@ -77,7 +82,8 @@ public class PayableService {
         }
         for (SupplierPayment payment : recorded) {
             Row row = rows.computeIfAbsent(payment.getPartnerId(), id -> new Row(payment.getPartnerName()));
-            row.unapplied = row.unapplied.add(payment.getAmount().subtract(allocatedOf.getOrDefault(payment.getPaymentId(), BigDecimal.ZERO)));
+            row.unapplied = row.unapplied.add(payment.getAmount().subtract(allocatedOf.getOrDefault(payment.getPaymentId(), BigDecimal.ZERO))
+                .subtract(refundedOf.getOrDefault(payment.getPaymentId(), BigDecimal.ZERO)));
         }
         Set<String> ids = new LinkedHashSet<>(rows.keySet());
         Map<String, String> names = ids.isEmpty() ? Map.of() : partners.list(project).stream()
