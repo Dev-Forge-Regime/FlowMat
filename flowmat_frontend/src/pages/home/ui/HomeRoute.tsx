@@ -270,12 +270,12 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
   return (
     <div className="home-page min-h-[100svh] bg-[var(--hp-bg)] px-4 pt-8 pb-40 text-[var(--hp-text)] sm:px-8 min-[901px]:pt-16">
       <div className="mx-auto max-w-[1080px]">
-        <header className="mb-10 flex items-center justify-between">
+        <header className="mb-10 flex flex-wrap items-center justify-between gap-2">
           <div className="text-[17px] font-extrabold tracking-tight">
             Flow<span className="text-[var(--accent)]">Mat</span>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center justify-end gap-1.5 whitespace-nowrap">
             <button
               type="button"
               onClick={onRequestDormant}
@@ -316,7 +316,7 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
               {t('Logout')}
             </button>
 
-            <div className="ml-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-[var(--accent-bg)] text-xs font-bold text-[var(--accent)]">
+            <div className="ml-1.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-[var(--accent-bg)] text-xs font-bold text-[var(--accent)]">
               {initials}
             </div>
           </div>
