@@ -8,8 +8,11 @@ import org.myweb.flowmat.domain.crm.api.dto.request.OpportunityRequest;
 import org.myweb.flowmat.domain.crm.api.dto.request.QuoteLinkRequest;
 import org.myweb.flowmat.domain.crm.api.dto.response.CrmActivityResponse;
 import org.myweb.flowmat.domain.crm.api.dto.response.CrmContactResponse;
+import org.myweb.flowmat.domain.crm.api.dto.response.OpportunityPageResponse;
 import org.myweb.flowmat.domain.crm.api.dto.response.OpportunityResponse;
+import org.myweb.flowmat.domain.crm.api.dto.response.OpportunityStageTotals;
 import org.myweb.flowmat.domain.crm.application.CrmService;
+import org.myweb.flowmat.domain.crm.application.OpportunitySearchService;
 import org.myweb.flowmat.global.response.ApiResponse;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -27,6 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class CrmController {
     private final CrmService crm;
+    private final OpportunitySearchService opportunitySearch;
 
     @GetMapping("/crm-contacts")
     public ApiResponse<List<CrmContactResponse>> contacts(@RequestParam(value = "projectId", required = false) String projectId,
@@ -70,8 +74,25 @@ public class CrmController {
 
     @GetMapping("/opportunities")
     public ApiResponse<List<OpportunityResponse>> opportunities(@RequestParam(value = "projectId", required = false) String projectId,
-                                                                @RequestParam(value = "stage", required = false) String stage) {
-        return ApiResponse.ok(crm.opportunities(projectId, stage));
+                                                                @RequestParam(value = "stage", required = false) String stage,
+                                                                @RequestParam(value = "open", defaultValue = "false") boolean open) {
+        return ApiResponse.ok(crm.opportunities(projectId, stage, open));
+    }
+
+    /** A page of the opportunities that match, newest first (docs/architecture/adr/ADR-103-list-paging.md). */
+    @GetMapping("/opportunities/search")
+    public ApiResponse<OpportunityPageResponse> searchOpportunities(@RequestParam(value = "projectId", required = false) String projectId,
+                                                                    @RequestParam(value = "stage", required = false) String stage,
+                                                                    @RequestParam(value = "q", required = false) String text,
+                                                                    @RequestParam(value = "limit", required = false) Integer limit,
+                                                                    @RequestParam(value = "cursor", required = false) String cursor) {
+        return ApiResponse.ok(opportunitySearch.search(projectId, stage, text, limit, cursor));
+    }
+
+    /** What the opportunities at each stage add up to. */
+    @GetMapping("/opportunities/totals")
+    public ApiResponse<List<OpportunityStageTotals>> opportunityTotals(@RequestParam(value = "projectId", required = false) String projectId) {
+        return ApiResponse.ok(opportunitySearch.totals(projectId));
     }
 
     @GetMapping("/opportunities/{opportunityId}")
