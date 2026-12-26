@@ -3,31 +3,33 @@ import { useExpiredWriteOffMutation, type ExpiredWriteOffInput } from '../../../
 import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
 import type { ExpiredWriteOffDto, LotDto } from '../../../shared/types/api'
-import { expiryOutlook } from '../model/expiryOutlookModel'
+import { useLotExpiryOutlookQuery, type LotExpiryOutlookDto } from '../../../entities/inventory/api/useLots'
 import { t } from '../../../shared/i18n/t'
 import { askConfirm } from '../../../shared/ui/ask'
 
-const WEEKS = 8
+const NOTHING: LotExpiryOutlookDto = { expired: [], weeks: [], later: 0 }
 
 /**
  * When LOTs that still hold stock run out (docs/domain/lot-expiry.md "만료 전망"): already expired, then week by week for
  * the next eight weeks, soonest first within each week, so the ones to use first are easy to find. A LOT opens its
- * detail. Hidden when no LOT with stock has an expiry date.
+ * detail. Hidden when no LOT with stock has an expiry date. The server sorts them out, on the project's calendar.
  */
 export function ExpiryOutlook({
   projectId,
-  lots,
   itemLabel,
   onOpen,
 }: {
   projectId: string
-  lots: LotDto[]
   itemLabel: (itemId: string) => string
   onOpen: (lotId: string) => void
 }) {
-  const outlook = expiryOutlook(lots, new Date(), WEEKS)
+  const query = useLotExpiryOutlookQuery(projectId)
+  const outlook = query.data ?? NOTHING
   const operation = useWriteOff(projectId, outlook.expired)
   const hasOperation = operation.done !== null || operation.writeOff.isPending || operation.writeOff.isError
+  if (query.isError && !query.data && !hasOperation) {
+    return <p role="alert" className="ui-danger ui-caption">{errorMessage(query.error, t('Could not load the expiry outlook.'))}</p>
+  }
   const soon = outlook.weeks.reduce((sum, week) => sum + week.lots.length, 0)
   if (outlook.expired.length === 0 && soon === 0 && outlook.later === 0 && !hasOperation) return null
 
@@ -47,7 +49,7 @@ export function ExpiryOutlook({
     <details aria-label={t('Expiry outlook')} className="ui-fold ui-caption" open={outlook.expired.length > 0 || hasOperation}>
       <summary className="ui-click">
         {t('Expiry outlook:')}{' '}
-        <span style={{ color: outlook.expired.length ? 'var(--danger)' : undefined }}>{t('{count} expired with stock', { count: outlook.expired.length })}</span>, {t('{soon} within {weeks} weeks, {later} later', { soon, weeks: WEEKS, later: outlook.later })}
+        <span style={{ color: outlook.expired.length ? 'var(--danger)' : undefined }}>{t('{count} expired with stock', { count: outlook.expired.length })}</span>, {t('{soon} within {weeks} weeks, {later} later', { soon, weeks: outlook.weeks.length, later: outlook.later })}
       </summary>
       <table data-gap="above-snug">
         <tbody>

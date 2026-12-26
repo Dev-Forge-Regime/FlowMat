@@ -73,9 +73,10 @@ export function useRecordInspectionMutation(projectId: string) {
     onSuccess: (_data, body) => {
       void queryClient.invalidateQueries({ queryKey: ['quality-inspections', projectId] })
       void queryClient.invalidateQueries({ queryKey: ['quality-summary', projectId] })
+      // The LOT list can be asked for LOTs whose receipt checks are open.
+      if (body.lotId) void queryClient.invalidateQueries({ queryKey: ['lots', projectId] })
       if (body.quarantineLot) {
         void queryClient.invalidateQueries({ queryKey: ['inventories', projectId] })
-        void queryClient.invalidateQueries({ queryKey: ['lots', projectId] })
         void queryClient.invalidateQueries({ queryKey: ['inventory-transactions'] })
       }
     },

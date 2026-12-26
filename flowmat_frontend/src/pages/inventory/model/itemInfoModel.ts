@@ -1,3 +1,4 @@
+import { nameOf } from '../../../shared/i18n/t'
 import type { ItemDetailsDto } from '../../../shared/types/api'
 
 /** The item's descriptive fields as typed in the form: empty when not recorded. */
@@ -28,5 +29,5 @@ export function itemInfoPayload(form: ItemInfoForm): ItemDetailsDto {
 /** The recorded fields with their labels, for showing an item; empty when none is recorded. */
 export function itemInfoLines(details: ItemDetailsDto | null | undefined): { label: string; value: string }[] {
   if (!details) return []
-  return ITEM_INFO_LABELS.filter(([key]) => details[key]).map(([key, label]) => ({ label, value: details[key] as string }))
+  return ITEM_INFO_LABELS.filter(([key]) => details[key]).map(([key, label]) => ({ label: nameOf('itemInfo', label), value: details[key] as string }))
 }

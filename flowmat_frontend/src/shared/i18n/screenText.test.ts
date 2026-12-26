@@ -31,6 +31,29 @@ const korean = /[가-힣]/
 /** An example to type: an address, an e-mail or a time zone, the same in both languages. */
 const example = /^https?:\/\/|@example\.com$|^[A-Z][a-z]+\/[A-Z][a-z_]+$/
 
+/**
+ * Constants whose words are written in them ({ label: 'Ledger' }, or [key, 'Group'] pairs in a *_LABELS table): shown
+ * as they are, they stay English. A getter that calls t() is not one of them.
+ */
+const literalLabels = new Set<string>()
+for (const [, file] of screenFiles()) {
+  if (!/\.tsx?$/.test(file) || file.includes('.test.')) continue
+  const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+  const holds = (node: ts.Node): boolean => (ts.isPropertyAssignment(node) && node.name.getText(source) === 'label'
+    && ts.isStringLiteralLike(node.initializer) && word.test(node.initializer.text))
+    || (ts.isArrayLiteralExpression(node) && node.elements.length === 2 && node.elements.every(ts.isStringLiteralLike)
+      && word.test((node.elements[1] as ts.StringLiteral).text))
+    || (ts.forEachChild(node, (child) => holds(child) || undefined) ?? false)
+  for (const statement of source.statements) {
+    if (!ts.isVariableStatement(statement)) continue
+    for (const one of statement.declarationList.declarations) {
+      if (/^[A-Z][A-Z_]+$/.test(one.name.getText(source)) && one.initializer && holds(one.initializer)) {
+        literalLabels.add(one.name.getText(source))
+      }
+    }
+  }
+}
+
 function untranslated(file: string): string[] {
   const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   const found: string[] = []
@@ -55,7 +78,38 @@ function untranslated(file: string): string[] {
     }
     return false
   }
+  /** The constant a name stands for: the list it is mapped over, or the entry picked from it. */
+  const constantOf = (name: ts.Identifier): string | null => {
+    for (let node: ts.Node = name.parent; node; node = node.parent) {
+      if (ts.isArrowFunction(node) && node.parameters.some((one) => one.name.getText(source).split(/\W+/).includes(name.text))) {
+        const call = node.parent
+        return ts.isCallExpression(call) ? /^([A-Z][A-Z_]+)\b/.exec(call.expression.getText(source))?.[1] ?? null : null
+      }
+      if (ts.isBlock(node) || ts.isSourceFile(node)) {
+        for (const statement of node.statements) {
+          if (!ts.isVariableStatement(statement)) continue
+          const one = statement.declarationList.declarations.find((each) => each.name.getText(source) === name.text)
+          if (one?.initializer) return /^([A-Z][A-Z_]+)[[.]/.exec(one.initializer.getText(source))?.[1] ?? null
+        }
+      }
+    }
+    return null
+  }
+  /** option.label (or a destructured label) taken from such a constant and drawn without t(). */
+  const rawLabel = (node: ts.Expression): boolean => {
+    if (ts.isPropertyAccessExpression(node) && node.name.text === 'label') {
+      const from = node.expression
+      if (ts.isIdentifier(from)) return literalLabels.has(constantOf(from) ?? '')
+      return literalLabels.has(/^([A-Z][A-Z_]+)\[/.exec(from.getText(source))?.[1] ?? '')
+    }
+    return ts.isIdentifier(node) && node.text === 'label' && literalLabels.has(constantOf(node) ?? '')
+  }
   const visit = (node: ts.Node) => {
+    if (ts.isJsxExpression(node) && node.expression && rawLabel(node.expression)
+      && (ts.isJsxElement(node.parent) || ts.isJsxFragment(node.parent)
+        || (ts.isJsxAttribute(node.parent) && visibleAttributes.test(node.parent.name.getText(source))))) {
+      found.push(`{${node.expression.getText(source)}}`)
+    }
     if (ts.isJsxExpression(node) && node.expression && ts.isIdentifier(node.expression)
       && (ts.isJsxElement(node.parent) || ts.isJsxFragment(node.parent)) && !/^(value|json)$/.test(node.expression.text)
       && fromList(node.expression)) {

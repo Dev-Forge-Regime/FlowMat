@@ -197,35 +197,6 @@ export interface ReceiptCheckCounts {
   failed: number
 }
 
-/**
- * The receipt checks each LOT still needs (docs/domain/inspection-standard.md), by the rule of the LOT's Receipt checks.
- * Only LOTs with a required check missing or a failed check are in the map; inspections without a LOT do not count.
- */
-export function receiptCheckCounts(
-  lots: { lotId: string; itemId: string }[],
-  standards: InspectionStandardDto[],
-  inspections: QualityInspectionDto[],
-): Map<string, ReceiptCheckCounts> {
-  const byLot = new Map<string, QualityInspectionDto[]>()
-  for (const inspection of inspections) {
-    if (!inspection.lotId) continue
-    const found = byLot.get(inspection.lotId)
-    if (found) {
-      found.push(inspection)
-    } else {
-      byLot.set(inspection.lotId, [inspection])
-    }
-  }
-  const counts = new Map<string, ReceiptCheckCounts>()
-  for (const lot of lots) {
-    const lines = receiptChecklist(standards, lot.itemId, byLot.get(lot.lotId) ?? [])
-    const missing = lines.filter((line) => line.required && line.status === 'missing').length
-    const failed = lines.filter((line) => line.status === 'fail').length
-    if (missing > 0 || failed > 0) counts.set(lot.lotId, { missing, failed })
-  }
-  return counts
-}
-
 /** "1 required check missing · 1 failed". */
 export function receiptCheckText(counts: ReceiptCheckCounts): string {
   const parts: string[] = []

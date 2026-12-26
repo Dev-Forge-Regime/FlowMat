@@ -12,14 +12,6 @@ async function fetchInventories(projectId: string, itemId?: string, location?: s
   return unwrapApiResponse(envelope)
 }
 
-export function useInventoriesQuery(projectId: string) {
-  return useQuery<InventoryDto[]>({
-    queryKey: ['inventories', projectId],
-    queryFn: () => fetchInventories(projectId),
-    enabled: Boolean(projectId),
-  })
-}
-
 /** Every stock record of an item, of a listed place with the places inside it, or of both; of the whole project without them. */
 export function useScopedStockQuery(projectId: string, scope: { itemId: string; location: string }, enabled: boolean) {
   return useQuery<InventoryDto[]>({
