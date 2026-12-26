@@ -93,3 +93,21 @@ test('warehouse tasks page, search and narrow by who does them on the server', a
   await expect(section).toContainText('No tasks match.')
   expect(whole()).toEqual([])
 })
+
+test('a nonconformity says how bad it is in Korean, and the tasks keep their distance from what is under them', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('flowmat.language', 'ko'))
+  await mockProject(page)
+  await page.goto(`/projects/${projectId}/inventory?tab=quality`)
+  const section = page.getByRole('region', { name: '부적합', exact: true })
+  await expect(section.getByRole('table').getByRole('row').nth(1)).toContainText('경미')
+  await section.getByRole('table').getByRole('button', { name: '열기' }).first().click()
+  await expect(section.getByText(/^경미 · /)).toBeVisible()
+  await expect(section).not.toContainText('minor')
+  await page.goto(`/projects/${projectId}/inventory?tab=tasks`)
+  await page.getByRole('combobox', { name: '작업 상태' }).selectOption('')
+  const table = page.getByRole('table', { name: '작업 목록' })
+  const more = page.getByText(/^새것부터 100건을/)
+  await expect(more).toBeVisible()
+  const [above, below] = [await table.boundingBox(), await more.boundingBox()]
+  expect((below?.y ?? 0) - (above?.y ?? 0) - (above?.height ?? 0)).toBeGreaterThanOrEqual(8)
+})

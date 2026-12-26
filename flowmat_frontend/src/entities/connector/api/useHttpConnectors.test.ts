@@ -53,9 +53,11 @@ describe('recovering durable HTTP results after a lost POST response', () => {
     const client = mock.client!
     const affected = [['flow-runs', 'workflow'], ['flow-run-steps', 'run'], ['flow-run-attempts', 'run', 'step'],
       ['flow-run-events', 'run'], ['flow-run-lineage', 'run', 'step']]
-    client.setQueryData(affected[0], [{ flowRunId: 'run', status: 'running' }])
+    // Read in pages; and a run read by itself.
+    client.setQueryData(affected[0], { pages: [{ items: [{ flowRunId: 'run', status: 'running' }], nextCursor: null }], pageParams: [null] })
+    client.setQueryData(['flow-runs', 'workflow', 'one', 'run'], { flowRunId: 'run', status: 'running' })
     for (const key of affected.slice(1)) client.setQueryData(key, [{ status: 'running' }])
-    client.setQueryData(['flow-runs', 'other-workflow'], [{ flowRunId: 'other-run', status: 'running' }])
+    client.setQueryData(['flow-runs', 'other-workflow'], { pages: [{ items: [{ flowRunId: 'other-run', status: 'running' }], nextCursor: null }], pageParams: [null] })
     client.setQueryData(['flow-run-steps', 'other-run'], [{ status: 'running' }])
     client.setQueryData(httpExecutionsKey('run', 'step'), [pending])
     const reviewKey = httpAttentionPageKey('alice', 'project', 'ALL', null)
@@ -64,6 +66,7 @@ describe('recovering durable HTTP results after a lost POST response', () => {
       httpStatus: 202, output: { ok: true }, outputJson: '{"ok":true}', completedAt: '2026-10-24T00:00:01Z' }], message: null })
     await readResults()
     for (const key of affected) expect(client.getQueryState(key)?.isInvalidated, key.join('/')).toBe(true)
+    expect(client.getQueryState(['flow-runs', 'workflow', 'one', 'run'])?.isInvalidated).toBe(true)
     expect(client.getQueryState(reviewKey)?.isInvalidated).toBe(true)
     expect(client.getQueryState(['flow-runs', 'other-workflow'])?.isInvalidated).toBe(false)
     expect(client.getQueryState(['flow-run-steps', 'other-run'])?.isInvalidated).toBe(false)

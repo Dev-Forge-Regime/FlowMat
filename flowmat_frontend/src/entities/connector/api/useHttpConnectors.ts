@@ -19,10 +19,15 @@ function executionStates(rows: HttpExecution[]): string {
     .sort().join('\n')
 }
 
+/** Whether what was read is this run, or pages of runs with it among them. */
+function holdsRun(data: unknown, runId: string): boolean {
+  const read = data as { flowRunId?: string; pages?: { items: { flowRunId: string }[] }[] } | undefined
+  return read?.flowRunId === runId || Boolean(read?.pages?.some((page) => page.items.some((run) => run.flowRunId === runId)))
+}
+
 async function reconcileRunViews(client: QueryClient, runId: string): Promise<void> {
   const filters: QueryFilters[] = [
-    { queryKey: ['flow-runs'], predicate: (query) => Array.isArray(query.state.data) && query.state.data.some((run: unknown) =>
-      run !== null && typeof run === 'object' && 'flowRunId' in run && run.flowRunId === runId) },
+    { queryKey: ['flow-runs'], predicate: (query) => holdsRun(query.state.data, runId) },
     ...['flow-run-steps', 'flow-run-attempts', 'flow-run-events', 'flow-run-lineage'].map((kind) => ({ queryKey: [kind, runId] })),
     { queryKey: httpAttentionKey },
   ]

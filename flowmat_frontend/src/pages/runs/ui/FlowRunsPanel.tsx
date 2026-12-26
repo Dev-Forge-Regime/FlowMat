@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
 import { httpClient } from '../../../shared/api/httpClient'
+import { usePagedList } from '../../../shared/api/pagedList'
 import { unwrapApiResponse } from '../../../shared/api/unwrapApiResponse'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { revisionLoops, stepPasses } from '../../../entities/workflow/model/flowLoops'
@@ -18,10 +19,12 @@ import { FlowRunResultPanel } from './FlowRunResultPanel'
 import { FlowRunEventLog } from './FlowRunEventLog'
 import { FlowRunJsonValue } from './FlowRunJsonValue'
 import type { ApiEnvelope, WorkflowDto, WorkflowRevisionDetailDto, WorkflowRevisionDto } from '../../../shared/types/api'
+import { MoreRows } from '../../../shared/ui/PagedList'
 import { nameOf, t } from '../../../shared/i18n/t'
 
 type FlowRun = {
   flowRunId: string
+  workflowId: string
   workflowRevisionId: string
   productionRunId: string | null
   runType: string
@@ -258,12 +261,19 @@ export function FlowRunsPanel({
   const published = revisions.filter((revision) => revision.status === 'published')
   const selectedRevisionId = published.some((revision) => revision.workflowRevisionId === revisionId)
     ? revisionId : published[0]?.workflowRevisionId ?? ''
-  const runsQuery = useQuery({
-    queryKey: ['flow-runs', workflowId],
-    queryFn: () => getData<FlowRun[]>(`/flow-runs?workflowId=${encodeURIComponent(workflowId)}`),
-    enabled: Boolean(workflowId && workflows.some((workflow) => workflow.workflowId === workflowId)),
+  const runsQuery = usePagedList<FlowRun>(['flow-runs', workflowId], '/flow-runs',
+    { workflowId: workflows.some((workflow) => workflow.workflowId === workflowId) ? workflowId : '' }, {})
+  const listed = !runsQuery.isError ? runsQuery.data?.pages.flatMap((page) => page.items) ?? [] : []
+  // The run in the address may be older than the pages read; then it is read by itself, if it is one of this workflow's.
+  const requestedQuery = useQuery({
+    queryKey: ['flow-runs', workflowId, 'one', requestedRunId],
+    queryFn: () => getData<FlowRun>(`/flow-runs/${encodeURIComponent(requestedRunId ?? '')}`),
+    enabled: Boolean(requestedRunId && runsQuery.isSuccess && !listed.some((run) => run.flowRunId === requestedRunId)),
+    retry: false,
   })
-  const runs = !runsQuery.isError ? runsQuery.data ?? [] : []
+  const older = !requestedQuery.isError && requestedQuery.data?.workflowId === workflowId
+    && !listed.some((run) => run.flowRunId === requestedRunId) ? requestedQuery.data : null
+  const runs = older ? [...listed, older] : listed
   const selectedRunId = requestedRunId
     ? runs.some((run) => run.flowRunId === requestedRunId) ? requestedRunId : ''
     : runs[0]?.flowRunId ?? ''
@@ -530,7 +540,7 @@ export function FlowRunsPanel({
 
       {runsQuery.isLoading && <p>{t('Loading Flow Runs...')}</p>}
       {runsQuery.isError && <p role="alert">{errorMessage(runsQuery.error, t('Could not load Flow Runs.'))}</p>}
-      {requestedRunId && !selectedRunId && !runsQuery.isPending && !runsQuery.isFetching && !runsQuery.isError
+      {requestedRunId && !selectedRunId && !runsQuery.isPending && !runsQuery.isFetching && !runsQuery.isError && !requestedQuery.isFetching
         && <p role="alert">{t('Requested Flow Run is unavailable.')}</p>}
       {runs.length === 0 && !runsQuery.isLoading && <p className="inspector-hint">{t('No Flow Runs for this workflow.')}</p>}
       {runs.length > 0 && (
@@ -549,6 +559,7 @@ export function FlowRunsPanel({
           </select>
         </label>
       )}
+      <MoreRows query={runsQuery} shown={listed.length} />
 
       {selectedRun && (
         <>

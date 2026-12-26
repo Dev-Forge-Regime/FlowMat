@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 /**
@@ -24,7 +25,7 @@ test('each branch of a Split says the share it received and what its connection 
 
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const request = route.request()
-    const { pathname } = new URL(request.url())
+    const pathname = mockedPath(request)
     if (await answerAuth(route, pathname)) return
     if (request.method() !== 'GET') throw new Error(`Unexpected write ${request.method()} ${pathname}`)
     if (pathname === '/api/workflows') return ok(route, [{ workflowId: 'wf-split', projectId: 'prj-split', workflowName: 'Split flow' }])

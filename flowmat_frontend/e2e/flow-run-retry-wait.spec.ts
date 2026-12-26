@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 /**
@@ -29,7 +30,7 @@ test('a step waiting to retry and a running attempt with a time limit are shown'
 
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const request = route.request()
-    const { pathname } = new URL(request.url())
+    const pathname = mockedPath(request)
     if (await answerAuth(route, pathname)) return
     if (request.method() !== 'GET') throw new Error(`Unexpected write ${request.method()} ${pathname}`)
     if (pathname === '/api/workflows') return ok(route, [{ workflowId: 'wf-wait', projectId: 'prj-wait', workflowName: 'Retry flow' }])

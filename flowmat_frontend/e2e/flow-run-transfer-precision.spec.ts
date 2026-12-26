@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 const projectId = 'prj-transfer-json'
@@ -54,7 +55,7 @@ async function fixture(page: Page, transfer: Transfer) {
   }
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const request = route.request()
-    const { pathname } = new URL(request.url())
+    const pathname = mockedPath(request)
     if (await answerAuth(route, pathname)) return
     if (request.method() !== 'GET') {
       state.writes.push(`${request.method()} ${pathname}`)

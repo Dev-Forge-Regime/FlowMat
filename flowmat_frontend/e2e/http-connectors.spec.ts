@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 const projectId = 'prj-http'
@@ -16,7 +17,7 @@ const port = { processIoId: 'out-http', processId: process.processId, projectId,
 async function setup(page: Page, handler: (pathname: string, method: string, route: import('@playwright/test').Route) => Promise<boolean>, role = 'owner') {
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const request = route.request()
-    const { pathname } = new URL(request.url())
+    const pathname = mockedPath(request)
     if (await answerAuth(route, pathname)) return
     if (await handler(pathname, request.method(), route)) return
     if (request.method() !== 'GET') return route.fulfill({ status: 404, contentType: 'application/json',

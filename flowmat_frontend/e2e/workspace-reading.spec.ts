@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 /**
@@ -33,7 +34,7 @@ test.use({ viewport: { width: 1440, height: 1000 } })
 async function openBakery(page: Page, hash = '') {
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const request = route.request()
-    const { pathname } = new URL(request.url())
+    const pathname = mockedPath(request)
     if (await answerAuth(route, pathname)) return
     if (request.method() !== 'GET') {
       return route.fulfill({ status: 404, contentType: 'application/json',
@@ -53,6 +54,7 @@ async function openBakery(page: Page, hash = '') {
     // R-0001 is running: Mix done, Bake retried after a failure, Cool waiting, and a step for a process removed since.
     if (pathname === '/api/production-runs') return ok(route, [productionRun('run-1', 'R-0001', 'running'),
       productionRun('run-2', 'R-0002', 'finished')])
+    if (pathname === '/api/production-runs/run-1') return ok(route, productionRun('run-1', 'R-0001', 'running'))
     if (pathname === '/api/production-runs/run-1/steps') {
       return ok(route, [runStep('proc-mix', 'completed', 1), runStep('proc-bake', 'failed', 2), runStep('proc-bake', 'running', 3),
         runStep('proc-cool', 'planned', 4), runStep('proc-old', 'completed', 5)])
