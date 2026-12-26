@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { httpClient } from '../../../shared/api/httpClient'
+import { usePagedList } from '../../../shared/api/pagedList'
 import { unwrapApiResponse } from '../../../shared/api/unwrapApiResponse'
 import type { ApiEnvelope } from '../../../shared/types/api'
 
@@ -133,9 +134,10 @@ export function useCrmContactsQuery(projectId: string) {
   return useQuery<CrmContactDto[]>(list(keys.contacts(projectId), `/crm-contacts?projectId=${encodeURIComponent(projectId)}`, Boolean(projectId)))
 }
 
-export function useCrmActivitiesQuery(projectId: string) {
-  return useQuery<CrmActivityDto[]>(list(keys.activities(projectId), `/crm-activities?projectId=${encodeURIComponent(projectId)}`,
-    Boolean(projectId)))
+/** What happened on one deal, newest first. */
+export function useDealActivitiesQuery(projectId: string, opportunityId: string) {
+  return useQuery<CrmActivityDto[]>(list([...keys.activities(projectId), opportunityId],
+    `/crm-activities?projectId=${encodeURIComponent(projectId)}&opportunityId=${encodeURIComponent(opportunityId)}`, Boolean(projectId && opportunityId)))
 }
 
 export function useCrmFollowUpsQuery(projectId: string) {
@@ -143,9 +145,40 @@ export function useCrmFollowUpsQuery(projectId: string) {
     Boolean(projectId)))
 }
 
-export function useOpportunitiesQuery(projectId: string) {
-  return useQuery<OpportunityDto[]>(list(keys.opportunities(projectId), `/opportunities?projectId=${encodeURIComponent(projectId)}`,
-    Boolean(projectId)))
+/** Every deal neither won nor lost, the newest number first. */
+export function useOpenOpportunitiesQuery(projectId: string) {
+  return useQuery<OpportunityDto[]>(list([...keys.opportunities(projectId), 'open'],
+    `/opportunities?projectId=${encodeURIComponent(projectId)}&open=true`, Boolean(projectId)))
+}
+
+/** Deals won, or lost, a page at a time, newest first; `q` is looked for in the number, the title and the customer (ADR-103). */
+export function useClosedOpportunityPages(projectId: string, stage: 'won' | 'lost', q: string) {
+  return usePagedList<OpportunityDto>(keys.opportunities(projectId), '/opportunities', projectId, { stage, ...(q && { q }) })
+}
+
+/** One deal, whatever page it is on; `known` shows until it is read. */
+export function useOpportunityQuery(projectId: string, opportunityId: string | null, known?: OpportunityDto) {
+  return useQuery<OpportunityDto>({
+    queryKey: [...keys.opportunities(projectId), 'one', opportunityId],
+    queryFn: async () => unwrapApiResponse(await httpClient.get<ApiEnvelope<OpportunityDto>>(`/opportunities/${encodeURIComponent(opportunityId ?? '')}`)),
+    enabled: Boolean(projectId && opportunityId),
+    placeholderData: known?.opportunityId === opportunityId ? known : undefined,
+  })
+}
+
+/** What the deals of a stage add up to (ADR-060 decision 8); `unjudged` have no amount or no probability to weigh. */
+export interface OpportunityStageTotals {
+  stage: OpportunityStage
+  count: number
+  amount: number
+  weighted: number
+  unjudged: number
+}
+
+/** @param q only the deals a search for it finds */
+export function useOpportunityTotalsQuery(projectId: string, q = '') {
+  return useQuery<OpportunityStageTotals[]>(list([...keys.opportunities(projectId), 'totals', q],
+    `/opportunities/totals?${new URLSearchParams({ projectId, ...(q && { q }) }).toString()}`, Boolean(projectId)))
 }
 
 /** Links the quote an opportunity led to (ADR-060 decision 5); used by the sales screen after a quote is written from one. */

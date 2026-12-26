@@ -1,11 +1,14 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
-  useCrmActivitiesQuery,
+  useClosedOpportunityPages,
   useCrmContactsQuery,
   useCrmFollowUpsQuery,
   useCrmMutations,
-  useOpportunitiesQuery,
+  useDealActivitiesQuery,
+  useOpenOpportunitiesQuery,
+  useOpportunityQuery,
+  useOpportunityTotalsQuery,
   type ActivityKind,
   type OpportunityDto,
   type OpportunityStage,
@@ -15,10 +18,11 @@ import { usePartnersQuery } from '../../../entities/partner/api/usePartners'
 import { t } from '../../../shared/i18n/t'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { localToday } from '../../../shared/lib/localDate'
+import { MoreRows, SearchBox, useSearchText } from '../../../shared/ui/PagedList'
 import { won } from '../../billing/model/billingModel'
 import { parseWon } from '../../billing/model/paymentModel'
 import {
-  dealLineForms, dealLinesPayload, EMPTY_DEAL_LINE, forecast, KINDS, kindText, overdue, parseProbability, pipeline, quoteLinesFrom, STAGES,
+  dealLineForms, dealLinesPayload, EMPTY_DEAL_LINE, KINDS, kindText, openDeals, overdue, parseProbability, quoteLinesFrom, STAGES,
   stageText, suggestWon, type DealLineForm,
 } from '../model/crmModel'
 import './crm.css'
@@ -30,10 +34,19 @@ import './crm.css'
  */
 export function CrmRoute() {
   const { projectId = '' } = useParams<{ projectId: string }>()
-  const opportunities = useOpportunitiesQuery(projectId)
+  // Deals being worked on are all read; those won or lost only grow in number, so they come in pages and are searched for.
+  const working = useOpenOpportunitiesQuery(projectId)
+  const totals = useOpportunityTotalsQuery(projectId)
+  const search = useSearchText()
+  // The sum over a column is of the cards that belong in it, so the closed columns' follow the search; the open ones do not.
+  const found = useOpportunityTotalsQuery(projectId, search.text)
+  const closed = { won: useClosedOpportunityPages(projectId, 'won', search.text), lost: useClosedOpportunityPages(projectId, 'lost', search.text) }
   const [openId, setOpenId] = useState<string | null>(null)
-  const open = (opportunities.data ?? []).find((one) => one.opportunityId === openId) ?? null
-  const expected = forecast(opportunities.data ?? [])
+  const items = (stage: OpportunityStage) => stage === 'won' || stage === 'lost' ? closed[stage].data?.pages.flatMap((page) => page.items) ?? []
+    : (working.data ?? []).filter((one) => one.stage === stage)
+  const open = useOpportunityQuery(projectId, openId, STAGES.flatMap(items).find((one) => one.opportunityId === openId)).data ?? null
+  const expected = openDeals(totals.data ?? [])
+  const failure = working.error ?? totals.error ?? found.error ?? closed.won.error ?? closed.lost.error
   return <div className="crm-route app-page">
     <Link to="/" className="ui-back-link">{t('Back to home')}</Link>
     <h1>{t('Customers and deals')}</h1>
@@ -41,21 +54,27 @@ export function CrmRoute() {
     <div className="crm-layout">
       <div className="ui-column ui-field--shrink">
         <section aria-label={t('Pipeline')} className="crm-pipeline">
-          {opportunities.isError && <p role="alert">{errorMessage(opportunities.error)}</p>}
-          {opportunities.isSuccess && <p aria-label={t('Forecast')} className="crm-forecast">
-            {t('Forecast of open deals: {amount} won', { amount: won(expected.amount) })}
+          {failure && <p role="alert">{errorMessage(failure)}</p>}
+          {totals.isSuccess && <p aria-label={t('Forecast')} className="crm-forecast">
+            {t('Forecast of open deals: {amount} won', { amount: won(expected.weighted) })}
             {expected.unjudged > 0 && <span> · {t('{count} with no probability', { count: expected.unjudged })}</span>}
           </p>}
-          {pipeline(opportunities.data ?? []).map((column) => <section key={column.stage} aria-label={stageText(column.stage)} className="crm-stage">
-            <h2>{stageText(column.stage)} <span>{column.items.length} · {won(column.amount)}
-              {column.weighted > 0 ? ` · ${t('forecast {amount}', { amount: won(column.weighted) })}` : ''}</span></h2>
-            {column.items.map((one) => <button key={one.opportunityId} type="button" className="crm-card"
+          <SearchBox label={t('Search won and lost deals')} placeholder={t('won or lost: number, title, customer')} search={search} />
+          {STAGES.map((stage) => ({ stage, sum: (stage === 'won' || stage === 'lost' ? found : totals).data?.find((one) => one.stage === stage) })).map(({ stage, sum }) => <section key={stage}
+            aria-label={stageText(stage)} className="crm-stage">
+            <h2>{stageText(stage)} {sum && <span>{sum.count} · {won(sum.amount)}
+              {sum.weighted > 0 ? ` · ${t('forecast {amount}', { amount: won(sum.weighted) })}` : ''}</span>}</h2>
+            {items(stage).map((one) => <button key={one.opportunityId} type="button" className="crm-card"
               aria-pressed={one.opportunityId === openId} onClick={() => setOpenId(one.opportunityId)}>
               <strong>{one.opportunityNumber} {one.title}</strong>
               <span>{one.partnerName ?? '—'}{one.expectedAmount != null ? ` · ${won(one.expectedAmount)}` : ''}
                 {one.probability != null ? ` · ${one.probability}%` : ''}</span>
               {one.orderNumber && <span>{one.orderNumber} · {orderStatusText(one.orderStatus)}</span>}
             </button>)}
+            {(stage === 'won' || stage === 'lost') && <>
+              {search.text && closed[stage].isSuccess && items(stage).length === 0 && <p className="inspector-hint">{t('No deals match.')}</p>}
+              <MoreRows query={closed[stage]} shown={items(stage).length} />
+            </>}
           </section>)}
         </section>
         <FollowUps projectId={projectId} />
@@ -114,7 +133,7 @@ function NewOpportunity({ projectId, onOpened }: { projectId: string; onOpened: 
 function OpportunityPanel({ projectId, opportunity, onClose }: { projectId: string; opportunity: OpportunityDto; onClose: () => void }) {
   const { change, log } = useCrmMutations(projectId)
   const contacts = (useCrmContactsQuery(projectId).data ?? []).filter((one) => one.partnerId === opportunity.partnerId && one.active)
-  const activities = (useCrmActivitiesQuery(projectId).data ?? []).filter((one) => one.opportunityId === opportunity.opportunityId)
+  const activities = useDealActivitiesQuery(projectId, opportunity.opportunityId).data ?? []
   const [stage, setStage] = useState<OpportunityStage>(opportunity.stage)
   const [lostReason, setLostReason] = useState(opportunity.lostReason ?? '')
   const [entry, setEntry] = useState({ kind: 'call' as ActivityKind, happenedOn: localToday(new Date()), contactId: '', summary: '',

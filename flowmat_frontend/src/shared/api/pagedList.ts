@@ -9,8 +9,12 @@ export interface ListPage<T> {
   nextCursor: string | null
 }
 
-async function readPage<P>(path: string, projectId: string, filter: Record<string, string>, limit: number, cursor: string | null): Promise<P> {
-  const params = new URLSearchParams({ projectId, ...filter, limit: String(limit) })
+/** What a list is of: a project by its id, or something else by its name, such as a workflow. */
+type Scope = string | Record<string, string>
+const scoped = (scope: Scope) => typeof scope === 'string' ? { projectId: scope } : scope
+
+async function readPage<P>(path: string, scope: Scope, filter: Record<string, string>, limit: number, cursor: string | null): Promise<P> {
+  const params = new URLSearchParams({ ...scoped(scope), ...filter, limit: String(limit) })
   if (cursor) params.set('cursor', cursor)
   return unwrapApiResponse(await httpClient.get<ApiEnvelope<P>>(`${path}/search?${params.toString()}`))
 }
@@ -29,13 +33,13 @@ export async function readEveryPage<T>(path: string, projectId: string, filter: 
 
 /** A list a page at a time from its search address: what is loaded is not all there is while there is a next page. */
 export function usePagedList<T, P extends ListPage<T> = ListPage<T>>(
-  queryKey: QueryKey, path: string, projectId: string, filter: Record<string, string>, pageSize = 100,
+  queryKey: QueryKey, path: string, scope: Scope, filter: Record<string, string>, pageSize = 100,
 ) {
   return useInfiniteQuery({
     queryKey: [...queryKey, 'pages', filter, pageSize],
-    queryFn: ({ pageParam }) => readPage<P>(path, projectId, filter, pageSize, pageParam),
+    queryFn: ({ pageParam }) => readPage<P>(path, scope, filter, pageSize, pageParam),
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.nextCursor,
-    enabled: Boolean(projectId),
+    enabled: Object.values(scoped(scope)).every(Boolean),
   })
 }

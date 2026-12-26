@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 const projectId = 'prj-flow-pending'
@@ -22,8 +23,7 @@ async function fixture(page: Page, graph = false) {
   }
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const request = route.request()
-    const url = new URL(request.url())
-    const path = url.pathname
+    const path = mockedPath(request)
     const method = request.method()
     if (await answerAuth(route, path)) return
     if (method === 'GET') state.reads.push(path)
