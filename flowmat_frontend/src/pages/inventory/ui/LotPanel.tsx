@@ -36,7 +36,7 @@ export function LotPanel({ projectId, items }: { projectId: string; items: ItemD
   const [filter, setFilter] = useState<LotFilter>(EMPTY_FILTER)
   const search = useSearchText()
   const asked: LotSearch = { ...filter, q: search.text }
-  const filtering = Object.values(asked).some(Boolean)
+  const filtering = Object.values(asked).some(Boolean) || Boolean(search.input)
   const lotsQuery = useLotPages(projectId, asked)
   const shown = lotsQuery.data?.pages.flatMap((page) => page.items) ?? []
   const receiptChecks = new Map(lotsQuery.data?.pages.flatMap((page) => page.receiptChecks ?? []).map((one) => [one.lotId, one]))
@@ -77,7 +77,8 @@ export function LotPanel({ projectId, items }: { projectId: string; items: ItemD
             {t('No LOTs yet. Turn on “Track stock per LOT” for an item, then register LOTs here.')}
           </p>
         )}
-        {(shown.length > 0 || filtering) && (
+        {/* Stays while a list is read, so that what is being typed is not taken away; gone only when there is nothing to find. */}
+        {!(lotsQuery.isSuccess && shown.length === 0 && !filtering) && (
           <div role="search" aria-label={t('Filter LOTs')} className="ui-wrap-row ui-caption ui-mb2">
             <SearchBox label={t('Search LOTs')} placeholder={t('LOT number or item')} search={search} />
             <select value={filter.status} onChange={(e) => setFilter((f) => ({ ...f, status: e.target.value }))} aria-label={t('LOT status')}>
@@ -122,43 +123,45 @@ export function LotPanel({ projectId, items }: { projectId: string; items: ItemD
           </EmptyState>
         )}
         {shown.length > 0 && (
-          <table aria-label={t('LOTs')} data-width="full">
-            <thead>
-              <tr className="ui-thead-row">
-                <th className="ui-cell">{t('LOT')}</th>
-                <th className="ui-cell">{t('Item')}</th>
-                <th className="ui-cell ui-right">{t('On hand')}</th>
-                <th className="ui-cell ui-right">{t('Reserved')}</th>
-                <th className="ui-cell">{t('Expiry')}</th>
-                <th className="ui-cell">{t('Status')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((lot) => (
-                <tr
-                  key={lot.lotId}
-                  onClick={() => setSelectedId(lot.lotId)}
-                  className="ui-row ui-click"
-                  style={{ background: lot.lotId === selectedId ? 'var(--accent-bg)' : undefined }}
-                >
-                  <td className="ui-cell">
-                    <code>{lot.lotNo}</code>
-                    {receiptChecks.has(lot.lotId) && (
-                      <div className="ui-tiny ui-caution">{receiptCheckText(receiptChecks.get(lot.lotId)!)}</div>
-                    )}
-                  </td>
-                  <td className="ui-cell">{itemLabel.get(lot.itemId) ?? lot.itemId}</td>
-                  <td className="ui-cell ui-right">{formatQty(lot.quantityOnHand)}</td>
-                  <td className="ui-cell ui-right">{formatQty(lot.quantityReserved)}</td>
-                  <td className="ui-cell" style={{ color: lot.expired ? 'var(--danger)' : undefined }}>
-                    {lot.expiryDate ?? '-'}
-                    {lot.expired && <strong className="ui-chip--text">{t('expired')}</strong>}
-                  </td>
-                  <td className="ui-cell"><StatusBadge kind="lot" status={lot.lotStatus} /></td>
+          <div className="ui-scroll-x">
+            <table aria-label={t('LOTs')} data-width="full" className="ui-nowrap-head">
+              <thead>
+                <tr className="ui-thead-row">
+                  <th className="ui-cell">{t('LOT')}</th>
+                  <th className="ui-cell">{t('Item')}</th>
+                  <th className="ui-cell ui-right">{t('On hand')}</th>
+                  <th className="ui-cell ui-right">{t('Reserved')}</th>
+                  <th className="ui-cell">{t('Expiry')}</th>
+                  <th className="ui-cell">{t('Status')}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {shown.map((lot) => (
+                  <tr
+                    key={lot.lotId}
+                    onClick={() => setSelectedId(lot.lotId)}
+                    className="ui-row ui-click"
+                    style={{ background: lot.lotId === selectedId ? 'var(--accent-bg)' : undefined }}
+                  >
+                    <td className="ui-cell">
+                      <code className="ui-nowrap-text">{lot.lotNo}</code>
+                      {receiptChecks.has(lot.lotId) && (
+                        <div className="ui-tiny ui-caution">{receiptCheckText(receiptChecks.get(lot.lotId)!)}</div>
+                      )}
+                    </td>
+                    <td className="ui-cell">{itemLabel.get(lot.itemId) ?? lot.itemId}</td>
+                    <td className="ui-cell ui-right">{formatQty(lot.quantityOnHand)}</td>
+                    <td className="ui-cell ui-right">{formatQty(lot.quantityReserved)}</td>
+                    <td className="ui-cell" style={{ color: lot.expired ? 'var(--danger)' : undefined }}>
+                      {lot.expiryDate ?? '-'}
+                      {lot.expired && <strong className="ui-chip--text">{t('expired')}</strong>}
+                    </td>
+                    <td className="ui-cell"><StatusBadge kind="lot" status={lot.lotStatus} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
         <MoreRows query={lotsQuery} shown={shown.length} />
       </section>
@@ -214,7 +217,7 @@ function CreateLotForm({ projectId, items, onCreated }: { projectId: string; ite
           </label>
           <label className="ui-field">
             <span>{t('LOT number *')}</span>
-            <input value={form.lotNo} onChange={(e) => setForm((f) => ({ ...f, lotNo: e.target.value }))} placeholder="e.g. 2026-09-A01" required />
+            <input value={form.lotNo} onChange={(e) => setForm((f) => ({ ...f, lotNo: e.target.value }))} placeholder={t('e.g. 2026-09-A01')} required />
           </label>
           <label className="ui-field">
             <span>{t('Expiry date')}</span>

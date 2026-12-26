@@ -77,7 +77,7 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
   }
   const nothingToInspect = lotPages.isPending || (targets.length === 0 && !search.text)
   // With no LOT in the project the items are everything there is to choose from.
-  const finder = (lots.length > 0 || search.input || search.text || lotPages.isError) && <>
+  const finder = !(lotPages.isSuccess && lots.length === 0 && !search.input && !search.text) && <>
     <SearchBox label={t('Search LOTs and items')} placeholder={t('LOT number or item')} search={search} />
     {lotPages.isError && <p role="alert" className="ui-danger ui-flush">{errorMessage(lotPages.error, t('Could not load the LOTs.'))}</p>}
     {lotPages.isSuccess && targets.length === 0 && <span className="inspector-hint">{t('No LOT or item matches.')}</span>}

@@ -5,6 +5,7 @@ import { errorMessage } from '../../../shared/lib/errorMessage'
 import { localToday } from '../../../shared/lib/localDate'
 import { won } from '../model/billingModel'
 import { fullCredits, offsetPayload, type CreditUses } from '../model/offsetModel'
+import { namingTheBox } from '../model/purchaseCreditModel'
 import { newRequestId } from './PaymentParts'
 import { ClosedDateNote, useClosedThrough } from './ClosedMonth'
 
@@ -26,7 +27,7 @@ export function OffsetForm({ projectId, suppliers, pending, error, recorded, onR
   const credits = query.data ?? []
   const open = credits.filter((one) => one.leftAmount > 0)
   const total = open.reduce((sum, one) => sum + (Number((uses[one.returnId] ?? '').replace(/,/g, '')) || 0), 0)
-  const shown = problem ?? (error ? errorMessage(error) : null)
+  const shown = problem ?? (error ? namingTheBox(errorMessage(error)) : null)
   // The server says so when a supplier credit note may be for the same return (ADR-107); the person then says it is not.
   const asked = Boolean(error) && String((error as { message?: unknown }).message).includes('confirmSeparate')
   const [separate, setSeparate] = useState(false)

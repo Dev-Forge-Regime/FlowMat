@@ -33,6 +33,24 @@ export function monthRows(months: string[], sales: InvoiceSupplyTotalsDto | unde
   return months.map((month) => ({ month, sales: of(sales, month), purchases: of(purchases, month) }))
 }
 
+/** A round number at or above the value, so a grid line has a plain label; 0 for none. */
+function roundUp(value: number): number {
+  if (value <= 0) return 0
+  const step = 10 ** Math.floor(Math.log10(value))
+  return Math.ceil(value / step) * step
+}
+
+/**
+ * How far the monthly chart reaches above and below 0. A month is below 0 when its credit notes are more than what was invoiced;
+ * without one nothing is drawn below, and with no value at all 1 above is only a scale.
+ */
+export function chartReach(months: MonthTotal[]): { above: number; below: number } {
+  const values = months.flatMap((one) => [one.sales, one.purchases])
+  const below = roundUp(-Math.min(0, ...values))
+  const above = roundUp(Math.max(0, ...values))
+  return { above: above || (below ? 0 : 1), below }
+}
+
 /** The last day of a month given as yyyy-mm. */
 export function monthEnd(month: string): string {
   const [year, number] = month.split('-').map(Number)
