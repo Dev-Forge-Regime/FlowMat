@@ -59,3 +59,19 @@ test('a label stands apart from its entry', async ({ page }) => {
     return entry.getBoundingClientRect().left - range.getBoundingClientRect().right
   })).toBeGreaterThanOrEqual(4)
 })
+
+test('the location form\'s names stand apart from their boxes', async ({ page }) => {
+  await open(page, '/projects/p/inventory?tab=locations')
+  const form = page.getByRole('form', { name: '위치 추가' })
+  await expect(form).toBeVisible({ timeout: 15_000 })
+  for (const name of ['코드', '이름', '종류']) {
+    expect(await form.locator('label', { hasText: name }).first().evaluate((label) => {
+      const range = document.createRange()
+      range.selectNodeContents(label.firstChild!)
+      const said = range.getBoundingClientRect()
+      const entry = label.querySelector('input, select')!.getBoundingClientRect()
+      // Beside the box with a gap, or above it.
+      return entry.left - said.right >= 4 || entry.top >= said.bottom - 1
+    })).toBe(true)
+  }
+})
