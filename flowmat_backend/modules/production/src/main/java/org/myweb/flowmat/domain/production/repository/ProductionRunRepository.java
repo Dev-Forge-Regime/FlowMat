@@ -7,11 +7,12 @@ import java.util.Optional;
 import jakarta.persistence.LockModeType;
 import org.myweb.flowmat.domain.production.domain.entity.ProductionRun;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-public interface ProductionRunRepository extends JpaRepository<ProductionRun, String> {
+public interface ProductionRunRepository extends JpaRepository<ProductionRun, String>, JpaSpecificationExecutor<ProductionRun> {
 
     /** Serializes a run's recordings, checklist changes, finishing and corrections under the same row lock. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)

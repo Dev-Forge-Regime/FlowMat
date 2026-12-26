@@ -8,7 +8,9 @@ import org.myweb.flowmat.domain.production.api.dto.request.ProductionRunItemReco
 import org.myweb.flowmat.domain.production.api.dto.request.ProductionRunStartRequest;
 import org.myweb.flowmat.domain.production.api.dto.request.RunItemCancelRequest;
 import org.myweb.flowmat.domain.production.api.dto.response.ProductionRunItemResponse;
+import org.myweb.flowmat.domain.production.api.dto.response.ProductionRunPageResponse;
 import org.myweb.flowmat.domain.production.api.dto.response.ProductionRunResponse;
+import org.myweb.flowmat.domain.production.application.ProductionRunSearchService;
 import org.myweb.flowmat.domain.production.application.ProductionRunService;
 import org.myweb.flowmat.global.response.ApiResponse;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -25,10 +27,22 @@ import org.springframework.web.bind.annotation.RestController;
 public class ProductionRunController {
 
     private final ProductionRunService productionRunService;
+    private final ProductionRunSearchService searchService;
 
     @GetMapping
     public ApiResponse<List<ProductionRunResponse>> listRuns(@RequestParam("workflowId") String workflowId) {
         return ApiResponse.ok(productionRunService.listRuns(workflowId));
+    }
+
+    /** A page of the workflow's runs that match, newest first (docs/architecture/adr/ADR-103-list-paging.md). */
+    @GetMapping("/search")
+    public ApiResponse<ProductionRunPageResponse> search(
+        @RequestParam("workflowId") String workflowId,
+        @RequestParam(value = "q", required = false) String text,
+        @RequestParam(value = "limit", required = false) Integer limit,
+        @RequestParam(value = "cursor", required = false) String cursor
+    ) {
+        return ApiResponse.ok(searchService.search(workflowId, text, limit, cursor));
     }
 
     @PostMapping("/start")

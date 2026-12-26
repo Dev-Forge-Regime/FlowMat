@@ -7,6 +7,7 @@ import org.myweb.flowmat.domain.flowrun.api.dto.request.FlowRunFinishRequest;
 import org.myweb.flowmat.domain.flowrun.api.dto.request.FlowRunCancelRequest;
 import org.myweb.flowmat.domain.flowrun.api.dto.request.FlowRunFailRequest;
 import org.myweb.flowmat.domain.flowrun.api.dto.request.FlowRunStartRequest;
+import org.myweb.flowmat.domain.flowrun.api.dto.response.FlowRunPageResponse;
 import org.myweb.flowmat.domain.flowrun.api.dto.response.FlowRunResponse;
 import org.myweb.flowmat.domain.flowrun.application.FlowRunService;
 import org.myweb.flowmat.global.response.ApiResponse;
@@ -41,6 +42,13 @@ public class FlowRunController {
     @GetMapping
     public ApiResponse<List<FlowRunResponse>> list(@RequestParam String workflowId) {
         return ApiResponse.ok(service.list(workflowId));
+    }
+
+    /** A page of the workflow's runs, the last started first (docs/architecture/adr/ADR-103-list-paging.md). */
+    @GetMapping("/search")
+    public ApiResponse<FlowRunPageResponse> search(@RequestParam String workflowId, @RequestParam(required = false) Integer limit,
+        @RequestParam(required = false) String cursor) {
+        return ApiResponse.ok(service.search(workflowId, limit, cursor));
     }
 
     @GetMapping("/{flowRunId}")

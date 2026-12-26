@@ -726,7 +726,7 @@ public class ProductionRunServiceImpl implements ProductionRunService {
             : workOrderRepository.findById(run.getWorkOrderId()).map(WorkOrder::getWorkOrderNumber).orElse(null));
     }
 
-    private static ProductionRunResponse toResponse(ProductionRun run, String workOrderNumber) {
+    static ProductionRunResponse toResponse(ProductionRun run, String workOrderNumber) {
         return new ProductionRunResponse(
             run.getProductionRunId(),
             run.getProjectId(),

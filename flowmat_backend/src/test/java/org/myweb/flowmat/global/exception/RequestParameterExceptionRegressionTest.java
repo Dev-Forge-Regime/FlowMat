@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 class RequestParameterExceptionRegressionTest {
     private final ProductionRunService service = mock(ProductionRunService.class);
-    private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new ProductionRunController(service))
+    private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new ProductionRunController(service, null))
         .setControllerAdvice(new GlobalExceptionHandler()).build();
 
     @ParameterizedTest
