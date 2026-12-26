@@ -230,12 +230,12 @@ export function useWorkspaceCollaboration({ canvas, queryClient, inlineEditingNo
     sendPresenceRef.current({ type: 'NODE_EDITING', editingProcessId: selectedProcessId ?? undefined })
   }, [selectedProcessId])
 
-  // Item I: broadcast LEAVE when the tab closes or navigates away
+  // Item I: broadcast LEAVE when the tab closes or navigates away. Not on `beforeunload`, which the person may still refuse.
   useEffect(() => {
     const onUnload = () => sendPresenceRef.current({ type: 'LEAVE' })
-    window.addEventListener('beforeunload', onUnload)
+    window.addEventListener('pagehide', onUnload)
     return () => {
-      window.removeEventListener('beforeunload', onUnload)
+      window.removeEventListener('pagehide', onUnload)
       sendPresenceRef.current({ type: 'LEAVE' })
     }
   }, [])

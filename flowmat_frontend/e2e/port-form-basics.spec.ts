@@ -63,11 +63,20 @@ test('choosing an item folds the less common port fields away', async ({ page })
   await expect(rule).toBeVisible()
   await more.locator('summary').press('Enter')
   await expect(rule).toBeHidden()
+  // Each direction's unfinished port waits for its button; given up, the form is a new port's again.
+  const giveUp = async () => {
+    await expect(page.getByText('There are changes here you have not saved.')).toBeVisible()
+    await expect(field('Item').locator('select')).toHaveValue('milk')
+    await page.locator('.ws-unsaved').getByRole('button', { name: 'Discard' }).click()
+    await expect(field('Item').locator('select')).toHaveValue('')
+  }
   await page.getByRole('button', { name: 'Add Input' }).click()
+  await giveUp()
   await expect(rule).toBeVisible()
   await page.getByText('More settings', { exact: true }).click()
   await expect(rule).toBeHidden()
   await page.getByRole('button', { name: 'Add Output' }).click()
+  await giveUp()
   await expect(rule).toBeVisible()
 })
 
@@ -85,6 +94,7 @@ test('what is being typed stays when the process is saved again meanwhile', asyn
     direction: 'input', ioType: 'data', quantity: null, unit: null, formula: null, colorScheme: 'sky', requiredYn: 'Y',
     allowShortageYn: 'N', role: null, resourceType: 'data', schemaJson: null, validationRule: null, ...input })
   const ports = [port('p1', { ioName: 'Orders' }), port('p2', { ioName: 'Prices' })]
+  const described: unknown[] = []
   const written: Array<{ method: string; path: string; name: unknown }> = []
   let answerCreate = () => {}
   const held = new Promise<void>((resolve) => { answerCreate = resolve })
@@ -94,6 +104,11 @@ test('what is being typed stays when the process is saved again meanwhile', asyn
     if (await answerAuth(route, pathname)) return
     if (request.method() !== 'GET') {
       const body = request.postDataJSON() as Record<string, unknown>
+      // The process's description, saved when it is left.
+      if (request.method() === 'PUT' && pathname === '/api/processes/mix') {
+        described.push(body.processDesc)
+        return ok(route, Object.assign(mix, body, { version: mix.version + 1 }))
+      }
       written.push({ method: request.method(), path: pathname, name: body.ioName })
       if (request.method() === 'POST' && pathname === '/api/process-ios') {
         if (written.length === 1) await held
@@ -141,6 +156,7 @@ test('what is being typed stays when the process is saved again meanwhile', asyn
   await expect(field('Description').locator('textarea')).toHaveValue('Plans the week')
   await create.click()
   await expect(page.locator('.inspector__port-row')).toHaveCount(4)
+  expect(described).toEqual(['Plans the week'])
   // Nothing else being written, the form is empty for the next port of the same direction: what is typed next adds a port.
   await expect(page.getByRole('status').filter({ hasText: 'Made the port Plan.' })).toBeVisible()
   await expect(create).toBeVisible()

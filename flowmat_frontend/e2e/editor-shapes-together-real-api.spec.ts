@@ -161,8 +161,7 @@ async function signIn(browser: Browser, { deaf = false } = {}): Promise<{ page: 
 async function open(page: Page, workflowId: string, navigate = true) {
   if (navigate) await page.goto(`/projects/prj_demo_main/workflows/${workflowId}`)
   await expect(page.locator('[data-element-id="shape-2"]')).toBeVisible()
-  // The pointer, so a press on a shape moves it (the canvas opens with the process tool).
-  await page.keyboard.press('v')
+  // The canvas opens with the pointer, so a press on a shape moves it.
 }
 
 async function move(page: Page, id: string, dx: number, dy: number) {

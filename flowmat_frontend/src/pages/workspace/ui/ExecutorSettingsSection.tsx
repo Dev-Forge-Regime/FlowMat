@@ -3,6 +3,8 @@ import { useProjectRole } from '../../../entities/project/api/useProjectRole'
 import { useNodeExecutors, useProcessExecutor, useSaveProcessExecutor, type ExecutorSetting }
   from '../../../entities/workflow/api/nodeExecutors'
 import { t } from '../../../shared/i18n/t'
+import { formKey, formSaved, trackSaving, useKeptForm } from '../model/unsavedForms'
+import { UnsavedNotice } from './UnsavedNotice'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { inUse, readDraft, settingText, toDraft, type SettingsDraft } from '../model/executorSettings'
 
@@ -20,7 +22,8 @@ export function ExecutorSettingsSection({ processId, projectId }: { processId: s
   const current = useProcessExecutor(processId)
   const descriptors = useNodeExecutors()
   const save = useSaveProcessExecutor(processId)
-  const [editing, setEditing] = useState<Editing | null>(null)
+  const key = formKey(processId, 'executor')
+  const { form: editing, restored, open, change: changeEditing, close: closeEditing } = useKeptForm<Editing>(key)
   const [problems, setProblems] = useState<Record<string, string>>({})
   const [problem, setProblem] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
@@ -36,15 +39,15 @@ export function ExecutorSettingsSection({ processId, projectId }: { processId: s
 
   function start(from: Record<string, unknown>) {
     setProblem(null); setProblems({}); setSaved(false)
-    setEditing({ draft: toDraft(settings, from), version: executor!.version })
+    open({ draft: toDraft(settings, from), version: executor!.version })
   }
 
   function close() {
-    setEditing(null); setProblem(null); setProblems({})
+    closeEditing(); setProblem(null); setProblems({})
   }
 
   function change(name: string, value: string) {
-    setEditing((now) => now && { ...now, draft: { ...now.draft, [name]: value } })
+    changeEditing((now) => ({ ...now, draft: { ...now.draft, [name]: value } }))
     setProblems(({ [name]: _, ...rest }) => rest)
   }
 
@@ -57,8 +60,8 @@ export function ExecutorSettingsSection({ processId, projectId }: { processId: s
     if (Object.keys(read.problems).length > 0) return
     try {
       // The version shown now: after a conflict the person has seen the other change and saves over it on purpose.
-      await save.mutateAsync({ executorId: executor.executorId, config: read.config, expectedVersion: executor.version })
-      close(); setSaved(true)
+      const now = await trackSaving(save.mutateAsync({ executorId: executor.executorId, config: read.config, expectedVersion: executor.version }))
+      formSaved<Editing>(key, editing, (typed) => ({ ...typed, version: now.version })); setSaved(true)
     } catch (error) {
       const message = errorMessage(error, t('Could not save the settings.'))
       const raw = (error as { message?: unknown }).message
@@ -86,6 +89,7 @@ export function ExecutorSettingsSection({ processId, projectId }: { processId: s
       {saved && <p role="status">{t('Saved. Publish a revision to use the change in new runs.')}</p>}
     </>}
     {editing && <form aria-label={t('Executor settings form')} onSubmit={submit} className="ui-grid" noValidate>
+      {restored && <UnsavedNotice onDiscard={close} />}
       {changedByOthers && <div role="alert">
         <p>{t('Someone else changed these settings while you were editing. What you typed is kept.')}</p>
         <p>{t('Now saved:')} {summary.map((field) => `${t(field.label)} ${settingText(field, config[field.name])}`).join(' · ')}</p>
@@ -99,7 +103,7 @@ export function ExecutorSettingsSection({ processId, projectId }: { processId: s
         </button>
         <button type="button" onClick={close}>{t('Cancel')}</button>
         {packConfig && <button type="button"
-          onClick={() => { setProblems({}); setEditing({ ...editing, draft: toDraft(settings, packConfig) }) }}>
+          onClick={() => { setProblems({}); changeEditing((now) => ({ ...now, draft: toDraft(settings, packConfig) })) }}>
           {t('Restore pack values')}
         </button>}
       </div>
