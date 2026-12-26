@@ -5,11 +5,12 @@ import java.util.List;
 import java.util.Optional;
 import org.myweb.flowmat.domain.flowrun.domain.entity.FlowRun;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-public interface FlowRunRepository extends JpaRepository<FlowRun, String> {
+public interface FlowRunRepository extends JpaRepository<FlowRun, String>, JpaSpecificationExecutor<FlowRun> {
 
     List<FlowRun> findAllByWorkflowIdOrderByStartedAtDesc(String workflowId);
 

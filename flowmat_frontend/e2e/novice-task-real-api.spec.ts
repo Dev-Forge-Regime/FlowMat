@@ -68,7 +68,7 @@ test('novice task: draw melon milk and plan 1,000 bottles through the Korean scr
       await itemField('코드 *').locator('input').fill(`${code}-${tag}`)
       await itemField('이름 *').locator('input').fill(name)
       await itemField('종류').locator('input').fill(type)
-      await itemField('단위').locator('select').selectOption(unit)
+      await itemField('단위 *').locator('select').selectOption(unit)
       const added = posted(page, '/items')
       await itemForm.getByRole('button', { name: '추가', exact: true }).click()
       items[name] = (await data(await added)).itemId

@@ -1,5 +1,6 @@
 package org.myweb.flowmat.domain.purchasing.application.publicapi;
 
+import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.List;
 
@@ -17,4 +18,12 @@ public interface PurchaseReceiptQuery {
 
     /** Every receipt of the project, the oldest first; {@link #find} tells the rest about the ones wanted. */
     List<ReceiptRef> refs(String projectId);
+
+    /**
+     * {@link #refs} as it stood just before {@code end} (ADR-101, as of a day): only what was received by then, with what had
+     * gone back, been credited and been closed by then deciding what holds nothing.
+     */
+    List<ReceiptRef> refsBefore(String projectId, OffsetDateTime end);
+    /** {@link #find} with what had gone back on each line just before {@code end}. */
+    List<ReceiptView> findBefore(String projectId, Collection<String> receiptIds, OffsetDateTime end);
 }

@@ -202,11 +202,14 @@ const GEOMETRY_KEYS: Record<EditorElementType, readonly string[]> = {
   // `spline` is what the points are a curve of: left out, the saved curve would be a plain polyline.
   polyline: ['points', 'closed', 'spline'],
   insert: ['blockId', 'scale', 'mirrored', 'attributes'],
-  leader: ['points', 'text', 'arrow', 'styleId'],
+  leader: ['points', 'text', 'arrow', 'styleId', 'branches', 'frame'],
   point: [],
   xline: ['points'],
   ray: ['points'],
   table: ['columns', 'rows', 'cells'],
+  wipeout: ['points', 'frame'],
+  // Which file of the host's an underlay shows, and that file's size.
+  image: ['source', 'pixels'],
 }
 
 const ELEMENT_KEYS = ['id', 'type', 'x', 'y', 'width', 'height', 'rotation', 'opacity', 'parentId', 'locked', 'hidden', 'order'] as const

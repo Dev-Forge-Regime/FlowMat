@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { httpClient } from '../../../shared/api/httpClient'
+import { usePagedList } from '../../../shared/api/pagedList'
 import { unwrapApiResponse } from '../../../shared/api/unwrapApiResponse'
 import type { ApiEnvelope } from '../../../shared/types/api'
 
@@ -77,16 +78,23 @@ export interface PickListResult {
 
 export const warehouseTasksKey = (projectId: string) => ['warehouse-tasks', projectId] as const
 
-/** Newest first; one status only when given. */
-export function useWarehouseTasksQuery(projectId: string, status: WarehouseTaskStatus | null) {
+/** Every task of a status, of one work order when given, newest first; the list itself is read in pages (ADR-103). */
+export function useWarehouseTasksQuery(projectId: string, status: WarehouseTaskStatus, workOrderId?: string) {
   return useQuery<WarehouseTaskDto[]>({
-    queryKey: [...warehouseTasksKey(projectId), status],
+    queryKey: [...warehouseTasksKey(projectId), status, workOrderId ?? null],
     queryFn: async () => {
-      const params = new URLSearchParams({ projectId })
-      if (status) params.set('status', status)
+      const params = new URLSearchParams({ projectId, status, ...(workOrderId && { workOrderId }) })
       return unwrapApiResponse(await httpClient.get<ApiEnvelope<WarehouseTaskDto[]>>(`/warehouse-tasks?${params.toString()}`))
     },
     enabled: Boolean(projectId),
+  })
+}
+
+/** A page at a time, newest first; `q` is looked for in the number, both places, the LOT number and the item. */
+export function useWarehouseTaskPages(projectId: string, filter: { status: WarehouseTaskStatus | ''; assignedTo: string; unassigned: boolean; q: string }) {
+  return usePagedList<WarehouseTaskDto>(warehouseTasksKey(projectId), '/warehouse-tasks', projectId, {
+    ...(filter.status && { status: filter.status }), ...(filter.assignedTo && { assignedTo: filter.assignedTo }),
+    ...(filter.unassigned && { unassigned: 'true' }), ...(filter.q && { q: filter.q }),
   })
 }
 

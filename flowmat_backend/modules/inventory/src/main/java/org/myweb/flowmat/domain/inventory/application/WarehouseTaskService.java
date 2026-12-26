@@ -43,6 +43,8 @@ import org.myweb.flowmat.domain.project.application.publicapi.ProjectMemberQuery
 import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
 import org.myweb.flowmat.global.id.IdGenerator;
+import org.myweb.flowmat.global.paging.ListPredicates;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.myweb.flowmat.domain.inventory.application.publicapi.PickWorkOrders;
@@ -86,11 +88,13 @@ public class WarehouseTaskService {
         String statusFilter = trimToNull(status);
         String orderFilter = trimToNull(workOrderId);
         String assigneeFilter = trimToNull(assignedTo);
-        return responses(taskRepository.findAllByProjectIdOrderByCreatedAtDesc(project).stream()
-            .filter(task -> statusFilter == null || statusFilter.equals(task.getStatus()))
-            .filter(task -> orderFilter == null || orderFilter.equals(task.getWorkOrderId()))
-            .filter(task -> assigneeFilter == null || assigneeFilter.equals(task.getAssignedTo()))
-            .toList());
+        Map<String, String> wanted = new LinkedHashMap<>();
+        wanted.put("projectId", project);
+        wanted.put("status", statusFilter);
+        wanted.put("workOrderId", orderFilter);
+        wanted.put("assignedTo", assigneeFilter);
+        return responses(taskRepository.findAll((root, query, cb) -> ListPredicates.equal(cb, root, wanted),
+            Sort.by(Sort.Direction.DESC, "createdAt")));
     }
 
     @Transactional
@@ -424,7 +428,7 @@ public class WarehouseTaskService {
         return task;
     }
 
-    private List<WarehouseTaskResponse> responses(List<WarehouseTask> tasks) {
+    List<WarehouseTaskResponse> responses(List<WarehouseTask> tasks) {
         Map<String, CatalogItemView> items = catalogQuery.findItems(distinct(tasks.stream().map(WarehouseTask::getItemId)));
         Map<String, LotMaster> lots = byId(lotMasterRepository.findAllById(distinct(tasks.stream().map(WarehouseTask::getLotId))), LotMaster::getLotId);
         Map<String, PickWorkOrder> orders = workOrders.findWorkOrders(distinct(tasks.stream().map(WarehouseTask::getWorkOrderId)));

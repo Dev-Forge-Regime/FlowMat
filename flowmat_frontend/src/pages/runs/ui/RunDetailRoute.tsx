@@ -114,7 +114,7 @@ export function RunDetailRoute() {
   const run = runQuery.data
   const revisionsQuery = useWorkflowRevisionsQuery(run?.workflowId ?? '')
   // Done picks are only read for a run with a work order; their places are offered first as inputs.
-  const doneTasks = useWarehouseTasksQuery(run?.workOrderId ? projectId : '', 'done').data
+  const doneTasks = useWarehouseTasksQuery(run?.workOrderId ? projectId : '', 'done', run?.workOrderId ?? undefined).data
   const stagedAt = useMemo(() => stagingPlacesFor(doneTasks ?? [], run?.workOrderId ?? null), [doneTasks, run?.workOrderId])
   const workflowRevision = revisionsQuery.data?.find(
     (revision) => revision.workflowRevisionId === run?.workflowRevisionId,

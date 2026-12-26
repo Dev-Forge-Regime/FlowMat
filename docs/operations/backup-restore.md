@@ -77,7 +77,7 @@ DUMP=/path/to/flowmat.dump scripts/ops/upgrade-rehearsal.sh
 | 4 | `demo-owner`로 프로젝트마다 재고·품목·작업지시·MRP를 읽는다 | 모두 200(데모 계정이 없는 DB면 건너뛴다) |
 | 5 | 앱을 다시 띄운다 | `Schema "public" is up to date`, 적용 0. 적용 설정 개정 줄을 보여 준다 |
 
-V170~V187의 잠금, 확인 질의, 앱만 되돌리기는 [적용 안내](apply-V170-V187.md)에 있다.
+V170~V190의 잠금, 확인 질의, 앱만 되돌리기는 [적용 안내](apply-V170-V190.md)에 있다.
 
 통과하면 같은 jar를 실제 DB에 띄워 적용한다. 그 전에 실제 DB의 백업을 뜬다(위 덤프가 방금 뜬 것이면 그것이 백업이다).
 

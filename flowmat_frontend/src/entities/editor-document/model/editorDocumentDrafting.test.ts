@@ -142,7 +142,7 @@ describe('points, construction lines and splines', () => {
   })
 
   it('refuses a drawing of a later version than it reads, saying to load the page again', () => {
-    expect(() => backendDtoToEditorDocument({ ...dto(), schemaVersion: 7 })).toThrow(NewerDrawingError)
+    expect(() => backendDtoToEditorDocument({ ...dto(), schemaVersion: 8 })).toThrow(NewerDrawingError)
   })
 })
 

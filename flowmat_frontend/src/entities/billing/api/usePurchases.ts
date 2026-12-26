@@ -206,13 +206,21 @@ export function usePurchaseCandidatesQuery(projectId: string, partnerId: string)
   })
 }
 
-export function useUnbilledReceiptsQuery(projectId: string, enabled = true) {
+const asOfParam = (asOf: string) => asOf ? `&asOf=${encodeURIComponent(asOf)}` : ''
+
+/** `asOf` empty is now; a day answers the list as it stood at the end of it (ADR-101). */
+export function useUnbilledReceiptsQuery(projectId: string, enabled = true, asOf = '') {
   return useQuery<UnbilledSupplierDto[]>({
-    queryKey: ['purchase-unbilled', projectId],
+    queryKey: asOf ? ['purchase-unbilled', projectId, 'as-of', asOf] : ['purchase-unbilled', projectId],
     enabled: Boolean(projectId) && enabled,
     queryFn: async () => unwrapApiResponse(await httpClient.get<ApiEnvelope<UnbilledSupplierDto[]>>(
-      `/purchase-invoices/unbilled?projectId=${encodeURIComponent(projectId)}`)),
+      `/purchase-invoices/unbilled?projectId=${encodeURIComponent(projectId)}${asOfParam(asOf)}`)),
   })
+}
+
+/** Every receipt of that list as CSV text. */
+export async function fetchUnbilledExport(projectId: string, asOf: string): Promise<string> {
+  return httpClient.get<string>(`/purchase-invoices/unbilled/export?projectId=${encodeURIComponent(projectId)}${asOfParam(asOf)}`)
 }
 
 /** A receipt a person said no invoice will come for (ADR-106). */

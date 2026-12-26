@@ -5,21 +5,11 @@ function csv(header: string[], rows: (string | number | null | undefined)[][]): 
   return '\ufeff' + [header.join(','), ...rows.map((row) => row.map(csvCell).join(','))].join('\r\n') + '\r\n'
 }
 
-/**
- * Records made at or after {@code from}, or all of them without a start. Compared as instants, since the server's
- * times carry their own offset.
- */
-function since<T>(records: T[], at: (record: T) => string, from: string | null): T[] {
-  if (!from) return records
-  const start = new Date(from).getTime()
-  return records.filter((record) => new Date(at(record)).getTime() >= start)
-}
-
 /** Inspections in the period as CSV, newest first as listed. Times are the server's ISO-8601. */
-export function inspectionsCsv(inspections: QualityInspectionDto[], from: string | null): string {
+export function inspectionsCsv(inspections: QualityInspectionDto[]): string {
   return csv(
     ['inspected_at', 'inspection_type', 'result', 'measured', 'min', 'max', 'unit', 'item_code', 'lot', 'run', 'inspected_by', 'note'],
-    since(inspections, (inspection) => inspection.inspectedAt, from).map((inspection) => [
+    inspections.map((inspection) => [
       inspection.inspectedAt,
       inspection.inspectionType,
       inspection.resultStatus,
@@ -37,11 +27,11 @@ export function inspectionsCsv(inspections: QualityInspectionDto[], from: string
 }
 
 /** Defects logged in the period as CSV, open or resolved. */
-export function defectsCsv(defects: DefectDto[], from: string | null): string {
+export function defectsCsv(defects: DefectDto[]): string {
   return csv(
     ['logged_at', 'defect_type', 'severity', 'quantity', 'unit', 'item_code', 'lot', 'run', 'status', 'action_taken', 'logged_by', 'resolved_by',
       'resolved_at'],
-    since(defects, (defect) => defect.loggedAt, from).map((defect) => [
+    defects.map((defect) => [
       defect.loggedAt,
       defect.defectType,
       defect.severity,

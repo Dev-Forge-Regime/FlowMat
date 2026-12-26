@@ -9,12 +9,21 @@ import jakarta.persistence.criteria.Subquery;
 import java.time.OffsetDateTime;
 import java.util.Arrays;
 import java.util.Locale;
+import java.util.Map;
 import org.myweb.flowmat.global.util.StorableText;
 
 /** The conditions paged lists share (docs/architecture/adr/ADR-103-list-paging.md). */
 public final class ListPredicates {
 
     private ListPredicates() {
+    }
+
+    /** Each field is its value; a field without one is not looked at. Refused with a character the database cannot hold. */
+    public static Predicate equal(CriteriaBuilder cb, Root<?> root, Map<String, String> wanted) {
+        return cb.and(wanted.entrySet().stream().filter(one -> one.getValue() != null).map(one -> {
+            StorableText.require(one.getValue(), one.getKey());
+            return cb.equal(root.get(one.getKey()), one.getValue());
+        }).toArray(Predicate[]::new));
     }
 
     /** What comes after the cursor in a list read newest first by a time and an id. */

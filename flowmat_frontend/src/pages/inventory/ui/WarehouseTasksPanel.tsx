@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { useStockRecordQuery } from '../../../entities/inventory/api/useInventoriesQuery'
 import {
   useWarehouseTaskMutations,
+  useWarehouseTaskPages,
   useWarehouseTasksQuery,
   type WarehouseTaskCompletionInput,
   type WarehouseTaskStatus,
@@ -26,12 +27,11 @@ import {
   scannerTasks,
   shortageText,
   taskCompletionInput,
-  tasksFor,
-  type AssigneeFilter,
 } from '../model/warehouseTaskModel'
 import { LOCATION_OPTIONS_ID, LocationOptions } from './LocationOptions'
 import { StockPicker } from '../../../entities/inventory/ui/StockPicker'
 import { TaskScan } from './TaskScan'
+import { MoreRows, SearchBox, useSearchText } from '../../../shared/ui/PagedList'
 import { t, nameOf } from '../../../shared/i18n/t'
 
 const STATUS_FILTERS: { value: WarehouseTaskStatus | ''; label: string }[] = [
@@ -48,14 +48,17 @@ const STATUS_FILTERS: { value: WarehouseTaskStatus | ''; label: string }[] = [
  */
 export function WarehouseTasksPanel({ projectId, items }: { projectId: string; items: ItemDto[] }) {
   const [status, setStatus] = useState<WarehouseTaskStatus | ''>('open')
-  const tasksQuery = useWarehouseTasksQuery(projectId, status || null)
   const openQuery = useWarehouseTasksQuery(projectId, 'open')
   const workOrdersQuery = useProjectOpenWorkOrdersQuery(projectId)
   const { create, pickList, complete, cancel, assign } = useWarehouseTaskMutations(projectId)
   // Who does a task (W7): the signed-in user and the project's members can be given open tasks.
   const me = useCurrentUserQuery().data?.userId ?? null
   const members = useProjectMembersQuery(projectId).data ?? []
-  const [assignee, setAssignee] = useState<AssigneeFilter>('anyone')
+  const [assignee, setAssignee] = useState<'anyone' | 'me' | 'nobody'>('anyone')
+  const search = useSearchText()
+  // Mine cannot be asked for before it is known who is signed in.
+  const tasksQuery = useWarehouseTaskPages(assignee === 'me' && !me ? '' : projectId,
+    { status, assignedTo: assignee === 'me' ? me ?? '' : '', unassigned: assignee === 'nobody', q: search.text })
   const [putaway, setPutaway] = useState(EMPTY_PUTAWAY)
   // As it was when chosen; read again by itself, so that what is free follows the stock.
   const [picked, setPicked] = useState<InventoryDto | null>(null)
@@ -81,7 +84,7 @@ export function WarehouseTasksPanel({ projectId, items }: { projectId: string; i
   const selected = movableRecords(pickedNow ? [pickedNow] : [], openTasks, itemLabel)[0] as InventoryDto | undefined
   const free = selected ? freeToMove(selected, openTasks) : 0
   const orders = pickableOrders(workOrdersQuery.data ?? [])
-  const tasks = tasksFor(tasksQuery.data ?? [], assignee, me)
+  const tasks = tasksQuery.data?.pages.flatMap((page) => page.items) ?? []
   const rowError = complete.isError ? errorMessage(complete.error) : cancel.isError ? errorMessage(cancel.error)
     : assign.isError ? errorMessage(assign.error) : null
 
@@ -150,19 +153,20 @@ export function WarehouseTasksPanel({ projectId, items }: { projectId: string; i
           data-size="caption" data-gap="below-tight">
           {STATUS_FILTERS.map((filter) => <option key={filter.label} value={filter.value}>{filter.value ? nameOf('warehouseTaskStatus', filter.value) : t(filter.label)}</option>)}
         </select>{' '}
-        <select aria-label={t('Assigned to')} value={assignee} onChange={(event) => setAssignee(event.target.value as AssigneeFilter)}
+        <select aria-label={t('Assigned to')} value={assignee} onChange={(event) => setAssignee(event.target.value as typeof assignee)}
           data-size="caption" data-gap="below-tight">
           <option value="anyone">{t('Anyone\'s')}</option>
           <option value="me">{t('Mine')}</option>
           <option value="nobody">{t('Not assigned')}</option>
         </select>{' '}
+        <SearchBox label={t('Search tasks')} placeholder={t('number, place, LOT or item')} search={search} />{' '}
         <button type="button" data-act="end" data-gap="below-tight" onClick={() => showScanner(true)}>{t('Scanner view')}</button>
         <TaskScan tasks={openTasks} items={items} me={me} complete={(input) => complete.mutateAsync(input)} />
         {tasksQuery.isError && <p role="alert">{errorMessage(tasksQuery.error)}</p>}
         {rowError && <p role="alert" className="ui-danger">{rowError}</p>}
-        {tasks.length === 0 && !tasksQuery.isPending && <p className="inspector-hint">{status ? t('No tasks {status}.', { status: nameOf('warehouseTaskStatus', status) }) : t('No tasks.')}</p>}
+        {tasksQuery.isSuccess && tasks.length === 0 && <p className="inspector-hint">{search.text ? t('No tasks match.') : status ? t('No tasks {status}.', { status: nameOf('warehouseTaskStatus', status) }) : t('No tasks.')}</p>}
         {tasks.length > 0 && (
-          <div className="ui-scroll-x"><table aria-label={t('Task list')} data-width="full">
+          <div className="ui-scroll-x"><table aria-label={t('Task list')} data-width="full" data-gap="below">
             <thead><tr><th>{t('No.')}</th><th>{t('Kind')}</th><th>{t('Item')}</th><th className="num">{t('Qty')}</th><th>{t('From')}</th><th>{t('To')}</th><th>{t('Work order')}</th><th>{t('Assigned')}</th><th>{t('Status')}</th><th /></tr></thead>
             <tbody>{tasks.map((task) => (
               <tr key={task.taskId}>
@@ -233,6 +237,7 @@ export function WarehouseTasksPanel({ projectId, items }: { projectId: string; i
             ))}</tbody>
           </table></div>
         )}
+        <MoreRows query={tasksQuery} shown={tasks.length} />
       </section>
 
       <div className="ui-form-grid">

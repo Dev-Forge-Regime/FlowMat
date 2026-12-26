@@ -18,7 +18,7 @@ import {
   type BackendEditorDocumentDto,
 } from '../../../entities/editor-document/model/editorDocumentBackendAdapter'
 import { draftingDrawingDto } from '../../../entities/editor-document/model/draftingDrawing.fixture'
-import { MAX_BLOCK_BYTES, MAX_CARRIED_BYTES, MAX_DRAWING_BYTES, overSaveLimit } from '../../../entities/editor-document/model/drawingMerge'
+import { MAX_BLOCK_BYTES, MAX_CARRIED_BYTES, MAX_DRAWING_BYTES, mergeDrawings, overSaveLimit } from '../../../entities/editor-document/model/drawingMerge'
 import { DrawingSaver, type DrawingApi } from './drawingSaver'
 
 /** A server holding one drawing, answering as the API does (versions, 409). */
@@ -708,5 +708,37 @@ describe('what others save while the screen is open', () => {
     expect(saver.snapshot()).toMatchObject({ status: 'failed', failure: 'No access to this workflow.' })
     expect(saver.snapshot().document).toBe(shown)
     expect(remote.calls).toEqual([])
+  })
+})
+
+describe('what version 7 added', () => {
+  const common = { x: 0, y: 0, width: 100, height: 60, rotation: 0, opacity: 1, parentId: null, locked: false,
+    hidden: false, version: 1, versionNonce: 1 }
+  const line = { stroke: '#111827', strokeWidth: 1, strokeStyle: 'solid', opacity: 1 }
+  const points = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 60 }]
+  const drawing = (): BackendEditorDocumentDto => ({ ...draftingDrawingDto(), schemaVersion: 7, elements: [
+    { ...common, id: 'shape-1', type: 'wipeout', order: 1, geometry: { points, frame: true }, style: line },
+    { ...common, id: 'dim-2', type: 'dimension', order: 2, style: { ...line, fontSize: 12, fontFamily: 'sans-serif', color: '#111827',
+      tolerance: { upper: 0.2, lower: 0.1 } }, geometry: { kind: 'ordinate', axis: 'horizontal', vertex: { x: 0, y: 0 },
+      from: { x: 50, y: 0 }, to: { x: 50, y: 40 }, offset: 0 } },
+    { ...common, id: 'shape-3', type: 'leader', order: 3, style: { ...line, fontSize: 12, fontFamily: 'sans-serif', color: '#111827' },
+      geometry: { points: [{ x: 0, y: 60 }, { x: 80, y: 0 }], text: '7', frame: 'circle',
+        branches: [[{ x: 20, y: 60 }, { x: 80, y: 0 }],
+        [{ x: 40, y: 60 }, { x: 80, y: 0 }]] } },
+  ] } as BackendEditorDocumentDto)
+  const move = (document: EditorDocument, id: string, x: number): EditorDocument =>
+    ({ ...document, elements: document.elements.map((element) => (element.id === id ? { ...element, x } : element)) })
+  const saved = (document: EditorDocument) => editorDocumentToBackendSaveInput(document).elements
+    .map(({ id, x, geometry, style }) => ({ id, x, geometry, style }))
+
+  it('keeps wipeouts, ordinate dimensions, tolerances and balloon leaders when two changes are put together', () => {
+    const base = backendDtoToEditorDocument(drawing())
+    const theirs = backendDtoToEditorDocument(drawing())
+    const merged = mergeDrawings(base, move(base, 'shape-1', 5), { ...move(theirs, 'shape-3', 7), version: 2 } as never)
+    expect(merged.conflicts).toEqual([])
+    expect(saved(merged.document)).toEqual(saved(move(move(base, 'shape-1', 5), 'shape-3', 7)))
+    const stored = drawing().elements
+    expect(saved(merged.document).map((element) => [element.geometry, element.style]))
+      .toEqual(stored.map((element) => [element.geometry, element.style]))
   })
 })

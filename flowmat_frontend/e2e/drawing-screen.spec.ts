@@ -574,7 +574,7 @@ test('a point, a construction line and a spline are drawn, saved and there when 
 
 test('a drawing saved by a newer screen says to load the page again', async ({ page }) => {
   const server = await serve(page)
-  server.drawing.schemaVersion = 7
+  server.drawing.schemaVersion = 8
   await page.reload()
   await expect(page.getByRole('alert')).toContainText('This drawing was saved by a newer screen. Reload the page.')
   await expect(page.getByRole('button', { name: 'Reload the page' })).toBeVisible()
@@ -1219,3 +1219,103 @@ test('a value typed in the properties window is saved on pressing the empty draw
   await expect(saveState(page)).toHaveText('Saved')
   expect(JSON.stringify(server.drawing.elements[0])).toContain('123')
 })
+
+for (const language of ['en', 'ko'] as const) {
+  test(`a wipeout, diameter and ordinate dimensions, a tolerance and a balloon leader are saved as version 7 and reopen (${language})`, async ({ page }) => {
+    const ko = language === 'ko'
+    if (ko) await page.addInitScript(() => localStorage.setItem('flowmat.language', 'ko'))
+    const server = await serve(page)
+    const types = () => server.drawing.elements.map((element) => element.type).sort()
+    const geometry = () => server.drawing.elements.map((element) => element.geometry as Record<string, unknown>)
+
+    await clickTool(page, ko ? '원' : 'Circle')
+    await press(page, 250, 250)
+    await press(page, 310, 250)
+    await clickTool(page, ko ? '가리기' : 'Wipeout')
+    await press(page, 500, 150)
+    await press(page, 620, 150)
+    await press(page, 620, 240)
+    await page.keyboard.press('Enter')
+    await expect.poll(types).toEqual(['ellipse', 'wipeout'])
+
+    await clickTool(page, ko ? '지름' : 'Diameter')
+    await press(page, 310, 250)
+    await press(page, 370, 190)
+    await expect.poll(types).toEqual(['dimension', 'ellipse', 'wipeout'])
+    await clickTool(page, ko ? '좌표 치수' : 'Ordinate')
+    await press(page, 500, 320)
+    await press(page, 500, 420)
+    await expect.poll(types).toEqual(['dimension', 'dimension', 'ellipse', 'wipeout'])
+    expect(geometry().map((one) => one.kind).filter(Boolean).sort()).toEqual(['diameter', 'ordinate'])
+
+    await clickTool(page, ko ? '선택' : 'Select')
+    await clickTool(page, ko ? '치수 스타일' : 'Dimension styles')
+    const panel = page.getByRole('group', { name: ko ? '치수 스타일' : 'Dimension styles' })
+    await panel.getByLabel(ko ? '이름' : 'Name').fill('Fit')
+    await panel.getByLabel(ko ? '공차 +' : 'Tolerance +').fill('0.1')
+    await panel.getByLabel(ko ? '공차 −' : 'Tolerance −').fill('0.1')
+    await panel.getByRole('button', { name: ko ? '스타일 저장' : 'Save style' }).click()
+    const diameter = shapes(page).locator('text').filter({ hasText: '⌀' })
+    await still(page)
+    await diameter.click()
+    await panel.getByRole('button', { name: ko ? '선택에 적용' : 'Apply to selection' }).click()
+    await expect(diameter).toHaveText(/±0\.1/)
+    const status = page.getByRole('status', { name: ko ? '저장 상태' : 'Save state' })
+    await expect(status).toHaveText(ko ? '저장됨' : 'Saved')
+    await expect.poll(() => server.drawing.schemaVersion).toBe(7)
+    await clickTool(page, ko ? '지시선' : 'Leader')
+    await press(page, 700, 400)
+    await press(page, 800, 330)
+    await page.keyboard.press('Enter')
+    await page.getByRole('textbox', { name: ko ? '지시선 글' : 'Note' }).fill('7')
+    await page.keyboard.press('Control+Enter')
+    const leader = () => server.drawing.elements.find((element) => element.type === 'leader') as unknown as
+      { geometry: { frame?: string; balloon?: boolean; branches?: unknown[] }; [key: string]: unknown } | undefined
+    await expect.poll(() => leader()?.type).toBe('leader')
+    await clickTool(page, ko ? '선택' : 'Select')
+    await still(page)
+    await shapes(page).locator('text').filter({ hasText: /^7$/ }).click()
+    await page.getByRole('checkbox', { name: ko ? '풍선' : 'Balloon' }).check()
+    await page.getByRole('button', { name: ko ? '적용' : 'Apply', exact: true }).click()
+    await expect.poll(() => leader()?.geometry.frame).toBe('circle')
+    await page.getByRole('button', { name: ko ? '선 더하기' : 'Add line' }).click()
+    await press(page, 700, 470)
+    await press(page, 700, 540)
+    await page.keyboard.press('Enter')
+    // Three arrowheads: the leader's own line and two more.
+    await expect.poll(() => leader()?.geometry.branches?.length).toBe(2)
+    await expect(page.getByRole('button', { name: ko ? '선 빼기' : 'Remove line' })).toBeVisible()
+    await expect(status).toHaveText(ko ? '저장됨' : 'Saved')
+    const written = JSON.stringify(server.drawing)
+    const writes = server.writes.length
+
+    await page.reload()
+    await expect(shapes(page)).toHaveCount(5)
+    await expect(diameter).toHaveText(/±0\.1/)
+    await expect(status).toHaveText(ko ? '저장됨' : 'Saved')
+    expect(server.writes.length).toBe(writes)
+    expect(JSON.stringify(server.drawing)).toBe(written)
+  })
+}
+
+for (const width of [1280, 390]) {
+  test(`in the dark theme a wipeout is the ground's colour on screen and white in the SVG file (${width})`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await page.addInitScript(() => localStorage.setItem('flowmat-theme-mode', 'dark'))
+    await serve(page, { elements: [{ ...rectangle, id: 'shape-1', type: 'wipeout', x: 0, y: 0, width: 100, height: 60,
+      geometry: { points: [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 60 }], frame: true } }] })
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+    const fill = (selector: string) => surface(page).locator(selector).first()
+      .evaluate((node) => getComputedStyle(node).fill)
+    const ground = await surface(page).evaluate((svg) => getComputedStyle(svg.closest('.drawing-page')!).getPropertyValue('--bg'))
+    expect(ground.trim()).toBe('#16171d')
+    expect(await fill('[data-element-id="shape-1"] polygon, polygon[data-element-id="shape-1"]')).toBe('rgb(22, 23, 29)')
+
+    await clickTool(page, 'Print')
+    const svg = page.waitForEvent('download')
+    await page.getByRole('button', { name: 'Save SVG' }).click()
+    const file = await readFile(await (await svg).path(), 'utf8')
+    expect(file).toMatch(/<polygon[^>]*fill="#ffffff"/)
+    expect(file).not.toContain('var(--')
+  })
+}

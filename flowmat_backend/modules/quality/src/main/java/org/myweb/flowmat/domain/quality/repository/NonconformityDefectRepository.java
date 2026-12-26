@@ -12,5 +12,7 @@ public interface NonconformityDefectRepository extends JpaRepository<Nonconformi
 
     List<NonconformityDefect> findAllByNonconformityId(String nonconformityId);
 
+    List<NonconformityDefect> findAllByDefectLogIdIn(Collection<String> defectLogIds);
+
     Optional<NonconformityDefect> findByDefectLogId(String defectLogId);
 }

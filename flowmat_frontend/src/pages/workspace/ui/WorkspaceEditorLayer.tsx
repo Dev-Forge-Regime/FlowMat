@@ -87,6 +87,7 @@ import {
 import { t } from '../../../shared/i18n/t'
 import { getEditorAction, getElementIdFromTarget, getKeyboardAction, isTextEditingTarget } from './workspaceEditorEvents'
 import { useEditorLayerPersistence } from '../model/useEditorLayerPersistence'
+import './canvasDrawing.css'
 
 export type {
   WorkspaceEditorCommandApi,

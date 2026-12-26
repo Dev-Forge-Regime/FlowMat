@@ -17,7 +17,6 @@ import {
   shortageText,
   stagingPlacesFor,
   taskCompletionInput,
-  tasksFor,
   tasksForScan,
 } from './warehouseTaskModel'
 
@@ -134,16 +133,6 @@ describe('who does a task', () => {
     expect(assigneeChoices(members, 'demo-owner', null)).toEqual(['demo-owner', 'kim', 'lee'])
     expect(assigneeChoices(members, 'kim', 'park')).toEqual(['kim', 'lee', 'park'])
     expect(assigneeChoices([], null, null)).toEqual([])
-  })
-
-  it('lists the tasks given to me or to no one', () => {
-    const mine = { ...task('r1', 1), assignedTo: 'kim' }
-    const theirs = { ...task('r2', 2), assignedTo: 'lee' }
-    const nobodys = task('r3', 3)
-    expect(tasksFor([mine, theirs, nobodys], 'me', 'kim')).toEqual([mine])
-    expect(tasksFor([mine, theirs, nobodys], 'nobody', 'kim')).toEqual([nobodys])
-    expect(tasksFor([mine, theirs, nobodys], 'anyone', 'kim')).toHaveLength(3)
-    expect(tasksFor([mine], 'me', null)).toEqual([])
   })
 })
 

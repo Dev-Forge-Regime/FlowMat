@@ -5,8 +5,9 @@ import { useProjectTimeZone } from '../../../entities/project/api/useProjectTime
 import { useMatchingPurchaseOrdersQuery } from '../../../entities/purchasing/api/usePurchaseOrders'
 import { useDefectsQuery } from '../../../entities/quality/api/useQuality'
 import {
-  useNonconformitiesQuery,
   useNonconformityMutations,
+  useNonconformityPages,
+  useNonconformityQuery,
   type NcrActionType,
   type NcrDisposition,
   type NcrStatus,
@@ -16,6 +17,7 @@ import {
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
 import type { DefectSeverity } from '../../../shared/types/api'
+import { MoreRows, SearchBox, useSearchText } from '../../../shared/ui/PagedList'
 import { zoneDay } from '../model/bomModel'
 import { lotOrigins, ncrReturnText, ncrReturns, originOrders, originSuppliers } from '../model/purchaseOrderModel'
 import {
@@ -52,15 +54,17 @@ const STATUS_FILTERS: { value: NcrStatus | ''; label: string }[] = [
  */
 export function NonconformityPanel({ projectId }: { projectId: string }) {
   const [status, setStatus] = useState<NcrStatus | ''>('open')
-  const listQuery = useNonconformitiesQuery(projectId, status || null)
+  const search = useSearchText()
+  const listQuery = useNonconformityPages(projectId, { status, q: search.text })
   const openDefectsQuery = useDefectsQuery(projectId, {}, true)
   const { create } = useNonconformityMutations(projectId)
   const [raising, setRaising] = useState(false)
   const [form, setForm] = useState(EMPTY_NCR_FORM)
   const [formError, setFormError] = useState<string | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const ncrs = listQuery.data ?? []
-  const selected = ncrs.find((ncr) => ncr.nonconformityId === selectedId) ?? null
+  const ncrs = listQuery.data?.pages.flatMap((page) => page.items) ?? []
+  // Read by itself, so that it stays open whatever is looked for next.
+  const selected = useNonconformityQuery(projectId, selectedId, ncrs.find((ncr) => ncr.nonconformityId === selectedId)).data ?? null
   const raiseError = formError ?? (create.isError ? errorMessage(create.error) : null)
 
   function raise(event: FormEvent) {
@@ -73,6 +77,7 @@ export function NonconformityPanel({ projectId }: { projectId: string }) {
         setRaising(false)
         setForm(EMPTY_NCR_FORM)
         setStatus('open')
+        search.clear()
         setSelectedId(ncr.nonconformityId)
       },
     })
@@ -88,6 +93,7 @@ export function NonconformityPanel({ projectId }: { projectId: string }) {
         <select aria-label={t('Nonconformity status')} value={status} onChange={(event) => setStatus(event.target.value as NcrStatus | '')}>
           {STATUS_FILTERS.map((filter) => <option key={filter.label} value={filter.value}>{filter.value ? nameOf('ncrStatus', filter.value) : t(filter.label)}</option>)}
         </select>
+        <SearchBox label={t('Search nonconformities')} placeholder={t('number, title, LOT or item')} search={search} />
         {!raising && <button type="button" onClick={() => { setRaising(true); create.reset() }}>{t('Raise nonconformity')}</button>}
       </div>
       {raising && (
@@ -127,7 +133,7 @@ export function NonconformityPanel({ projectId }: { projectId: string }) {
                       : form.defectLogIds.filter((id) => id !== defect.defectLogId),
                   })}
                 />
-                {defect.defectType} · {defect.severity} · {formatQty(defect.quantity)} {defect.itemCode ?? ''}{defect.lotNo ? ` · LOT ${defect.lotNo}` : ''}
+                {defect.defectType} · {t(defect.severity)} · {formatQty(defect.quantity)} {defect.itemCode ?? ''}{defect.lotNo ? ` · LOT ${defect.lotNo}` : ''}
               </label>
             ))}
           </fieldset>
@@ -139,7 +145,7 @@ export function NonconformityPanel({ projectId }: { projectId: string }) {
         </form>
       )}
       {listQuery.isError && <p role="alert">{errorMessage(listQuery.error)}</p>}
-      {ncrs.length === 0 && !listQuery.isPending && <p className="inspector-hint">{status ? t('No nonconformities {status}.', { status: nameOf('ncrStatus', status) }) : `${t('No nonconformities')}.`}</p>}
+      {listQuery.isSuccess && ncrs.length === 0 && <p className="inspector-hint">{search.text ? t('No nonconformities match.') : status ? t('No nonconformities {status}.', { status: nameOf('ncrStatus', status) }) : `${t('No nonconformities')}.`}</p>}
       {ncrs.length > 0 && (
         <table aria-label={t('Nonconformity list')} data-width="full" data-gap="below">
           <thead><tr><th>{t('No.')}</th><th>{t('Title')}</th><th>{t('Severity')}</th><th>{t('About')}</th><th>{t('Actions')}</th><th>{t('Status')}</th><th /></tr></thead>
@@ -147,7 +153,7 @@ export function NonconformityPanel({ projectId }: { projectId: string }) {
             <tr key={ncr.nonconformityId} style={{ fontWeight: ncr.nonconformityId === selectedId ? 600 : undefined }}>
               <td>{ncr.ncrNo}</td>
               <td>{ncr.title}</td>
-              <td>{ncr.severity}</td>
+              <td>{t(ncr.severity)}</td>
               <td>{subjectText(ncr) || '-'}</td>
               <td>
                 {actionProgress(ncr)}
@@ -168,6 +174,7 @@ export function NonconformityPanel({ projectId }: { projectId: string }) {
           ))}</tbody>
         </table>
       )}
+      <MoreRows query={listQuery} shown={ncrs.length} />
       {selected && <NonconformityDetail key={selected.nonconformityId} projectId={projectId} ncr={selected}
         onFollowUp={(ncr) => {
           create.reset()
@@ -255,7 +262,7 @@ function NonconformityDetail({ projectId, ncr, onFollowUp }: {
     <article aria-label={t('Nonconformity {ncrNo}', { ncrNo: ncr.ncrNo })} className="ui-record">
       <h4 className="ui-mb4">{ncr.ncrNo} · {ncr.title} <span className="inspector-hint">({nameOf('ncrStatus', ncr.status)})</span></h4>
       <p className="inspector-hint ui-para">
-        {ncr.severity}{subjectText(ncr) ? ` · ${subjectText(ncr)}` : ''} · {t('raised by {name}', { name: ncr.raisedBy })} {new Date(ncr.raisedAt).toLocaleString(dateLocale())}
+        {t(ncr.severity)}{subjectText(ncr) ? ` · ${subjectText(ncr)}` : ''} · {t('raised by {name}', { name: ncr.raisedBy })} {new Date(ncr.raisedAt).toLocaleString(dateLocale())}
         {ncr.closedAt && ` · ${t('{status} by {name}', { status: nameOf('ncrStatus', ncr.status), name: ncr.closedBy ?? '' })} ${new Date(ncr.closedAt).toLocaleString(dateLocale())}`}
       </p>
       {ncr.description && <p className="ui-para">{ncr.description}</p>}
@@ -302,7 +309,7 @@ function NonconformityDetail({ projectId, ncr, onFollowUp }: {
         <ul aria-label={t('Gathered defects')} className="ui-list ui-para">
           {ncr.defects.map((defect) => (
             <li key={defect.defectLogId}>
-              {defect.defectType} · {defect.severity} · {formatQty(defect.quantity)} {defect.itemCode ?? ''}
+              {defect.defectType} · {t(defect.severity)} · {formatQty(defect.quantity)} {defect.itemCode ?? ''}
               {defect.lotNo ? ` · LOT ${defect.lotNo}` : ''}{defect.resolved ? ' ' + t('· resolved') : ''}
             </li>
           ))}
