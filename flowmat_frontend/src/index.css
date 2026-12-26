@@ -2843,6 +2843,15 @@ code {
   gap: 10px;
 }
 
+/*
+ * A form that stands in a column: each name over its box, so the boxes' left edges line up. A check box keeps its words
+ * beside it, and a label a class already lays out stays as that class says.
+ */
+form:is(.ui-stack, .ui-stack--snug) label:not([class], :has(> input[type='checkbox']), :has(> input[type='radio'])) {
+  display: grid;
+  gap: var(--space-1);
+}
+
 .ui-field {
   display: grid;
   gap: var(--space-1);
@@ -5212,6 +5221,7 @@ button[data-act='record'] {
 }
 
 [data-list-form] [data-stacked-only] {
+  margin-top: var(--space-2);
   margin-bottom: var(--space-2);
   margin-inline-end: var(--space-2);
   justify-self: start;
