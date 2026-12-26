@@ -5114,6 +5114,12 @@ button[data-act='accept-invite'] {
   gap: 6px;
 }
 
+/* Each box stays in its quarter; a box's own width pushed the last ones out of the form. */
+.q-measures input {
+  width: 100%;
+  min-width: 0;
+}
+
 .q-heading {
   margin: var(--space-2) 0 var(--space-1);
 }
