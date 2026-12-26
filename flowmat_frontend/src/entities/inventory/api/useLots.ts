@@ -1,5 +1,6 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { httpClient } from '../../../shared/api/httpClient'
+import { usePagedList } from '../../../shared/api/pagedList'
 import { unwrapApiResponse } from '../../../shared/api/unwrapApiResponse'
 import { newRequestId } from '../../../shared/lib/requestId'
 import type { ApiEnvelope, InventoryTransactionDto, LotDto, LotRecallDto, LotRecallQuarantineResultDto, LotTraceDto } from '../../../shared/types/api'
@@ -11,6 +12,11 @@ export function useLotsQuery(projectId: string) {
       unwrapApiResponse(await httpClient.get<ApiEnvelope<LotDto[]>>(`/lots?projectId=${encodeURIComponent(projectId)}`)),
     enabled: Boolean(projectId),
   })
+}
+
+/** LOTs that are not closed, a page at a time, newest first; `q` is looked for in the LOT number and the item (ADR-103). */
+export function useOpenLotPages(projectId: string, q: string) {
+  return usePagedList<LotDto>(['lots', projectId], '/lots', projectId, { status: 'open', ...(q && { q }) })
 }
 
 const itemLots = (projectId: string, itemId: string) => ({

@@ -33,7 +33,7 @@ export function qualityTargets(items: ItemDto[], lots: LotDto[]): InspectionTarg
   const byLot = [...lots]
     .filter((lot) => lot.lotStatus !== 'closed')
     .sort((a, b) => a.lotNo.localeCompare(b.lotNo))
-    .map((lot) => ({ key: `lot:${lot.lotId}`, itemId: lot.itemId, lotId: lot.lotId, direction: 'lot' }))
+    .map((lot) => ({ key: `lot:${lot.lotId}`, itemId: lot.itemId, lotId: lot.lotId, lotNo: lot.lotNo, direction: 'lot' }))
   const byItem = items
     .filter((item) => item.lotManageYn !== 'Y')
     .sort((a, b) => a.itemCode.localeCompare(b.itemCode))

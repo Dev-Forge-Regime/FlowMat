@@ -1,24 +1,28 @@
 import { useState } from 'react'
 import { useCurrentUserQuery } from '../../../entities/auth/api/useCurrentUserQuery'
 import { useProjectMembersQuery } from '../../../entities/project/api/useProjectMembersQuery'
-import { useInventoriesQuery } from '../../../entities/inventory/api/useInventoriesQuery'
+import { useStockPages } from '../../../entities/inventory/api/useInventoriesQuery'
 import { useInventoryCountPlans, useCountPlanCommand, type CountPlanCommand, type CountPlanLine } from '../../../entities/inventory/api/useInventoryCountPlans'
 import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
-import type { ItemDto } from '../../../shared/types/api'
+import type { InventoryDto, ItemDto } from '../../../shared/types/api'
 import { countPlanQuantity } from '../model/countPlanModel'
+import { MoreRows, SearchBox, useSearchText } from '../../../shared/ui/PagedList'
 import { t, nameOf } from '../../../shared/i18n/t'
 
 export function CountPlansPanel({ projectId, items }: { projectId: string; items: ItemDto[] }) {
   const plans = useInventoryCountPlans(projectId)
-  const stocks = useInventoriesQuery(projectId)
+  const search = useSearchText()
+  const [itemId, setItemId] = useState('')
+  const stocks = useStockPages(projectId, { itemId, low: false, q: search.text })
+  const found = stocks.data?.pages.flatMap((page) => page.items) ?? []
   const me = useCurrentUserQuery().data?.userId
   const members = useProjectMembersQuery(projectId)
   const role = members.data?.find((member) => member.userId === me && member.memberStatus === 'active')?.projectRole
   const canWrite = role === 'owner' || role === 'editor'
   const counters = (members.data ?? []).filter((member) => member.memberStatus === 'active')
   const command = useCountPlanCommand(projectId)
-  const [selected, setSelected] = useState<string[]>([])
+  const [selected, setSelected] = useState<InventoryDto[]>([])
   const [blind, setBlind] = useState(true)
   const [note, setNote] = useState('')
   const [active, setActive] = useState<string | null>(null)
@@ -38,6 +42,17 @@ export function CountPlansPanel({ projectId, items }: { projectId: string; items
   const label = (itemId: string) => {
     const item = items.find((entry) => entry.itemId === itemId)
     return item ? `${item.itemCode} · ${item.itemName}` : itemId
+  }
+  // What is chosen stays chosen, and seen, whatever is searched for next.
+  const elsewhere = selected.filter((stock) => !found.some((one) => one.inventoryId === stock.inventoryId))
+  const choice = (stock: InventoryDto) => {
+    const chosen = selected.some((one) => one.inventoryId === stock.inventoryId)
+    return <label key={stock.inventoryId} className="ui-block">
+      <input type="checkbox" checked={chosen} disabled={!chosen && selected.length >= 500}
+        onChange={(event) => setSelected((previous) => event.target.checked ? [...previous, stock]
+          : previous.filter((one) => one.inventoryId !== stock.inventoryId))} />
+      {label(stock.itemId)} · {stock.location ?? t('No location')}{stock.lotId ? ` · LOT ${stock.lotNo ?? stock.lotId}` : ''}
+    </label>
   }
   async function run(input: CountPlanCommand) {
     if (command.isPending) return
@@ -68,7 +83,7 @@ export function CountPlansPanel({ projectId, items }: { projectId: string; items
     </div>}
     {canWrite && <form onSubmit={(event) => {
       event.preventDefault()
-      if (!locked && selected.length) void run({ kind: 'create', input: { projectId, requestId: crypto.randomUUID(), blind, note, inventoryIds: [...selected].sort() } })
+      if (!locked && selected.length) void run({ kind: 'create', input: { projectId, requestId: crypto.randomUUID(), blind, note, inventoryIds: selected.map((stock) => stock.inventoryId).sort() } })
     }}>
       <fieldset disabled={locked || dirty}>
         <legend>{t('Start count plan')}</legend>
@@ -76,12 +91,19 @@ export function CountPlansPanel({ projectId, items }: { projectId: string; items
         <label>{t('Plan note')}<input value={note} maxLength={500} onChange={(event) => setNote(event.target.value)} /></label>
         {stocks.isLoading && <p>{t('Loading stock records...')}</p>}
         {stocks.isError && <p role="alert">{errorMessage(stocks.error)}</p>}
-        {(stocks.data ?? []).map((stock) => <label key={stock.inventoryId} className="ui-block">
-          <input type="checkbox" checked={selected.includes(stock.inventoryId)} disabled={!selected.includes(stock.inventoryId) && selected.length >= 500}
-            onChange={(event) => setSelected((previous) => event.target.checked ? [...previous, stock.inventoryId] : previous.filter((id) => id !== stock.inventoryId))} />
-          {label(stock.itemId)} · {stock.location ?? t('No location')}{stock.lotId ? ` · LOT ${stock.lotId}` : ''}
-        </label>)}
-        <button disabled={!selected.length || stocks.isError}>{t('Start plan ({count})', { count: selected.length })}</button>
+        <SearchBox label={t('Search stock to count')} placeholder={t('place, LOT or item')} search={search} />
+        <label>{t('Item')} <select value={itemId} onChange={(event) => setItemId(event.target.value)}>
+          <option value="">{t('All items')}</option>
+          {items.map((item) => <option key={item.itemId} value={item.itemId}>{label(item.itemId)}</option>)}
+        </select></label>
+        {found.map(choice)}
+        {stocks.isSuccess && found.length === 0 && <p className="inspector-hint">{t('No stock records match.')}</p>}
+        <MoreRows query={stocks} shown={found.length} oldestFirst />
+        {elsewhere.length > 0 && <>
+          <p className="ui-caption">{t('Also chosen, not in the list above: {count}', { count: elsewhere.length })}</p>
+          {elsewhere.map(choice)}
+        </>}
+        <button disabled={!selected.length}>{t('Start plan ({count})', { count: selected.length })}</button>
       </fieldset>
     </form>}
     <label>{t('Open count plan')}<select value={active ?? ''} disabled={locked || dirty} onChange={(event) => { setActive(event.target.value || null); setMessage(null); setDrafts({}); setReviewBaseline(false) }}>
