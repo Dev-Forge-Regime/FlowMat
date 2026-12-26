@@ -319,12 +319,12 @@ API를 더하므로 `OpenApiConfig.API_VERSION`의 가운데 번호를 올리고
 
 ### 일곱째 목록: 생산 실행, 흐름 실행, 영업 기회
 
-| 요청(API 2.23.0) | 답 |
+| 요청(API 2.24.0) | 답 |
 |---|---|
 | `GET /production-runs/search` | 한 흐름의 실행 한 쪽과 `nextCursor`. `q`(실행 번호, 작업지시 번호) |
 | `GET /flow-runs/search` | 한 흐름의 흐름 실행 한 쪽과 `nextCursor`. 마지막에 시작한 것부터 |
 | `GET /opportunities/search` | 한 쪽과 `nextCursor`. `stage`, `q`(번호, 제목, 거래처 이름) |
-| `GET /opportunities/totals` | 다섯 단계마다 건수, 예상 금액의 합, 확률을 곱한 합(건마다 원 아래 버림), 금액이나 확률을 몰라 곱하지 못한 건수 |
+| `GET /opportunities/totals` | 다섯 단계마다 건수, 예상 금액의 합, 확률을 곱한 합(건마다 원 아래 버림), 금액이나 확률을 몰라 곱하지 못한 건수. `q`를 주면 그 찾기에 맞는 것만 |
 | `GET /opportunities?open=true` | 성사도 실패도 아닌 것 모두 |
 
 활동 목록의 거래처·기회 거르기와 할 일은 다 읽은 뒤가 아니라 질의에서 거른다. 답은 그대로다.
