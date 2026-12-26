@@ -118,19 +118,26 @@ class RunDealSearchIntegrationTest extends IntegrationTestSupport {
     @Test
     void eachStageAddsUpToWhatTheBoardWorkedOut() throws Exception {
         List<JsonNode> deals = rows("/opportunities", "projectId", project);
-        List<JsonNode> totals = rows("/opportunities/totals", "projectId", project);
+        addUp(rows("/opportunities/totals", "projectId", project), deals, 40);
+        List<JsonNode> found = walk("/opportunities", "projectId", project, "q", "bakery 3%");
+        assertThat(found).hasSizeLessThan(deals.size());
+        addUp(rows("/opportunities/totals", "projectId", project, "q", "bakery 3%"), found, 0);
+        jdbc.update("delete from crm_activity where project_id = ?", project);
+        jdbc.update("delete from opportunity where project_id = ?", project);
+        assertThat(rows("/opportunities/totals", "projectId", project)).hasSize(5).allMatch(one -> one.path("count").asInt() == 0 && one.path("amount").asInt() == 0);
+    }
+
+    /** Each stage's sums are those of the deals at it, of which there are more than {@code least}. */
+    private void addUp(List<JsonNode> totals, List<JsonNode> deals, int least) {
         assertThat(totals).extracting(one -> one.path("stage").asText()).containsExactly("lead", "qualified", "proposal", "won", "lost");
         for (JsonNode total : totals) {
             List<JsonNode> there = deals.stream().filter(one -> one.path("stage").equals(total.path("stage"))).toList();
-            assertThat(there).hasSizeGreaterThan(40);
+            assertThat(there).hasSizeGreaterThan(least);
             assertThat(total.path("count").asInt()).isEqualTo(there.size());
             assertThat(total.path("amount").decimalValue()).isPositive().isEqualByComparingTo(sum(there, "expectedAmount"));
             assertThat(total.path("weighted").decimalValue()).isPositive().isEqualByComparingTo(sum(there, "weightedAmount"));
             assertThat(total.path("unjudged").asLong()).isPositive().isEqualTo(there.stream().filter(one -> one.path("weightedAmount").isNull()).count());
         }
-        jdbc.update("delete from crm_activity where project_id = ?", project);
-        jdbc.update("delete from opportunity where project_id = ?", project);
-        assertThat(rows("/opportunities/totals", "projectId", project)).hasSize(5).allMatch(one -> one.path("count").asInt() == 0 && one.path("amount").asInt() == 0);
     }
 
     @Test
@@ -154,7 +161,7 @@ class RunDealSearchIntegrationTest extends IntegrationTestSupport {
                 assertThat(status(request(list[0], list[1], list[2], "limit", "0"), DEMO_OWNER)).as(list[0]).isEqualTo(400);
                 assertThat(status(request(list[0], list[1], list[2], "cursor", "nonsense"), DEMO_OWNER)).as(list[0]).isEqualTo(400);
             }
-            if (list[0].endsWith("/search") && !list[0].startsWith("/flow")) {
+            if (!list[0].startsWith("/flow")) {
                 assertThat(status(request(list[0], list[1], list[2], "q", "a\0b"), DEMO_OWNER)).as(list[0]).isEqualTo(400);
             }
         }

@@ -56,9 +56,18 @@ export function formSaved<Form>(key: string, sent: Form, typedSince: (form: Form
   else keepForm(key, { start: typedSince(sent), form: typedSince(kept.form) })
 }
 
-export function hasUnsavedForms(): boolean {
-  return Object.values(useUnsavedForms.getState().forms).some(isChanged)
+/** Whether something is typed and not saved, among the forms that count. */
+export function hasUnsavedForms(counts: (ownerId: string, part: string) => boolean = () => true): boolean {
+  return Object.entries(useUnsavedForms.getState().forms).some(([key, kept]) => {
+    const at = key.lastIndexOf(SEPARATOR)
+    return isChanged(kept) && counts(key.slice(0, at), key.slice(at + 1))
+  })
 }
+
+const WORK_PARTS = ['requirements', 'http', 'executor', 'webhook']
+/** A gateway only sends on what arrives, so it has none of the forms that say how a step does its work. */
+export const doesWork = (nodeType: string) => !['exclusive', 'join', 'split'].includes(nodeType.toLowerCase())
+export const formShownFor = (nodeType: string, part: string) => doesWork(nodeType) || !WORK_PARTS.includes(part)
 
 /** The parts of one process or connection with something typed and not saved, oldest first. */
 export function unsavedParts(ownerId: string): string[] {

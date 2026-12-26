@@ -302,6 +302,7 @@ export const ko: Record<string, string> = {
   Delete: '삭제',
   'Edit Item': '품목 고치기',
   'Add Item': '품목 추가',
+  'Choose a unit': '단위를 고르세요',
   'Code *': '코드 *',
   'e.g. MAT-001': '예: MAT-001',
   'Name *': '이름 *',
@@ -5840,7 +5841,6 @@ export const ko: Record<string, string> = {
   'purchaseOrderStatus:cancelled': '취소됨',
 
   // Left in English on the stock and margin screens
-  'Type: {name}': '종류: {name}',
   'Delete this stock record?': '이 재고 기록을 지울까요?',
   'Release LOT {lot} (every stock record of it)?': 'LOT {lot}의 격리를 풀까요? (이 LOT의 모든 재고 기록)',
   'Quarantine LOT {lot} (every stock record of it)?': 'LOT {lot}을 격리할까요? (이 LOT의 모든 재고 기록)',
@@ -5881,6 +5881,7 @@ export const ko: Record<string, string> = {
   'The drawing is now in {unit}.': '도면 단위는 이제 {unit}입니다.',
   'OK': '확인',
   'The drawing is not saved. Leave anyway?': '도면이 저장되지 않았습니다. 그래도 나갈까요?',
+  'The block being edited is not saved. Leave anyway?': '고치던 블록이 저장되지 않았습니다. 그래도 나갈까요?',
   'This file was not opened.': '파일을 열지 않았습니다.',
   'It cannot be saved: undo, or remove some of it.': '저장할 수 없습니다. 실행을 취소하거나 일부를 지워 주세요.',
   'The blocks of the drawing are larger than the 2 MiB it can hold.': '도면의 블록이 담을 수 있는 2MiB를 넘습니다.',

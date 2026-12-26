@@ -108,7 +108,9 @@ function Drawing({ workflowId, api, loaded, title, back, canEdit, processes, use
   const unsaved = canEdit && state.status !== 'saved'
   const [grid, setGrid] = useState(() => drawingPreferences.grid(userId))
 
-  useLeaveWarning(unsaved, saver)
+  // A block being edited is the editor's alone until it is closed: the drawing saved does not hold it.
+  const blockUnsaved = useCallback(() => editorRef.current?.querySelector('[data-unsaved]') != null, [])
+  useLeaveWarning(unsaved, saver, blockUnsaved)
   useLiveDrawing(workflowId, saver, editorRef)
 
   // Someone else's change goes into the editor's undo history too, so it keeps my steps and never takes back theirs.
@@ -342,8 +344,9 @@ function ReaderAttention({ state }: { state: DrawingState }) {
  * Asks before leaving with something unsaved. Going to another screen of the app first waits for a save on its way and
  * asks only if it did not succeed; closing the tab asks at once.
  */
-function useLeaveWarning(unsaved: boolean, saver: DrawingSaver) {
-  const blocker = useBlocker(unsaved)
+function useLeaveWarning(unsaved: boolean, saver: DrawingSaver, blockUnsaved: () => boolean) {
+  // Asked at the moment of leaving: the editor says what it holds in the page, not to React.
+  const blocker = useBlocker(useCallback(() => unsaved || blockUnsaved(), [unsaved, blockUnsaved]))
   /** The move being held now: a second Back while the question is up holds it anew, and one answer serves it. */
   const held = useRef(blocker)
   const asking = useRef(false)
@@ -353,18 +356,18 @@ function useLeaveWarning(unsaved: boolean, saver: DrawingSaver) {
     asking.current = true
     void (async () => {
       if (saver.snapshot().status === 'saving') await saver.save()
-      const leave = saver.snapshot().status === 'saved' || await askConfirm({
-        message: t('The drawing is not saved. Leave anyway?'), action: t('Leave the drawing'), danger: true, stays: true })
+      const leave = (saver.snapshot().status === 'saved' && !blockUnsaved()) || await askConfirm({
+        message: blockUnsaved() ? t('The block being edited is not saved. Leave anyway?') : t('The drawing is not saved. Leave anyway?'),
+        action: t('Leave the drawing'), danger: true, stays: true })
       asking.current = false
       if (held.current.state !== 'blocked') return
       if (leave) held.current.proceed()
       else held.current.reset()
     })()
-  }, [blocker, saver])
+  }, [blocker, saver, blockUnsaved])
   useEffect(() => {
-    if (!unsaved) return
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault()
+    const warn = (event: BeforeUnloadEvent) => { if (unsaved || blockUnsaved()) event.preventDefault() }
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
-  }, [unsaved])
+  }, [unsaved, blockUnsaved])
 }

@@ -6,6 +6,7 @@ import { useMyPermissionsQuery } from '../../entities/auth/api/useMyPermissionsQ
 import { useProjectEditionQuery } from '../../entities/project/api/useProjectEdition'
 import { useProjectsQuery } from '../../entities/project/api/useProjectsQuery'
 import { t } from '../../shared/i18n/t'
+import { mayLeave } from '../../shared/lib/leaveGuard'
 import { ThemeModeControl } from '../providers/ThemeModeControl'
 import { navGroups, pathInProject } from './navModel'
 import './shell.css'
@@ -66,7 +67,11 @@ function AccountMenu() {
             type="button"
             className="shell-link"
             disabled={logout.isPending}
-            onClick={() => void logout.mutateAsync().then(() => navigate('/'))}
+            onClick={async () => {
+              if (!await mayLeave()) return
+              await logout.mutateAsync()
+              navigate('/')
+            }}
           >
             {t('Logout')}
           </button>
