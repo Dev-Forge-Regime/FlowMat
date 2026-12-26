@@ -22,9 +22,9 @@ export function RunInstructionChecklist({ projectId, runId }: { projectId: strin
   // pass or fail per step that follows a standard without limits (R10).
   const [results, setResults] = useState<Record<string, 'pass' | 'fail' | ''>>({})
   const checklist = query.data
-  // The project's nonconformities are only fetched once a value lies outside its limits or a recorded inspection failed.
+  // The run's nonconformities are only fetched once a value lies outside its limits or a recorded inspection failed.
   const wrong = checklist?.checks.some((one) => one.outOfLimits || one.inspectionResult === 'fail') ?? false
-  const ncrsQuery = useNonconformitiesQuery(wrong ? projectId : '', null)
+  const ncrsQuery = useNonconformitiesQuery(wrong ? projectId : '', { productionRunId: runId })
   const { create: raiseNcr } = useNonconformityMutations(projectId)
   if (!checklist?.instruction) return null
   const instruction = checklist.instruction

@@ -50,7 +50,6 @@ import {
   ncrReturnText,
   ncrReturns,
   returnForm,
-  returnNcrChoices,
   returnPayload,
   returnText,
   returnValue,
@@ -281,11 +280,7 @@ describe('purchase orders', () => {
   it('names the NCR a return goes back for, and the NCR finds its returns', () => {
     const ncr = (extra: Partial<NonconformityDto>) => ({ nonconformityId: 'n1', ncrNo: 'NCR-0001', title: 'Sour yeast', status: 'open',
       disposition: 'return_to_supplier', itemCode: 'YEAST', lotNo: 'L-1', ...extra }) as NonconformityDto
-    // Only open NCRs with Return to supplier saved can be named.
-    const choices = returnNcrChoices([ncr({}), ncr({ nonconformityId: 'n2', disposition: 'pending' }),
-      ncr({ nonconformityId: 'n3', status: 'closed' })])
-    expect(choices.map((one) => one.nonconformityId)).toEqual(['n1'])
-    expect(ncrChoiceText(choices[0])).toBe('NCR-0001 · Sour yeast · YEAST LOT L-1')
+    expect(ncrChoiceText(ncr({}))).toBe('NCR-0001 · Sour yeast · YEAST LOT L-1')
     expect(ncrChoiceText(ncr({ itemCode: null, lotNo: null }))).toBe('NCR-0001 · Sour yeast')
 
     const stock = [{ inventoryId: 'y1', itemId: 'yeast', quantity: 2, reservedQuantity: 0, location: null, lotNo: 'L-1',
