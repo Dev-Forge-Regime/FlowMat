@@ -629,3 +629,24 @@ test('authenticated user can open workspace, select a node, and switch canvas to
   await expect(page.locator('button.ribbon-button', { hasText: 'Fit View' })).toBeVisible()
   expect(unmockedApiPaths, 'The selected node inspector must stay inside the workspace API fixtures').toEqual([])
 })
+
+test.describe('a Korean browser', () => {
+  test.use({ locale: 'ko-KR' })
+
+  test('a wrong password is said in Korean', async ({ page }) => {
+    await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
+      const { pathname } = new URL(route.request().url())
+      if (pathname === '/api/auth/login') {
+        return route.fulfill({ status: 401, contentType: 'application/json',
+          body: JSON.stringify({ success: false, data: null, message: 'User ID/email or password is incorrect.' }) })
+      }
+      return route.fulfill({ status: 401, contentType: 'application/json',
+        body: JSON.stringify({ success: false, data: null, message: 'Unauthorized' }) })
+    })
+    await page.goto('/')
+    await page.locator('input').nth(0).fill('demo-owner')
+    await page.locator('input[type="password"]').fill('wrong-password')
+    await page.getByRole('button', { name: '로그인하기' }).click()
+    await expect(page.getByText('사용자 ID/이메일이나 비밀번호가 틀렸습니다.')).toBeVisible({ timeout: 15_000 })
+  })
+})
