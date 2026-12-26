@@ -53,7 +53,7 @@ export function MonthlyChart({ months }: { months: MonthTotal[] }) {
   const labelY = (value: number) => value < 0 ? base - scale(value) + 11 : base - scale(value) - 4
   const last = months.length - 1
   return <figure ref={ref} className="overview-chart ui-flush">
-    <figcaption><strong>{t('Sales and purchases by month')}</strong> · {t('supply amount, won')}</figcaption>
+    <figcaption><strong>{t('Sales and purchases by month')}</strong> · {t('supply amount less credit notes, won')}</figcaption>
     <ul className="overview-legend" aria-label={t('Legend')}>
       <li><span data-series="sales" />{t('Sales')}</li>
       <li><span data-series="purchases" />{t('Purchases')}</li>
