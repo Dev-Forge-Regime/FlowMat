@@ -48,10 +48,14 @@ public class InventoryServiceImpl implements InventoryService {
     private final StorageLocationService storageLocationService;
 
     @Override
-    public List<InventoryResponse> listInventories(String projectId, String itemId) {
+    public List<InventoryResponse> listInventories(String projectId, String itemId, String location) {
         projectAccessService.requireProjectReadAccess(projectId);
         StorableText.require(itemId, "itemId");
-        List<Inventory> rows = itemId == null || itemId.isBlank()
+        StorableText.require(location, "location");
+        String place = trimToNull(location);
+        List<Inventory> rows = place != null
+            ? inventoryRepository.findAllAtPlaces(projectId, storageLocationService.within(projectId, place).codes(), trimToNull(itemId))
+            : itemId == null || itemId.isBlank()
             ? inventoryRepository.findAllByProjectIdAndDeletedYnOrderByCreatedAtAsc(projectId, NOT_DELETED)
             : inventoryRepository.findAllByProjectIdAndItemIdAndDeletedYnOrderByCreatedAtAsc(projectId, itemId.trim(), NOT_DELETED);
         Map<String, String> lotNos = InBatches.of(
