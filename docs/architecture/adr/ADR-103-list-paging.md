@@ -253,6 +253,10 @@ API를 더하므로 `OpenApiConfig.API_VERSION`의 가운데 번호를 올리고
 | `GET /inventories/totals` | 재고 줄의 수, 단가로 센 재고액, 단가를 모르는 재고 줄의 수, 최소 미만인 줄의 수 |
 | `GET /inventories?itemId=` | 한 품목의 재고 모두. 자르지 않는다 |
 | `GET /lots/search` | 한 쪽과 `nextCursor`. `itemId`, `status`(`open`은 닫지 않은 것 모두), `expiry`(`expired`, `soon`, `none`), `q`(LOT 번호, 품목 코드와 이름) |
+| `GET /inventories?location=`(API 2.19.0) | 위치 하나와 그 안쪽 위치의 재고 모두. `itemId`와 함께 쓸 수 있다. 자르지 않는다. 목록에 없는 위치는 400이고, 다른 프로젝트의 위치도 같은 말로 답한다 |
+| `GET /storage-locations/stock`(API 2.19.0) | 위치마다 안쪽까지 센 재고 줄과 품목의 수, 보관 조건이 다른 줄의 수와 그 품목, 목록에 없는 위치 이름 |
+
+위치 두 답은 색인을 더하지 않는다. 재고 30,000건, 위치 1,010개에서 위치마다의 합이 0.07초, 재고 3,000줄을 담은 창고 하나가 0.16초·1.3 MB다(재고 전체는 0.98초·12.8 MB).
 
 `expiry`의 오늘은 프로젝트의 시간대로 정한다. 화면은 브라우저의 날짜로 정하고 있었다. `soon`은 화면과 같이 오늘부터 30일째까지다.
 
