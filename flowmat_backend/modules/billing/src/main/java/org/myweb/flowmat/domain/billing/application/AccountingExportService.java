@@ -60,6 +60,8 @@ public class AccountingExportService {
     private final PurchaseInvoiceRepository purchaseInvoices;
     private final CustomerPaymentRepository customerPayments;
     private final SupplierPaymentRepository supplierPayments;
+    private final org.myweb.flowmat.domain.billing.repository.PurchaseCreditNoteRepository purchaseCreditNotes;
+    private final org.myweb.flowmat.domain.billing.repository.SupplierRefundRepository supplierRefunds;
     private final PartnerQuery partners;
     private final ProjectCalendarQuery calendar;
     private final ProjectAccess access;
@@ -184,6 +186,30 @@ public class AccountingExportService {
             voucher.debit(codes.getInputVatAccount(), "부가세대급금", one.getTaxAmount());
             voucher.credit(codes.getPayableAccount(), "외상매입금", one.getTotalAmount());
             period.add(vouchers, voucher, cancelledOn(project, PurchaseInvoice.CANCELLED.equals(one.getStatus()), one.getCancelledAt()));
+        }
+        // A supplier's credit note takes a purchase and its input tax back, and so what is owed (ADR-107).
+        Map<String, PurchaseInvoice> boughtOf = new HashMap<>();
+        purchaseInvoices.findAllByProjectId(project).forEach(one -> boughtOf.put(one.getInvoiceId(), one));
+        for (org.myweb.flowmat.domain.billing.domain.entity.PurchaseCreditNote one : purchaseCreditNotes.findAllByProjectId(project)) {
+            PurchaseInvoice invoice = boughtOf.get(one.getInvoiceId());
+            Voucher voucher = new Voucher(one.getIssueDate(), one.getCreditNumber(), "purchase_credit", 2, one.getPartnerName(),
+                invoice == null ? null : BusinessNumber.formatted(invoice.getPartnerBusinessNumber()),
+                "매입 환출 " + one.getCreditNumber() + (invoice == null ? "" : " (" + invoice.getInvoiceNumber() + ")"));
+            voucher.debit(codes.getPayableAccount(), "외상매입금", one.getTotalAmount());
+            voucher.credit(codes.getPurchaseAccount(), "매입", one.getSupplyAmount());
+            voucher.credit(codes.getInputVatAccount(), "부가세대급금", one.getTaxAmount());
+            period.add(vouchers, voucher, cancelledOn(project, !one.recorded(), one.getCancelledAt()));
+        }
+        for (org.myweb.flowmat.domain.billing.domain.entity.SupplierRefund one : supplierRefunds.findAllByProjectId(project)) {
+            Voucher voucher = new Voucher(one.getRefundedOn(), one.getRefundNumber(), "supplier_refund", 3, one.getPartnerName(),
+                businessNumber(project, one.getPartnerId(), partnerOf), "지급 되돌림 " + one.getRefundNumber());
+            if ("cash".equals(one.getMethod())) {
+                voucher.debit(codes.getCashAccount(), "현금", one.getAmount());
+            } else {
+                voucher.debit(codes.getBankAccount(), "보통예금", one.getAmount());
+            }
+            voucher.credit(codes.getPayableAccount(), "외상매입금", one.getAmount());
+            period.add(vouchers, voucher, cancelledOn(project, !one.recorded(), one.getCancelledAt()));
         }
         for (SupplierPayment one : supplierPayments.findAllByProjectId(project)) {
             Voucher voucher = new Voucher(one.getPaidOn(), one.getPaymentNumber(), "payment", 3, one.getPartnerName(),

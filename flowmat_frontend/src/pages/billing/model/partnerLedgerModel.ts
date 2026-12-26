@@ -13,6 +13,8 @@ export function kindText(kind: LedgerKind): string {
     case 'purchase_invoice': return t('Purchase invoice')
     case 'supplier_payment': return t('Payment to supplier')
     case 'offset': return t('Offset with return credits')
+    case 'purchase_credit_note': return t('Purchase credit note')
+    case 'supplier_refund': return t('Money back from supplier')
   }
 }
 

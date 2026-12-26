@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import type { WarehouseTaskDto } from '../src/entities/inventory/api/useWarehouseTasks'
 import type { InventoryDto } from '../src/shared/types/api'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
@@ -17,7 +18,7 @@ async function pendingPutawayFixture(page: Page, fails = false) {
   const firstResponse = new Promise<void>((resolve) => { release = resolve })
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const request = route.request()
-    const { pathname, searchParams } = new URL(request.url())
+    const { searchParams } = new URL(request.url()), pathname = mockedPath(request)
     if (await answerAuth(route, pathname)) return
     if (request.method() === 'POST' && pathname === '/api/warehouse-tasks') {
       const body = request.postDataJSON() as {
