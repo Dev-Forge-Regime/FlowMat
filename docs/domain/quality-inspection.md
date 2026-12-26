@@ -15,10 +15,10 @@
 | 요청 | 권한 | 내용 |
 |---|---|---|
 | `GET /quality-inspections?projectId=&productionRunId=&lotId=&itemId=` | 읽기 | 최신순. 거르기는 모두 선택이고 함께 쓸 수 있음 |
-| `GET /quality-inspections/search?projectId=&from=&limit=&cursor=` | 읽기 | 한 쪽씩, 최신순. `from`부터([ADR-103](../architecture/adr/ADR-103-list-paging.md), API 2.22.0) |
+| `GET /quality-inspections/search?projectId=&from=&limit=&cursor=` | 읽기 | 한 쪽씩, 최신순. `from`부터([ADR-103](../architecture/adr/ADR-103-list-paging.md), API 2.21.0) |
 | `POST /quality-inspections` | 쓰기(editor 이상) | 검사 기록. 선택적으로 LOT 격리 |
 | `GET /defects?projectId=&productionRunId=&lotId=&itemId=&openOnly=` | 읽기 | 최신순, `openOnly=true`면 미종결만 |
-| `GET /defects/search?projectId=&from=&limit=&cursor=` | 읽기 | 한 쪽씩, 최신순. `from`부터, 종결한 것도 포함(API 2.22.0) |
+| `GET /defects/search?projectId=&from=&limit=&cursor=` | 읽기 | 한 쪽씩, 최신순. `from`부터, 종결한 것도 포함(API 2.21.0) |
 | `POST /defects` | 쓰기 | 불량 기록 |
 | `POST /defects/{id}/resolve` | 쓰기 | `actionTaken` 필수, 한 번만 |
 | `GET /quality/summary?projectId=&from=&to=` | 읽기 | 요약(아래). `from`·`to`는 ISO 일시, 둘 다 선택 |

@@ -46,7 +46,7 @@ DB 제약: 상태·종류·처리 값 CHECK, `(status = 'open') = (closed_at IS 
 | 요청 | 권한 | 설명 |
 |---|---|---|
 | `GET /nonconformities?projectId=&status=&disposition=&productionRunId=` | 읽기 | 최신순. 불량·조치 포함, `openActions`, `overdueActions` |
-| `GET /nonconformities/search?projectId=&status=&q=&limit=&cursor=` | 읽기 | 한 쪽씩, 최신순. `q`는 번호, 제목, LOT 번호, 품목([ADR-103](../architecture/adr/ADR-103-list-paging.md), API 2.22.0) |
+| `GET /nonconformities/search?projectId=&status=&q=&limit=&cursor=` | 읽기 | 한 쪽씩, 최신순. `q`는 번호, 제목, LOT 번호, 품목([ADR-103](../architecture/adr/ADR-103-list-paging.md), API 2.21.0) |
 | `GET /nonconformities/{id}` | 읽기 | |
 | `POST /nonconformities` | 쓰기 | `{projectId, title, description?, severity?, itemId?, lotId?, productionRunId?, defectLogIds?}` |
 | `PUT /nonconformities/{id}` | 쓰기 | `title`, `description`, `severity`, `rootCause`, `disposition` 중 준 것만. 빈 설명·원인은 지움 |
