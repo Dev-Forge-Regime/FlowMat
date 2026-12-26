@@ -4689,6 +4689,7 @@ export const ko: Record<string, string> = {
   'What is counted': '실사 범위',
   '{count} shown of: {scope}': '실사 범위: {scope} · {count}건',
   'due for a count': '실사 시기 도래',
+  never: '없음',
   'Count applied: {adjusted} adjusted, {unchanged} already right.': '실사를 반영했습니다: {adjusted} 조정, {unchanged}건은 이미 맞았습니다.',
   '{count} record': '기록 {count}건',
   '{count} records': '기록 {count}건',
