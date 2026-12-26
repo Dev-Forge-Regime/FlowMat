@@ -205,6 +205,8 @@ export function editorElementToCreateAnnotationInput(
     case 'xline':
     case 'ray':
     case 'table':
+    case 'wipeout':
+    case 'image':
       return unsupportedElement(element, 'Legacy annotation API has no drawing annotation type.')
   }
 }
