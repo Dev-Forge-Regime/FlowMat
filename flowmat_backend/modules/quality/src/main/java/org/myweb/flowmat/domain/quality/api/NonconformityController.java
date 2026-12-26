@@ -12,9 +12,11 @@ import org.myweb.flowmat.domain.quality.api.dto.request.NonconformityVerificatio
 import org.myweb.flowmat.domain.quality.api.dto.request.NonconformityVerifyRequest;
 import org.myweb.flowmat.domain.quality.api.dto.request.QualityNoteRequest;
 import org.myweb.flowmat.domain.quality.api.dto.response.NonconformityDefectLinkResponse;
+import org.myweb.flowmat.domain.quality.api.dto.response.NonconformityPageResponse;
 import org.myweb.flowmat.domain.quality.api.dto.response.NonconformityResponse;
 import org.myweb.flowmat.domain.quality.application.NonconformityDefectLinkService;
 import org.myweb.flowmat.domain.quality.application.NonconformityService;
+import org.myweb.flowmat.domain.quality.application.QualitySearchService;
 import org.myweb.flowmat.global.response.ApiResponse;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -35,20 +37,39 @@ import org.springframework.web.bind.annotation.RestController;
 public class NonconformityController {
 
     private final NonconformityService nonconformityService;
+    private final QualitySearchService searchService;
     private final NonconformityDefectLinkService nonconformityDefectLinkService;
 
     @GetMapping
     public ApiResponse<List<NonconformityResponse>> list(
         @RequestParam String projectId,
-        @RequestParam(required = false) String status
+        @RequestParam(required = false) String status,
+        @RequestParam(required = false) String disposition,
+        @RequestParam(required = false) String productionRunId
     ) {
-        return ApiResponse.ok(nonconformityService.list(projectId, status));
+        return ApiResponse.ok(nonconformityService.list(projectId, status, disposition, productionRunId));
     }
 
-    /** Which open or closed nonconformity holds each of the project's defects. */
+    /** A page of the nonconformities that match, newest first (docs/architecture/adr/ADR-103-list-paging.md). */
+    @GetMapping("/search")
+    public ApiResponse<NonconformityPageResponse> search(
+        @RequestParam(required = false) String projectId,
+        @RequestParam(required = false) String status,
+        @RequestParam(value = "q", required = false) String text,
+        @RequestParam(required = false) Integer limit,
+        @RequestParam(required = false) String cursor
+    ) {
+        return ApiResponse.ok(searchService.searchNonconformities(projectId, status, text, limit, cursor));
+    }
+
+    /** Which open or closed nonconformity holds each of the project's defects, or of one production run's or LOT's. */
     @GetMapping("/defect-links")
-    public ApiResponse<List<NonconformityDefectLinkResponse>> defectLinks(@RequestParam String projectId) {
-        return ApiResponse.ok(nonconformityDefectLinkService.links(projectId));
+    public ApiResponse<List<NonconformityDefectLinkResponse>> defectLinks(
+        @RequestParam String projectId,
+        @RequestParam(required = false) String productionRunId,
+        @RequestParam(required = false) String lotId
+    ) {
+        return ApiResponse.ok(nonconformityDefectLinkService.links(projectId, productionRunId, lotId));
     }
 
     @GetMapping("/{nonconformityId}")
