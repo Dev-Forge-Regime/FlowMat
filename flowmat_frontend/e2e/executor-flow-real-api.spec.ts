@@ -59,6 +59,7 @@ test('a software and data flow goes from drawing to a downloaded result without 
       await page.goto(`/projects/${projectId}/workflows/${workflowId}`)
       await expect(page.locator('.react-flow__pane')).toBeVisible()
       const packs = page.getByRole('region', { name: 'Domain packs' })
+      await packs.getByText('Domain packs', { exact: true }).click()
       for (const title of ['Read batch', 'Check batch', 'Store dataset']) {
         const added = posted(page, `/workflows/${workflowId}/pack-nodes`)
         await packs.getByRole('button', { name: `Add ${title}`, exact: true }).click()
