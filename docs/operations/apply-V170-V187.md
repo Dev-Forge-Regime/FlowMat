@@ -25,6 +25,7 @@
 | V185 | 색인 2개: `customer_payment`, `supplier_payment`에 `(project_id, created_at, payment_id)`. 입금과 지급을 쪽으로 읽는 데 쓴다([ADR-103](../architecture/adr/ADR-103-list-paging.md)). 표와 칸은 더하지 않는다 | 두 표에 `SHARE`(읽기는 되고 쓰기가 기다린다). 한 트랜잭션이라 두 색인이 다 만들어질 때까지 놓지 않는다 | **두 표를 모두 읽는다.** 표마다 약 33,900행인 버리는 DB에서 37 ms와 31 ms였다. 행 수에 비례해 는다 |
 | V186 | 색인 2개: `inventory`에 `(project_id, created_at, inventory_id)`, `lot_master`에 `(project_id, created_at, lot_id)`. 재고와 LOT를 쪽으로 읽는 데 쓴다([ADR-103](../architecture/adr/ADR-103-list-paging.md)). 표와 칸은 더하지 않는다 | 두 표에 `SHARE`(읽기는 되고 쓰기가 기다린다). **재고를 움직이는 일이 모두 기다린다.** 한 트랜잭션이라 두 색인이 다 만들어질 때까지 놓지 않는다 | **두 표를 모두 읽는다.** 표마다 33,000행인 버리는 DB에서 각각 32 ms였다. 행 수에 비례해 는다 |
 | V187 | 새 표 4개: `purchase_credit_note`, `purchase_credit_note_line`, `purchase_credit_note_credit`, `supplier_refund`(제약과 색인 포함). 마이너스 매입 전표와 지급 되돌림이다([ADR-107](../architecture/adr/ADR-107-purchase-credit-notes.md)) | `project`, `purchase_invoice`, `purchase_invoice_line`, `supplier_payment`에 `SHARE ROW EXCLUSIVE`(읽기는 되고 쓰기가 기다린다. 외래 키 때문) | 새 표가 비어 있어 짧다 |
+| V189 | 색인 4개: `quality_inspection`, `defect_log`, `nonconformity`, `warehouse_task`에 `(project_id, 때, id)`. 검사, 불량, 부적합, 창고 작업을 쪽으로 읽는 데 쓴다([ADR-103](../architecture/adr/ADR-103-list-paging.md)). 표와 칸은 더하지 않는다 | 네 표에 `SHARE`(읽기는 되고 쓰기가 기다린다) | 행 수에 비례한다. 표마다 30,000행에서 17~24 ms |
 
 잠금은 빈 PostgreSQL 16에 앞 버전까지 올린 뒤 하나씩 적용하며 `pg_locks`에서 읽은 것이다. V181과 V183의 잠금만은 PostgreSQL 문서의 것(`CREATE INDEX`는 `SHARE`, `ADD COLUMN`은 `ACCESS EXCLUSIVE`)을 적었다. 빈 DB라서 걸리는 시간은 재지 않았다. 운영 크기의 시간은 §3의 사본 리허설에서 본다.
 
@@ -65,9 +66,10 @@ SELECT element_type, count(*) FROM workflow_editor_element GROUP BY 1 ORDER BY 1
 SELECT count(*) FROM workflow_editor_element;
 -- V181이 색인을 만들며 읽는 행 수. 만드는 동안 이 표들의 쓰기가 기다린다
 SELECT (SELECT count(*) FROM sales_order), (SELECT count(*) FROM sales_invoice), (SELECT count(*) FROM purchase_invoice);
--- V184~V186도 같다
+-- V184~V186과 V189도 같다
 SELECT (SELECT count(*) FROM work_order), (SELECT count(*) FROM customer_payment), (SELECT count(*) FROM supplier_payment),
-       (SELECT count(*) FROM inventory), (SELECT count(*) FROM lot_master);
+       (SELECT count(*) FROM inventory), (SELECT count(*) FROM lot_master), (SELECT count(*) FROM quality_inspection),
+       (SELECT count(*) FROM defect_log), (SELECT count(*) FROM nonconformity), (SELECT count(*) FROM warehouse_task);
 -- 열려 있는 트랜잭션. 오래된 것이 있으면 끝난 뒤에 올린다
 SELECT pid, state, now() - xact_start AS xact_age
   FROM pg_stat_activity
@@ -78,7 +80,7 @@ SELECT pid, state, now() - xact_start AS xact_age
 적용 후:
 
 ```sql
--- 187, t
+-- 189, t
 SELECT version, success FROM flyway_schema_history ORDER BY installed_rank DESC LIMIT 1;
 -- 9줄, 모두 is_nullable = YES
 SELECT table_name, column_name, data_type, is_nullable FROM information_schema.columns
@@ -86,10 +88,11 @@ SELECT table_name, column_name, data_type, is_nullable FROM information_schema.c
    (table_name = 'workflow_editor_document' AND column_name IN ('units','drawing_scale','layers_json','extra_json','blocks_json','layouts_json')) OR
    (table_name = 'workflow_editor_element' AND column_name IN ('layer_id','by_layer_json','extra_json')))
  ORDER BY 1, 2;
--- 여덟 색인 이름이 모두 나온다(NULL이 아니다)
+-- 열두 색인 이름이 모두 나온다(NULL이 아니다)
 SELECT to_regclass('idx_sales_order_page'), to_regclass('idx_sales_invoice_page'), to_regclass('idx_purchase_invoice_page'), to_regclass('idx_work_order_page'),
        to_regclass('idx_customer_payment_page'), to_regclass('idx_supplier_payment_page'),
-       to_regclass('idx_inventory_page'), to_regclass('idx_lot_master_page');
+       to_regclass('idx_inventory_page'), to_regclass('idx_lot_master_page'), to_regclass('idx_quality_inspection_page'),
+       to_regclass('idx_defect_log_page'), to_regclass('idx_nonconformity_page'), to_regclass('idx_warehouse_task_page');
 -- 열한 표 이름이 모두 나온다(NULL이 아니다)
 SELECT to_regclass('payment_release'), to_regclass('bank_depositor_memory'), to_regclass('supplier_payment_release'),
        to_regclass('sales_credit_note_allowance'), to_regclass('bank_payee_memory'), to_regclass('billing_period_close'), to_regclass('unbilled_receipt_close'),
@@ -119,6 +122,7 @@ DB는 V187에 두고 앱만 되돌리는 것은 아래와 같다. 지시선 항�
 - **작업지시 색인(V184):** 앞 판은 이 색인을 쓰지 않을 뿐이고 지장이 없다. 되돌릴 때 지우지 않는다.
 - **입금·지급 색인(V185):** V184와 같다.
 - **재고·LOT 색인(V186):** V184와 같다.
+- **검사·불량·부적합·창고 작업 색인(V189):** V184와 같다.
 - **마이너스 매입 전표·지급 되돌림(V187):** 앞 판은 읽지 않는다. **마이너스 전표로 뺀 금액을 다시 갚을 돈으로 보고**, 되돌려 받은 돈을 선급으로 본다(되돌림이 있는 지급도 취소할 수 있다). 마이너스 전표가 쓴 반품 크레딧을 상계가 다시 쓸 수 있다. 입고를 풀어 준 전표는 원 전표와 새 전표가 둘 다 갚을 돈이 된다. 되돌리기 전에 마이너스 전표와 되돌림을 취소한다.
 - **새 칸의 값:** 앞 판은 그 칸을 모르므로 도면을 저장해도 덮어쓰지 않는다.
 - **도면:** 새 판에서 블록을 놓았거나(`insert`, V170까지의 앱이 모른다) 일점쇄선(`dashdot`)을 쓴 도면은 앞 판이 그 요소를 저장할 때 거절한다. 화면이 도면을 어떻게 보이는지는 확인하지 않았다.
