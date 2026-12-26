@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { httpClient } from '../../../shared/api/httpClient'
 import { unwrapApiResponse, unwrapApiVoidResponse } from '../../../shared/api/unwrapApiResponse'
 import type { ApiEnvelope } from '../../../shared/types/api'
+import { stockByPlaceKey } from './useInventoriesQuery'
 
 export type StorageLocationType = 'site' | 'warehouse' | 'zone' | 'location' | 'bin'
 
@@ -69,7 +70,7 @@ export function useStorageLocationMutations(projectId: string) {
     await Promise.all(queryKeys.map((queryKey) => queryClient.cancelQueries({ queryKey })))
     await Promise.all(queryKeys.map((queryKey) => queryClient.invalidateQueries({ queryKey })))
   }
-  const onSuccess = () => refresh([storageLocationsKey(projectId)])
+  const onSuccess = () => refresh([storageLocationsKey(projectId), stockByPlaceKey(projectId)])
   const create = useMutation({
     mutationFn: async (input: StorageLocationCreateInput) =>
       unwrapApiResponse(await httpClient.post<ApiEnvelope<StorageLocationDto>>('/storage-locations', input)),

@@ -5,24 +5,25 @@ import { csvCell } from './ledgerModel'
 
 /**
  * A count sheet for counting on paper or in a spreadsheet (docs/domain/stock-count.md "실사표"): one line per record
- * with an empty counted column. A blind sheet leaves out what is on hand so the count is not steered by it.
+ * with an empty counted column. A blind sheet leaves out what is on hand so the count is not steered by it. A sheet of a
+ * narrowed count says in its scope column what it was narrowed to.
  */
-export function countSheetCsv(rows: InventoryDto[], itemLabel: (itemId: string) => string, blind: boolean): string {
-  const header = ['inventory_id', 'item', 'lot', 'location', ...(blind ? [] : ['on_hand']), 'counted']
+export function countSheetCsv(rows: InventoryDto[], itemLabel: (itemId: string) => string, blind: boolean, scope = ''): string {
+  const header = ['inventory_id', 'item', 'lot', 'location', ...(scope ? ['scope'] : []), ...(blind ? [] : ['on_hand']), 'counted']
   const lines = rows.map((row) =>
-    [row.inventoryId, itemLabel(row.itemId), row.lotNo, row.location, ...(blind ? [] : [row.quantity]), null].map(csvCell).join(','),
+    [row.inventoryId, itemLabel(row.itemId), row.lotNo, row.location, ...(scope ? [scope] : []), ...(blind ? [] : [row.quantity]), null].map(csvCell).join(','),
   )
   return '\ufeff' + [header.join(','), ...lines].join('\r\n') + '\r\n'
 }
 
 export type SheetResult =
-  | { ok: true; entries: Record<string, string>; filled: number; unknown: number }
+  | { ok: true; entries: Record<string, string>; filled: number; unknown: number; scope?: string }
   | { ok: false; error: string }
 
 /**
  * What a filled count sheet says was counted, by record. Lines with an empty counted cell are left out (not counted);
  * records that are not in the list any more are skipped and counted in {@code unknown}. The values are checked when the
- * count is applied, like typed ones.
+ * count is applied, like typed ones. {@code scope} is what the sheet says it was narrowed to, absent when it was not.
  */
 export function entriesFromSheet(text: string, known: Set<string>): SheetResult {
   let parsed: string[][]
@@ -40,6 +41,8 @@ export function entriesFromSheet(text: string, known: Set<string>): SheetResult 
   const idColumn = names.indexOf('inventory_id')
   const countedColumn = names.indexOf('counted')
   if (idColumn < 0 || countedColumn < 0) return { ok: false, error: t('The sheet needs inventory_id and counted columns.') }
+  const scopeColumn = names.indexOf('scope')
+  const scope = scopeColumn < 0 ? '' : data.map((cells) => (cells[scopeColumn] ?? '').trim()).find(Boolean) ?? ''
   const entries: Record<string, string> = {}
   let unknown = 0
   for (const cells of data) {
@@ -56,6 +59,10 @@ export function entriesFromSheet(text: string, known: Set<string>): SheetResult 
     entries[id] = counted
   }
   const filled = Object.keys(entries).length
-  if (filled === 0) return { ok: false, error: unknown ? t('None of the counted records are in the list.') : t('No counted quantities in the sheet.') }
-  return { ok: true, entries, filled, unknown }
+  if (filled === 0) return { ok: false, error: unknown ? [t('None of the counted records are in the list.'), scope && sheetScopeText(scope)].filter(Boolean).join(' ') : t('No counted quantities in the sheet.') }
+  return { ok: true, entries, filled, unknown, ...(scope && { scope }) }
+}
+
+export function sheetScopeText(scope: string): string {
+  return t('The sheet was made for {scope}.', { scope })
 }

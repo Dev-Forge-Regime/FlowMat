@@ -93,7 +93,7 @@ Stock 탭의 위치 입력(Add Stock, 행 편집)과 **Move to another place**�
 1. 자유 글로 둔다. 품목의 보관 조건이 V1부터 자유 글이라, 정해진 목록을 만들면 기존 품목 값을 옮겨야 한다.
 2. 바깥 위치의 조건을 물려받는다. 창고·구역 단위로 관리하는 일이 많다.
 3. 막지 않고 알린다. 재고를 쓰는 경로(등록·이동·입고 가져오기·창고 작업)의 잠금과 규칙을 건드리지 않는다. 막을지는 나중에 프로젝트 설정으로.
-4. 견주기는 화면에서 한다. 위치·재고·품목 목록을 이미 불러오므로 새 API가 없다.
+4. 견주기는 서버가 한다(`GET /storage-locations/stock`, 2026-12-26, [ADR-103](../architecture/adr/ADR-103-list-paging.md)). 처음에는 재고 목록을 모두 받아 화면에서 견주었다.
 5. 위치 용량은 이번에 하지 않는다. 품목에 부피·무게가 없어 무엇으로 셀지 먼저 정해야 한다.
 
 - 검증: `StorageConditionIntegrationTest`(새 프로젝트) — 창고 `  Chilled   2-8 C ` → `Chilled 2-8 C`, 그 안의 통은 조건 없음 → 통 `Frozen`, 이름만 바꾸면 그대로, 목록에 둘 다, 빈 값으로 지움 → 101자·NUL 400(그대로), 101자로 만들기 400, 외부인 403. 프런트 `storageConditionModel.test.ts`(비교, 물려받기, 경고, 다른 조건의 재고 행, 제안), `locationModel.test.ts`(요청 본문), 모의 e2e `storage-conditions.spec.ts`(통이 창고의 Chilled를 물려받고 Frozen 품목 재고 행을 알림 → 통에 Frozen 저장하면 알림 사라짐·보낸 본문, Add Stock에서 `b1`을 고르면 경고·목록 밖 위치는 없음). 관련 백엔드 41건/17클래스(새 `StorageConditionIntegrationTest` 1, 위치·동시성 13, 재고 이동·입고 가져오기 9, 마이그레이션 16, `ModuleBoundaryTest` 2), 프런트 typecheck·lint·Vitest 714건(새 `storageConditionModel.test.ts` 5), 모의 e2e `storage-conditions.spec.ts` 2건과 위치·재고·창고 작업·실사 화면 43건 통과(격리본, 실제 API용 3건 조건부 제외). 전체 백엔드 2,128건(301클래스) 실패·오류·제외 0(커버리지 검사 생략).

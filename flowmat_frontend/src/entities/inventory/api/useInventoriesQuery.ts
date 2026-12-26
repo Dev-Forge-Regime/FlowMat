@@ -5,9 +5,9 @@ import { usePagedList } from '../../../shared/api/pagedList'
 import { unwrapApiResponse } from '../../../shared/api/unwrapApiResponse'
 import type { ApiEnvelope, InventoryDto } from '../../../shared/types/api'
 
-async function fetchInventories(projectId: string, itemId?: string): Promise<InventoryDto[]> {
+async function fetchInventories(projectId: string, itemId?: string, location?: string): Promise<InventoryDto[]> {
   const envelope = await httpClient.get<ApiEnvelope<InventoryDto[]>>(
-    `/inventories?projectId=${encodeURIComponent(projectId)}${itemId ? `&itemId=${encodeURIComponent(itemId)}` : ''}`,
+    `/inventories?projectId=${encodeURIComponent(projectId)}${itemId ? `&itemId=${encodeURIComponent(itemId)}` : ''}${location ? `&location=${encodeURIComponent(location)}` : ''}`,
   )
   return unwrapApiResponse(envelope)
 }
@@ -17,6 +17,42 @@ export function useInventoriesQuery(projectId: string) {
     queryKey: ['inventories', projectId],
     queryFn: () => fetchInventories(projectId),
     enabled: Boolean(projectId),
+  })
+}
+
+/** Every stock record of an item, of a listed place with the places inside it, or of both; of the whole project without them. */
+export function useScopedStockQuery(projectId: string, scope: { itemId: string; location: string }, enabled: boolean) {
+  return useQuery<InventoryDto[]>({
+    queryKey: ['inventories', projectId, 'scope', scope],
+    queryFn: () => fetchInventories(projectId, scope.itemId, scope.location),
+    enabled: Boolean(projectId) && enabled,
+  })
+}
+
+/** What every listed place holds, the places inside it counted too, and the places stock names that are not listed (ADR-103). */
+export interface StockByPlaceDto {
+  places: {
+    locationId: string
+    records: number
+    items: number
+    /** Records at the place itself whose item asks for another storage condition, and those items. */
+    mismatched: number
+    condition: string | null
+    wanting: { itemId: string; itemCode: string; storageCondition: string }[]
+  }[]
+  unlisted: string[]
+}
+
+export const stockByPlaceKey = (projectId: string) => ['inventories', projectId, 'places'] as const
+
+export function useStockByPlaceQuery(projectId: string) {
+  return useQuery<StockByPlaceDto>({
+    queryKey: stockByPlaceKey(projectId),
+    queryFn: async () => unwrapApiResponse(
+      await httpClient.get<ApiEnvelope<StockByPlaceDto>>(`/storage-locations/stock?projectId=${encodeURIComponent(projectId)}`)),
+    enabled: Boolean(projectId),
+    // An item's storage condition may have been changed on another tab since.
+    refetchOnMount: 'always',
   })
 }
 
