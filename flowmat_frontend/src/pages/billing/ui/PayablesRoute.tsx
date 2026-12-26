@@ -19,6 +19,8 @@ import { SUPPLIER_PAYMENT_METHODS, supplierPaymentInput } from '../model/payment
 import { purchasePayload, purchaseTotals, type PurchaseForm } from '../model/purchaseModel'
 import { BankWithdrawalPanel } from './BankWithdrawalPanel'
 import { OffsetForm } from './OffsetForm'
+import { PurchaseCreditPanel } from './PurchaseCreditPanel'
+import { SupplierRefundPanel } from './SupplierRefundPanel'
 import { AgingTable, newRequestId, PaymentTable, RecordPaymentForm, usePaymentFinding } from './PaymentParts'
 import './billing.css'
 import { UnbilledReceipts } from './UnbilledReceipts'
@@ -66,6 +68,7 @@ export function PayablesRoute() {
           onRelease={(input, done) => release.mutate(input, { onSuccess: done })}
           onApply={(paymentId, requestId, done) => apply.mutate({ paymentId, requestId }, { onSettled: done })}
           onCancel={(paymentId, reason) => cancelPayment.mutate({ paymentId, reason })} />
+        <SupplierRefundPanel projectId={projectId} />
         <BankWithdrawalPanel projectId={projectId} suppliers={suppliers} invoices={invoices.data ?? []} />
       </div>
       <div ref={form.entry} className="ui-column billing-entry" data-open={form.open || undefined}>
@@ -151,6 +154,8 @@ function PurchaseInvoiceList({ projectId }: { projectId: string }) {
   const [reasons, setReasons] = useState<Record<string, string>>({})
   const invoices = query.data?.pages.flatMap((page) => page.items) ?? []
   const closed = useClosedThrough()
+  const [creditingId, setCreditingId] = useState<string | null>(null)
+  const credited = invoices.find((one) => one.invoiceId === creditingId) ?? null
   return <section aria-label={t('Supplier invoices')} className="ui-scroller">
     <h2 className="ui-flush">{t('Supplier invoices')}</h2>
     <SearchBox label={t('Search supplier invoices')} placeholder={t('number, supplier, order or item')} search={search} />
@@ -162,9 +167,12 @@ function PurchaseInvoiceList({ projectId }: { projectId: string }) {
         <th>{t('Payment due')}</th><th className="num">{t('Total')}</th><th className="num">{t('Paid')}</th><th className="num">{t('Balance')}</th><th>{t('Status')}</th><th /></tr></thead>
       <tbody>{invoices.map((one) => <tr key={one.invoiceId} className={one.status === 'cancelled' ? 'is-off' : undefined}>
         <td className="ui-nowrap-text">{one.invoiceNumber}</td><td>{one.partnerName}</td><td className="ui-nowrap-text">{one.supplierInvoiceNumber ?? '—'}</td><td className="ui-nowrap-text">{one.issueDate}</td>
-        <td className="ui-nowrap-text">{one.dueDate}</td><td className="num">{won(one.totalAmount)}</td><td className="num">{won(one.paidAmount)}</td><td className="num">{won(one.balance)}</td>
+        <td className="ui-nowrap-text">{one.dueDate}</td><td className="num">{won(one.totalAmount)}{(one.creditedAmount ?? 0) > 0 &&
+          <div className="inspector-hint">{t('credit notes {amount}', { amount: `−${won(one.creditedAmount!)}` })}</div>}</td><td className="num">{won(one.paidAmount)}</td><td className="num">{won(one.balance)}</td>
         <td><StatusMark tone={one.status === 'cancelled' ? 'off' : one.balance === 0 ? 'good' : 'doing'}>{one.status === 'cancelled' ? t('Cancelled') : one.balance === 0 ? t('Paid in full') : t('Recorded')}</StatusMark></td>
         <td className="ui-cluster">{one.status === 'recorded' && <>
+          <button type="button" aria-label={t('Credit note for {number}', { number: one.invoiceNumber })}
+            onClick={() => setCreditingId(one.invoiceId)}>{t('Supplier credit note')}</button>
           {inClosedMonth(closed, one.issueDate) ? <ClosedCancelNote closedThrough={closed!} /> : <>
             <input aria-label={t('Reason to cancel {number}', { number: one.invoiceNumber })} value={reasons[one.invoiceId] ?? ''}
               maxLength={500} data-width="reason" placeholder={t('Reason to cancel')}
@@ -178,5 +186,6 @@ function PurchaseInvoiceList({ projectId }: { projectId: string }) {
     </table>}
     <MoreRows query={query} shown={invoices.length} />
     {cancelInvoice.isError && <p role="alert">{errorMessage(cancelInvoice.error)}</p>}
+    {credited && <PurchaseCreditPanel key={credited.invoiceId} projectId={projectId} invoice={credited} onClose={() => setCreditingId(null)} />}
   </section>
 }
