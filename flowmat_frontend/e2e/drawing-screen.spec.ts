@@ -1200,3 +1200,22 @@ test('the properties window and the block editor speak Korean', async ({ page })
   await expect(page.getByText('블록 편집: 펌프')).toBeVisible()
   expect(await english()).toEqual([])
 })
+
+test('a value typed in the properties window is saved on pressing the empty drawing', async ({ page }) => {
+  const server = await serve(page, { elements: [{ ...rectangle }] })
+  const box = (await shapes(page).first().boundingBox())!
+  await page.mouse.click(box.x + 1, box.y + box.height / 2)
+  await clickTool(page, 'Properties')
+  const field = page.getByRole('group', { name: 'Properties' }).getByLabel('Width')
+  await field.fill('123')
+  expect(server.writes).toEqual([])
+
+  // A corner of the drawing, where there is nothing.
+  await still(page)
+  const area = (await surface(page).boundingBox())!
+  await page.mouse.click(area.x + 8, area.y + area.height - 8)
+
+  await expect.poll(() => server.writes).toEqual(['PATCH'])
+  await expect(saveState(page)).toHaveText('Saved')
+  expect(JSON.stringify(server.drawing.elements[0])).toContain('123')
+})
