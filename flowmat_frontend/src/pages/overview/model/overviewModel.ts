@@ -3,7 +3,7 @@ import type { PayableDto } from '../../../entities/billing/api/usePurchases'
 import type { OpportunityDto } from '../../../entities/crm/api/useCrm'
 import type { SalesOrderDto } from '../../../entities/sales/api/useSalesOrders'
 import { compareDocumentNumbers } from '../../../shared/lib/documentNumber'
-import type { InventoryDto, ItemDto, ReorderLineDto } from '../../../shared/types/api'
+import type { ItemDto } from '../../../shared/types/api'
 
 /** The last `count` months ending with today's, as yyyy-mm, oldest first. */
 export function lastMonths(today: string, count: number): string[] {
@@ -31,6 +31,24 @@ export function forPartner<T extends { partnerId: string }>(rows: T[], partnerId
 export function monthRows(months: string[], sales: InvoiceSupplyTotalsDto | undefined, purchases: InvoiceSupplyTotalsDto | undefined): MonthTotal[] {
   const of = (totals: InvoiceSupplyTotalsDto | undefined, month: string) => totals?.months.find((one) => one.month === month)?.supplyAmount ?? 0
   return months.map((month) => ({ month, sales: of(sales, month), purchases: of(purchases, month) }))
+}
+
+/** A round number at or above the value, so a grid line has a plain label; 0 for none. */
+function roundUp(value: number): number {
+  if (value <= 0) return 0
+  const step = 10 ** Math.floor(Math.log10(value))
+  return Math.ceil(value / step) * step
+}
+
+/**
+ * How far the monthly chart reaches above and below 0. A month is below 0 when its credit notes are more than what was invoiced;
+ * without one nothing is drawn below, and with no value at all 1 above is only a scale.
+ */
+export function chartReach(months: MonthTotal[]): { above: number; below: number } {
+  const values = months.flatMap((one) => [one.sales, one.purchases])
+  const below = roundUp(-Math.min(0, ...values))
+  const above = roundUp(Math.max(0, ...values))
+  return { above: above || (below ? 0 : 1), below }
 }
 
 /** The last day of a month given as yyyy-mm. */
@@ -119,18 +137,4 @@ export function orderMargins(orders: SalesOrderDto[], items: ItemDto[], limit = 
 export function openPipeline(opportunities: OpportunityDto[]): { count: number; amount: number } {
   const open = opportunities.filter((one) => one.stage === 'lead' || one.stage === 'qualified' || one.stage === 'proposal')
   return { count: open.length, amount: open.reduce((sum, one) => sum + (one.expectedAmount ?? 0), 0) }
-}
-
-/**
- * Stock on hand valued at each item's standard unit cost, and how many items are below their safety stock. The value is null when
- * an item in stock has no cost, rather than leaving that stock out.
- */
-export function stockTotals(stock: InventoryDto[], items: ItemDto[], reorder: ReorderLineDto[]): { value: number | null; below: number } {
-  const costOf = new Map(items.map((item) => [item.itemId, item.unitCost && item.unitCost > 0 ? item.unitCost : null]))
-  const held = stock.filter((one) => one.quantity > 0)
-  const known = held.every((one) => costOf.get(one.itemId) != null)
-  return {
-    value: known ? Math.round(held.reduce((sum, one) => sum + one.quantity * (costOf.get(one.itemId) ?? 0), 0)) : null,
-    below: reorder.filter((line) => line.shortageQuantity > 0).length,
-  }
 }

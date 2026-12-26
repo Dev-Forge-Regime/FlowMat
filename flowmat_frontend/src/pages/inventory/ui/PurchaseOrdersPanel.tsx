@@ -13,7 +13,7 @@ import {
 import { useSupplierItemsQuery, useSuppliersQuery } from '../../../entities/purchasing/api/useSuppliers'
 import { useUpdateItemMutation } from '../../../entities/catalog/api/useUpdateItemMutation'
 import { useCurrentUserQuery } from '../../../entities/auth/api/useCurrentUserQuery'
-import { useInventoriesQuery } from '../../../entities/inventory/api/useInventoriesQuery'
+import { useStockOfItems } from '../../../entities/inventory/api/useInventoriesQuery'
 import { useIsProjectOwner } from '../../../entities/project/api/useIsProjectOwner'
 import { useProjectTimeZone } from '../../../entities/project/api/useProjectTimeZone'
 import { useInspectionStandardsQuery } from '../../../entities/quality/api/useInspectionStandards'
@@ -111,13 +111,14 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
   const [receiveError, setReceiveError] = useState<string | null>(null)
   const [requestId, setRequestId] = useState(newRequestId)
   const [checking, setChecking] = useState<{ lotId: string; lotNo: string; itemId: string } | null>(null)
-  const stock = useInventoriesQuery(projectId).data ?? []
   const standards = useInspectionStandardsQuery(projectId).data ?? []
   const today = projectToday(useProjectTimeZone(projectId).query.data?.timeZone, new Date())
   const shown = query.data?.pages.flatMap((page) => page.items) ?? []
   // Read by itself, so that it stays open whatever the filter and the pages loaded.
   const selectedQuery = usePurchaseOrderQuery(projectId, selectedId, shown.find((one) => one.purchaseOrderId === selectedId))
   const selected = selectedQuery.data?.projectId === projectId ? selectedQuery.data : null
+  // What arrived on it is looked up in the stock of its items: what can go back, and the LOTs to check.
+  const stock = useStockOfItems(projectId, selected?.receipts.length ? selected.lines.map((line) => line.itemId) : [])
   // The chosen order opens under the list, out of sight under a long one (shared/ui/stackedForm.ts).
   const listRef = useRef<HTMLElement>(null)
   const detailRef = useRef<HTMLElement>(null)
@@ -406,7 +407,7 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
           {approval === 'needed' && canApprove(selected, me, owner) && <button type="button" disabled={approve.isPending}
             onClick={() => approve.mutate(selected.purchaseOrderId)}>{t('Approve')}</button>}
           {actions.order && approval !== 'needed' && <button type="button" disabled={order.isPending}
-            onClick={() => order.mutate(selected.purchaseOrderId)}>{t('Order')}</button>}
+            onClick={() => order.mutate(selected.purchaseOrderId)}>{nameOf('purchaseAction', 'Order')}</button>}
           {actions.receive && <button type="button" onClick={() => startReceive(selected)}>{t('Receive')}</button>}
           {actions.receive && <button type="button" onClick={() => startDates(selected)}>{t('Change dates')}</button>}
           {returnable.length > 0 && <button type="button" onClick={startReturn}>{t('Return to supplier')}</button>}
@@ -443,7 +444,7 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
           {receive.isError && <p role="alert">{errorMessage(receive.error, t('The receipt was refused.'))}</p>}
         </form>}
         {returning && <form aria-label={t('Return to supplier')} onSubmit={submitReturn} className="ui-subform ui-subform--wide">
-          <label>{t('Line')}<select value={returning.lineId} onChange={(event) => {
+          <label>{nameOf('purchaseColumn', 'Line')}<select value={returning.lineId} onChange={(event) => {
             const choice = returnable.find((one) => one.lineId === event.target.value)
             setReturning({ ...returning, lineId: event.target.value, inventoryId: choice?.records[0]?.inventoryId ?? '' })
           }}>

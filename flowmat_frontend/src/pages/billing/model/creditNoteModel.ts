@@ -1,16 +1,39 @@
-import type { AllowanceInput, AllowanceLineDto, CreditCandidateDto, CreditNoteInput } from '../../../entities/billing/api/useCreditNotes'
+import type { AllowanceInput, AllowanceLineDto, CreditCandidateDto, CreditNoteDto, CreditNoteInput } from '../../../entities/billing/api/useCreditNotes'
 import { t } from '../../../shared/i18n/t'
 import { won } from './billingModel'
 import { parseWon } from './paymentModel'
+
+/** What an invoice's issued credit notes have not yet taken of its supply and its tax. */
+export interface LeftToCredit {
+  supply: number
+  tax: number
+}
+
+export function leftToCredit(invoice: { supplyAmount: number; taxAmount: number }, notes: CreditNoteDto[]): LeftToCredit {
+  const issued = notes.filter((one) => one.status === 'issued')
+  return { supply: invoice.supplyAmount - issued.reduce((sum, one) => sum + one.supplyAmount, 0),
+    tax: Math.max(invoice.taxAmount - issued.reduce((sum, one) => sum + one.taxAmount, 0), 0) }
+}
+
+/**
+ * A credit note's tax, as the server works it out: the one that takes the last of the supply takes all the tax that is left, so
+ * that no rounding stays owed; any other takes 10% down, at most that.
+ */
+function creditTax(taxType: string | null | undefined, supply: number, left: LeftToCredit | undefined): number {
+  const tenth = taxType === 'taxable' ? Math.floor(supply * 0.1) : 0
+  if (!left) return tenth
+  return supply === left.supply ? left.tax : Math.min(tenth, left.tax)
+}
 
 /**
  * The credit note's amounts for the chosen returns, by the invoice's rules (ADR-070 decision 2): lines already whole won, tax 10%
  * down for a taxable invoice. The server works out the same.
  */
-export function creditTotals(candidates: CreditCandidateDto[], chosen: string[], taxType: string | null | undefined):
+export function creditTotals(candidates: CreditCandidateDto[], chosen: string[], taxType: string | null | undefined,
+  left?: LeftToCredit):
   { supply: number; tax: number; total: number } {
   const supply = candidates.filter((one) => chosen.includes(one.returnId)).reduce((sum, one) => sum + one.supplyAmount, 0)
-  const tax = taxType === 'taxable' ? Math.floor(supply * 0.1) : 0
+  const tax = creditTax(taxType, supply, left)
   return { supply, tax, total: supply + tax }
 }
 
@@ -32,7 +55,8 @@ export function creditNotePayload(invoiceId: string, chosen: string[], issueDate
  * A price reduction's amounts from what was typed against each line (ADR-094): the lines to send, the supply, tax and total, and why
  * it cannot be sent yet. An empty box leaves its line alone.
  */
-export function allowanceEntry(lines: AllowanceLineDto[], typed: Record<string, string>, taxType: string | null | undefined):
+export function allowanceEntry(lines: AllowanceLineDto[], typed: Record<string, string>, taxType: string | null | undefined,
+  left?: LeftToCredit):
   { allowances: AllowanceInput[]; supply: number; tax: number; total: number; error: string | null } {
   const allowances: AllowanceInput[] = []
   let error: string | null = null
@@ -47,7 +71,7 @@ export function allowanceEntry(lines: AllowanceLineDto[], typed: Record<string, 
     }
   }
   const supply = allowances.reduce((sum, one) => sum + one.supplyAmount, 0)
-  const tax = taxType === 'taxable' ? Math.floor(supply * 0.1) : 0
+  const tax = creditTax(taxType, supply, left)
   return { allowances, supply, tax, total: supply + tax,
     error: error ?? (allowances.length === 0 ? t('Enter an amount to take off a line.') : null) }
 }

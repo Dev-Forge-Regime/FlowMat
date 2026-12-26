@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { getWorkflowNodeDefinition } from '../../../entities/workflow/model/nodeCatalog'
 import type { CanvasNodeViewModel } from '../../../entities/workflow/model/types'
 import type { CanvasReading } from '../model/useCanvasReading'
@@ -10,6 +10,53 @@ import { t } from '../../../shared/i18n/t'
 export type PassportPosition = { left: number; top: number }
 
 const EDGE_GAP = 8
+/** The passport's own room to the canvas's edge: 1rem, as `.focus-chip` has it in CSS. */
+const homeGap = () => Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+/** Shorter than this, a strip shows too little of the passport to read. */
+const SHORTEST = 140
+/** A little longer than the camera takes to bring a process into view (`useCanvasViewHandles`). */
+const CAMERA_SETTLES_MS = 350
+
+/** Where the passport opens by itself; `maxHeight` when there is only a strip above or below its process (it keeps that
+ * height while it is moved, so it does not jump when picked up). */
+type OpenPlace = PassportPosition & { maxHeight?: number }
+
+/**
+ * Where the passport leaves its own process in sight, above the view tools: the top left unless that covers the process,
+ * else the next corner that does not, else the taller strip above or below it, where the passport scrolls. Null is the top
+ * left, which the stylesheet gives.
+ */
+function placeClearOf(chip: HTMLElement, processId: string): OpenPlace | null {
+  const canvas = chip.offsetParent as HTMLElement | null
+  const node = canvas?.querySelector(`.react-flow__node[data-id="${CSS.escape(processId)}"]`)
+  if (!canvas || !node) return null
+  const frame = canvas.getBoundingClientRect()
+  // Its small toolbar above it counts as the process's place too.
+  const taken = [node, canvas.querySelector(`.react-flow__node-toolbar[data-id~="${CSS.escape(processId)}"]`)]
+    .flatMap((one) => (one ? [one.getBoundingClientRect()] : []))
+  const box = { left: Math.min(...taken.map((one) => one.left)), right: Math.max(...taken.map((one) => one.right)),
+    top: Math.min(...taken.map((one) => one.top)), bottom: Math.max(...taken.map((one) => one.bottom)) }
+  const gap = homeGap()
+  const tools = canvas.querySelector('.diagram-nav')?.getBoundingClientRect()
+  const floor = tools ? tools.top - frame.top - EDGE_GAP : canvas.clientHeight - gap
+  const width = chip.offsetWidth
+  // Its whole height, also while a strip holds it shorter.
+  const height = chip.scrollHeight + chip.offsetHeight - chip.clientHeight
+  const right = canvas.clientWidth - width - gap
+  const above = box.top - frame.top - EDGE_GAP
+  const below = box.bottom - frame.top + EDGE_GAP
+  const clear = ({ left, top }: PassportPosition) => left + width + EDGE_GAP <= box.left - frame.left
+    || left - EDGE_GAP >= box.right - frame.left || top + height <= above || top >= below
+  if (clear({ left: gap, top: gap })) return null
+  const corner = [{ left: right, top: gap }, { left: gap, top: floor - height }, { left: right, top: floor - height }]
+    .find((place) => place.left >= gap && place.top >= gap && clear(place))
+  if (corner) return corner
+  const roomAbove = above - gap
+  const roomBelow = floor - below
+  if (Math.max(roomAbove, roomBelow) < SHORTEST) return null
+  return roomBelow >= roomAbove ? { left: gap, top: below, maxHeight: roomBelow }
+    : { left: gap, top: gap, maxHeight: roomAbove }
+}
 
 /** The position kept inside the canvas the passport sits on. */
 function within(chip: HTMLElement, next: PassportPosition): PassportPosition {
@@ -23,14 +70,15 @@ function within(chip: HTMLElement, next: PassportPosition): PassportPosition {
 
 /**
  * archify's Semantic Passport (adapted from archify focus.js and template.source.html, Apache-2.0): one compact surface
- * for the process in hand, with its name, kind and stable id, its authored reach upstream and downstream with counts,
+ * for the process in hand, with its name and kind, its authored reach upstream and downstream with counts,
  * the reach receipt, and its connected relationships. The single place for a process's reading details. Its handle moves
- * it: drag it, or use the arrow keys (Shift for small steps), and Home puts it back at the top left.
+ * it: drag it, or use the arrow keys (Shift for small steps), and Home puts it back where it opened: the top left, or
+ * another place that leaves the process in sight.
  */
 export function SemanticPassport({ reading, node, position, onMove, onClose, onFollow }: {
   reading: CanvasReading
   node: CanvasNodeViewModel
-  /** Where the reader moved it; null keeps archify's place at the top left. Kept from one process to the next. */
+  /** Where the reader moved it; null leaves it where it opens, clear of the process. Kept from one process to the next. */
   position: PassportPosition | null
   onMove(position: PassportPosition | null): void
   onClose(): void
@@ -41,7 +89,26 @@ export function SemanticPassport({ reading, node, position, onMove, onClose, onF
   const drag = useRef<{ pointerId: number; originX: number; originY: number; start: PassportPosition;
     previous: PassportPosition | null; moved: boolean } | null>(null)
   const [dragging, setDragging] = useState(false)
+  const [opened, setOpened] = useState<OpenPlace | null>(null)
   const [copied, setCopied] = useState<'copied' | 'failed' | null>(null)
+
+  // Chosen when it opens, again once the camera has moved, and when the canvas changes size; not while the reader pans.
+  const processId = node.processId
+  const placeItself = useCallback(() => {
+    if (chipRef.current) setOpened(placeClearOf(chipRef.current, processId))
+  }, [processId])
+  useLayoutEffect(() => {
+    if (position) return
+    placeItself()
+    const settled = window.setTimeout(placeItself, CAMERA_SETTLES_MS)
+    const canvas = chipRef.current?.offsetParent
+    const observer = canvas && typeof ResizeObserver === 'function' ? new ResizeObserver(placeItself) : null
+    if (canvas) observer?.observe(canvas)
+    return () => {
+      window.clearTimeout(settled)
+      observer?.disconnect()
+    }
+  }, [placeItself, position])
 
   // A smaller canvas (leaving the presentation stage, a wider side panel) keeps a moved passport inside it.
   useEffect(() => {
@@ -123,7 +190,6 @@ export function SemanticPassport({ reading, node, position, onMove, onClose, onF
     onMove(within(chip, { left: from.left + direction[0] * distance, top: from.top + direction[1] * distance }))
   }
 
-  const processId = node.processId
   const counts = reading.counts(processId)
   const relations = reading.relationsOf(processId)
   const state = reading.state
@@ -156,7 +222,7 @@ export function SemanticPassport({ reading, node, position, onMove, onClose, onF
   return (
     <div ref={chipRef} className="focus-chip relationship-lens" role="region" aria-labelledby="semantic-passport-title"
       data-manual-placement={position ? 'true' : undefined} data-panel-dragging={dragging ? 'true' : undefined}
-      style={position ? { left: position.left, top: position.top } : undefined}>
+      style={{ ...opened, ...position, overflowY: opened?.maxHeight ? 'auto' : undefined }}>
       <button type="button" className="relationship-lens-drag-handle"
         aria-label={t('Move semantic passport. Drag, use arrow keys, or press Home to reset.')}
         title={t('Move semantic passport. Drag, use arrow keys, or press Home to reset.')}
@@ -169,7 +235,6 @@ export function SemanticPassport({ reading, node, position, onMove, onClose, onF
           {node.description && <span className="semantic-passport-detail">{node.description}</span>}
           <div className="semantic-passport-meta" aria-label={t('Process metadata')}>
             <span data-passport="kind">{kind}</span>
-            <code data-passport="id">{processId}</code>
           </div>
           <span className="relationship-lens-summary">
             {t('{outgoing} outgoing · {incoming} incoming', { outgoing: relations.out.length, incoming: relations.in.length })}

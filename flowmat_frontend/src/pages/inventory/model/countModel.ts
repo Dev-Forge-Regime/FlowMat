@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t'
 import type { InventoryDto } from '../../../shared/types/api'
 
 /** One counted record as sent to POST /inventory-counts (docs/domain/stock-count.md). */
@@ -45,7 +46,7 @@ export function buildCountLines(
 ): CountResult {
   const known = new Set(rows.map((row) => row.inventoryId))
   if (Object.entries(entries).some(([id, text]) => text.trim() && !known.has(id))) {
-    return { ok: false, error: 'A counted stock record is no longer available. Clear counts and recount the remaining records.' }
+    return { ok: false, error: t('A counted stock record is no longer available. Clear counts and recount the remaining records.') }
   }
   const lines: CountLine[] = []
   for (const row of rows) {
@@ -53,11 +54,11 @@ export function buildCountLines(
     if (!text) continue
     const counted = Number(text)
     if (!Number.isFinite(counted) || counted < 0) {
-      return { ok: false, error: `"${text}" is not a count; use a number of 0 or more.` }
+      return { ok: false, error: t('"{text}" is not a count; use a number of 0 or more.', { text }) }
     }
     lines.push({ inventoryId: row.inventoryId, countedQuantity: counted, expectedQuantity: expectedQuantities[row.inventoryId] ?? row.quantity })
   }
-  if (lines.length === 0) return { ok: false, error: 'Enter at least one counted quantity.' }
+  if (lines.length === 0) return { ok: false, error: t('Enter at least one counted quantity.') }
   return { ok: true, lines }
 }
 
@@ -90,7 +91,7 @@ export function countDue(row: InventoryDto, now: Date = new Date(), days = COUNT
 
 /** The local date a record was last counted, or "never". */
 export function lastCountedLabel(lastCheckedAt: string | null | undefined): string {
-  if (!lastCheckedAt) return 'never'
+  if (!lastCheckedAt) return t('never')
   const at = new Date(lastCheckedAt)
   return `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')}`
 }
@@ -103,3 +104,6 @@ export function filterCountRows(rows: InventoryDto[], filter: string, itemLabel:
     [itemLabel(row.itemId), row.lotNo ?? '', row.location ?? ''].some((value) => value.toLowerCase().includes(needle)),
   )
 }
+
+/** With more stock records than this a count is narrowed to an item or a place before anything is read (ADR-103). */
+export const COUNT_WHOLE_AT_MOST = 1_000

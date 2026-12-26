@@ -2,6 +2,7 @@ import { dateLocale } from '../../../shared/lib/dateLocale'
 import { translateServerMessage } from '../../../shared/i18n/serverMessages'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { usePlanConfirmMutation, usePlanPreviewMutation, type PlanRequirement, type PlanTarget } from '../../../entities/production/api/usePlanPreview'
+import { getWorkflowNodeDefinition } from '../../../entities/workflow/model/nodeCatalog'
 import type { WorkflowCanvasViewModel } from '../../../entities/workflow/model/types'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { usePlanTraceStore } from '../model/planTrace'
@@ -52,7 +53,9 @@ export function PlanPanel({ canvas, nameOf }: Props) {
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    const target = Number(quantity)
+    // 1,000 as people write it, not only 1000.
+    const typed = quantity.trim()
+    const target = Number(/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(typed) ? typed.replace(/,/g, '') : typed)
     if (!portId) return setProblem(t('Add an output port to plan for.'))
     if (!quantity.trim() || !Number.isFinite(target) || target <= 0) return setProblem(t('The target must be more than 0.'))
     setProblem(null)
@@ -72,6 +75,9 @@ export function PlanPanel({ canvas, nameOf }: Props) {
 
   const bottleneck = plan?.limits.find((limit) => limit.kind === 'equipment-time')
   const short = plan?.requirements.some((row) => (row.shortage ?? 0) > 0) ?? false
+  // A step that works but has no time counts as taking none, so the finish the server gives would be too early.
+  const untimed = plan?.nodes.some((node) => node.minutes == null
+    && ['process', 'equipment'].includes(getWorkflowNodeDefinition(canvas.nodeMap[node.processId]?.nodeType).nodeType)) ?? false
   const failure = problem ?? (preview.isError ? errorMessage(preview.error) : confirm.isError ? errorMessage(confirm.error) : null)
 
   function confirmPlan() {
@@ -101,9 +107,10 @@ export function PlanPanel({ canvas, nameOf }: Props) {
       {failure && <p role="alert" className="ui-danger">{failure}</p>}
       {plan && (
         <div className="ws-plan__result ui-follow">
-          {plan.buildable != null && <p className="ui-tight">{t('Can make {count} now', { count: amount(plan.buildable) })}</p>}
+          {plan.buildable != null && <p className="ui-tight">{t('Can make {count} now', { count: `${amount(plan.buildable)} ${plan.targetUnit ?? ''}`.trim() })}</p>}
           {bottleneck?.processId && <p className="ui-tight">{t('Bottleneck: {name}', { name: nameOf(bottleneck.processId) })}</p>}
-          {plan.finishAt && <p className="ui-tight">{t('Finishes {at} if started now', { at: at(plan.finishAt) })}</p>}
+          {untimed ? <p className="ui-tight">{t('No finish time: some steps have no time set')}</p>
+            : plan.finishAt && <p className="ui-tight">{t('Finishes {at} if started now', { at: at(plan.finishAt) })}</p>}
           {!plan.feasible && <p role="alert">{t('This graph cannot bring the target as planned.')}</p>}
           <table aria-label={t('Planned materials')}>
             <thead><tr><th align="left">{t('Material')}</th><th align="right">{t('Needed')}</th><th align="right">{t('In stock')}</th><th align="right">{t('Short')}</th><th align="right">{t('Cost')}</th></tr></thead>
@@ -114,7 +121,7 @@ export function PlanPanel({ canvas, nameOf }: Props) {
                   <td>{row.itemName ?? nameOf(row.processId)}</td>
                   <td align="right">{amount(row.needed)} {row.unit}</td>
                   <td align="right">{row.available == null ? '—' : `${amount(row.available)} ${row.unit ?? ''}`}</td>
-                  <td align="right">{notStocked(row) ? t('not stocked') : row.shortage ? t('{amount} short', { amount: `${amount(row.shortage)} ${row.unit ?? ''}` }) : t('enough')}</td>
+                  <td align="right" className={row.shortage && !notStocked(row) ? 'ws-plan__short' : undefined}>{notStocked(row) ? t('not stocked') : row.shortage ? t('{amount} short', { amount: `${amount(row.shortage)} ${row.unit ?? ''}` }) : t('enough')}</td>
                   <td align="right">{row.cost == null ? '—' : amount(row.cost)}</td>
                 </tr>
               ))}

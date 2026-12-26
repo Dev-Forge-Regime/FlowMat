@@ -162,7 +162,7 @@ public class CreditNoteService implements ReturnCancelGuard, ShipmentAllowanceSo
             supply = InvoiceAmounts.supply(chosen.stream()
                 .map(one -> InvoiceAmounts.lineSupply(one.quantity(), lineOf.get(one.shipmentLineId()).getUnitPrice())).toList());
         }
-        BigDecimal tax = InvoiceAmounts.tax(invoice.getTaxType(), supply);
+        BigDecimal tax = tax(invoice, supply);
         BigDecimal total = supply.add(tax);
         BigDecimal owed = owed(invoice);
         BigDecimal shortfall = total.subtract(owed).max(BigDecimal.ZERO);
@@ -185,6 +185,20 @@ public class CreditNoteService implements ReturnCancelGuard, ShipmentAllowanceSo
             left = left.subtract(amount);
         }
         return new CreditPreviewResponse(supply, tax, total, owed.max(BigDecimal.ZERO), shortfall, left.signum() <= 0, plan);
+    }
+
+    /**
+     * The tax of a credit note taking this supply off the invoice. The one that takes the last of the supply takes all the tax that
+     * is left, so that no rounding stays owed (as on the purchase side, ADR-107); any other takes a tenth rounded down, at most that.
+     */
+    private BigDecimal tax(SalesInvoice invoice, BigDecimal supply) {
+        List<SalesCreditNote> issued = creditNotes.findAllByInvoiceIdIn(List.of(invoice.getInvoiceId())).stream()
+            .filter(SalesCreditNote::issued).toList();
+        BigDecimal supplyLeft = invoice.getSupplyAmount()
+            .subtract(InvoiceAmounts.supply(issued.stream().map(SalesCreditNote::getSupplyAmount).toList()));
+        BigDecimal taxLeft = invoice.getTaxAmount()
+            .subtract(InvoiceAmounts.supply(issued.stream().map(SalesCreditNote::getTaxAmount).toList())).max(BigDecimal.ZERO);
+        return supply.compareTo(supplyLeft) == 0 ? taxLeft : InvoiceAmounts.tax(invoice.getTaxType(), supply).min(taxLeft);
     }
 
     /** What is still owed: the total less what is paid, credited and written off. */
@@ -317,7 +331,7 @@ public class CreditNoteService implements ReturnCancelGuard, ShipmentAllowanceSo
         BigDecimal supply = InvoiceAmounts.supply(reducing
             ? reductions.stream().map(SalesCreditNoteAllowance::getSupplyAmount).toList()
             : lines.stream().map(SalesCreditNoteLine::getSupplyAmount).toList());
-        BigDecimal tax = InvoiceAmounts.tax(invoice.getTaxType(), supply);
+        BigDecimal tax = tax(invoice, supply);
         BigDecimal total = supply.add(tax);
         if (total.signum() <= 0) {
             throw bad("These returns are worth nothing on " + invoice.getInvoiceNumber() + "; nothing is credited.");

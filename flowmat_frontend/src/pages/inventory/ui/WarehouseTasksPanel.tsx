@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { useInventoriesQuery } from '../../../entities/inventory/api/useInventoriesQuery'
+import { useStockRecordQuery } from '../../../entities/inventory/api/useInventoriesQuery'
 import {
   useWarehouseTaskMutations,
   useWarehouseTasksQuery,
@@ -12,7 +12,7 @@ import { useCurrentUserQuery } from '../../../entities/auth/api/useCurrentUserQu
 import { useProjectMembersQuery } from '../../../entities/project/api/useProjectMembersQuery'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
-import type { ItemDto } from '../../../shared/types/api'
+import type { InventoryDto, ItemDto } from '../../../shared/types/api'
 import {
   EMPTY_PICK,
   EMPTY_PUTAWAY,
@@ -30,6 +30,7 @@ import {
   type AssigneeFilter,
 } from '../model/warehouseTaskModel'
 import { LOCATION_OPTIONS_ID, LocationOptions } from './LocationOptions'
+import { StockPicker } from '../../../entities/inventory/ui/StockPicker'
 import { TaskScan } from './TaskScan'
 import { t, nameOf } from '../../../shared/i18n/t'
 
@@ -49,7 +50,6 @@ export function WarehouseTasksPanel({ projectId, items }: { projectId: string; i
   const [status, setStatus] = useState<WarehouseTaskStatus | ''>('open')
   const tasksQuery = useWarehouseTasksQuery(projectId, status || null)
   const openQuery = useWarehouseTasksQuery(projectId, 'open')
-  const inventoriesQuery = useInventoriesQuery(projectId)
   const workOrdersQuery = useProjectOpenWorkOrdersQuery(projectId)
   const { create, pickList, complete, cancel, assign } = useWarehouseTaskMutations(projectId)
   // Who does a task (W7): the signed-in user and the project's members can be given open tasks.
@@ -57,6 +57,9 @@ export function WarehouseTasksPanel({ projectId, items }: { projectId: string; i
   const members = useProjectMembersQuery(projectId).data ?? []
   const [assignee, setAssignee] = useState<AssigneeFilter>('anyone')
   const [putaway, setPutaway] = useState(EMPTY_PUTAWAY)
+  // As it was when chosen; read again by itself, so that what is free follows the stock.
+  const [picked, setPicked] = useState<InventoryDto | null>(null)
+  const pickedNow = useStockRecordQuery(projectId, putaway.inventoryId || null, picked ?? undefined).data
   const [putawayError, setPutawayError] = useState<string | null>(null)
   const [pick, setPick] = useState(EMPTY_PICK)
   const [pickError, setPickError] = useState<string | null>(null)
@@ -75,8 +78,7 @@ export function WarehouseTasksPanel({ projectId, items }: { projectId: string; i
     return (itemId: string) => byId.get(itemId) ?? itemId
   }, [items])
   const openTasks = openQuery.data ?? []
-  const records = movableRecords(inventoriesQuery.data ?? [], openTasks, itemLabel)
-  const selected = records.find((record) => record.inventoryId === putaway.inventoryId)
+  const selected = movableRecords(pickedNow ? [pickedNow] : [], openTasks, itemLabel)[0] as InventoryDto | undefined
   const free = selected ? freeToMove(selected, openTasks) : 0
   const orders = pickableOrders(workOrdersQuery.data ?? [])
   const tasks = tasksFor(tasksQuery.data ?? [], assignee, me)
@@ -236,16 +238,11 @@ export function WarehouseTasksPanel({ projectId, items }: { projectId: string; i
       <div className="ui-form-grid">
         <form aria-label={t('New putaway')} onSubmit={submitPutaway} className="ui-grid ui-small">
           <h3 className="ui-flush">{t('Putaway')}</h3>
-          <label className="ui-field">{t('Stock record')}
-            <select value={putaway.inventoryId} onChange={(event) => setPutaway({ ...putaway, inventoryId: event.target.value })}>
-              <option value="">{t('Choose...')}</option>
-              {records.map((record) => (
-                <option key={record.inventoryId} value={record.inventoryId}>
-                  {itemLabel(record.itemId)}{record.lotNo ? ` · ${t('LOT {lot}', { lot: record.lotNo })}` : ''} · {record.location ?? t('no location')} · {t('{quantity} free', { quantity: formatQty(freeToMove(record, openTasks)) })}
-                </option>
-              ))}
-            </select>
-          </label>
+          <StockPicker projectId={projectId} label={t('Stock record')} chosen={selected ?? null}
+            onChoose={(record) => { setPicked(record); setPutaway({ ...putaway, inventoryId: record?.inventoryId ?? '' }) }}
+            offered={(records) => movableRecords(records, openTasks, itemLabel)}
+            optionText={(record) => `${itemLabel(record.itemId)}${record.lotNo ? ` · ${t('LOT {lot}', { lot: record.lotNo })}` : ''} · ${record.location ?? t('no location')} · ${
+              t('{quantity} free', { quantity: formatQty(freeToMove(record, openTasks)) })}`} />
           <label className="ui-field">{t('Quantity')}
             <input inputMode="decimal" value={putaway.quantity} onChange={(event) => setPutaway({ ...putaway, quantity: event.target.value })} />
           </label>

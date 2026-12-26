@@ -279,6 +279,8 @@ test('a dimension style and the dimension put in it are kept by the server', asy
     const panel = page.getByRole('group', { name: 'Dimension styles' })
     await panel.getByLabel('Name').fill('Plan')
     await panel.getByLabel('Text height on paper (mm)').fill('5')
+    // A length factor makes the drawing one that older screens must not open.
+    await panel.getByLabel('Measured value times').fill('0.5')
     await panel.getByRole('button', { name: 'Save style' }).click()
     await saved(page)
     await shapes(page).first().locator('text').click()
@@ -286,7 +288,8 @@ test('a dimension style and the dimension put in it are kept by the server', asy
     await saved(page)
     await expect.poll(async () => (await stored()).elements[0].geometry).toHaveProperty('styleId')
     const written = await stored()
-    expect(written.dimensionStyles).toEqual([expect.objectContaining({ name: 'Plan', textHeight: 5 })])
+    expect(written.dimensionStyles).toEqual([expect.objectContaining({ name: 'Plan', textHeight: 5, factor: 0.5 })])
+    expect(written.schemaVersion).toBe(6)
     expect(written.elements[0].geometry).toMatchObject({ styleId: (written.dimensionStyles![0] as { id: string }).id })
     await expect(page.getByText('Changes someone else saved were added to your drawing.')).toHaveCount(0)
 
@@ -359,6 +362,46 @@ test('a layout made and drawn on is kept by the server and there when opened aga
     await saved(page)
     expect((await stored()).version).toBe(written.version)
     expect((await stored()).layouts).toEqual(written.layouts)
+  } finally {
+    await page.request.delete(`/api/workflows/${workflowId}`, { headers })
+    await page.context().close()
+  }
+})
+
+test('an ellipse and an elliptical arc are kept by the server as they were drawn', async ({ browser }) => {
+  test.setTimeout(90_000)
+  const { page, headers } = await signIn(browser)
+  const made = await page.request.post('/api/workflows', { headers,
+    data: { projectId: 'prj_demo_main', workflowName: `Ellipse ${Date.now()}` } })
+  expect(made.ok()).toBe(true)
+  const workflowId = (await made.json()).data.workflowId as string
+  const stored = async () => (await (await page.request.get(`/api/workflows/${workflowId}/editor-document`, { headers }))
+    .json()).data as Stored
+  const types = async () => (await stored()).elements.map((element) => element.type)
+  try {
+    await open(page, workflowId)
+    await clickTool(page, 'Ellipse')
+    await press(page, 203, 301)
+    await press(page, 411, 301)
+    await press(page, 307, 247)
+    await saved(page)
+    await expect.poll(types).toEqual(['ellipse'])
+    // The same tool, for a part of one: its axis, its half width, and where it starts and ends.
+    await page.getByRole('button', { name: 'Arc (a)' }).click()
+    await press(page, 503, 301)
+    await press(page, 711, 301)
+    await press(page, 607, 247)
+    await press(page, 711, 301)
+    await press(page, 607, 247)
+    await saved(page)
+    await expect.poll(types).toEqual(['ellipse', 'polyline'])
+    const written = await stored()
+
+    await page.reload()
+    await expect(shapes(page)).toHaveCount(2)
+    await saved(page)
+    expect((await stored()).version).toBe(written.version)
+    expect(content(await stored())).toEqual(content(written))
   } finally {
     await page.request.delete(`/api/workflows/${workflowId}`, { headers })
     await page.context().close()
@@ -457,7 +500,7 @@ test('what was saved while the connection was down appears when it comes back', 
   }
 })
 
-interface Stored { version: number; units?: string; layers?: unknown[]; blocks?: unknown[]; dimensionStyles?: unknown[]; layouts?: unknown[]
+interface Stored { version: number; units?: string; layers?: unknown[]; blocks?: unknown[]; dimensionStyles?: unknown[]; layouts?: unknown[]; schemaVersion?: number
   elements: Array<Record<string, unknown> & { id: string; type: string }> }
 
 /** What the drawing holds, without the versions saving moves on. */

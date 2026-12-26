@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 /**
@@ -20,7 +21,7 @@ async function mockApi(page: Page, sent: unknown[]) {
     location: 'B1', inventoryStatus: 'available', minThreshold: null, version: 0 }
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const request = route.request()
-    const { pathname } = new URL(request.url())
+    const pathname = mockedPath(request)
     if (await answerAuth(route, pathname)) return
     if (request.method() === 'PUT' && pathname === '/api/storage-locations/bin') {
       const body = request.postDataJSON() as { storageCondition?: string }
@@ -36,6 +37,12 @@ async function mockApi(page: Page, sent: unknown[]) {
     if (pathname === '/api/items') return ok(route, [fish])
     if (pathname === '/api/units') return ok(route, [{ unitId: 'unit_kg', unitCode: 'kg', unitName: 'kilogram', unitType: 'mass', activeYn: 'Y' }])
     if (pathname === '/api/storage-locations') return ok(route, [cold, bin])
+    if (pathname === '/api/storage-locations/stock') {
+      const off = (bin.storageCondition ?? 'Chilled') !== 'Frozen'
+      return ok(route, { unlisted: [], places: [{ locationId: 'cold', records: 1, items: 1, mismatched: 0, condition: null, wanting: [] },
+        { locationId: 'bin', records: 1, items: 1, mismatched: off ? 1 : 0, condition: off ? 'Chilled' : null,
+          wanting: off ? [{ itemId: 'fish', itemCode: 'FISH', storageCondition: 'Frozen' }] : [] }] })
+    }
     if (pathname === '/api/inventories') return ok(route, [stock])
     if (pathname === '/api/material-requirements') return ok(route, { projectId, orders: 0, lines: [], problems: [] })
     return ok(route, [])

@@ -100,9 +100,7 @@ test('a process reads downstream, keeps it over a reload and lets Esc stop readi
   await expect(bake.getByRole('status')).toHaveText('Downstream · 2 processes · 2 connections · max 1 hop', { timeout: 15_000 })
   await expect(processNode(page, 'proc-mix')).toHaveClass(/reading-dim/)
 
-  // Esc first leaves the tool the page opens with (adding processes), as before; the next Esc stops reading.
-  await page.keyboard.press('Escape')
-  await expect(bake.getByRole('status')).toHaveText('Downstream · 2 processes · 2 connections · max 1 hop')
+  // The page opens with the pointer, so there is no tool to leave: the first Esc stops reading.
   await page.keyboard.press('Escape')
   await expect(bake).toHaveCount(0)
   expect(hashOf(page)).toBe('')
@@ -185,13 +183,12 @@ test('"/" while picking a route finds only where it can start or end, and Esc st
   await expect(route.getByRole('status')).toHaveText('3 processes · 2 steps · shortest path')
   expect(hashOf(page)).toBe('#route=proc-mix~proc-pack')
 
-  // Picking again from the guide keeps the route until a pick is made. Esc leaves the tool the page opens with, then
-  // stops picking (the route stays), then stops reading.
+  // Picking again from the guide keeps the route until a pick is made. Esc stops picking (the
+  // route stays), then stops reading.
   await page.keyboard.press('?')
   await page.getByRole('dialog', { name: 'Explore this workflow' }).getByRole('button', { name: 'Trace a directed route' }).click()
   await expect(route.getByRole('status')).toHaveText('Click a start, then an end. Paths follow the arrows.')
   await expect(processNode(page, 'proc-bake')).toHaveClass(/reading-candidate/)
-  await page.keyboard.press('Escape')
   await page.keyboard.press('Escape')
   await expect(route.getByRole('status')).toHaveText('3 processes · 2 steps · shortest path')
   await expect(processNode(page, 'proc-pack')).toHaveClass(/reading-route/)
@@ -294,12 +291,10 @@ test('a pinned connection keeps a link to it, opens from the link and unpins bac
   await expect(mix.getByRole('status')).toHaveText('Pinned connection from Mix to Bake')
   await expect(connectionEdge(page, 'conn-mb')).toHaveClass(/reading-on/)
 
-  // Unpinning goes back to reading the connection's start. As on any fresh page, the first Esc leaves the tool the page
-  // opens with and the next one stops reading.
+  // Unpinning goes back to reading the connection's start. Esc stops reading.
   await mix.getByRole('button', { name: 'Unpin the connection to Bake' }).click()
   expect(hashOf(page)).toBe('#focus=proc-mix')
   await expect(mix.getByRole('button', { name: 'Pin the connection to Bake' })).toHaveAttribute('aria-pressed', 'false')
-  await page.keyboard.press('Escape')
   await page.keyboard.press('Escape')
   await expect.poll(() => hashOf(page)).toBe('')
 
@@ -341,7 +336,6 @@ test('Runs shows a production run over the canvas, keeps it beside a reading in 
   await expect(processNode(page, 'proc-bake')).toHaveClass(/run-running/)
 
   // Stopping the reading leaves the run; Hide run takes it away.
-  await page.keyboard.press('Escape')
   await page.keyboard.press('Escape')
   await expect(bake).toHaveCount(0)
   expect(hashOf(page)).toBe('#run=run-1')
@@ -387,7 +381,7 @@ test('the lens reads one or two kinds of process, waits on a third and keeps the
   await expect(lens.getByRole('button', { name: 'Output, 1 process' })).toBeEnabled()
 
   // Esc closes the lens panel only, back to where it was opened; its receipt stays over a reload, and the next Esc
-  // (after leaving the tool the page opens with) stops it.
+  // stops it.
   await page.keyboard.press('Escape')
   await expect(lens).toHaveCount(0)
   await expect(viewControls(page).getByRole('button', { name: 'Open active semantic lens' })).toBeFocused()
@@ -397,7 +391,6 @@ test('the lens reads one or two kinds of process, waits on a third and keeps the
   await expect(receipts(page).getByRole('status'))
     .toHaveText('1 Equipment process · 3 touching connections · connected peers remain visible', { timeout: 15_000 })
   await expect(viewControls(page).getByRole('button', { name: 'Open active semantic lens' })).toHaveAttribute('aria-pressed', 'true')
-  await page.keyboard.press('Escape')
   await page.keyboard.press('Escape')
   await expect(receipts(page)).toHaveCount(0)
   expect(hashOf(page)).toBe('')

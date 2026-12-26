@@ -42,7 +42,7 @@ test('overview: the day at a glance for an ERP project', async ({ page }) => {
       return ok(route, [{ opportunityId: 'o1', stage: 'proposal', expectedAmount: 500000 }, { opportunityId: 'o2', stage: 'won', expectedAmount: 9 }])
     }
     if (method === 'GET' && pathname === '/api/items') return ok(route, [{ itemId: 'bread', itemCode: 'BREAD', unitCost: 200 }])
-    if (method === 'GET' && pathname === '/api/inventories') return ok(route, [{ inventoryId: 'inv-1', itemId: 'bread', quantity: 6 }])
+    if (method === 'GET' && new URL(request.url()).pathname === '/api/inventories/totals') return ok(route, { records: 1, value: 1200, uncosted: 0, low: 0 })
     if (method === 'GET' && pathname === '/api/stock-alerts/reorder') {
       return ok(route, [{ itemId: 'bread', itemCode: 'BREAD', itemName: 'Bread', safetyStockQty: 10, availableQuantity: 6, shortageQuantity: 4 }])
     }

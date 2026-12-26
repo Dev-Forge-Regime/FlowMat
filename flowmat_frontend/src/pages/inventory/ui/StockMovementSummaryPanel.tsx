@@ -3,7 +3,7 @@ import { useStockMovementSummaryQuery } from '../../../entities/inventory/api/us
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
 import { defaultPeriod, movementSummaryCsv, periodBounds } from '../model/movementSummaryModel'
-import { t } from '../../../shared/i18n/t'
+import { nameOf, t } from '../../../shared/i18n/t'
 
 /** A number, or a dash for zero so the movements that happened stand out. */
 function qty(value: number): string {
@@ -62,9 +62,9 @@ export function StockMovementSummaryPanel({ projectId }: { projectId: string }) 
             <tr>
               <th className="ui-cell inv-col-rule">{t('Item')}</th>
               <th className="ui-cell inv-col-rule ui-right">{t('Opening')}</th>
-              <th className="ui-cell inv-col-rule ui-right">{t('Received')}</th>
+              <th className="ui-cell inv-col-rule ui-right">{nameOf('stockMovement', 'Received')}</th>
               <th className="ui-cell inv-col-rule ui-right">{t('Produced')}</th>
-              <th className="ui-cell inv-col-rule ui-right">{t('Issued')}</th>
+              <th className="ui-cell inv-col-rule ui-right">{nameOf('stockMovement', 'Issued')}</th>
               <th className="ui-cell inv-col-rule ui-right">{t('Used')}</th>
               <th className="ui-cell inv-col-rule ui-right" title={t('Transfers in less transfers out')}>{t('Moved')}</th>
               <th className="ui-cell inv-col-rule ui-right" title={t('Adjustments and reversals')}>{t('Corrected')}</th>

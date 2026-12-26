@@ -7,9 +7,10 @@ import { useUpdateFlowRuleMutation } from '../../../entities/rule/api/useUpdateF
 import { useDeleteFlowRuleMutation } from '../../../entities/rule/api/useDeleteFlowRuleMutation'
 import { useWorkflowsQuery } from '../../../entities/workflow/api/useWorkflowsQuery'
 import { useItemsQuery } from '../../../entities/catalog/api/useItemsQuery'
-import { useInventoriesQuery } from '../../../entities/inventory/api/useInventoriesQuery'
+import { useNamedStockQuery, useStockRecordQuery } from '../../../entities/inventory/api/useInventoriesQuery'
+import { StockPicker } from '../../../entities/inventory/ui/StockPicker'
 import { errorMessage } from '../../../shared/lib/errorMessage'
-import type { FlowRuleDto } from '../../../shared/types/api'
+import type { FlowRuleDto, InventoryDto } from '../../../shared/types/api'
 import { t, nameOf } from '../../../shared/i18n/t'
 import { askConfirm } from '../../../shared/ui/ask'
 import { LoadingState, EmptyState } from '../../../shared/ui/States'
@@ -77,7 +78,6 @@ export function RulesRoute() {
   const rulesQuery = useFlowRulesQuery(projectId)
   const workflowsQuery = useWorkflowsQuery(projectId)
   const itemsQuery = useItemsQuery(projectId)
-  const inventoriesQuery = useInventoriesQuery(projectId)
 
   const createMutation = useCreateFlowRuleMutation(projectId)
   const updateMutation = useUpdateFlowRuleMutation(projectId)
@@ -90,21 +90,31 @@ export function RulesRoute() {
   const rules = rulesQuery.data ?? []
   const visibleRules = filter === 'all' ? rules : rules.filter((rule) => rule.targetType === filter)
 
+  // Only the stock the rules name is read, and what is searched for in the form (docs/architecture/adr/ADR-103-list-paging.md).
+  const namedStock = useNamedStockQuery(projectId, rules.filter((rule) => rule.targetType === 'inventory').map((rule) => rule.targetId)).data
+  const [pickedStock, setPickedStock] = useState<InventoryDto | null>(null)
+  const chosenId = form.targetType === 'inventory' && form.targetId ? form.targetId : null
+  const chosenStock = useStockRecordQuery(projectId, chosenId,
+    [pickedStock, ...(namedStock ?? [])].find((stock) => stock?.inventoryId === chosenId) ?? undefined)
+  const itemName = useMemo(
+    () => new Map((itemsQuery.data ?? []).map((item) => [item.itemId, `${item.itemCode} · ${item.itemName}`])), [itemsQuery.data])
+  const stockLabel = (stock: InventoryDto) =>
+    `${itemName.get(stock.itemId) ?? stock.itemId}${stock.location ? ` @ ${stock.location}` : ''}${stock.lotNo ? ` · LOT ${stock.lotNo}` : ''}`
+
   const targetOptions = useMemo(() => {
     const items = itemsQuery.data ?? []
-    const itemName = new Map(items.map((item) => [item.itemId, `${item.itemCode} · ${item.itemName}`]))
     return {
       workflow: (workflowsQuery.data ?? []).map((wf) => ({ id: wf.workflowId, label: wf.workflowName })),
       item: items.map((item) => ({ id: item.itemId, label: `${item.itemCode} · ${item.itemName}` })),
-      inventory: (inventoriesQuery.data ?? []).map((inv) => ({
-        id: inv.inventoryId,
-        label: `${itemName.get(inv.itemId) ?? inv.itemId}${inv.location ? ` @ ${inv.location}` : ''}`,
-      })),
     } as Partial<Record<TargetType, { id: string; label: string }[]>>
-  }, [workflowsQuery.data, itemsQuery.data, inventoriesQuery.data])
+  }, [workflowsQuery.data, itemsQuery.data])
 
   function describeTarget(rule: FlowRuleDto): string {
     if (rule.targetType === 'project') return t('This project')
+    if (rule.targetType === 'inventory') {
+      const stock = namedStock?.find((one) => one.inventoryId === rule.targetId)
+      return stock ? stockLabel(stock) : rule.targetId
+    }
     const match = targetOptions[rule.targetType as TargetType]?.find((option) => option.id === rule.targetId)
     return match?.label ?? rule.targetId
   }
@@ -192,7 +202,7 @@ export function RulesRoute() {
         <section ref={listRef}>
           <button type="button" data-stacked-only onClick={() => { resetForm(); showForm(formRef.current) }}>{t('Add Rule')}</button>
           <label className="ui-filter">
-            <span>{t('Target')}</span>
+            <span>{nameOf('ruleColumn', 'Target')}</span>
             <select value={filter} onChange={(e) => setFilter(e.target.value as 'all' | TargetType)}>
               <option value="all">{t('all')} ({rules.length})</option>
               {TARGET_TYPES.map((type) => (
@@ -219,7 +229,7 @@ export function RulesRoute() {
                 <tr className="ui-thead-row">
                   <th>{t('On')}</th>
                   <th>{t('Name')}</th>
-                  <th>{t('Target')}</th>
+                  <th>{nameOf('ruleColumn', 'Target')}</th>
                   <th>{t('Condition')}</th>
                   <th>{t('Action')}</th>
                   <th>{t('Priority')}</th>
@@ -315,7 +325,14 @@ export function RulesRoute() {
                 {TARGET_TYPES.map((type) => <option key={type} value={type}>{nameOf('ruleTarget', type)}</option>)}
               </select>
             </label>
-            {form.targetType !== 'project' && (
+            {form.targetType === 'inventory' && <>
+              <StockPicker key={editingRule?.ruleId ?? 'new'} projectId={projectId} label={t('Target *')} required
+                chosen={chosenId ? chosenStock.data ?? null : null} optionText={stockLabel}
+                onChoose={(stock) => { setPickedStock(stock); setForm((f) => ({ ...f, targetId: stock?.inventoryId ?? '' })) }} />
+              {chosenId && chosenStock.isError && <p role="alert" className="ui-danger ui-caption ui-flush">
+                {errorMessage(chosenStock.error, t('Could not load the stock.'))}</p>}
+            </>}
+            {form.targetType !== 'project' && form.targetType !== 'inventory' && (
               <label className="ui-field">
                 <span>{t('Target *')}</span>
                 {options ? (

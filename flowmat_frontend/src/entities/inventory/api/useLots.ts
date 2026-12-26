@@ -1,15 +1,82 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { httpClient } from '../../../shared/api/httpClient'
+import { readEveryPage, usePagedList, type ListPage } from '../../../shared/api/pagedList'
 import { unwrapApiResponse } from '../../../shared/api/unwrapApiResponse'
 import { newRequestId } from '../../../shared/lib/requestId'
 import type { ApiEnvelope, InventoryTransactionDto, LotDto, LotRecallDto, LotRecallQuarantineResultDto, LotTraceDto } from '../../../shared/types/api'
 
-export function useLotsQuery(projectId: string) {
-  return useQuery<LotDto[]>({
-    queryKey: ['lots', projectId],
-    queryFn: async () =>
-      unwrapApiResponse(await httpClient.get<ApiEnvelope<LotDto[]>>(`/lots?projectId=${encodeURIComponent(projectId)}`)),
+/** What to find among the LOTs; an empty one is not asked. The server says what each means (ADR-103). */
+export interface LotSearch {
+  /** A LOT status, or `open` for every LOT that is not closed. */
+  status?: string
+  expiry?: 'expired' | 'soon' | 'none' | ''
+  /** LOTs with a required receipt check not recorded, or with a check that failed. */
+  receipt?: 'missing' | 'failed' | ''
+  /** In the LOT number and the item. */
+  q?: string
+}
+
+export interface LotPage extends ListPage<LotDto> {
+  /** What the receipt checks of this page's LOTs still need; only when they were asked by. */
+  receiptChecks?: { lotId: string; missing: number; failed: number }[] | null
+}
+
+const asked = (search: LotSearch) =>
+  Object.fromEntries(Object.entries(search).filter((one): one is [string, string] => Boolean(one[1])))
+
+/** LOTs a page at a time, newest first. */
+export function useLotPages(projectId: string, search: LotSearch) {
+  return usePagedList<LotDto, LotPage>(['lots', projectId], '/lots', projectId, asked(search))
+}
+
+export function readEveryLot(projectId: string, search: LotSearch): Promise<LotDto[]> {
+  return readEveryPage<LotDto>('/lots', projectId, asked(search))
+}
+
+/** One LOT, whatever page it is on; `known` shows until it is read. */
+export function useLotQuery(projectId: string, lotId: string | null, known?: LotDto) {
+  return useQuery<LotDto>({
+    queryKey: ['lots', projectId, 'one', lotId],
+    queryFn: async () => unwrapApiResponse(await httpClient.get<ApiEnvelope<LotDto>>(`/lots/${encodeURIComponent(lotId ?? '')}`)),
+    enabled: Boolean(projectId && lotId),
+    placeholderData: known?.lotId === lotId ? known : undefined,
+  })
+}
+
+/** LOTs that still hold stock by when they run out (docs/domain/lot-expiry.md "만료 전망"), the first to run out first. */
+export interface LotExpiryOutlookDto {
+  expired: LotDto[]
+  /** Eight weeks from today, both days included. */
+  weeks: { from: string; to: string; lots: LotDto[] }[]
+  later: number
+}
+
+export function useLotExpiryOutlookQuery(projectId: string) {
+  return useQuery<LotExpiryOutlookDto>({
+    queryKey: ['lots', projectId, 'outlook'],
+    queryFn: async () => unwrapApiResponse(
+      await httpClient.get<ApiEnvelope<LotExpiryOutlookDto>>(`/lots/expiry-outlook?projectId=${encodeURIComponent(projectId)}`)),
     enabled: Boolean(projectId),
+  })
+}
+
+const itemLots = (projectId: string, itemId: string) => ({
+  queryKey: ['lots', projectId, 'item', itemId],
+  queryFn: async () => unwrapApiResponse(await httpClient.get<ApiEnvelope<LotDto[]>>(
+    `/lots?projectId=${encodeURIComponent(projectId)}&itemId=${encodeURIComponent(itemId)}`)),
+  enabled: Boolean(projectId && itemId),
+})
+
+/** Every LOT of one item, newest first (docs/architecture/adr/ADR-103-list-paging.md). */
+export function useItemLotsQuery(projectId: string, itemId: string) {
+  return useQuery<LotDto[]>(itemLots(projectId, itemId))
+}
+
+/** The LOTs of a few items together; what is not in yet, or could not be read, is left out. */
+export function useLotsOfItems(projectId: string, itemIds: string[]): LotDto[] {
+  return useQueries({
+    queries: [...new Set(itemIds)].map((itemId) => itemLots(projectId, itemId)),
+    combine: (results) => results.flatMap((one) => one.data ?? []),
   })
 }
 

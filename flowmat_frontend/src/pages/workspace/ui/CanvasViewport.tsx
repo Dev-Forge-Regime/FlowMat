@@ -90,7 +90,8 @@ interface Props {
   onNodeResize(processId: string, width: number, height: number): void
   onConnectStart(payload: ConnectStartPayload): void
   onConnectComplete(payload: ConnectCompletePayload): void
-  onCanvasClick(position: { x: number; y: number }): void
+  /** `keepTool`: Shift was held, to place more than one. */
+  onCanvasClick(position: { x: number; y: number }, keepTool: boolean): void
   onNodeDrop(tool: WorkflowPaletteTool, position: { x: number; y: number }): void
   onCreateEditorElement(tool: WorkflowEditorTool, position: { x: number; y: number }): Promise<void>
   onCreateShapeAnnotation(position: { x: number; y: number }): Promise<void>
@@ -557,6 +558,7 @@ export function CanvasViewport({
     [setHoveredEdgeId]
   )
 
+  const placingNode = activeTool !== 'select' && !isWorkflowEditorTool(activeTool) && !activeTool.startsWith('annotation-')
   const handlePaneClick = useCallback(
     (event: MouseEvent) => {
       if (!reactFlowInstance) return
@@ -576,7 +578,7 @@ export function CanvasViewport({
         void onCreateTextAnnotation(position)
         return
       }
-      onCanvasClick(position)
+      onCanvasClick(position, event.shiftKey)
     },
     [activeTool, onCanvasClick, onCreateEditorElement, onCreateShapeAnnotation, onCreateTextAnnotation, reactFlowInstance]
   )
@@ -742,6 +744,9 @@ export function CanvasViewport({
         snapGrid={[8, 8]}
         deleteKeyCode={null}
         panOnDrag={activeTool !== 'annotation-freehand'}
+        // With a node in hand Shift goes on placing, not selecting, and a hand that shakes a little still clicks.
+        selectionKeyCode={placingNode ? null : 'Shift'}
+        paneDragThreshold={placingNode ? 5 : 1}
         selectionOnDrag={activeTool !== 'annotation-freehand'}
         elementsSelectable={activeTool !== 'annotation-freehand'}
         nodesDraggable={activeTool !== 'annotation-freehand'}

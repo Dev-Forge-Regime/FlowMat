@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import type { WarehouseTaskCompletionInput, WarehouseTaskDto } from '../src/entities/inventory/api/useWarehouseTasks'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
@@ -19,7 +20,7 @@ async function fixture(page: Page, scenario: 'lost' | 'pending' | 'whole' | 'sca
   const response = new Promise<void>((resolve) => { release = resolve })
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const request = route.request()
-    const { pathname } = new URL(request.url())
+    const pathname = mockedPath(request)
     if (await answerAuth(route, pathname)) return
     if (request.method() === 'PUT' && pathname === '/api/warehouse-tasks/task/assignee') {
       task.assignedTo = 'demo-owner'

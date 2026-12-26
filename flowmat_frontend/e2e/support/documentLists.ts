@@ -1,7 +1,7 @@
 import type { Request } from '@playwright/test'
 
 /**
- * Sales orders, invoices, payments and work orders as the server answers them from the documents a spec gives (docs/architecture/adr/ADR-103-list-paging.md):
+ * Sales orders, invoices, payments, work orders and stock as the server answers them from the documents a spec gives (docs/architecture/adr/ADR-103-list-paging.md):
  * a page, one of them, the open ones, sums. A spec says only what the documents are, at the list's own address.
  */
 interface Doc {
@@ -20,12 +20,14 @@ interface Doc {
 const READS = /^(\/api\/(?:sales-orders|sales-invoices|purchase-invoices))\/(?!candidates$|tax-export$|unbilled$)([^/]+)$/
 
 const PAYMENT_READS = /^(\/api\/(?:customer|supplier)-payments)\/(search|open)$/
+const STOCK_READS = /^(\/api\/inventories)\/([^/]+)$/
+const LOT_READS = /^(\/api\/lots)\/([^/]+)$/
 const WORK_READS = /^(\/api\/work-orders)\/(search|open|totals)$/
 
 /** The path a spec answers: the list's own for what is worked out from the list, else the one asked for. */
 export function mockedPath(request: Request): string {
   const { pathname } = new URL(request.url())
-  return request.method() === 'GET' ? (READS.exec(pathname) ?? WORK_READS.exec(pathname) ?? PAYMENT_READS.exec(pathname))?.[1] ?? pathname : pathname
+  return request.method() === 'GET' ? (READS.exec(pathname) ?? WORK_READS.exec(pathname) ?? STOCK_READS.exec(pathname) ?? LOT_READS.exec(pathname) ?? PAYMENT_READS.exec(pathname))?.[1] ?? pathname : pathname
 }
 
 /** What the server answers when these are all the documents, newest first; undefined for any other address. */
@@ -35,6 +37,18 @@ export function documentAnswer(url: string, given: readonly unknown[]): unknown 
   if (work) return workOrderAnswer(work, searchParams, given as Record<string, unknown>[])
   const paid = PAYMENT_READS.exec(pathname)?.[2]
   if (paid) return paymentAnswer(paid, searchParams, given as Record<string, unknown>[])
+  const rows = given as Record<string, unknown>[]
+  // The value needs the items' costs: a spec that shows it answers the totals itself.
+  const stock = STOCK_READS.exec(pathname)?.[2]
+  if (stock && stock !== 'totals' && stock !== 'search') return rows.find((one) => one.inventoryId === decodeURIComponent(stock)) ?? null
+  if (stock === 'search') return stockPage(rows, searchParams)
+  if (stock) return { records: rows.length, value: 0, uncosted: 0, low: rows.filter((one) => one.stockLevel === 'low').length }
+  const lot = LOT_READS.exec(pathname)?.[2]
+  if (lot === 'search') return lotPage(rows, searchParams)
+  if (lot === 'expiry-outlook') return lotOutlook(rows)
+  if (lot) return rows.find((one) => one.lotId === decodeURIComponent(lot)) ?? null
+  const item = searchParams.get('itemId')
+  if (item && /^\/api\/(inventories|lots)$/.test(pathname)) return rows.filter((one) => one.itemId === item)
   const what = READS.exec(pathname)?.[2]
   if (!what) return undefined
   const docs = given as Doc[]
@@ -67,6 +81,29 @@ function page(matching: unknown[], asked: URLSearchParams) {
   const from = Number(asked.get('cursor') ?? 0)
   const to = from + Number(asked.get('limit') ?? 100)
   return { items: matching.slice(from, to), nextCursor: to < matching.length ? String(to) : null }
+}
+
+function stockPage(rows: Record<string, unknown>[], asked: URLSearchParams): unknown {
+  const q = asked.get('q')?.trim().toLowerCase()
+  return page(rows.filter((one) => (!asked.get('itemId') || one.itemId === asked.get('itemId')) && (asked.get('low') !== 'true' || one.stockLevel === 'low')
+    && (!q || [one.location, one.lotNo, one.itemId].some((text) => String(text ?? '').toLowerCase().includes(q)))), asked)
+}
+
+function lotPage(rows: Record<string, unknown>[], asked: URLSearchParams): unknown {
+  const q = asked.get('q')?.trim().toLowerCase()
+  const status = asked.get('status')
+  return page(rows.filter((one) => (!status || (status === 'open' ? one.lotStatus !== 'closed' : one.lotStatus === status))
+    && (!q || [one.lotNo, one.itemId].some((text) => String(text ?? '').toLowerCase().includes(q)))), asked)
+}
+
+/** By the browser's date in UTC; the eight weeks from today. */
+function lotOutlook(rows: Record<string, unknown>[]): unknown {
+  const day = (from: number) => new Date(Date.now() + from * 86_400_000).toISOString().slice(0, 10)
+  const held = rows.filter((one) => one.expiryDate && Number(one.quantityOnHand) > 0 && one.lotStatus !== 'closed')
+    .sort((left, right) => String(left.expiryDate).localeCompare(String(right.expiryDate)))
+  const between = (from: string, to: string) => held.filter((one) => String(one.expiryDate) >= from && String(one.expiryDate) <= to)
+  return { expired: between('', day(-1)), later: between(day(56), '9999-12-31').length,
+    weeks: Array.from({ length: 8 }, (_, week) => ({ from: day(week * 7), to: day(week * 7 + 6), lots: between(day(week * 7), day(week * 7 + 6)) })) }
 }
 
 function paymentAnswer(what: string, asked: URLSearchParams, payments: Record<string, unknown>[]): unknown {

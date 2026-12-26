@@ -66,7 +66,7 @@ public class StorageConditionGuard {
     }
 
     /** Spaces tidied and case ignored, as SL2 compares; null when empty. */
-    private static String key(String condition) {
+    static String key(String condition) {
         if (condition == null || condition.isBlank()) {
             return null;
         }

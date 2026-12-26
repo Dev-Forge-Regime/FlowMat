@@ -20,7 +20,7 @@ export function BomCostRollup({ projectId, onOpen }: { projectId: string; onOpen
   const queryClient = useQueryClient()
   const lines = rollupQuery.data?.items ?? []
   if (rollupQuery.isError) {
-    return <p className="ui-danger ui-caption">{errorMessage(rollupQuery.error, 'Failed to roll up costs.')}</p>
+    return <p className="ui-danger ui-caption">{errorMessage(rollupQuery.error, t('Failed to roll up costs.'))}</p>
   }
   // Hidden without approved BOMs today; kept once a day is chosen, so the day can be changed back.
   if (lines.length === 0 && !on) return null
@@ -47,7 +47,7 @@ export function BomCostRollup({ projectId, onOpen }: { projectId: string; onOpen
       <p className="inspector-hint ui-mb6 ui-follow--snug">
         {t('Bought materials\' unit costs, through every approved BOM level. A sub-assembly counts at its own roll-up, not its stored unit cost. By-products earn no credit.')}
       </p>
-      <AsOfInput label="Cost roll-up as of" value={on} onChange={setOn} />
+      <AsOfInput label={t('Cost roll-up as of')} value={on} onChange={setOn} />
       {on && lines.length === 0 && rollupQuery.isSuccess && <p className="inspector-hint">{t('No approved BOM is effective on {day}.', { day: on })}</p>}
       <table data-width="full">
         <thead>
@@ -80,7 +80,7 @@ export function BomCostRollup({ projectId, onOpen }: { projectId: string; onOpen
                 <td className="inv-cost-cell ui-right ui-nowrap-text">{line.levels}</td>
                 <td className="inv-cost-cell ui-right ui-nowrap-text" style={{ opacity: line.complete ? 1 : 0.7 }}>
                   {line.complete ? '' : '≥ '}
-                  {formatQty(line.rolledUpCost)} / {line.unit ?? 'unit'}
+                  {formatQty(line.rolledUpCost)} / {line.unit ?? t('unit')}
                 </td>
                 <td className="inv-cost-cell ui-right ui-nowrap-text">
                   {line.currentUnitCost == null ? '-' : formatQty(line.currentUnitCost)}
@@ -110,7 +110,7 @@ export function BomCostRollup({ projectId, onOpen }: { projectId: string; onOpen
         </tbody>
       </table>
       {updateItem.isError && (
-        <p className="ui-danger ui-caption ui-flush ui-follow--snug">{errorMessage(updateItem.error, 'The unit cost was not saved.')}</p>
+        <p className="ui-danger ui-caption ui-flush ui-follow--snug">{errorMessage(updateItem.error, t('The unit cost was not saved.'))}</p>
       )}
     </details>
   )

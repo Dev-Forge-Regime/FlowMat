@@ -1,5 +1,5 @@
 import { dateLocale } from '../../../shared/lib/dateLocale'
-import { useRef, useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { formatQty } from '../../../shared/lib/formatQty'
 import type {
   DefectCreateRequest,
@@ -89,6 +89,7 @@ export function DefectList({
   defects,
   subjectOf,
   stock,
+  onResolving,
   onResolve,
   resolving,
   ncrOf,
@@ -97,8 +98,10 @@ export function DefectList({
 }: {
   defects: DefectDto[]
   subjectOf: (record: Subject) => string
-  /** The project's stock records, to offer scrapping from when a defect is resolved. */
+  /** Stock records to offer scrapping from when a defect is resolved: at least those of that defect's item. */
   stock: InventoryDto[]
+  /** Told which defect's resolving form opens, so that only its item's stock is read. */
+  onResolving?: (defect: DefectDto) => void
   onResolve: (defect: DefectDto, resolution: DefectResolution) => Promise<unknown>
   resolving: boolean
   /** The NCR number to show on a defect a nonconformity holds (docs/domain/nonconformity.md). */
@@ -136,7 +139,7 @@ export function DefectList({
             )}
           </div>
           {!item.resolved && resolvingId !== item.defectLogId && (
-            <button type="button" data-act="record" onClick={() => setResolvingId(item.defectLogId)}>
+            <button type="button" data-act="record" onClick={() => { setResolvingId(item.defectLogId); onResolving?.(item) }}>
               {t('Resolve')}
             </button>
           )}
@@ -253,12 +256,23 @@ interface FormProps<T> {
   pending: boolean
   onSubmit: (body: T) => Promise<unknown>
   onCancel: () => void
+  /** Finds more targets than those given, which are then only some of them: what is chosen stays chosen while they change. */
+  finder?: ReactNode
   /** Called once a save ends with the form as it was sent; a form changed while saving stays open with the new draft. */
   onDone?: () => void
 }
 
+/** The targets on offer with the chosen one among them, also when the ones found no longer hold it. */
+function useKeptTarget(found: InspectionTarget[], key: string) {
+  const kept = useRef<InspectionTarget | null>(null)
+  const chosen = found.find((one) => one.key === key) ?? (kept.current?.key === key ? kept.current : null)
+  kept.current = chosen
+  return chosen && !found.includes(chosen) ? [chosen, ...found] : found
+}
+
 export function InspectionForm({
-  targets,
+  targets: found,
+  finder,
   targetLabel,
   productionRunId,
   pending,
@@ -270,7 +284,12 @@ export function InspectionForm({
   /** The project's inspection standards; those of the inspected item can be followed (docs/domain/inspection-standard.md). */
   standards?: InspectionStandardDto[]
 }) {
-  const [draft, setDraft] = useState<InspectionDraft>({ ...EMPTY_INSPECTION, targetKey: targets[0]?.key ?? '' })
+  const [draft, setDraft] = useState<InspectionDraft>({
+    ...EMPTY_INSPECTION,
+    // Among targets that are only some of them, the first is no guess to make for the inspector.
+    targetKey: finder && found.length > 1 ? '' : found[0]?.key ?? '',
+  })
+  const targets = useKeptTarget(found, draft.targetKey)
   const [error, setError] = useState<string | null>(null)
   const [savedNote, setSavedNote] = useState(false)
   // The draft as last rendered, so a save that ends can tell whether anything was typed while it waited.
@@ -321,10 +340,11 @@ export function InspectionForm({
 
   return (
     <form aria-label={t('Record inspection')} onSubmit={(e) => void submit(e)} className="ui-grid ui-small ui-subsection">
-      {targets.length > 1 && (
+      {(targets.length > 1 || finder) && (
         <label className="q-field">
           <span>{t('What was inspected')}</span>
           <select value={draft.targetKey} onChange={(e) => setDraft({ ...draft, targetKey: e.target.value, quarantineLot: false, standardId: '' })}>
+            {finder && <option value="">{t('Choose...')}</option>}
             {targets.map((t) => (
               <option key={t.key} value={t.key}>
                 {targetLabel(t)}
@@ -333,6 +353,7 @@ export function InspectionForm({
           </select>
         </label>
       )}
+      {finder}
       {offered.length > 0 && (
         <label className="q-field">
           <span>{t('Standard')}</span>
@@ -386,8 +407,8 @@ export function InspectionForm({
           <span>{t('Result *')}</span>
           <select value={draft.result} onChange={(e) => setDraft({ ...draft, result: e.target.value as InspectionDraft['result'] })}>
             <option value="">{t('Choose...')}</option>
-            <option value="pass">{t('Pass')}</option>
-            <option value="fail">{t('Fail')}</option>
+            <option value="pass">{nameOf('checkResult', 'Pass')}</option>
+            <option value="fail">{nameOf('checkResult', 'Fail')}</option>
           </select>
         </label>
       )}
@@ -429,7 +450,8 @@ export function InspectionForm({
 }
 
 export function DefectForm({
-  targets,
+  targets: found,
+  finder,
   targetLabel,
   productionRunId,
   fromInspection,
@@ -443,8 +465,9 @@ export function DefectForm({
   const [draft, setDraft] = useState<DefectDraft>({
     ...EMPTY_DEFECT,
     inspectionId: fromInspection?.inspectionId ?? null,
-    targetKey: targets.length === 1 ? targets[0].key : '',
+    targetKey: found.length === 1 ? found[0].key : '',
   })
+  const targets = useKeptTarget(found, draft.targetKey)
   const [error, setError] = useState<string | null>(null)
 
   async function submit(e: FormEvent) {
@@ -472,7 +495,7 @@ export function DefectForm({
           </button>
         </p>
       ) : (
-        targets.length > 1 && (
+        (targets.length > 1 || finder) && <>
           <label className="q-field">
             <span>{t('Where was it found')}</span>
             <select value={draft.targetKey} onChange={(e) => setDraft({ ...draft, targetKey: e.target.value })}>
@@ -484,7 +507,8 @@ export function DefectForm({
               ))}
             </select>
           </label>
-        )
+          {finder}
+        </>
       )}
       <div className="ui-limit-fields">
         <label className="q-field">

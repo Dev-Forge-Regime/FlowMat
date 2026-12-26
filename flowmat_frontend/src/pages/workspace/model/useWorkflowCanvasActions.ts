@@ -61,7 +61,7 @@ export function useWorkflowCanvasActions({
   const commandHistory = useCommandHistory()
 
   const [workspaceMessage, setWorkspaceMessageRaw] = useState<string | null>(null)
-  const [activeTool, setActiveTool] = useState<WorkflowPaletteTool>('process')
+  const [activeTool, setActiveTool] = useState<WorkflowPaletteTool>('select')
   const positionTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>())
   const messageTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -104,7 +104,7 @@ export function useWorkflowCanvasActions({
         },
       })
     } catch (error) {
-      setWorkspaceMessage(error instanceof Error ? error.message : t('Failed to create node.'))
+      setWorkspaceMessage(errorMessage(error, t('Failed to create node.')))
     }
   }
 
@@ -145,12 +145,13 @@ export function useWorkflowCanvasActions({
       }
       return created
     } catch (error) {
-      setWorkspaceMessage(error instanceof Error ? error.message : t('Failed to create node.'))
+      setWorkspaceMessage(errorMessage(error, t('Failed to create node.')))
       return null
     }
   }
 
-  async function createNodeAt(position: { x: number; y: number }) {
+  /** Places one node, then hands the pointer back so the next click places no other; `keepTool` goes on placing. */
+  async function createNodeAt(position: { x: number; y: number }, keepTool = false) {
     if (activeTool === 'select') {
       clearSelection()
       return
@@ -159,7 +160,10 @@ export function useWorkflowCanvasActions({
     const definition = paletteDefinitions.find((item) => item.tool === activeTool)
     if (!definition) return
 
-    await createNodeOfDefinition(definition, position)
+    if (!keepTool) setActiveTool('select')
+    const created = await createNodeOfDefinition(definition, position)
+    // Nothing was placed, so the tool is still wanted, unless another was picked meanwhile.
+    if (!created && !keepTool) setActiveTool((current) => (current === 'select' ? definition.tool : current))
   }
 
   /**
@@ -233,7 +237,7 @@ export function useWorkflowCanvasActions({
         },
       })
     } catch (error) {
-      setWorkspaceMessage(error instanceof Error ? error.message : t('Failed to create connection.'))
+      setWorkspaceMessage(errorMessage(error, t('Failed to create connection.')))
     }
   }
 
@@ -306,7 +310,7 @@ export function useWorkflowCanvasActions({
       })
     } catch (error) {
       setWorkspaceMessage(
-        error instanceof Error ? error.message : t('Failed to insert node into connection.')
+        errorMessage(error, t('Failed to insert node into connection.'))
       )
     }
   }
@@ -318,7 +322,7 @@ export function useWorkflowCanvasActions({
     try {
       await updateProcessMutation.mutateAsync(input)
     } catch (error) {
-      setWorkspaceMessage(error instanceof Error ? error.message : t('Failed to update node.'))
+      setWorkspaceMessage(errorMessage(error, t('Failed to update node.')))
       throw error
     }
 
@@ -327,7 +331,7 @@ export function useWorkflowCanvasActions({
       const oldInput: UpdateProcessInput = { processId: input.processId }
       if (input.processName !== undefined) oldInput.processName = node.name
       if (input.colorScheme !== undefined) oldInput.colorScheme = node.colorScheme
-      if (input.processDesc !== undefined) oldInput.processDesc = node.description ?? undefined
+      if (input.processDesc !== undefined) oldInput.processDesc = node.description ?? ''
       if (input.processStatus !== undefined) oldInput.processStatus = node.status
       if (input.nodeType !== undefined) oldInput.nodeType = node.nodeType
       if (input.processType !== undefined) oldInput.processType = node.processType
@@ -353,7 +357,7 @@ export function useWorkflowCanvasActions({
     setWorkspaceMessage(null)
 
     try {
-      await createProcessIoMutation.mutateAsync(input)
+      return await createProcessIoMutation.mutateAsync(input)
     } catch (error) {
       setWorkspaceMessage(errorMessage(error, t('Failed to create port.')))
       throw error
@@ -377,7 +381,7 @@ export function useWorkflowCanvasActions({
     try {
       await deleteProcessIoMutation.mutateAsync(processIoId)
     } catch (error) {
-      setWorkspaceMessage(error instanceof Error ? error.message : t('Failed to delete port.'))
+      setWorkspaceMessage(errorMessage(error, t('Failed to delete port.')))
       throw error
     }
   }
@@ -405,7 +409,7 @@ export function useWorkflowCanvasActions({
         undo: async () => { await deleteProcessMutation.mutateAsync(created.processId) },
       })
     } catch (error) {
-      setWorkspaceMessage(error instanceof Error ? error.message : t('Failed to duplicate node.'))
+      setWorkspaceMessage(errorMessage(error, t('Failed to duplicate node.')))
     }
   }
 
@@ -441,7 +445,7 @@ export function useWorkflowCanvasActions({
         positions.map((p) => updateProcessMutation.mutateAsync(p))
       )
     } catch (error) {
-      setWorkspaceMessage(error instanceof Error ? error.message : t('Failed to apply layout.'))
+      setWorkspaceMessage(errorMessage(error, t('Failed to apply layout.')))
       return
     }
 
@@ -486,7 +490,7 @@ export function useWorkflowCanvasActions({
       clearSelection()
     } catch (error) {
       setWorkspaceMessage(
-        error instanceof Error ? error.message : t('Failed to delete connection.')
+        errorMessage(error, t('Failed to delete connection.'))
       )
       return
     }
@@ -543,7 +547,7 @@ export function useWorkflowCanvasActions({
 
       clearSelection()
     } catch (error) {
-      setWorkspaceMessage(error instanceof Error ? error.message : t('Failed to delete selection.'))
+      setWorkspaceMessage(errorMessage(error, t('Failed to delete selection.')))
     }
   }
 
@@ -563,7 +567,7 @@ export function useWorkflowCanvasActions({
       await deleteProcessMutation.mutateAsync(processId)
       clearSelection()
     } catch (error) {
-      setWorkspaceMessage(error instanceof Error ? error.message : t('Failed to delete node.'))
+      setWorkspaceMessage(errorMessage(error, t('Failed to delete node.')))
     }
   }
 
@@ -581,7 +585,7 @@ export function useWorkflowCanvasActions({
         },
       })
     } catch (error) {
-      setWorkspaceMessage(error instanceof Error ? error.message : t('Failed to create connection.'))
+      setWorkspaceMessage(errorMessage(error, t('Failed to create connection.')))
     }
   }
 

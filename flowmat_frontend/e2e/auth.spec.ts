@@ -139,9 +139,10 @@ async function mockWorkspaceApi(page: Page) {
       }, message: null }) })
   })
 
-  await page.route(/\/api\/inventories(\?.*)?$/, async (route) => {
+  // The first-run guide asks whether there is any stock, not for all of it (ADR-103).
+  await page.route(/\/api\/inventories\/totals(\?.*)?$/, async (route) => {
     await route.fulfill({ status: 200, contentType: 'application/json',
-      body: JSON.stringify({ success: true, data: [], message: null }) })
+      body: JSON.stringify({ success: true, data: { records: 0, value: 0, uncosted: 0, low: 0 }, message: null }) })
   })
 
   await page.route('**/api/processes/process-e2e/requirements', async (route) => {
@@ -627,4 +628,25 @@ test('authenticated user can open workspace, select a node, and switch canvas to
   await page.getByRole('tab', { name: 'View' }).click()
   await expect(page.locator('button.ribbon-button', { hasText: 'Fit View' })).toBeVisible()
   expect(unmockedApiPaths, 'The selected node inspector must stay inside the workspace API fixtures').toEqual([])
+})
+
+test.describe('a Korean browser', () => {
+  test.use({ locale: 'ko-KR' })
+
+  test('a wrong password is said in Korean', async ({ page }) => {
+    await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
+      const { pathname } = new URL(route.request().url())
+      if (pathname === '/api/auth/login') {
+        return route.fulfill({ status: 401, contentType: 'application/json',
+          body: JSON.stringify({ success: false, data: null, message: 'User ID/email or password is incorrect.' }) })
+      }
+      return route.fulfill({ status: 401, contentType: 'application/json',
+        body: JSON.stringify({ success: false, data: null, message: 'Unauthorized' }) })
+    })
+    await page.goto('/')
+    await page.locator('input').nth(0).fill('demo-owner')
+    await page.locator('input[type="password"]').fill('wrong-password')
+    await page.getByRole('button', { name: '로그인하기' }).click()
+    await expect(page.getByText('사용자 ID/이메일이나 비밀번호가 틀렸습니다.')).toBeVisible({ timeout: 15_000 })
+  })
 })

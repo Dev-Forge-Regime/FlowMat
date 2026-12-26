@@ -1,5 +1,7 @@
 package org.myweb.flowmat.domain.billing.application;
 
+import org.myweb.flowmat.domain.billing.domain.entity.SupplierRefund;
+import org.myweb.flowmat.domain.billing.repository.SupplierRefundRepository;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -60,6 +62,7 @@ public class BankDepositImportService {
     private final ClosedMonths closedMonths;
     private final ProjectAccess access;
     private final DepositorMemories memories;
+    private final SupplierRefundRepository supplierRefunds;
     private final SalesInvoiceRepository invoices;
 
     @Transactional
@@ -95,6 +98,14 @@ public class BankDepositImportService {
             if (CustomerPayment.RECORDED.equals(one.getStatus())) {
                 there.computeIfAbsent(sameKey(one.getPartnerId(), one.getReceivedOn(), one.getAmount()), unused -> new ArrayList<>())
                     .add(one);
+            }
+        }
+        // Money a supplier gave back is money received too: entered as a supplier refund, it is not an advance as well (ADR-107).
+        Map<String, List<String>> givenBack = new HashMap<>();
+        for (SupplierRefund one : supplierRefunds.findAllByProjectId(project)) {
+            if (one.recorded() && !"cash".equals(one.getMethod())) {
+                givenBack.computeIfAbsent(sameKey(one.getPartnerId(), one.getRefundedOn(), one.getAmount()), unused -> new ArrayList<>())
+                    .add(one.getRefundNumber());
             }
         }
         Map<String, Integer> seen = new HashMap<>();
@@ -174,9 +185,11 @@ public class BankDepositImportService {
                 continue;
             }
             PartnerView customer = match.customer();
-            String duplicate = there.getOrDefault(sameKey(customer.partnerId(), on, amount), List.of()).stream()
+            String paid = there.getOrDefault(sameKey(customer.partnerId(), on, amount), List.of()).stream()
                 .filter(one -> !fromThisFile.contains(one.getRequestId()))
                 .map(CustomerPayment::getPaymentNumber).min(DocumentNumbers.ORDER).orElse(null);
+            String duplicate = paid != null ? paid : givenBack.getOrDefault(sameKey(customer.partnerId(), on, amount), List.of()).stream()
+                .min(DocumentNumbers.ORDER).orElse(null);
             if (dryRun) {
                 matched++;
                 results.add(new RowResult(number, on, amount, depositor, "match", customer.partnerId(), customer.partnerName(),
@@ -185,7 +198,8 @@ public class BankDepositImportService {
             }
             if (duplicate != null && !Boolean.TRUE.equals(row.allowDuplicate())) {
                 results.add(new RowResult(number, on, amount, depositor, "duplicate", customer.partnerId(), customer.partnerName(),
-                    List.of(), null, duplicate + " already has this amount from this customer on this day.", false, false, duplicate));
+                    List.of(), null, paid != null ? duplicate + " already has this amount from this customer on this day."
+                        : duplicate + " already records this money back from the supplier.", false, false, duplicate));
                 continue;
             }
             CustomerPaymentResponse payment = payments.record(new CustomerPaymentRequest(project, customer.partnerId(), on, amount,

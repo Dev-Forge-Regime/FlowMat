@@ -18,6 +18,12 @@ import { t } from '../../../shared/i18n/t'
 
 const IDLE_FILTERS = [0, 30, 60, 90] as const
 
+/** A sentence with its {count} in bold, wherever the language puts the number. */
+function counted(text: string, count: number, color?: string) {
+  const [before, after = ''] = text.split('{count}')
+  return <>{before}<strong style={{ color }}>{count}</strong>{after}</>
+}
+
 /**
  * How stock moves (docs/domain/stock-analysis.md): what each item used over a window, how long its usable stock lasts
  * at that rate, and how long it has sat idle. Use is issues and production inputs, not transfers or adjustments.
@@ -91,7 +97,7 @@ export function StockAnalysisPanel({ projectId }: { projectId: string }) {
       )}
       {analysisQuery.data && (
         <p aria-label={t('Stock analysis summary')} className="ui-flush ui-small">
-          <strong>{totals.idleItems}</strong> {t(totals.idleItems === 1 ? 'item idle {days}+ days' : 'items idle {days}+ days', { days: Math.max(minIdle, 30) })}
+          {counted(t(totals.idleItems === 1 ? '{count} item idle {days}+ days' : '{count} items idle {days}+ days', { days: Math.max(minIdle, 30) }), totals.idleItems)}
           {totals.idleItems > 0 && (
             <>
               {' '}{t('holding')} <strong>{formatQty(totals.idleValue)}</strong>
@@ -99,9 +105,10 @@ export function StockAnalysisPanel({ projectId }: { projectId: string }) {
             </>
           )}
           {' · '}
-          <strong style={{ color: totals.shortCover > 0 ? 'var(--warning)' : undefined }}>{totals.shortCover}</strong> {t(totals.shortCover === 1 ? 'run out before a new order would arrive' : 'runs out before a new order would arrive')}
+          {counted(t(totals.shortCover === 1 ? '{count} run out before a new order would arrive' : '{count} runs out before a new order would arrive'),
+            totals.shortCover, totals.shortCover > 0 ? 'var(--warning)' : undefined)}
           {' · '}
-          <strong>{totals.classA}</strong> {t(totals.classA === 1 ? 'class A item (most of the value used)' : 'class A items (most of the value used)')}
+          {counted(t(totals.classA === 1 ? '{count} class A item (most of the value used)' : '{count} class A items (most of the value used)'), totals.classA)}
         </p>
       )}
       {analysisQuery.data && shown.length === 0 && (

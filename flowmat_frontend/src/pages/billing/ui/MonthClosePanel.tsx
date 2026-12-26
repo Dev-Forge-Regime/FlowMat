@@ -103,6 +103,7 @@ function Holds({ preview }: { preview: PeriodClosePreviewDto }) {
     { label: t('Supplier invoices'), sum: preview.purchaseInvoices },
     { label: t('Money received'), sum: preview.customerPayments },
     { label: t('Money paid'), sum: preview.supplierPayments },
+    ...(preview.purchaseCreditNotes ? [{ label: t('Supplier credit notes'), sum: preview.purchaseCreditNotes }] : []),
   ]
   return <>
     <p className="ui-flush">{preview.fromMonth === preview.throughMonth ? t('{month} closes. It holds:', { month: preview.throughMonth })

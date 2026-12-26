@@ -11,11 +11,32 @@ describe('deleteConfirmation', () => {
     expect(deleteConfirmation({ nodeIds: ['idle'], edgeIds: [] }, edges)).toBeNull()
   })
 
+  it('asks when a process with no connections would take its ports with it', () => {
+    const ports = (id: string) => (({ idle: 3, single: 1 } as Record<string, number>)[id] ?? 0)
+    expect(deleteConfirmation({ nodeIds: ['idle'], edgeIds: [] }, edges, ports))
+      .toBe('Deleting this node also deletes its 3 ports, and cannot be undone. Continue?')
+    expect(deleteConfirmation({ nodeIds: ['single'], edgeIds: [] }, edges, ports))
+      .toBe('Deleting this node also deletes its port, and cannot be undone. Continue?')
+    expect(deleteConfirmation({ nodeIds: ['idle', 'single'], edgeIds: [] }, edges, ports))
+      .toBe('Deleting 2 nodes also deletes their ports, and cannot be undone. Continue?')
+    expect(deleteConfirmation({ nodeIds: ['empty'], edgeIds: [] }, edges, ports)).toBeNull()
+  })
+
   it('counts the connections a process takes with it, a loop once', () => {
     expect(deleteConfirmation({ nodeIds: ['bake'], edgeIds: [] }, edges))
       .toBe('Deleting this node will also remove 3 connected connections. Continue?')
     expect(deleteConfirmation({ nodeIds: ['mix'], edgeIds: [] }, edges))
       .toBe('Deleting this node will also remove 1 connected connection. Continue?')
+  })
+
+  it('says the ports go too, which undo does not bring back, along with the connections', () => {
+    const ports = (id: string) => (({ bake: 3, mix: 1 } as Record<string, number>)[id] ?? 0)
+    expect(deleteConfirmation({ nodeIds: ['bake'], edgeIds: [] }, edges, ports))
+      .toBe('Deleting this node also deletes its connections (3) and ports (3), and cannot be undone. Continue?')
+    expect(deleteConfirmation({ nodeIds: ['mix', 'bake'], edgeIds: ['c1'] }, edges, ports))
+      .toBe('Deleting 2 nodes also deletes their connections (3, 2 not selected) and ports (4), and cannot be undone. Continue?')
+    expect(deleteConfirmation({ nodeIds: ['mix', 'pack'], edgeIds: ['c1', 'c2'] }, edges, ports))
+      .toBe('Deleting 2 nodes also deletes their connections (2) and ports (1), and cannot be undone. Continue?')
   })
 
   it('names the implicit ones for several processes, and leaves the note out when all were selected', () => {

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { SalesOrderDto } from '../../../entities/sales/api/useSalesOrders'
-import type { InventoryDto, ItemDto, ReorderLineDto } from '../../../shared/types/api'
+import type { ItemDto } from '../../../shared/types/api'
 import {
-  dayOr, forPartner, lastMonths, monthEnd, monthRows, monthStart, orderMargins, owedTotals, partnerChoices, stockTotals,
+  chartReach,
+  dayOr, forPartner, lastMonths, monthEnd, monthRows, monthStart, orderMargins, owedTotals, partnerChoices,
 } from './overviewModel'
 
 describe('overviewModel', () => {
@@ -39,14 +40,6 @@ describe('overviewModel', () => {
       { balance: 0, days1To30: 0, days31To60: 0, days61To90: 0, over90: 0 } as never])).toEqual({ balance: 1300, overdue: 400, partners: 1 })
   })
 
-  it('values stock at standard cost and gives no value when a held item has no cost', () => {
-    const stock = [{ itemId: 'flour', quantity: 2.5 }, { itemId: 'sugar', quantity: 0 }] as InventoryDto[]
-    const reorder = [{ itemId: 'flour', shortageQuantity: 1 }, { itemId: 'salt', shortageQuantity: 0 }] as ReorderLineDto[]
-    expect(stockTotals(stock, [{ itemId: 'flour', unitCost: 400 }, { itemId: 'sugar', unitCost: null }] as ItemDto[], reorder))
-      .toEqual({ value: 1000, below: 1 })
-    expect(stockTotals(stock, [{ itemId: 'flour', unitCost: null }] as ItemDto[], [])).toEqual({ value: null, below: 0 })
-  })
-
   it('offers each partner once, marked customer, supplier or both, and reads the period from the address', () => {
     expect(partnerChoices([{ partnerId: 'p2', partnerName: 'Mill' }, { partnerId: 'p1', partnerName: 'Bakery' }],
       [{ partnerId: 'p2', partnerName: 'Mill' }, { partnerId: '', partnerName: 'Nobody' }])).toEqual([
@@ -56,5 +49,16 @@ describe('overviewModel', () => {
     expect(dayOr('2026-02-03', 'x')).toBe('2026-02-03')
     expect(dayOr('yesterday', '2026-12-17')).toBe('2026-12-17')
     expect(dayOr(null, '2026-12-17')).toBe('2026-12-17')
+  })
+})
+
+describe('the monthly chart reach', () => {
+  const month = (sales: number, purchases: number) => ({ month: '2041-09', sales, purchases })
+
+  it('reaches below 0 only when a month is below it', () => {
+    expect(chartReach([month(0, 0)])).toEqual({ above: 1, below: 0 })
+    expect(chartReach([month(3200, 100)])).toEqual({ above: 4000, below: 0 })
+    expect(chartReach([month(3200, -150)])).toEqual({ above: 4000, below: 200 })
+    expect(chartReach([month(-150, 0)])).toEqual({ above: 0, below: 200 })
   })
 })

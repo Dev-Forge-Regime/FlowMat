@@ -9,19 +9,24 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogItemView;
 import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogQuery;
 import org.myweb.flowmat.domain.inventory.api.dto.response.InventoryPageResponse;
 import org.myweb.flowmat.domain.inventory.api.dto.response.InventoryResponse;
 import org.myweb.flowmat.domain.inventory.api.dto.response.InventoryTotalsResponse;
+import org.myweb.flowmat.domain.inventory.api.dto.response.LotExpiryOutlookResponse;
 import org.myweb.flowmat.domain.inventory.api.dto.response.LotPageResponse;
 import org.myweb.flowmat.domain.inventory.api.dto.response.LotResponse;
+import org.myweb.flowmat.domain.inventory.application.publicapi.LotReceiptChecks;
 import org.myweb.flowmat.domain.inventory.domain.entity.Inventory;
 import org.myweb.flowmat.domain.inventory.domain.entity.LotMaster;
 import org.myweb.flowmat.domain.inventory.domain.enums.LotStatus;
@@ -34,6 +39,7 @@ import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
 import org.myweb.flowmat.global.paging.KeysetCursor;
 import org.myweb.flowmat.global.paging.ListPredicates;
+import org.myweb.flowmat.global.util.InBatches;
 import org.myweb.flowmat.global.util.StorableText;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
@@ -50,6 +56,9 @@ public class StockSearchService {
     private static final int MAX_ITEMS = 10_000;
     /** How far ahead {@code expiry=soon} looks (docs/domain/lot-expiry.md). */
     private static final int SOON_DAYS = 30;
+    private static final int OUTLOOK_WEEKS = 8;
+    /** How many LOTs' receipt checks are worked out at a time. */
+    private static final int CHECKED_TOGETHER = 500;
     private static final String NOT_DELETED = "N";
     /** Stock records and LOTs keep the order their whole lists have always had. */
     private static final Sort OLDEST_FIRST = Sort.by(Sort.Order.asc("createdAt"), Sort.Order.asc("inventoryId"));
@@ -60,6 +69,7 @@ public class StockSearchService {
     private final CatalogQuery catalog;
     private final ProjectCalendarQuery calendar;
     private final ProjectAccess access;
+    private final LotReceiptChecks receiptChecks;
 
     /**
      * @param low  only records whose available stock is below their minimum
@@ -127,9 +137,12 @@ public class StockSearchService {
     /**
      * @param status a LOT status, or {@code open} for every LOT that is not closed
      * @param expiry {@code expired}, {@code soon} (within 30 days from today, not yet expired) or {@code none} (no expiry date)
+     * @param receipt {@code missing} for LOTs with a required receipt check not recorded, {@code failed} for ones with a check whose
+     *                latest result failed (docs/domain/inspection-standard.md)
      * @param text   in the LOT number, or the item's code or name, ignoring case
      */
-    public LotPageResponse searchLots(String projectId, String itemId, String status, String expiry, String text, Integer limit, String cursor) {
+    public LotPageResponse searchLots(String projectId, String itemId, String status, String expiry, String receipt, String text, Integer limit,
+        String cursor) {
         String project = readable(projectId);
         int size = KeysetCursor.limit(limit);
         KeysetCursor after = KeysetCursor.decode(cursor);
@@ -137,10 +150,12 @@ public class StockSearchService {
         StorableText.require(item, "itemId");
         String wanted = oneOf(status, "status", lotStatuses());
         String until = oneOf(expiry, "expiry", List.of("expired", "soon", "none"));
+        String unchecked = oneOf(receipt, "receipt", List.of("missing", "failed"));
+        Set<String> checkedItems = unchecked == null ? Set.of() : receiptChecks.checkedItems(project);
         String needle = trimToNull(text);
         Set<String> namedItems = namedItems(project, needle);
         LocalDate today = calendar.today(project);
-        Specification<LotMaster> spec = (root, query, cb) -> {
+        Function<KeysetCursor, Specification<LotMaster>> matching = from -> (root, query, cb) -> {
             List<Predicate> where = new ArrayList<>();
             where.add(cb.equal(root.get("projectId"), project));
             if (item != null) {
@@ -161,20 +176,64 @@ public class StockSearchService {
             if (needle != null) {
                 where.add(any(cb, root, namedItems, ListPredicates.contains(cb, root, needle, "lotNo")));
             }
-            if (after != null) {
-                where.add(ListPredicates.after(cb, root, "createdAt", "lotId", after));
+            if (unchecked != null) {
+                where.add(root.get("itemId").in(checkedItems));
+            }
+            if (from != null) {
+                where.add(ListPredicates.after(cb, root, "createdAt", "lotId", from));
             }
             return cb.and(where.toArray(Predicate[]::new));
         };
-        KeysetCursor.Page<LotMaster> page = KeysetCursor.page(
-            lots.findBy(spec, found -> found.sortBy(NEWEST_FIRST).limit(size + 1).all()),
-            size, one -> new KeysetCursor(one.getCreatedAt(), one.getLotId()));
-        List<String> ids = page.rows().stream().map(LotMaster::getLotId).toList();
-        Map<String, List<Inventory>> stockByLot = ids.isEmpty() ? Map.of() : inventories.findAllByLotIdInAndDeletedYn(ids, NOT_DELETED).stream()
-            .collect(Collectors.groupingBy(Inventory::getLotId));
-        List<LotResponse> rows = page.rows().stream().map(lot -> LotServiceImpl.toResponse(lot, stockByLot.getOrDefault(lot.getLotId(), List.of()), today))
-            .toList();
-        return new LotPageResponse(rows, page.nextCursor());
+        if (unchecked == null) {
+            KeysetCursor.Page<LotMaster> page = KeysetCursor.page(read(matching.apply(after), size + 1), size, StockSearchService::cursorOf);
+            return new LotPageResponse(withStock(page.rows(), today), page.nextCursor(), null);
+        }
+        if (checkedItems.isEmpty()) {
+            return new LotPageResponse(List.of(), null, List.of());
+        }
+        // Whether a check is open is worked out from the inspections, so the LOTs are gone through until the page is full.
+        List<LotMaster> found = new ArrayList<>();
+        Map<String, LotReceiptChecks.Open> open = new HashMap<>();
+        KeysetCursor from = after;
+        List<LotMaster> some;
+        do {
+            some = read(matching.apply(from), CHECKED_TOGETHER);
+            open.putAll(receiptChecks.open(some.stream().collect(Collectors.toMap(LotMaster::getLotId, LotMaster::getItemId))));
+            some.stream().filter(lot -> open.containsKey(lot.getLotId()))
+                .filter(lot -> (unchecked.equals("missing") ? open.get(lot.getLotId()).missing() : open.get(lot.getLotId()).failed()) > 0)
+                .forEach(found::add);
+            from = some.isEmpty() ? from : cursorOf(some.getLast());
+        } while (found.size() <= size && some.size() == CHECKED_TOGETHER);
+        KeysetCursor.Page<LotMaster> page = KeysetCursor.page(found, size, StockSearchService::cursorOf);
+        return new LotPageResponse(withStock(page.rows(), today), page.nextCursor(), page.rows().stream().map(LotMaster::getLotId)
+            .map(id -> new LotPageResponse.ReceiptChecks(id, open.get(id).missing(), open.get(id).failed())).toList());
+    }
+
+    /** Open LOTs with stock on hand by when they run out, on the project's calendar (docs/domain/lot-expiry.md "만료 전망"). */
+    public LotExpiryOutlookResponse expiryOutlook(String projectId) {
+        String project = readable(projectId);
+        LocalDate today = calendar.today(project);
+        LocalDate end = today.plusWeeks(OUTLOOK_WEEKS);
+        List<LotResponse> held = withStock(lots.findHeldExpiringBefore(project, end), today);
+        List<LotExpiryOutlookResponse.Week> weeks = IntStream.range(0, OUTLOOK_WEEKS).mapToObj(today::plusWeeks)
+            .map(from -> new LotExpiryOutlookResponse.Week(from, from.plusDays(6), held.stream()
+                .filter(lot -> !lot.expiryDate().isBefore(from) && lot.expiryDate().isBefore(from.plusWeeks(1))).toList())).toList();
+        return new LotExpiryOutlookResponse(held.stream().filter(lot -> lot.expiryDate().isBefore(today)).toList(), weeks,
+            lots.countHeldExpiringFrom(project, end));
+    }
+
+    private List<LotMaster> read(Specification<LotMaster> matching, int most) {
+        return lots.findBy(matching, found -> found.sortBy(NEWEST_FIRST).limit(most).all());
+    }
+
+    private static KeysetCursor cursorOf(LotMaster lot) {
+        return new KeysetCursor(lot.getCreatedAt(), lot.getLotId());
+    }
+
+    private List<LotResponse> withStock(List<LotMaster> some, LocalDate today) {
+        Map<String, List<Inventory>> stockByLot = InBatches.of(some.stream().map(LotMaster::getLotId).toList(),
+            batch -> inventories.findAllByLotIdInAndDeletedYn(batch, NOT_DELETED)).stream().collect(Collectors.groupingBy(Inventory::getLotId));
+        return some.stream().map(lot -> LotServiceImpl.toResponse(lot, stockByLot.getOrDefault(lot.getLotId(), List.of()), today)).toList();
     }
 
     private Set<String> namedItems(String project, String needle) {

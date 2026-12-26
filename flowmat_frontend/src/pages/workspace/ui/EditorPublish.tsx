@@ -7,7 +7,18 @@ import {
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import type { WorkflowRevisionDetailDto } from '../../../shared/types/api'
 import { latestPublished, revisionLine } from '../../runs/model/revisionModel'
+import { currentLanguage } from '../../../shared/i18n/language'
 import { t } from '../../../shared/i18n/t'
+
+/**
+ * Why it was not published. The server counts the errors and lists them by code and id; in Korean the count is enough, since
+ * the check that opens below lists the same errors by the names on the canvas.
+ */
+function refusal(error: unknown): string {
+  const count = /^Workflow has (\d+) error\(s\): /.exec((error as { message?: string } | null)?.message ?? '')?.[1]
+  return count && currentLanguage() === 'ko'
+    ? t('{count} errors stop it from being published. They are listed below.', { count }) : errorMessage(error)
+}
 
 /**
  * Publishes the workflow from the editor (docs/domain/workflow-revision.md V8): what is saved becomes the next revision once
@@ -46,7 +57,7 @@ export function EditorPublish({ workflowId, projectId, editable, onRefused }: {
         </span>
       )}
       {publish.isError && (
-        <span role="alert" className="ui-hint--full ui-danger">{errorMessage(publish.error)}</span>
+        <span role="alert" className="ui-hint--full ui-danger">{refusal(publish.error)}</span>
       )}
     </span>
   )
