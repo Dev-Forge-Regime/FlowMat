@@ -46,7 +46,7 @@ class InventoryServiceImplTest {
     void listRequiresProjectReadAccess() {
         doThrow(new BusinessException(ErrorCode.FORBIDDEN, "Project membership is required.")).when(projectAccessService).requireProjectReadAccess("other-project");
 
-        assertThrows(BusinessException.class, () -> inventoryService.listInventories("other-project", null));
+        assertThrows(BusinessException.class, () -> inventoryService.listInventories("other-project", null, null));
 
         verifyNoInteractions(inventoryRepository);
     }
