@@ -1,6 +1,5 @@
 import type { InvoiceSupplyTotalsDto, ReceivableDto } from '../../../entities/billing/api/useBilling'
 import type { PayableDto } from '../../../entities/billing/api/usePurchases'
-import type { OpportunityDto } from '../../../entities/crm/api/useCrm'
 import type { SalesOrderDto } from '../../../entities/sales/api/useSalesOrders'
 import { compareDocumentNumbers } from '../../../shared/lib/documentNumber'
 import type { ItemDto } from '../../../shared/types/api'
@@ -133,8 +132,3 @@ export function orderMargins(orders: SalesOrderDto[], items: ItemDto[], limit = 
     })
 }
 
-/** Deals still open (lead, qualified, proposal) and their expected amounts. */
-export function openPipeline(opportunities: OpportunityDto[]): { count: number; amount: number } {
-  const open = opportunities.filter((one) => one.stage === 'lead' || one.stage === 'qualified' || one.stage === 'proposal')
-  return { count: open.length, amount: open.reduce((sum, one) => sum + (one.expectedAmount ?? 0), 0) }
-}

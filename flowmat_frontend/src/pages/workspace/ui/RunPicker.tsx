@@ -1,18 +1,19 @@
 import { useEffect, useRef } from 'react'
-import type { ProductionRunDto } from '../../../shared/types/api'
+import type { RunOverlayView } from '../model/useRunOverlay'
+import { MoreRows } from '../../../shared/ui/PagedList'
 import { t, nameOf } from '../../../shared/i18n/t'
 
 /**
  * Chooses the production run shown over the canvas: each process then carries the mark of its latest step. View only;
  * Esc or Close puts focus back.
  */
-export function RunPicker({ runs, loading, shownId, onShow, onClose }: {
-  runs: ProductionRunDto[]
-  loading: boolean
+export function RunPicker({ list, shownId, onShow, onClose }: {
+  list: RunOverlayView['list']
   shownId: string | null
   onShow(productionRunId: string | null): void
   onClose(): void
 }) {
+  const runs = list.data?.pages.flatMap((page) => page.items) ?? []
   const firstRef = useRef<HTMLButtonElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
   useEffect(() => {
@@ -44,8 +45,9 @@ export function RunPicker({ runs, loading, shownId, onShow, onClose }: {
           </button>
         ))}
       </div>
-      {loading && <p className="canvas-reading-chip__hint">{t('Reading the runs…')}</p>}
-      {!loading && runs.length === 0 && <p className="canvas-reading-chip__hint">{t('This workflow has no production runs yet.')}</p>}
+      <MoreRows query={list} shown={runs.length} />
+      {list.isLoading && <p className="canvas-reading-chip__hint">{t('Reading the runs…')}</p>}
+      {list.isSuccess && runs.length === 0 && <p className="canvas-reading-chip__hint">{t('This workflow has no production runs yet.')}</p>}
       {shownId && <button type="button" onClick={() => onShow(null)}>{t('Hide run')}</button>}
       <button ref={closeRef} type="button" onClick={onClose}>{t('Close')}</button>
     </div>

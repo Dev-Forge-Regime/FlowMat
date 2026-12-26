@@ -4,7 +4,7 @@ import { usePayablesQuery, usePurchaseInvoicePartnersQuery, usePurchaseInvoiceTo
 import { useItemsQuery } from '../../../entities/catalog/api/useItemsQuery'
 import { useInventoryTotalsQuery } from '../../../entities/inventory/api/useInventoriesQuery'
 import { useReorderListQuery } from '../../../entities/inventory/api/useStockAlerts'
-import { useOpportunitiesQuery } from '../../../entities/crm/api/useCrm'
+import { useOpportunityTotalsQuery } from '../../../entities/crm/api/useCrm'
 import { useWorkOrderTotalsQuery } from '../../../entities/production/api/useWorkOrders'
 import { editionAllows, useProjectEditionQuery } from '../../../entities/project/api/useProjectEdition'
 import { useOrdersToShipQuery, useSalesOrderPagesQuery } from '../../../entities/sales/api/useSalesOrders'
@@ -14,8 +14,9 @@ import { localToday } from '../../../shared/lib/localDate'
 import { DateInput } from '../../../shared/ui/DateInput'
 import { won } from '../../billing/model/billingModel'
 import {
-  dayOr, forPartner, lastMonths, monthEnd, monthRows, monthStart, openPipeline, orderMargins, owedTotals, partnerChoices,
+  dayOr, forPartner, lastMonths, monthEnd, monthRows, monthStart, orderMargins, owedTotals, partnerChoices,
 } from '../model/overviewModel'
+import { openDeals } from '../../crm/model/crmModel'
 import { MonthlyChart } from './MonthlyChart'
 import './overview.css'
 
@@ -77,8 +78,8 @@ export function OverviewRoute() {
   const supply = (query: typeof salesPeriod) => read(won(backwards ? 0 : query.data?.supplyAmount ?? 0), query)
   const newestQuery = useSalesOrderPagesQuery(erpProject, { status: 'confirmed' }, 10)
   const newestOrders = newestQuery.data?.pages[0]?.items ?? []
-  const dealsQuery = useOpportunitiesQuery(erpProject)
-  const deals = openPipeline(dealsQuery.data ?? [])
+  const dealsQuery = useOpportunityTotalsQuery(erpProject)
+  const deals = openDeals(dealsQuery.data ?? [])
   const stockProject = erp || mes ? projectId : ''
   const itemsQuery = useItemsQuery(stockProject)
   const items = itemsQuery.data ?? []

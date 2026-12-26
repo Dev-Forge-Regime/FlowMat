@@ -40,7 +40,7 @@ interface Props {
 export function ReadingPanels({ panel, onClose, canvas, reading, runView, changesView, chapters, selectedInOrder, canEdit,
   currentProcessId, previewId, onRename, onChoose, onGuideAction }: Props) {
   if (panel === 'runs') {
-    return <RunPicker runs={runView.runs} loading={runView.loading} shownId={reading.run.id} onShow={reading.run.show}
+    return <RunPicker list={runView.list} shownId={reading.run.id} onShow={reading.run.show}
       onClose={onClose} />
   }
   if (panel === 'changes') {

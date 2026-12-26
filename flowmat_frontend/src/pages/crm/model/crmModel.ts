@@ -1,4 +1,4 @@
-import type { ActivityKind, OpportunityDto, OpportunityLineInput, OpportunityStage } from '../../../entities/crm/api/useCrm'
+import type { ActivityKind, OpportunityDto, OpportunityLineInput, OpportunityStage, OpportunityStageTotals } from '../../../entities/crm/api/useCrm'
 import { t } from '../../../shared/i18n/t'
 
 export const STAGES: OpportunityStage[] = ['lead', 'qualified', 'proposal', 'won', 'lost']
@@ -24,20 +24,11 @@ export function kindText(kind: ActivityKind): string {
   }
 }
 
-/** The pipeline: each stage with its opportunities, the expected amounts added up and the weighted ones (amount × probability). */
-export function pipeline(opportunities: OpportunityDto[]): { stage: OpportunityStage; items: OpportunityDto[]; amount: number; weighted: number }[] {
-  return STAGES.map((stage) => {
-    const items = opportunities.filter((one) => one.stage === stage)
-    return { stage, items, amount: items.reduce((sum, one) => sum + (one.expectedAmount ?? 0), 0),
-      weighted: items.reduce((sum, one) => sum + (one.weightedAmount ?? 0), 0) }
-  })
-}
-
-/** The forecast (ADR-060 decision 8): the weighted amounts of the deals still open, and how many of them have no probability yet. */
-export function forecast(opportunities: Pick<OpportunityDto, 'stage' | 'weightedAmount'>[]): { amount: number; unjudged: number } {
-  const open = opportunities.filter((one) => one.stage !== 'won' && one.stage !== 'lost')
-  return { amount: open.reduce((sum, one) => sum + (one.weightedAmount ?? 0), 0),
-    unjudged: open.filter((one) => one.weightedAmount == null).length }
+/** The deals still open: how many, their expected amounts, the forecast (ADR-060 decision 8) and how many it leaves out. */
+export function openDeals(totals: OpportunityStageTotals[]): Omit<OpportunityStageTotals, 'stage'> {
+  const open = totals.filter((one) => one.stage !== 'won' && one.stage !== 'lost')
+  const sum = (field: 'count' | 'amount' | 'weighted' | 'unjudged') => open.reduce((all, one) => all + one[field], 0)
+  return { count: sum('count'), amount: sum('amount'), weighted: sum('weighted'), unjudged: sum('unjudged') }
 }
 
 /** A deal's line as typed; numbers stay text so a half-typed value is kept. */

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 /**
@@ -27,7 +28,7 @@ test('a step a connection delayed says how long next to its time', async ({ page
 
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const request = route.request()
-    const { pathname } = new URL(request.url())
+    const pathname = mockedPath(request)
     if (await answerAuth(route, pathname)) return
     if (request.method() !== 'GET') throw new Error(`Unexpected write ${request.method()} ${pathname}`)
     if (pathname === '/api/workflows') return ok(route, [{ workflowId: 'wf-delay', projectId: 'prj-delay', workflowName: 'Delay flow' }])

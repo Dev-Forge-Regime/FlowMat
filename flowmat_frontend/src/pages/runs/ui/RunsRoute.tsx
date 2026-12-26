@@ -5,7 +5,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useWorkflowsQuery } from '../../../entities/workflow/api/useWorkflowsQuery'
 import { usePublishWorkflowRevisionMutation, useWorkflowRevisionsQuery } from '../../../entities/workflow/api/useWorkflowRevisions'
 import { useItemsQuery } from '../../../entities/catalog/api/useItemsQuery'
-import { useProductionRunsQuery } from '../../../entities/production/api/useProductionRunsQuery'
+import { useProductionRunPages } from '../../../entities/production/api/useProductionRunsQuery'
 import { useStartProductionRunMutation } from '../../../entities/production/api/useStartProductionRunMutation'
 import { StartReadiness } from './StartReadiness'
 import { RevisionList } from './RevisionList'
@@ -24,6 +24,7 @@ import { WorkflowRevisionComparisonPanel } from './WorkflowRevisionComparisonPan
 import { useCurrentUserQuery } from '../../../entities/auth/api/useCurrentUserQuery'
 import { nameOf, t } from '../../../shared/i18n/t'
 import './runs.css'
+import { MoreRows, SearchBox, useSearchText } from '../../../shared/ui/PagedList'
 import { EmptyState, LoadingState } from '../../../shared/ui/States'
 
 const RUN_TYPES = ['actual', 'simulation']
@@ -45,7 +46,8 @@ export function RunsRoute() {
   const requestedView = searchParams.get('view')
   const view = requestedView === 'work-orders' || requestedView === 'flow-runs' ? requestedView : 'runs'
 
-  const runsQuery = useProductionRunsQuery(workflowId)
+  const search = useSearchText()
+  const runsQuery = useProductionRunPages(workflowId, search.text)
   const startMutation = useStartProductionRunMutation(workflowId)
   const revisionsQuery = useWorkflowRevisionsQuery(workflowId)
   const publishRevision = usePublishWorkflowRevisionMutation(workflowId)
@@ -92,12 +94,13 @@ export function RunsRoute() {
     () => new Map((itemsQuery.data ?? []).map((item) => [item.itemId, `${item.itemCode} · ${item.itemName}`])),
     [itemsQuery.data],
   )
-  const runs = runsQuery.data ?? []
+  const runs = runsQuery.data?.pages.flatMap((page) => page.items) ?? []
 
   function selectWorkflow(nextWorkflowId: string) {
     setSearchParams(view === 'runs' ? { workflowId: nextWorkflowId }
       : { workflowId: nextWorkflowId, view }, { replace: true })
     setForm((f) => ({ ...f, workOrderId: '', workflowRevisionId: '' }))
+    search.clear()
     startMutation.reset()
     publishRevision.reset()
   }
@@ -195,12 +198,15 @@ export function RunsRoute() {
           <div className="ui-split ui-split--side-320" data-list-form="900">
             <section className="ui-scroll-x">
               <button type="button" data-stacked-only onClick={() => showForm(startRef.current)}>{t('Start Run')}</button>
+              {!(runsQuery.isSuccess && runs.length === 0 && !search.text && !search.input) && <div className="ui-mb2">
+                <SearchBox label={t('Search runs')} placeholder={t('run or work order number')} search={search} />
+              </div>}
               {runsQuery.isLoading && <LoadingState message={t('Loading runs...')} />}
               {runsQuery.isError && (
                 <p className="ui-danger">{errorMessage(runsQuery.error, t('Failed to load runs.'))}</p>
               )}
-              {!runsQuery.isLoading && runs.length === 0 && (
-                <EmptyState message={t('No runs for this workflow yet. Start one with the form.')} />
+              {runsQuery.isSuccess && runs.length === 0 && (
+                <EmptyState message={search.text ? t('No runs match.') : t('No runs for this workflow yet. Start one with the form.')} />
               )}
               {runs.length > 0 && (
                 <table aria-label={t('Run list')} data-width="full" data-density="cozy">
@@ -248,6 +254,7 @@ export function RunsRoute() {
                   </tbody>
                 </table>
               )}
+              <MoreRows query={runsQuery} shown={runs.length} />
             </section>
 
             <section ref={startRef} className="ui-panel">

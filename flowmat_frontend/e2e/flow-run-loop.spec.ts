@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 // A run through a loop (docs/architecture/adr/ADR-086-executor-flow-loops.md decisions 2 and 7): each step on the loop
@@ -16,7 +17,7 @@ test('steps on a loop say their pass, and a run at the loop limit says where', a
 
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const request = route.request()
-    const { pathname } = new URL(request.url())
+    const pathname = mockedPath(request)
     if (await answerAuth(route, pathname)) return
     if (request.method() === 'GET') {
       if (pathname === '/api/workflows') return ok(route, [{ workflowId: 'wf-l', projectId: 'prj-l', workflowName: 'Bake until it passes' }])

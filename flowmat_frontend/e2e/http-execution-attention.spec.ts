@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 const projectId = 'prj-http-review'
@@ -40,7 +41,7 @@ async function fixture(page: Page, reply: (url: URL) => Reply | Promise<Reply>, 
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route: Route) => {
     const request = route.request()
     const url = new URL(request.url())
-    const { pathname } = url
+    const pathname = mockedPath(request)
     if (await answerAuth(route, pathname)) return
     if (request.method() !== 'GET') {
       state.writes.push(`${request.method()} ${pathname}`)
