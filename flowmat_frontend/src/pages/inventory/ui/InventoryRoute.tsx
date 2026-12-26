@@ -40,7 +40,7 @@ import { PageHeader } from '../../../shared/ui/PageHeader'
 import { RowMenu } from '../../../shared/ui/RowMenu'
 import { EmptyState, ErrorState, LoadingState } from '../../../shared/ui/States'
 import { StatusBadge } from '../../../shared/ui/StatusBadge'
-import { ITEM_STATUSES, ITEM_TYPE_SUGGESTIONS, RESOURCE_CATEGORIES } from '../model/itemOptions'
+import { ITEM_STATUSES, ITEM_TYPE_SUGGESTIONS, RESOURCE_CATEGORIES, itemTypeCode } from '../model/itemOptions'
 import { askConfirm } from '../../../shared/ui/ask'
 import { FilterChips } from '../../../shared/ui/FilterChips'
 
@@ -89,6 +89,7 @@ export function InventoryRoute() {
   // Include inactive units so items that still reference one keep a readable label.
   const units = useUnitsQuery(true).data ?? []
   const unitLabel = new Map(units.map((unit) => [unit.unitId, unit.unitCode]))
+  const unitOf = (item: ItemDto | undefined) => (item?.unitId ? unitLabel.get(item.unitId) ?? '' : '')
   const canManageMasterData = useMyPermissionsQuery().data?.canManageMasterData ?? false
   const shownItems = filterItems(items, itemFilter)
 
@@ -114,7 +115,8 @@ export function InventoryRoute() {
   const EMPTY_ITEM_FORM = {
     itemCode: '',
     itemName: '',
-    itemType: 'generic',
+    // As it is shown and typed; the code goes to the server when the item is saved.
+    itemType: nameOf('itemType', 'generic'),
     resourceCategory: 'material',
     unitId: '',
     itemStatus: 'active',
@@ -142,8 +144,11 @@ export function InventoryRoute() {
     setDetailItemId(itemId)
   }
 
+  /** The unit chosen last stays for the next item: a list of them is mostly in one unit. */
+  const lastUnitId = useRef('')
+
   function resetForm() {
-    setForm(EMPTY_ITEM_FORM)
+    setForm({ ...EMPTY_ITEM_FORM, unitId: lastUnitId.current })
     setEditingItem(null)
     createMutation.reset()
     updateMutation.reset()
@@ -154,7 +159,7 @@ export function InventoryRoute() {
     setForm({
       itemCode: item.itemCode,
       itemName: item.itemName,
-      itemType: item.itemType ?? 'generic',
+      itemType: nameOf('itemType', item.itemType ?? 'generic'),
       resourceCategory: item.resourceCategory ?? 'material',
       unitId: item.unitId ?? '',
       itemStatus: item.itemStatus,
@@ -195,7 +200,7 @@ export function InventoryRoute() {
           itemId: editingItem.itemId,
           projectId,
           itemName: form.itemName,
-          itemType: form.itemType.trim() || undefined,
+          itemType: itemTypeCode(form.itemType) || undefined,
           resourceCategory: form.resourceCategory,
           unitId: form.unitId,
           itemStatus: form.itemStatus,
@@ -210,15 +215,16 @@ export function InventoryRoute() {
           projectId,
           itemCode: form.itemCode,
           itemName: form.itemName,
-          itemType: form.itemType.trim() || undefined,
+          itemType: itemTypeCode(form.itemType) || undefined,
           resourceCategory: form.resourceCategory,
-          unitId: form.unitId || undefined,
+          unitId: form.unitId,
           itemStatus: form.itemStatus,
           lotManageYn: form.lotManageYn ? 'Y' : 'N',
           lotReleaseRequiredYn: form.lotManageYn && form.lotReleaseRequiredYn ? 'Y' : 'N',
           ...reorderFields(true),
           details: itemInfoPayload(form.details),
         })
+        lastUnitId.current = form.unitId
       }
       if (formRevision.current === submittedRevision) resetForm()
     } catch {
@@ -277,7 +283,7 @@ export function InventoryRoute() {
         ))}
       </div>
 
-      {tab === 'stock' && <StockPanel projectId={projectId} items={items} />}
+      {tab === 'stock' && <StockPanel projectId={projectId} items={items} unitOf={unitOf} />}
       {tab === 'tasks' && <WarehouseTasksPanel projectId={projectId} items={items} />}
       {tab === 'purchasing' && <>
         <PurchaseOrdersPanel projectId={projectId} items={items} />
@@ -370,7 +376,7 @@ export function InventoryRoute() {
               key={detailItem.itemId}
               projectId={projectId}
               item={detailItem}
-              unit={detailItem.unitId ? (unitLabel.get(detailItem.unitId) ?? '') : ''}
+              unit={unitOf(detailItem)}
               onEdit={() => { startEdit(detailItem); showForm(formRef.current) }}
               onClose={() => { setDetailItemId(null); showRow(tableRef.current, detailItem.itemId) }}
             />
@@ -448,29 +454,10 @@ export function InventoryRoute() {
               <input value={form.itemName} onChange={(e) => setForm((f) => ({ ...f, itemName: e.target.value }))} required />
             </label>
             <label className="ui-field">
-              <span>{t('Type')}</span>
-              <input
-                list="item-type-suggestions"
-                value={form.itemType}
-                onChange={(e) => setForm((f) => ({ ...f, itemType: e.target.value }))}
-              />
-              <datalist id="item-type-suggestions">
-                {ITEM_TYPE_SUGGESTIONS.map((type) => <option key={type} value={type} label={nameOf('itemType', type)} />)}
-              </datalist>
-            </label>
-            {nameOf('itemType', form.itemType) !== form.itemType && (
-              <small className="ui-meta--tiny">{t('Type: {name}', { name: nameOf('itemType', form.itemType) })}</small>
-            )}
-            <label className="ui-field">
-              <span>{t('Category')}</span>
-              <select value={form.resourceCategory} onChange={(e) => setForm((f) => ({ ...f, resourceCategory: e.target.value }))}>
-                {RESOURCE_CATEGORIES.map((category) => <option key={category} value={category}>{nameOf('category', category)}</option>)}
-              </select>
-            </label>
-            <label className="ui-field">
-              <span>{t('Unit')}</span>
-              <select value={form.unitId} onChange={(e) => setForm((f) => ({ ...f, unitId: e.target.value }))}>
-                <option value="">{t('None')}</option>
+              <span>{t('Unit *')}</span>
+              <select value={form.unitId} required={!editingItem} onChange={(e) => setForm((f) => ({ ...f, unitId: e.target.value }))}>
+                {/* An item from before the unit was asked for can still be changed without one. */}
+                <option value="" disabled={!editingItem}>{editingItem ? t('None') : t('Choose a unit')}</option>
                 {units
                   .filter((unit) => unit.activeYn === 'Y' || unit.unitId === form.unitId)
                   .map((unit) => (
@@ -478,6 +465,23 @@ export function InventoryRoute() {
                       {unit.unitCode} · {nameOf('unit', unit.unitName)} ({nameOf('unitType', unit.unitType)})
                     </option>
                   ))}
+              </select>
+            </label>
+            <label className="ui-field">
+              <span>{t('Type')}</span>
+              <input
+                list="item-type-suggestions"
+                value={form.itemType}
+                onChange={(e) => setForm((f) => ({ ...f, itemType: e.target.value }))}
+              />
+              <datalist id="item-type-suggestions">
+                {ITEM_TYPE_SUGGESTIONS.map((type) => <option key={type} value={nameOf('itemType', type)} />)}
+              </datalist>
+            </label>
+            <label className="ui-field">
+              <span>{t('Category')}</span>
+              <select value={form.resourceCategory} onChange={(e) => setForm((f) => ({ ...f, resourceCategory: e.target.value }))}>
+                {RESOURCE_CATEGORIES.map((category) => <option key={category} value={category}>{nameOf('category', category)}</option>)}
               </select>
             </label>
             <label className="ui-field">
@@ -557,7 +561,7 @@ export function InventoryRoute() {
               </label>
             </div>
             <ItemInfoFields value={form.details} onChange={(details) => setForm((f) => ({ ...f, details }))} />
-            <div className="ui-actions">
+            <div className="ui-actions inv-item-submit">
               <button type="submit" disabled={isPending}>
                 {isPending ? t('Saving...') : editingItem ? t('Save') : t('Add')}
               </button>

@@ -1,5 +1,7 @@
 package org.myweb.flowmat.domain.billing.application;
 
+import org.springframework.transaction.annotation.Isolation;
+import java.time.OffsetDateTime;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -45,19 +47,80 @@ public class UnbilledReceiptService {
     private final ProjectCalendarQuery calendar;
     private final ProjectAccess access;
     private final UnbilledCloseService closing;
+    private final UnbilledAsOf asOfRecords;
 
     /**
      * One row per supplier, the largest amount first. Every receipt on no invoice is counted and added up; only each supplier's
      * oldest {@value #LISTED} are told about one by one, so that the answer stays small when invoices are never entered.
+     * With {@code asOf} it is what it was at the end of that day (ADR-101, as of a day); without, what it is now.
      */
-    @Transactional(readOnly = true)
-    public List<UnbilledSupplierResponse> unbilled(String projectId) {
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public List<UnbilledSupplierResponse> unbilled(String projectId, LocalDate asOf) {
         if (projectId == null || projectId.isBlank()) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "projectId is required.");
         }
         String project = projectId.trim();
         access.requireProjectReadAccess(project);
-        List<ReceiptRef> waiting = waiting(project);
+        OffsetDateTime end = endOf(project, asOf);
+        List<Row> rows = bySupplier(project, waiting(project, asOf, end));
+        List<String> listed = rows.stream().flatMap(row -> row.receipts.stream().limit(LISTED).map(ReceiptRef::receiptId)).toList();
+        Map<String, ReceiptView> told = views(project, listed, end);
+        return rows.stream()
+            .map(row -> new UnbilledSupplierResponse(row.partnerId, row.name, row.count, row.supply, row.unpriced, row.oldest,
+                row.receipts.stream().limit(LISTED).map(one -> told.get(one.receiptId()))
+                    .map(one -> Candidates.of(one, calendar.date(project, one.receivedAt().toInstant()), null)).toList()))
+            .toList();
+    }
+
+    /** Every receipt of the list as CSV, for the books of a month end: the screen lists only the oldest of each supplier. */
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public String export(String projectId, LocalDate asOf) {
+        if (projectId == null || projectId.isBlank()) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "projectId is required.");
+        }
+        String project = projectId.trim();
+        access.requireProjectReadAccess(project);
+        OffsetDateTime end = endOf(project, asOf);
+        List<Row> rows = bySupplier(project, waiting(project, asOf, end));
+        Map<String, ReceiptView> told = views(project,
+            rows.stream().flatMap(row -> row.receipts.stream().map(ReceiptRef::receiptId)).toList(), end);
+        StringBuilder csv = new StringBuilder(
+            "supplier,order_number,line_no,item_code,item_name,received_on,quantity,unit,unit_price,supply_amount\n");
+        for (Row row : rows) {
+            for (ReceiptRef ref : row.receipts) {
+                ReceiptView one = told.get(ref.receiptId());
+                csv.append(String.join(",", SalesInvoiceService.cell(row.name), SalesInvoiceService.cell(one.orderNumber()),
+                    String.valueOf(one.lineNo()), SalesInvoiceService.cell(one.itemCode()), SalesInvoiceService.cell(one.itemName()),
+                    calendar.date(project, one.receivedAt().toInstant()).toString(), plain(one.quantity()),
+                    SalesInvoiceService.cell(one.unitCode()), plain(one.unitPrice()),
+                    one.unitPrice() == null ? "" : plain(InvoiceAmounts.lineSupply(one.quantity(), one.unitPrice())))).append('\n');
+            }
+        }
+        return csv.toString();
+    }
+
+    private static String plain(BigDecimal value) {
+        return value == null ? "" : value.stripTrailingZeros().toPlainString();
+    }
+
+    /** Where the day asked for ends in the project's zone; null when no day is asked for. */
+    private OffsetDateTime endOf(String project, LocalDate asOf) {
+        if (asOf == null) {
+            return null;
+        }
+        if (asOf.isAfter(calendar.today(project))) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "asOf is today or a day before it.");
+        }
+        return asOf.plusDays(1).atStartOfDay(calendar.zone(project)).toOffsetDateTime();
+    }
+
+    private Map<String, ReceiptView> views(String project, List<String> receiptIds, OffsetDateTime end) {
+        List<ReceiptView> found = end == null ? receipts.find(project, receiptIds) : receipts.findBefore(project, receiptIds, end);
+        return found.stream().collect(Collectors.toMap(ReceiptView::receiptId, Function.identity()));
+    }
+
+    /** One row per supplier, the largest amount first; each row's receipts oldest first. */
+    private List<Row> bySupplier(String project, List<ReceiptRef> waiting) {
         if (waiting.isEmpty()) {
             return List.of();
         }
@@ -89,40 +152,40 @@ public class UnbilledReceiptService {
             } else {
                 row.supply = row.supply.add(InvoiceAmounts.lineSupply(one.quantity(), one.unitPrice()));
             }
-            if (row.listed.size() < LISTED) {
-                row.listed.add(one.receiptId());
-            }
+            row.receipts.add(one);
         }
-        Map<String, ReceiptView> told = receipts.find(project, rows.values().stream().flatMap(row -> row.listed.stream()).toList())
-            .stream().collect(Collectors.toMap(ReceiptView::receiptId, Function.identity()));
         return rows.values().stream()
-            .map(row -> new UnbilledSupplierResponse(row.partnerId, row.name, row.count, row.supply, row.unpriced, row.oldest,
-                row.listed.stream().map(told::get)
-                    .map(one -> Candidates.of(one, calendar.date(project, one.receivedAt().toInstant()), null)).toList()))
-            .sorted(Comparator.comparing(UnbilledSupplierResponse::supplyAmount).reversed()
-                .thenComparing(UnbilledSupplierResponse::oldestReceivedOn)
-                .thenComparing(one -> one.partnerName() == null ? "" : one.partnerName()))
+            .sorted(Comparator.<Row, BigDecimal>comparing(row -> row.supply).reversed()
+                .thenComparing(row -> row.oldest)
+                .thenComparing(row -> row.name == null ? "" : row.name))
             .toList();
     }
 
-    /** How many receipts up to a day are on no invoice (ADR-102 shows it before closing). */
+    /** How many receipts were on no invoice at the end of a day (ADR-102 shows it before closing). */
     @Transactional(readOnly = true)
     public long countReceivedBy(String projectId, LocalDate day) {
         access.requireProjectReadAccess(projectId);
-        ZoneId zone = calendar.zone(projectId);
-        return waiting(projectId).stream()
-            .filter(one -> !one.receivedAt().atZoneSameInstant(zone).toLocalDate().isAfter(day))
-            .count();
+        return waiting(projectId, day, day.plusDays(1).atStartOfDay(calendar.zone(projectId)).toOffsetDateTime()).size();
     }
 
     /**
-     * The receipts an invoice is still waited for: on no purchase invoice, not closed by a person, and not on a line that holds
-     * nothing any more (ADR-106). A line with a receipt on an invoice keeps the others.
+     * The receipts an invoice is still waited for, now or on a day: on no purchase invoice, not closed by a person, and not on a
+     * line that holds nothing any more (ADR-106). A line with a receipt on an invoice keeps the others.
      */
-    private List<ReceiptRef> waiting(String project) {
-        Set<String> taken = new HashSet<>(invoiced.findReceiptIdsByProjectId(project));
-        Set<String> closed = closing.closed(project).keySet();
-        List<ReceiptRef> all = receipts.refs(project);
+    private List<ReceiptRef> waiting(String project, LocalDate asOf, OffsetDateTime end) {
+        Set<String> taken;
+        Set<String> closed;
+        List<ReceiptRef> all;
+        if (end == null) {
+            taken = new HashSet<>(invoiced.findReceiptIdsByProjectId(project));
+            closed = closing.closed(project).keySet();
+            all = receipts.refs(project);
+        } else {
+            UnbilledAsOf.Standing then = asOfRecords.on(project, asOf);
+            taken = then.billed();
+            closed = then.closed();
+            all = receipts.refsBefore(project, end);
+        }
         Set<String> billedLines = all.stream().filter(one -> taken.contains(one.receiptId())).map(ReceiptRef::lineId)
             .collect(Collectors.toSet());
         return all.stream()
@@ -146,7 +209,7 @@ public class UnbilledReceiptService {
         private final String partnerId;
         private final String name;
         private final LocalDate oldest;
-        private final List<String> listed = new ArrayList<>();
+        private final List<ReceiptRef> receipts = new ArrayList<>();
         private BigDecimal supply = BigDecimal.ZERO;
         private int count;
         private int unpriced;

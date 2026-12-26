@@ -260,6 +260,20 @@
   summary {
     cursor: pointer;
   }
+
+  /* Korean breaks between words, not inside one: a column's name or a button does not stand letter by letter. */
+  :where(body) {
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+
+  /* A label without a class of its own keeps apart from its entry; a class that lays it out wins. */
+  :where(label:not([class])) {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--space-2);
+  }
 }
 
 :root[data-theme='dark'] #social .button-icon {
@@ -1976,8 +1990,7 @@ code {
   overflow-y: auto;
 }
 
-/* Inspector buttons (node, port, connection, requirements). The base layer strips button chrome, so Create Port and
-   Add Input read as plain text without this. Port rows keep their own look; Delete keeps its danger colors (S-3, 16th pass). */
+/* Above a form that came back with what was typed before. */
 .ws-unsaved {
   display: flex;
   flex-wrap: wrap;
@@ -2000,6 +2013,8 @@ code {
   max-width: 100%;
 }
 
+/* Inspector buttons (node, port, connection, requirements). The base layer strips button chrome, so Create Port and
+   Add Input read as plain text without this. Port rows keep their own look; Delete keeps its danger colors (S-3, 16th pass). */
 .inspector button:not(.inspector__port-row) {
   border: 1px solid #cbd5e1;
   border-radius: 8px;
@@ -2826,6 +2841,15 @@ code {
 .ui-stack {
   display: grid;
   gap: 10px;
+}
+
+/*
+ * A form that stands in a column: each name over its box, so the boxes' left edges line up. A check box keeps its words
+ * beside it, and a label a class already lays out stays as that class says.
+ */
+form:is(.ui-stack, .ui-stack--snug) label:not([class], :has(> input[type='checkbox']), :has(> input[type='radio'])) {
+  display: grid;
+  gap: var(--space-1);
 }
 
 .ui-field {
@@ -5197,7 +5221,9 @@ button[data-act='record'] {
 }
 
 [data-list-form] [data-stacked-only] {
+  margin-top: var(--space-2);
   margin-bottom: var(--space-2);
+  margin-inline-end: var(--space-2);
   justify-self: start;
 }
 

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 /**
@@ -31,7 +32,7 @@ test('closing a nonconformity sets the day its actions are due to be checked', a
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const request = route.request()
     const url = new URL(request.url())
-    const { pathname } = url
+    const pathname = mockedPath(request)
     if (await answerAuth(route, pathname)) return
     const closing = pathname.match(/^\/api\/nonconformities\/([^/]+)\/close$/)
     const moving = pathname.match(/^\/api\/nonconformities\/([^/]+)\/verification-due$/)

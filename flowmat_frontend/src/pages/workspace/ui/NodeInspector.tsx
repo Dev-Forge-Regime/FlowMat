@@ -33,7 +33,7 @@ import type {
 } from '../../../entities/workflow/model/types'
 import { declaredAttributes, useConditionCheck } from '../../../shared/lib/conditionLanguage'
 import {
-  forgetForm, formKey, formSaved, isChanged, keepForm, keptForm, same, trackSaving, unsavedParts, useUnsavedForms, type KeptForm,
+  doesWork, forgetForm, formKey, formSaved, isChanged, keepForm, keptForm, same, trackSaving, unsavedParts, useUnsavedForms, type KeptForm,
 } from '../model/unsavedForms'
 import { UnsavedNotice } from './UnsavedNotice'
 import { ConditionCheckNote, conditionProblem } from './ConditionCheckNote'
@@ -685,14 +685,14 @@ export function NodeInspector({
         )}
       </section>
 
-      {!['exclusive', 'join', 'split'].includes(node.nodeType.toLowerCase()) &&
+      {doesWork(node.nodeType) &&
         <RequirementsSection key={`req-${node.id}`} processId={node.id} projectId={node.projectId} />}
       <ExecutionPolicySection key={node.id} processId={node.id} />
-      {!['exclusive', 'join', 'split'].includes(node.nodeType.toLowerCase()) && <ProcessExecutionBindingSection
+      {doesWork(node.nodeType) && <ProcessExecutionBindingSection
         key={`http-${node.id}`} processId={node.id} projectId={node.projectId} outputs={node.outputs} />}
-      {!['exclusive', 'join', 'split'].includes(node.nodeType.toLowerCase()) && <ExecutorSettingsSection
+      {doesWork(node.nodeType) && <ExecutorSettingsSection
         key={`settings-${node.id}`} processId={node.id} projectId={node.projectId} />}
-      {!['exclusive', 'join', 'split'].includes(node.nodeType.toLowerCase()) && <WebhookExecutorSection
+      {doesWork(node.nodeType) && <WebhookExecutorSection
         key={`webhook-${node.id}`} processId={node.id} projectId={node.projectId} />}
     </div>
   )
