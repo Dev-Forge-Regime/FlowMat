@@ -69,7 +69,7 @@ flowmat-editor `docs/cad-roadmap.md`의 배치(`layouts`)를 서버가 저장한
 
 ## 판 7 (2026-12-26)
 
-flowmat-editor `docs/cad-roadmap.md` "저장 모양 7"을 서버가 받는다. 화면은 아직 만들지 않는다. V188은 `element_type` 검사에 `wipeout`, `image`를 더한다.
+flowmat-editor `docs/cad-roadmap.md` "저장 모양 7"을 서버가 받는다. 화면은 아직 만들지 않는다. V189는 `element_type` 검사에 `wipeout`, `image`를 더한다.
 
 - **요소.** `wipeout`은 `geometry.points`(3개 이상)와 `frame?`. `image`는 `geometry.source {id, name, page?}`(`id`는 비지 않은 열쇠, `page`는 1부터의 정수)와 `pixels {width, height}`(0보다 큼). 파일은 도면에 담지 않는다. 치수 `kind`에 `diameter`, `ordinate`(`axis`와 기준점 `vertex` 필수). 치수 `style.tolerance {upper, lower, limits?, precision?}`(0 이상). 지시선 `geometry.branches`(선마다 점 1개 이상)와 `frame: "circle"`.
 - **판.** 위 가운데 하나가 도면, 블록, 배치의 어디에든 있으면 7이다. 공차가 있는 치수 스타일을 치수가 가리켜도 7이다.
