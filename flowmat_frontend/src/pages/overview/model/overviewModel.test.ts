@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { SalesOrderDto } from '../../../entities/sales/api/useSalesOrders'
 import type { ItemDto } from '../../../shared/types/api'
 import {
+  chartReach,
   dayOr, forPartner, lastMonths, monthEnd, monthRows, monthStart, orderMargins, owedTotals, partnerChoices,
 } from './overviewModel'
 
@@ -48,5 +49,16 @@ describe('overviewModel', () => {
     expect(dayOr('2026-02-03', 'x')).toBe('2026-02-03')
     expect(dayOr('yesterday', '2026-12-17')).toBe('2026-12-17')
     expect(dayOr(null, '2026-12-17')).toBe('2026-12-17')
+  })
+})
+
+describe('the monthly chart reach', () => {
+  const month = (sales: number, purchases: number) => ({ month: '2041-09', sales, purchases })
+
+  it('reaches below 0 only when a month is below it', () => {
+    expect(chartReach([month(0, 0)])).toEqual({ above: 1, below: 0 })
+    expect(chartReach([month(3200, 100)])).toEqual({ above: 4000, below: 0 })
+    expect(chartReach([month(3200, -150)])).toEqual({ above: 4000, below: 200 })
+    expect(chartReach([month(-150, 0)])).toEqual({ above: 0, below: 200 })
   })
 })
