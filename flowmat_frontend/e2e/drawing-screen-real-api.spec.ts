@@ -542,7 +542,7 @@ async function signIn(browser: Browser): Promise<{ page: Page; headers: Record<s
   return { page, headers: { Authorization: `Bearer ${(await login.json()).data.accessToken as string}` } }
 }
 
-test('a wipeout, diameter and ordinate dimensions and a tolerance are stored as version 7 and reopen as they were', async ({ browser }) => {
+test('a wipeout, diameter and ordinate dimensions, a tolerance and a balloon leader are stored as version 7 and reopen as they were', async ({ browser }) => {
   test.setTimeout(90_000)
   const { page, headers } = await signIn(browser)
   const made = await page.request.post('/api/workflows', { headers,
@@ -582,12 +582,27 @@ test('a wipeout, diameter and ordinate dimensions and a tolerance are stored as 
     await diameter.first().click()
     await panel.getByRole('button', { name: 'Apply to selection' }).click()
     await expect.poll(async () => JSON.stringify((await stored()).elements)).toContain('"tolerance"')
+    await clickTool(page, 'Leader')
+    await press(page, 700, 400)
+    await press(page, 800, 330)
+    await page.keyboard.press('Enter')
+    await page.getByRole('textbox', { name: 'Note' }).fill('7')
+    await page.keyboard.press('Control+Enter')
+    await clickTool(page, 'Select')
+    await saved(page)
+    await shapes(page).locator('text').filter({ hasText: /^7$/ }).click()
+    await page.getByRole('checkbox', { name: 'Balloon' }).check()
+    await page.getByRole('button', { name: 'Apply', exact: true }).click()
+    await page.getByRole('button', { name: 'Add line' }).click()
+    await press(page, 700, 470)
+    await page.keyboard.press('Enter')
+    await expect.poll(async () => JSON.stringify((await stored()).elements)).toContain('"branches"')
     await saved(page)
     const drawn = await stored()
     expect(drawn.schemaVersion).toBe(7)
 
     await page.reload()
-    await expect(shapes(page)).toHaveCount(4)
+    await expect(shapes(page)).toHaveCount(5)
     await expect(saveState(page)).toHaveText('Saved')
     expect((await stored()).version).toBe(drawn.version)
     expect(content(await stored())).toEqual(content(drawn))

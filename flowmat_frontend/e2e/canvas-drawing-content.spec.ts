@@ -148,3 +148,17 @@ test('moving a shape takes the dimension that hangs on it along, in one save and
     expect.arrayContaining([box.y]))
   expect(otherWrites).toEqual([])
 })
+
+for (const width of [1280, 390]) {
+  test(`in the dark theme a wipeout on the canvas is the canvas's colour (${width})`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.addInitScript(() => localStorage.setItem('flowmat-theme-mode', 'dark'))
+    await open(page)
+    const fill = await shape(page, 'wipeout-10').evaluate((node) =>
+      getComputedStyle(node.matches('polygon') ? node : node.querySelector('polygon')!).fill)
+    const ground = await page.locator('.workspace-canvas').first()
+      .evaluate((node) => getComputedStyle(node).backgroundColor)
+    expect(ground).toBe('rgb(26, 27, 34)')
+    expect(fill).toBe(ground)
+  })
+}
