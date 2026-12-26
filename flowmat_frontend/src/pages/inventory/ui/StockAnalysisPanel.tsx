@@ -105,7 +105,7 @@ export function StockAnalysisPanel({ projectId }: { projectId: string }) {
             </>
           )}
           {' · '}
-          {counted(t(totals.shortCover === 1 ? '{count} run out before a new order would arrive' : '{count} runs out before a new order would arrive'),
+          {counted(t(totals.shortCover === 1 ? '{count} runs out before a new order would arrive' : '{count} run out before a new order would arrive'),
             totals.shortCover, totals.shortCover > 0 ? 'var(--warning)' : undefined)}
           {' · '}
           {counted(t(totals.classA === 1 ? '{count} class A item (most of the value used)' : '{count} class A items (most of the value used)'), totals.classA)}
