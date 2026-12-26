@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useItemsQuery } from '../../../entities/catalog/api/useItemsQuery'
-import { useInventoriesQuery } from '../../../entities/inventory/api/useInventoriesQuery'
+import { useStockByPlaceQuery } from '../../../entities/inventory/api/useInventoriesQuery'
 import {
   useStorageLocationMutations,
   useStorageLocationsQuery,
@@ -9,7 +9,7 @@ import {
 } from '../../../entities/inventory/api/useStorageLocations'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { labelSheetHtml } from '../model/labelModel'
-import { conditionMismatches, conditionText, knownConditions, mismatchText } from '../model/storageConditionModel'
+import { conditionText, knownConditions, mismatchText } from '../model/storageConditionModel'
 import { StorageConditionPolicy } from './StorageConditionPolicy'
 import {
   EMPTY_LOCATION_FORM,
@@ -20,8 +20,6 @@ import {
   locationForm,
   parentOptions,
   stockText,
-  stockWithin,
-  unlistedPlaces,
   updatePayload,
 } from '../model/locationModel'
 import { nameOf, t } from '../../../shared/i18n/t'
@@ -34,7 +32,7 @@ import { LoadingState, EmptyState } from '../../../shared/ui/States'
  */
 export function LocationsPanel({ projectId }: { projectId: string }) {
   const locationsQuery = useStorageLocationsQuery(projectId)
-  const inventoriesQuery = useInventoriesQuery(projectId)
+  const stockQuery = useStockByPlaceQuery(projectId)
   const itemsQuery = useItemsQuery(projectId)
   const { create, update, toggle, remove, adopt } = useStorageLocationMutations(projectId)
   const [editing, setEditing] = useState<StorageLocationDto | null>(null)
@@ -58,11 +56,10 @@ export function LocationsPanel({ projectId }: { projectId: string }) {
     sheet.document.write(labelSheetHtml(labelPlaces))
     sheet.document.close()
   }
-  const unlisted = unlistedPlaces(all, (inventoriesQuery.data ?? []).map((row) => row.location))
-  const held = stockWithin(all, inventoriesQuery.data ?? [])
+  const unlisted = stockQuery.data?.unlisted ?? []
+  const held = new Map((stockQuery.data?.places ?? []).map((one) => [one.locationId, one]))
   // Storage conditions are pointed out (storage-location.md SL1-SL4); stock is refused only when the project chose so (SL5-SL7).
-  const mismatches = conditionMismatches(all, inventoriesQuery.data ?? [], itemsQuery.data ?? [])
-  const mismatchCount = [...mismatches.values()].reduce((sum, list) => sum + list.length, 0)
+  const mismatchCount = [...held.values()].reduce((sum, one) => sum + one.mismatched, 0)
   const conditions = knownConditions(all, itemsQuery.data ?? [])
   const hasInside = new Set(all.map((one) => one.parentLocationId).filter((id): id is string => id !== null))
   const parents = parentOptions(all, form.locationType, editing)
@@ -144,6 +141,7 @@ export function LocationsPanel({ projectId }: { projectId: string }) {
       {adopt.isError && <p role="alert">{errorMessage(adopt.error)}</p>}
       {locationsQuery.isPending && <LoadingState message={t('Loading locations...')} />}
       {locationsQuery.isError && <p role="alert">{errorMessage(locationsQuery.error)}</p>}
+      {stockQuery.isError && <p role="alert">{errorMessage(stockQuery.error, t('Could not load the stock.'))}</p>}
       {toggle.isError && <p role="alert">{errorMessage(toggle.error)}</p>}
       {remove.isError && <p role="alert">{errorMessage(remove.error)}</p>}
       {all.length > 0 && <div role="search" aria-label={t('Filter locations')}
@@ -176,8 +174,8 @@ export function LocationsPanel({ projectId }: { projectId: string }) {
             {/* A place with places inside also counts what they hold. */}
             {hasInside.has(location.locationId) && (held.get(location.locationId)?.records ?? 0) > location.stockRecords
               && ` · ${t('with places inside: {locationId}', { locationId: stockText(held.get(location.locationId)!) })}`}
-            {mismatches.has(location.locationId) && <div role="note" className="ui-caption ui-warning">
-              {mismatchText(mismatches.get(location.locationId)!)}
+            {(held.get(location.locationId)?.mismatched ?? 0) > 0 && <div role="note" className="ui-caption ui-warning">
+              {mismatchText(held.get(location.locationId)!)}
             </div>}</td>
           <td>{nameOf('locationStatus', location.active ? 'active' : 'inactive')}</td>
           <td className="ui-nowrap-text">

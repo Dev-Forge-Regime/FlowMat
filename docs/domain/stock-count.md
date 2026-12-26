@@ -49,6 +49,8 @@
 
 재고 → **Count** 탭
 - 필터(품목·LOT·위치)로 셀 행을 좁힙니다.
+- 재고 기록이 1,000건을 넘으면 품목이나 장소를 먼저 고릅니다(2026-12-26, [ADR-103](../architecture/adr/ADR-103-list-paging.md)). 장소는 그 안쪽 위치까지, 고른 범위의 재고를 나누지 않고 모두 받습니다. 입력한 값이 있으면 반영하거나 지울 때까지 다른 범위를 고를 수 없습니다. 1,000건 이하면 전처럼 모두 받아 화면에서 좁힙니다. 어느 쪽인지는 화면을 열 때 한 번 정합니다.
+- 좁힌 범위(품목, 장소, 필터, 실사 시기)와 보이는 건수를 표 위에 적습니다.
 - 행마다 센 수량을 입력하면 차이(−빨강, +초록)가 바로 보입니다.
 - **Apply count (N)**으로 입력한 행만 반영하고, "N records adjusted, M already right"를 보여 줍니다.
 - 업무 검증 거절(400·409)은 서버 메시지를 보여 줍니다. 연결 실패·HTTP 500 이상은 저장 여부가 미확인이므로 같은 요청을 재시도합니다.
@@ -87,6 +89,7 @@ HTTP 500 이상도 미확인 결과로 취급하고 같은 입력의 재시도�
 Count 탭 위 **Count sheet** 묶음:
 - **Download count sheet:** 지금 보이는 행(검색·"Not counted in 30 days" 거르기 그대로)을 `count-sheet-YYYY-MM-DD.csv`로 받습니다. 열 `inventory_id,item,lot,location,on_hand,counted`, `counted`는 비어 있음. **blind**를 켜면 `on_hand` 열을 빼서 세는 사람이 장부 수량에 끌리지 않게 합니다.
 - **Load counted sheet:** 채운 파일을 올리면 `inventory_id`로 행을 찾아 Counted 칸에 채웁니다. `counted`가 빈 줄은 세지 않은 것으로 보고, 목록에 없는 행(삭제됐거나 다른 프로젝트)은 건너뛰고 개수를 알려 줍니다("Loaded 2 counts; 1 record(s) not in the list skipped. Check them, then apply."). 필요한 열이 없거나 센 값이 하나도 없으면 오류.
+- 좁혀서 받은 실사표에는 `scope` 열에 그 범위를 적습니다(2026-12-26). 좁히지 않으면 열이 없습니다. 되읽을 때는 지금 화면에 없는 센 기록의 수와 실사표의 범위, 보이는 기록 가운데 센 수량이 없는 수를 알립니다.
 - 올린 값은 바로 적용되지 않습니다. 화면에서 차이를 확인하고 **Apply count**를 눌러야 평소 실사처럼 한 번에 적용됩니다(숫자가 아니면 그때 거절). 파일은 서버로 가지 않습니다.
 - `countSheetModel.test.ts` 6건(중복 3건 추가): 시트 내보내기(쉼표 든 위치 따옴표, blind 헤더), 채운 시트 읽기(빈 칸·목록에 없는 행 건너뜀), 열 없음·값 없음 오류
 - 브라우저: 두 행(5·3)을 거른 뒤 blind 시트 받기(`inventory_id,item,lot,location,counted`, 2줄) → 5와 2를 채워 올리기 → "Loaded 2 counts", Counted 칸 5·2, 차이 -1 → 적용 "1 record adjusted, 1 already right", 재고 5·2. 콘솔 오류 없음

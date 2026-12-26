@@ -8,7 +8,7 @@ import { localToday } from '../../../shared/lib/localDate'
 import { StatusMark } from '../../../shared/ui/StatusBadge'
 import { won } from '../model/billingModel'
 import { inClosedMonth } from '../model/periodCloseModel'
-import { creditEntry, creditUses, typedWon } from '../model/purchaseCreditModel'
+import { creditEntry, creditUses, namingTheBox, typedWon } from '../model/purchaseCreditModel'
 import { ClosedCancelNote, ClosedDateNote, useClosedThrough } from './ClosedMonth'
 import { newRequestId } from './PaymentParts'
 
@@ -41,7 +41,7 @@ export function PurchaseCreditPanel({ projectId, invoice, onClose }: { projectId
   const uses = creditUses(credits, chosen, plan?.totalAmount ?? 0)
   // The server says so when a return credit and this note may be for the same return; the person then says they are not.
   const asked = record.isError && String((record.error as { message?: unknown }).message).includes('confirmSeparate')
-  const shown = problem ?? (record.isError ? errorMessage(record.error) : null)
+  const shown = problem ?? (record.isError ? namingTheBox(errorMessage(record.error)) : null)
 
   function submit() {
     if (entry.invalid) {
@@ -126,11 +126,11 @@ export function PurchaseCreditPanel({ projectId, invoice, onClose }: { projectId
     </fieldset>}
     {record.isSuccess && <p role="status">{t('{number} recorded.', { number: record.data.creditNumber })}</p>}
     {(notes.data ?? []).length > 0 && <table aria-label={t('Supplier credit notes')} data-width="full" data-align="left">
-      <thead><tr><th>{t('Number')}</th><th>{t("Supplier's number")}</th><th>{t('Issue date')}</th><th>{t('Total')}</th>
+      <thead><tr><th>{t('Number')}</th><th>{t("Supplier's number")}</th><th>{t('Issue date')}</th><th className="num">{t('Total')}</th>
         <th>{t('Reason')}</th><th>{t('Status')}</th><th /></tr></thead>
       <tbody>{(notes.data ?? []).map((one) => <tr key={one.creditNoteId} className={one.status === 'cancelled' ? 'is-off' : undefined}>
         <td>{one.creditNumber}{one.freesReceipts ? ` · ${t('receipts freed')}` : ''}</td><td>{one.supplierCreditNumber ?? '—'}</td>
-        <td>{one.issueDate}</td><td>{won(one.totalAmount)}</td><td>{one.reason}</td>
+        <td>{one.issueDate}</td><td className="num">{won(one.totalAmount)}</td><td>{one.reason}</td>
         <td><StatusMark tone={one.status === 'recorded' ? 'good' : 'off'}>{one.status === 'recorded' ? t('Recorded') : t('Cancelled')}</StatusMark></td>
         <td>{one.status === 'recorded' && <span className="ui-cluster">
           {inClosedMonth(closed, one.issueDate) ? <ClosedCancelNote closedThrough={closed!} /> : <>

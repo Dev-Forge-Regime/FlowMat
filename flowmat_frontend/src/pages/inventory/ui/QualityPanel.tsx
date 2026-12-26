@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useItemStockQuery } from '../../../entities/inventory/api/useInventoriesQuery'
-import { useOpenLotPages } from '../../../entities/inventory/api/useLots'
+import { useLotPages } from '../../../entities/inventory/api/useLots'
 import {
   useDefectsQuery,
   useLogDefectMutation,
@@ -46,7 +46,7 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
   const summary = summaryQuery.data
   const open = openQuery.data ?? []
   const search = useSearchText()
-  const lotPages = useOpenLotPages(projectId, search.text)
+  const lotPages = useLotPages(projectId, { status: 'open', q: search.text })
   const lots = useMemo(() => lotPages.data?.pages.flatMap((page) => page.items) ?? [], [lotPages.data])
   const recordMutation = useRecordInspectionMutation(projectId)
   const logMutation = useLogDefectMutation(projectId)
@@ -77,7 +77,7 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
   }
   const nothingToInspect = lotPages.isPending || (targets.length === 0 && !search.text)
   // With no LOT in the project the items are everything there is to choose from.
-  const finder = (lots.length > 0 || search.input || search.text || lotPages.isError) && <>
+  const finder = !(lotPages.isSuccess && lots.length === 0 && !search.input && !search.text) && <>
     <SearchBox label={t('Search LOTs and items')} placeholder={t('LOT number or item')} search={search} />
     {lotPages.isError && <p role="alert" className="ui-danger ui-flush">{errorMessage(lotPages.error, t('Could not load the LOTs.'))}</p>}
     {lotPages.isSuccess && targets.length === 0 && <span className="inspector-hint">{t('No LOT or item matches.')}</span>}

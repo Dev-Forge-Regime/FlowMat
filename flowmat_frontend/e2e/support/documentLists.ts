@@ -21,7 +21,7 @@ const READS = /^(\/api\/(?:sales-orders|sales-invoices|purchase-invoices))\/(?!c
 
 const PAYMENT_READS = /^(\/api\/(?:customer|supplier)-payments)\/(search|open)$/
 const STOCK_READS = /^(\/api\/inventories)\/([^/]+)$/
-const LOT_READS = /^(\/api\/lots)\/search$/
+const LOT_READS = /^(\/api\/lots)\/([^/]+)$/
 const WORK_READS = /^(\/api\/work-orders)\/(search|open|totals)$/
 
 /** The path a spec answers: the list's own for what is worked out from the list, else the one asked for. */
@@ -43,7 +43,10 @@ export function documentAnswer(url: string, given: readonly unknown[]): unknown 
   if (stock && stock !== 'totals' && stock !== 'search') return rows.find((one) => one.inventoryId === decodeURIComponent(stock)) ?? null
   if (stock === 'search') return stockPage(rows, searchParams)
   if (stock) return { records: rows.length, value: 0, uncosted: 0, low: rows.filter((one) => one.stockLevel === 'low').length }
-  if (LOT_READS.test(pathname)) return lotPage(rows, searchParams)
+  const lot = LOT_READS.exec(pathname)?.[2]
+  if (lot === 'search') return lotPage(rows, searchParams)
+  if (lot === 'expiry-outlook') return lotOutlook(rows)
+  if (lot) return rows.find((one) => one.lotId === decodeURIComponent(lot)) ?? null
   const item = searchParams.get('itemId')
   if (item && /^\/api\/(inventories|lots)$/.test(pathname)) return rows.filter((one) => one.itemId === item)
   const what = READS.exec(pathname)?.[2]
@@ -88,8 +91,19 @@ function stockPage(rows: Record<string, unknown>[], asked: URLSearchParams): unk
 
 function lotPage(rows: Record<string, unknown>[], asked: URLSearchParams): unknown {
   const q = asked.get('q')?.trim().toLowerCase()
-  return page(rows.filter((one) => (asked.get('status') !== 'open' || one.lotStatus !== 'closed')
+  const status = asked.get('status')
+  return page(rows.filter((one) => (!status || (status === 'open' ? one.lotStatus !== 'closed' : one.lotStatus === status))
     && (!q || [one.lotNo, one.itemId].some((text) => String(text ?? '').toLowerCase().includes(q)))), asked)
+}
+
+/** By the browser's date in UTC; the eight weeks from today. */
+function lotOutlook(rows: Record<string, unknown>[]): unknown {
+  const day = (from: number) => new Date(Date.now() + from * 86_400_000).toISOString().slice(0, 10)
+  const held = rows.filter((one) => one.expiryDate && Number(one.quantityOnHand) > 0 && one.lotStatus !== 'closed')
+    .sort((left, right) => String(left.expiryDate).localeCompare(String(right.expiryDate)))
+  const between = (from: string, to: string) => held.filter((one) => String(one.expiryDate) >= from && String(one.expiryDate) <= to)
+  return { expired: between('', day(-1)), later: between(day(56), '9999-12-31').length,
+    weeks: Array.from({ length: 8 }, (_, week) => ({ from: day(week * 7), to: day(week * 7 + 6), lots: between(day(week * 7), day(week * 7 + 6)) })) }
 }
 
 function paymentAnswer(what: string, asked: URLSearchParams, payments: Record<string, unknown>[]): unknown {

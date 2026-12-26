@@ -210,7 +210,8 @@ export function StockPanel({ projectId, items }: { projectId: string; items: Ite
             {t('{count} stock record(s) are below their minimum.', { count: totals.low })}
           </p>
         )}
-        {(narrowed || inventories.length > 0) && <div role="search" aria-label={t('Find stock')} className="ui-wrap-row ui-caption ui-mb2">
+        {/* Stays while a list is read, so that what is being typed is not taken away. */}
+        {!(inventoriesQuery.isSuccess && inventories.length === 0 && !narrowed && !search.input) && <div role="search" aria-label={t('Find stock')} className="ui-wrap-row ui-caption ui-mb2">
           <label>{t('Item')}{' '}
             <select value={itemId} onChange={(event) => setItemId(event.target.value)}>
               <option value="">{t('All items')}</option>

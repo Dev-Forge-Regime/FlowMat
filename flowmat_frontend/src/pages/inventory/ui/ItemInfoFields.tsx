@@ -1,5 +1,5 @@
 import { ITEM_INFO_LABELS, type ItemInfoForm } from '../model/itemInfoModel'
-import { t } from '../../../shared/i18n/t'
+import { nameOf, t } from '../../../shared/i18n/t'
 
 const MAX: Record<keyof ItemInfoForm, number> = { itemGroup: 50, spec: 200, barcode: 100, sku: 100, storageCondition: 100, description: 2000 }
 
@@ -15,7 +15,7 @@ export function ItemInfoFields({ value, onChange }: { value: ItemInfoForm; onCha
       <div className="ui-grid ui-follow">
         {ITEM_INFO_LABELS.map(([key, label]) => (
           <label key={key} className="ui-field">
-            <span>{t(label)}</span>
+            <span>{nameOf('itemInfo', label)}</span>
             {key === 'description' ? (
               <textarea rows={3} maxLength={MAX[key]} value={value[key]} onChange={(e) => onChange({ ...value, [key]: e.target.value })} />
             ) : (

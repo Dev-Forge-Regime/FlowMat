@@ -37,6 +37,12 @@ async function mockApi(page: Page, sent: unknown[]) {
     if (pathname === '/api/items') return ok(route, [fish])
     if (pathname === '/api/units') return ok(route, [{ unitId: 'unit_kg', unitCode: 'kg', unitName: 'kilogram', unitType: 'mass', activeYn: 'Y' }])
     if (pathname === '/api/storage-locations') return ok(route, [cold, bin])
+    if (pathname === '/api/storage-locations/stock') {
+      const off = (bin.storageCondition ?? 'Chilled') !== 'Frozen'
+      return ok(route, { unlisted: [], places: [{ locationId: 'cold', records: 1, items: 1, mismatched: 0, condition: null, wanting: [] },
+        { locationId: 'bin', records: 1, items: 1, mismatched: off ? 1 : 0, condition: off ? 'Chilled' : null,
+          wanting: off ? [{ itemId: 'fish', itemCode: 'FISH', storageCondition: 'Frozen' }] : [] }] })
+    }
     if (pathname === '/api/inventories') return ok(route, [stock])
     if (pathname === '/api/material-requirements') return ok(route, { projectId, orders: 0, lines: [], problems: [] })
     return ok(route, [])

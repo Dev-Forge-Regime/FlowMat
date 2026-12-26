@@ -112,6 +112,7 @@ export function useInspectionStandardMutations(projectId: string) {
     await queryClient.cancelQueries({ queryKey: inspectionStandardsKey(projectId) })
     void queryClient.invalidateQueries({ queryKey: inspectionStandardsKey(projectId) })
     void queryClient.invalidateQueries({ queryKey: ['quality-inspections', projectId, 'checklist'] })
+    void queryClient.invalidateQueries({ queryKey: ['lots', projectId] })
   }
   const save = useMutation({
     mutationFn: async ({ standardId, input }: { standardId: string | null; input: InspectionStandardInput }) =>

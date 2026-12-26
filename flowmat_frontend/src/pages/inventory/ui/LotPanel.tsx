@@ -1,18 +1,16 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import {
-  useCloseLotMutation, useCreateLotMutation, useLotTraceQuery, useLotsQuery, useReleaseLotMutation, useReopenLotMutation,
+  readEveryLot, useCloseLotMutation, useCreateLotMutation, useLotPages, useLotQuery, useLotTraceQuery, useReleaseLotMutation,
+  useReopenLotMutation, type LotSearch,
 } from '../../../entities/inventory/api/useLots'
-import { useInventoriesQuery } from '../../../entities/inventory/api/useInventoriesQuery'
+import { useItemStockQuery } from '../../../entities/inventory/api/useInventoriesQuery'
 import { useMatchingPurchaseOrdersQuery } from '../../../entities/purchasing/api/usePurchaseOrders'
-import { useInspectionStandardsQuery } from '../../../entities/quality/api/useInspectionStandards'
-import { useQualityInspectionsQuery } from '../../../entities/quality/api/useQuality'
-import { receiptCheckCounts, receiptCheckText } from '../../../entities/quality/model/standardModel'
+import { receiptCheckText } from '../../../entities/quality/model/standardModel'
 import { QualitySection } from '../../../entities/quality/ui/QualitySection'
 import { ReceiptChecklist } from '../../../entities/quality/ui/ReceiptChecklist'
 import type { ItemDto, LotDto } from '../../../shared/types/api'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
-import { EMPTY_LOT_FILTER, EXPIRES_SOON_DAYS, filterLots, type LotFilter } from '../model/listFilterModel'
 import { LotRecall } from './LotRecall'
 import { LotReleaseHistory } from './LotReleaseHistory'
 import { lotsCsv } from '../model/lotExportModel'
@@ -23,165 +21,158 @@ import { lotOrigins, originText } from '../model/purchaseOrderModel'
 import { t, lotStatusWord } from '../../../shared/i18n/t'
 import { StatusBadge } from '../../../shared/ui/StatusBadge'
 import { askConfirm } from '../../../shared/ui/ask'
+import { MoreRows, SearchBox, useSearchText } from '../../../shared/ui/PagedList'
 import { FilterChips } from '../../../shared/ui/FilterChips'
 import { LoadingState, EmptyState } from '../../../shared/ui/States'
 
+type LotFilter = Pick<LotSearch, 'status' | 'expiry' | 'receipt'>
+const EMPTY_FILTER: LotFilter = { status: '', expiry: '', receipt: '' }
+/** How far ahead the server's "soon" looks, in days (docs/domain/lot-expiry.md). */
+const EXPIRES_SOON_DAYS = 30
+
+/** LOTs a page at a time, newest first, found and sorted out on the server (docs/architecture/adr/ADR-103-list-paging.md). */
 export function LotPanel({ projectId, items }: { projectId: string; items: ItemDto[] }) {
-  const lotsQuery = useLotsQuery(projectId)
-  // The same list from render to render until the query changes, so what is worked out from it is not redone each time.
-  const lots = useMemo(() => lotsQuery.data ?? [], [lotsQuery.data])
   const itemLabel = useMemo(() => new Map(items.map((item) => [item.itemId, `${item.itemCode} · ${item.itemName}`])), [items])
+  const [filter, setFilter] = useState<LotFilter>(EMPTY_FILTER)
+  const search = useSearchText()
+  const asked: LotSearch = { ...filter, q: search.text }
+  const filtering = Object.values(asked).some(Boolean) || Boolean(search.input)
+  const lotsQuery = useLotPages(projectId, asked)
+  const shown = lotsQuery.data?.pages.flatMap((page) => page.items) ?? []
+  const receiptChecks = new Map(lotsQuery.data?.pages.flatMap((page) => page.receiptChecks ?? []).map((one) => [one.lotId, one]))
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const selected = lots.find((lot) => lot.lotId === selectedId) ?? null
-  const [filter, setFilter] = useState<LotFilter>(EMPTY_LOT_FILTER)
-  // Receipt checks are worked out only while the filter asks for them, since that reads every inspection of the project.
-  const [receipt, setReceipt] = useState<'any' | 'missing' | 'failed'>('any')
-  const checking = receipt !== 'any'
-  const standardsQuery = useInspectionStandardsQuery(projectId, checking)
-  const inspectionsQuery = useQualityInspectionsQuery(projectId, {}, checking)
-  const receiptCounts = useMemo(
-    () => (checking && standardsQuery.data && inspectionsQuery.data
-      ? receiptCheckCounts(lots, standardsQuery.data, inspectionsQuery.data)
-      : null),
-    [checking, lots, standardsQuery.data, inspectionsQuery.data],
-  )
-  const shown = filterLots(lots, filter, (itemId) => itemLabel.get(itemId) ?? itemId).filter((lot) => {
-    if (!receiptCounts) return true
-    const counts = receiptCounts.get(lot.lotId)
-    return receipt === 'missing' ? (counts?.missing ?? 0) > 0 : (counts?.failed ?? 0) > 0
-  })
+  // The chosen LOT may be on no page shown: the outlook, a new LOT or another filter leads to it.
+  const selectedQuery = useLotQuery(projectId, selectedId, shown.find((lot) => lot.lotId === selectedId))
+  const [file, setFile] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null })
+
+  function clearFilter() {
+    setFilter(EMPTY_FILTER)
+    search.clear()
+  }
+
+  /** Every LOT the filter finds, not only the pages shown. */
+  async function downloadCsv() {
+    setFile({ busy: true, error: null })
+    try {
+      const all = await readEveryLot(projectId, asked)
+      const url = URL.createObjectURL(new Blob([lotsCsv(all, (itemId) => itemLabel.get(itemId) ?? itemId)], { type: 'text/csv;charset=utf-8' }))
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `lots-${new Date().toISOString().slice(0, 10)}.csv`
+      link.click()
+      URL.revokeObjectURL(url)
+      setFile({ busy: false, error: null })
+    } catch (error) {
+      setFile({ busy: false, error: errorMessage(error, t('The export failed.')) })
+    }
+  }
 
   return (
     <div className="ui-split ui-split--side-380">
       <section>
-        {lotsQuery.isLoading && <LoadingState message={t('Loading LOTs...')} />}
-        {lotsQuery.isError && <p className="ui-danger">{errorMessage(lotsQuery.error, 'Failed to load LOTs.')}</p>}
-        {!lotsQuery.isLoading && lots.length === 0 && (
+        <ExpiryOutlook projectId={projectId} itemLabel={(itemId) => itemLabel.get(itemId) ?? itemId} onOpen={setSelectedId} />
+        {lotsQuery.isError && <p className="ui-danger">{errorMessage(lotsQuery.error, t('Could not load the LOTs.'))}</p>}
+        {lotsQuery.isSuccess && shown.length === 0 && !filtering && (
           <p className="inspector-hint">
             {t('No LOTs yet. Turn on “Track stock per LOT” for an item, then register LOTs here.')}
           </p>
         )}
-        <ExpiryOutlook projectId={projectId} lots={lots} itemLabel={(itemId) => itemLabel.get(itemId) ?? itemId} onOpen={setSelectedId} />
-        {lots.length > 0 && (
+        {/* Stays while a list is read, so that what is being typed is not taken away; gone only when there is nothing to find. */}
+        {!(lotsQuery.isSuccess && shown.length === 0 && !filtering) && (
           <div role="search" aria-label={t('Filter LOTs')} className="ui-wrap-row ui-caption ui-mb2">
-            <input
-              value={filter.text}
-              onChange={(e) => setFilter((f) => ({ ...f, text: e.target.value }))}
-              placeholder={t('LOT number or item')}
-              aria-label={t('Search LOTs')}
-            />
-            <select value={filter.status} onChange={(e) => setFilter((f) => ({ ...f, status: e.target.value as LotFilter['status'] }))} aria-label={t('LOT status')}>
-              <option value="all">{t('any status')}</option>
+            <SearchBox label={t('Search LOTs')} placeholder={t('LOT number or item')} search={search} />
+            <select value={filter.status} onChange={(e) => setFilter((f) => ({ ...f, status: e.target.value }))} aria-label={t('LOT status')}>
+              <option value="">{t('any status')}</option>
               <option value="open">{t('not closed')}</option>
               {(['available', 'reserved', 'quarantined', 'inspection_pending', 'consumed', 'closed'] as const).map((status) => (
                 <option key={status} value={status}>{lotStatusWord(status)}</option>
               ))}
             </select>
             <select value={filter.expiry} onChange={(e) => setFilter((f) => ({ ...f, expiry: e.target.value as LotFilter['expiry'] }))} aria-label={t('LOT expiry')}>
-              <option value="any">{t('any expiry')}</option>
+              <option value="">{t('any expiry')}</option>
               <option value="expired">{t('expired')}</option>
               <option value="soon">{t('expires within {days} days', { days: EXPIRES_SOON_DAYS })}</option>
               <option value="none">{t('no expiry date')}</option>
             </select>
-            <select value={receipt} onChange={(e) => setReceipt(e.target.value as typeof receipt)} aria-label={t('Receipt checks')}>
-              <option value="any">{t('any receipt checks')}</option>
+            <select value={filter.receipt} onChange={(e) => setFilter((f) => ({ ...f, receipt: e.target.value as LotFilter['receipt'] }))} aria-label={t('Receipt checks')}>
+              <option value="">{t('any receipt checks')}</option>
               <option value="missing">{t('required receipt check missing')}</option>
               <option value="failed">{t('receipt check failed')}</option>
             </select>
-            {checking && !receiptCounts && <span className="inspector-hint">{t('Checking receipt inspections...')}</span>}
-            {shown.length !== lots.length && (
-              <span className="inspector-hint">
-                {t('{shown} of {all}', { shown: shown.length, all: lots.length })}{' '}
-                <button type="button" data-act="tiny" onClick={() => {
-                  setFilter(EMPTY_LOT_FILTER)
-                  setReceipt('any')
-                }}>{t('Clear')}</button>
-              </span>
-            )}
+            {filtering && <button type="button" data-act="tiny" onClick={clearFilter}>{t('Clear')}</button>}
             <FilterChips chips={[
-              ...(filter.text.trim() ? [{ key: 'text', label: t('Search: {text}', { text: filter.text.trim() }),
-                remove: () => setFilter((f) => ({ ...f, text: '' })) }] : []),
-              ...(filter.status !== 'all' ? [{ key: 'status', label: t('Status: {value}', { value: filter.status === 'open' ? t('not closed') : lotStatusWord(filter.status) }),
-                remove: () => setFilter((f) => ({ ...f, status: 'all' })) }] : []),
-              ...(filter.expiry !== 'any' ? [{ key: 'expiry', label: filter.expiry === 'expired' ? t('expired')
+              ...(search.text ? [{ key: 'text', label: t('Search: {text}', { text: search.text }), remove: search.clear }] : []),
+              ...(filter.status ? [{ key: 'status', label: t('Status: {value}', { value: filter.status === 'open' ? t('not closed') : lotStatusWord(filter.status) }),
+                remove: () => setFilter((f) => ({ ...f, status: '' })) }] : []),
+              ...(filter.expiry ? [{ key: 'expiry', label: filter.expiry === 'expired' ? t('expired')
                 : filter.expiry === 'soon' ? t('expires within {days} days', { days: EXPIRES_SOON_DAYS }) : t('no expiry date'),
-                remove: () => setFilter((f) => ({ ...f, expiry: 'any' })) }] : []),
-              ...(receipt !== 'any' ? [{ key: 'receipt', label: receipt === 'missing' ? t('required receipt check missing') : t('receipt check failed'),
-                remove: () => setReceipt('any') }] : []),
+                remove: () => setFilter((f) => ({ ...f, expiry: '' })) }] : []),
+              ...(filter.receipt ? [{ key: 'receipt', label: filter.receipt === 'missing' ? t('required receipt check missing') : t('receipt check failed'),
+                remove: () => setFilter((f) => ({ ...f, receipt: '' })) }] : []),
             ]} />
-            <button
-              type="button"
-              disabled={shown.length === 0}
-              data-act="tiny"
-              onClick={() => {
-                const url = URL.createObjectURL(
-                  new Blob([lotsCsv(shown, (itemId) => itemLabel.get(itemId) ?? itemId)], { type: 'text/csv;charset=utf-8' }),
-                )
-                const link = document.createElement('a')
-                link.href = url
-                link.download = `lots-${new Date().toISOString().slice(0, 10)}.csv`
-                link.click()
-                URL.revokeObjectURL(url)
-              }}
-            >
-              {t('Download CSV')}
+            <button type="button" disabled={shown.length === 0 || file.busy} data-act="tiny" onClick={() => void downloadCsv()}>
+              {file.busy ? t('Loading...') : t('Download CSV')}
             </button>
           </div>
         )}
-        {lots.length > 0 && shown.length === 0 && !(checking && !receiptCounts) && (
+        {file.error && <p role="alert" className="ui-danger ui-caption">{file.error}</p>}
+        {lotsQuery.isLoading && <LoadingState message={filter.receipt ? t('Checking receipt inspections...') : t('Loading LOTs...')} />}
+        {lotsQuery.isSuccess && shown.length === 0 && filtering && (
           <EmptyState message={t('No LOTs match the filter.')}>
-            <button type="button" onClick={() => {
-              setFilter(EMPTY_LOT_FILTER)
-              setReceipt('any')
-            }}>{t('Clear the filter')}</button>
+            <button type="button" onClick={clearFilter}>{t('Clear the filter')}</button>
           </EmptyState>
         )}
         {shown.length > 0 && (
-          <table aria-label={t('LOTs')} data-width="full">
-            <thead>
-              <tr className="ui-thead-row">
-                <th className="ui-cell">{t('LOT')}</th>
-                <th className="ui-cell">{t('Item')}</th>
-                <th className="ui-cell ui-right">{t('On hand')}</th>
-                <th className="ui-cell ui-right">{t('Reserved')}</th>
-                <th className="ui-cell">{t('Expiry')}</th>
-                <th className="ui-cell">{t('Status')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((lot) => (
-                <tr
-                  key={lot.lotId}
-                  onClick={() => setSelectedId(lot.lotId)}
-                  className="ui-row ui-click"
-                  style={{ background: lot.lotId === selectedId ? 'var(--accent-bg)' : undefined }}
-                >
-                  <td className="ui-cell">
-                    <code>{lot.lotNo}</code>
-                    {receiptCounts?.has(lot.lotId) && (
-                      <div className="ui-tiny ui-caution">
-                        {receiptCheckText(receiptCounts.get(lot.lotId) ?? { missing: 0, failed: 0 })}
-                      </div>
-                    )}
-                  </td>
-                  <td className="ui-cell">{itemLabel.get(lot.itemId) ?? lot.itemId}</td>
-                  <td className="ui-cell ui-right">{formatQty(lot.quantityOnHand)}</td>
-                  <td className="ui-cell ui-right">{formatQty(lot.quantityReserved)}</td>
-                  <td className="ui-cell" style={{ color: lot.expired ? 'var(--danger)' : undefined }}>
-                    {lot.expiryDate ?? '-'}
-                    {lot.expired && <strong className="ui-chip--text">{t('expired')}</strong>}
-                  </td>
-                  <td className="ui-cell"><StatusBadge kind="lot" status={lot.lotStatus} /></td>
+          <div className="ui-scroll-x">
+            <table aria-label={t('LOTs')} data-width="full" className="ui-nowrap-head">
+              <thead>
+                <tr className="ui-thead-row">
+                  <th className="ui-cell">{t('LOT')}</th>
+                  <th className="ui-cell">{t('Item')}</th>
+                  <th className="ui-cell ui-right">{t('On hand')}</th>
+                  <th className="ui-cell ui-right">{t('Reserved')}</th>
+                  <th className="ui-cell">{t('Expiry')}</th>
+                  <th className="ui-cell">{t('Status')}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {shown.map((lot) => (
+                  <tr
+                    key={lot.lotId}
+                    onClick={() => setSelectedId(lot.lotId)}
+                    className="ui-row ui-click"
+                    style={{ background: lot.lotId === selectedId ? 'var(--accent-bg)' : undefined }}
+                  >
+                    <td className="ui-cell">
+                      <code className="ui-nowrap-text">{lot.lotNo}</code>
+                      {receiptChecks.has(lot.lotId) && (
+                        <div className="ui-tiny ui-caution">{receiptCheckText(receiptChecks.get(lot.lotId)!)}</div>
+                      )}
+                    </td>
+                    <td className="ui-cell">{itemLabel.get(lot.itemId) ?? lot.itemId}</td>
+                    <td className="ui-cell ui-right">{formatQty(lot.quantityOnHand)}</td>
+                    <td className="ui-cell ui-right">{formatQty(lot.quantityReserved)}</td>
+                    <td className="ui-cell" style={{ color: lot.expired ? 'var(--danger)' : undefined }}>
+                      {lot.expiryDate ?? '-'}
+                      {lot.expired && <strong className="ui-chip--text">{t('expired')}</strong>}
+                    </td>
+                    <td className="ui-cell"><StatusBadge kind="lot" status={lot.lotStatus} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
+        <MoreRows query={lotsQuery} shown={shown.length} />
       </section>
 
       <section className="ui-section">
-        {selected ? (
-          <LotDetail key={selected.lotId} projectId={projectId} lot={selected} itemLabel={itemLabel} onClose={() => setSelectedId(null)} />
+        {selectedId ? (selectedQuery.data
+          ? <LotDetail key={selectedId} projectId={projectId} lot={selectedQuery.data} itemLabel={itemLabel} onClose={() => setSelectedId(null)} />
+          : selectedQuery.isError
+            ? <p role="alert" className="ui-danger">{errorMessage(selectedQuery.error, t('Could not load the LOT.'))}{' '}
+              <button type="button" onClick={() => setSelectedId(null)}>{t('Register LOT')}</button></p>
+            : <LoadingState message={t('Loading LOTs...')} />
         ) : (
           <CreateLotForm projectId={projectId} items={pickableItems(items.filter((item) => item.lotManageYn === 'Y'))} onCreated={setSelectedId} />
         )}
@@ -226,7 +217,7 @@ function CreateLotForm({ projectId, items, onCreated }: { projectId: string; ite
           </label>
           <label className="ui-field">
             <span>{t('LOT number *')}</span>
-            <input value={form.lotNo} onChange={(e) => setForm((f) => ({ ...f, lotNo: e.target.value }))} placeholder="e.g. 2026-09-A01" required />
+            <input value={form.lotNo} onChange={(e) => setForm((f) => ({ ...f, lotNo: e.target.value }))} placeholder={t('e.g. 2026-09-A01')} required />
           </label>
           <label className="ui-field">
             <span>{t('Expiry date')}</span>
@@ -261,7 +252,7 @@ function LotDetail({
   const closeMutation = useCloseLotMutation(projectId)
   const releaseMutation = useReleaseLotMutation(projectId)
   const reopenMutation = useReopenLotMutation(projectId)
-  const inventoriesQuery = useInventoriesQuery(projectId)
+  const stockQuery = useItemStockQuery(projectId, lot.itemId)
   // A LOT bought in names the orders it came on, back to the supplier (docs/domain/purchasing.md PO13).
   const origins = lotOrigins(useMatchingPurchaseOrdersQuery(projectId, { lotNo: lot.lotNo, itemId: lot.itemId }).data ?? [], lot)
 
@@ -383,7 +374,7 @@ function LotDetail({
           productionRunId={null}
           itemLabel={(itemId) => itemLabel.get(itemId) ?? itemId}
           emptyHint=""
-          stock={inventoriesQuery.data ?? []}
+          stock={stockQuery.data ?? []}
         />
       </section>
     </>
