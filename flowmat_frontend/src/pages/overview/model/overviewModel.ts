@@ -131,4 +131,3 @@ export function orderMargins(orders: SalesOrderDto[], items: ItemDto[], limit = 
         rate: margin == null || revenue === 0 ? null : margin / revenue }
     })
 }
-
