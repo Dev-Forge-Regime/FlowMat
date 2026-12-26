@@ -221,3 +221,44 @@ test('payables: closing the same receipts again after reopening is a new request
   expect(asked).toHaveLength(3)
   expect(asked[2].requestId).not.toBe(asked[1].requestId)
 })
+
+// A past day is read and downloaded, not changed (ADR-101, as of a day).
+test('payables: what was waiting at the end of a past day', async ({ page }) => {
+  const asked: string[] = []
+  const receipt = (id: string) => ({ receiptId: id, purchaseOrderId: 'po', orderNumber: `PO-${id}`, lineNo: 1, itemCode: 'SALT',
+    itemName: 'Salt', unitCode: 'kg', quantity: 1, unitPrice: 100, supplyAmount: 100, lotNo: null, receivedOn: '2041-08-02',
+    returnedOnLine: 0, replacementOnLine: 0, closedReason: null })
+  const supplier = (ids: string[]) => [{ partnerId: 'mill', partnerName: 'Mill Co', receiptCount: ids.length,
+    supplyAmount: ids.length * 100, unpricedCount: 0, oldestReceivedOn: '2041-08-02', receipts: ids.map(receipt) }]
+  await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
+    const request = route.request()
+    const url = new URL(request.url())
+    const pathname = mockedPath(request)
+    if (await answerAuth(route, pathname)) return
+    if (pathname === '/api/notifications/unread-count') return ok(route, { unread: 0 })
+    if (pathname === '/api/purchase-invoices/unbilled') return ok(route, supplier(url.searchParams.get('asOf') ? ['a', 'b'] : ['b']))
+    if (pathname === '/api/purchase-invoices/unbilled/export') {
+      asked.push(url.searchParams.get('asOf') ?? '')
+      return route.fulfill({ status: 200, contentType: 'text/csv', body: 'supplier,order_number\nMill Co,PO-a\n' })
+    }
+    return ok(route, [])
+  })
+  await mockedLogin(page)
+  await page.goto('/projects/prj-asof/billing/payables')
+  const section = page.getByRole('region', { name: 'Received with no invoice' })
+  await section.getByText('1 receipts').click()
+  await expect(section.getByRole('button', { name: 'Close PO-b SALT' })).toBeVisible()
+
+  await section.getByLabel('Receipts waiting as of').fill('2025-08-31')
+  await section.getByText('2 receipts').click()
+  await expect(section.getByText('As it stood at the end of 2025-08-31.')).toBeVisible()
+  await expect(section.getByRole('button', { name: /^Close PO-/ })).toHaveCount(0)
+  await expect(section.getByText('Closed receipts')).toHaveCount(0)
+  const download = page.waitForEvent('download')
+  await section.getByRole('button', { name: 'Download CSV' }).click()
+  expect((await download).suggestedFilename()).toBe('unbilled-receipts-2025-08-31.csv')
+  expect(asked).toEqual(['2025-08-31'])
+
+  await section.getByRole('button', { name: 'Show as of now' }).click()
+  await expect(section.getByText('1 receipts')).toBeVisible()
+})
