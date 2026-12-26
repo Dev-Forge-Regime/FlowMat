@@ -43,7 +43,7 @@ for (const mode of ['create', 'edit'] as const) for (const changed of [false, tr
     const name = page.getByLabel('Name *', { exact: true })
     await code.fill('SAVED')
     await name.fill('Saved item')
-    if (mode === 'create') await page.getByLabel('Unit *', { exact: true }).selectOption('unit_kg')
+    if (mode === 'create') await page.getByRole('combobox', { name: 'Unit *', exact: true }).selectOption('unit_kg')
     await page.getByRole('button', { name: mode === 'edit' ? 'Save' : 'Add', exact: true }).click()
     try {
       await expect.poll(() => commands.length).toBe(1)
