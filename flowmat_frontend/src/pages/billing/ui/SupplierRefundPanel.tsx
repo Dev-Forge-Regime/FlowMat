@@ -85,10 +85,10 @@ export function SupplierRefundPanel({ projectId }: { projectId: string }) {
     <ClosedDateNote closedThrough={closed} date={refundedOn} />
     {shown && <p role="alert">{shown}</p>}
     {refunds.length > 0 && <table aria-label={t('Money back from suppliers')} data-width="full" data-align="left">
-      <thead><tr><th>{t('Number')}</th><th>{t('Money paid')}</th><th>{t('Supplier')}</th><th>{t('Came back on')}</th><th>{t('Amount')}</th>
+      <thead><tr><th>{t('Number')}</th><th>{t('Money paid')}</th><th>{t('Supplier')}</th><th>{t('Came back on')}</th><th className="num">{t('Amount')}</th>
         <th>{t('Reason')}</th><th>{t('Status')}</th><th /></tr></thead>
       <tbody>{refunds.map((one) => <tr key={one.refundId} className={one.status === 'cancelled' ? 'is-off' : undefined}>
-        <td>{one.refundNumber}</td><td>{one.paymentNumber}</td><td>{one.partnerName}</td><td>{one.refundedOn}</td><td>{won(one.amount)}</td>
+        <td>{one.refundNumber}</td><td>{one.paymentNumber}</td><td>{one.partnerName}</td><td>{one.refundedOn}</td><td className="num">{won(one.amount)}</td>
         <td>{one.reason}</td><td><StatusMark tone={one.status === 'recorded' ? 'good' : 'off'}>{one.status === 'recorded' ? t('Recorded') : t('Cancelled')}</StatusMark></td>
         <td>{one.status === 'recorded' && <span className="ui-cluster">
           {inClosedMonth(closed, one.refundedOn) ? <ClosedCancelNote closedThrough={closed!} /> : <>

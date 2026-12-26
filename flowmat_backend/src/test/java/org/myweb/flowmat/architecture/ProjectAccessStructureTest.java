@@ -89,7 +89,7 @@ class ProjectAccessStructureTest {
         UNUSED
     }
 
-    private static final int EXCEPTION_COUNT = 90;
+    private static final int EXCEPTION_COUNT = 91;
 
     /**
      * The methods taking a project id that do not check themselves, by {@code context.package.Class.method(ParameterTypes)}.
@@ -143,6 +143,7 @@ class ProjectAccessStructureTest {
         entry("purchasing.application.PurchaseReceiptQueryImpl.find(String,Collection)", Reason.CALLERS_CHECK),
         entry("purchasing.application.PurchaseReceiptQueryImpl.receivedFrom(String,String,String)", Reason.CALLERS_CHECK),
         entry("purchasing.application.PurchaseSupplyQueryImpl.onOrder(String)", Reason.CALLERS_CHECK),
+        entry("quality.application.LotReceiptChecksImpl.checkedItems(String)", Reason.CALLERS_CHECK),
         entry("quality.application.NonconformityQueryImpl.findProjectNcr(String,String)", Reason.CALLERS_CHECK),
         entry("sales.application.SalesOrderQueryImpl.find(String,String)", Reason.CALLERS_CHECK),
         entry("sales.application.SalesPlanDemandSource.find(String,String)", Reason.CALLERS_CHECK),

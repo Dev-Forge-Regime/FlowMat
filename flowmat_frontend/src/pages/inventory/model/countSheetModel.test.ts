@@ -23,6 +23,16 @@ describe('entriesFromSheet', () => {
     expect(entriesFromSheet(sheet, new Set(['r1', 'r2']))).toEqual({ ok: true, entries: { r1: '8' }, filled: 1, unknown: 1 })
   })
 
+  it('says what a narrowed sheet was made for, also when none of its records are here', () => {
+    const sheet = countSheetCsv([row('r1')], () => 'FLR', false, 'WH-A / B1')
+    expect(sheet.split('\r\n').slice(0, 2)).toEqual(['\ufeffinventory_id,item,lot,location,scope,on_hand,counted', 'r1,FLR,,WH-A,WH-A / B1,10,'])
+    const counted = sheet.replace('10,', '10,8')
+    expect(entriesFromSheet(counted, new Set(['r1']))).toEqual({ ok: true, entries: { r1: '8' }, filled: 1, unknown: 0, scope: 'WH-A / B1' })
+    expect(entriesFromSheet(counted, new Set(['r2']))).toEqual({
+      ok: false, error: 'None of the counted records are in the list. The sheet was made for WH-A / B1.',
+    })
+  })
+
   it('refuses a sheet without the columns or without counts', () => {
     expect(entriesFromSheet('item,qty\nflour,1\n', new Set())).toEqual({ ok: false, error: 'The sheet needs inventory_id and counted columns.' })
     expect(entriesFromSheet('inventory_id,counted\nr1,\n', new Set(['r1']))).toEqual({ ok: false, error: 'No counted quantities in the sheet.' })

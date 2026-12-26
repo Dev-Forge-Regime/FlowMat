@@ -1,6 +1,7 @@
 import { t } from '../../../shared/i18n/t'
+import type { StockByPlaceDto } from '../../../entities/inventory/api/useInventoriesQuery'
 import type { StorageLocationDto } from '../../../entities/inventory/api/useStorageLocations'
-import type { InventoryDto, ItemDto } from '../../../shared/types/api'
+import type { ItemDto } from '../../../shared/types/api'
 
 /**
  * Storage conditions of places and items (docs/domain/storage-location.md SL1-SL4). Both are free text; two are the same when
@@ -56,45 +57,10 @@ export function conditionWarning(
   return t('{item} is kept "{wanted}"; {place} is "{condition}".', { item: itemCode ?? t('This item'), wanted: (itemCondition ?? '').trim(), place: place.locationCode, condition: condition ?? '' })
 }
 
-export interface ConditionMismatch {
-  inventoryId: string
-  itemCode: string
-  itemCondition: string
-  placeCondition: string
-}
-
-/**
- * Stock records holding stock at a listed place whose condition differs from their item's, by the place they are at (SL2).
- * Records are matched to places by code ignoring case, as the server does.
- */
-export function conditionMismatches(
-  locations: StorageLocationDto[],
-  stock: Pick<InventoryDto, 'inventoryId' | 'itemId' | 'quantity' | 'reservedQuantity' | 'location'>[],
-  items: Pick<ItemDto, 'itemId' | 'itemCode' | 'details'>[],
-): Map<string, ConditionMismatch[]> {
-  const byCode = new Map(locations.map((one) => [one.locationCode.trim().toLowerCase(), one]))
-  const byItem = new Map(items.map((item) => [item.itemId, item]))
-  const result = new Map<string, ConditionMismatch[]>()
-  for (const row of stock) {
-    if (row.quantity === 0 && row.reservedQuantity === 0) continue
-    const place = row.location ? byCode.get(row.location.trim().toLowerCase()) : undefined
-    const item = byItem.get(row.itemId)
-    const wanted = conditionKey(item?.details?.storageCondition)
-    if (!place || !item || !wanted) continue
-    const { condition } = effectiveCondition(locations, place)
-    if (!condition || conditionKey(condition) === wanted) continue
-    result.set(place.locationId, [...(result.get(place.locationId) ?? []), { inventoryId: row.inventoryId, itemCode: item.itemCode,
-      itemCondition: (item.details?.storageCondition ?? '').trim(), placeCondition: condition }])
-  }
-  return result
-}
-
 /** "1 record needs another condition: FISH (Frozen)". */
-export function mismatchText(mismatches: ConditionMismatch[]): string {
-  const items = [...new Map(mismatches.map((one) => [one.itemCode, `${one.itemCode} (${one.itemCondition})`])).values()]
-  const values = { count: mismatches.length, items: items.join(', ') }
-  return mismatches.length === 1 ? t('{count} record needs another condition: {items}', { ...values })
-    : t('{count} records need another condition: {items}', { ...values })
+export function mismatchText({ mismatched, wanting }: Pick<StockByPlaceDto['places'][number], 'mismatched' | 'wanting'>): string {
+  const values = { count: mismatched, items: wanting.map((one) => `${one.itemCode} (${one.storageCondition})`).join(', ') }
+  return t(mismatched === 1 ? '{count} record needs another condition: {items}' : '{count} records need another condition: {items}', values)
 }
 
 /** Conditions places and items use, each once as first written, sorted: suggestions for a place's condition. */

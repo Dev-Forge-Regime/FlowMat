@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import type { StorageLocationDto } from '../../../entities/inventory/api/useStorageLocations'
 import {
   conditionKey,
-  conditionMismatches,
   conditionText,
   conditionWarning,
   effectiveCondition,
@@ -46,20 +45,11 @@ describe('storage conditions', () => {
     expect(conditionWarning(all, 'shelf', 'SALT', null)).toBeNull()
   })
 
-  it('lists stock records kept where their item needs another condition', () => {
-    const stock = [
-      { inventoryId: 'i1', itemId: 'fish', quantity: 5, reservedQuantity: 0, location: 'shelf' },
-      { inventoryId: 'i2', itemId: 'fish', quantity: 0, reservedQuantity: 0, location: 'shelf' },
-      { inventoryId: 'i3', itemId: 'fish', quantity: 2, reservedQuantity: 0, location: 'freezer' },
-      { inventoryId: 'i4', itemId: 'salt', quantity: 2, reservedQuantity: 0, location: 'shelf' },
-      { inventoryId: 'i5', itemId: 'fish', quantity: 1, reservedQuantity: 0, location: 'unlisted' },
-      { inventoryId: 'i6', itemId: 'fish', quantity: 0, reservedQuantity: 1, location: 'Shelf' },
-    ]
-    const found = conditionMismatches(all, stock, [item('fish', 'Frozen'), item('salt', null)])
-    expect([...found.keys()]).toEqual(['shelf'])
-    expect(found.get('shelf')?.map((one) => one.inventoryId)).toEqual(['i1', 'i6'])
-    expect(mismatchText(found.get('shelf')!)).toBe('2 records need another condition: FISH (Frozen)')
-    expect(mismatchText(found.get('shelf')!.slice(0, 1))).toBe('1 record needs another condition: FISH (Frozen)')
+  it('says which items at a place need another condition', () => {
+    const fish = { itemId: 'fish', itemCode: 'FISH', storageCondition: 'Frozen' }
+    expect(mismatchText({ mismatched: 1, wanting: [fish] })).toBe('1 record needs another condition: FISH (Frozen)')
+    expect(mismatchText({ mismatched: 3, wanting: [fish, { itemId: 'ice', itemCode: 'ICE', storageCondition: 'Deep frozen' }] }))
+      .toBe('3 records need another condition: FISH (Frozen), ICE (Deep frozen)')
   })
 
   it('suggests the conditions in use once each', () => {

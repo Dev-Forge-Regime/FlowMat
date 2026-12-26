@@ -104,3 +104,6 @@ export function filterCountRows(rows: InventoryDto[], filter: string, itemLabel:
     [itemLabel(row.itemId), row.lotNo ?? '', row.location ?? ''].some((value) => value.toLowerCase().includes(needle)),
   )
 }
+
+/** With more stock records than this a count is narrowed to an item or a place before anything is read (ADR-103). */
+export const COUNT_WHOLE_AT_MOST = 1_000
