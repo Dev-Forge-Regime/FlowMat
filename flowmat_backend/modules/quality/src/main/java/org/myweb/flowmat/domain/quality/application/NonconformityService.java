@@ -5,6 +5,7 @@ import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -38,6 +39,8 @@ import org.myweb.flowmat.domain.quality.repository.NonconformityRepository;
 import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
 import org.myweb.flowmat.global.id.IdGenerator;
+import org.myweb.flowmat.global.paging.ListPredicates;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.myweb.flowmat.domain.quality.application.publicapi.ProductionRunQuery;
@@ -73,14 +76,17 @@ public class NonconformityService {
     private final IdGenerator idGenerator;
     private final NotificationCommand notifications;
 
-    /** Newest first; only the given status (open, closed or cancelled) when asked. */
-    public List<NonconformityResponse> list(String projectId, String status) {
+    /** Newest first; only the given status (open, closed or cancelled), disposition and production run when asked. */
+    public List<NonconformityResponse> list(String projectId, String status, String disposition, String productionRunId) {
         String project = required(projectId, "projectId");
         projectAccessService.requireProjectReadAccess(project);
-        String filter = trimToNull(status);
-        return responses(nonconformityRepository.findAllByProjectIdOrderByRaisedAtDesc(project).stream()
-            .filter(ncr -> filter == null || filter.equals(ncr.getStatus()))
-            .toList());
+        Map<String, String> wanted = new LinkedHashMap<>();
+        wanted.put("projectId", project);
+        wanted.put("status", trimToNull(status));
+        wanted.put("disposition", trimToNull(disposition));
+        wanted.put("productionRunId", trimToNull(productionRunId));
+        return responses(nonconformityRepository.findAll((root, query, cb) -> ListPredicates.equal(cb, root, wanted),
+            Sort.by(Sort.Direction.DESC, "raisedAt")));
     }
 
     public NonconformityResponse get(String nonconformityId) {
@@ -395,7 +401,7 @@ public class NonconformityService {
         return userId.equals(projectMemberQuery.ownerOf(projectId)) || projectMemberQuery.isActiveMember(projectId, userId);
     }
 
-    private List<NonconformityResponse> responses(List<Nonconformity> ncrs) {
+    List<NonconformityResponse> responses(List<Nonconformity> ncrs) {
         if (ncrs.isEmpty()) {
             return List.of();
         }

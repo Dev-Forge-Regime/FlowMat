@@ -45,7 +45,8 @@ DB 제약: 상태·종류·처리 값 CHECK, `(status = 'open') = (closed_at IS 
 
 | 요청 | 권한 | 설명 |
 |---|---|---|
-| `GET /nonconformities?projectId=&status=` | 읽기 | 최신순. 불량·조치 포함, `openActions`, `overdueActions` |
+| `GET /nonconformities?projectId=&status=&disposition=&productionRunId=` | 읽기 | 최신순. 불량·조치 포함, `openActions`, `overdueActions` |
+| `GET /nonconformities/search?projectId=&status=&q=&limit=&cursor=` | 읽기 | 한 쪽씩, 최신순. `q`는 번호, 제목, LOT 번호, 품목([ADR-103](../architecture/adr/ADR-103-list-paging.md), API 2.21.0) |
 | `GET /nonconformities/{id}` | 읽기 | |
 | `POST /nonconformities` | 쓰기 | `{projectId, title, description?, severity?, itemId?, lotId?, productionRunId?, defectLogIds?}` |
 | `PUT /nonconformities/{id}` | 쓰기 | `title`, `description`, `severity`, `rootCause`, `disposition` 중 준 것만. 빈 설명·원인은 지움 |
@@ -55,7 +56,7 @@ DB 제약: 상태·종류·처리 값 CHECK, `(status = 'open') = (closed_at IS 
 | `POST /nonconformities/{id}/close` · `/cancel` | 쓰기 | `{note}`(닫기는 선택, 취소는 필수). 닫기는 `verificationDueDate`(선택, N13)도 받음 |
 | `POST /nonconformities/{id}/verify` | 쓰기 | `{result, note?}` 효과 확인(N12). 응답 NCR에 `verificationResult`·`verificationNote`·`verifiedBy`·`verifiedAt` |
 | `PUT /nonconformities/{id}/verification-due` | 쓰기 | `{verificationDueDate}` 효과 확인 예정일 옮기기·지우기(null), 닫혔고 확인 전만(N13). 응답 NCR에 `verificationDueDate`·`verificationOverdue` |
-| `GET /nonconformities/defect-links?projectId=` | 읽기 | 위 N11. `[{defectLogId, nonconformityId, ncrNo, status}]`(불량 ID순). 계산은 quality 저장소만 쓰는 `NonconformityDefectLinkService`(다른 도메인 저장소를 쓰는 기존 서비스는 건드리지 않음, ADR-002 Stage B) |
+| `GET /nonconformities/defect-links?projectId=&productionRunId=&lotId=` | 읽기 | 위 N11. `[{defectLogId, nonconformityId, ncrNo, status}]`(불량 ID순). 계산은 quality 저장소만 쓰는 `NonconformityDefectLinkService`(다른 도메인 저장소를 쓰는 기존 서비스는 건드리지 않음, ADR-002 Stage B) |
 
 모든 변경은 NCR 전체를 돌려줍니다.
 
