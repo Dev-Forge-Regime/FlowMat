@@ -541,3 +541,58 @@ async function signIn(browser: Browser): Promise<{ page: Page; headers: Record<s
   await page.waitForLoadState('networkidle')
   return { page, headers: { Authorization: `Bearer ${(await login.json()).data.accessToken as string}` } }
 }
+
+test('a wipeout, diameter and ordinate dimensions and a tolerance are stored as version 7 and reopen as they were', async ({ browser }) => {
+  test.setTimeout(90_000)
+  const { page, headers } = await signIn(browser)
+  const made = await page.request.post('/api/workflows', { headers,
+    data: { projectId: 'prj_demo_main', workflowName: `Version seven ${Date.now()}` } })
+  expect(made.ok()).toBe(true)
+  const workflowId = (await made.json()).data.workflowId as string
+  const stored = async () => (await (await page.request.get(`/api/workflows/${workflowId}/editor-document`, { headers }))
+    .json()).data as Stored & { schemaVersion: number }
+  const types = async () => (await stored()).elements.map((element) => element.type).sort()
+  try {
+    await open(page, workflowId)
+    await clickTool(page, 'Circle')
+    await press(page, 250, 250)
+    await press(page, 310, 250)
+    await clickTool(page, 'Wipeout')
+    await press(page, 500, 150)
+    await press(page, 620, 150)
+    await press(page, 620, 240)
+    await page.keyboard.press('Enter')
+    await clickTool(page, 'Diameter')
+    await press(page, 310, 250)
+    await press(page, 370, 190)
+    await clickTool(page, 'Ordinate')
+    await press(page, 500, 320)
+    await press(page, 500, 420)
+    await saved(page)
+    await expect.poll(types).toEqual(['dimension', 'dimension', 'ellipse', 'wipeout'])
+
+    await clickTool(page, 'Select')
+    await clickTool(page, 'Dimension styles')
+    const panel = page.getByRole('group', { name: 'Dimension styles' })
+    await panel.getByLabel('Name').fill('Fit')
+    await panel.getByLabel('Tolerance +').fill('0.2')
+    await panel.getByLabel('Tolerance −').fill('0.1')
+    await panel.getByRole('button', { name: 'Save style' }).click()
+    const diameter = shapes(page).locator('text').filter({ hasText: '⌀' })
+    await diameter.first().click()
+    await panel.getByRole('button', { name: 'Apply to selection' }).click()
+    await expect.poll(async () => JSON.stringify((await stored()).elements)).toContain('"tolerance"')
+    await saved(page)
+    const drawn = await stored()
+    expect(drawn.schemaVersion).toBe(7)
+
+    await page.reload()
+    await expect(shapes(page)).toHaveCount(4)
+    await expect(saveState(page)).toHaveText('Saved')
+    expect((await stored()).version).toBe(drawn.version)
+    expect(content(await stored())).toEqual(content(drawn))
+  } finally {
+    await page.request.delete(`/api/workflows/${workflowId}`, { headers })
+    await page.context().close()
+  }
+})

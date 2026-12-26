@@ -192,6 +192,10 @@ function cloneEditorElementSnapshot(element: EditorElement): EditorElement {
     case 'table':
       return { ...element, columns: [...element.columns], rows: [...element.rows],
         cells: element.cells.map((cell) => ({ ...cell })), style: { ...element.style } }
+    case 'wipeout':
+      return { ...element, points: element.points.map((point) => ({ ...point })), style: { ...element.style } }
+    case 'image':
+      return { ...element, source: { ...element.source }, pixels: { ...element.pixels } }
   }
 }
 
@@ -292,6 +296,7 @@ function patchElementStyle(element: EditorElement, patch: WorkspaceEditorStylePa
     case 'point':
     case 'xline':
     case 'ray':
+    case 'wipeout':
       return {
         ...element,
         opacity: opacity ?? element.opacity,
@@ -342,6 +347,7 @@ function patchElementStyle(element: EditorElement, patch: WorkspaceEditorStylePa
       }
     case 'insert':
     case 'table':
+    case 'image':
       return { ...element, opacity: opacity ?? element.opacity }
     case 'group':
       return element
@@ -354,7 +360,8 @@ const CANVAS_TYPES = new Set<EditorElement['type']>([
 ])
 
 /**
- * Elements the canvas shows but leaves alone: dimensions, leaders, tables, points, construction lines, polylines and block inserts, elements on a hidden or locked
+ * Elements the canvas shows but leaves alone: dimensions, leaders, tables, points, construction lines, polylines, block inserts,
+ * wipeouts and underlays, elements on a hidden or locked
  * layer, and the whole of a group that holds one of these (moving part of it would break it up).
  */
 export function canvasReadOnlyIds(document: EditorDocument): ReadonlySet<ElementId> {
