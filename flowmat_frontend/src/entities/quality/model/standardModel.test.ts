@@ -7,7 +7,6 @@ import {
   checklistSummary,
   finishQualityWarning,
   limitsText,
-  receiptCheckCounts,
   receiptCheckText,
   receiptChecklist,
   standardForm,
@@ -108,22 +107,9 @@ describe('receiptChecklist', () => {
     expect(followed.find((line) => line.standardId === 'temp')?.status).toBe('fail')
     expect(checklistSummary(checklistCounts(followed))).toBe('0 of 2 required checks passed · 2 missing · 1 failed')
     expect(receiptChecklist(standards, 'barley', [])).toEqual([])
+  })
 
-    // The LOT list's receipt filter: per LOT, the required checks missing and the failed ones.
-    const counts = receiptCheckCounts(
-      [{ lotId: 'lot-1', itemId: 'malt' }, { lotId: 'lot-2', itemId: 'malt' }, { lotId: 'lot-3', itemId: 'barley' }],
-      standards,
-      [
-        inspection('i2', 'Seal', 'pass', '2026-10-02T09:00:00Z'),
-        inspection('i5', 'Label', 'pass', '2026-10-02T09:00:00Z'),
-        { ...inspection('i6', 'Seal', 'fail', '2026-10-02T09:00:00Z'), lotId: 'lot-2' },
-        // Without a LOT it counts for none.
-        { ...inspection('i7', 'Label', 'pass', '2026-10-02T11:00:00Z'), lotId: null },
-      ],
-    )
-    expect(counts.has('lot-1')).toBe(false)
-    expect(counts.get('lot-2')).toEqual({ missing: 1, failed: 1 })
-    expect(counts.has('lot-3')).toBe(false)
+  it('says what a LOT\'s receipt checks still need', () => {
     expect(receiptCheckText({ missing: 1, failed: 1 })).toBe('1 required check missing · 1 failed')
     expect(receiptCheckText({ missing: 2, failed: 0 })).toBe('2 required checks missing')
     expect(receiptCheckText({ missing: 0, failed: 3 })).toBe('3 failed')

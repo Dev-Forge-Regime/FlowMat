@@ -26,7 +26,7 @@ export function MovementsTab({ projectId, items }: { projectId: string; items: I
             onClick={() => setView(option.value)}
             style={{ fontSize: 12, fontWeight: view === option.value ? 600 : 400, opacity: view === option.value ? 1 : 0.65 }}
           >
-            {option.label}
+            {t(option.label)}
           </button>
         ))}
       </div>
