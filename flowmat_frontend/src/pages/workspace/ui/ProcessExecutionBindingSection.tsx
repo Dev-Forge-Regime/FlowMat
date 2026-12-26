@@ -5,7 +5,12 @@ import { bindingBody, type BindingForm } from '../../../entities/connector/model
 import { useProjectRole } from '../../../entities/project/api/useProjectRole'
 import type { CanvasPortViewModel } from '../../../entities/workflow/model/types'
 import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
+import { forgetForm, formKey, formSaved, trackSaving, useKeptForm } from '../model/unsavedForms'
+import { UnsavedNotice } from './UnsavedNotice'
 import { t } from '../../../shared/i18n/t'
+
+/** The binding as typed. `profileId` null follows the pinned parent; an explicit choice (also blank) survives late reads. */
+interface HttpDraft { binding: BindingForm; profileId: string | null }
 
 /** The mapping forms as typed, the same in every language. */
 const MAPPING_FORMS = { copy: '{"from":"/path"}', fixed: '{"literal":value}', object: '{"object":{"field":mapping}}' }
@@ -19,9 +24,11 @@ export function ProcessExecutionBindingSection({ processId, projectId, outputs }
   const profiles = useHttpProfiles(projectId)
   const save = useSaveHttpBinding(processId)
   const preview = useJsonMappingPreview(projectId)
-  const [form, setForm] = useState<BindingForm | null>(null)
-  // null follows the pinned parent; an explicit selection (including blank) must survive late reads.
-  const [profileId, setProfileId] = useState<string | null>(null)
+  const key = formKey(processId, 'http')
+  const { form: draft, restored, open, change, close } = useKeptForm<HttpDraft>(key)
+  const form = draft?.binding ?? null
+  const profileId = draft?.profileId ?? null
+  // Real data may be pasted here to try a mapping, so it is not kept for later.
   const [source, setSource] = useState('{}')
   const [previewResult, setPreviewResult] = useState<string | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
@@ -58,6 +65,11 @@ export function ProcessExecutionBindingSection({ processId, projectId, outputs }
 
   useEffect(() => () => { editGeneration.current += 1 }, [])
 
+  // Whoever may no longer read the binding does not get back what was typed over it.
+  useEffect(() => {
+    if (accessDenied) return () => forgetForm(key)
+  }, [accessDenied, key])
+
   async function refreshAccess() {
     if (save.isPending || recovering) return
     setRecovering(true)
@@ -75,22 +87,23 @@ export function ProcessExecutionBindingSection({ processId, projectId, outputs }
         return
       }
       editGeneration.current += 1
-      setForm(null); setProfileId(null); setSource('{}'); setPreviewResult(null)
+      close(); setSource('{}'); setPreviewResult(null)
       setProblem(null); setSaved(false); setReadRefusal(null)
     } finally { setRecovering(false) }
   }
   const set = (patch: Partial<BindingForm>) => {
-    setForm((current) => current ? { ...current, ...patch } : null)
+    change((current) => ({ ...current, binding: { ...current.binding, ...patch } }))
     setPreviewResult(null)
   }
+
+  const chooseProfile = (id: string) => change((current) => ({ ...current, profileId: id }))
 
   function edit() {
     if (!binding || accessDenied) return
     editGeneration.current += 1
-    setForm({ profileVersionId: binding.profileVersionId ?? '', operationId: binding.operationId ?? '',
+    open({ profileId: null, binding: { profileVersionId: binding.profileVersionId ?? '', operationId: binding.operationId ?? '',
       outputPortId: binding.outputPortId ?? '', requestMapping: binding.requestMappingJson ?? '{"from":""}',
-      responseMapping: binding.responseMappingJson ?? '{"from":""}', expectedVersion: binding.version })
-    setProfileId(null)
+      responseMapping: binding.responseMappingJson ?? '{"from":""}', expectedVersion: binding.version } })
     setProblem(null); setSaved(false); setPreviewResult(null)
   }
 
@@ -104,9 +117,10 @@ export function ProcessExecutionBindingSection({ processId, projectId, outputs }
       if (!selectedProfile?.enabled || !selectedVersion || !operations.some((operation) => operation.operationId === form.operationId)) {
         throw new Error(t('Select an enabled profile revision and one of its approved operations.'))
       }
-      await save.mutateAsync(bindingBody(form))
+      const now = await trackSaving(save.mutateAsync(bindingBody(form)))
+      formSaved<HttpDraft>(key, draft!, (typed) => ({ ...typed, binding: { ...typed.binding, expectedVersion: now.version } }))
       if (generation !== editGeneration.current) return
-      setForm(null); setSaved(true)
+      setSaved(true)
     } catch (error) {
       if (generation === editGeneration.current) setProblem(errorMessage(error, t('Could not save the HTTP binding.')))
     }
@@ -141,9 +155,10 @@ export function ProcessExecutionBindingSection({ processId, projectId, outputs }
     {!accessDenied && saved && !form && <p role="status">{t('Saved. Publish a revision to use this binding in new runs.')}</p>}
     {!accessDenied && form && mayEdit && <form aria-label={t('Edit HTTP binding')} onSubmit={submit}>
       <fieldset disabled={locked} className="ws-binding-form">
+        {restored && <UnsavedNotice onDiscard={() => { close(); setProblem(null); setPreviewResult(null) }} />}
         <legend>{t('Bind an approved HTTP operation')}</legend>
         <label className="ui-field ui-field--shrink">{t('HTTP profile')}<select value={selectedProfileId} onChange={(event) => {
-          setProfileId(event.target.value)
+          chooseProfile(event.target.value)
           set({ profileVersionId: '', operationId: '' })
         }}><option value="">{form.profileVersionId ? t('Keep pinned revision or choose a profile') : t('Choose a profile')}</option>
           {selectedProfileId && !profileOptions.some((profile) => profile.profileId === selectedProfileId)
@@ -156,7 +171,7 @@ export function ProcessExecutionBindingSection({ processId, projectId, outputs }
           && <p>{t('This profile is disabled or removed. Choose an enabled profile or clear the binding.')}</p>}
         <Link to={`/projects/${encodeURIComponent(projectId)}/settings`}>{t('Manage HTTP profiles')}</Link>
         <label className="ui-field ui-field--shrink">{t('Profile revision')}<select value={form.profileVersionId} onChange={(event) => {
-          setProfileId(selectedProfileId)
+          chooseProfile(selectedProfileId)
           set({ profileVersionId: event.target.value, operationId: '' })
         }}><option value="">{t('Choose a revision')}</option>
           {form.profileVersionId && !selectedVersion && <option value={form.profileVersionId}>{t('Pinned {id}', { id: form.profileVersionId })}</option>}
@@ -199,14 +214,14 @@ export function ProcessExecutionBindingSection({ processId, projectId, outputs }
         <div className="ui-control-row">
           <button type="submit" disabled={!selectedProfile?.enabled || !selectedVersion
             || !operations.some((operation) => operation.operationId === form.operationId)}>{save.isPending ? t('Saving...') : t('Save HTTP binding')}</button>
-          <button type="button" onClick={() => { setForm(null); setProblem(null); setPreviewResult(null) }}>{t('Cancel HTTP edit')}</button>
+          <button type="button" onClick={() => { close(); setProblem(null); setPreviewResult(null) }}>{t('Cancel HTTP edit')}</button>
           {binding?.profileVersionId && <button type="button" onClick={async () => {
             if (locked || accessDenied) return
             const generation = editGeneration.current
             setProblem(null)
             try {
               await save.mutateAsync(bindingBody(null, form.expectedVersion))
-              if (generation === editGeneration.current) { setForm(null); setSaved(true) }
+              if (generation === editGeneration.current) { close(); setSaved(true) }
             } catch (error) {
               if (generation === editGeneration.current) setProblem(errorMessage(error, t('Could not clear the HTTP binding.')))
             }

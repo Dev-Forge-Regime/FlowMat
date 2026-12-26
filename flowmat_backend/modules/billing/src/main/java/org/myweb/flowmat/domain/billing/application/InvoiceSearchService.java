@@ -9,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.billing.api.dto.response.InvoicePartnerResponse;
 import org.myweb.flowmat.domain.billing.api.dto.response.InvoiceSupplyTotalsResponse;
@@ -21,6 +22,8 @@ import org.myweb.flowmat.domain.billing.domain.entity.PurchaseInvoiceLine;
 import org.myweb.flowmat.domain.billing.domain.entity.SalesInvoice;
 import org.myweb.flowmat.domain.billing.domain.entity.SalesInvoiceLine;
 import org.myweb.flowmat.domain.billing.repository.DaySupply;
+import org.myweb.flowmat.domain.billing.repository.PurchaseCreditNoteRepository;
+import org.myweb.flowmat.domain.billing.repository.SalesCreditNoteRepository;
 import org.myweb.flowmat.domain.billing.repository.PartnerName;
 import org.myweb.flowmat.domain.billing.repository.PurchaseInvoiceRepository;
 import org.myweb.flowmat.domain.billing.repository.SalesInvoiceRepository;
@@ -48,6 +51,8 @@ public class InvoiceSearchService {
     private final SalesInvoiceService salesService;
     private final PurchaseInvoiceRepository purchases;
     private final PurchaseInvoiceService purchasesService;
+    private final SalesCreditNoteRepository salesCredits;
+    private final PurchaseCreditNoteRepository purchaseCredits;
     private final ProjectAccess access;
 
     /** @param text in the invoice number, the customer or a line's shipment, item code or item name, ignoring case */
@@ -81,17 +86,19 @@ public class InvoiceSearchService {
         return purchasesService.responses(purchases.findOpen(readable(projectId), trimToNull(partnerId)));
     }
 
-    /** Both days included. */
+    /** Both days included. A credit note comes off in the month it is dated, not its invoice's. */
     public InvoiceSupplyTotalsResponse salesTotals(String projectId, LocalDate from, LocalDate to, String partnerId) {
         String project = readable(projectId);
         checkPeriod(from, to);
-        return totals(sales.sumSupplyByDay(project, from, to, trimToNull(partnerId)));
+        return totals(sales.sumSupplyByDay(project, from, to, trimToNull(partnerId)),
+            salesCredits.sumCreditedByDay(project, from, to, trimToNull(partnerId)));
     }
 
     public InvoiceSupplyTotalsResponse purchaseTotals(String projectId, LocalDate from, LocalDate to, String partnerId) {
         String project = readable(projectId);
         checkPeriod(from, to);
-        return totals(purchases.sumSupplyByDay(project, from, to, trimToNull(partnerId)));
+        return totals(purchases.sumSupplyByDay(project, from, to, trimToNull(partnerId)),
+            purchaseCredits.sumCreditedByDay(project, from, to, trimToNull(partnerId)));
     }
 
     public List<InvoicePartnerResponse> salesPartners(String projectId) {
@@ -126,9 +133,9 @@ public class InvoiceSearchService {
         };
     }
 
-    private static InvoiceSupplyTotalsResponse totals(List<DaySupply> days) {
+    private static InvoiceSupplyTotalsResponse totals(List<DaySupply> invoiced, List<DaySupply> credited) {
         Map<String, BigDecimal> months = new TreeMap<>();
-        days.forEach(day -> months.merge(YearMonth.from(day.getDay()).toString(), day.getSupplyAmount(), BigDecimal::add));
+        Stream.concat(invoiced.stream(), credited.stream()).forEach(day -> months.merge(YearMonth.from(day.getDay()).toString(), day.getSupplyAmount(), BigDecimal::add));
         return new InvoiceSupplyTotalsResponse(months.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add),
             months.entrySet().stream().map(one -> new InvoiceSupplyTotalsResponse.Month(one.getKey(), one.getValue())).toList());
     }

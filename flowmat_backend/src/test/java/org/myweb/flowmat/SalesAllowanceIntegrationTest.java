@@ -131,6 +131,23 @@ class SalesAllowanceIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
+    void theReductionThatTakesTheLastOfAnInvoiceTakesTheTaxThatRoundingLeft() throws Exception {
+        Sold s = sold();
+        // 8,000 and 800 of tax, taken off as 4,005 and 3,995: a tenth of each rounded down would leave 1 won owed.
+        JsonNode first = ok(post("/sales-credit-notes"), reduce(s, "4005", s.today(), "Price cut"));
+        assertDecimal("400", first.path("taxAmount"));
+        JsonNode last = ok(post("/sales-credit-notes"), reduce(s, "3995", s.today(), "Price cut"));
+        assertDecimal("400", last.path("taxAmount"));
+        assertDecimal("0", ok(get("/sales-invoices/" + s.invoice()), null).path("balance"));
+
+        // Cancelled and entered again in another order, the last one still takes what is left.
+        ok(post("/sales-credit-notes/" + first.path("creditNoteId").asText() + "/cancel"), Map.of("reason", "Wrong"));
+        assertDecimal("200", ok(post("/sales-credit-notes"), reduce(s, "2005", s.today(), "Price cut")).path("taxAmount"));
+        assertDecimal("200", ok(post("/sales-credit-notes"), reduce(s, "2000", s.today(), "Price cut")).path("taxAmount"));
+        assertDecimal("0", ok(get("/sales-invoices/" + s.invoice()), null).path("balance"));
+    }
+
+    @Test
     void moneyAlreadyReceivedIsReleasedForAReduction() throws Exception {
         Sold s = sold();
         String payment = ok(post("/customer-payments"), Map.of("projectId", s.project(), "partnerId", s.bakery(),

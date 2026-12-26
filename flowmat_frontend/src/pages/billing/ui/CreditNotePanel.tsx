@@ -7,7 +7,7 @@ import { errorMessage } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
 import { localToday } from '../../../shared/lib/localDate'
 import { won } from '../model/billingModel'
-import { creditNotePayload, creditTotals } from '../model/creditNoteModel'
+import { creditNotePayload, creditTotals, leftToCredit } from '../model/creditNoteModel'
 import { AllowanceForm } from './AllowanceForm'
 import { StatusMark } from '../../../shared/ui/StatusBadge'
 import { ClosedCancelNote, ClosedDateNote, useClosedThrough } from './ClosedMonth'
@@ -33,7 +33,7 @@ export function CreditNotePanel({ projectId, invoice, onClose }: { projectId: st
   const requestId = useRef(newRequestId())
   const closed = useClosedThrough()
   const rows = candidates.data ?? []
-  const totals = creditTotals(rows, chosen, invoice.taxType)
+  const totals = creditTotals(rows, chosen, invoice.taxType, leftToCredit(invoice, notes.data ?? []))
   const shown = problem ?? (issue.isError ? errorMessage(issue.error) : null)
   // More than is still owed: the server says which payments would be taken off the invoice to make room (ADR-092).
   const over = chosen.length > 0 && totals.total > invoice.balance

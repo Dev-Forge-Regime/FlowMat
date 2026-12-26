@@ -46,8 +46,6 @@ async function openBakery(page: Page, address = '') {
   await mockedLogin(page)
   await page.goto(`/projects/prj-e2e/workflows/wf-view${address}`)
   await expect(page.locator('.react-flow__edge')).toHaveCount(3, { timeout: 15_000 })
-  // The page opens with the Process tool; the Pointer keeps clicks on the canvas from adding processes.
-  await page.keyboard.press('v')
 }
 
 const processNode = (page: Page, id: string) => page.locator(`.react-flow__node[data-id="${id}"]`)
@@ -186,7 +184,6 @@ test('the presentation stage gives the canvas the window, stays in the link and 
   await page.reload()
   await expect(exit).toBeVisible({ timeout: 15_000 })
   await expect(page.locator('.ribbon')).toBeHidden()
-  await page.keyboard.press('v')
   await page.keyboard.press('f')
   await expect.poll(() => searchOf(page)).toBe('')
   await expect(page.locator('.ribbon')).toBeVisible()
