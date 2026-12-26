@@ -8,7 +8,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogItemView;
 import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogQuery;
@@ -21,6 +20,7 @@ import org.myweb.flowmat.domain.quality.domain.entity.DefectLog;
 import org.myweb.flowmat.domain.quality.domain.entity.QualityInspection;
 import org.myweb.flowmat.domain.quality.repository.DefectLogRepository;
 import org.myweb.flowmat.domain.quality.repository.QualityInspectionRepository;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -41,12 +41,9 @@ public class QualitySummaryService {
 
     public QualitySummaryResponse summary(String projectId, OffsetDateTime from, OffsetDateTime to) {
         projectAccessService.requireProjectReadAccess(projectId);
-        List<QualityInspection> inspections = inspectionRepository.findAllByProjectIdOrderByInspectedAtDesc(projectId).stream()
-            .filter(inspection -> within(inspection.getInspectedAt(), from, to))
-            .toList();
-        List<DefectLog> defects = defectLogRepository.findAllByProjectIdOrderByLoggedAtDesc(projectId).stream()
-            .filter(defect -> within(defect.getLoggedAt(), from, to))
-            .toList();
+        List<QualityInspection> inspections = inspectionRepository.findAll(QualityPeriod.within(projectId, "inspectedAt", from, to),
+            Sort.by(Sort.Direction.DESC, "inspectedAt"));
+        List<DefectLog> defects = defectLogRepository.findAll(QualityPeriod.within(projectId, "loggedAt", from, to), Sort.by(Sort.Direction.DESC, "loggedAt"));
 
         long failed = inspections.stream().filter(inspection -> QualityInspection.FAIL.equals(inspection.getResultStatus())).count();
         long passed = inspections.stream().filter(inspection -> QualityInspection.PASS.equals(inspection.getResultStatus())).count();
@@ -122,13 +119,6 @@ public class QualitySummaryService {
                 .thenComparing(Comparator.comparingLong(ItemQuality::failed).reversed())
                 .thenComparing(ItemQuality::itemCode, Comparator.nullsLast(Comparator.naturalOrder())))
             .toList();
-    }
-
-    private static boolean within(OffsetDateTime at, OffsetDateTime from, OffsetDateTime to) {
-        if (at == null) {
-            return from == null && to == null;
-        }
-        return (from == null || !at.isBefore(from)) && (to == null || at.isBefore(to));
     }
 
     private static String key(String name) {

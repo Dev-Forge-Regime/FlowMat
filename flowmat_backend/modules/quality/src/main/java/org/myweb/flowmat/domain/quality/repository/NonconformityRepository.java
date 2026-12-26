@@ -6,13 +6,18 @@ import java.util.List;
 import java.util.Optional;
 import org.myweb.flowmat.domain.quality.domain.entity.Nonconformity;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-public interface NonconformityRepository extends JpaRepository<Nonconformity, String> {
+public interface NonconformityRepository extends JpaRepository<Nonconformity, String>, JpaSpecificationExecutor<Nonconformity> {
 
     List<Nonconformity> findAllByProjectIdOrderByRaisedAtDesc(String projectId);
+
+    /** The LOTs the project's nonconformities are about. */
+    @Query("select distinct n.lotId from Nonconformity n where n.projectId = :projectId and n.lotId is not null")
+    List<String> findLotIds(@Param("projectId") String projectId);
 
     long countByProjectId(String projectId);
 
