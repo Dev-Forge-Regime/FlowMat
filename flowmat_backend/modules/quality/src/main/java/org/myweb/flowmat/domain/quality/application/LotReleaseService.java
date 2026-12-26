@@ -28,7 +28,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class LotReleaseService {
 
     private static final String NOT_DELETED = "N";
-    private static final String YES = "Y";
 
     private final LotQuery lotQuery;
     private final LotReleaseCommand lotReleaseCommand;
@@ -44,17 +43,15 @@ public class LotReleaseService {
         }
         projectAccessService.requireProjectWriteAccess(lot.projectId());
 
-        List<QualityInspection> newestFirst = new ArrayList<>(inspectionRepository.findAllByLotIdOrderByInspectedAtDesc(lot.lotId()));
-        newestFirst.sort(Comparator.comparing(QualityInspection::getInspectedAt, Comparator.nullsLast(Comparator.reverseOrder())));
+        List<QualityInspection> ofLot = inspectionRepository.findAllByLotIdOrderByInspectedAtDesc(lot.lotId());
         List<String> missing = new ArrayList<>();
         List<String> failed = new ArrayList<>();
         List<InspectionStandard> required = standardRepository.findAllByItemIdAndDeletedYn(lot.itemId(), NOT_DELETED).stream()
-            .filter(standard -> YES.equals(standard.getActiveYn()) && YES.equals(standard.getRequiredYn())
-                && !"production".equals(standard.getStage()))
+            .filter(standard -> LotReceiptChecksImpl.atReceipt(standard) && LotReceiptChecksImpl.required(standard))
             .sorted(Comparator.comparing(standard -> standard.getInspectionType().toLowerCase()))
             .toList();
         required.forEach(standard -> {
-                QualityInspection latest = newestFirst.stream().filter(one -> follows(one, standard)).findFirst().orElse(null);
+                QualityInspection latest = LotReceiptChecksImpl.latest(standard, ofLot).orElse(null);
                 if (latest == null) {
                     missing.add(standard.getInspectionType());
                 } else if (!QualityInspection.PASS.equals(latest.getResultStatus())) {
@@ -74,14 +71,5 @@ public class LotReleaseService {
         }
         String status = lotReleaseCommand.releaseAfterReceiptChecks(lot.lotId(), projectAccessService.requireCurrentUserId());
         return new LotReleaseResponse(lot.lotId(), lot.lotNo(), status, required.size());
-    }
-
-    /** The inspection followed the standard, or names no standard but is the same check of the same item. */
-    private static boolean follows(QualityInspection inspection, InspectionStandard standard) {
-        if (inspection.getStandardId() != null) {
-            return inspection.getStandardId().equals(standard.getStandardId());
-        }
-        return standard.getItemId().equals(inspection.getItemId())
-            && standard.getInspectionType().equalsIgnoreCase(inspection.getInspectionType());
     }
 }
