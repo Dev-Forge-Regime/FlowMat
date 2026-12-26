@@ -59,7 +59,7 @@ export function CrmRoute() {
             {t('Forecast of open deals: {amount} won', { amount: won(expected.weighted) })}
             {expected.unjudged > 0 && <span> · {t('{count} with no probability', { count: expected.unjudged })}</span>}
           </p>}
-          <SearchBox label={t('Search won and lost deals')} placeholder={t('number, title or customer')} search={search} />
+          <SearchBox label={t('Search won and lost deals')} placeholder={t('won or lost: number, title, customer')} search={search} />
           {STAGES.map((stage) => ({ stage, sum: (stage === 'won' || stage === 'lost' ? found : totals).data?.find((one) => one.stage === stage) })).map(({ stage, sum }) => <section key={stage}
             aria-label={stageText(stage)} className="crm-stage">
             <h2>{stageText(stage)} {sum && <span>{sum.count} · {won(sum.amount)}

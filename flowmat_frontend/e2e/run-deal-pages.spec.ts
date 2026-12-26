@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
@@ -88,6 +88,10 @@ test('the board adds up every deal, reads the closed ones in pages and finds the
   await expect(won.getByRole('heading')).toContainText('126 · 126,000')
   const cards = won.locator('.crm-card')
   await expect(cards).toHaveCount(100)
+  // The search has a row of its own: the first column starts where the search does.
+  const left = async (it: Locator) => Math.round((await it.boundingBox())?.x ?? -1)
+  const lead = page.getByRole('region', { name: 'Lead' })
+  expect(await left(lead)).toBe(await left(page.getByRole('region', { name: 'Pipeline' })))
   await page.getByLabel('Search won and lost deals').fill('wedding')
   await expect(cards).toHaveCount(1)
   await expect(won.getByRole('heading')).toContainText('1 · 1,000')

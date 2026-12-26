@@ -19,12 +19,29 @@
   gap: 2px;
 }
 
+/* Boxes side by side share the row instead of pushing past it. */
+.crm-layout form .ui-flex-row > label {
+  flex: 1;
+  min-width: 0;
+}
+
+.crm-layout form .ui-flex-row > label > :is(input, select) {
+  width: 100%;
+  min-width: 0;
+}
+
 /* The pipeline: one column per stage, side by side, scrolling sideways on a narrow screen. */
 .crm-pipeline {
   display: grid;
   grid-template-columns: repeat(5, minmax(150px, 1fr));
   gap: 8px;
   overflow-x: auto;
+}
+
+/* The search is of the last two columns; on a row of its own it moves none of them. */
+.crm-pipeline > label {
+  grid-column: 1 / -1;
+  justify-self: start;
 }
 
 .crm-stage h2 {
