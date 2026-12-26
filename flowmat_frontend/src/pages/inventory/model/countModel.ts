@@ -91,7 +91,7 @@ export function countDue(row: InventoryDto, now: Date = new Date(), days = COUNT
 
 /** The local date a record was last counted, or "never". */
 export function lastCountedLabel(lastCheckedAt: string | null | undefined): string {
-  if (!lastCheckedAt) return 'never'
+  if (!lastCheckedAt) return t('never')
   const at = new Date(lastCheckedAt)
   return `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')}`
 }

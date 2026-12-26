@@ -9,15 +9,31 @@ export interface ListPage<T> {
   nextCursor: string | null
 }
 
+async function readPage<P>(path: string, projectId: string, filter: Record<string, string>, limit: number, cursor: string | null): Promise<P> {
+  const params = new URLSearchParams({ projectId, ...filter, limit: String(limit) })
+  if (cursor) params.set('cursor', cursor)
+  return unwrapApiResponse(await httpClient.get<ApiEnvelope<P>>(`${path}/search?${params.toString()}`))
+}
+
+/** Everything a search finds, for a file of all of it: read only when asked for, in the largest pages. */
+export async function readEveryPage<T>(path: string, projectId: string, filter: Record<string, string>): Promise<T[]> {
+  const found: T[] = []
+  let cursor: string | null = null
+  do {
+    const page: ListPage<T> = await readPage<ListPage<T>>(path, projectId, filter, 500, cursor)
+    found.push(...page.items)
+    cursor = page.nextCursor
+  } while (cursor)
+  return found
+}
+
 /** A list a page at a time from its search address: what is loaded is not all there is while there is a next page. */
-export function usePagedList<T>(queryKey: QueryKey, path: string, projectId: string, filter: Record<string, string>, pageSize = 100) {
+export function usePagedList<T, P extends ListPage<T> = ListPage<T>>(
+  queryKey: QueryKey, path: string, projectId: string, filter: Record<string, string>, pageSize = 100,
+) {
   return useInfiniteQuery({
     queryKey: [...queryKey, 'pages', filter, pageSize],
-    queryFn: async ({ pageParam }): Promise<ListPage<T>> => {
-      const params = new URLSearchParams({ projectId, ...filter, limit: String(pageSize) })
-      if (pageParam) params.set('cursor', pageParam)
-      return unwrapApiResponse(await httpClient.get<ApiEnvelope<ListPage<T>>>(`${path}/search?${params.toString()}`))
-    },
+    queryFn: ({ pageParam }) => readPage<P>(path, projectId, filter, pageSize, pageParam),
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.nextCursor,
     enabled: Boolean(projectId),
