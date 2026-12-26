@@ -1,3 +1,5 @@
+import { t } from '../../../shared/i18n/t'
+
 /**
  * The moments a value trend looks at: the end of each of the last {@code months} months (local time), oldest first,
  * then the end of today. They depend only on the date, so they stay the same all day.
@@ -10,7 +12,7 @@ export function trendMoments(months: number, now: Date = new Date()): { label: s
     moments.push({ label: `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, '0')}`, at: end.toISOString() })
   }
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999)
-  moments.push({ label: 'today', at: today.toISOString() })
+  moments.push({ label: t('today'), at: today.toISOString() })
   return moments
 }
 

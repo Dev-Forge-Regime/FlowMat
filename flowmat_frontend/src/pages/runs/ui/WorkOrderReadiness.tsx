@@ -66,7 +66,7 @@ export function WorkOrderReadiness({ workOrderId, makeable, planned, onMake }: {
       <ul className="ui-line-list ui-line-list--close">
         {orderedChecks(readiness).map((check) => (
           <li key={check.code} className="ui-tools">
-            <span aria-label={MARK[check.status].label} style={{ color: MARK[check.status].color, width: 12 }}>
+            <span aria-label={t(MARK[check.status].label)} style={{ color: MARK[check.status].color, width: 12 }}>
               {MARK[check.status].symbol}
             </span>
             {checkText(check.message)}

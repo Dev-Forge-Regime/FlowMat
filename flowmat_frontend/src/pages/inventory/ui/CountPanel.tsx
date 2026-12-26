@@ -250,7 +250,8 @@ export function CountPanel({ projectId, items }: { projectId: string; items: Ite
       )}
       {(inventoriesQuery.isLoading || (whole === null && totalsQuery.isPending)) && <p>{t('Loading stock...')}</p>}
       {inventoriesQuery.isError && <p className="ui-danger">{errorMessage(inventoriesQuery.error, 'Failed to load stock.')}</p>}
-      <table data-width="full">
+      <div className="ui-scroll-x">
+      <table data-width="full" className="ui-nowrap-head">
         <thead>
           <tr className="ui-thead-row">
             <th className="ui-cell">{t('Item')}</th>
@@ -309,6 +310,7 @@ export function CountPanel({ projectId, items }: { projectId: string; items: Ite
           })}
         </tbody>
       </table>
+      </div>
     </form>
   )
 }
