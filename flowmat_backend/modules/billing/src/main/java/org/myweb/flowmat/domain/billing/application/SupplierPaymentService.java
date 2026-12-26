@@ -66,6 +66,7 @@ public class SupplierPaymentService {
     private final ReturnCredits returnCredits;
     private final SupplierPaymentCreditRepository creditUses;
     private final PurchaseInvoiceRepository invoices;
+    private final PurchaseCredits credits;
     private final SalesInvoiceRepository locks;
     private final PartnerQuery partners;
     private final PurchaseCreditQuery creditQuery;
@@ -141,7 +142,7 @@ public class SupplierPaymentService {
         payment.setCreatedAt(now());
         payments.saveAndFlush(payment);
         // An offset names the return credits it settles with (ADR-068 decision 2).
-        returnCredits.use(payment, request.credits());
+        returnCredits.use(payment, request.credits(), Boolean.TRUE.equals(request.confirmSeparate()));
         allocate(payment, request.allocations(), requestId, amount);
         return responses(List.of(payment)).get(0);
     }
@@ -158,7 +159,8 @@ public class SupplierPaymentService {
             throw new BusinessException(ErrorCode.CONFLICT, payment.getPaymentNumber() + " is cancelled.");
         }
         BigDecimal left = payment.getAmount().subtract(sum(allocations.findAllByPaymentIdIn(List.of(paymentId)).stream()
-            .filter(SupplierPaymentAllocation::live).toList()));
+            .filter(SupplierPaymentAllocation::live).toList()))
+            .subtract(credits.refundedByPayment(List.of(paymentId)).getOrDefault(paymentId, BigDecimal.ZERO));
         if (left.signum() <= 0) {
             throw new BusinessException(ErrorCode.CONFLICT, payment.getPaymentNumber() + " is all on invoices already.");
         }
@@ -253,6 +255,10 @@ public class SupplierPaymentService {
         if (reason == null) {
             throw bad("Say why the payment is cancelled.");
         }
+        if (credits.refundedByPayment(List.of(paymentId)).containsKey(paymentId)) {
+            throw new BusinessException(ErrorCode.CONFLICT, "Money of " + payment.getPaymentNumber()
+                + " came back from the supplier; cancel the refund first.");
+        }
         OffsetDateTime at = now();
         List<SupplierPaymentAllocation> live = allocations.findAllByPaymentIdIn(List.of(paymentId)).stream().filter(SupplierPaymentAllocation::live).toList();
         live.forEach(one -> one.setReleasedAt(at));
@@ -285,9 +291,11 @@ public class SupplierPaymentService {
         Map<String, BigDecimal> paid = allocations.findAllByInvoiceIdInAndReleasedAtIsNull(theirs.stream().map(PurchaseInvoice::getInvoiceId).toList())
             .stream().collect(Collectors.groupingBy(SupplierPaymentAllocation::getInvoiceId,
                 Collectors.reducing(BigDecimal.ZERO, SupplierPaymentAllocation::getAmount, BigDecimal::add)));
+        Map<String, BigDecimal> credited = credits.byInvoice(theirs.stream().map(PurchaseInvoice::getInvoiceId).toList());
         Map<String, Allocations.Open> open = theirs.stream()
             .map(one -> new Allocations.Open(one.getInvoiceId(), one.getInvoiceNumber(), one.getDueDate(),
-                one.getTotalAmount().subtract(paid.getOrDefault(one.getInvoiceId(), BigDecimal.ZERO))))
+                one.getTotalAmount().subtract(paid.getOrDefault(one.getInvoiceId(), BigDecimal.ZERO))
+                    .subtract(credited.getOrDefault(one.getInvoiceId(), BigDecimal.ZERO))))
             .collect(Collectors.toMap(Allocations.Open::invoiceId, Function.identity()));
         List<Allocations.Share> shares = wanted == null ? Allocations.fill(List.copyOf(open.values()), left) : named(payment, wanted, open, left);
         OffsetDateTime at = now();
@@ -359,15 +367,17 @@ public class SupplierPaymentService {
             : creditQuery.find(found.get(0).getProjectId(), creditsOf.values().stream().flatMap(List::stream)
                 .map(SupplierPaymentCredit::getReturnId).distinct().toList()).stream()
                 .collect(Collectors.toMap(CreditView::returnId, Function.identity()));
+        Map<String, BigDecimal> refundedOf = credits.refundedByPayment(foundIds);
         return found.stream().map(one -> {
             List<SupplierPaymentAllocation> rows = allocationsOf.getOrDefault(one.getPaymentId(), List.of()).stream()
                 .sorted(Comparator.comparing(SupplierPaymentAllocation::getCreatedAt)
                     .thenComparing(row -> numbers.getOrDefault(row.getInvoiceId(), ""), DocumentNumbers.ORDER)).toList();
             BigDecimal allocated = sum(rows.stream().filter(SupplierPaymentAllocation::live).toList());
             boolean recorded = SupplierPayment.RECORDED.equals(one.getStatus());
+            BigDecimal refunded = refundedOf.getOrDefault(one.getPaymentId(), BigDecimal.ZERO);
             return new SupplierPaymentResponse(one.getPaymentId(), one.getProjectId(), one.getPaymentNumber(), one.getStatus(),
                 one.getPartnerId(), one.getPartnerName(), one.getPaidOn(), one.getAmount(), allocated,
-                recorded ? one.getAmount().subtract(allocated) : BigDecimal.ZERO, one.getMethod(), one.getReference(), one.getNote(),
+                recorded ? one.getAmount().subtract(allocated).subtract(refunded) : BigDecimal.ZERO, one.getMethod(), one.getReference(), one.getNote(),
                 rows.stream().map(row -> new SupplierPaymentResponse.Allocation(row.getAllocationId(), row.getInvoiceId(),
                     numbers.get(row.getInvoiceId()), row.getAmount(), row.live(), row.getCreatedAt())).toList(),
                 one.getCreatedBy(), one.getCreatedAt(), one.getCancelledBy(), one.getCancelledAt(), one.getCancelReason(),
@@ -375,7 +385,7 @@ public class SupplierPaymentService {
                     var view = creditViews.get(use.getReturnId());
                     return new SupplierPaymentResponse.CreditUse(use.getReturnId(), view == null ? null : view.orderNumber(),
                         view == null ? null : view.creditNote(), use.getAmount(), use.live());
-                }).toList());
+                }).toList(), refunded);
         }).toList();
     }
 

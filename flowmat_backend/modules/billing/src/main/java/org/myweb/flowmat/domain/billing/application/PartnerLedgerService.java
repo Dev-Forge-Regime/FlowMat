@@ -1,5 +1,9 @@
 package org.myweb.flowmat.domain.billing.application;
 
+import org.myweb.flowmat.domain.billing.domain.entity.SupplierRefund;
+import org.myweb.flowmat.domain.billing.domain.entity.PurchaseCreditNote;
+import org.myweb.flowmat.domain.billing.repository.SupplierRefundRepository;
+import org.myweb.flowmat.domain.billing.repository.PurchaseCreditNoteRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -55,6 +59,8 @@ public class PartnerLedgerService {
     private final CustomerRefundRepository refunds;
     private final PurchaseInvoiceRepository purchaseInvoices;
     private final SupplierPaymentRepository supplierPayments;
+    private final PurchaseCreditNoteRepository purchaseCreditNotes;
+    private final SupplierRefundRepository supplierRefunds;
     private final ReceivableService receivables;
     private final PayableService payables;
     private final ReturnCredits returnCredits;
@@ -193,6 +199,22 @@ public class PartnerLedgerService {
                 add(found, project, one.getIssueDate(), one.getCreatedAt(), "purchase_invoice", one.getInvoiceNumber(),
                     one.getSupplierInvoiceNumber(), one.getTotalAmount(), PurchaseInvoice.CANCELLED.equals(one.getStatus()),
                     one.getCancelledAt());
+            }
+        }
+        Map<String, String> invoiceNumbers = purchaseInvoices.findAllByProjectId(project).stream()
+            .collect(Collectors.toMap(PurchaseInvoice::getInvoiceId, PurchaseInvoice::getInvoiceNumber));
+        for (PurchaseCreditNote one : purchaseCreditNotes.findAllByProjectId(project)) {
+            if (one.getPartnerId().equals(partnerId)) {
+                add(found, project, one.getIssueDate(), one.getCreatedAt(), "purchase_credit_note", one.getCreditNumber(),
+                    invoiceNumbers.get(one.getInvoiceId()), one.getTotalAmount().negate(), !one.recorded(), one.getCancelledAt());
+            }
+        }
+        Map<String, String> paymentNumbers = supplierPayments.findAllByProjectId(project).stream()
+            .collect(Collectors.toMap(SupplierPayment::getPaymentId, SupplierPayment::getPaymentNumber));
+        for (SupplierRefund one : supplierRefunds.findAllByProjectId(project)) {
+            if (one.getPartnerId().equals(partnerId)) {
+                add(found, project, one.getRefundedOn(), one.getCreatedAt(), "supplier_refund", one.getRefundNumber(),
+                    paymentNumbers.get(one.getPaymentId()), one.getAmount(), !one.recorded(), one.getCancelledAt());
             }
         }
         for (SupplierPayment one : supplierPayments.findAllByProjectId(project)) {
