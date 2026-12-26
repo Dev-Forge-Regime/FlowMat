@@ -151,6 +151,23 @@ class PurchaseCreditNoteIntegrationTest extends PurchaseCreditFixture {
     }
 
     @Test
+    void theMonthAfterACreditNoteCountsItAsBoughtLess() throws Exception {
+        receive(10, 1000);
+        JsonNode bought = bill(today.minusMonths(1), null);
+        ok(post("/purchase-credit-notes"), note(bought, "3000"));
+        JsonNode cancelled = ok(post("/purchase-credit-notes"), note(bought, "1000"));
+        ok(post(cancel(cancelled)), because("Wrong"));
+
+        JsonNode totals = ok(get("/purchase-invoices/supply-totals").param("projectId", project)
+            .param("from", today.minusMonths(1).withDayOfMonth(1).toString()).param("to", today.toString()), null);
+        assertDecimal("10000", totals.path("months").get(0).path("supplyAmount"));
+        assertDecimal("-3000", totals.path("months").get(1).path("supplyAmount"));
+        assertDecimal("7000", totals.path("supplyAmount"));
+        assertDecimal("0", ok(get("/purchase-invoices/supply-totals").param("projectId", project).param("partnerId", "nobody")
+            .param("from", today.minusMonths(1).toString()).param("to", today.toString()), null).path("supplyAmount"));
+    }
+
+    @Test
     void aClosedMonthTakesNeitherACreditNoteNorItsCancellation() throws Exception {
         String lastMonth = YearMonth.from(today).minusMonths(1).toString();
         receive(10, 1000);

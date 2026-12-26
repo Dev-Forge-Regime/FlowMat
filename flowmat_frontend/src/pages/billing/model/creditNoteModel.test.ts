@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CreditCandidateDto } from '../../../entities/billing/api/useCreditNotes'
-import { creditNotePayload, creditTotals, spreadRate } from './creditNoteModel'
+import { allowanceEntry, creditNotePayload, creditTotals, leftToCredit, spreadRate } from './creditNoteModel'
 
 const candidate = (returnId: string, supplyAmount: number) => ({ returnId, supplyAmount }) as CreditCandidateDto
 
@@ -51,5 +51,18 @@ describe('one rate off a whole invoice (ADR-104)', () => {
     expect(sum(spreadRate(lines(900_000_000_000_001, 900_000_000_000_001), '99.99'))).toBe(1_799_820_000_000_001n)
     for (const bad of ['', '0', '100.01', '101', '-5', '5%', '1.234', 'abc']) expect(spreadRate(lines(100), bad)).toBeNull()
     expect(spreadRate(lines(100), '5.')).toEqual({ l1: '5' })
+  })
+})
+
+describe('the tax left to credit', () => {
+  const line = { invoiceLineId: 'l', lineNo: 1, shipmentNumber: 'SH-1', itemCode: 'A', itemName: 'A', unitCode: 'ea', quantity: 10,
+    unitPrice: 101, supplyAmount: 1010, creditedSupply: 505, leftSupply: 505 }
+  const half = { status: 'issued', supplyAmount: 505, taxAmount: 50 } as never
+
+  it('goes with the last of the supply, so no rounding stays owed', () => {
+    const invoice = { supplyAmount: 1010, taxAmount: 101 }
+    expect(allowanceEntry([line], { l: '505' }, 'taxable', leftToCredit(invoice, [half])).total).toBe(556)
+    expect(allowanceEntry([line], { l: '500' }, 'taxable', leftToCredit(invoice, [half])).total).toBe(550)
+    expect(allowanceEntry([line], { l: '505' }, 'taxable', leftToCredit(invoice, [])).total).toBe(555)
   })
 })
