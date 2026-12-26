@@ -38,8 +38,8 @@ async function answer(page: Page, failOn?: string) {
 test('the melon milk sample is built in order and opened', async ({ page }) => {
   const writes = await answer(page)
   await mockedLogin(page)
-  const card = page.getByRole('region', { name: '견본으로 시작' })
-  await card.getByRole('button', { name: /메론우유 견본 만들기/ }).click()
+  const card = page.getByRole('region', { name: 'Start from a sample' })
+  await card.getByRole('button', { name: /Make the Melon milk sample/ }).click()
   await expect(page).toHaveURL(/\/projects\/prj-sample\/workflows\/wf-sample$/, { timeout: 15_000 })
 
   expect(writes[0]).toMatchObject({ path: '/api/projects', body: { ownerId: 'demo-owner', projectName: 'Melon milk sample' } })
@@ -60,8 +60,8 @@ test('the melon milk sample is built in order and opened', async ({ page }) => {
 test('a refusal stops the sample and says at which step', async ({ page }) => {
   const writes = await answer(page, '/api/inventories')
   await mockedLogin(page)
-  await page.getByRole('button', { name: /메론우유 견본 만들기/ }).click()
-  await expect(page.getByRole('alert')).toHaveText('견본이 재고 단계에서 멈췄습니다: Location RAW is closed', { timeout: 15_000 })
+  await page.getByRole('button', { name: /Make the Melon milk sample/ }).click()
+  await expect(page.getByRole('alert')).toHaveText('The sample stopped at Stock: Location RAW is closed', { timeout: 15_000 })
   await expect(page).toHaveURL(/\/$/)
   expect(writes.some((one) => one.path === '/api/workflows')).toBe(false)
 })
