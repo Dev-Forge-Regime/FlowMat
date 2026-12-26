@@ -368,6 +368,46 @@ test('a layout made and drawn on is kept by the server and there when opened aga
   }
 })
 
+test('an ellipse and an elliptical arc are kept by the server as they were drawn', async ({ browser }) => {
+  test.setTimeout(90_000)
+  const { page, headers } = await signIn(browser)
+  const made = await page.request.post('/api/workflows', { headers,
+    data: { projectId: 'prj_demo_main', workflowName: `Ellipse ${Date.now()}` } })
+  expect(made.ok()).toBe(true)
+  const workflowId = (await made.json()).data.workflowId as string
+  const stored = async () => (await (await page.request.get(`/api/workflows/${workflowId}/editor-document`, { headers }))
+    .json()).data as Stored
+  const types = async () => (await stored()).elements.map((element) => element.type)
+  try {
+    await open(page, workflowId)
+    await clickTool(page, 'Ellipse')
+    await press(page, 203, 301)
+    await press(page, 411, 301)
+    await press(page, 307, 247)
+    await saved(page)
+    await expect.poll(types).toEqual(['ellipse'])
+    // The same tool, for a part of one: its axis, its half width, and where it starts and ends.
+    await page.getByRole('button', { name: 'Arc (a)' }).click()
+    await press(page, 503, 301)
+    await press(page, 711, 301)
+    await press(page, 607, 247)
+    await press(page, 711, 301)
+    await press(page, 607, 247)
+    await saved(page)
+    await expect.poll(types).toEqual(['ellipse', 'polyline'])
+    const written = await stored()
+
+    await page.reload()
+    await expect(shapes(page)).toHaveCount(2)
+    await saved(page)
+    expect((await stored()).version).toBe(written.version)
+    expect(content(await stored())).toEqual(content(written))
+  } finally {
+    await page.request.delete(`/api/workflows/${workflowId}`, { headers })
+    await page.context().close()
+  }
+})
+
 test('what someone else saves appears while the drawing is open, once no tool is in use', async ({ browser }) => {
   test.setTimeout(90_000)
   const first = await signIn(browser)
