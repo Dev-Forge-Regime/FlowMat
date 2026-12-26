@@ -260,6 +260,20 @@
   summary {
     cursor: pointer;
   }
+
+  /* Korean breaks between words, not inside one: a column's name or a button does not stand letter by letter. */
+  :where(body) {
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+
+  /* A label without a class of its own keeps apart from its entry; a class that lays it out wins. */
+  :where(label:not([class])) {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--space-2);
+  }
 }
 
 :root[data-theme='dark'] #social .button-icon {
@@ -5198,6 +5212,7 @@ button[data-act='record'] {
 
 [data-list-form] [data-stacked-only] {
   margin-bottom: var(--space-2);
+  margin-inline-end: var(--space-2);
   justify-self: start;
 }
 
