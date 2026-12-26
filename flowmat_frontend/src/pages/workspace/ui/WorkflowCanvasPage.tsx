@@ -466,9 +466,9 @@ export function WorkflowCanvasPage({ canvas, projectId: _projectId }: Props) {
               onNodeResize={handleNodeResize}
               onConnectStart={handleConnectStart}
               onConnectComplete={handleConnectComplete}
-              onCanvasClick={(position) => {
+              onCanvasClick={(position, keepTool) => {
                 editorCommandApiRef.current?.clearSelection()
-                void createNodeAt(position)
+                void createNodeAt(position, keepTool)
               }}
               onNodeDrop={(tool, position) => void createNodeFromTool(tool, position)}
               onCreateEditorElement={handleCreateEditorElement}

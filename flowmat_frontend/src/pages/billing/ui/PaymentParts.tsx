@@ -226,7 +226,6 @@ function ReleaseFrom({ payment, open, releasing, onOpen, onRelease }: {
   </>
 }
 
-/** Payments with the invoices they are on; what is left goes on invoices later, and a payment is cancelled with a reason. */
 /** What the payment list is narrowed to; the server does the finding (ADR-103). */
 export function usePaymentFinding() {
   const search = useSearchText()
@@ -234,6 +233,7 @@ export function usePaymentFinding() {
   return { search, open, setOpen, filter: { q: search.text, open } }
 }
 
+/** Payments with the invoices they are on; what is left goes on invoices later, and a payment is cancelled with a reason. */
 export function PaymentTable({ side, partyLabel, dateLabel, rows, finding, more, isPending, error, applying, cancelling, releasing, failure, onApply,
   onCancel, onRelease }: {
   side: MoneySide; partyLabel: string; dateLabel: string; rows: PaymentRow[] | undefined

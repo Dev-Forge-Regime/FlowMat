@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import type { PurchaseOrderDatesInput, PurchaseOrderDto, PurchaseReturnInput } from '../src/entities/purchasing/api/usePurchaseOrders'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 import { purchaseOrderAnswer, readsPurchaseOrders } from './support/purchaseOrders'
@@ -38,7 +39,7 @@ async function serve(page: Page, mode: 'dates' | 'return', options: { secondOrde
     '/api/nonconformities', '/api/storage-locations', '/api/organizations', '/api/notifications', '/api/workflows'])
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const request = route.request()
-    const { pathname } = new URL(request.url())
+    const pathname = mockedPath(request)
     if (await answerAuth(route, pathname)) return
     const commandPath = /^\/api\/purchase-orders\/(po-first|po-second)\/(expected-dates|returns)$/.exec(pathname)
     if (request.method() === 'POST' && commandPath && commandPath[2] === (mode === 'dates' ? 'expected-dates' : 'returns')) {

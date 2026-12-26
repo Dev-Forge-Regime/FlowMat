@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 import { purchaseOrderAnswer, readsPurchaseOrders } from './support/purchaseOrders'
 
@@ -65,7 +66,7 @@ async function serve(page: Page, mode: Mode, options: { loseFirstResponse?: bool
     '/api/inspection-standards', '/api/nonconformities', '/api/storage-locations', '/api/organizations', '/api/notifications', '/api/workflows'])
   await page.route(/^https?:\/\/[^/]+\/api\//, async route => {
     const request = route.request()
-    const { pathname } = new URL(request.url())
+    const pathname = mockedPath(request)
     if (await answerAuth(route, pathname)) return
     const creditPath = /^\/api\/purchase-orders\/po-first\/returns\/(back-first|back-second)\/credit$/.exec(pathname)
     if (creditPath && ['POST', 'PUT'].includes(request.method())) {

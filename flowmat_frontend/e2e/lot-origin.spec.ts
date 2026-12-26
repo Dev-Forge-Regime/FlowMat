@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 import { purchaseOrderAnswer, readsPurchaseOrders } from './support/purchaseOrders'
 
@@ -19,7 +20,7 @@ test('a LOT received on a purchase order shows where it came from', async ({ pag
       receivedBy: 'demo-owner', receivedAt: '2041-09-02T10:00:00Z' }] }
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const request = route.request()
-    const { pathname } = new URL(request.url())
+    const pathname = mockedPath(request)
     if (await answerAuth(route, pathname)) return
     if (request.method() !== 'GET') return route.fulfill({ status: 404 })
     if (pathname === '/api/lots') return ok(route, [lot])

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 for (const failure of ['network', 'gateway'] as const) {
@@ -18,7 +19,7 @@ for (const failure of ['network', 'gateway'] as const) {
       const path = action === 'move' ? '/api/inventory-transfers' : '/api/inventory-transactions'
       await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
         const request = route.request()
-        const { pathname } = new URL(request.url())
+        const pathname = mockedPath(request)
         if (await answerAuth(route, pathname)) return
         if (request.method() === 'POST' && pathname === path) {
           const body = request.postDataJSON() as (typeof commands)[number]

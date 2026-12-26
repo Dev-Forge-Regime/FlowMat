@@ -90,7 +90,8 @@ interface Props {
   onNodeResize(processId: string, width: number, height: number): void
   onConnectStart(payload: ConnectStartPayload): void
   onConnectComplete(payload: ConnectCompletePayload): void
-  onCanvasClick(position: { x: number; y: number }): void
+  /** `keepTool`: Shift was held, to place more than one. */
+  onCanvasClick(position: { x: number; y: number }, keepTool: boolean): void
   onNodeDrop(tool: WorkflowPaletteTool, position: { x: number; y: number }): void
   onCreateEditorElement(tool: WorkflowEditorTool, position: { x: number; y: number }): Promise<void>
   onCreateShapeAnnotation(position: { x: number; y: number }): Promise<void>
@@ -576,7 +577,7 @@ export function CanvasViewport({
         void onCreateTextAnnotation(position)
         return
       }
-      onCanvasClick(position)
+      onCanvasClick(position, event.shiftKey)
     },
     [activeTool, onCanvasClick, onCreateEditorElement, onCreateShapeAnnotation, onCreateTextAnnotation, reactFlowInstance]
   )
