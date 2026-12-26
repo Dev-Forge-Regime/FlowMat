@@ -17,7 +17,7 @@ import { useStockOfItems } from '../../../entities/inventory/api/useInventoriesQ
 import { useIsProjectOwner } from '../../../entities/project/api/useIsProjectOwner'
 import { useProjectTimeZone } from '../../../entities/project/api/useProjectTimeZone'
 import { useInspectionStandardsQuery } from '../../../entities/quality/api/useInspectionStandards'
-import { useNonconformitiesQuery } from '../../../entities/quality/api/useNonconformities'
+import { useNonconformitiesQuery, useNonconformityQuery } from '../../../entities/quality/api/useNonconformities'
 import { receiptChecklist } from '../../../entities/quality/model/standardModel'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
@@ -58,7 +58,6 @@ import {
   receivePayload,
   returnChoices,
   returnForm,
-  returnNcrChoices,
   returnPayload,
   returnText,
   stockChoiceText,
@@ -100,10 +99,10 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
   const [selectedId, setSelectedId] = useState<string | null>(() => searchParams.get('order'))
   // A return can name the NCR that decided it; the NCR's link names it in the address (PO42).
   const ncrParam = searchParams.get('ncr')
-  const allNcrs = useNonconformitiesQuery(projectId, null).data ?? []
-  const ncrChoices = returnNcrChoices(allNcrs)
-  const linkedNcr = ncrParam ? allNcrs.find((one) => one.nonconformityId === ncrParam) ?? null : null
-  const linkedNcrId = linkedNcr && ncrChoices.includes(linkedNcr) ? linkedNcr.nonconformityId : ''
+  // Only the ones a return can name are read: open, with Return to supplier saved.
+  const ncrChoices = useNonconformitiesQuery(projectId, { status: 'open', disposition: 'return_to_supplier' }).data
+  const linkedNcr = useNonconformityQuery(projectId, ncrParam).data
+  const linkedNcrId = ncrChoices?.some((one) => one.nonconformityId === ncrParam) ? ncrParam ?? '' : ''
   const [editing, setEditing] = useState<PurchaseOrderDto | null>(null)
   const [form, setForm] = useState<OrderForm>(EMPTY_ORDER_FORM)
   const [formError, setFormError] = useState<string | null>(null)
@@ -458,12 +457,12 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
             onChange={(event) => setReturning({ ...returning, quantity: event.target.value })} /></label>
           <label>{t('Return reason')}<input value={returning.reason} maxLength={500}
             onChange={(event) => setReturning({ ...returning, reason: event.target.value })} /></label>
-          {ncrChoices.length > 0 && <label>{t('For NCR')}<select value={returnNcrId}
+          {ncrChoices && ncrChoices.length > 0 && <label>{t('For NCR')}<select value={returnNcrId}
             onChange={(event) => { setReturnNcrPicked(true); setReturning({ ...returning, nonconformityId: event.target.value }) }}>
             <option value="">{t('None')}</option>
             {ncrChoices.map((one) => <option key={one.nonconformityId} value={one.nonconformityId}>{ncrChoiceText(one)}</option>)}
           </select></label>}
-          {linkedNcr && !ncrChoices.includes(linkedNcr) && <p role="note" aria-label={t('NCR')} className="inspector-hint ui-flush">
+          {linkedNcr && ncrChoices && !linkedNcrId && <p role="note" aria-label={t('NCR')} className="inspector-hint ui-flush">
             {t('{ncrNo} is not an open NCR with Return to supplier saved, so this return will not name it.', { ncrNo: linkedNcr.ncrNo })}
           </p>}
           <label><input type="checkbox" checked={returning.replacement} disabled={selected.status === 'closed'}

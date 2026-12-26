@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 for (const change of ['renamed', 'partial', 'cancelled', 'keyboard', 'conflict', 'result'] as const) {
@@ -17,7 +18,7 @@ for (const change of ['renamed', 'partial', 'cancelled', 'keyboard', 'conflict',
     const completion = new Promise<void>((resolve) => { releaseCompletion = resolve })
     await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
       const request = route.request()
-      const { pathname } = new URL(request.url())
+      const pathname = mockedPath(request)
       if (await answerAuth(route, pathname)) return
       if (request.method() === 'PUT' && pathname === '/api/warehouse-tasks/task/assignee') {
         task.assignedTo = 'demo-owner'

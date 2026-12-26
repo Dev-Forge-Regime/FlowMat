@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { httpClient } from '../../../shared/api/httpClient'
+import { usePagedList } from '../../../shared/api/pagedList'
 import { unwrapApiResponse } from '../../../shared/api/unwrapApiResponse'
 import type { ApiEnvelope, DefectSeverity } from '../../../shared/types/api'
 
@@ -112,28 +113,45 @@ export interface NcrDefectLinkDto {
   status: NcrStatus
 }
 
-/** Under the nonconformities key, so raising, cancelling or adding defects refreshes it too. */
-export function useNcrDefectLinksQuery(projectId: string) {
+/** For the defects of one run or LOT; under the nonconformities key, so raising, cancelling or adding defects refreshes it too. */
+export function useNcrDefectLinksQuery(projectId: string, about: { productionRunId?: string | null; lotId?: string | null }) {
+  const { productionRunId, lotId } = about
   return useQuery<NcrDefectLinkDto[]>({
-    queryKey: [...nonconformitiesKey(projectId), 'defect-links'],
-    queryFn: async () =>
-      unwrapApiResponse(
-        await httpClient.get<ApiEnvelope<NcrDefectLinkDto[]>>(`/nonconformities/defect-links?projectId=${encodeURIComponent(projectId)}`),
-      ),
+    queryKey: [...nonconformitiesKey(projectId), 'defect-links', productionRunId ?? null, lotId ?? null],
+    queryFn: async () => {
+      const params = new URLSearchParams({ projectId, ...(productionRunId && { productionRunId }), ...(lotId && { lotId }) })
+      return unwrapApiResponse(await httpClient.get<ApiEnvelope<NcrDefectLinkDto[]>>(`/nonconformities/defect-links?${params.toString()}`))
+    },
     enabled: Boolean(projectId),
   })
 }
 
-/** Newest first; one status only when given. */
-export function useNonconformitiesQuery(projectId: string, status: NcrStatus | null) {
+/** Every nonconformity of a status and disposition, or about a run, newest first; the list itself is read in pages (ADR-103). */
+export function useNonconformitiesQuery(projectId: string, only: { status?: NcrStatus; disposition?: NcrDisposition; productionRunId?: string }) {
   return useQuery<NonconformityDto[]>({
-    queryKey: [...nonconformitiesKey(projectId), status],
+    queryKey: [...nonconformitiesKey(projectId), 'only', only],
     queryFn: async () => {
-      const params = new URLSearchParams({ projectId })
-      if (status) params.set('status', status)
+      const params = new URLSearchParams({ projectId, ...only })
       return unwrapApiResponse(await httpClient.get<ApiEnvelope<NonconformityDto[]>>(`/nonconformities?${params.toString()}`))
     },
     enabled: Boolean(projectId),
+  })
+}
+
+/** A page at a time, newest first; `q` is looked for in the number, the title, the LOT number and the item. */
+export function useNonconformityPages(projectId: string, filter: { status: NcrStatus | ''; q: string }) {
+  return usePagedList<NonconformityDto>(nonconformitiesKey(projectId), '/nonconformities', projectId,
+    { ...(filter.status && { status: filter.status }), ...(filter.q && { q: filter.q }) })
+}
+
+/** One nonconformity, whatever page it is on; `known` shows until it is read. */
+export function useNonconformityQuery(projectId: string, nonconformityId: string | null, known?: NonconformityDto) {
+  return useQuery<NonconformityDto>({
+    queryKey: [...nonconformitiesKey(projectId), 'one', nonconformityId],
+    queryFn: async () => unwrapApiResponse(
+      await httpClient.get<ApiEnvelope<NonconformityDto>>(`/nonconformities/${encodeURIComponent(nonconformityId ?? '')}`)),
+    enabled: Boolean(projectId && nonconformityId),
+    placeholderData: known?.nonconformityId === nonconformityId ? known : undefined,
   })
 }
 

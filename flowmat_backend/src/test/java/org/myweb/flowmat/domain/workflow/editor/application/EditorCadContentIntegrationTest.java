@@ -213,7 +213,7 @@ class EditorCadContentIntegrationTest extends IntegrationTestSupport {
         assertThat(held.path("schemaVersion").asInt()).isEqualTo(5);
         refusedSave(Map.of("blocks", List.of(block("a", part(inside(table("e"), "geometry", "columns", List.of()))))),
             "geometry.columns");
-        refusedSave(Map.of("schemaVersion", 7), "Unsupported editor document schemaVersion.");
+        refusedSave(Map.of("schemaVersion", 8), "Unsupported editor document schemaVersion.");
     }
 
     @Test
@@ -307,7 +307,7 @@ class EditorCadContentIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void wrongValuesAreRefusedByName() throws Exception {
-        refusedSave(Map.of("schemaVersion", 7), "Unsupported editor document schemaVersion.");
+        refusedSave(Map.of("schemaVersion", 8), "Unsupported editor document schemaVersion.");
         refusedSave(Map.of("units", "km"), "units must be one of");
         refusedSave(Map.of("units", 1), "units must be one of");
         refusedSave(Map.of("drawingScale", 0), "drawingScale must be greater than 0.");

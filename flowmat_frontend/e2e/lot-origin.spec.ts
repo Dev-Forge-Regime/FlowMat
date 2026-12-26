@@ -50,7 +50,7 @@ test('a LOT received on a purchase order shows where it came from', async ({ pag
     rootCause: null, disposition: 'pending', raisedBy: 'demo-owner', raisedAt: '2041-09-03T09:00:00Z', closedBy: null, closedAt: null,
     closureNote: null, verificationResult: null, verificationNote: null, verifiedBy: null, verifiedAt: null, verificationDueDate: null,
     verificationOverdue: false, defects: [], actions: [], openActions: 0, overdueActions: 0 }
-  await page.route(/\/api\/nonconformities(\?.*)?$/, (route) => ok(route, [ncr]))
+  await page.route(/\/api\/nonconformities(\/search|\/n1)?(\?.*)?$/, (route) => ok(route, [ncr]))
   await page.route(/\/api\/quality\/summary(\?.*)?$/, (route) => ok(route, { inspections: 0, passed: 0, failed: 0, passRate: null,
     openDefects: 0, resolvedDefects: 0, defectsByType: [], failuresByCheck: [], byItem: [] }))
   await page.goto(`/projects/${projectId}/inventory?tab=quality`)

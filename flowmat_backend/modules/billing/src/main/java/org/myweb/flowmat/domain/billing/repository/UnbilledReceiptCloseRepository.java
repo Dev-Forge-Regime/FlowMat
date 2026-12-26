@@ -19,6 +19,9 @@ public interface UnbilledReceiptCloseRepository extends JpaRepository<UnbilledRe
     @Query(value = "select 1 from pg_advisory_xact_lock(hashtext(:key))", nativeQuery = true)
     Integer lockKey(@Param("key") String key);
 
+    /** Every row of the project, the earlier of a receipt first. */
+    List<UnbilledReceiptClose> findAllByProjectIdOrderBySeqAsc(String projectId);
+
     Optional<UnbilledReceiptClose> findByProjectIdAndRequestId(String projectId, String requestId);
 
     Optional<UnbilledReceiptClose> findFirstByReceiptIdOrderBySeqDesc(String receiptId);

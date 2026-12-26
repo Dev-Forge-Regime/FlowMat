@@ -1,10 +1,10 @@
-# V170~V188 적용 안내
+# V170~V190 적용 안내
 
-> **현행 문서** · 확인 2026-12-25(V181~V188은 `dev`에 넣는 변경과 함께 적었다. V180은 비어 있다. V179는 `dev` 468c93b3, 그 앞은 2026-12-23 `dev` 9e0e588. `main` b664e872에는 V178까지 들어갔다. 운영 DB에 어디까지 적용됐는지는 확인한 것이 없으므로 §4의 적용 전 질의로 먼저 본다). 운영 DB에는 사람이 적용한다. 절차의 바탕은 [업그레이드 리허설](backup-restore.md) §5와 [새 판 올리기](pilot-deployment.md) §6이다. 이 문서는 V170~V187에만 해당하는 것을 더한다. V178은 확인 시점의 `dev`에 점·구성선 서버 변경이 함께 들어간 것을 전제한다.
+> **현행 문서** · 확인 2026-12-25(V181~V190은 `dev`에 넣는 변경과 함께 적었다. V180은 비어 있다. V179는 `dev` 468c93b3, 그 앞은 2026-12-23 `dev` 9e0e588. `main` b664e872에는 V178까지 들어갔다. 운영 DB에 어디까지 적용됐는지는 확인한 것이 없으므로 §4의 적용 전 질의로 먼저 본다). 운영 DB에는 사람이 적용한다. 절차의 바탕은 [업그레이드 리허설](backup-restore.md) §5와 [새 판 올리기](pilot-deployment.md) §6이다. 이 문서는 V170~V187에만 해당하는 것을 더한다. V178은 확인 시점의 `dev`에 점·구성선 서버 변경이 함께 들어간 것을 전제한다.
 
 ## 1. 무엇이 더해지나
 
-있는 표·칸·행을 지우거나 고치는 문장은 없다. 요소 종류 검사(CHECK) 하나만 V170, V176, V178에서 지우고 더 넓게 다시 건다.
+있는 표·칸·행을 지우거나 고치는 문장은 없다. 요소 종류 검사(CHECK) 하나만 V170, V176, V178, V189에서 지우고 더 넓게 다시 건다.
 
 | 버전 | 더해지는 것 | 잠금(있던 표) | 걸리는 시간이 늘어나는 조건 |
 |---|---|---|---|
@@ -26,6 +26,7 @@
 | V186 | 색인 2개: `inventory`에 `(project_id, created_at, inventory_id)`, `lot_master`에 `(project_id, created_at, lot_id)`. 재고와 LOT를 쪽으로 읽는 데 쓴다([ADR-103](../architecture/adr/ADR-103-list-paging.md)). 표와 칸은 더하지 않는다 | 두 표에 `SHARE`(읽기는 되고 쓰기가 기다린다). **재고를 움직이는 일이 모두 기다린다.** 한 트랜잭션이라 두 색인이 다 만들어질 때까지 놓지 않는다 | **두 표를 모두 읽는다.** 표마다 33,000행인 버리는 DB에서 각각 32 ms였다. 행 수에 비례해 는다 |
 | V187 | 새 표 4개: `purchase_credit_note`, `purchase_credit_note_line`, `purchase_credit_note_credit`, `supplier_refund`(제약과 색인 포함). 마이너스 매입 전표와 지급 되돌림이다([ADR-107](../architecture/adr/ADR-107-purchase-credit-notes.md)) | `project`, `purchase_invoice`, `purchase_invoice_line`, `supplier_payment`에 `SHARE ROW EXCLUSIVE`(읽기는 되고 쓰기가 기다린다. 외래 키 때문) | 새 표가 비어 있어 짧다 |
 | V188 | 색인 4개: `quality_inspection`, `defect_log`, `nonconformity`, `warehouse_task`에 `(project_id, 때, id)`. 검사, 불량, 부적합, 창고 작업을 쪽으로 읽는 데 쓴다([ADR-103](../architecture/adr/ADR-103-list-paging.md)). 표와 칸은 더하지 않는다 | 네 표에 `SHARE`(읽기는 되고 쓰기가 기다린다) | 행 수에 비례한다. 표마다 30,000행에서 17~24 ms |
+| V189 | `element_type` 검사에 `wipeout`, `image`를 더해 다시 건다(도면 저장 버전 7). 칸과 표는 더하지 않는다 | `workflow_editor_element`에 `ACCESS EXCLUSIVE` | **검사를 다시 걸 때 `workflow_editor_element` 전체를 읽는다** |
 | V190 | 색인 2개: `production_run`에 `(workflow_id, created_at, production_run_id)`, `opportunity`에 `(project_id, created_at, opportunity_id)`. 생산 실행과 영업 기회를 쪽으로 읽는 데 쓴다([ADR-103](../architecture/adr/ADR-103-list-paging.md)). 표와 칸은 더하지 않는다 | 두 표에 `SHARE`(읽기는 되고 쓰기가 기다린다) | 두 표의 행 수에 비례한다 |
 
 잠금은 빈 PostgreSQL 16에 앞 버전까지 올린 뒤 하나씩 적용하며 `pg_locks`에서 읽은 것이다. V181과 V183의 잠금만은 PostgreSQL 문서의 것(`CREATE INDEX`는 `SHARE`, `ADD COLUMN`은 `ACCESS EXCLUSIVE`)을 적었다. 빈 DB라서 걸리는 시간은 재지 않았다. 운영 크기의 시간은 §3의 사본 리허설에서 본다.
@@ -50,7 +51,7 @@ DB가 V169보다 앞이면 그 사이의 마이그레이션도 함께 적용된�
 DUMP=/path/to/flowmat.dump scripts/ops/upgrade-rehearsal.sh
 ```
 
-기대하는 결과: 실패한 마이그레이션 0, 사본 버전 187, 새 색인 8개, 새 표 11개(`payment_release`, `bank_depositor_memory`, `supplier_payment_release`, `sales_credit_note_allowance`, `bank_payee_memory`, `billing_period_close`, `unbilled_receipt_close`, `purchase_credit_note`, `purchase_credit_note_line`, `purchase_credit_note_credit`, `supplier_refund`), 사라진 표 없음(`ALLOW_DROPPED` 불필요), 다시 띄우면 적용 0.
+기대하는 결과: 실패한 마이그레이션 0, 사본 버전 190, 새 색인 14개, 새 표 11개(`payment_release`, `bank_depositor_memory`, `supplier_payment_release`, `sales_credit_note_allowance`, `bank_payee_memory`, `billing_period_close`, `unbilled_receipt_close`, `purchase_credit_note`, `purchase_credit_note_line`, `purchase_credit_note_credit`, `supplier_refund`), 사라진 표 없음(`ALLOW_DROPPED` 불필요), 다시 띄우면 적용 0.
 
 ## 4. 적용 전후 확인(읽기 전용)
 
@@ -63,7 +64,7 @@ DUMP=/path/to/flowmat.dump scripts/ops/upgrade-rehearsal.sh
 SELECT version, success FROM flyway_schema_history ORDER BY installed_rank DESC LIMIT 1;
 -- 적용 뒤와 견줄 값
 SELECT element_type, count(*) FROM workflow_editor_element GROUP BY 1 ORDER BY 1;
--- V170, V176, V178의 검사가 다시 읽는 행 수
+-- V170, V176, V178, V189의 검사가 다시 읽는 행 수
 SELECT count(*) FROM workflow_editor_element;
 -- V181이 색인을 만들며 읽는 행 수. 만드는 동안 이 표들의 쓰기가 기다린다
 SELECT (SELECT count(*) FROM sales_order), (SELECT count(*) FROM sales_invoice), (SELECT count(*) FROM purchase_invoice);
@@ -101,7 +102,7 @@ SELECT to_regclass('payment_release'), to_regclass('bank_depositor_memory'), to_
        to_regclass('sales_credit_note_allowance'), to_regclass('bank_payee_memory'), to_regclass('billing_period_close'), to_regclass('unbilled_receipt_close'),
        to_regclass('purchase_credit_note'), to_regclass('purchase_credit_note_line'), to_regclass('purchase_credit_note_credit'),
        to_regclass('supplier_refund');
--- 목록 끝에 dimension, polyline, insert, leader, point, xline, ray, table이 있고 convalidated = t
+-- 목록 끝에 dimension, polyline, insert, leader, point, xline, ray, table, wipeout, image가 있고 convalidated = t
 SELECT pg_get_constraintdef(oid), convalidated FROM pg_constraint
  WHERE conname = 'workflow_editor_element_element_type_check';
 -- 적용 전과 같다(그 사이 사용자가 그리지 않았다면)
@@ -112,7 +113,7 @@ SELECT element_type, count(*) FROM workflow_editor_element GROUP BY 1 ORDER BY 1
 
 정해진 되돌리기는 **3번의 백업을 복원하고 앞 묶음을 다시 푸는 것**이다([새 판 올리기](pilot-deployment.md) §6). 그 사이에 들어온 자료는 잃는다.
 
-DB는 V188에 두고 앱만 되돌리는 것은 아래와 같다. 지시선 항목과 기동은 `dev`(d27d20a2, V175까지) 백엔드를 빈 DB에서 V176까지 올린 곳에 띄워 확인했다(V177과 V178에서는 다시 띄워 보지 않았다). 나머지는 코드로 본 것이고, **V169까지의 앞 판은 띄워 보지 않았다.** 쓰려면 사본에서 먼저 띄워 본다.
+DB는 V190에 두고 앱만 되돌리는 것은 아래와 같다. 지시선 항목과 기동은 `dev`(d27d20a2, V175까지) 백엔드를 빈 DB에서 V176까지 올린 곳에 띄워 확인했다(V177과 V178에서는 다시 띄워 보지 않았다). 나머지는 코드로 본 것이고, **V169까지의 앞 판은 띄워 보지 않았다.** 쓰려면 사본에서 먼저 띄워 본다.
 
 - **기동:** Flyway는 기본값으로 자기보다 새 버전이 적용돼 있는 것을 넘긴다(이 저장소는 그 설정을 바꾸지 않는다). Hibernate는 `ddl-auto: none`이라 모르는 표와 칸을 검사하지 않는다.
 - **지시선(V176):** 지시선이 든 도면은 읽기와 발행은 된다. 문서 전체 저장은 400(`Unsupported editor element type.`), **다른 요소의 변경도 500**이다(앞 판은 저장할 때 모든 요소의 종류를 알아야 한다). 화면은 `schemaVersion` 3을 모른다. 도면 화면은 "Unsupported EditorDocument schemaVersion: 3" 오류만 보이고, 작업 캔버스는 그리기 층이 비어 보인다(그 위의 저장은 판이 맞지 않아 409). 지시선을 만드는 화면은 아직 없으므로 API를 직접 부른 경우만 해당한다.
@@ -126,6 +127,7 @@ DB는 V188에 두고 앱만 되돌리는 것은 아래와 같다. 지시선 항�
 - **입금·지급 색인(V185):** V184와 같다.
 - **재고·LOT 색인(V186):** V184와 같다.
 - **검사·불량·부적합·창고 작업 색인(V188):** V184와 같다.
+- **가리기·밑그림(V189):** 지시선(V176)과 같은 길이다. `wipeout`, `image`가 든 도면은 읽기와 발행은 되고, 문서 전체 저장은 400, 다른 요소의 변경은 500일 수 있다(코드로 본 것). 판 7의 다른 것(지름·세로좌표 치수, 공차, 지시선의 더한 선)은 앞 판이 그 요소를 저장할 때 일부만 검사한다. 만드는 화면은 아직 없으므로 API를 직접 부른 경우만 해당한다.
 - **생산 실행·영업 기회 색인(V190):** V184와 같다.
 - **마이너스 매입 전표·지급 되돌림(V187):** 앞 판은 읽지 않는다. **마이너스 전표로 뺀 금액을 다시 갚을 돈으로 보고**, 되돌려 받은 돈을 선급으로 본다(되돌림이 있는 지급도 취소할 수 있다). 마이너스 전표가 쓴 반품 크레딧을 상계가 다시 쓸 수 있다. 입고를 풀어 준 전표는 원 전표와 새 전표가 둘 다 갚을 돈이 된다. 되돌리기 전에 마이너스 전표와 되돌림을 취소한다.
 - **새 칸의 값:** 앞 판은 그 칸을 모르므로 도면을 저장해도 덮어쓰지 않는다.
@@ -140,7 +142,7 @@ DB는 V188에 두고 앱만 되돌리는 것은 아래와 같다. 지시선 항�
 
 ```sql
 SELECT count(*) FROM workflow_editor_element
- WHERE deleted_yn = 'N' AND (element_type IN ('insert', 'leader', 'point', 'xline', 'ray', 'table') OR style_json ->> 'strokeStyle' = 'dashdot');
+ WHERE deleted_yn = 'N' AND (element_type IN ('insert', 'leader', 'point', 'xline', 'ray', 'table', 'wipeout', 'image') OR style_json ->> 'strokeStyle' = 'dashdot');
 -- 블록 안의 지시선, 점, 구성선, 표
 SELECT count(*) FROM workflow_editor_document
  WHERE jsonb_path_exists(blocks_json, '$[*].elements[*] ? (@.type == "leader" || @.type == "point" || @.type == "xline" || @.type == "ray" || @.type == "table")');

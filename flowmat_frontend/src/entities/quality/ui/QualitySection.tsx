@@ -55,7 +55,7 @@ export function QualitySection({
   const resolveMutation = useResolveDefectMutation(projectId)
   const standardsQuery = useInspectionStandardsQuery(projectId)
   const [open, setOpen] = useState<null | 'inspection' | { defectFrom: QualityInspectionDto | null }>(null)
-  const linksQuery = useNcrDefectLinksQuery(projectId)
+  const linksQuery = useNcrDefectLinksQuery(projectId, filter)
   const { create: raiseNcr, addDefects } = useNonconformityMutations(projectId)
   // Defects ticked for a new nonconformity, and its title once typed (until then it follows the ticked defects).
   const [gathered, setGathered] = useState<string[]>([])
@@ -71,7 +71,7 @@ export function QualitySection({
   const chosen = defects.filter((defect) => gathered.includes(defect.defectLogId) && canGather(defect, links))
   const title = ncrTitleInput ?? ncrTitle(chosen)
   // Open NCRs are only fetched once a defect is ticked.
-  const openNcrs = useNonconformitiesQuery(chosen.length > 0 ? projectId : '', 'open').data ?? []
+  const openNcrs = useNonconformitiesQuery(chosen.length > 0 ? projectId : '', { status: 'open' }).data ?? []
   // An NCR closed or cancelled since it was picked falls back to a new one.
   const addTo = openNcrs.find((ncr) => ncr.nonconformityId === target) ?? null
   const ncrPending = raiseNcr.isPending || addDefects.isPending
