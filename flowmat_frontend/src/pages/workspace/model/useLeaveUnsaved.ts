@@ -40,10 +40,13 @@ export function useLeaveUnsaved(canvas: WorkflowCanvasViewModel) {
   }, [])
 
   // Also when a form was opened after its process was gone, so nothing is asked about what cannot be saved.
-  const forms = useUnsavedForms((state) => state.forms)
+  // Listened to rather than read, so typing does not draw the whole editor again.
   useEffect(() => {
-    forgetGone(new Set([...canvas.nodes, ...canvas.edges].map((one) => one.id)), new Set(Object.keys(canvas.portMap)))
-  }, [canvas, forms])
+    const owners = new Set([...canvas.nodes, ...canvas.edges].map((one) => one.id))
+    const ports = new Set(Object.keys(canvas.portMap))
+    forgetGone(owners, ports)
+    return useUnsavedForms.subscribe(() => forgetGone(owners, ports))
+  }, [canvas])
 
   // What was typed belongs to this flow's screen.
   useEffect(() => () => forgetForms(() => true), [])
