@@ -5085,6 +5085,8 @@ export const ko: Record<string, string> = {
   'Search LOTs and items': 'LOT과 품목 찾기',
   'No LOT or item matches.': '맞는 LOT이나 품목이 없습니다.',
   'Could not load the LOTs.': 'LOT을 불러오지 못했습니다.',
+  'Could not load the LOT.': '이 LOT을 불러오지 못했습니다.',
+  'Could not load the expiry outlook.': '만료 전망을 불러오지 못했습니다.',
   'Could not load the stock.': '재고를 불러오지 못했습니다.',
   'place, LOT or item': '위치, LOT, 품목',
   'Only below the minimum': '최소보다 적은 것만',

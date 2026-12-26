@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useItemStockQuery } from '../../../entities/inventory/api/useInventoriesQuery'
-import { useOpenLotPages } from '../../../entities/inventory/api/useLots'
+import { useLotPages } from '../../../entities/inventory/api/useLots'
 import {
   useDefectsQuery,
   useLogDefectMutation,
@@ -46,7 +46,7 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
   const summary = summaryQuery.data
   const open = openQuery.data ?? []
   const search = useSearchText()
-  const lotPages = useOpenLotPages(projectId, search.text)
+  const lotPages = useLotPages(projectId, { status: 'open', q: search.text })
   const lots = useMemo(() => lotPages.data?.pages.flatMap((page) => page.items) ?? [], [lotPages.data])
   const recordMutation = useRecordInspectionMutation(projectId)
   const logMutation = useLogDefectMutation(projectId)
