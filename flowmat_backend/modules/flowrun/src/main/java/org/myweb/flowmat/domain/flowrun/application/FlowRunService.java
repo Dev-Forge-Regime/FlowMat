@@ -17,6 +17,7 @@ import org.myweb.flowmat.domain.flowrun.api.dto.request.FlowRunFinishRequest;
 import org.myweb.flowmat.domain.flowrun.api.dto.request.FlowRunCancelRequest;
 import org.myweb.flowmat.domain.flowrun.api.dto.request.FlowRunFailRequest;
 import org.myweb.flowmat.domain.flowrun.api.dto.request.FlowRunStartRequest;
+import org.myweb.flowmat.domain.flowrun.api.dto.response.FlowRunPageResponse;
 import org.myweb.flowmat.domain.flowrun.api.dto.response.FlowRunResponse;
 import org.myweb.flowmat.domain.flowrun.domain.entity.FlowRun;
 import org.myweb.flowmat.domain.flowrun.domain.entity.FlowRunStep;
@@ -30,6 +31,10 @@ import org.myweb.flowmat.domain.workflow.application.publicapi.WorkflowProductio
 import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
 import org.myweb.flowmat.global.id.IdGenerator;
+import org.myweb.flowmat.global.paging.KeysetCursor;
+import org.myweb.flowmat.global.paging.ListPredicates;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -129,6 +134,23 @@ public class FlowRunService {
     public List<FlowRunResponse> list(String workflowId) {
         workflowAccess.requireRead(workflowId);
         List<FlowRun> runs = flowRunRepository.findAllByWorkflowIdOrderByStartedAtDesc(workflowId);
+        return responses(runs);
+    }
+
+    /** A page of the workflow's runs, the last started first (docs/architecture/adr/ADR-103-list-paging.md). */
+    public FlowRunPageResponse search(String workflowId, Integer limit, String cursor) {
+        workflowAccess.requireRead(workflowId);
+        int size = KeysetCursor.limit(limit);
+        KeysetCursor after = KeysetCursor.decode(cursor);
+        Specification<FlowRun> spec = (root, query, cb) -> after == null ? cb.equal(root.get("workflowId"), workflowId)
+            : cb.and(cb.equal(root.get("workflowId"), workflowId), ListPredicates.after(cb, root, "startedAt", "flowRunId", after));
+        KeysetCursor.Page<FlowRun> page = KeysetCursor.page(
+            flowRunRepository.findBy(spec, found -> found.sortBy(Sort.by(Sort.Order.desc("startedAt"), Sort.Order.desc("flowRunId"))).limit(size + 1).all()),
+            size, one -> new KeysetCursor(one.getStartedAt(), one.getFlowRunId()));
+        return new FlowRunPageResponse(responses(page.rows()), page.nextCursor());
+    }
+
+    private List<FlowRunResponse> responses(List<FlowRun> runs) {
         Map<String, List<String>> limits = loopLimits(runs);
         return runs.stream().map(run -> toResponse(run, limits.getOrDefault(run.getFlowRunId(), List.of()))).toList();
     }
