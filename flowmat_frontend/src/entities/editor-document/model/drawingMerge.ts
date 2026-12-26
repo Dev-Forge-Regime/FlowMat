@@ -155,9 +155,17 @@ export function renameDocument(document: EditorDocument, ids: Renames): EditorDo
   }
 }
 
-/** The ids of what is drawn on the layouts: they are numbered with the model's, so a new element may not take one. */
-function sheetKeys(document: EditorDocument): Keys {
-  return new Map((document.layouts ?? []).flatMap((layout) => layout.elements.map((element) => [element.id, 'on a layout'] as const)))
+/**
+ * Every element of the model and of the layouts, by id, with where it is: they are numbered in one line, so one id on
+ * two sheets, or on a sheet and in the model, is two new things as much as two shapes of the model are.
+ */
+function drawnKeys(document: EditorDocument): Keys {
+  const sent = editorDocumentToBackendSaveInput(document)
+  return new Map([
+    ...sent.elements.map((element) => [element.id, `model ${elementKey(element)}`] as const),
+    ...(sent.layouts ?? []).flatMap((layout) =>
+      layout.elements.map((element) => [element.id, `${layout.id} ${elementKey(element)}`] as const)),
+  ])
 }
 
 /** My document with new things whose ids the other side also used given ids of their own, and which were renamed. */
@@ -172,8 +180,8 @@ function withoutClashes(base: EditorDocument, mine: EditorDocument, theirs: Edit
   }
   let next = renameDocument(mine, ids)
   // Elements are compared with their layers and blocks already renamed.
-  const [was, my, their] = [base, next, theirs].map((document) => new Map([...sheetKeys(document), ...elementKeys(document)]))
-  const elements = freeIds(clashes(was, elementKeys(next), their), new Set([...was.keys(), ...my.keys(), ...their.keys()]),
+  const [was, my, their] = [base, next, theirs].map(drawnKeys)
+  const elements = freeIds(clashes(was, my, their), new Set([...was.keys(), ...my.keys(), ...their.keys()]),
     mine.nextElementSeq)
   if (elements.size > 0) {
     next = renameDocument(next, { ...none(), elements })
@@ -315,8 +323,16 @@ function mergeLayout(base: EditorDocument, mine: EditorDocument, theirs: EditorD
     else merged[field] = value
   }
 
-  const viewports = mergeById(viewportKeys(base, id), viewportKeys(mine, id), viewportKeys(theirs, id),
-    my.viewports, their.viewports)
+  // Viewports are numbered in their layout: two new ones with one number are both kept, mine under the next.
+  const [wasPorts, myPorts, theirPorts] = [base, mine, theirs].map((document) => viewportKeys(document, id))
+  const ports = freeIds(clashes(wasPorts, myPorts, theirPorts),
+    new Set([...wasPorts.keys(), ...myPorts.keys(), ...theirPorts.keys()]), 1)
+  const mineViewports = my.viewports.map((viewport) => (ports.has(viewport.id)
+    ? { ...viewport, id: ports.get(viewport.id)! } : viewport))
+  const viewports = mergeById(wasPorts, new Map([...myPorts].map(([port, key]) => {
+    const renamedTo = ports.get(port)
+    return renamedTo ? [renamedTo, stableJson({ ...JSON.parse(key), id: renamedTo })] : [port, key]
+  })), theirPorts, mineViewports, their.viewports)
   // As in the model: a dimension that only followed its shapes is measured again from the merged ones.
   const sheet = (document: EditorDocument, layout: Layout): EditorDocument => ({ ...document, elements: layout.elements })
   const elements = beyondFollowing(sheet(base, was), sheet(mine, my), sheet(theirs, their), mergeById<EditorElement>(
@@ -329,6 +345,25 @@ function mergeLayout(base: EditorDocument, mine: EditorDocument, theirs: EditorD
     elements: updateAnchoredDimensions(sheet(base, was),
       sheet(mine, { ...my, elements: elements.items.sort((a, b) => a.order - b.order) })).elements,
   }
+}
+
+/**
+ * The merged layouts with no name twice, which the server refuses: a layout I made or renamed to what someone else's is
+ * called gets a number after its name. Names are told apart as the editor tells them, without regard to case.
+ */
+function distinctNames(base: EditorDocument, mine: EditorDocument, theirs: EditorDocument, layouts: readonly Layout[]) {
+  const nameIn = (document: EditorDocument, id: string) => document.layouts?.find((layout) => layout.id === id)?.name
+  const taken = new Set(layouts.map((layout) => layout.name.toUpperCase()))
+  return layouts.map((layout) => {
+    const iNamedIt = nameIn(mine, layout.id) === layout.name && nameIn(base, layout.id) !== layout.name
+    const theirsToo = iNamedIt && layouts.some((other) => other.id !== layout.id
+      && other.name.toUpperCase() === layout.name.toUpperCase() && nameIn(theirs, other.id) === other.name)
+    if (!theirsToo) return layout
+    let number = 2
+    while (taken.has(`${layout.name} ${number}`.toUpperCase())) number += 1
+    taken.add(`${layout.name} ${number}`.toUpperCase())
+    return { ...layout, name: `${layout.name} ${number}` }
+  })
 }
 
 export interface MergedDrawing {
@@ -380,6 +415,10 @@ export function mergeDrawings(base: EditorDocument, mineAsIs: EditorDocument, th
     const value = (iChanged ? mine : theirs)[setting]
     if (value === undefined) delete document[setting]
     else Object.assign(document, { [setting]: value })
+  }
+  if (document.layouts) {
+    const named = distinctNames(base, mine, theirs, document.layouts)
+    if (named.some((layout, index) => layout !== document.layouts![index])) document.layouts = named
   }
   // A dimension of one side and its shape moved by the other are put together here.
   return { document: updateAnchoredDimensions(base, document), conflicts, renames }
