@@ -1,5 +1,6 @@
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { httpClient } from '../../../shared/api/httpClient'
+import { errorStatus } from '../../../shared/lib/errorMessage'
 import { usePagedList } from '../../../shared/api/pagedList'
 import { unwrapApiResponse } from '../../../shared/api/unwrapApiResponse'
 import type { ApiEnvelope, InventoryDto } from '../../../shared/types/api'
@@ -62,12 +63,38 @@ export function useStockPages(projectId: string, filter: { itemId: string; low: 
   })
 }
 
+async function fetchStockRecord(inventoryId: string): Promise<InventoryDto> {
+  return unwrapApiResponse(await httpClient.get<ApiEnvelope<InventoryDto>>(`/inventories/${encodeURIComponent(inventoryId)}`))
+}
+
+const READ_TOGETHER = 5
+
+/** The stock records with these ids, read a few at a time; one that is gone is left out. */
+export function useNamedStockQuery(projectId: string, inventoryIds: string[]) {
+  const ids = [...new Set(inventoryIds)].sort()
+  return useQuery<InventoryDto[]>({
+    queryKey: ['inventories', projectId, 'named', ids],
+    queryFn: async ({ signal }) => {
+      const found: InventoryDto[] = []
+      for (let from = 0; from < ids.length; from += READ_TOGETHER) {
+        signal.throwIfAborted()
+        const some = await Promise.all(ids.slice(from, from + READ_TOGETHER).map((id) => fetchStockRecord(id).catch((error: unknown) => {
+          if (errorStatus(error) === 404) return null
+          throw error
+        })))
+        found.push(...some.filter((one) => one !== null))
+      }
+      return found
+    },
+    enabled: Boolean(projectId) && ids.length > 0,
+  })
+}
+
 /** One stock record, whatever page it is on; `known` shows until it is read. */
 export function useStockRecordQuery(projectId: string, inventoryId: string | null, known?: InventoryDto) {
   return useQuery<InventoryDto>({
     queryKey: ['inventories', projectId, 'one', inventoryId],
-    queryFn: async () => unwrapApiResponse(
-      await httpClient.get<ApiEnvelope<InventoryDto>>(`/inventories/${encodeURIComponent(inventoryId ?? '')}`)),
+    queryFn: () => fetchStockRecord(inventoryId ?? ''),
     enabled: Boolean(projectId && inventoryId),
     placeholderData: known?.inventoryId === inventoryId ? known : undefined,
   })
