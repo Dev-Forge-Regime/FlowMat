@@ -966,7 +966,7 @@ export const ko: Record<string, string> = {
   'The period and partner narrow sales, purchases, what is owed (as of the last day) and the chart; the other figures are for today.': '기간과 거래처는 매출·매입·받을 돈·갚을 돈(끝 날 기준)과 그림을 거릅니다. 다른 숫자는 오늘 기준입니다.',
   'Sales in the period': '기간 매출',
   'Purchases in the period': '기간 매입',
-  'supply amount, won': '공급가액, 원',
+  'supply amount less credit notes, won': '공급가액(마이너스 전표를 뺀 값), 원',
   'Purchases this month': '이번 달 매입',
   'Customers owe': '받을 돈',
   '{amount} past due': '기한 지남 {amount}',
