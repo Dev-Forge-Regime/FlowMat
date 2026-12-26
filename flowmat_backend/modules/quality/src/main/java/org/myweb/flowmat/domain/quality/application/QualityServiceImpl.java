@@ -3,6 +3,7 @@ package org.myweb.flowmat.domain.quality.application;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -33,6 +34,8 @@ import org.myweb.flowmat.domain.quality.repository.QualityInspectionRepository;
 import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
 import org.myweb.flowmat.global.id.IdGenerator;
+import org.myweb.flowmat.global.paging.ListPredicates;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.myweb.flowmat.domain.quality.application.publicapi.ProductionRunQuery;
@@ -63,18 +66,21 @@ public class QualityServiceImpl implements QualityService {
     @Override
     public List<QualityInspectionResponse> listInspections(String projectId, String productionRunId, String lotId, String itemId) {
         projectAccessService.requireProjectReadAccess(projectId);
-        String runFilter = trimToNull(productionRunId);
-        String lotFilter = trimToNull(lotId);
-        List<QualityInspection> found = runFilter != null
-            ? inspectionRepository.findAllByProductionRunIdOrderByInspectedAtDesc(runFilter)
-            : lotFilter != null
-                ? inspectionRepository.findAllByLotIdOrderByInspectedAtDesc(lotFilter)
-                : inspectionRepository.findAllByProjectIdOrderByInspectedAtDesc(projectId);
-        List<QualityInspection> inspections = found.stream()
-            .filter(inspection -> projectId.equals(inspection.getProjectId()))
-            .filter(inspection -> lotFilter == null || lotFilter.equals(inspection.getLotId()))
-            .filter(inspection -> trimToNull(itemId) == null || itemId.trim().equals(inspection.getItemId()))
-            .toList();
+        Map<String, String> wanted = about(projectId, productionRunId, lotId, itemId);
+        return inspectionResponses(inspectionRepository.findAll((root, query, cb) -> ListPredicates.equal(cb, root, wanted),
+            Sort.by(Sort.Direction.DESC, "inspectedAt")));
+    }
+
+    private static Map<String, String> about(String projectId, String productionRunId, String lotId, String itemId) {
+        Map<String, String> wanted = new LinkedHashMap<>();
+        wanted.put("projectId", projectId);
+        wanted.put("productionRunId", trimToNull(productionRunId));
+        wanted.put("lotId", trimToNull(lotId));
+        wanted.put("itemId", trimToNull(itemId));
+        return wanted;
+    }
+
+    List<QualityInspectionResponse> inspectionResponses(List<QualityInspection> inspections) {
         Names names = names(
             inspections.stream().map(QualityInspection::getProductionRunId),
             inspections.stream().map(QualityInspection::getItemId),
@@ -144,19 +150,14 @@ public class QualityServiceImpl implements QualityService {
     @Override
     public List<DefectResponse> listDefects(String projectId, String productionRunId, String lotId, String itemId, boolean openOnly) {
         projectAccessService.requireProjectReadAccess(projectId);
-        String runFilter = trimToNull(productionRunId);
-        String lotFilter = trimToNull(lotId);
-        List<DefectLog> found = runFilter != null
-            ? defectLogRepository.findAllByProductionRunIdOrderByLoggedAtDesc(runFilter)
-            : lotFilter != null
-                ? defectLogRepository.findAllByLotIdOrderByLoggedAtDesc(lotFilter)
-                : defectLogRepository.findAllByProjectIdOrderByLoggedAtDesc(projectId);
-        List<DefectLog> defects = found.stream()
-            .filter(defect -> projectId.equals(defect.getProjectId()))
-            .filter(defect -> lotFilter == null || lotFilter.equals(defect.getLotId()))
-            .filter(defect -> trimToNull(itemId) == null || itemId.trim().equals(defect.getItemId()))
-            .filter(defect -> !openOnly || !defect.isResolved())
-            .toList();
+        Map<String, String> wanted = about(projectId, productionRunId, lotId, itemId);
+        return defectResponses(defectLogRepository.findAll((root, query, cb) -> openOnly
+            // As DefectLog.isResolved says it.
+            ? cb.and(ListPredicates.equal(cb, root, wanted), cb.or(cb.isNull(root.get("resolvedYn")), cb.notEqual(root.get("resolvedYn"), "Y")))
+            : ListPredicates.equal(cb, root, wanted), Sort.by(Sort.Direction.DESC, "loggedAt")));
+    }
+
+    List<DefectResponse> defectResponses(List<DefectLog> defects) {
         Names names = names(
             defects.stream().map(DefectLog::getProductionRunId),
             defects.stream().map(DefectLog::getItemId),
