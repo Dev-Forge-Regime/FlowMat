@@ -1103,3 +1103,119 @@ test('a dimension style\'s factor, prefix and suffix are saved and there when th
   await expect(panel.getByLabel('Prefix')).toHaveValue('R ')
   await expect(panel.getByLabel('Suffix')).toHaveValue(' mm')
 })
+
+// A block of one rectangle, placed once.
+const part = { ...rectangle, id: 'inner-1', x: 0, y: 0, width: 80, height: 50 }
+const placed = { id: 'shape-2', type: 'insert', x: 200, y: 150, width: 80, height: 50, rotation: 0, opacity: 1,
+  parentId: null, locked: false, hidden: false, order: 1, geometry: { blockId: 'block-1', scale: 1 }, style: {},
+  version: 1, versionNonce: 1 }
+
+async function editingBlock(page: Page) {
+  const server = await serve(page)
+  savedElsewhere(server.drawing, { elements: [placed], blocks: [{ id: 'block-1', name: 'Pump',
+    base: { x: 0, y: 0 }, elements: [part] }] as never })
+  await page.reload()
+  const box = (await shapes(page).first().boundingBox())!
+  await page.mouse.click(box.x + 1, box.y + box.height / 2)
+  await page.getByRole('tab', { name: 'Blocks and tables' }).click()
+  await page.getByRole('button', { name: 'Edit block' }).click()
+  await expect(page.getByText('Editing block: Pump')).toBeVisible()
+  return server
+}
+
+test('a block being edited is not saved until it is closed, and leaving asks first', async ({ page }) => {
+  const server = await editingBlock(page)
+  expect((await surface(page).boundingBox())!.height).toBeGreaterThanOrEqual(300)
+  await clickTool(page, 'Line')
+  await press(page, 300, 300)
+  await press(page, 500, 300)
+  await page.keyboard.press('Escape')
+  await page.screenshot({ path: 'test-results/block-edit.png' })
+  expect(server.writes).toEqual([])
+
+  const staying = await answerNext(page, 'dismiss')
+  await page.getByRole('link', { name: 'Workflow' }).click()
+  expect(await staying.answered).toContain('block being edited is not saved')
+  await expect(page.getByText('Editing block: Pump')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Save and close' }).click()
+  await expect.poll(() => server.writes).toEqual(['PUT'])
+  await expect(saveState(page)).toHaveText('Saved')
+  expect((server.drawing.blocks as unknown as { elements: unknown[] }[])[0].elements).toHaveLength(2)
+  await page.getByRole('link', { name: 'Workflow' }).click()
+  await expect(page).not.toHaveURL(/\/drawing$/)
+})
+
+for (const [width, height] of [[1440, 900], [390, 844]]) {
+  test(`the properties window leaves the tools free and keeps what is typed while others save (${width})`, async ({ page }) => {
+    const said = await channel(page)
+    const server = await serve(page, { elements: [{ ...rectangle, x: 60, y: 200 }] })
+    await page.setViewportSize({ width, height })
+    await still(page)
+    const box = (await shapes(page).first().boundingBox())!
+    await page.mouse.click(box.x + 1, box.y + box.height / 2)
+    await clickTool(page, 'Properties')
+    const panel = page.getByRole('group', { name: 'Properties' })
+    await expect(panel).toBeVisible()
+    expect((await layout(page)).over).toEqual([])
+    const field = panel.getByRole('textbox').first()
+    await field.click()
+    await field.fill('123')
+    // Subscribed, and the read that follows connecting is over.
+    await page.waitForTimeout(500)
+
+    savedElsewhere(server.drawing, { elements: [...server.drawing.elements,
+      // Inside the view, which opens on what is drawn.
+      { ...rectangle, id: 'shape-9', x: 90, y: 220, width: 40, height: 30, order: 5 }] })
+    said.tell()
+    await expect(shapes(page)).toHaveCount(2)
+    await expect(field).toHaveValue('123')
+    await expect(field).toBeFocused()
+  })
+}
+
+// The windows that came with the newer editor, on the Korean screen: nothing of theirs is left in English.
+test('the properties window and the block editor speak Korean', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('flowmat.language', 'ko'))
+  const server = await serve(page)
+  savedElsewhere(server.drawing, { elements: [placed], blocks: [{ id: 'block-1', name: '펌프',
+    base: { x: 0, y: 0 }, elements: [part] }] as never })
+  await page.reload()
+  const box = (await shapes(page).first().boundingBox())!
+  await page.mouse.click(box.x + 1, box.y + box.height / 2)
+  // Words of three letters or more in what can be read or is said of a control; file format names are the same in Korean, and the workflow's name is its own.
+  const english = () => page.locator('.drawing-page').evaluate((root) => {
+    const said = [(root as HTMLElement).innerText, ...[...root.querySelectorAll('[aria-label], [title], [placeholder]')]
+      .filter((element) => element.checkVisibility({ visibilityProperty: true }))
+      .flatMap((element) => ['aria-label', 'title', 'placeholder'].map((name) => element.getAttribute(name) ?? ''))].join('\n')
+    return [...new Set(said.match(/[A-Za-z]{3,}/g) ?? [])].filter((word) => !['DXF', 'PDF', 'SVG', 'Press', 'line'].includes(word))
+  })
+
+  await clickTool(page, '속성')
+  await expect(page.getByRole('group', { name: '속성' })).toBeVisible()
+  expect(await english()).toEqual([])
+  await clickTool(page, '속성')
+  await page.getByRole('tab', { name: '블록·표' }).click()
+  await page.getByRole('button', { name: '블록 편집' }).click()
+  await expect(page.getByText('블록 편집: 펌프')).toBeVisible()
+  expect(await english()).toEqual([])
+})
+
+test('a value typed in the properties window is saved on pressing the empty drawing', async ({ page }) => {
+  const server = await serve(page, { elements: [{ ...rectangle }] })
+  const box = (await shapes(page).first().boundingBox())!
+  await page.mouse.click(box.x + 1, box.y + box.height / 2)
+  await clickTool(page, 'Properties')
+  const field = page.getByRole('group', { name: 'Properties' }).getByLabel('Width')
+  await field.fill('123')
+  expect(server.writes).toEqual([])
+
+  // A corner of the drawing, where there is nothing.
+  await still(page)
+  const area = (await surface(page).boundingBox())!
+  await page.mouse.click(area.x + 8, area.y + area.height - 8)
+
+  await expect.poll(() => server.writes).toEqual(['PATCH'])
+  await expect(saveState(page)).toHaveText('Saved')
+  expect(JSON.stringify(server.drawing.elements[0])).toContain('123')
+})
