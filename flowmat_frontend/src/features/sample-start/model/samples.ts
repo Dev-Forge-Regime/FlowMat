@@ -116,7 +116,7 @@ interface SampleKo {
 
 const SAMPLES_KO: Record<string, SampleKo> = {
   'melon-milk': {
-    projectName: '메론우유 견본', workflowName: '메론우유', target: 'Plan 패널에 1,000병을 물어보세요.',
+    projectName: '메론우유 견본', workflowName: '메론우유', target: '계획 패널에 1,000병을 물어보세요.',
     items: {
       'MM-MILK': '원유', 'MM-SYRUP': '멜론 시럽', 'MM-SUGAR': '설탕', 'MM-BOTTLE': '빈 병', 'MM-BOX': '상자(24병)',
       'MM-MIX': '메론우유 혼합액', 'MM-FILLED': '충전된 병', 'MM-PRODUCT': '메론우유',
@@ -124,7 +124,7 @@ const SAMPLES_KO: Record<string, SampleKo> = {
     nodes: { 'Receive milk': '원유 입고', Mix: '혼합', Fill: '충전', Pack: '포장' },
   },
   stool: {
-    projectName: '의자 조립 견본', workflowName: '의자', target: 'Plan 패널에 의자 200개를 물어보세요.',
+    projectName: '의자 조립 견본', workflowName: '의자', target: '계획 패널에 의자 200개를 물어보세요.',
     items: {
       'ST-BOARD': '참나무 판', 'ST-SEAT': '좌판', 'ST-SCREW': '나사', 'ST-BOX': '상자', 'ST-LEG': '다리(재단)',
       'ST-LEG-S': '다리(샌딩)', 'ST-RAW': '의자(조립품)', 'ST-STOOL': '의자',

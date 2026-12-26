@@ -1,3 +1,5 @@
+import { translateServerMessage } from '../../../shared/i18n/serverMessages'
+import { errorMessage } from '../../../shared/lib/errorMessage'
 import { NotificationsPanel } from './NotificationsPanel'
 import { useEffect, useMemo, useState, type FormEvent, type MouseEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
@@ -357,7 +359,7 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
             <p className="mb-3 text-xs text-[var(--hp-muted)]">
               {ownDataStart
                 ? t('Opens the guide for bringing in your items, BOMs and stock.')
-                : purpose === 'erp' ? t('Opens the partners screen, without a flow chart.') : t('Also makes the first flow chart and opens the editor.')}
+                : purpose === 'erp' ? t('Opens the partners screen, without a workflow.') : t('Also makes the first workflow and opens the editor.')}
             </p>
 
             <input
@@ -382,9 +384,9 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
               onChange={(event) => setPurpose(event.target.value as keyof typeof EDITION_PRESETS)}
               className="mb-2 w-full rounded-[11px] border-2 border-[var(--hp-line)] bg-[var(--hp-bg)] px-3.5 py-2.5 text-sm text-[var(--hp-text)] outline-none focus:border-[var(--accent)]"
             >
-              <option value="all">{t('Everything: ERP, MES, flow charts')}</option>
-              <option value="erp">{t('ERP only: partners, sales, purchasing, invoices (no flow charts)')}</option>
-              <option value="mes">{t('MES and flow charts')}</option>
+              <option value="all">{t('Everything: ERP, MES, workflows')}</option>
+              <option value="erp">{t('ERP only: partners, sales, purchasing, invoices (no workflows)')}</option>
+              <option value="mes">{t('MES and workflows')}</option>
             </select>
 
             {teamOrganizations.length > 0 && (
@@ -413,9 +415,7 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
 
             {createProjectMutation.isError && (
               <p className="mt-2 text-[12.5px] text-[var(--hp-danger)]">
-                {createProjectMutation.error instanceof Error
-                  ? createProjectMutation.error.message
-                  : t('Could not create the project.')}
+                {errorMessage(createProjectMutation.error, t('Could not create the project.'))}
               </p>
             )}
           </form>
@@ -428,7 +428,7 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
               className="mb-3.5 flex min-w-0 items-baseline gap-1.5 text-[13px] font-semibold"
               title={selectedProjectId}
             >
-              <span className="flex-shrink-0">{t('New flow chart')}</span>
+              <span className="flex-shrink-0">{t('New workflow')}</span>
               <span className="truncate text-xs font-normal text-[var(--hp-faint)]">
                 {selectedProject
                   ? `· ${selectedProject.projectName}`
@@ -439,7 +439,7 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
             <input
               value={workflowName}
               onChange={(event) => setWorkflowName(event.target.value)}
-              placeholder={t('Flow chart name')}
+              placeholder={t('Workflow name')}
               required
               className="mb-2 w-full rounded-[11px] border-2 border-[var(--hp-line)] bg-[var(--hp-bg)] px-3.5 py-2.5 text-sm text-[var(--hp-text)] outline-none placeholder:text-[var(--hp-faint)] focus:border-[var(--accent)] focus:shadow-[0_0_0_3px_var(--accent-bg)]"
             />
@@ -462,14 +462,12 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
 
             {createWorkflowMutation.isError && (
               <p className="mt-2 text-[12.5px] text-[var(--hp-danger)]">
-                {createWorkflowMutation.error instanceof Error
-                  ? createWorkflowMutation.error.message
-                  : t('Could not create the flow chart.')}
+                {errorMessage(createWorkflowMutation.error, t('Could not create the workflow.'))}
               </p>
             )}
           </form> : <section aria-label={t('Start with ERP')} className="flex h-full min-w-0 flex-col rounded-2xl bg-[var(--hp-card)] p-5">
             <h2 className="mb-1 text-[13px] font-semibold">{t('Start with ERP')}</h2>
-            <p className="mb-3 text-xs text-[var(--hp-muted)]">{t('This project is used without flow charts. Add partners, then go on to quotes and orders, shipments, sales invoices and payments.')}</p>
+            <p className="mb-3 text-xs text-[var(--hp-muted)]">{t('This project is used without workflows. Add partners, then go on to quotes and orders, shipments, sales invoices and payments.')}</p>
             <div className="flex flex-wrap gap-2">
               {projectLinks.filter((item) => item.module === 'erp').map((item) => (
                 <Link key={item.label} to={item.to} className="rounded-full border border-[var(--hp-line)] px-3 py-1 text-[12.5px] text-[var(--hp-muted)] hover:border-[var(--accent)] hover:text-[var(--hp-text)]">
@@ -493,9 +491,7 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
 
         {isProjectsError && (
           <p className="mb-4 text-sm text-[var(--hp-danger)]">
-            {projectsError instanceof Error
-              ? projectsError.message
-              : t('Could not load the projects.')}
+            {errorMessage(projectsError, t('Could not load the projects.'))}
           </p>
         )}
 
@@ -547,7 +543,7 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
 
         {flowOn && <>
         <div className="mb-3.5 flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-[var(--hp-muted)]">{t('Flow charts')}</h2>
+          <h2 className="text-sm font-semibold text-[var(--hp-muted)]">{t('Workflows')}</h2>
         </div>
 
         {!selectedProjectId && (
@@ -562,9 +558,7 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
 
         {selectedProjectId && isWorkflowsError && (
           <p className="text-sm text-[var(--hp-danger)]">
-            {workflowsError instanceof Error
-              ? workflowsError.message
-              : t('Could not load the flow charts.')}
+            {errorMessage(workflowsError, t('Could not load the workflows.'))}
           </p>
         )}
 
@@ -573,7 +567,7 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
           !isWorkflowsError &&
           workflows.length === 0 && (
             <p className="text-sm text-[var(--hp-faint)]">
-              {t('This project has no flow charts yet.')}
+              {t('This project has no workflows yet.')}
             </p>
           )}
 
@@ -724,7 +718,7 @@ export function HomeRoute() {
             ? String((error as { message: unknown }).message)
             : t('Could not sign you in or up.')
 
-      setAuthError(message)
+      setAuthError(translateServerMessage(message))
       setShowDormantHelp(message.toLowerCase().includes('dormant'))
     }
   }
@@ -742,9 +736,7 @@ export function HomeRoute() {
       setAuthInfo(t('A verification code was sent to your e-mail.'))
     } catch (error) {
       setAuthError(
-        error instanceof Error
-          ? error.message
-          : t('Could not send the verification code.')
+        errorMessage(error, t('Could not send the verification code.'))
       )
     }
   }
@@ -764,9 +756,7 @@ export function HomeRoute() {
     } catch (error) {
       setIsEmailVerified(false)
       setAuthError(
-        error instanceof Error
-          ? error.message
-          : t('Could not verify the e-mail.')
+        errorMessage(error, t('Could not verify the e-mail.'))
       )
     }
   }
@@ -782,9 +772,7 @@ export function HomeRoute() {
       )
     } catch (error) {
       setAuthError(
-        error instanceof Error
-          ? error.message
-          : t('Could not request reactivation.')
+        errorMessage(error, t('Could not request reactivation.'))
       )
     }
   }
@@ -813,9 +801,7 @@ export function HomeRoute() {
       )
     } catch (error) {
       setAuthError(
-        error instanceof Error
-          ? error.message
-          : t('Could not make the account dormant.')
+        errorMessage(error, t('Could not make the account dormant.'))
       )
     }
   }
