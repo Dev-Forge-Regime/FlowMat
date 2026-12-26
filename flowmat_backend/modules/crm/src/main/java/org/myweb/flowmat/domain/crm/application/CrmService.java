@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -41,6 +42,7 @@ import org.myweb.flowmat.domain.sales.application.publicapi.SalesOrderView;
 import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
 import org.myweb.flowmat.global.id.IdGenerator;
+import org.myweb.flowmat.global.paging.ListPredicates;
 import org.myweb.flowmat.global.util.DocumentNumbers;
 import org.myweb.flowmat.global.util.StorableText;
 import org.springframework.stereotype.Service;
@@ -153,9 +155,11 @@ public class CrmService {
     public List<CrmActivityResponse> activities(String projectId, String partnerId, String opportunityId) {
         String project = required(projectId, "projectId");
         access.requireProjectReadAccess(project);
-        return activityResponses(project, activities.findAllByProjectId(project).stream()
-            .filter(one -> blank(partnerId) || partnerId.trim().equals(one.getPartnerId()))
-            .filter(one -> blank(opportunityId) || opportunityId.trim().equals(one.getOpportunityId()))
+        Map<String, String> wanted = new LinkedHashMap<>();
+        wanted.put("projectId", project);
+        wanted.put("partnerId", blank(partnerId) ? null : partnerId.trim());
+        wanted.put("opportunityId", blank(opportunityId) ? null : opportunityId.trim());
+        return activityResponses(project, activities.findAll((root, query, cb) -> ListPredicates.equal(cb, root, wanted)).stream()
             .sorted(Comparator.comparing(CrmActivity::getHappenedOn).thenComparing(CrmActivity::getCreatedAt).reversed())
             .toList());
     }
@@ -165,8 +169,7 @@ public class CrmService {
     public List<CrmActivityResponse> followUps(String projectId) {
         String project = required(projectId, "projectId");
         access.requireProjectReadAccess(project);
-        return activityResponses(project, activities.findAllByProjectId(project).stream()
-            .filter(one -> one.getNextStep() != null && one.getNextStepDoneAt() == null)
+        return activityResponses(project, activities.findAllByProjectIdAndNextStepIsNotNullAndNextStepDoneAtIsNull(project).stream()
             .sorted(Comparator.comparing(CrmActivity::getNextStepOn, Comparator.nullsLast(Comparator.naturalOrder()))
                 .thenComparing(CrmActivity::getCreatedAt))
             .toList());
@@ -240,15 +243,22 @@ public class CrmService {
 
     // Opportunities (decisions 4 and 5).
 
-    /** The project's opportunities, newest number first; a stage keeps only those at it. */
+    /** The project's opportunities, newest number first; a stage keeps only those at it, and open only those neither won nor lost. */
     @Transactional(readOnly = true)
-    public List<OpportunityResponse> opportunities(String projectId, String stage) {
+    public List<OpportunityResponse> opportunities(String projectId, String stage, boolean open) {
         String project = required(projectId, "projectId");
         access.requireProjectReadAccess(project);
+        Map<String, String> wanted = new LinkedHashMap<>();
+        wanted.put("projectId", project);
+        wanted.put("stage", blank(stage) ? null : stage.trim());
+        return responses(project, opportunities.findAll((root, query, cb) -> open
+                ? cb.and(ListPredicates.equal(cb, root, wanted), cb.not(root.get("stage").in(Opportunity.WON, Opportunity.LOST)))
+                : ListPredicates.equal(cb, root, wanted)).stream()
+            .sorted(Comparator.comparing(Opportunity::getOpportunityNumber, DocumentNumbers.ORDER).reversed()).toList());
+    }
+
+    List<OpportunityResponse> responses(String project, List<Opportunity> found) {
         Map<String, String> names = partnerNames(project);
-        List<Opportunity> found = opportunities.findAllByProjectId(project).stream()
-            .filter(one -> blank(stage) || stage.trim().equals(one.getStage()))
-            .sorted(Comparator.comparing(Opportunity::getOpportunityNumber, DocumentNumbers.ORDER).reversed()).toList();
         Map<String, List<OpportunityLineResponse>> linesOf = lineResponses(found.stream().map(Opportunity::getOpportunityId).toList());
         return found.stream().map(one -> opportunity(one, names, linesOf)).toList();
     }
@@ -523,7 +533,7 @@ public class CrmService {
             one.getCreatedBy(), one.getCreatedAt(), one.getUpdatedBy(), one.getUpdatedAt());
     }
 
-    private Map<String, String> partnerNames(String project) {
+    Map<String, String> partnerNames(String project) {
         return partners.list(project).stream().collect(Collectors.toMap(PartnerView::partnerId, PartnerView::partnerName, (a, b) -> a));
     }
 
