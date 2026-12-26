@@ -47,7 +47,7 @@ public class WorkflowEditorDocumentService {
     static final int MAX_DRAWING_BYTES = 16 * 1024 * 1024;
     /** What an element's fixed fields count for, so that the drawing limit also bounds the number of elements. */
     static final int ELEMENT_BYTES = 200;
-    /** The newest document version: layouts, and dimension styles that change what is written. */
+    /** Layouts, and dimension styles that change what is written. */
     private static final int LAYOUT_VERSION = 6;
 
     private final WorkflowEditorDocumentRepository documentRepository;
@@ -341,15 +341,22 @@ public class WorkflowEditorDocumentService {
         int version = drafting ? 2 : 1;
         // Older screens would take what only a layout uses for unused, and would not scale or label a measured value.
         Set<String> rewording = rewording(styles);
-        if (!readLayouts(document).isEmpty()) {
+        Set<String> toleranced = toleranced(styles);
+        JsonNode layouts = readLayouts(document);
+        if (!layouts.isEmpty()) {
             version = LAYOUT_VERSION;
+        }
+        for (JsonNode layout : layouts) {
+            for (JsonNode part : layout.path("elements")) {
+                version = Math.max(version, partVersion(part, toleranced));
+            }
         }
         for (JsonNode block : blocks) {
             for (JsonNode part : block.path("elements")) {
-                version = Math.max(version, EditorElementRules.version(part.path("type").textValue()));
+                version = Math.max(version, partVersion(part, toleranced));
                 if (rewording.contains(part.path("geometry").path("styleId").textValue())
                     || rewords(part.path("type").textValue(), part.path("style"))) {
-                    version = LAYOUT_VERSION;
+                    version = Math.max(version, LAYOUT_VERSION);
                 }
             }
         }
@@ -357,7 +364,8 @@ public class WorkflowEditorDocumentService {
         long total = compactBytes(document.getLayersJson()) + compactBytes(document.getBlocksJson())
             + compactBytes(document.getLayoutsJson()) + compactBytes(document.getExtraJson());
         for (WorkflowEditorElement element : elements) {
-            version = Math.max(version, EditorElementRules.version(element.getElementType()));
+            version = Math.max(version, EditorElementRules.version(element.getElementType(),
+                readJson(element.getGeometryJson()), readJson(element.getStyleJson()), toleranced));
             if (element.getLayerId() != null || element.getByLayerJson() != null
                 || EditorElementRules.isDraftingStyle(readJson(element.getStyleJson()))) {
                 version = Math.max(version, 2);
@@ -365,7 +373,7 @@ public class WorkflowEditorDocumentService {
             if ((!rewording.isEmpty()
                 && rewording.contains(readJson(element.getGeometryJson()).path("styleId").textValue()))
                 || rewords(element.getElementType(), readJson(element.getStyleJson()))) {
-                version = LAYOUT_VERSION;
+                version = Math.max(version, LAYOUT_VERSION);
             }
             carried += bytes(element.getExtraJson());
             total += ELEMENT_BYTES + compactBytes(element.getGeometryJson()) + compactBytes(element.getStyleJson())
@@ -380,6 +388,22 @@ public class WorkflowEditorDocumentService {
                 + MAX_DRAWING_BYTES + ".");
         }
         document.setSchemaVersion(version);
+    }
+
+    /** The version an element kept as it was sent, in a block or on a layout, needs. */
+    private static int partVersion(JsonNode part, Set<String> toleranced) {
+        return EditorElementRules.version(part.path("type").textValue(), part.path("geometry"), part.path("style"), toleranced);
+    }
+
+    /** The ids of the dimension styles that add a tolerance. */
+    private static Set<String> toleranced(JsonNode styles) {
+        Set<String> ids = new HashSet<>();
+        for (JsonNode style : styles) {
+            if (style.hasNonNull("tolerance") && style.path("id").isTextual()) {
+                ids.add(style.path("id").textValue());
+            }
+        }
+        return ids;
     }
 
     /** The ids of the dimension styles that write a value otherwise than it was measured. */
@@ -458,7 +482,7 @@ public class WorkflowEditorDocumentService {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "Editor document request is required.");
         }
         int schemaVersion = request.schemaVersion() == null ? 1 : request.schemaVersion();
-        if (schemaVersion < 1 || schemaVersion > LAYOUT_VERSION) {
+        if (schemaVersion < 1 || schemaVersion > EditorElementRules.ANNOTATION_VERSION) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "Unsupported editor document schemaVersion.");
         }
         if (request.camera() != null && !request.camera().isObject()) {
