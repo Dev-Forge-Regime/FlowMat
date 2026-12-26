@@ -27,6 +27,7 @@ import { useUpdateWorkflowMutation } from '../../../entities/workflow/api/useUpd
 import { useLocation, useNavigate } from 'react-router-dom'
 import { NodePaletteSidebar } from './NodePaletteSidebar'
 import { DomainPackSection } from './DomainPackSection'
+import { useLeaveUnsaved } from '../model/useLeaveUnsaved'
 import { SemanticPassport, type PassportPosition } from './SemanticPassport'
 import { RouteProbe } from './RouteProbe'
 import { DiagramNav } from './DiagramNav'
@@ -143,6 +144,7 @@ export function WorkflowCanvasPage({ canvas, projectId: _projectId }: Props) {
     createConnection,
   } = useWorkflowCanvasActions({ canvas, clearSelection })
 
+  useLeaveUnsaved(canvas)
   const navigate = useNavigate()
   const updateWorkflowMutation = useUpdateWorkflowMutation()
   const workflowsQuery = useWorkflowsQuery(canvas.workflow.projectId)

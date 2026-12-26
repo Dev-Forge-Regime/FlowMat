@@ -31,7 +31,11 @@ function placeClearOf(chip: HTMLElement, processId: string): OpenPlace | null {
   const node = canvas?.querySelector(`.react-flow__node[data-id="${CSS.escape(processId)}"]`)
   if (!canvas || !node) return null
   const frame = canvas.getBoundingClientRect()
-  const box = node.getBoundingClientRect()
+  // Its small toolbar above it counts as the process's place too.
+  const taken = [node, canvas.querySelector(`.react-flow__node-toolbar[data-id~="${CSS.escape(processId)}"]`)]
+    .flatMap((one) => (one ? [one.getBoundingClientRect()] : []))
+  const box = { left: Math.min(...taken.map((one) => one.left)), right: Math.max(...taken.map((one) => one.right)),
+    top: Math.min(...taken.map((one) => one.top)), bottom: Math.max(...taken.map((one) => one.bottom)) }
   const gap = homeGap()
   const tools = canvas.querySelector('.diagram-nav')?.getBoundingClientRect()
   const floor = tools ? tools.top - frame.top - EDGE_GAP : canvas.clientHeight - gap
