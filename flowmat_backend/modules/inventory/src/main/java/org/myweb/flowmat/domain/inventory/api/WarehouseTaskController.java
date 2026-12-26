@@ -9,7 +9,9 @@ import org.myweb.flowmat.domain.inventory.api.dto.request.WarehouseTaskCancelReq
 import org.myweb.flowmat.domain.inventory.api.dto.request.WarehouseTaskCompleteRequest;
 import org.myweb.flowmat.domain.inventory.api.dto.request.WarehouseTaskCreateRequest;
 import org.myweb.flowmat.domain.inventory.api.dto.response.PickListResponse;
+import org.myweb.flowmat.domain.inventory.api.dto.response.WarehouseTaskPageResponse;
 import org.myweb.flowmat.domain.inventory.api.dto.response.WarehouseTaskResponse;
+import org.myweb.flowmat.domain.inventory.application.WarehouseTaskSearchService;
 import org.myweb.flowmat.domain.inventory.application.WarehouseTaskService;
 import org.myweb.flowmat.global.response.ApiResponse;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,6 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class WarehouseTaskController {
 
     private final WarehouseTaskService warehouseTaskService;
+    private final WarehouseTaskSearchService searchService;
 
     @GetMapping
     public ApiResponse<List<WarehouseTaskResponse>> list(
@@ -37,6 +40,20 @@ public class WarehouseTaskController {
         @RequestParam(required = false) String assignedTo
     ) {
         return ApiResponse.ok(warehouseTaskService.list(projectId, status, workOrderId, assignedTo));
+    }
+
+    /** A page of the tasks that match, newest first (docs/architecture/adr/ADR-103-list-paging.md). */
+    @GetMapping("/search")
+    public ApiResponse<WarehouseTaskPageResponse> search(
+        @RequestParam(required = false) String projectId,
+        @RequestParam(required = false) String status,
+        @RequestParam(required = false) String assignedTo,
+        @RequestParam(defaultValue = "false") boolean unassigned,
+        @RequestParam(value = "q", required = false) String text,
+        @RequestParam(required = false) Integer limit,
+        @RequestParam(required = false) String cursor
+    ) {
+        return ApiResponse.ok(searchService.search(projectId, status, assignedTo, unassigned, text, limit, cursor));
     }
 
     @PostMapping

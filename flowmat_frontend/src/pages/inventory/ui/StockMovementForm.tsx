@@ -24,6 +24,7 @@ export function StockMovementForm({
   inventory,
   earlier,
   onUseEarlier,
+  unit,
   packUnit,
   packQty,
   itemCode,
@@ -33,6 +34,8 @@ export function StockMovementForm({
   inventory: InventoryDto
   earlier?: LotRecord | null
   onUseEarlier?: () => void
+  /** The item's stock unit, which the quantities are in. */
+  unit?: string
   /** What the item is bought in and how many stock units one holds; a receipt can then be typed in those units. */
   packUnit?: string | null
   packQty?: number | null
@@ -40,6 +43,7 @@ export function StockMovementForm({
   itemCode?: string
   itemCondition?: string | null
 }) {
+  const withUnit = (value: number | null | undefined) => `${formatQty(value)} ${unit ?? ''}`.trim()
   const movement = useStockMovementMutation(projectId)
   const transfer = useStockTransferMutation(projectId)
   const [action, setAction] = useState<Action>('receipt')
@@ -154,7 +158,7 @@ export function StockMovementForm({
         </div>
       )}
       <span data-span="row" className="ui-form-note">
-        {t('{available} available · {reserved} reserved', { available: formatQty(inventory.availableQuantity), reserved: formatQty(inventory.reservedQuantity) })}
+        {t('{available} available · {reserved} reserved', { available: withUnit(inventory.availableQuantity), reserved: withUnit(inventory.reservedQuantity) })}
         {quarantined ? ` · ${t('quarantined: issue, reserve and move are refused until released')}` : ''}
         {moving ? ` · ${t('reserved stock stays here; the stock joins the record of the same item and LOT at the new place')}` : ''}
       </span>
@@ -185,7 +189,7 @@ export function StockMovementForm({
           {t('LOT {lot} expires {date}{before} and has {quantity} available at {place}.', {
             lot: earlier.lot.lotNo, date: earlier.lot.expiryDate ?? '',
             before: inventory.lotNo ? ` (${t('before this LOT {lot}', { lot: inventory.lotNo })})` : '',
-            quantity: formatQty(earlier.inventory.availableQuantity), place: earlier.inventory.location ?? t('no location'),
+            quantity: withUnit(earlier.inventory.availableQuantity), place: earlier.inventory.location ?? t('no location'),
           })}{' '}
           {onUseEarlier && (
             <button type="button" disabled={pending} data-act="tiny" onClick={onUseEarlier}>

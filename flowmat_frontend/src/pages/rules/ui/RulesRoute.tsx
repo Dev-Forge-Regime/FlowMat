@@ -224,68 +224,70 @@ export function RulesRoute() {
             : <EmptyState message={t('No rules yet. Add one with the form.')} />
           )}
           {visibleRules.length > 0 && (
-            <table aria-label={t('Flow Rules')} data-width="full" data-density="cozy">
-              <thead>
-                <tr className="ui-thead-row">
-                  <th>{t('On')}</th>
-                  <th>{t('Name')}</th>
-                  <th>{nameOf('ruleColumn', 'Target')}</th>
-                  <th>{t('Condition')}</th>
-                  <th>{t('Action')}</th>
-                  <th>{t('Priority')}</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {visibleRules.map((rule) => (
-                  <tr
-                    key={rule.ruleId}
-                    data-row={rule.ruleId}
-                    className={[
-                      'ui-row',
-                      editingRule?.ruleId === rule.ruleId ? 'ui-row--active' : '',
-                      rule.enabledYn === 'Y' ? '' : 'ui-row--off',
-                    ].filter(Boolean).join(' ')}
-                  >
-                    <td>
-                      <input
-                        type="checkbox"
-                        aria-label={t('Enable {ruleName}', { ruleName: rule.ruleName })}
-                        checked={rule.enabledYn === 'Y'}
-                        disabled={updateMutation.isPending}
-                        onChange={() => toggleEnabled(rule)}
-                      />
-                    </td>
-                    <td>
-                      <div>{rule.ruleName}</div>
-                      {rule.ruleDesc && <div className="ui-meta ui-meta--faint">{rule.ruleDesc}</div>}
-                    </td>
-                    <td>
-                      <div className="ui-meta--tiny">{nameOf('ruleTarget', rule.targetType)}</div>
-                      <div>{describeTarget(rule)}</div>
-                    </td>
-                    <td>
-                      {rule.conditionType === 'expression' ? <code>{rule.conditionExpression}</code> : nameOf('ruleCondition', rule.conditionType)}
-                    </td>
-                    <td className="ui-dim">{nameOf('ruleAction', rule.actionType)}</td>
-                    <td className="ui-dim">{rule.priority}</td>
-                    <td className="ui-nowrap">
-                      <button type="button" onClick={() => { startEdit(rule); showForm(formRef.current) }}>
-                        {t('Edit')}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(rule.ruleId)}
-                        disabled={deleteMutation.isPending}
-                        data-tone="danger"
-                      >
-                        {t('Delete')}
-                      </button>
-                    </td>
+            <div className="ui-scroll-x">
+              <table aria-label={t('Flow Rules')} data-width="full" data-density="cozy">
+                <thead>
+                  <tr className="ui-thead-row">
+                    <th>{t('On')}</th>
+                    <th>{t('Name')}</th>
+                    <th>{nameOf('ruleColumn', 'Target')}</th>
+                    <th>{t('Condition')}</th>
+                    <th>{t('Action')}</th>
+                    <th>{t('Priority')}</th>
+                    <th></th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {visibleRules.map((rule) => (
+                    <tr
+                      key={rule.ruleId}
+                      data-row={rule.ruleId}
+                      className={[
+                        'ui-row',
+                        editingRule?.ruleId === rule.ruleId ? 'ui-row--active' : '',
+                        rule.enabledYn === 'Y' ? '' : 'ui-row--off',
+                      ].filter(Boolean).join(' ')}
+                    >
+                      <td>
+                        <input
+                          type="checkbox"
+                          aria-label={t('Enable {ruleName}', { ruleName: rule.ruleName })}
+                          checked={rule.enabledYn === 'Y'}
+                          disabled={updateMutation.isPending}
+                          onChange={() => toggleEnabled(rule)}
+                        />
+                      </td>
+                      <td>
+                        <div>{rule.ruleName}</div>
+                        {rule.ruleDesc && <div className="ui-meta ui-meta--faint">{rule.ruleDesc}</div>}
+                      </td>
+                      <td>
+                        <div className="ui-meta--tiny">{nameOf('ruleTarget', rule.targetType)}</div>
+                        <div>{describeTarget(rule)}</div>
+                      </td>
+                      <td>
+                        {rule.conditionType === 'expression' ? <code>{rule.conditionExpression}</code> : nameOf('ruleCondition', rule.conditionType)}
+                      </td>
+                      <td className="ui-dim">{nameOf('ruleAction', rule.actionType)}</td>
+                      <td className="ui-dim">{rule.priority}</td>
+                      <td className="ui-nowrap">
+                        <button type="button" onClick={() => { startEdit(rule); showForm(formRef.current) }}>
+                          {t('Edit')}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(rule.ruleId)}
+                          disabled={deleteMutation.isPending}
+                          data-tone="danger"
+                        >
+                          {t('Delete')}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
           {deleteMutation.isError && (
             <p className="ui-danger ui-caption">

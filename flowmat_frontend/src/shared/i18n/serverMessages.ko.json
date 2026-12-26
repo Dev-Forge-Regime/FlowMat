@@ -828,6 +828,7 @@
 "To scrap stock, give both the stock record and the quantity.": "재고를 폐기하려면 재고 기록과 수량을 함께 주세요.",
 "Too many failed login attempts. Account is temporarily locked.": "로그인 실패가 너무 많습니다. 계정이 잠시 잠겼습니다.",
 "Too many items match; type more of the code or name.": "맞는 품목이 너무 많습니다. 코드나 이름을 더 적으세요.",
+"Too many items or LOTs match; type more of the name.": "맞는 품목이나 LOT이 너무 많습니다. 이름을 더 적으세요.",
 "Turn on at least one of ERP, MES and process flows.": "ERP, MES, 공정 흐름 가운데 하나 이상을 켜세요.",
 "Unable to resolve authenticated STOMP user.": "로그인한 STOMP 사용자를 알 수 없습니다.",
 "Unauthenticated STOMP frame.": "인증되지 않은 STOMP 프레임입니다.",

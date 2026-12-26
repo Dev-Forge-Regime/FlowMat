@@ -55,6 +55,7 @@ DB 제약: 종류·상태 CHECK, 수량 > 0, `(status = 'open') = (finished_at I
 | 요청 | 권한 | 설명 |
 |---|---|---|
 | `GET /warehouse-tasks?projectId=&status=&workOrderId=&assignedTo=` | 읽기 | 최신순. 응답에 `assignedTo` |
+| `GET /warehouse-tasks/search?projectId=&status=&assignedTo=&unassigned=&q=&limit=&cursor=` | 읽기 | 한 쪽씩, 최신순. `q`는 번호, 위치, LOT 번호, 품목([ADR-103](../architecture/adr/ADR-103-list-paging.md), API 2.21.0) |
 | `POST /warehouse-tasks` | 쓰기 | `{projectId, taskType?(putaway), inventoryId, quantity, toLocation, note?}` |
 | `POST /warehouse-tasks/pick-list` | 쓰기 | 위 피킹 목록 |
 | `POST /warehouse-tasks/{id}/complete` | 쓰기 | 이동 기록 후 done. 본문 `{quantity?, expectedToLocation?, expectedQuantity?}`(W6·W12·W16) |
