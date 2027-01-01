@@ -19,7 +19,7 @@ import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.bom.application.publicapi.BomRequirement;
 import org.myweb.flowmat.domain.bom.application.publicapi.BomQuery;
 import org.myweb.flowmat.domain.bom.application.publicapi.BomRevisionView;
-import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogQuery;
+import org.myweb.flowmat.domain.catalog.application.publicapi.EquipmentQuery;
 import org.myweb.flowmat.domain.catalog.application.publicapi.EquipmentWindow;
 import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogEquipmentView;
 import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogItemView;
@@ -63,7 +63,7 @@ public class WorkOrderReadinessService {
     private final ProductionRunRepository productionRunRepository;
     private final BomQuery bomQuery;
     private final OpenRunInputs openRunInputs;
-    private final CatalogQuery catalog;
+    private final EquipmentQuery equipmentQuery;
     private final StockAllocationRepository stockAllocationRepository;
 
     /** LOTs expiring within the stock alerts' warning window are called out: the same setting, read from inventory. */
@@ -147,7 +147,7 @@ public class WorkOrderReadinessService {
      * running orders are planned on it at the same time (none for equipment that runs work orders side by side, E12).
      */
     private void equipmentChecks(WorkOrder order, BigDecimal remaining, List<Check> checks) {
-        CatalogEquipmentView equipment = catalog.findProjectEquipment(order.getProjectId(), order.getEquipmentId()).orElse(null);
+        CatalogEquipmentView equipment = equipmentQuery.findProjectEquipment(order.getProjectId(), order.getEquipmentId()).orElse(null);
         if (equipment == null) {
             checks.add(new Check("equipment", FAIL, "The assigned equipment no longer exists; assign other equipment."));
             return;
@@ -179,7 +179,7 @@ public class WorkOrderReadinessService {
         Changeover changeover = changeover(order, equipment, start, sameEquipment);
         BigDecimal changeoverHours = changeover == null ? BigDecimal.ZERO : changeover.hours();
 
-        EquipmentWindow availability = catalog.equipmentWindow(equipment.equipmentId(), start, end).orElse(null);
+        EquipmentWindow availability = equipmentQuery.equipmentWindow(equipment.equipmentId(), start, end).orElse(null);
         if (availability == null) {
             checks.add(new Check("equipment", FAIL, "The assigned equipment no longer exists; assign other equipment."));
             return;
@@ -344,7 +344,7 @@ public class WorkOrderReadinessService {
         if (previous == null) {
             return null;
         }
-        java.util.OptionalInt minutes = catalog.changeoverMinutes(equipment.equipmentId(), previous.getTargetItemId(), order.getTargetItemId());
+        java.util.OptionalInt minutes = equipmentQuery.changeoverMinutes(equipment.equipmentId(), previous.getTargetItemId(), order.getTargetItemId());
         return minutes.isPresent() ? new Changeover(previous, minutes.getAsInt()) : null;
     }
 

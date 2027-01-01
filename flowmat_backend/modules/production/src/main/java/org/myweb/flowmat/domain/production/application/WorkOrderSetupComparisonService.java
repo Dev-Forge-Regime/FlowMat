@@ -5,7 +5,7 @@ import java.math.RoundingMode;
 import java.util.List;
 import java.util.OptionalInt;
 import lombok.RequiredArgsConstructor;
-import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogQuery;
+import org.myweb.flowmat.domain.catalog.application.publicapi.EquipmentQuery;
 import org.myweb.flowmat.domain.catalog.application.publicapi.EquipmentCostQuery;
 import org.myweb.flowmat.domain.production.api.dto.response.RunSetupCostResponse;
 import org.myweb.flowmat.domain.production.api.dto.response.WorkOrderSetupComparisonResponse;
@@ -28,7 +28,7 @@ public class WorkOrderSetupComparisonService {
 
     private final WorkOrderRepository workOrders;
     private final ProductionRunRepository runs;
-    private final CatalogQuery catalogQuery;
+    private final EquipmentQuery equipmentQuery;
     private final EquipmentCostQuery equipmentCosts;
     private final RunSetupService runSetups;
     private final ProjectAccess access;
@@ -49,7 +49,7 @@ public class WorkOrderSetupComparisonService {
                 .toList();
             WorkOrder previous = EquipmentSequence.previous(order.getPlannedStartAt(), sameEquipment);
             if (previous != null) {
-                OptionalInt minutes = catalogQuery.changeoverMinutes(equipmentId, previous.getTargetItemId(), order.getTargetItemId());
+                OptionalInt minutes = equipmentQuery.changeoverMinutes(equipmentId, previous.getTargetItemId(), order.getTargetItemId());
                 plannedMinutes = minutes.isPresent() ? minutes.getAsInt() : null;
             }
             BigDecimal rate = equipmentCosts.findHourlyRate(projectId, equipmentId).map(EquipmentCostQuery.EquipmentRate::hourlyCost)
