@@ -1308,6 +1308,8 @@ export interface ProjectMemberDto {
   projectMemberId: string
   projectId: string
   userId: string
+  /** Null when the user withdrew. */
+  userName?: string | null
   projectRole: string
   memberStatus: string
   joinedAt: string | null

@@ -46,12 +46,14 @@ public class WriteOffService {
     private final ProjectAccess access;
     private final IdGenerator ids;
 
-    /** 프로젝트의 대손, 최근 번호부터. */
+    /** 프로젝트의 대손, 최근 번호부터; 전표를 주면 그 전표의 것만. */
     @Transactional(readOnly = true)
-    public List<WriteOffResponse> list(String projectId) {
+    public List<WriteOffResponse> list(String projectId, String invoiceId) {
         String project = required(projectId, "projectId");
         access.requireProjectReadAccess(project);
-        return responses(writeOffs.findAllByProjectId(project).stream()
+        String invoice = invoiceId == null || invoiceId.isBlank() ? null : invoiceId.trim();
+        StorableText.require(invoice, "invoiceId");
+        return responses((invoice == null ? writeOffs.findAllByProjectId(project) : writeOffs.findAllByProjectIdAndInvoiceId(project, invoice)).stream()
             .sorted(Comparator.comparing(SalesWriteOff::getWriteOffNumber, DocumentNumbers.ORDER).reversed()).toList());
     }
 

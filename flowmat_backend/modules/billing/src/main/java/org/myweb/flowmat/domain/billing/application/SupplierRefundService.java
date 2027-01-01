@@ -16,6 +16,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.billing.api.dto.request.SupplierRefundRequest;
+import org.myweb.flowmat.domain.billing.api.dto.response.SupplierRefundPageResponse;
 import org.myweb.flowmat.domain.billing.api.dto.response.SupplierRefundResponse;
 import org.myweb.flowmat.domain.billing.domain.entity.SupplierPayment;
 import org.myweb.flowmat.domain.billing.domain.entity.SupplierPaymentAllocation;
@@ -28,7 +29,9 @@ import org.myweb.flowmat.domain.project.application.publicapi.ProjectAccess;
 import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
 import org.myweb.flowmat.global.id.IdGenerator;
+import org.myweb.flowmat.global.paging.KeysetCursor;
 import org.myweb.flowmat.global.util.InBatches;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -58,6 +61,24 @@ public class SupplierRefundService {
         access.requireProjectReadAccess(project);
         return responses(refunds.findAllByProjectId(project).stream()
             .sorted(Comparator.comparing(SupplierRefund::getRefundNumber, DocumentNumbers.ORDER).reversed()).toList());
+    }
+
+    /**
+     * A page, newest first (docs/architecture/adr/ADR-103-list-paging.md).
+     *
+     * @param text in the refund's or the payment's number, the supplier or the reason, ignoring case
+     */
+    @Transactional(readOnly = true)
+    public SupplierRefundPageResponse search(String projectId, String text, Integer limit, String cursor) {
+        String project = required(projectId, "projectId");
+        access.requireProjectReadAccess(project);
+        int size = KeysetCursor.limit(limit);
+        KeysetCursor after = KeysetCursor.decode(cursor);
+        Specification<SupplierRefund> spec = RefundPages.matching(project, SupplierPayment.class, text, after);
+        KeysetCursor.Page<SupplierRefund> page = KeysetCursor.page(
+            refunds.findBy(spec, found -> found.sortBy(RefundPages.NEWEST_FIRST).limit(size + 1).all()),
+            size, one -> new KeysetCursor(one.getCreatedAt(), one.getRefundId()));
+        return new SupplierRefundPageResponse(responses(page.rows()), page.nextCursor());
     }
 
     /** Records money given back. The same request id answers the refund it already recorded. */

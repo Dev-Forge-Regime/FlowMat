@@ -27,7 +27,7 @@ export function typedWriteOff(text: string, balance: number): number | null | un
  * 대손과 취소가 있다.
  */
 export function WriteOffPanel({ projectId, invoice, onClose }: { projectId: string; invoice: SalesInvoiceDto; onClose: () => void }) {
-  const list = useWriteOffsQuery(projectId, true)
+  const list = useWriteOffsQuery(projectId, invoice.invoiceId)
   const { writeOff, cancel } = useWriteOffMutations(projectId)
   const [amount, setAmount] = useState('')
   const [writtenOffOn, setWrittenOffOn] = useState(() => localToday(new Date()))
@@ -36,7 +36,7 @@ export function WriteOffPanel({ projectId, invoice, onClose }: { projectId: stri
   const [reasons, setReasons] = useState<Record<string, string>>({})
   const requestId = useRef(newRequestId())
   const closed = useClosedThrough()
-  const mine = (list.data ?? []).filter((one) => one.invoiceId === invoice.invoiceId)
+  const mine = list.data ?? []
   const shown = problem ?? (writeOff.isError ? errorMessage(writeOff.error) : cancel.isError ? errorMessage(cancel.error) : null)
 
   function submit() {
