@@ -41,7 +41,8 @@ class ModuleCatalogDataTest {
     private static final Pattern MODULE_OF_CLASS = Pattern.compile("/modules/([a-z]+)/build/");
 
     /** Business modules' foreign keys into each other's tables, counted on 2026-11-29 (V142). Only ever lowered. */
-    private static final int CROSS_MODULE_FOREIGN_KEY_CEILING = 21;
+    /** 22 since equipment left catalog: equipment_changeover -> item is older, but was inside one module (ADR-081 decision 5). */
+    private static final int CROSS_MODULE_FOREIGN_KEY_CEILING = 22;
     /** Every module may point at these: projects and users scope all business data. */
     private static final Set<String> SHARED_MODULES = Set.of("project", "platform");
 

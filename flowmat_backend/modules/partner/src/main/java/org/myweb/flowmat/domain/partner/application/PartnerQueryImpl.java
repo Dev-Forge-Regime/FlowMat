@@ -2,7 +2,9 @@ package org.myweb.flowmat.domain.partner.application;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.partner.application.publicapi.BusinessNumber;
 import org.myweb.flowmat.domain.partner.application.publicapi.PartnerBilling;
@@ -63,6 +65,14 @@ class PartnerQueryImpl implements PartnerQuery {
     @Transactional(readOnly = true)
     public List<PartnerView> list(String projectId) {
         return projectId == null ? List.of() : partners.findAllByProjectId(projectId).stream().map(PartnerService::view).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<String, Integer> paymentTermsDays(String projectId) {
+        return projectId == null ? Map.of() : partners.findAllByProjectId(projectId).stream()
+            .filter(partner -> partner.getPaymentTermsDays() != null)
+            .collect(Collectors.toMap(Partner::getPartnerId, Partner::getPaymentTermsDays));
     }
 
     @Override

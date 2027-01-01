@@ -18,6 +18,7 @@ import {
 } from '../model/overviewModel'
 import { openDeals } from '../../crm/model/crmModel'
 import { MonthlyChart } from './MonthlyChart'
+import { TodayWork } from './TodayWork'
 import './overview.css'
 
 function Tile({ label, value, sub, late }: { label: string; value: string; sub?: string; late?: boolean }) {
@@ -29,7 +30,7 @@ function Tile({ label, value, sub, late }: { label: string; value: string; sub?:
 }
 
 /**
- * What a manager looks at each day (docs/architecture/adr/ADR-062-overview.md): this month's sales and purchases, what is owed both
+ * What a manager looks at each day (docs/architecture/adr/ADR-062-overview.md): what has to be done today (ADR-111), this month's sales and purchases, what is owed both
  * ways and how much is late, orders still to ship, open deals, stock at standard cost, work orders under way, and each order's
  * margin at standard cost.
  * Only the modules the project's edition turns on are shown and asked for.
@@ -100,6 +101,7 @@ export function OverviewRoute() {
     <h1>{t('Overview')}</h1>
     {!known && <p>{t('Loading...')}</p>}
     {known && !erp && !mes && <p className="inspector-hint">{t('This project has neither ERP nor MES turned on; its process flows are on the home screen.')}</p>}
+    {erp && <TodayWork projectId={projectId} below={reorderQuery.isSuccess ? below : null} />}
     {erp && <form className="overview-filters" aria-label={t('Period and partner')} onSubmit={(event) => event.preventDefault()}>
       <label>{t('Period from')}<DateInput value={from} onChange={(day) => setFilter('from', day)} /></label>
       <label>{t('Period to')}<DateInput value={to} onChange={(day) => setFilter('to', day)} /></label>

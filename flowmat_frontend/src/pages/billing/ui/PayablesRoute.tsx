@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import type { TaxType } from '../../../entities/billing/api/useBilling'
 import {
   usePayablesQuery,
@@ -148,7 +148,8 @@ function NewPurchaseInvoice({ projectId, suppliers }: { projectId: string; suppl
 }
 
 function PurchaseInvoiceList({ projectId }: { projectId: string }) {
-  const search = useSearchText()
+  // Opened from the day's work with one invoice to find (ADR-111).
+  const search = useSearchText(useSearchParams()[0].get('q') ?? '')
   const query = usePurchaseInvoicePagesQuery(projectId, search.text ? { q: search.text } : {})
   const { cancelInvoice } = usePurchaseMutations(projectId)
   const [reasons, setReasons] = useState<Record<string, string>>({})

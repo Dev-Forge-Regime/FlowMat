@@ -163,7 +163,7 @@ modules:
   - id: catalog
     kind: backend-module
     language: java
-    responsibility: 품목, 단위·환산, 설비와 설비 달력·정지·전환
+    responsibility: 품목, 단위·환산, 품목의 전환 속성
     path: flowmat_backend/modules/catalog
     frontend: [flowmat_frontend/src/entities/catalog]
     depends_on: [platform, project]
@@ -173,8 +173,24 @@ modules:
     status: internal
     candidate_repository: Dev-Forge-Regime/flowmat-erp
     extraction_notes:
-      - MES 묶음의 production·quality가 품목과 설비를 외래키로 가리킨다.
-      - ADR-079 결정 3(2026-12-05): 품목·단위·환산은 ERP, 설비·설비 달력·정지·전환은 MES의 운영 모델이다. 통째로 flowmat-erp로 옮기지 않고 C2 계획에서 나눈다.
+      - MES 묶음의 production·quality가 품목을 외래키로 가리킨다.
+      - 설비와 프로젝트 휴일은 2027-01-01에 equipment와 project 모듈로 나눴다(ADR-081 C2a).
+
+  - id: equipment
+    kind: backend-module
+    language: java
+    responsibility: 설비와 설비 달력·정지·전환 규칙, 시간당 원가
+    path: flowmat_backend/modules/equipment
+    frontend: [flowmat_frontend/src/entities/catalog]
+    depends_on: [platform, project, catalog]
+    contract: publicapi
+    data:
+      foreign_keys_to: [catalog, project]
+    status: internal
+    candidate_repository: Dev-Forge-Regime/flowmat-mes
+    extraction_notes:
+      - 2027-01-01에 catalog에서 나눴다(ADR-081 C2a). 전환 규칙은 품목과 전환 속성을 catalog의 공개 계약으로 읽는다.
+      - equipment_changeover가 품목을 외래키로 가리킨다. C2d에서 MES의 품목 사본으로 옮긴다.
 
   - id: partner
     kind: backend-module
@@ -212,7 +228,7 @@ modules:
   - id: billing
     kind: backend-module
     language: java
-    responsibility: 회사(공급자) 정보, 출하에서 매출 전표(공급가액·세액), 세금계산서 정보 내보내기(ADR-056), 입금과 전표 배분·미수 연령(ADR-057), 입고에서 매입 전표·지급·미지급 연령(ADR-058), 회계 분개 내보내기(ADR-061), 반품 크레딧 상계(ADR-068, purchasing의 PurchaseCreditGuard 구현), 고객 반품의 마이너스 매출 전표(ADR-070, sales의 ReturnCancelGuard 구현), 여신 한도의 받을 돈(ADR-071, sales의 CustomerBalanceSource 구현), 통장 입금 가져오기(ADR-073), 대손 처리(ADR-075), 고객 환불(ADR-076)
+    responsibility: 회사(공급자) 정보, 출하에서 매출 전표(공급가액·세액), 세금계산서 정보 내보내기(ADR-056), 입금과 전표 배분·미수 연령(ADR-057), 입고에서 매입 전표·지급·미지급 연령(ADR-058), 회계 분개 내보내기(ADR-061), 반품 크레딧 상계(ADR-068, purchasing의 PurchaseCreditGuard 구현), 고객 반품의 마이너스 매출 전표(ADR-070, sales의 ReturnCancelGuard 구현), 여신 한도의 받을 돈(ADR-071, sales의 CustomerBalanceSource 구현), 통장 입금 가져오기(ADR-073), 대손 처리(ADR-075), 고객 환불(ADR-076), 오늘 할 일(ADR-111)과 자금 예정표(ADR-112, sales의 SalesDueQuery와 purchasing의 LatePurchaseQuery·OpenPurchaseQuery를 읽음), 연체 독촉 기록(ADR-113)
     path: flowmat_backend/modules/billing
     frontend: [flowmat_frontend/src/entities/billing, flowmat_frontend/src/pages/billing]
     depends_on: [platform, project, partner, sales, purchasing]
@@ -344,10 +360,10 @@ modules:
     responsibility: 작업지시, 생산 실행과 투입·산출, 보정 전표, 재고 할당, 작업 지침, 준비 점검, 간이 MRP, 설비 부하
     path: flowmat_backend/modules/production
     frontend: [flowmat_frontend/src/entities/production]
-    depends_on: [platform, project, notification, catalog, bom, workflow, flowrun, rule, inventory, quality, purchasing, sales, workforce]
+    depends_on: [platform, project, notification, catalog, equipment, bom, workflow, flowrun, rule, inventory, quality, purchasing, sales, workforce]
     contract: publicapi
     data:
-      foreign_keys_to: [catalog, inventory, project, workflow]
+      foreign_keys_to: [catalog, equipment, inventory, project, workflow]
     status: internal
     candidate_repository: Dev-Forge-Regime/flowmat-mes
     extraction_notes:
