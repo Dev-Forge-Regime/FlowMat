@@ -4172,6 +4172,20 @@
         },
         "type" : "object"
       },
+      "ApiResponseProjectedStockResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/ProjectedStockResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponsePurchaseCreditNoteResponse" : {
         "properties" : {
           "data" : {
@@ -16929,6 +16943,84 @@
         },
         "type" : "object"
       },
+      "ProjectedStockResponse" : {
+        "properties" : {
+          "available" : {
+            "type" : "number"
+          },
+          "earliestShipOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "itemCode" : {
+            "type" : "string"
+          },
+          "itemId" : {
+            "type" : "string"
+          },
+          "itemName" : {
+            "type" : "string"
+          },
+          "moves" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ProjectedStockResponseMove"
+            },
+            "type" : "array"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "shortOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "today" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "uncertain" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ProjectedStockResponseMove"
+            },
+            "type" : "array"
+          },
+          "unitCode" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ProjectedStockResponseMove" : {
+        "properties" : {
+          "balance" : {
+            "type" : "number"
+          },
+          "date" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "documentDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "documentId" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "number" : {
+            "type" : "string"
+          },
+          "partnerName" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
       "PurchaseCandidateResponse" : {
         "properties" : {
           "closedReason" : {
@@ -26084,7 +26176,7 @@
       "url" : "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
     "title" : "FlowMat API",
-    "version" : "2.27.0"
+    "version" : "2.33.0"
   },
   "openapi" : "3.1.0",
   "paths" : {
@@ -36573,6 +36665,45 @@
           }
         },
         "tags" : [ "project-member-controller" ]
+      }
+    },
+    "/projected-stock" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "itemId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "quantity",
+          "required" : false,
+          "schema" : {
+            "type" : "number"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseProjectedStockResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "projected-stock-controller" ]
       }
     },
     "/projects" : {
