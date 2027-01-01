@@ -334,6 +334,15 @@ export function InventoryRoute() {
                 { codes: duplicateCodes(items).map((duplicate) => `${duplicate.code} (${duplicate.count})`).join(', ') })}
             </p>
           )}
+          {items.some((item) => !item.unitId) && (
+            <p role="note" className="ui-warning ui-caption ui-para">
+              {t('{count} item(s) have no unit, so amounts of them are not converted: 500 g counts as 500. Edit each to choose one; stock already entered is then read in that unit.',
+                { count: items.filter((item) => !item.unitId).length })}{' '}
+              {!itemFilter.noUnitOnly && (
+                <button type="button" data-act="tiny" onClick={() => setItemFilter({ ...EMPTY_ITEM_FILTER, noUnitOnly: true })}>{t('Show them')}</button>
+              )}
+            </p>
+          )}
           {items.length > 0 && (
             <div role="search" aria-label={t('Filter items')} className="ui-wrap-row ui-mb2 ui-caption">
               <input
@@ -367,6 +376,8 @@ export function InventoryRoute() {
                   remove: () => setItemFilter((f) => ({ ...f, status: '' })) }] : []),
                 ...(itemFilter.lotTrackedOnly ? [{ key: 'lot', label: t('LOT-tracked only'),
                   remove: () => setItemFilter((f) => ({ ...f, lotTrackedOnly: false })) }] : []),
+                ...(itemFilter.noUnitOnly ? [{ key: 'unit', label: t('Items without a unit'),
+                  remove: () => setItemFilter((f) => ({ ...f, noUnitOnly: false })) }] : []),
               ]} />
             </div>
           )}
