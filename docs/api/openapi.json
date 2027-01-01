@@ -4869,6 +4869,20 @@
         },
         "type" : "object"
       },
+      "ApiResponseTodayWorkResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/TodayWorkResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseUnbilledStateResponse" : {
         "properties" : {
           "data" : {
@@ -22609,6 +22623,77 @@
         },
         "type" : "object"
       },
+      "TodayWorkResponse" : {
+        "properties" : {
+          "lateDeliveries" : {
+            "$ref" : "#/components/schemas/TodayWorkResponseGroup"
+          },
+          "payUntil" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "toCollect" : {
+            "$ref" : "#/components/schemas/TodayWorkResponseGroup"
+          },
+          "toInvoice" : {
+            "$ref" : "#/components/schemas/TodayWorkResponseGroup"
+          },
+          "toPay" : {
+            "$ref" : "#/components/schemas/TodayWorkResponseGroup"
+          },
+          "toShip" : {
+            "$ref" : "#/components/schemas/TodayWorkResponseGroup"
+          },
+          "today" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "TodayWorkResponseGroup" : {
+        "properties" : {
+          "amount" : {
+            "type" : "number"
+          },
+          "count" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "rows" : {
+            "items" : {
+              "$ref" : "#/components/schemas/TodayWorkResponseRow"
+            },
+            "type" : "array"
+          },
+          "unpricedLines" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "TodayWorkResponseRow" : {
+        "properties" : {
+          "amount" : {
+            "type" : "number"
+          },
+          "date" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "number" : {
+            "type" : "string"
+          },
+          "partnerName" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "UnbilledCloseManyRequest" : {
         "properties" : {
           "projectId" : {
@@ -25830,7 +25915,7 @@
       "url" : "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
     "title" : "FlowMat API",
-    "version" : "2.24.0"
+    "version" : "2.27.0"
   },
   "openapi" : "3.1.0",
   "paths" : {
@@ -42557,6 +42642,31 @@
           }
         },
         "tags" : [ "supplier-controller" ]
+      }
+    },
+    "/today-work" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseTodayWorkResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "today-work-controller" ]
       }
     },
     "/units" : {
