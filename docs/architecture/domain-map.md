@@ -16,7 +16,8 @@
 | Core 규칙 | `rule` | 실행 규칙 정의와 평가 | FlowRule | `FlowRuleEngineService`(실행 전 규칙 검사, 2026-11-08) |
 | 외부 연동 | `connector` | HTTP 프로필·판, 매핑, 요청 실행·취소 | ConnectorProfile, ConnectorProfileVersion | `ConnectorProfileQuery`, `ConnectorMappingQuery`, `ConnectorHttpGateway`, `CancellableConnectorHttpGateway`와 실행 계약 |
 | 외부 연동 | `integration` | 연동 작업(프로필의 작업으로 읽어 품목·재고 가져오기 규칙으로 들임), 미리 보기, 실행 기록. 예약과 보내기는 다음 단계([ADR-038](adr/ADR-038-integration-jobs.md)) | IntegrationJob, IntegrationRun | 없음 |
-| 제조 기준정보 | `catalog` | 품목, 단위·환산, 설비, 설비 달력·정지·전환 | Item, UnitMaster, Equipment, EquipmentSchedule(달력 판), EquipmentCalendar, EquipmentDowntime, EquipmentChangeover | `CatalogQuery`(품목 조회, 단위 코드 확인), `EquipmentQuery`(설비 조회, 가장 이른 가용 구간, 전환 시간, 2027-01-01), `UnitConversion`(품목 단위 환산)·`ItemStatusRule`(품목 상태 규칙, 2026-11-08), `ItemImportCommand`(품목 가져오기, 2026-11-20) |
+| 제조 기준정보 | `catalog` | 품목, 단위·환산, 품목의 전환 속성 | Item, UnitMaster, ItemSetupAttributes | `CatalogQuery`(품목 조회, 단위 코드 확인), `UnitConversion`(품목 단위 환산)·`ItemStatusRule`(품목 상태 규칙, 2026-11-08), `ItemImportCommand`(품목 가져오기, 2026-11-20) |
+| 설비 | `equipment` | 설비, 설비 달력·정지·전환 규칙, 시간당 원가([ADR-081](adr/ADR-081-data-ownership-migration-plan.md) C2a) | Equipment, EquipmentSchedule(달력 판), EquipmentCalendar, EquipmentDowntime, EquipmentChangeover | `EquipmentQuery`(설비 조회, 가장 이른 가용 구간, 전환 시간), `EquipmentWorkingTimeQuery`, `EquipmentCostQuery` |
 | 제조 계획 | `bom` | BOM 작성·승인·revision, 전개·역전개·원가 누적 | BomHeader, BomLine | `BomQuery`, `BomRevisionQuery`, `BomStructureQuery`, `BomOutputQuery`와 공개 view·`BomRequirement` |
 | 제조 재고 | `inventory` | 재고 행, 거래 원장, LOT·계보, 위치, 창고 작업, 재고 경보 | Inventory, InventoryTransaction, LotMaster, LotTrace, StorageLocation, WarehouseTask, StockAlert | `LotQuery`(LOT 조회), `StockQuery`(원장 이동량, 가용 수량) (2026-10-03), `StockMovementCommand`(재고 이동)·`LotTraceCommand`(LOT 계보) (2026-11-07~08), `StockImportCommand`(재고 가져오기, 2026-11-20) |
 | 제조 실행 | `production` | 작업지시, 생산 실행과 투입·산출, 보정 전표, 재고 할당, 작업 지침, 준비 점검, 간이 MRP, 설비 부하 | WorkOrder, WorkOrderItem, ProductionRun, ProductionRunItem, RunStateSnapshot, ProductionRunCorrection, StockAllocation, WorkInstruction, RunInstructionCheck | `WorkOrderQuery`(작업지시 조회) (2026-10-03). 실행 조회는 quality가 정의한 `ProductionRunQuery`를 구현한다(§4) |
@@ -43,7 +44,7 @@ Organization은 [ADR-001](adr/ADR-001-organization-project-boundary.md)에 따�
 [ADR-003](adr/ADR-003-resource-port-contract.md) 결정 10을 따른다.
 
 - **Core**: `workflow`·`flowrun`·`rule`. 업종 개념을 넣지 않는다. 포트의 의미는 `resourceType`과 `schemaJson`으로 나타내고, `itemId`는 Catalog와 연결될 때만 쓰는 선택적 binding이다.
-- **제조·업무 확장**: `catalog`·`bom`·`inventory`·`production`·`quality`·`purchasing`·`workforce`·`partner`. 재고 원장의 변경은 inventory의 명령 계약을 통해 수행한다.
+- **제조·업무 확장**: `catalog`·`equipment`·`bom`·`inventory`·`production`·`quality`·`purchasing`·`workforce`·`partner`. 재고 원장의 변경은 inventory의 명령 계약을 통해 수행한다.
 - **외부 연동**: `connector`·`integration`. workflow가 실행 binding을 정의하고 flowrun이 공개 HTTP 실행 계약을 사용한다. integration은 같은 계약으로 읽은 자료를 catalog·inventory의 가져오기 명령에 넘긴다([ADR-038](adr/ADR-038-integration-jobs.md)).
 - **플랫폼**: `project`·`user`·`payment`·`notification`.
 - FlowRun의 범용성은 비제조 vertical slice로 검증될 때까지 목표다(ADR-003 결정 8).
@@ -59,7 +60,7 @@ FlowMat은 아래 제품을 각각 복제하지 않는다. 필요한 개념만 �
 | MRP / SCM 계획 | `bom`, `production`, `purchasing` | 다단계 전개, 간이 MRP, 만들 수 있는 양, 재주문 목록, 발주 예정 공급·부족 시점 | 범용 공급망 계획 전체를 구현한 것은 아님 |
 | 구매 | `purchasing` | 공급처·단가, 단계별 승인, 발주·입고·반품·대변, 예정 공급. 입고·반품은 inventory 공개 명령([ADR-027](adr/ADR-027-purchasing.md)) | 발주서 전송 등 상세 잔여 범위는 [구매 계약](../domain/purchasing.md) 기준 |
 | MES 실행 | `production`, `flowrun`, `workforce` | 작업지시, 실행 기록, revision 고정, 보정, 작업 지침, 준비 점검, 필요한 인력과 실행 작업자 기록 | 범용 작업 자동 실행기는 없음 |
-| APS / 용량 | `catalog`, `production`, `workforce` | 설비·인력 달력, 전환 시간, 부하표, 한 건·여러 건의 일정 제안, 전환 시간 합을 줄이는 순서 제안 | 납기·부하 균형을 함께 보는 최적화는 남음 |
+| APS / 용량 | `equipment`, `production`, `workforce` | 설비·인력 달력, 전환 시간, 부하표, 한 건·여러 건의 일정 제안, 전환 시간 합을 줄이는 순서 제안 | 납기·부하 균형을 함께 보는 최적화는 남음 |
 | WMS | `inventory` | 위치 목록, 이동, 할당, Putaway·Pick, 실사, 휴대 기기용 스캔 화면 | 위치 용량 모델 없음 |
 | QMS | `quality`, `notification` | 검사·불량, 검사 기준, NCR·CAPA, 효과 확인, 담당·기한 알림 | 상세 검증 범위는 [현재 기능 기준선](../status/CURRENT_CAPABILITIES.md) 기준 |
 | BPM / Workflow | `workflow`, `flowrun`, `rule`, `connector` | 정의·발행·검증, 실행 단계·시도·이벤트, 조건 라우팅, 시간 제한·재시도·동시 실행 제한, 명시적 HTTP 단계 실행 | BPMN·범용 자동 실행기는 없음. 예약 반복 연동(FM-INT-002)은 수동 가져오기까지([ADR-038](adr/ADR-038-integration-jobs.md)) |
@@ -82,7 +83,7 @@ FlowMat은 아래 제품을 각각 복제하지 않는다. 필요한 개념만 �
 - ADR-002에 남아 있던 다른 context의 `application` 직접 접근 허용은 ADR-036 결정 6으로 대체됐다. `UnitConverter`·`ProjectAccessService` 같은 구현 대신 `UnitConversion`·`ProjectAccess` 공개 계약을 사용하며, 위반은 테스트가 바로 막는다.
 - context 사이 의존은 한 방향만 둔다(2026-11-07부터 `ModuleBoundaryTest`가 순환을 막는다). 각 context를 따로 Gradle 모듈로 뗄 수 있게 하기 위해서다. 지금 가능한 순서는 다음과 같다. 오른쪽 context는 왼쪽을 쓸 수 있고, 왼쪽은 오른쪽을 모른다.
 
-  `user` < `project` < `notification` < `catalog`·`partner` < `bom`·`connector` < `workflow` < `flowrun`·`rule` < `inventory`·`payment` < `purchasing`·`sales`·`integration` < `quality`·`workforce`·`billing`·`crm` < `production`
+  `user` < `project` < `notification` < `catalog`·`partner` < `bom`·`connector`·`equipment` < `workflow` < `flowrun`·`rule` < `inventory`·`payment` < `purchasing`·`sales`·`integration` < `quality`·`workforce`·`billing`·`crm` < `production`
 
 - 왼쪽 context가 오른쪽 context의 기능이 필요하면, 왼쪽 context가 인터페이스를 정의하고 오른쪽 context가 구현한다(`ItemUsageCheck`와 같은 방식). 이 인터페이스는 정의한 context의 `application.publicapi`에 둔다([ADR-036](adr/ADR-036-cross-context-contract-types.md) 결정 6). 2026-11-07에 순환을 만들던 의존 3개(catalog → inventory, inventory → production, quality → production)를 이렇게 끊었다.
 
@@ -92,7 +93,7 @@ FlowMat은 아래 제품을 각각 복제하지 않는다. 필요한 개념만 �
   | inventory | `PickWorkOrders`(피킹할 작업지시 조회) | production `InventoryPickWorkOrders` | inventory가 production `WorkOrderQuery` 호출 |
   | inventory | `WorkOrderAllocations`(작업지시 할당 잠금·이동) | production `WorkOrderAllocationsImpl` | production 공개 API `AllocationTransferCommand` |
   | quality | `ProductionRunQuery`(검사·추적용 실행 조회) | production `ProductionRunQueryImpl` | production 공개 API |
-  | workflow | `ProjectEquipmentCheck`(공정 요구에 적은 설비가 그 프로젝트에 있는지) | production `WorkflowEquipmentCheck` | workflow가 catalog `CatalogQuery.findProjectEquipment` 호출 |
+  | workflow | `ProjectEquipmentCheck`(공정 요구에 적은 설비가 그 프로젝트에 있는지) | production `WorkflowEquipmentCheck` | workflow가 `CatalogQuery.findProjectEquipment` 호출 |
   | sales | `OrderProduction`(수주 줄의 작업지시, 만든 양, 함께 취소) | production `SalesOrderProduction` | sales가 production `WorkOrderQuery`·`WorkOrderCancellation` 호출 |
   | sales | `MadeUnitCostSource`(만든 LOT의 단위 원가) | production `SalesOrderProduction` | sales가 production `RunUnitCostQuery` 호출 |
   | purchasing | `ReturnNcrSource`(반품이 적는 부적합) | quality `PurchaseReturnNcrs` | purchasing이 quality `NonconformityQuery` 호출 |
@@ -115,7 +116,7 @@ FlowMat은 아래 제품을 각각 복제하지 않는다. 필요한 개념만 �
 - [`ModuleCatalogTest`](../../flowmat_backend/src/test/java/org/myweb/flowmat/architecture/ModuleCatalogTest.java): 모듈 목록은 `settings.gradle`, `depends_on`은 각 모듈의 `build.gradle`, `contract`는 `publicapi` 패키지와 같아야 한다. 적힌 경로가 있어야 하고, 후보 저장소는 `repositories`에 있어야 한다.
 - [`ModuleCatalogDataTest`](../../flowmat_backend/src/test/java/org/myweb/flowmat/architecture/ModuleCatalogDataTest.java): 마이그레이션을 모두 적용한 DB에서 본다. 테이블은 그것을 매핑한 엔티티의 모듈이 소유한다. 테이블마다 소유 모듈이 하나이거나 `unowned_tables`에 있어야 하고, 모듈 사이 외래키는 `data.foreign_keys_to`와 같아야 한다.
 - 그래서 모듈을 더하거나, 모듈 의존을 바꾸거나, 다른 모듈의 테이블로 외래키를 새로 걸면 같은 변경에서 `modules.yml`을 고쳐야 테스트가 통과한다.
-- 업무 모듈 사이의 외래키 쌍 수에는 상한이 있다(`foreignKeysBetweenBusinessModulesDoNotGrow`, [ADR-049](adr/ADR-049-enterprise-suite-split-ready.md) 결정 2). `project`·`platform`으로 가는 것은 세지 않는다. 이미 이어진 두 모듈 사이에 외래키를 하나 더 거는 것도 막는다. 2026-11-29(V142)에 21쌍이다. 하나를 없애면 상한을 같이 내리고, 더하려면 ADR을 쓴다. 새 모듈은 다른 업무 모듈의 행을 id로만 가리킨다.
+- 업무 모듈 사이의 외래키 쌍 수에는 상한이 있다(`foreignKeysBetweenBusinessModulesDoNotGrow`, [ADR-049](adr/ADR-049-enterprise-suite-split-ready.md) 결정 2). `project`·`platform`으로 가는 것은 세지 않는다. 이미 이어진 두 모듈 사이에 외래키를 하나 더 거는 것도 막는다. 2026-11-29(V142)에 21쌍이었고, 2027-01-01에 설비를 `catalog`에서 나누면서 그 안에 있던 `equipment_changeover → item`이 드러나 22쌍이다(DB의 외래키는 그대로). 하나를 없애면 상한을 같이 내리고, 더하려면 ADR을 쓴다. 새 모듈은 다른 업무 모듈의 행을 id로만 가리킨다.
 
 2026-11-13에 확인한 데이터 묶임(V133까지, 테이블 135개)은 다음과 같다.
 

@@ -1,7 +1,7 @@
 package org.myweb.flowmat.domain.production.application;
 
 import lombok.RequiredArgsConstructor;
-import org.myweb.flowmat.domain.catalog.application.publicapi.EquipmentQuery;
+import org.myweb.flowmat.domain.equipment.application.publicapi.EquipmentQuery;
 import org.myweb.flowmat.domain.workflow.application.publicapi.ProjectEquipmentCheck;
 import org.springframework.stereotype.Component;
 
