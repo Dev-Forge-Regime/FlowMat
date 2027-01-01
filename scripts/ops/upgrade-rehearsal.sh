@@ -82,6 +82,9 @@ if [ "${SKIP_BUILD:-0}" != 1 ]; then (cd "$BACKEND" && ./gradlew bootJar -q --of
 JAR=$(ls "$BACKEND"/build/libs/*-SNAPSHOT.jar 2>/dev/null | grep -v -- '-plain' | head -1)
 [ -n "$JAR" ] || fail "no application jar; run without SKIP_BUILD"
 
+# What a log line says, without its time, thread and logger; the text itself may hold " - " ("170 - editor document cad").
+message() { awk '{ at = index($0, " - "); print at ? substr($0, at + 3) : $0 }'; }
+
 APP_PID=
 start_app() {  # $1: log file
   (
@@ -106,14 +109,17 @@ trap 'kill $APP_PID 2>/dev/null || true' EXIT
 
 say "2. Start this commit's application on the copy (profile $PROFILE, port $APP_PORT): Flyway upgrades it"
 start_app "$WORK_DIR/upgrade.log"
-grep -aE 'Migrating schema|Successfully applied|is up to date' "$WORK_DIR/upgrade.log" | sed 's/^.* - //'
+grep -aE 'Migrating schema|Successfully applied|is up to date' "$WORK_DIR/upgrade.log" | message
 AFTER_VERSION=$(psql_target -Atc "select max(version::int) from flyway_schema_history where success and version is not null")
 FAILED=$(psql_target -Atc "select count(*) from flyway_schema_history where not success")
 # shellcheck disable=SC2012 # migration file names are V<number>__*.sql, so ls output is safe to parse
 LATEST=$(ls "$BACKEND"/src/main/resources/db/migration/V*__*.sql | sed -E 's/.*\/V([0-9]+)__.*/\1/' | sort -n | tail -1)
 [ "$FAILED" = 0 ] || fail "$FAILED migration(s) failed"
 [ "$AFTER_VERSION" = "$LATEST" ] || fail "the copy is at V$AFTER_VERSION; this commit's latest migration is V$LATEST"
-echo "upgraded: V$BEFORE_VERSION -> V$AFTER_VERSION ($((AFTER_VERSION - BEFORE_VERSION)) migration(s)), none failed"
+# Counted, not subtracted: a version number may be unused (V180). The time is each migration's own, by Flyway.
+psql_target -Atc "select 'V' || version || ' ' || execution_time || ' ms' from flyway_schema_history where success and version::int > $BEFORE_VERSION order by version::int" \
+  | tee "$WORK_DIR/applied.txt" | paste -sd, - | sed 's/,/, /g'
+echo "upgraded: V$BEFORE_VERSION -> V$AFTER_VERSION ($(grep -c . "$WORK_DIR/applied.txt" || true) migration(s)), none failed"
 
 say "3. Nothing that existed was lost"
 psql_target -q -f - < "$FINGERPRINT" > "$WORK_DIR/after.txt"
@@ -185,10 +191,10 @@ stop_app
 
 say "5. A second start has nothing left to apply"
 start_app "$WORK_DIR/restart.log"
-grep -aE 'Successfully validated|is up to date|Migrating schema' "$WORK_DIR/restart.log" | sed 's/^.* - //'
+grep -aE 'Successfully validated|is up to date|Migrating schema' "$WORK_DIR/restart.log" | message
 grep -aq 'Migrating schema' "$WORK_DIR/restart.log" && fail "the second start applied a migration"
 grep -aq 'is up to date' "$WORK_DIR/restart.log" || fail "Flyway did not report the schema up to date"
-grep -a 'Applied runtime settings revision' "$WORK_DIR/restart.log" | sed 's/^.* - //' || true
+grep -a 'Applied runtime settings revision' "$WORK_DIR/restart.log" | message || true
 stop_app
 
 if [ "${CLEANUP:-0}" = 1 ]; then
