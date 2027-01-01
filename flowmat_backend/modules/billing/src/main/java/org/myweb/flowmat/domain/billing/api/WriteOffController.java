@@ -24,8 +24,9 @@ public class WriteOffController {
     private final WriteOffService service;
 
     @GetMapping
-    public ApiResponse<List<WriteOffResponse>> list(@RequestParam(value = "projectId", required = false) String projectId) {
-        return ApiResponse.ok(service.list(projectId));
+    public ApiResponse<List<WriteOffResponse>> list(@RequestParam(value = "projectId", required = false) String projectId,
+                                                    @RequestParam(value = "invoiceId", required = false) String invoiceId) {
+        return ApiResponse.ok(service.list(projectId, invoiceId));
     }
 
     @PostMapping

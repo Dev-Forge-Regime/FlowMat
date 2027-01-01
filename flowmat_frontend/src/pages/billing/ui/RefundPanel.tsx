@@ -1,12 +1,13 @@
 import { useRef, useState } from 'react'
 import { useOpenCustomerPaymentsQuery } from '../../../entities/billing/api/useBilling'
-import { useRefundMutations, useRefundsQuery, type RefundMethod } from '../../../entities/billing/api/useRefunds'
+import { useRefundMutations, useRefundPages, type RefundMethod } from '../../../entities/billing/api/useRefunds'
 import { t } from '../../../shared/i18n/t'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { localToday } from '../../../shared/lib/localDate'
 import { won } from '../model/billingModel'
 import { methodText } from '../model/paymentModel'
 import { newRequestId } from './PaymentParts'
+import { MoreRows, SearchBox, useSearchText } from '../../../shared/ui/PagedList'
 import { StatusMark } from '../../../shared/ui/StatusBadge'
 import { ClosedCancelNote, ClosedDateNote, useClosedThrough } from './ClosedMonth'
 import { inClosedMonth } from '../model/periodCloseModel'
@@ -27,7 +28,8 @@ export function typedRefund(text: string, left: number): number | null | undefin
  * 아래에 환불과 취소가 있다.
  */
 export function RefundPanel({ projectId }: { projectId: string }) {
-  const list = useRefundsQuery(projectId)
+  const search = useSearchText()
+  const list = useRefundPages(projectId, search.text)
   const { refund, cancel } = useRefundMutations(projectId)
   const payments = useOpenCustomerPaymentsQuery(projectId)
   const open = payments.data ?? []
@@ -41,7 +43,7 @@ export function RefundPanel({ projectId }: { projectId: string }) {
   const requestId = useRef(newRequestId('refund'))
   const closed = useClosedThrough()
   const chosen = open.find((one) => one.paymentId === paymentId) ?? null
-  const refunds = list.data ?? []
+  const refunds = list.data?.pages.flatMap((page) => page.items) ?? []
   const shown = problem ?? (refund.isError ? errorMessage(refund.error) : cancel.isError ? errorMessage(cancel.error) : null)
 
   function submit() {
@@ -56,6 +58,8 @@ export function RefundPanel({ projectId }: { projectId: string }) {
         setPaymentId('')
         setAmount('')
         setReason('')
+        // What was just recorded shows, whatever was searched for.
+        search.setInput('')
       },
     })
   }
@@ -83,6 +87,9 @@ export function RefundPanel({ projectId }: { projectId: string }) {
       </div>}
     <ClosedDateNote closedThrough={closed} date={refundedOn} />
     {shown && <p role="alert">{shown}</p>}
+    {list.isError && <p role="alert">{errorMessage(list.error)}</p>}
+    {(refunds.length > 0 || search.input || search.text) && <SearchBox label={t('Search refunds')} placeholder={t('number, customer or reason')} search={search} />}
+    {list.isSuccess && search.text && refunds.length === 0 && <p className="inspector-hint ui-flush">{t('No refunds match.')}</p>}
     {refunds.length > 0 && <table aria-label={t('Refunds')} data-width="full" data-align="left">
       <thead><tr><th>{t('Number')}</th><th>{t('Payment')}</th><th>{t('Customer')}</th><th>{t('Refunded on')}</th><th>{t('Amount')}</th>
         <th>{t('Reason')}</th><th>{t('Status')}</th><th /></tr></thead>
@@ -101,5 +108,6 @@ export function RefundPanel({ projectId }: { projectId: string }) {
         </span>}</td>
       </tr>)}</tbody>
     </table>}
+    <MoreRows query={list} shown={refunds.length} />
   </section>
 }

@@ -83,7 +83,7 @@ FlowMat은 아래 제품을 각각 복제하지 않는다. 필요한 개념만 �
 - ADR-002에 남아 있던 다른 context의 `application` 직접 접근 허용은 ADR-036 결정 6으로 대체됐다. `UnitConverter`·`ProjectAccessService` 같은 구현 대신 `UnitConversion`·`ProjectAccess` 공개 계약을 사용하며, 위반은 테스트가 바로 막는다.
 - context 사이 의존은 한 방향만 둔다(2026-11-07부터 `ModuleBoundaryTest`가 순환을 막는다). 각 context를 따로 Gradle 모듈로 뗄 수 있게 하기 위해서다. 지금 가능한 순서는 다음과 같다. 오른쪽 context는 왼쪽을 쓸 수 있고, 왼쪽은 오른쪽을 모른다.
 
-  `user` < `project` < `notification` < `catalog`·`partner` < `bom`·`connector`·`equipment` < `workflow` < `flowrun`·`rule` < `inventory`·`payment` < `purchasing`·`sales`·`integration` < `quality`·`workforce`·`billing`·`crm` < `production`
+  `user` < `project` < `notification` < `catalog`·`partner` < `bom`·`connector`·`equipment` < `workflow` < `flowrun`·`rule` < `inventory`·`payment` < `purchasing`·`integration` < `sales` < `quality`·`workforce`·`billing`·`crm` < `production`
 
 - 왼쪽 context가 오른쪽 context의 기능이 필요하면, 왼쪽 context가 인터페이스를 정의하고 오른쪽 context가 구현한다(`ItemUsageCheck`와 같은 방식). 이 인터페이스는 정의한 context의 `application.publicapi`에 둔다([ADR-036](adr/ADR-036-cross-context-contract-types.md) 결정 6). 2026-11-07에 순환을 만들던 의존 3개(catalog → inventory, inventory → production, quality → production)를 이렇게 끊었다.
 

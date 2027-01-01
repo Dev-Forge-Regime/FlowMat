@@ -475,10 +475,38 @@
         },
         "type" : "object"
       },
+      "ApiResponseCashForecastResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/CashForecastResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseClosedReceiptPageResponse" : {
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/ClosedReceiptPageResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseCollectionContactResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/CollectionContactResponse"
           },
           "message" : {
             "type" : "string"
@@ -1431,6 +1459,23 @@
         },
         "type" : "object"
       },
+      "ApiResponseListCollectionContactResponse" : {
+        "properties" : {
+          "data" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CollectionContactResponse"
+            },
+            "type" : "array"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseListConnectorProfileResponse" : {
         "properties" : {
           "data" : {
@@ -2320,6 +2365,23 @@
           "data" : {
             "items" : {
               "$ref" : "#/components/schemas/OrganizationResponse"
+            },
+            "type" : "array"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseListOverdueCustomerResponse" : {
+        "properties" : {
+          "data" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OverdueCustomerResponse"
             },
             "type" : "array"
           },
@@ -4189,6 +4251,20 @@
         },
         "type" : "object"
       },
+      "ApiResponseProjectedStockResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/ProjectedStockResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponsePurchaseCreditNoteResponse" : {
         "properties" : {
           "data" : {
@@ -4333,6 +4409,20 @@
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/QualitySummaryResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseRefundPageResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/RefundPageResponse"
           },
           "message" : {
             "type" : "string"
@@ -7157,6 +7247,73 @@
         },
         "type" : "object"
       },
+      "CashForecastResponse" : {
+        "properties" : {
+          "later" : {
+            "$ref" : "#/components/schemas/CashForecastResponseFlow"
+          },
+          "overdue" : {
+            "$ref" : "#/components/schemas/CashForecastResponseFlow"
+          },
+          "today" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "unappliedIn" : {
+            "type" : "number"
+          },
+          "unappliedOut" : {
+            "type" : "number"
+          },
+          "undated" : {
+            "$ref" : "#/components/schemas/CashForecastResponseFlow"
+          },
+          "unpricedLines" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "weeks" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CashForecastResponseWeek"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "CashForecastResponseFlow" : {
+        "properties" : {
+          "estimatedIn" : {
+            "type" : "number"
+          },
+          "estimatedOut" : {
+            "type" : "number"
+          },
+          "invoicedIn" : {
+            "type" : "number"
+          },
+          "invoicedOut" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "CashForecastResponseWeek" : {
+        "properties" : {
+          "flow" : {
+            "$ref" : "#/components/schemas/CashForecastResponseFlow"
+          },
+          "from" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "to" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "ClosedReceiptPageResponse" : {
         "properties" : {
           "nextCursor" : {
@@ -7187,6 +7344,88 @@
             "$ref" : "#/components/schemas/PurchaseCandidateResponse"
           },
           "supplierName" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "CollectionContactRequest" : {
+        "properties" : {
+          "contactedOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "method" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "partnerId" : {
+            "type" : "string"
+          },
+          "projectId" : {
+            "type" : "string"
+          },
+          "promisedAmount" : {
+            "type" : "number"
+          },
+          "promisedOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "requestId" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "CollectionContactResponse" : {
+        "properties" : {
+          "cancelReason" : {
+            "type" : "string"
+          },
+          "cancelledAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "cancelledBy" : {
+            "type" : "string"
+          },
+          "contactId" : {
+            "type" : "string"
+          },
+          "contactedOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "createdBy" : {
+            "type" : "string"
+          },
+          "method" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "partnerId" : {
+            "type" : "string"
+          },
+          "pastDueAmount" : {
+            "type" : "number"
+          },
+          "projectId" : {
+            "type" : "string"
+          },
+          "promisedAmount" : {
+            "type" : "number"
+          },
+          "promisedOn" : {
+            "format" : "date",
             "type" : "string"
           }
         },
@@ -13687,6 +13926,37 @@
         },
         "type" : "object"
       },
+      "OverdueCustomerResponse" : {
+        "properties" : {
+          "lastContact" : {
+            "$ref" : "#/components/schemas/CollectionContactResponse"
+          },
+          "lastPromise" : {
+            "$ref" : "#/components/schemas/CollectionContactResponse"
+          },
+          "oldestDueDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "partnerId" : {
+            "type" : "string"
+          },
+          "partnerName" : {
+            "type" : "string"
+          },
+          "pastDueAmount" : {
+            "type" : "number"
+          },
+          "pastDueInvoices" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "promiseBroken" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "PackNodeCreateRequest" : {
         "properties" : {
           "nodeTypeId" : {
@@ -16891,6 +17161,9 @@
           },
           "userId" : {
             "type" : "string"
+          },
+          "userName" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -16973,6 +17246,84 @@
           },
           "visibility" : {
             "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ProjectedStockResponse" : {
+        "properties" : {
+          "available" : {
+            "type" : "number"
+          },
+          "earliestShipOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "itemCode" : {
+            "type" : "string"
+          },
+          "itemId" : {
+            "type" : "string"
+          },
+          "itemName" : {
+            "type" : "string"
+          },
+          "moves" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ProjectedStockResponseMove"
+            },
+            "type" : "array"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "shortOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "today" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "uncertain" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ProjectedStockResponseMove"
+            },
+            "type" : "array"
+          },
+          "unitCode" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ProjectedStockResponseMove" : {
+        "properties" : {
+          "balance" : {
+            "type" : "number"
+          },
+          "date" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "documentDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "documentId" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "number" : {
+            "type" : "string"
+          },
+          "partnerName" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "number"
           }
         },
         "type" : "object"
@@ -18467,6 +18818,20 @@
             "type" : "string"
           },
           "refreshToken" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "RefundPageResponse" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RefundResponse"
+            },
+            "type" : "array"
+          },
+          "nextCursor" : {
             "type" : "string"
           }
         },
@@ -22856,6 +23221,10 @@
       },
       "TodayWorkResponse" : {
         "properties" : {
+          "brokenPromises" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
           "lateDeliveries" : {
             "$ref" : "#/components/schemas/TodayWorkResponseGroup"
           },
@@ -27959,6 +28328,129 @@
         "tags" : [ "bom-controller" ]
       }
     },
+    "/cash-forecast" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "weeks",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseCashForecastResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "cash-forecast-controller" ]
+      }
+    },
+    "/collection-contacts" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "partnerId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListCollectionContactResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "collection-controller" ]
+      },
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CollectionContactRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseCollectionContactResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "collection-controller" ]
+      }
+    },
+    "/collection-contacts/{contactId}/cancel" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "contactId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/InvoiceCancelRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseCollectionContactResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "collection-controller" ]
+      }
+    },
     "/crm-activities" : {
       "get" : {
         "parameters" : [ {
@@ -28562,6 +29054,53 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ApiResponseRefundResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "refund-controller" ]
+      }
+    },
+    "/customer-refunds/search" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseRefundPageResponse"
                 }
               }
             },
@@ -33974,6 +34513,31 @@
         "tags" : [ "organization-controller" ]
       }
     },
+    "/overdue-customers" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListOverdueCustomerResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "collection-controller" ]
+      }
+    },
     "/partner-ledger" : {
       "get" : {
         "parameters" : [ {
@@ -36670,6 +37234,45 @@
           }
         },
         "tags" : [ "project-member-controller" ]
+      }
+    },
+    "/projected-stock" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "itemId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "quantity",
+          "required" : false,
+          "schema" : {
+            "type" : "number"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseProjectedStockResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "projected-stock-controller" ]
       }
     },
     "/projects" : {
@@ -41943,6 +42546,13 @@
         "parameters" : [ {
           "in" : "query",
           "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "invoiceId",
           "required" : false,
           "schema" : {
             "type" : "string"
