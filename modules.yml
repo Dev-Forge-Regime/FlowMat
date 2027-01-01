@@ -115,7 +115,7 @@ modules:
     depends_on: [platform, project, catalog, connector]
     contract: publicapi
     data:
-      foreign_keys_to: [connector]
+      foreign_keys_to: [connector, project]
     status: internal
     extraction_notes:
       - 업종과 무관한 Core다(domain-map §2). MES 저장소로 옮기면 다른 업종의 확장이 MES에 의존하게 된다.
