@@ -46,7 +46,7 @@ REAL_API_E2E=1 npx playwright test e2e/purchase-warehouse-live.spec.ts e2e/produ
 
 ## 3. 백업에 들어가지 않는 것
 
-- **첨부 파일.** 작업 지침 첨부는 DB가 아니라 `app.storage`에 있다. 기본값은 `./uploads`이고, S3면 그 버킷이다. DB 덤프와 같은 시점에 따로 복사해야 한다. 이 리허설은 첨부를 확인하지 않는다.
+- **첨부 파일.** 작업 지침 첨부와 도면 밑그림 파일은 DB가 아니라 `app.storage`에 있다. 기본값은 `./uploads`이고, S3면 그 버킷이다. DB 덤프와 같은 시점에 따로 복사해야 한다. 이 리허설은 첨부를 확인하지 않는다.
 - **Redis.** 캐시와 로그인 제한 계수만 있다. 비워도 앱이 다시 채운다. 복원본을 띄울 때도 빈 Redis를 쓴다.
 - **환경 변수와 비밀값.** `.env`나 운영 환경의 설정은 덤프 밖이다. 복원한 DB에는 같은 `JWT_SECRET`이 있어야 기존 토큰이 맞는다. 없으면 다시 로그인하면 된다.
 
@@ -77,7 +77,7 @@ DUMP=/path/to/flowmat.dump scripts/ops/upgrade-rehearsal.sh
 | 4 | `demo-owner`로 프로젝트마다 재고·품목·작업지시·MRP를 읽는다 | 모두 200(데모 계정이 없는 DB면 건너뛴다) |
 | 5 | 앱을 다시 띄운다 | `Schema "public" is up to date`, 적용 0. 적용 설정 개정 줄을 보여 준다 |
 
-V170~V190의 잠금, 확인 질의, 앱만 되돌리기는 [적용 안내](apply-V170-V190.md)에 있다.
+V170~V191의 잠금, 확인 질의, 앱만 되돌리기는 [적용 안내](apply-V170-V191.md)에 있다.
 
 통과하면 같은 jar를 실제 DB에 띄워 적용한다. 그 전에 실제 DB의 백업을 뜬다(위 덤프가 방금 뜬 것이면 그것이 백업이다).
 
