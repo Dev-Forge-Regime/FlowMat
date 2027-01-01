@@ -66,10 +66,15 @@ public class SalesOrderSearchService {
 
     /** Confirmed orders with a line not shipped in full, less what came back to be sent again, and what is left at the order prices. */
     public OrdersToShipResponse toShip(String projectId) {
-        Map<String, BigDecimal> left = lines.findConfirmedLines(readable(projectId)).stream().filter(line -> remaining(line).signum() > 0)
+        Map<String, BigDecimal> left = leftToShip(lines.findConfirmedLines(readable(projectId)));
+        return new OrdersToShipResponse(left.size(), left.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add).setScale(4, RoundingMode.HALF_UP));
+    }
+
+    /** What is left to ship at the order prices, by order; an order with nothing left is not in it. */
+    static Map<String, BigDecimal> leftToShip(List<ConfirmedLine> confirmed) {
+        return confirmed.stream().filter(line -> remaining(line).signum() > 0)
             .collect(Collectors.groupingBy(ConfirmedLine::getSalesOrderId, Collectors.reducing(BigDecimal.ZERO,
                 line -> remaining(line).multiply(line.getUnitPrice()), BigDecimal::add)));
-        return new OrdersToShipResponse(left.size(), left.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add).setScale(4, RoundingMode.HALF_UP));
     }
 
     private static BigDecimal remaining(ConfirmedLine line) {

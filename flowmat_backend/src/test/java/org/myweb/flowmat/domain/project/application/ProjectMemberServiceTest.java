@@ -17,6 +17,7 @@ import org.myweb.flowmat.domain.project.api.dto.request.ProjectMemberRoleUpdateR
 import org.myweb.flowmat.domain.project.api.dto.response.ProjectMemberResponse;
 import org.myweb.flowmat.domain.project.domain.entity.ProjectMember;
 import org.myweb.flowmat.domain.project.repository.ProjectMemberRepository;
+import org.myweb.flowmat.domain.user.application.publicapi.UserQuery;
 import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
 
@@ -28,6 +29,9 @@ class ProjectMemberServiceTest {
 
     @Mock
     private ProjectAccessService projectAccessService;
+
+    @Mock
+    private UserQuery userQuery;
 
     @InjectMocks
     private ProjectMemberServiceImpl projectMemberService;

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import {
   fetchTaxExport,
   useBillingProfileQuery,
@@ -144,7 +144,8 @@ function NewInvoice({ projectId }: { projectId: string }) {
 }
 
 function InvoiceList({ projectId }: { projectId: string }) {
-  const search = useSearchText()
+  // Opened from the day's work with one invoice to find (ADR-111).
+  const search = useSearchText(useSearchParams()[0].get('q') ?? '')
   const query = useInvoicePagesQuery(projectId, search.text ? { q: search.text } : {})
   const { cancel } = useInvoiceMutations(projectId)
   const [reasons, setReasons] = useState<Record<string, string>>({})

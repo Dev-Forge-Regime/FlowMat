@@ -38,6 +38,7 @@ test('crm: a deal, an activity with a next step, and the quote it leads to', asy
     // The sales screen asks what is left to plan (ADR-065); nothing here.
     // No customer prices here (ADR-072).
     if (method === 'GET' && pathname === '/api/sales-prices') return ok(route, [])
+    if (method === 'GET' && pathname === '/api/sales-prices/tiers') return ok(route, [])
     if (method === 'GET' && pathname === '/api/sales-order-plan-suggestions') return ok(route, [])
     if (method === 'POST' && pathname === '/api/opportunities') {
       sent.push({ path: pathname, body: body() })
