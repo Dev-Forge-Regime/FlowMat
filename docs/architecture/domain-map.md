@@ -95,7 +95,7 @@ FlowMat은 아래 제품을 각각 복제하지 않는다. 필요한 개념만 �
   | sales | `OrderProduction`(수주 줄의 작업지시, 만든 양, 함께 취소) | production `SalesOrderProduction` | sales가 production `WorkOrderQuery`·`WorkOrderCancellation` 호출 |
   | sales | `MadeUnitCostSource`(만든 LOT의 단위 원가) | production `SalesOrderProduction` | sales가 production `RunUnitCostQuery` 호출 |
   | purchasing | `ReturnNcrSource`(반품이 적는 부적합) | quality `PurchaseReturnNcrs` | purchasing이 quality `NonconformityQuery` 호출 |
-- **ERP 모듈은 다른 제품의 모듈에 의존하지 않는다**(2027-01-01, [ADR-079](adr/ADR-079-product-family.md) 결정 5). `modules.yml`에서 후보 저장소가 `flowmat-erp`인 모듈은 서로와 `platform`·`project`·`notification`·`rule`만 쓴다. `ModuleCatalogTest.erpModulesDoNotBuildAgainstOtherProducts`가 막는다. MES나 CRM의 것이 필요하면 위 표처럼 ERP가 인터페이스를 정의하고 그 제품이 구현한다. 구현이 없어도 ERP는 뜬다: 수주 줄에는 작업지시가 없고, 실행이 만든 LOT의 원가는 모르며, 부적합을 적은 반품은 거절한다.
+- **ERP 모듈은 다른 제품의 모듈에 의존하지 않는다**(2027-01-01, [ADR-079](adr/ADR-079-product-family.md) 결정 5). `modules.yml`에서 후보 저장소가 `flowmat-erp`인 모듈은 서로와 `platform`·`project`·`notification`·`rule`만 쓴다. `ModuleCatalogTest.erpModulesDoNotBuildAgainstOtherProducts`가 막는다. MES나 CRM의 것이 필요하면 위 표처럼 ERP가 인터페이스를 정의하고 그 제품이 구현한다. 구현이 없어도 ERP는 뜬다: 작업지시가 없어 피킹과 할당 이동이 재고만 다루고 입고 검사가 없으며(inventory `WithoutMes`), 수주 줄에는 작업지시가 없고, 실행이 만든 LOT의 원가는 모르며, 부적합을 적은 반품은 거절한다.
 
 ## 5. 새 기능을 어디에 둘지
 
