@@ -1,5 +1,5 @@
 import { t } from '../../../shared/i18n/t'
-import type { ItemDto, ItemImportRowDto } from '../../../shared/types/api'
+import type { ItemDto, ItemImportResultDto, ItemImportRowDto } from '../../../shared/types/api'
 import { csvCell } from './ledgerModel'
 
 /** The columns, in export order, and the header names accepted for each on import (case and spaces ignored). */
@@ -122,6 +122,19 @@ export function rowsFromCsv(text: string): { ok: true; rows: ItemImportRowDto[];
   })
   const ignored = header.filter((_, index) => fields[index] === null)
   return { ok: true, rows, ignored }
+}
+
+/**
+ * The checked rows, by number from 1, whose item would have no unit: a new one with the cell blank, or one that has none
+ * yet and is given none. Without a unit nothing is converted, so 500 g of such an item counts as 500.
+ */
+export function rowsWithoutUnit(rows: ItemImportRowDto[], checked: ItemImportResultDto['rows'], items: ItemDto[]): number[] {
+  const unitless = new Set(items.filter((item) => !item.unitId).map((item) => item.itemCode))
+  return checked.filter(({ row, action }) => {
+    const sent = rows[row - 1]
+    return sent !== undefined && !sent.unitCode
+      && (action === 'create' || ((action === 'update' || action === 'unchanged') && unitless.has(sent.itemCode)))
+  }).map(({ row }) => row)
 }
 
 /** The items as CSV in the import's own columns, so an exported file can be edited and imported again. */

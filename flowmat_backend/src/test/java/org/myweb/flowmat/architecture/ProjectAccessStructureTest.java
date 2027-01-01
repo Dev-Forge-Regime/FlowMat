@@ -89,7 +89,7 @@ class ProjectAccessStructureTest {
         UNUSED
     }
 
-    private static final int EXCEPTION_COUNT = 91;
+    private static final int EXCEPTION_COUNT = 98;
 
     /**
      * The methods taking a project id that do not check themselves, by {@code context.package.Class.method(ParameterTypes)}.
@@ -107,8 +107,6 @@ class ProjectAccessStructureTest {
         entry("bom.application.BomStructureQueryImpl.approvedBomIdByItem(String,LocalDate)", Reason.CALLERS_CHECK),
         entry("bom.application.BomStructureQueryImpl.approvedChildren(String)", Reason.CALLERS_CHECK),
         entry("catalog.application.CatalogQueryImpl.findItemIdsByText(String,String)", Reason.CALLERS_CHECK),
-        entry("catalog.application.CatalogQueryImpl.findProjectEquipment(String,String)", Reason.CALLERS_CHECK),
-        entry("catalog.application.CatalogQueryImpl.findProjectEquipments(String)", Reason.CALLERS_CHECK),
         entry("catalog.application.CatalogQueryImpl.findProjectItem(String,String)", Reason.CALLERS_CHECK),
         entry("catalog.application.CatalogQueryImpl.findProjectItems(String)", Reason.CALLERS_CHECK),
         entry("catalog.application.CatalogQueryImpl.lockProjectItemForReference(String,String)", Reason.CALLERS_CHECK),
@@ -117,6 +115,9 @@ class ProjectAccessStructureTest {
         entry("catalog.application.EquipmentHourlyCostService.findHourlyCosts(String,Collection)", Reason.CALLERS_CHECK),
         entry("catalog.application.EquipmentHourlyCostService.findHourlyRate(String,String)", Reason.CALLERS_CHECK),
         entry("catalog.application.EquipmentHourlyCostService.findHourlyRateAt(String,String,OffsetDateTime)", Reason.CALLERS_CHECK),
+        entry("catalog.application.EquipmentQueryImpl.findProjectEquipment(String,String)", Reason.CALLERS_CHECK),
+        entry("catalog.application.EquipmentQueryImpl.findProjectEquipments(String)", Reason.CALLERS_CHECK),
+        entry("catalog.application.ItemSetupAttributesService.forItems(String,Collection)", Reason.CALLERS_CHECK),
         entry("catalog.application.ItemDisposalCostService.findDisposalCostsAt(String,Collection,OffsetDateTime)", Reason.CALLERS_CHECK),
         entry("connector.application.ConnectorProfileService.requireOperation(String,String,String)", Reason.CALLERS_CHECK),
         entry("inventory.application.LotQueryImpl.findProjectLot(String,String)", Reason.CALLERS_CHECK),
@@ -135,6 +136,10 @@ class ProjectAccessStructureTest {
         entry("production.application.InventoryPickWorkOrders.findProjectWorkOrder(String,String)", Reason.CALLERS_CHECK),
         entry("production.application.ProductionRunQueryImpl.findProjectRun(String,String)", Reason.CALLERS_CHECK),
         entry("production.application.RunUnitCostQueryImpl.unitCosts(String,Collection)", Reason.CALLERS_CHECK),
+        entry("production.application.SalesOrderProduction.findByOrderLines(String,Collection)", Reason.CALLERS_CHECK),
+        entry("production.application.SalesOrderProduction.findOutputs(String,Collection)", Reason.CALLERS_CHECK),
+        entry("production.application.SalesOrderProduction.unitCosts(String,Collection)", Reason.CALLERS_CHECK),
+        entry("production.application.SalesPlanDemandSource.find(String,String)", Reason.CALLERS_CHECK),
         entry("production.application.WorkOrderQueryImpl.findByDemand(String,String,Collection)", Reason.CALLERS_CHECK),
         entry("production.application.WorkOrderQueryImpl.findOutputs(String,Collection)", Reason.CALLERS_CHECK),
         entry("production.application.WorkOrderQueryImpl.findProjectWorkOrder(String,String)", Reason.CALLERS_CHECK),
@@ -145,8 +150,9 @@ class ProjectAccessStructureTest {
         entry("purchasing.application.PurchaseSupplyQueryImpl.onOrder(String)", Reason.CALLERS_CHECK),
         entry("quality.application.LotReceiptChecksImpl.checkedItems(String)", Reason.CALLERS_CHECK),
         entry("quality.application.NonconformityQueryImpl.findProjectNcr(String,String)", Reason.CALLERS_CHECK),
+        entry("quality.application.PurchaseReturnNcrs.findProjectNcr(String,String)", Reason.CALLERS_CHECK),
+        entry("sales.application.OrderLineDemandQueryImpl.findOpen(String,String)", Reason.CALLERS_CHECK),
         entry("sales.application.SalesOrderQueryImpl.find(String,String)", Reason.CALLERS_CHECK),
-        entry("sales.application.SalesPlanDemandSource.find(String,String)", Reason.CALLERS_CHECK),
         entry("sales.application.SalesReturnQueryImpl.find(String,Collection)", Reason.CALLERS_CHECK),
         entry("sales.application.SalesReturnQueryImpl.ofShipments(String,Collection)", Reason.CALLERS_CHECK),
         entry("sales.application.SalesShipmentQueryImpl.find(String,Collection)", Reason.CALLERS_CHECK),
@@ -170,6 +176,7 @@ class ProjectAccessStructureTest {
         entry("inventory.application.StorageLocationService.resolveForStock(String,String)", Reason.CALLERS_CHECK),
         entry("inventory.application.StorageLocationService.within(String,String)", Reason.CALLERS_CHECK),
         entry("production.application.UsableStock.byItem(String,Collection)", Reason.CALLERS_CHECK),
+        entry("production.application.WorkflowEquipmentCheck.exists(String,String)", Reason.CALLERS_CHECK),
         entry("purchasing.application.SupplierService.choose(String,String)", Reason.CALLERS_CHECK),
         entry("purchasing.application.SupplierService.chooseById(String,String)", Reason.CALLERS_CHECK),
         entry("workflow.application.ProcessExecutionBindingService.snapshotBindings(String,List,List)", Reason.CALLERS_CHECK),
@@ -189,7 +196,7 @@ class ProjectAccessStructureTest {
         entry("project.application.ProjectWorkflowCommandImpl.workflowRemoved(String,String)", Reason.CALLERS_CHECK),
         // The project calendar and working time: also asked by FlowRunTimeoutWatcher.sweep, which works through due runs with
         // no signed-in user.
-        entry("catalog.application.HolidayService.holidays(String,LocalDate,LocalDate)", Reason.CALLERS_CHECK_OR_BACKGROUND),
+        entry("project.application.HolidayService.holidays(String,LocalDate,LocalDate)", Reason.CALLERS_CHECK_OR_BACKGROUND),
         entry("project.application.ProjectCalendarService.zone(String)", Reason.CALLERS_CHECK_OR_BACKGROUND),
         entry("workforce.application.WorkerCalendarService.workingTime(String,Collection,OffsetDateTime,OffsetDateTime)", Reason.CALLERS_CHECK_OR_BACKGROUND),
         // No production caller: BomQuery overloads kept for other contexts, and the purchasing approval limit read by nothing yet.

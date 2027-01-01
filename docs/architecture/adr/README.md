@@ -109,6 +109,7 @@
 | [ADR-107](ADR-107-purchase-credit-notes.md) | 매입의 반대 문서: 마이너스 매입 전표와 지급 되돌림 | **Accepted** 2026-12-25 | 원 전표의 줄에서 공급가액을 뺌, 반품 크레딧의 남은 양을 상계와 함께 씀, 지급의 선급에서 되돌려 받음. V187, API 2.18.0 |
 | [ADR-108](ADR-108-partner-default-discount.md) | 거래처별 기본 할인율: 지금은 두지 않는다 | **Accepted** 2026-12-26 | 품목에 판매 정가가 없어 곱할 바탕이 없음. 고객마다 다른 값은 고객별 단가에 할인한 단가로 적음 |
 | [ADR-109](ADR-109-sales-price-tiers.md) | 고객별 단가를 수량과 기간으로 나누기 | **Proposed** 2027-01-01 | 있던 단가는 그대로, 구간은 새 표(V192). 수주일에 맞는 가장 큰 수량 구간, 겹치는 입력은 거절, 빈 단가 줄만 채움. API 2.26.0 |
+| [ADR-110](ADR-110-erp-extraction-plan.md) | ERP를 떼는 계획 | **Proposed** 2027-01-01(의존 방향만 구현) | 일곱 모듈을 한 저장소·한 DB로 함께 옮김. 공통 모듈은 묻는 자리로. 할당의 주인을 inventory로(원장, 사람 승인). 순서와 되돌릴 수 있는 한계 |
 | [editor ADR-0001](../../editor/adr-0001-flowmat-editor-core-boundary.md) | 에디터 Core 경계 | Accepted 2026-08-12 | 순수 TypeScript editor core를 React Flow와 분리한다 |
 
 ## 규칙

@@ -29,7 +29,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.myweb.flowmat.domain.catalog.repository.ProjectHolidayRepository;
+import org.myweb.flowmat.domain.project.repository.ProjectHolidayRepository;
 import org.myweb.flowmat.domain.workforce.application.publicapi.WorkerPayQuery;
 import org.myweb.flowmat.domain.workforce.repository.WorkerAttendanceRepository;
 import org.myweb.flowmat.global.security.JwtProvider;
