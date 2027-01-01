@@ -6259,4 +6259,7 @@ export const ko: Record<string, string> = {
   'Power kWh': '전력 kWh',
   'Water L': '용수 L',
   '{field} must be a number of 0 or more.': '{field}에는 0 이상의 수를 넣어야 합니다.',
+
+  // Returning after sign-in
+  'Going back to where you were...': '원래 화면으로 돌아가는 중입니다...',
 }
