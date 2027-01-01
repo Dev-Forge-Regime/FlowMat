@@ -189,7 +189,7 @@ class ProjectAccessStructureTest {
         entry("project.application.ProjectWorkflowCommandImpl.workflowRemoved(String,String)", Reason.CALLERS_CHECK),
         // The project calendar and working time: also asked by FlowRunTimeoutWatcher.sweep, which works through due runs with
         // no signed-in user.
-        entry("catalog.application.HolidayService.holidays(String,LocalDate,LocalDate)", Reason.CALLERS_CHECK_OR_BACKGROUND),
+        entry("project.application.HolidayService.holidays(String,LocalDate,LocalDate)", Reason.CALLERS_CHECK_OR_BACKGROUND),
         entry("project.application.ProjectCalendarService.zone(String)", Reason.CALLERS_CHECK_OR_BACKGROUND),
         entry("workforce.application.WorkerCalendarService.workingTime(String,Collection,OffsetDateTime,OffsetDateTime)", Reason.CALLERS_CHECK_OR_BACKGROUND),
         // No production caller: BomQuery overloads kept for other contexts, and the purchasing approval limit read by nothing yet.
