@@ -118,3 +118,16 @@ export function preloadCashForecastRoute() {
   cashForecastRoutePromise ??= import('../../pages/billing/ui/CashForecastRoute')
   return cashForecastRoutePromise
 }
+
+let collectionsRoutePromise: Promise<typeof import('../../pages/billing/ui/CollectionsRoute')> | null = null
+let reminderPrintRoutePromise: Promise<typeof import('../../pages/billing/ui/ReminderPrintRoute')> | null = null
+
+export function preloadCollectionsRoute() {
+  collectionsRoutePromise ??= import('../../pages/billing/ui/CollectionsRoute')
+  return collectionsRoutePromise
+}
+
+export function preloadReminderPrintRoute() {
+  reminderPrintRoutePromise ??= import('../../pages/billing/ui/ReminderPrintRoute')
+  return reminderPrintRoutePromise
+}
