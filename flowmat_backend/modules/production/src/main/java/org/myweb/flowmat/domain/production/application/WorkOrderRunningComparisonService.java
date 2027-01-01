@@ -5,7 +5,7 @@ import java.math.RoundingMode;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogEquipmentView;
-import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogQuery;
+import org.myweb.flowmat.domain.catalog.application.publicapi.EquipmentQuery;
 import org.myweb.flowmat.domain.catalog.application.publicapi.EquipmentCostQuery;
 import org.myweb.flowmat.domain.production.api.dto.response.RunEquipmentTimeResponse;
 import org.myweb.flowmat.domain.production.api.dto.response.WorkOrderRunningComparisonResponse;
@@ -29,7 +29,7 @@ public class WorkOrderRunningComparisonService {
 
     private final WorkOrderRepository workOrders;
     private final ProductionRunRepository runs;
-    private final CatalogQuery catalogQuery;
+    private final EquipmentQuery equipmentQuery;
     private final EquipmentCostQuery equipmentCosts;
     private final RunEquipmentTimeService runTimes;
     private final ProjectAccess access;
@@ -44,7 +44,7 @@ public class WorkOrderRunningComparisonService {
         // as the plan suggestion reckons hours, at today's rate.
         String equipmentId = order.getEquipmentId();
         CatalogEquipmentView equipment = equipmentId == null ? null
-            : catalogQuery.findProjectEquipment(projectId, equipmentId).orElse(null);
+            : equipmentQuery.findProjectEquipment(projectId, equipmentId).orElse(null);
         BigDecimal capacity = equipment == null ? null : equipment.capacityPerHour();
         BigDecimal effective = equipment == null ? null : equipment.effectiveCapacityPerHour();
         Integer plannedMinutes = null;

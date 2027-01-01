@@ -1,4 +1,4 @@
-package org.myweb.flowmat.domain.catalog.api.dto.request;
+package org.myweb.flowmat.domain.project.api.dto.request;
 
 /**
  * A project holiday (docs/domain/equipment-schedule.md "휴일").

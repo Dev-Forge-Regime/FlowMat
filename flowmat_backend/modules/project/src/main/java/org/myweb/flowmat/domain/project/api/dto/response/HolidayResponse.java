@@ -1,4 +1,4 @@
-package org.myweb.flowmat.domain.catalog.api.dto.response;
+package org.myweb.flowmat.domain.project.api.dto.response;
 
 import java.time.LocalDate;
 

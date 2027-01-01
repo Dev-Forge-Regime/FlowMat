@@ -10,6 +10,7 @@ import java.util.TreeMap;
 import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.catalog.api.dto.request.SetupChangeoverRequest;
 import org.myweb.flowmat.domain.catalog.api.dto.response.EquipmentSetupChangeoverResponse;
+import org.myweb.flowmat.domain.catalog.application.publicapi.ItemSetupAttributesQuery;
 import org.myweb.flowmat.domain.catalog.domain.entity.Equipment;
 import org.myweb.flowmat.domain.catalog.domain.entity.EquipmentSetupChangeover;
 import org.myweb.flowmat.domain.catalog.repository.EquipmentRepository;
@@ -26,7 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class EquipmentSetupChangeoverService {
     private final EquipmentRepository equipment;
     private final EquipmentSetupChangeoverRepository rules;
-    private final ItemSetupAttributesService attributes;
+    private final ItemSetupAttributesQuery attributes;
     private final ProjectAccess access;
     private final EntityManager entities;
     public record Match(int minutes,String changeoverId) { }

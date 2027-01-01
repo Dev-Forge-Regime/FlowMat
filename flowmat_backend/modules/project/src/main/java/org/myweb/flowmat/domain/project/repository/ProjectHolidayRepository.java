@@ -1,9 +1,9 @@
-package org.myweb.flowmat.domain.catalog.repository;
+package org.myweb.flowmat.domain.project.repository;
 
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
-import org.myweb.flowmat.domain.catalog.domain.entity.ProjectHoliday;
+import org.myweb.flowmat.domain.project.domain.entity.ProjectHoliday;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface ProjectHolidayRepository extends JpaRepository<ProjectHoliday, String> {
