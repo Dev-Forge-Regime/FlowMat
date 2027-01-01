@@ -89,7 +89,7 @@ class ProjectAccessStructureTest {
         UNUSED
     }
 
-    private static final int EXCEPTION_COUNT = 102;
+    private static final int EXCEPTION_COUNT = 104;
 
     /**
      * The methods taking a project id that do not check themselves, by {@code context.package.Class.method(ParameterTypes)}.
@@ -107,8 +107,6 @@ class ProjectAccessStructureTest {
         entry("bom.application.BomStructureQueryImpl.approvedBomIdByItem(String,LocalDate)", Reason.CALLERS_CHECK),
         entry("bom.application.BomStructureQueryImpl.approvedChildren(String)", Reason.CALLERS_CHECK),
         entry("catalog.application.CatalogQueryImpl.findItemIdsByText(String,String)", Reason.CALLERS_CHECK),
-        entry("catalog.application.CatalogQueryImpl.findProjectEquipment(String,String)", Reason.CALLERS_CHECK),
-        entry("catalog.application.CatalogQueryImpl.findProjectEquipments(String)", Reason.CALLERS_CHECK),
         entry("catalog.application.CatalogQueryImpl.findProjectItem(String,String)", Reason.CALLERS_CHECK),
         entry("catalog.application.CatalogQueryImpl.findProjectItems(String)", Reason.CALLERS_CHECK),
         entry("catalog.application.CatalogQueryImpl.lockProjectItemForReference(String,String)", Reason.CALLERS_CHECK),
@@ -117,6 +115,9 @@ class ProjectAccessStructureTest {
         entry("catalog.application.EquipmentHourlyCostService.findHourlyCosts(String,Collection)", Reason.CALLERS_CHECK),
         entry("catalog.application.EquipmentHourlyCostService.findHourlyRate(String,String)", Reason.CALLERS_CHECK),
         entry("catalog.application.EquipmentHourlyCostService.findHourlyRateAt(String,String,OffsetDateTime)", Reason.CALLERS_CHECK),
+        entry("catalog.application.EquipmentQueryImpl.findProjectEquipment(String,String)", Reason.CALLERS_CHECK),
+        entry("catalog.application.EquipmentQueryImpl.findProjectEquipments(String)", Reason.CALLERS_CHECK),
+        entry("catalog.application.ItemSetupAttributesService.forItems(String,Collection)", Reason.CALLERS_CHECK),
         entry("catalog.application.ItemDisposalCostService.findDisposalCostsAt(String,Collection,OffsetDateTime)", Reason.CALLERS_CHECK),
         entry("connector.application.ConnectorProfileService.requireOperation(String,String,String)", Reason.CALLERS_CHECK),
         entry("inventory.application.LotQueryImpl.findProjectLot(String,String)", Reason.CALLERS_CHECK),
@@ -181,6 +182,7 @@ class ProjectAccessStructureTest {
         entry("inventory.application.StorageLocationService.resolveForStock(String,String)", Reason.CALLERS_CHECK),
         entry("inventory.application.StorageLocationService.within(String,String)", Reason.CALLERS_CHECK),
         entry("production.application.UsableStock.byItem(String,Collection)", Reason.CALLERS_CHECK),
+        entry("production.application.WorkflowEquipmentCheck.exists(String,String)", Reason.CALLERS_CHECK),
         entry("purchasing.application.SupplierService.choose(String,String)", Reason.CALLERS_CHECK),
         entry("purchasing.application.SupplierService.chooseById(String,String)", Reason.CALLERS_CHECK),
         entry("workflow.application.ProcessExecutionBindingService.snapshotBindings(String,List,List)", Reason.CALLERS_CHECK),
