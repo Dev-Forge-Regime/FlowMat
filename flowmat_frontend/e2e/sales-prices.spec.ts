@@ -36,6 +36,7 @@ test('sales prices: keep a customer price and start a quote line from it', async
     if (method === 'GET' && pathname === '/api/items') return ok(route, items)
     if (method === 'GET' && pathname === '/api/sales-orders') return ok(route, [])
     if (method === 'GET' && pathname === '/api/sales-order-plan-suggestions') return ok(route, [])
+    if (method === 'GET' && pathname === '/api/sales-prices/tiers') return ok(route, [])
     if (method === 'GET' && pathname === '/api/sales-prices') {
       expect(url.searchParams.get('partnerId')).toBe('bakery')
       return ok(route, prices)

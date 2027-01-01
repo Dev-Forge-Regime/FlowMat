@@ -1,10 +1,11 @@
-import { useState, type FormEvent, useRef } from 'react'
+import { useEffect, useState, type FormEvent, useRef } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { linkQuote } from '../../../entities/crm/api/useCrm'
 import { useItemsQuery } from '../../../entities/catalog/api/useItemsQuery'
 import { usePartnersQuery } from '../../../entities/partner/api/usePartners'
-import { useSalesPricesQuery } from '../../../entities/sales/api/useSalesPrices'
+import { useSalesPricesQuery, useSalesPriceTiersQuery } from '../../../entities/sales/api/useSalesPrices'
+import { fillListed, listedFor, type Listed } from '../model/listedPriceModel'
 import { editionAllows, useProjectEditionQuery } from '../../../entities/project/api/useProjectEdition'
 import {
   fetchCreditCheck, fetchSalesOrder, useListedSalesOrderQuery, useOpenWorkOrdersQuery, useSalesOrderMutations, useSalesOrderPagesQuery, type CreditCheckDto, type SalesOrderDto,
@@ -26,7 +27,6 @@ import {
   emptySalesOrderForm,
   formTotal,
   lineValue,
-  listedPrice,
   localToday,
   salesOrderForm,
   salesOrderPayload,
@@ -92,7 +92,19 @@ export function SalesOrdersRoute() {
   const toCancel = asksWorkOrders ? stillChosen(openWorkOrders.data ?? [], chosen) : []
   const editable = !open || open.status === 'quote'
   // The customer's own prices (ADR-072): a line's item fills its price when the price is still empty.
-  const prices = useSalesPricesQuery(projectId, editable ? form.partnerId : '').data ?? []
+  const priceQuery = useSalesPricesQuery(projectId, editable ? form.partnerId : '')
+  const tierQuery = useSalesPriceTiersQuery(projectId, editable ? form.partnerId : '')
+  const prices = priceQuery.data ?? []
+  const tiers = tierQuery.data ?? []
+  // A price that came from the list follows it as the customer, date, item or quantity changes (ADR-109); not before it is read.
+  const listKey = JSON.stringify([form.partnerId, form.orderDate, form.lines.map((line) => [line.itemId, line.quantity])])
+  useEffect(() => {
+    if (!priceQuery.data || !tierQuery.data) return
+    setForm((now) => {
+      const lines = fillListed(now.lines, priceQuery.data, tierQuery.data, now.orderDate)
+      return lines ? { ...now, lines } : now
+    })
+  }, [listKey, priceQuery.data, tierQuery.data])
   const mutations = [create, update, confirm, cancel, close, reopen]
   const busy = mutations.some((one) => one.isPending)
   const failed = mutations.find((one) => one.isError)
@@ -233,10 +245,7 @@ export function SalesOrdersRoute() {
               <th role="columnheader">{t('Unit price')}</th><th role="columnheader">{t('Value')}</th><th role="columnheader" /></tr></thead>
             <tbody role="rowgroup">{form.lines.map((line, at) => <tr role="row" key={at}>
               <td role="cell"><select aria-label={t('Line {n} item', { n: at + 1 })} value={line.itemId} data-width="item"
-                onChange={(event) => {
-                  const listed = line.unitPrice.trim() ? null : listedPrice(prices, event.target.value)
-                  changeLine(at, listed === null ? { itemId: event.target.value } : { itemId: event.target.value, unitPrice: listed })
-                }}>
+                onChange={(event) => changeLine(at, { itemId: event.target.value })}>
                 <option value="">{t('Choose an item')}</option>
                 {open?.lines.filter((saved) => saved.itemId === line.itemId && !items.some((item) => item.itemId === saved.itemId))
                   .slice(0, 1).map((saved) => <option key={saved.itemId} value={saved.itemId}>{saved.itemCode}</option>)}
@@ -245,7 +254,8 @@ export function SalesOrdersRoute() {
               <td role="cell"><input aria-label={t('Line {n} quantity', { n: at + 1 })} inputMode="decimal" value={line.quantity} data-width="tiny"
                 onChange={(event) => changeLine(at, { quantity: event.target.value })} /></td>
               <td role="cell"><input aria-label={t('Line {n} unit price', { n: at + 1 })} inputMode="decimal" value={line.unitPrice} data-width="compact"
-                onChange={(event) => changeLine(at, { unitPrice: event.target.value })} /></td>
+                onChange={(event) => changeLine(at, { unitPrice: event.target.value, listed: false })} />
+                <ListedNote line={line} found={editable && line.itemId ? listedFor(prices, tiers, line.itemId, line.quantity, form.orderDate) : null} /></td>
               <td role="cell">{lineValue(line) === null ? '—' : formatQty(lineValue(line))}</td>
               <td role="cell">{form.lines.length > 1 && <button type="button" aria-label={t('Remove line {n}', { n: at + 1 })}
                 onClick={() => change({ ...form, lines: form.lines.filter((_, i) => i !== at) })}>×</button>}</td>
@@ -316,4 +326,14 @@ export function SalesOrdersRoute() {
       </div>
     </div>
   </div>
+}
+
+/** Which price of the customer's list holds for the line, and whether the line has it. */
+function ListedNote({ line, found }: { line: SalesLineForm; found: Listed | null }) {
+  if (!found) return null
+  const price = formatQty(found.unitPrice)
+  const from = found.tier && t('from {quantity}, {first} to {last}',
+    { quantity: formatQty(found.tier.minQuantity), first: found.tier.validFrom, last: found.tier.validTo ?? t('no end') })
+  const taken = Number(line.unitPrice) === found.unitPrice && line.unitPrice.trim() !== ''
+  return <div className="inspector-hint">{taken ? t('List price') : t('List says {price}', { price })}{from ? ` · ${from}` : ''}</div>
 }
