@@ -21,11 +21,10 @@ import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogUnitCostQue
 import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogUnitCostView;
 import org.myweb.flowmat.domain.inventory.application.publicapi.LotQuery;
 import org.myweb.flowmat.domain.inventory.application.publicapi.LotView;
-import org.myweb.flowmat.domain.production.application.publicapi.RunUnitCostQuery;
-import org.myweb.flowmat.domain.production.application.publicapi.RunUnitCostQuery.RunUnitCost;
 import org.myweb.flowmat.domain.project.application.publicapi.ProjectAccess;
 import org.myweb.flowmat.domain.project.application.publicapi.ProjectCalendarQuery;
 import org.myweb.flowmat.domain.sales.api.dto.response.SalesMarginResponse;
+import org.myweb.flowmat.domain.sales.application.publicapi.MadeUnitCostSource.MadeUnitCost;
 import org.myweb.flowmat.domain.sales.application.publicapi.ShipmentAllowanceSource;
 import org.myweb.flowmat.domain.sales.domain.entity.SalesOrder;
 import org.myweb.flowmat.domain.sales.domain.entity.SalesOrderLine;
@@ -64,7 +63,7 @@ public class SalesMarginService {
     private final SalesShipmentLineRepository shipmentLines;
     private final SalesReturnRepository returns;
     private final LotQuery lots;
-    private final RunUnitCostQuery runCosts;
+    private final MadeForOrders madeForOrders;
     private final CatalogUnitCostQuery unitCosts;
     private final ProjectCalendarQuery calendar;
     private final ShipmentAllowanceSource allowances;
@@ -95,7 +94,7 @@ public class SalesMarginService {
                 Collectors.reducing(BigDecimal.ZERO, SalesReturn::getQuantity, BigDecimal::add)));
         Map<String, BigDecimal> reduced = allowances.allowances(project, sent.stream().map(SalesShipmentLine::getLineId).toList());
         Map<String, LotView> lotOf = lots.findLots(sent.stream().map(SalesShipmentLine::getLotId).filter(Objects::nonNull).distinct().toList());
-        Map<String, RunUnitCost> runOf = runCosts.unitCosts(project, lotOf.values().stream().map(LotView::productionRunId)
+        Map<String, MadeUnitCost> runOf = madeForOrders.unitCosts(project, lotOf.values().stream().map(LotView::productionRunId)
             .filter(Objects::nonNull).distinct().toList());
         Prices prices = new Prices(unitCosts.prices(project, sent.stream().map(SalesShipmentLine::getItemId).distinct().toList()),
             calendar.zone(project));
@@ -113,7 +112,7 @@ public class SalesMarginService {
             LotView lot = line.getLotId() == null ? null : lotOf.get(line.getLotId());
             BigDecimal perUnit;
             String basis;
-            RunUnitCost run = lot == null || lot.productionRunId() == null ? null : runOf.get(lot.productionRunId());
+            MadeUnitCost run = lot == null || lot.productionRunId() == null ? null : runOf.get(lot.productionRunId());
             // A by-product LOT names the run too, but that run's unit cost is its main product's.
             if (lot != null && lot.productionRunId() != null && (run == null || run.costs(line.getItemId()))) {
                 perUnit = run == null ? null : run.perUnit();

@@ -11,5 +11,6 @@ dependencies {
 	implementation project(':modules:inventory')
 	implementation project(':modules:quality')
 	implementation project(':modules:purchasing')
+	implementation project(':modules:sales')
 	implementation project(':modules:workforce')
 }

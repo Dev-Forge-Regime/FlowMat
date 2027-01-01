@@ -1,10 +1,10 @@
-package org.myweb.flowmat.domain.catalog.api;
+package org.myweb.flowmat.domain.project.api;
 
 import java.util.List;
 import lombok.RequiredArgsConstructor;
-import org.myweb.flowmat.domain.catalog.api.dto.request.HolidayRequest;
-import org.myweb.flowmat.domain.catalog.api.dto.response.HolidayResponse;
-import org.myweb.flowmat.domain.catalog.application.HolidayService;
+import org.myweb.flowmat.domain.project.api.dto.request.HolidayRequest;
+import org.myweb.flowmat.domain.project.api.dto.response.HolidayResponse;
+import org.myweb.flowmat.domain.project.application.HolidayService;
 import org.myweb.flowmat.global.response.ApiResponse;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;

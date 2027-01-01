@@ -22,9 +22,6 @@ import org.myweb.flowmat.domain.inventory.application.publicapi.StockMovementCom
 import org.myweb.flowmat.domain.inventory.application.publicapi.StockMovementCommand.StockMovement;
 import org.myweb.flowmat.domain.inventory.application.publicapi.StockView;
 import org.myweb.flowmat.domain.inventory.application.publicapi.StockViewQuery;
-import org.myweb.flowmat.domain.production.application.publicapi.WorkOrderQuery;
-import org.myweb.flowmat.domain.production.application.publicapi.WorkOrderQuery.WorkOrderOutput;
-import org.myweb.flowmat.domain.production.application.publicapi.WorkOrderView;
 import org.myweb.flowmat.domain.project.application.publicapi.ProjectAccess;
 import org.myweb.flowmat.domain.project.application.publicapi.ProjectCalendarQuery;
 import org.myweb.flowmat.domain.sales.api.dto.request.SalesReservationReleaseRequest;
@@ -33,6 +30,8 @@ import org.myweb.flowmat.domain.sales.api.dto.request.SalesShipmentLineRequest;
 import org.myweb.flowmat.domain.sales.api.dto.response.ReservationOptionsResponse;
 import org.myweb.flowmat.domain.sales.api.dto.response.SalesOrderResponse;
 import org.myweb.flowmat.domain.sales.api.dto.response.ShippingOptionsResponse;
+import org.myweb.flowmat.domain.sales.application.publicapi.OrderProduction.LineOutput;
+import org.myweb.flowmat.domain.sales.application.publicapi.OrderProduction.LineWorkOrder;
 import org.myweb.flowmat.domain.sales.domain.entity.SalesOrder;
 import org.myweb.flowmat.domain.sales.domain.entity.SalesOrderLine;
 import org.myweb.flowmat.domain.sales.domain.entity.SalesOrderReservation;
@@ -74,7 +73,7 @@ public class SalesReservationService {
     private final SalesOrderService orderService;
     private final StockViewQuery stock;
     private final LotQuery lots;
-    private final WorkOrderQuery workOrders;
+    private final MadeForOrders madeForOrders;
     private final StockMovementCommand movements;
     private final ProjectCalendarQuery calendar;
     private final ProjectAccess access;
@@ -298,14 +297,14 @@ public class SalesReservationService {
         if (lines.isEmpty()) {
             return Map.of();
         }
-        Map<String, List<WorkOrderView>> made = workOrders.findByDemand(projectId, SalesPlanDemandSource.TYPE,
+        Map<String, List<LineWorkOrder>> made = madeForOrders.findByOrderLines(projectId,
             lines.stream().map(SalesOrderLine::getLineId).toList());
         List<String> ids = made.values().stream().flatMap(List::stream).filter(view -> MADE_BY.contains(view.workOrderStatus()))
-            .map(WorkOrderView::workOrderId).toList();
-        Map<String, WorkOrderOutput> outputs = ids.isEmpty() ? Map.of() : workOrders.findOutputs(projectId, ids);
+            .map(LineWorkOrder::workOrderId).toList();
+        Map<String, LineOutput> outputs = ids.isEmpty() ? Map.of() : madeForOrders.findOutputs(projectId, ids);
         Map<String, Set<String>> lotsByLine = new HashMap<>();
         made.forEach((lineId, views) -> views.forEach(view -> {
-            WorkOrderOutput output = outputs.get(view.workOrderId());
+            LineOutput output = outputs.get(view.workOrderId());
             if (output != null) {
                 lotsByLine.computeIfAbsent(lineId, id -> new HashSet<>()).addAll(output.lotIds());
             }
