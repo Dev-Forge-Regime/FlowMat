@@ -1,6 +1,9 @@
 package org.myweb.flowmat.domain.user.application;
 
+import java.util.Collection;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.user.application.publicapi.UserQuery;
 import org.myweb.flowmat.domain.user.application.publicapi.UserView;
@@ -24,6 +27,13 @@ public class UserQueryImpl implements UserQuery {
     @Override
     public Optional<UserView> findById(String userId) {
         return userRepository.findByUserId(userId).map(UserQueryImpl::view);
+    }
+
+    @Override
+    public Map<String, String> namesOf(Collection<String> userIds) {
+        return userIds.isEmpty() ? Map.of() : userRepository.findAllByUserIdIn(userIds).stream()
+            .filter(user -> !"withdrawn".equalsIgnoreCase(user.getUserStatus()) && !"Y".equalsIgnoreCase(user.getDeleteYn()))
+            .collect(Collectors.toMap(User::getUserId, User::getUserName));
     }
 
     private static UserView view(User user) {
