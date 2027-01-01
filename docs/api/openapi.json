@@ -3696,6 +3696,20 @@
         },
         "type" : "object"
       },
+      "ApiResponseOrderPurchasesResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/OrderPurchasesResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseOrdersToShipResponse" : {
         "properties" : {
           "data" : {
@@ -13556,6 +13570,145 @@
           },
           "weighted" : {
             "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "OrderPurchaseRequest" : {
+        "properties" : {
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OrderPurchaseRequestLine"
+            },
+            "type" : "array"
+          },
+          "requestId" : {
+            "type" : "string"
+          },
+          "seen" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "OrderPurchaseRequestLine" : {
+        "properties" : {
+          "itemId" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "supplierId" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "OrderPurchasesResponse" : {
+        "properties" : {
+          "bought" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OrderPurchasesResponseItem"
+            },
+            "type" : "array"
+          },
+          "orderNumber" : {
+            "type" : "string"
+          },
+          "purchases" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OrderPurchasesResponsePurchase"
+            },
+            "type" : "array"
+          },
+          "salesOrderId" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "OrderPurchasesResponseItem" : {
+        "properties" : {
+          "fromPurchases" : {
+            "type" : "number"
+          },
+          "fromStock" : {
+            "type" : "number"
+          },
+          "itemCode" : {
+            "type" : "string"
+          },
+          "itemId" : {
+            "type" : "string"
+          },
+          "itemName" : {
+            "type" : "string"
+          },
+          "need" : {
+            "type" : "number"
+          },
+          "supplierId" : {
+            "type" : "string"
+          },
+          "supplierName" : {
+            "type" : "string"
+          },
+          "toBuy" : {
+            "type" : "number"
+          },
+          "undatedPurchases" : {
+            "type" : "number"
+          },
+          "unitCode" : {
+            "type" : "string"
+          },
+          "unitPrice" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "OrderPurchasesResponsePurchase" : {
+        "properties" : {
+          "askedQuantity" : {
+            "type" : "number"
+          },
+          "expectedDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "itemCode" : {
+            "type" : "string"
+          },
+          "itemId" : {
+            "type" : "string"
+          },
+          "orderNumber" : {
+            "type" : "string"
+          },
+          "purchaseOrderId" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "receivedQuantity" : {
+            "type" : "number"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "supplierName" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -26176,7 +26329,7 @@
       "url" : "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
     "title" : "FlowMat API",
-    "version" : "2.33.0"
+    "version" : "2.35.0"
   },
   "openapi" : "3.1.0",
   "paths" : {
@@ -41455,6 +41608,63 @@
           }
         },
         "tags" : [ "sales-order-controller" ]
+      }
+    },
+    "/sales-orders/{salesOrderId}/purchases" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "salesOrderId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseOrderPurchasesResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "order-purchase-controller" ]
+      },
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "salesOrderId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OrderPurchaseRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseOrderPurchasesResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "order-purchase-controller" ]
       }
     },
     "/sales-orders/{salesOrderId}/reopen" : {

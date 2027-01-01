@@ -14,6 +14,7 @@ import { t } from '../../../shared/i18n/t'
 import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
 import { OpenWorkOrdersChoice } from './OpenWorkOrdersChoice'
 import { OrderPlanPanel } from './OrderPlanPanel'
+import { OrderPurchasePanel } from './OrderPurchasePanel'
 import { PlanSuggestionsPanel } from './PlanSuggestionsPanel'
 import { SalesMarginPanel } from './SalesMarginPanel'
 import { PriceListPanel } from './PriceListPanel'
@@ -56,7 +57,8 @@ export function SalesOrdersRoute() {
   const finding = useSearchText(search.get('q') ?? '')
   // Filtered and paged on the server: an order not on a loaded page is still found (docs/architecture/adr/ADR-103-list-paging.md).
   const query = useSalesOrderPagesQuery(projectId, { ...(status ? { status } : {}), ...(finding.text ? { q: finding.text } : {}) })
-  const customers = (usePartnersQuery(projectId).data ?? []).filter((one) => one.customer && one.active)
+  const partners = (usePartnersQuery(projectId).data ?? []).filter((one) => one.active)
+  const customers = partners.filter((one) => one.customer)
   const items = (useItemsQuery(projectId).data ?? []).filter((item) => !item.itemStatus || item.itemStatus === 'active')
   const { create, update, confirm, cancel, close, reopen } = useSalesOrderMutations(projectId)
   const [open, setOpen] = useState<SalesOrderDto | null>(null)
@@ -321,6 +323,8 @@ export function SalesOrdersRoute() {
         {open && <button type="button" onClick={() => start(null)}>{t('New quote')}</button>}
       </form>
       {open?.status === 'confirmed' && editionAllows(edition.data, 'mes') && <OrderPlanPanel projectId={projectId} order={current ?? open} />}
+      {open && open.status !== 'quote' && <OrderPurchasePanel key={`buy-${open.salesOrderId}`} projectId={projectId}
+        salesOrderId={open.salesOrderId} suppliers={partners.filter((one) => one.supplier)} />}
       {open?.status === 'confirmed' && <ReservePanel key={`hold-${open.salesOrderId}`} projectId={projectId}
         order={current ?? open} />}
       {open?.status === 'confirmed' && <ShipPanel key={open.salesOrderId} projectId={projectId} order={open} />}
