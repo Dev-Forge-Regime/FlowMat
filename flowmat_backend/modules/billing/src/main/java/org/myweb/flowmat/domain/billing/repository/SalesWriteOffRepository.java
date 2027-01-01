@@ -12,6 +12,8 @@ import org.springframework.data.repository.query.Param;
 public interface SalesWriteOffRepository extends JpaRepository<SalesWriteOff, String> {
     List<SalesWriteOff> findAllByProjectId(String projectId);
 
+    List<SalesWriteOff> findAllByProjectIdAndInvoiceId(String projectId, String invoiceId);
+
     List<SalesWriteOff> findAllByInvoiceIdIn(Collection<String> invoiceIds);
 
     long countByProjectId(String projectId);

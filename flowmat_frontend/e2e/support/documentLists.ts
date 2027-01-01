@@ -20,7 +20,7 @@ interface Doc {
 const READS = /^(\/api\/(?:sales-orders|sales-invoices|purchase-invoices))\/(?!candidates$|tax-export$|unbilled$)([^/]+)$/
 
 const PAYMENT_READS = /^(\/api\/(?:customer|supplier)-payments)\/(search|open)$/
-const REFUND_READS = /^(\/api\/supplier-refunds)\/search$/
+const REFUND_READS = /^(\/api\/(?:customer|supplier)-refunds)\/search$/
 const STOCK_READS = /^(\/api\/inventories)\/([^/]+)$/
 const LOT_READS = /^(\/api\/lots)\/([^/]+)$/
 const QUALITY_READS = /^(\/api\/(?:quality-inspections|defects|warehouse-tasks|nonconformities))\/(?!defect-links$)([^/]+)$/
