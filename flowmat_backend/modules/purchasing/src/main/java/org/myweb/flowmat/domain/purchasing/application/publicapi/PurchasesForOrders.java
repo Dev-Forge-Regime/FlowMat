@@ -41,8 +41,11 @@ public interface PurchasesForOrders {
     }
 
     record Purchase(String purchaseOrderId, String orderNumber, String supplierName, String status, List<Line> lines) {
-        /** {@code expectedDate} is the line's, else the order's, else null. */
-        public record Line(String itemId, BigDecimal quantity, BigDecimal receivedQuantity, LocalDate expectedDate) {
+        /**
+         * {@code left} is still to come as {@link Supply} counts it: 0 on a purchase that ended. {@code expectedDate} is the
+         * line's, else the order's, else null.
+         */
+        public record Line(String itemId, BigDecimal quantity, BigDecimal receivedQuantity, BigDecimal left, LocalDate expectedDate) {
         }
     }
 }

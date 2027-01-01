@@ -85,6 +85,24 @@ class OrderPurchaseIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
+    void whatWasBoughtForAnOrderCoversItFirst() throws Exception {
+        start();
+        String sooner = order(today.plusDays(3), Map.of(bread, 10));
+        String later = order(today.plusDays(9), Map.of(bread, 10));
+        send(buy(later), Map.of("requestId", "one", "seen", 0, "lines", List.of(line(bread, mill, 12))));
+        assertThat(item(read(later), bread).path("toBuy").decimalValue()).isEqualByComparingTo("0");
+        assertThat(item(read(later), bread).path("fromPurchases").decimalValue()).isEqualByComparingTo("10");
+        // Only the 2 the later order does not need are there for the sooner one.
+        assertThat(item(read(sooner), bread).path("fromPurchases").decimalValue()).isEqualByComparingTo("2");
+        assertThat(item(read(sooner), bread).path("toBuy").decimalValue()).isEqualByComparingTo("8");
+
+        // A purchase made for no order goes to the one due first.
+        purchase(bread, 3);
+        assertThat(item(read(sooner), bread).path("toBuy").decimalValue()).isEqualByComparingTo("5");
+        assertThat(item(read(later), bread).path("toBuy").decimalValue()).isEqualByComparingTo("0");
+    }
+
+    @Test
     void twoPeopleAtOnceBuyOnce() throws Exception {
         start();
         String order = order(null, Map.of(bread, 6));

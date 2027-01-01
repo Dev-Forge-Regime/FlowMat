@@ -10,7 +10,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.purchasing.api.dto.request.PurchaseOrderRequest;
 import org.myweb.flowmat.domain.purchasing.application.publicapi.PurchaseDraftCommand;
@@ -27,6 +26,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 class PurchasesForOrdersImpl implements PurchasesForOrders {
+    private static final List<String> OPEN = List.of(PurchaseOrderService.ORDERED, PurchaseOrderService.DRAFT);
+
     private final PurchaseOrderRepository orders;
     private final PurchaseOrderLineRepository lines;
     private final SupplierItemRepository supplierItems;
@@ -36,7 +37,7 @@ class PurchasesForOrdersImpl implements PurchasesForOrders {
     @Override
     @Transactional(readOnly = true)
     public Map<String, Supply> supply(String projectId, LocalDate today) {
-        Map<String, PurchaseOrder> open = Stream.of(PurchaseOrderService.ORDERED, PurchaseOrderService.DRAFT)
+        Map<String, PurchaseOrder> open = OPEN.stream()
             .flatMap(status -> orders.findAllByProjectIdAndStatus(projectId, status).stream())
             .collect(Collectors.toMap(PurchaseOrder::getPurchaseOrderId, Function.identity()));
         Map<String, Supply> byItem = new HashMap<>();
@@ -79,7 +80,8 @@ class PurchasesForOrdersImpl implements PurchasesForOrders {
             lines::findAllByPurchaseOrderIdInOrderByLineNoAsc).stream().collect(Collectors.groupingBy(PurchaseOrderLine::getPurchaseOrderId));
         return found.stream().map(order -> new Purchase(order.getPurchaseOrderId(), order.getOrderNumber(), order.getSupplierName(),
             order.getStatus(), byOrder.getOrDefault(order.getPurchaseOrderId(), List.of()).stream()
-                .map(line -> new Purchase.Line(line.getItemId(), line.getQuantity(), line.getReceivedQuantity(), expected(order, line)))
+                .map(line -> new Purchase.Line(line.getItemId(), line.getQuantity(), line.getReceivedQuantity(),
+                    OPEN.contains(order.getStatus()) ? line.remaining().max(BigDecimal.ZERO) : BigDecimal.ZERO, expected(order, line)))
                 .toList())).toList();
     }
 

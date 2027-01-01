@@ -13,8 +13,8 @@ public record OrderPurchasesResponse(String salesOrderId, String orderNumber, St
 
     /**
      * {@code need} is left to ship less what is held and what the order's work orders will make. Of it {@code fromStock} is free
-     * stock and {@code fromPurchases} comes from purchases on their way or drafted; {@code toBuy} is the rest. Orders due sooner
-     * are served first. {@code undatedPurchases} is what the whole project has on order of the item late or with no day. The
+     * stock and {@code fromPurchases} comes from purchases on their way or drafted; {@code toBuy} is the rest. What was
+     * bought for the order serves it first; the rest serves orders due sooner first. {@code undatedPurchases} is what the whole project has on order of the item late or with no day. The
      * supplier is the usual one, null without one.
      */
     public record Item(String itemId, String itemCode, String itemName, String unitCode, BigDecimal need, BigDecimal fromStock,

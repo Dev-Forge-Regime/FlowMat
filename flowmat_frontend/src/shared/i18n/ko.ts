@@ -1020,7 +1020,7 @@ export const ko: Record<string, string> = {
   'Purchase order': '발주',
   'taken off': '발주에서 뺌',
   '{received} of {quantity}': '{quantity} 중 {received}',
-  'Free stock and purchases already made are taken off first, for orders due sooner first. This only writes drafts, one a supplier.': '남은 재고와 이미 낸 발주를 납기가 빠른 수주부터 먼저 뺐습니다. 공급처마다 발주 초안만 만듭니다.',
+  'Free stock and purchases already made are taken off. What was bought for this order covers it first. This only writes drafts, one a supplier.': '남은 재고와 이미 낸 발주를 뺐습니다. 이 수주로 산 것은 이 수주가 먼저 씁니다. 공급처마다 발주 초안만 만듭니다.',
   'What to buy': '살 것',
   'From purchases': '발주에서',
   'Buy': '살 수량',

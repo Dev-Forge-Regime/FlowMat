@@ -31,6 +31,7 @@ import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
 import org.myweb.flowmat.global.id.IdGenerator;
 import org.myweb.flowmat.global.util.DocumentNumbers;
+import org.myweb.flowmat.global.util.InBatches;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -179,18 +180,26 @@ public class OrderPurchaseService {
     }
 
     /**
-     * What each item of the order needs and where it comes from. Purchases go to the project's open lines in the order free stock
-     * does (ADR-065), so that two orders do not both count the same one, and buying for one changes nothing for another.
+     * What each item of the order needs and where it comes from. What was bought for an order and is still to come covers that
+     * order first; what is then left of the project's purchases goes to its open lines in the order free stock does (ADR-065). No
+     * two orders count the same one.
      */
     private List<OrderPurchasesResponse.Item> items(SalesOrder order) {
         Map<String, Supply> supply = purchasing.supply(order.getProjectId(), calendar.today(order.getProjectId()));
         Map<String, BigDecimal> left = new HashMap<>();
         supply.forEach((itemId, one) -> left.put(itemId, one.total()));
+        List<PlanSuggestionResponse> open = plans.suggestions(order.getProjectId(), null);
+        Map<Need, BigDecimal> own = boughtFor(order.getProjectId(), open);
+        Map<String, BigDecimal> covered = new HashMap<>();
+        for (PlanSuggestionResponse line : open) {
+            BigDecimal take = take(own, new Need(line.salesOrderId(), line.itemId()), line.toPlan());
+            left.computeIfPresent(line.itemId(), (itemId, all) -> all.subtract(take));
+            covered.put(line.lineId(), take);
+        }
         Map<String, Sum> byItem = new LinkedHashMap<>();
-        for (PlanSuggestionResponse line : plans.suggestions(order.getProjectId(), null)) {
-            BigDecimal there = left.getOrDefault(line.itemId(), BigDecimal.ZERO);
-            BigDecimal take = there.min(line.toPlan()).max(BigDecimal.ZERO);
-            left.put(line.itemId(), there.subtract(take));
+        for (PlanSuggestionResponse line : open) {
+            BigDecimal its = covered.get(line.lineId());
+            BigDecimal take = its.add(take(left, line.itemId(), line.toPlan().subtract(its)));
             if (line.salesOrderId().equals(order.getSalesOrderId())) {
                 byItem.merge(line.itemId(), new Sum(line, line.fromStock(), take, line.toPlan().subtract(take)), Sum::plus);
             }
@@ -203,6 +212,35 @@ public class OrderPurchaseService {
                 scaled(supply.getOrDefault(sum.line.itemId(), Supply.NONE).undated()), supplier == null ? null : supplier.supplierId(),
                 supplier == null ? null : supplier.supplierName(), supplier == null ? null : supplier.unitPrice());
         }).toList();
+    }
+
+    /** What is still to come of the purchases made for each of these orders, by order and item. */
+    private Map<Need, BigDecimal> boughtFor(String projectId, List<PlanSuggestionResponse> open) {
+        List<SalesOrderPurchase> bought = InBatches.of(open.stream().map(PlanSuggestionResponse::salesOrderId).distinct().toList(),
+            links::findAllBySalesOrderIdIn);
+        Map<String, PurchasesForOrders.Purchase> purchases = purchasing.find(projectId,
+                bought.stream().map(SalesOrderPurchase::getPurchaseOrderId).distinct().toList()).stream()
+            .collect(Collectors.toMap(PurchasesForOrders.Purchase::purchaseOrderId, Function.identity()));
+        Map<Need, BigDecimal> coming = new HashMap<>();
+        for (SalesOrderPurchase one : bought) {
+            PurchasesForOrders.Purchase purchase = purchases.get(one.getPurchaseOrderId());
+            if (purchase != null) {
+                purchase.lines().stream().filter(line -> line.itemId().equals(one.getItemId()))
+                    .forEach(line -> coming.merge(new Need(one.getSalesOrderId(), one.getItemId()), line.left(), BigDecimal::add));
+            }
+        }
+        return coming;
+    }
+
+    /** Takes up to the wanted quantity from what the key has, and says how much it took. */
+    private static <K> BigDecimal take(Map<K, BigDecimal> from, K key, BigDecimal wanted) {
+        BigDecimal there = from.getOrDefault(key, BigDecimal.ZERO);
+        BigDecimal taken = there.min(wanted).max(BigDecimal.ZERO);
+        from.put(key, there.subtract(taken));
+        return taken;
+    }
+
+    private record Need(String salesOrderId, String itemId) {
     }
 
     private record Sum(PlanSuggestionResponse line, BigDecimal stock, BigDecimal purchases, BigDecimal toBuy) {

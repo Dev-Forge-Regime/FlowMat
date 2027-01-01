@@ -75,7 +75,7 @@ function BuyLines({ projectId, salesOrderId, bought, items, suppliers, onStale }
   const shownError = formError ?? (buy.isError ? errorMessage(buy.error) : null)
   return <>
     <p className="inspector-hint ui-flush">
-      {t('Free stock and purchases already made are taken off first, for orders due sooner first. This only writes drafts, one a supplier.')}</p>
+      {t('Free stock and purchases already made are taken off. What was bought for this order covers it first. This only writes drafts, one a supplier.')}</p>
     <div className="ui-scroll-x"><table aria-label={t('What to buy')} data-width="full" data-align="left">
       <thead><tr><th>{t('Item')}</th><th className="num">{t('Needed')}</th><th className="num">{t('From stock')}</th>
         <th className="num">{t('From purchases')}</th><th>{t('Buy')}</th><th>{t('Supplier')}</th></tr></thead>
