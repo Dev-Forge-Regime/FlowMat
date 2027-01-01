@@ -69,6 +69,7 @@ public class SalesOrderService {
     private final WorkOrderQuery workOrders;
     private final WorkOrderCancellation workOrderCancellation;
     private final PartnerQuery partners;
+    private final ListedPrices listedPrices;
     private final CatalogQuery catalog;
     private final ProjectAccess access;
     private final IdGenerator ids;
@@ -401,6 +402,9 @@ public class SalesOrderService {
             itemIds.add(required(line.itemId(), "itemId"));
         }
         Map<String, CatalogItemView> items = catalog.findItems(itemIds.stream().distinct().toList());
+        // A line sent without a price takes the customer's, for the order date and its quantity (ADR-109 decision 4).
+        ListedPrices.Lookup listed = typed.stream().anyMatch(line -> line.unitPrice() == null)
+            ? listedPrices.of(order.getProjectId(), customer.partnerId(), itemIds.stream().distinct().toList()) : null;
         List<SalesOrderLine> built = new ArrayList<>();
         for (int i = 0; i < typed.size(); i++) {
             SalesOrderLineRequest line = typed.get(i);
@@ -414,7 +418,8 @@ public class SalesOrderService {
             saved.setItemName(item.itemName());
             saved.setUnitCode(item.unitCode());
             saved.setQuantity(amount(line.quantity(), "quantity", false, i + 1));
-            saved.setUnitPrice(amount(line.unitPrice(), "unitPrice", true, i + 1));
+            saved.setUnitPrice(amount(line.unitPrice() != null ? line.unitPrice()
+                : listed.price(item.itemId(), request.orderDate(), saved.getQuantity()).orElse(null), "unitPrice", true, i + 1));
             saved.setNote(text(line.note(), "note", MAX_NOTE));
             built.add(saved);
         }
