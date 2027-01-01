@@ -21,7 +21,7 @@ test('overview: the day at a glance for an ERP project', async ({ page }) => {
   const owed = (balance: number, late: number) => ({ partnerId: 'p', partnerName: 'P', balance, notDue: balance - late, days1To30: late,
     days31To60: 0, days61To90: 0, over90: 0, unapplied: 0, invoiced: balance, received: 0, paid: 0, openInvoices: 1, oldestOpenDueDate: null })
   const none = { count: 0, amount: 0, unpricedLines: 0, rows: [] }
-  const work = { today: '2041-09-20', payUntil: '2041-09-27', toInvoice: none, toPay: none,
+  const work = { today: '2041-09-20', brokenPromises: 2, payUntil: '2041-09-27', toInvoice: none, toPay: none,
     toShip: { count: 1, amount: 1800, unpricedLines: 0, rows: [{ id: 'so-1', number: 'SO-0001', partnerName: 'Bakery', date: '2041-09-19', amount: 1800 }] },
     toCollect: { count: 21, amount: 1200, unpricedLines: 0, rows: [{ id: 'i-1', number: 'INV-0001', partnerName: 'Bakery', date: '2041-09-01', amount: 1200 }] },
     lateDeliveries: { count: 1, amount: 0, unpricedLines: 1, rows: [{ id: 'po-1', number: 'PO-0001', partnerName: 'Mill', date: '2041-09-18', amount: 0 }] } }
@@ -73,6 +73,7 @@ test('overview: the day at a glance for an ERP project', async ({ page }) => {
   const today = page.getByRole('region', { name: "Today's work" })
   await expect(today.locator('summary')).toHaveText(['Ship by today 1 1,800', 'Past due from customers 21 1,200', 'Late from suppliers 1 0'])
   await expect(today.getByRole('link', { name: '1 below safety stock' })).toHaveAttribute('href', `/projects/${projectId}/inventory?tab=stock`)
+  await expect(today.getByRole('link', { name: '2 customers did not pay as promised' })).toBeVisible()
   await today.getByText('Past due from customers').click()
   await expect(today.getByText('The oldest 1 of 21 are shown.')).toBeVisible()
   await today.getByText('Late from suppliers').click()
