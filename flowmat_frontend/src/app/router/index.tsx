@@ -14,6 +14,8 @@ import {
   preloadPartnerLedgerRoute,
   preloadReceivablesRoute,
   preloadCashForecastRoute,
+  preloadCollectionsRoute,
+  preloadReminderPrintRoute,
   preloadPayablesRoute,
   preloadCrmRoute,
   preloadOverviewRoute,
@@ -100,6 +102,12 @@ const PayablesRoute = lazy(() =>
 const CashForecastRoute = lazy(() =>
   preloadCashForecastRoute().then((m) => ({ default: m.CashForecastRoute }))
 )
+const CollectionsRoute = lazy(() =>
+  preloadCollectionsRoute().then((m) => ({ default: m.CollectionsRoute }))
+)
+const ReminderPrintRoute = lazy(() =>
+  preloadReminderPrintRoute().then((m) => ({ default: m.ReminderPrintRoute }))
+)
 const CrmRoute = lazy(() =>
   preloadCrmRoute().then((m) => ({ default: m.CrmRoute }))
 )
@@ -148,6 +156,7 @@ export const router = createBrowserRouter([{ errorElement: <RouteError />, child
       // Printed pages stand alone, without the menu.
       { path: '/projects/:projectId/billing/invoices/:invoiceId', element: withSuspense(<InvoicePrintRoute />) },
       { path: '/projects/:projectId/billing/invoices/:invoiceId/credit-notes/:creditNoteId', element: withSuspense(<CreditNotePrintRoute />) },
+      { path: '/projects/:projectId/billing/collections/:partnerId/reminder', element: withSuspense(<ReminderPrintRoute />) },
       { path: '/projects/:projectId/billing/ledger', element: withSuspense(<PartnerLedgerRoute />) },
       { path: '/projects/:projectId/sales/shipments/:shipmentId', element: withSuspense(<ShipmentNoteRoute />) },
       { path: '/projects/:projectId/purchase-orders/:purchaseOrderId/print', element: withSuspense(<PurchaseOrderPrintRoute />) },
@@ -177,6 +186,7 @@ export const router = createBrowserRouter([{ errorElement: <RouteError />, child
               { path: '/projects/:projectId/billing', element: withSuspense(<BillingRoute />) },
               { path: '/projects/:projectId/billing/receivables', element: withSuspense(<ReceivablesRoute />) },
               { path: '/projects/:projectId/billing/payables', element: withSuspense(<PayablesRoute />) },
+              { path: '/projects/:projectId/billing/collections', element: withSuspense(<CollectionsRoute />) },
               { path: '/projects/:projectId/billing/cash', element: withSuspense(<CashForecastRoute />) },
               { path: '/projects/:projectId/crm', element: withSuspense(<CrmRoute />) },
               { path: '/projects/:projectId/overview', element: withSuspense(<OverviewRoute />) },

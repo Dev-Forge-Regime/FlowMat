@@ -7,9 +7,7 @@ import static org.myweb.flowmat.domain.billing.application.Fields.now;
 import static org.myweb.flowmat.domain.billing.application.Fields.required;
 import static org.myweb.flowmat.domain.billing.application.Fields.text;
 
-import jakarta.persistence.criteria.Predicate;
 import java.math.BigDecimal;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -32,9 +30,7 @@ import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
 import org.myweb.flowmat.global.id.IdGenerator;
 import org.myweb.flowmat.global.paging.KeysetCursor;
-import org.myweb.flowmat.global.paging.ListPredicates;
 import org.myweb.flowmat.global.util.InBatches;
-import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -48,7 +44,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class SupplierRefundService {
     private static final int MAX_NOTE = 500;
     private static final int MAX_REQUEST_ID = 100;
-    private static final Sort NEWEST_FIRST = Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("refundId"));
 
     private final SupplierRefundRepository refunds;
     private final SupplierPaymentRepository payments;
@@ -79,21 +74,9 @@ public class SupplierRefundService {
         access.requireProjectReadAccess(project);
         int size = KeysetCursor.limit(limit);
         KeysetCursor after = KeysetCursor.decode(cursor);
-        String needle = text == null || text.isBlank() ? null : text.trim();
-        Specification<SupplierRefund> spec = (root, query, cb) -> {
-            List<Predicate> where = new ArrayList<>();
-            where.add(cb.equal(root.get("projectId"), project));
-            if (needle != null) {
-                where.add(cb.or(ListPredicates.contains(cb, root, needle, "refundNumber", "partnerName", "reason"),
-                    ListPredicates.lineContains(cb, query, root, SupplierPayment.class, "paymentId", needle, "paymentNumber")));
-            }
-            if (after != null) {
-                where.add(ListPredicates.after(cb, root, "createdAt", "refundId", after));
-            }
-            return cb.and(where.toArray(Predicate[]::new));
-        };
+        Specification<SupplierRefund> spec = RefundPages.matching(project, SupplierPayment.class, text, after);
         KeysetCursor.Page<SupplierRefund> page = KeysetCursor.page(
-            refunds.findBy(spec, found -> found.sortBy(NEWEST_FIRST).limit(size + 1).all()),
+            refunds.findBy(spec, found -> found.sortBy(RefundPages.NEWEST_FIRST).limit(size + 1).all()),
             size, one -> new KeysetCursor(one.getCreatedAt(), one.getRefundId()));
         return new SupplierRefundPageResponse(responses(page.rows()), page.nextCursor());
     }

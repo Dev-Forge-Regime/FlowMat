@@ -29,6 +29,8 @@ export interface TodayWorkDto {
   toCollect: TodayWorkGroupDto
   toPay: TodayWorkGroupDto
   lateDeliveries: TodayWorkGroupDto
+  /** Customers who did not pay by the day they promised (ADR-113). */
+  brokenPromises: number
 }
 
 /** Read again each time it is opened: what was done on another screen has left the list. */
