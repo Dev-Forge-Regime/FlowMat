@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ItemDto } from '../../../shared/types/api'
-import { ITEM_CSV_HEADER, itemsCsv, parseCsv, rowsFromCsv } from './itemCsvModel'
+import { ITEM_CSV_HEADER, itemsCsv, parseCsv, rowsFromCsv, rowsWithoutUnit } from './itemCsvModel'
 
 describe('parseCsv', () => {
   it('reads quoted cells with commas, doubled quotes and line breaks, and drops the byte order mark', () => {
@@ -79,5 +79,22 @@ describe('itemsCsv', () => {
       itemCode: 'FLR-1', itemName: 'Flour, fine', unitCode: 'kg', lotTracked: 'Y', barcode: '880123', sku: '', description: 'For bread,\nrolls',
       purchaseUnit: 'bag', purchaseUnitQty: '25',
     })
+  })
+})
+
+describe('rowsWithoutUnit', () => {
+  const item = (itemCode: string, unitId: string | null) => ({ itemId: itemCode, itemCode, unitId }) as ItemDto
+  const checked = (actions: ('create' | 'update' | 'unchanged' | 'error' | 'skipped')[]) =>
+    actions.map((action, index) => ({ row: index + 1, itemCode: null, action, message: null }))
+
+  it('names new items with the unit blank, and existing ones that have none and are given none', () => {
+    const rows = [{ itemCode: 'NEW', unitCode: '' }, { itemCode: 'NEW-KG', unitCode: 'kg' }, { itemCode: 'HAS' }, { itemCode: 'NONE' },
+      { itemCode: 'NONE', unitCode: 'kg' }]
+    expect(rowsWithoutUnit(rows, checked(['create', 'create', 'update', 'unchanged', 'update']), [item('HAS', 'unit_kg'), item('NONE', null)]))
+      .toEqual([1, 4])
+  })
+
+  it('leaves out rows that are wrong or not imported', () => {
+    expect(rowsWithoutUnit([{ itemCode: 'A' }, { itemCode: 'B' }], checked(['error', 'skipped']), [])).toEqual([])
   })
 })

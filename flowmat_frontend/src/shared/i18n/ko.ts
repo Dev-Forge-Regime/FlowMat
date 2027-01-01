@@ -302,6 +302,14 @@ export const ko: Record<string, string> = {
   Delete: '삭제',
   'Edit Item': '품목 고치기',
   'Add Item': '품목 추가',
+  'Items without a unit': '단위 없는 품목',
+  '{count} line(s) have no unit. Amounts of such an item are not converted: 500 g counts as 500, in BOMs, plans and costs. Choose a unit here, or fill the unit column and choose the file again.':
+    '{count}줄에 단위가 없습니다. 단위가 없는 품목은 수량을 환산하지 않아, BOM·계획·비용에서 500 g을 500으로 셉니다. 여기서 단위를 고르거나, 파일의 unit 열을 채워 다시 고르세요.',
+  'Unit for all of them': '모두 같은 단위로',
+  'Unit for line {line}': '{line}번째 줄의 단위',
+  '{count} item(s) have no unit, so amounts of them are not converted: 500 g counts as 500. Edit each to choose one; stock already entered is then read in that unit.':
+    '단위가 없는 품목이 {count}개 있습니다. 수량을 환산하지 않아 500 g을 500으로 셉니다. 품목을 고쳐 단위를 고르세요. 이미 넣은 재고는 고른 단위로 읽습니다.',
+  'Show them': '모아 보기',
   'Choose a unit': '단위를 고르세요',
   'Code *': '코드 *',
   'e.g. MAT-001': '예: MAT-001',
