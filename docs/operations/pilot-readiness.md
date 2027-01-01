@@ -11,8 +11,8 @@
 | 항목 | 있는 것 | 없는 것 | 근거 |
 |---|---|---|---|
 | 프로젝트 멤버가 아니면 읽기 거절 | 모든 GET 조회를 핸들러 매핑에서 찾아 다른 프로젝트의 ID로 불러 보고, 데이터가 오면 실패하는 훑기 테스트. 새 조회가 생겨도 목록에 더할 필요가 없다. 데모에 없는 종류의 행(생산 실행·흐름 실행, LOT, 판매 주문·출하·청구·입금, 구매 주문·청구·지급, 기회, 부적합, 작업 지침, 재고 실사, HTTP 프로필, 장비·근무 일정)은 테스트가 데모 소유자의 프로젝트 하나에 만들고, 날짜·수량 같은 필수 값은 기본값을 넣는다. 혼자 돌 때 조회 216개를 불러(2026-12-19, 전에는 156개) 모두 403이었다. **알려진 구멍은 없다** | 빠진 36개는 이유와 함께 §1.2에 있다. 프로젝트 자료가 아닌 것 27, 프로젝트 ID가 없는 것 5, 아직 채우지 못하는 ID 4다. 빠진 수는 36을 넘으면 실패하고, 부른 조회가 216개 아래로 줄면 실패한다 | `ProjectIsolationSweepIntegrationTest`, `ProjectSweepIds`(쓰기 훑기와 함께 쓰는 ID 채우기) |
-| 외부인의 쓰기·민감 읽기 거절 | 핸들러 매핑의 모든 POST·PUT·PATCH·DELETE를 데모 프로젝트의 ID로 채워 그 프로젝트 멤버가 아닌 사람으로 부르고, 403·404가 아니면 실패하는 훑기 테스트. 400·409·422처럼 본문 검사가 먼저 답해도 실패다. 새 쓰기 API도 목록에 더할 필요 없이 불린다. 혼자 돌 때 쓰기 330개 중 143개를 불러(2026-12-23) 외부인은 모두 403·404였다. 손으로 고른 69개 요청(`outsiderIsForbidden`)도 그대로 있다 | 채우지 못하는 187개는 빠진다(§1.1). 빠진 수는 187을 넘으면 실패하고, 부른 요청은 286개 아래로 줄면 실패한다 | `ProjectWriteIsolationSweepIntegrationTest`, `ProjectAccessIntegrationTest.outsiderIsForbidden` |
-| 보기 권한(viewer)의 쓰기 거절 | 같은 훑기가 같은 143개 쓰기를 데모 프로젝트의 viewer로도 부른다. 403·404가 아닌 것은 여섯이고 원인을 읽었다: 읽기만 하는 POST와 자기 알림 설정 넷(계획 미리보기, 작업지시 계획 제안·순서 제안, 알림 구독)은 읽기 권한으로 되는 것이 설계이고, 근무 날짜·근무표 복사 둘은 본문 검사 뒤에 쓰기 검사가 막는다. 실제로 viewer가 쓸 수 있는 구멍은 찾지 못했다. 손으로 고른 열 곳(`viewerCannotWrite`)도 그대로 있다 | 위와 같은 187개는 viewer로도 불리지 않는다. 위 여섯은 테스트 안의 목록(`VIEWER_MAY` 넷, `CHECKED_EXCEPTIONS` 둘)에 이유와 함께 있고 개수가 고정돼 늘면 실패한다 | `ProjectWriteIsolationSweepIntegrationTest`, `ProjectAccessIntegrationTest.viewerCannotWrite` |
+| 외부인의 쓰기·민감 읽기 거절 | 핸들러 매핑의 모든 POST·PUT·PATCH·DELETE를 데모 프로젝트의 ID로 채워 그 프로젝트 멤버가 아닌 사람으로 부르고, 403·404가 아니면 실패하는 훑기 테스트. 400·409·422처럼 본문 검사가 먼저 답해도 실패다. 새 쓰기 API도 목록에 더할 필요 없이 불린다. 쓰기 344개 중 299개를 불러(2027-01-01) 외부인은 모두 403이었다. 손으로 고른 69개 요청(`outsiderIsForbidden`)도 그대로 있다 | 45개는 프로젝트 자료가 아니라 빠진다(§1.1). 빠진 수는 45를 넘으면 실패하고, 부른 요청은 598개 아래로 줄면 실패한다 | `ProjectWriteIsolationSweepIntegrationTest`, `ProjectAccessIntegrationTest.outsiderIsForbidden` |
+| 보기 권한(viewer)의 쓰기 거절 | 같은 훑기가 같은 299개 쓰기를 데모 프로젝트의 viewer로도 부른다. 403·404가 아닌 것은 여덟이고 원인을 읽었다: 읽기만 하는 POST와 자기 알림 설정 여섯(계획 미리보기, 작업지시 계획 제안·순서 제안, 매출·매입 마이너스 전표 미리보기, 알림 구독)은 읽기 권한으로 되는 것이 설계이고, 근무 날짜·근무표 복사 둘은 본문 검사 뒤에 쓰기 검사가 막는다. 실제로 viewer가 쓸 수 있는 구멍은 찾지 못했다. 손으로 고른 열 곳(`viewerCannotWrite`)도 그대로 있다 | 위와 같은 45개는 viewer로도 불리지 않는다. 위 여덟은 테스트 안의 목록(`VIEWER_MAY` 여섯, `CHECKED_EXCEPTIONS` 둘)에 이유와 함께 있고 개수가 고정돼 늘면 실패한다 | `ProjectWriteIsolationSweepIntegrationTest`, `ProjectAccessIntegrationTest.viewerCannotWrite` |
 | 조직 경계 | 다른 조직의 멤버 ID는 소유자도 쓸 수 없고, 조직을 다시 들어와도 취소된 프로젝트 멤버십이 되살아나지 않으며, 소유자 변경·프로젝트 생성의 동시 실행이 소유자를 둘로 만들지 않는다 | — | `OrganizationSecurityRegressionIntegrationTest`, `OrganizationIntegrationTest` |
 | 프로젝트 목록 | 호출자가 속한 프로젝트만 보인다 | — | `ProjectAccessIntegrationTest.projectListsOnlyShowProjectsTheCallerBelongsTo` |
 | 접근 검사 위치 | 서비스 안에서 호출한다. 컨트롤러에 빠져도 서비스가 막는다. 구조 검사가 컴파일된 코드를 읽어, `domain` 아래 `@Service`·`@Component`의 공개 메서드 중 `projectId` 파라미터나 `projectId`가 있는 HTTP 요청 본문(`api.dto.request`)을 받는 것(2026-12-18에 299개)이 `ProjectAccess`·`ProjectAccessService`의 프로젝트 검사나 `ProjectMemberQuery.canRead`·`canWrite`를 직접·간접으로 부르는지 본다. 호출은 클래스·모듈을 넘어 끝까지 따라가고, 인터페이스 호출은 구현이 모두 검사할 때 친다. 검사하지 않는 89개는 이유와 함께 예외 목록에 있고, 이유를 테스트가 다시 확인한다: 그 메서드를 부르는 곳을 위로 따라가 검사하는 호출자에서만 끝나면(83개) 상위가 검사한 것, 일정 작업(`FlowRunTimeoutWatcher.sweep`)에서도 끝나면 사용자 없는 작업(3개), 부르는 곳이 없으면 미사용(3개)이다. 검사하지 않는 컨트롤러에 닿으면 구멍으로 실패한다. **알려진 구멍은 없다.** 예외 89개와 구멍 0개는 개수가 고정돼 새 메서드가 검사를 빼면 실패한다 | 같은 프로젝트 ID를 검사했는지(데이터 흐름), 모든 분기에서 검사하는지, 데이터를 읽기 전에 검사하는지는 보지 않는다. 리플렉션, 이벤트 발행에서 수신자로 가는 길, Spring이 자기 인터페이스로 부르는 메서드는 따라가지 않는다. `projectId` 없이 다른 ID(작업지시 등)로 프로젝트를 찾는 메서드는 대상이 아니다. 이것들은 읽기·쓰기 훑기가 부를 수 있는 요청만큼 덮는다 | `ProjectAccessStructureTest`, `ProjectAccessService`, `ModuleBoundaryTest` |
@@ -23,13 +23,15 @@
 
 ### 1.1 쓰기 훑기가 빠뜨리는 것
 
-`ProjectWriteIsolationSweepIntegrationTest`는 부른 요청과 응답 코드 전체, 빠진 쓰기를 이유별로 묶은 목록을 테스트 출력(`Write isolation sweep called …`, `Left out … writes:`)에 낸다. CI에서는 `backend.yml` 테스트 결과 XML의 표준 출력에 있다. 혼자 돌 때(2026-12-18) 빠진 189개의 이유는 이렇다. 2026-12-23에 거래처와 입금·지급 자료를 더해 그 취소·배분·배분 풀기도 부르고, 그 뒤 늘어난 쓰기까지 세어 187개가 빠진다.
+`ProjectWriteIsolationSweepIntegrationTest`는 부른 요청과 응답 코드 전체, 빠진 쓰기를 이유별로 묶은 목록을 테스트 출력(`Write isolation sweep called …`, `Left out … writes:`)에 낸다. CI에서는 `backend.yml` 테스트 결과 XML의 표준 출력에 있다. 필요한 행은 `ProjectSweepRows`가 데모 프로젝트에 종류마다 하나씩 넣고 끝나면 지운다. 전에는 앞서 돈 테스트가 남긴 행에 기대서, 혼자 돌 때와 전체를 돌 때 부르는 쓰기가 달랐다. 빠진 45개(2027-01-01)의 이유는 이렇다.
 
 | 이유 | 수 | 무엇 |
 |---|---|---|
-| 경로의 ID를 채우지 못함 | 148 | 데모 자료에 그 종류의 행이 없다(`productionRunId` 18, `flowRunId` 14, `purchaseOrderId` 10, `nonconformityId` 9, `instructionId` 8 등). 시험 자료를 더하면 줄어든다 |
-| 경로·인자·본문에 프로젝트 ID가 없음 | 17 | 본문의 다른 ID(재고·출하 등)로 프로젝트를 찾는 쓰기와 전역 쓰기(`/units`, `/organizations`, `/projects`, 템플릿 등). 앞의 것은 그 ID의 행이 생기면 불린다 |
-| 프로젝트 자료가 아님 | 24 | 로그인·가입(`/auth/`), 자기 계정(`/users/me`, `/me/`), 자기 알림(`/notifications`), 자기에게 온 초대(`/project-invites/me`) |
+| 프로젝트 자료가 아님 | 24 | 로그인·가입(`/auth/`), 자기 계정(`/users/me`), 자기 알림(`/notifications`) |
+| 프로젝트에 들지 않는 것의 ID | 13 | 조직과 그 멤버, 공정·흐름 템플릿, 단위, 사용자의 역할 |
+| 경로·인자·본문에 프로젝트 ID가 없음 | 8 | 새 프로젝트·조직·단위·템플릿 만들기, 공정 초안, 초대 받기, 메일 시험 |
+
+새 종류의 ID를 쓰는 쓰기가 생기면 `ProjectSweepRows`의 `ROWS`에 표를, 테스트의 `IDS`에 이름을 더한다.
 
 본문은 비우지 않고 가장 작게 채운다: ID 필드는 데모 자료의 ID로, 검증 주석(`@NotNull`·`@NotBlank` 등)이 붙은 필드는 가장 작은 값으로, 주석 없이 서비스가 먼저 보는 값 몇 개는 테스트의 `BODY_HINTS`로 채운다.
 
