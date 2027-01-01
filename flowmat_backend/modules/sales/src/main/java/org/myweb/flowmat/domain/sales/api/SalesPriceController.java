@@ -1,5 +1,7 @@
 package org.myweb.flowmat.domain.sales.api;
 
+import org.myweb.flowmat.domain.sales.api.dto.response.SalesPriceTierResponse;
+import org.myweb.flowmat.domain.sales.api.dto.request.SalesPriceTierRequest;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.sales.api.dto.request.SalesPriceRequest;
@@ -44,6 +46,29 @@ public class SalesPriceController {
     @DeleteMapping("/{priceId}")
     public ApiResponse<Void> delete(@PathVariable("priceId") String priceId) {
         service.delete(priceId);
+        return ApiResponse.ok(null);
+    }
+
+    @GetMapping("/tiers")
+    public ApiResponse<List<SalesPriceTierResponse>> tiers(@RequestParam(value = "projectId", required = false) String projectId,
+                                                           @RequestParam(value = "partnerId", required = false) String partnerId) {
+        return ApiResponse.ok(service.tiers(projectId, partnerId));
+    }
+
+    @PostMapping("/tiers")
+    public ApiResponse<SalesPriceTierResponse> createTier(@RequestBody(required = false) SalesPriceTierRequest request) {
+        return ApiResponse.ok(service.createTier(request));
+    }
+
+    @PutMapping("/tiers/{tierId}")
+    public ApiResponse<SalesPriceTierResponse> updateTier(@PathVariable("tierId") String tierId,
+                                                          @RequestBody(required = false) SalesPriceTierRequest request) {
+        return ApiResponse.ok(service.updateTier(tierId, request));
+    }
+
+    @DeleteMapping("/tiers/{tierId}")
+    public ApiResponse<Void> deleteTier(@PathVariable("tierId") String tierId) {
+        service.deleteTier(tierId);
         return ApiResponse.ok(null);
     }
 }

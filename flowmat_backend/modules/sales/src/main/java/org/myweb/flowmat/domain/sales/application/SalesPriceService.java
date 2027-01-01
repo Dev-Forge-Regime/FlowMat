@@ -1,5 +1,10 @@
 package org.myweb.flowmat.domain.sales.application;
 
+import org.myweb.flowmat.domain.sales.repository.SalesPriceTierRepository;
+import org.myweb.flowmat.domain.sales.domain.entity.SalesPriceTier;
+import org.myweb.flowmat.domain.sales.api.dto.response.SalesPriceTierResponse;
+import org.myweb.flowmat.domain.sales.api.dto.request.SalesPriceTierRequest;
+import java.time.LocalDate;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.OffsetDateTime;
@@ -26,8 +31,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Customer price lists (docs/architecture/adr/ADR-072-customer-prices.md): one unit price per customer and item, which a quote
- * line starts from. Quotes keep their own prices, so changing or removing one here does not touch them.
+ * Customer price lists (docs/architecture/adr/ADR-072-customer-prices.md): one unit price per customer and item, and beside it
+ * prices from a quantity on for a period (ADR-109), which a quote line starts from. Quotes keep their own prices, so changing or removing one here does not touch them.
  */
 @Service
 @RequiredArgsConstructor
@@ -37,7 +42,11 @@ public class SalesPriceService {
     private static final int MAX_INTEGER_DIGITS = 10;
     private static final int SCALE = 4;
 
+    private static final String TIER_KEY = "sales-price-tier|";
+    private static final int MAX_YEAR = 9999;
+
     private final SalesPriceRepository prices;
+    private final SalesPriceTierRepository tiers;
     private final PartnerQuery partners;
     private final CatalogQuery catalog;
     private final ProjectAccess access;
@@ -114,6 +123,141 @@ public class SalesPriceService {
         access.requireProjectWriteAccess(price.getProjectId());
         prices.delete(price);
         prices.flush();
+    }
+
+    /** A project's quantity and period prices, or one customer's, by item code, then quantity, then first day (ADR-109). */
+    @Transactional(readOnly = true)
+    public List<SalesPriceTierResponse> tiers(String projectId, String partnerId) {
+        String project = required(projectId, "projectId");
+        access.requireProjectReadAccess(project);
+        List<SalesPriceTier> found = partnerId == null || partnerId.isBlank() ? tiers.findAllByProjectId(project)
+            : tiers.findAllByProjectIdAndPartnerId(project, partnerId.trim());
+        Map<String, CatalogItemView> items = found.isEmpty() ? Map.of()
+            : catalog.findItems(found.stream().map(SalesPriceTier::getItemId).distinct().toList());
+        return found.stream().map(tier -> response(tier, items.get(tier.getItemId())))
+            .sorted(Comparator.comparing(SalesPriceTierResponse::partnerId)
+                .thenComparing(one -> one.itemCode() == null ? "" : one.itemCode())
+                .thenComparing(SalesPriceTierResponse::minQuantity)
+                .thenComparing(SalesPriceTierResponse::validFrom))
+            .toList();
+    }
+
+    /** A new quantity and period price; one that would hold on a day another of its quantity does is refused (409). */
+    @Transactional
+    public SalesPriceTierResponse createTier(SalesPriceTierRequest request) {
+        if (request == null) {
+            throw bad("Send the price.");
+        }
+        String project = required(request.projectId(), "projectId");
+        access.requireProjectWriteAccess(project);
+        PartnerView customer = customer(project, required(request.partnerId(), "partnerId"));
+        CatalogItemView item = item(project, required(request.itemId(), "itemId"));
+        prices.lockKey(TIER_KEY + project + "|" + customer.partnerId() + "|" + item.itemId());
+        SalesPriceTier tier = new SalesPriceTier();
+        tier.setTierId(ids.generate());
+        tier.setProjectId(project);
+        tier.setPartnerId(customer.partnerId());
+        tier.setItemId(item.itemId());
+        set(tier, request);
+        tier.setVersion(0);
+        tier.setCreatedBy(access.requireCurrentUserId());
+        tier.setCreatedAt(now());
+        tiers.saveAndFlush(tier);
+        return response(tier, item);
+    }
+
+    /** A new quantity, period, price or note, from the version the screen loaded; the customer and item stay. */
+    @Transactional
+    public SalesPriceTierResponse updateTier(String tierId, SalesPriceTierRequest request) {
+        SalesPriceTierRepository.Owner owner = tiers.ownerOf(tierId == null ? "" : tierId)
+            .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+        access.requireProjectWriteAccess(owner.getProjectId());
+        if (request == null || request.expectedVersion() == null) {
+            throw bad("expectedVersion is required.");
+        }
+        prices.lockKey(TIER_KEY + owner.getProjectId() + "|" + owner.getPartnerId() + "|" + owner.getItemId());
+        // First read under the lock, so the version is the one the last change left.
+        SalesPriceTier tier = findTier(tierId);
+        if (tier.getVersion() != request.expectedVersion()) {
+            throw new BusinessException(ErrorCode.CONFLICT, "The price changed since it was opened; reload it and try again.");
+        }
+        set(tier, request);
+        tier.setVersion(tier.getVersion() + 1);
+        tier.setUpdatedBy(access.requireCurrentUserId());
+        tier.setUpdatedAt(now());
+        tiers.saveAndFlush(tier);
+        return response(tier, catalog.findItems(List.of(tier.getItemId())).get(tier.getItemId()));
+    }
+
+    /** Removes a quantity and period price; quotes written from it keep theirs. */
+    @Transactional
+    public void deleteTier(String tierId) {
+        SalesPriceTier tier = findTier(tierId);
+        access.requireProjectWriteAccess(tier.getProjectId());
+        tiers.delete(tier);
+        tiers.flush();
+    }
+
+    /** Checks what was sent and that no other row of the quantity holds on any of the same days, then sets it. */
+    private void set(SalesPriceTier tier, SalesPriceTierRequest request) {
+        BigDecimal minimum = minimum(request.minQuantity());
+        LocalDate from = day(request.validFrom(), "validFrom");
+        if (from == null) {
+            throw bad("validFrom is required.");
+        }
+        LocalDate to = day(request.validTo(), "validTo");
+        if (to != null && to.isBefore(from)) {
+            throw bad("validTo cannot be before validFrom.");
+        }
+        BigDecimal price = unitPrice(request.unitPrice());
+        String note = text(request.note(), "note", MAX_NOTE);
+        tiers.findAllByProjectIdAndPartnerIdAndItemId(tier.getProjectId(), tier.getPartnerId(), tier.getItemId()).stream()
+            .filter(other -> !other.getTierId().equals(tier.getTierId()) && other.getMinQuantity().compareTo(minimum) == 0)
+            .filter(other -> (to == null || !other.getValidFrom().isAfter(to))
+                && (other.getValidTo() == null || !other.getValidTo().isBefore(from)))
+            .findFirst().ifPresent(other -> {
+                throw new BusinessException(ErrorCode.CONFLICT, "A price from " + minimum.stripTrailingZeros().toPlainString()
+                    + " already holds from " + other.getValidFrom() + (other.getValidTo() == null ? " with no end" : " to "
+                    + other.getValidTo()) + "; end or change that one.");
+            });
+        tier.setMinQuantity(minimum);
+        tier.setValidFrom(from);
+        tier.setValidTo(to);
+        tier.setUnitPrice(price);
+        tier.setNote(note);
+    }
+
+    private SalesPriceTier findTier(String tierId) {
+        return tiers.findById(tierId == null ? "" : tierId).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+    }
+
+    private static LocalDate day(LocalDate value, String field) {
+        if (value != null && (value.getYear() < 1 || value.getYear() > MAX_YEAR)) {
+            throw bad(field + " is a date like 2026-12-01.");
+        }
+        return value;
+    }
+
+    /** 0 or more, as a line quantity: at most four decimals and ten whole digits. */
+    private static BigDecimal minimum(BigDecimal value) {
+        if (value == null) {
+            throw bad("minQuantity is required.");
+        }
+        if (value.signum() < 0) {
+            throw bad("minQuantity cannot be below 0.");
+        }
+        BigDecimal plain = value.stripTrailingZeros();
+        if (plain.scale() > SCALE || plain.precision() - plain.scale() > MAX_INTEGER_DIGITS) {
+            throw bad("minQuantity has at most ten whole digits and four decimals.");
+        }
+        return value.setScale(SCALE, RoundingMode.UNNECESSARY);
+    }
+
+    private static SalesPriceTierResponse response(SalesPriceTier tier, CatalogItemView item) {
+        return new SalesPriceTierResponse(tier.getTierId(), tier.getProjectId(), tier.getPartnerId(), tier.getItemId(),
+            item == null ? null : item.itemCode(), item == null ? null : item.itemName(), item == null ? null : item.unitCode(),
+            tier.getMinQuantity(), tier.getValidFrom(), tier.getValidTo(), tier.getUnitPrice(), tier.getNote(), tier.getVersion(),
+            tier.getCreatedBy(), tier.getCreatedAt(), tier.getUpdatedBy(), tier.getUpdatedAt());
     }
 
     private SalesPrice find(String priceId) {
