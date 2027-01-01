@@ -110,7 +110,7 @@ export function CollectionsRoute() {
         <td>{one.partnerName}</td><td className="num">{won(one.pastDueAmount)}</td><td className="num">{one.pastDueInvoices}</td>
         <td className="ui-nowrap-text">{one.oldestDueDate}</td>
         <td className="ui-nowrap-text">{one.lastContact ? `${one.lastContact.contactedOn} · ${methodText(one.lastContact.method)}` : t('Not yet')}</td>
-        <td className={one.promiseBroken ? 'billing-late' : undefined}>{one.lastContact ? promiseText(one.lastContact) : '—'}
+        <td className={one.promiseBroken ? 'billing-late' : undefined}>{one.lastPromise ? promiseText(one.lastPromise) : '—'}
           {one.promiseBroken && ` · ${t('not kept')}`}</td>
         <td><span className="ui-cluster">
           <button type="button" aria-expanded={openId === one.partnerId} aria-label={t('Contacts with {name}', { name: one.partnerName })}

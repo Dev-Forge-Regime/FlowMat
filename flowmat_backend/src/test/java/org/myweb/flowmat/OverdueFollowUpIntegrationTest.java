@@ -61,13 +61,19 @@ class OverdueFollowUpIntegrationTest extends IntegrationTestSupport {
         assertThat(overdue().get(0).path("partnerName").asText()).isEqualTo("Bakery");
         assertThat(overdue().get(0).path("promiseBroken").asBoolean()).isTrue();
         assertThat(brokenToday()).isEqualTo(1);
+        // Asked again with no answer: the last contact is that one, the broken promise stays.
+        JsonNode silent = send(post("/collection-contacts"), contact(bakery, today, null, null));
+        assertThat(overdue().get(0).path("lastContact").path("contactId")).isEqualTo(silent.path("contactId"));
+        assertThat(overdue().get(0).path("lastPromise").path("contactId")).isEqualTo(recorded.path("contactId"));
+        assertThat(overdue().get(0).path("promiseBroken").asBoolean()).isTrue();
+        assertThat(brokenToday()).isEqualTo(1);
         pay(bakery, old, "4000");
         assertThat(brokenToday()).isEqualTo(1);
         pay(bakery, old, "1000");
         assertThat(brokenToday()).isZero();
         assertThat(overdue().get(1).path("pastDueAmount").decimalValue()).isEqualByComparingTo("6000");
 
-        // A promise for today still holds. Taking it back brings the one before it.
+        // A newer promise, for today, replaces it and still holds. Taking it back brings the one before it.
         JsonNode second = send(post("/collection-contacts"), contact(bakery, today, today, null));
         assertThat(second.path("promisedAmount").decimalValue()).isEqualByComparingTo("6000");
         assertThat(brokenToday()).isZero();
@@ -75,9 +81,9 @@ class OverdueFollowUpIntegrationTest extends IntegrationTestSupport {
         assertThat(status(DEMO_OWNER, post(cancel).contentType(MediaType.APPLICATION_JSON).content("{}"))).isEqualTo(400);
         send(post(cancel), Map.of("reason", "Wrong customer"));
         send(post(cancel), Map.of("reason", "Again"));
-        assertThat(overdue().get(1).path("lastContact").path("contactId")).isEqualTo(recorded.path("contactId"));
+        assertThat(overdue().get(1).path("lastPromise").path("contactId")).isEqualTo(recorded.path("contactId"));
         JsonNode history = send(get("/collection-contacts").param("projectId", project).param("partnerId", bakery), null);
-        assertThat(history).hasSize(2);
+        assertThat(history).hasSize(3);
         assertThat(history.get(0).path("cancelReason").asText()).isEqualTo("Wrong customer");
 
         // Paid in full, the customer leaves the list.

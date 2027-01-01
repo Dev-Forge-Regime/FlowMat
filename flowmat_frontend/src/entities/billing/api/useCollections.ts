@@ -29,6 +29,8 @@ export interface OverdueCustomerDto {
   pastDueInvoices: number
   oldestDueDate: string
   lastContact: CollectionContactDto | null
+  /** The newest contact with a promise; a later one without does not undo it. */
+  lastPromise: CollectionContactDto | null
   promiseBroken: boolean
 }
 

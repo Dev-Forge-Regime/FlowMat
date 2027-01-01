@@ -13855,6 +13855,9 @@
           "lastContact" : {
             "$ref" : "#/components/schemas/CollectionContactResponse"
           },
+          "lastPromise" : {
+            "$ref" : "#/components/schemas/CollectionContactResponse"
+          },
           "oldestDueDate" : {
             "format" : "date",
             "type" : "string"

@@ -1,6 +1,6 @@
 # V170~V194 적용 안내
 
-> **현행 문서** · 확인 2027-01-01(V191, V192, V194는 이 표를 더할 때 적었고 리허설과 앞 판 되돌리기에는 들지 않았다. V169에서 V190까지의 리허설과 V169 판 앱의 되돌리기를 돌렸다, §6). 2026-12-25(V181~V190은 `dev`에 넣는 변경과 함께 적었다. V180은 비어 있다. V179는 `dev` 468c93b3, 그 앞은 2026-12-23 `dev` 9e0e588. `main` b664e872에는 V178까지 들어갔다. 운영 DB에 어디까지 적용됐는지는 확인한 것이 없으므로 §4의 적용 전 질의로 먼저 본다). 운영 DB에는 사람이 적용한다. 절차의 바탕은 [업그레이드 리허설](backup-restore.md) §5와 [새 판 올리기](pilot-deployment.md) §6이다. 이 문서는 V170~V194에만 해당하는 것을 더한다. V178은 확인 시점의 `dev`에 점·구성선 서버 변경이 함께 들어간 것을 전제한다.
+> **현행 문서** · 확인 2027-01-01(V191, V192, V194는 이 표를 더할 때 적었고 리허설과 앞 판 되돌리기에는 들지 않았다. V169에서 V190까지의 리허설과 V169 판 앱의 되돌리기를 돌렸다, §6). 2026-12-25(V181~V190은 `dev`에 넣는 변경과 함께 적었다. V180과 V193은 비어 있다. V179는 `dev` 468c93b3, 그 앞은 2026-12-23 `dev` 9e0e588. `main` b664e872에는 V178까지 들어갔다. 운영 DB에 어디까지 적용됐는지는 확인한 것이 없으므로 §4의 적용 전 질의로 먼저 본다). 운영 DB에는 사람이 적용한다. 절차의 바탕은 [업그레이드 리허설](backup-restore.md) §5와 [새 판 올리기](pilot-deployment.md) §6이다. 이 문서는 V170~V194에만 해당하는 것을 더한다. V178은 확인 시점의 `dev`에 점·구성선 서버 변경이 함께 들어간 것을 전제한다.
 
 ## 1. 무엇이 더해지나
 
@@ -30,7 +30,7 @@
 | V190 | 색인 2개: `production_run`에 `(workflow_id, created_at, production_run_id)`, `opportunity`에 `(project_id, created_at, opportunity_id)`. 생산 실행과 영업 기회를 쪽으로 읽는 데 쓴다([ADR-103](../architecture/adr/ADR-103-list-paging.md)). 표와 칸은 더하지 않는다 | 두 표에 `SHARE`(읽기는 되고 쓰기가 기다린다) | 두 표의 행 수에 비례한다 |
 | V191 | 새 표 `drawing_image`(기본 키). 도면 밑그림이 보이는 파일의 기록이다([ADR-042](../architecture/adr/ADR-042-drawing-layer-element-changes.md)). 파일 자체는 첨부와 같은 저장소(`STORAGE_TYPE`)에 둔다 | `project`, `workflow`에 `SHARE ROW EXCLUSIVE`(읽기는 되고 쓰기가 기다린다. 외래 키 때문) | 새 표가 비어 있어 짧다 |
 | V192 | 새 표 `sales_price_tier`(기본 키, 유일 제약). 고객별 수량·기간 단가다([ADR-109](../architecture/adr/ADR-109-sales-price-tiers.md)) | `project`에 `SHARE ROW EXCLUSIVE`(읽기는 되고 쓰기가 기다린다. 외래 키 때문) | 새 표가 비어 있어 짧다 |
-| V194 | 새 표 `collection_contact`(기본 키, 유일 제약, 색인 1개). 연체 독촉 기록이다([ADR-113](../architecture/adr/ADR-113-overdue-follow-up.md)). V193은 그 변경이 따로 적는다 | `project`에 `SHARE ROW EXCLUSIVE`(읽기는 되고 쓰기가 기다린다. 외래 키 때문) | 새 표가 비어 있어 짧다 |
+| V194 | 새 표 `collection_contact`(기본 키, 유일 제약, 색인 1개). 연체 독촉 기록이다([ADR-113](../architecture/adr/ADR-113-overdue-follow-up.md)). V193은 V180처럼 비어 있다 | `project`에 `SHARE ROW EXCLUSIVE`(읽기는 되고 쓰기가 기다린다. 외래 키 때문) | 새 표가 비어 있어 짧다 |
 
 잠금은 목록 표가 30,000행 안팎인 PostgreSQL 16에서 하나씩 적용하며 `pg_locks`에서 읽었다. 20개 모두 표에 적은 것과 같다. 같은 크기에서 걸린 시간은 20개를 합쳐 1초가 되지 않는다(§6).
 

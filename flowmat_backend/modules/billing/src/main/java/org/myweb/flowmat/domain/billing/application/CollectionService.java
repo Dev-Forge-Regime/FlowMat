@@ -64,15 +64,19 @@ public class CollectionService {
         if (late.isEmpty()) {
             return List.of();
         }
-        Map<String, CollectionContact> last = lastContacts(project);
+        List<CollectionContact> live = contacts.findLive(project);
+        Map<String, CollectionContact> last = newest(live);
+        Map<String, CollectionContact> promises = newestPromises(live);
         Map<String, String> names = partners.list(project).stream()
             .collect(Collectors.toMap(PartnerView::partnerId, PartnerView::partnerName));
         List<OverdueCustomerResponse> found = new ArrayList<>();
         late.forEach((partnerId, owed) -> {
             CollectionContact contact = last.get(partnerId);
+            CollectionContact promise = promises.get(partnerId);
             found.add(new OverdueCustomerResponse(partnerId, names.getOrDefault(partnerId, owed.get(0).partnerName()), sum(owed), owed.size(),
                 owed.stream().map(SalesInvoiceResponse::dueDate).min(Comparator.naturalOrder()).orElseThrow(),
-                contact == null ? null : response(contact), contact != null && broken(contact, owed, today)));
+                contact == null ? null : response(contact), promise == null ? null : response(promise),
+                promise != null && broken(promise, owed, today)));
         });
         found.sort(Comparator.comparing(OverdueCustomerResponse::promiseBroken).reversed()
             .thenComparing(OverdueCustomerResponse::pastDueAmount, Comparator.reverseOrder())
@@ -156,16 +160,21 @@ public class CollectionService {
     int brokenPromises(List<SalesInvoiceResponse> openSales, String projectId, LocalDate today) {
         Map<String, List<SalesInvoiceResponse>> late = openSales.stream().filter(one -> one.dueDate().isBefore(today))
             .collect(Collectors.groupingBy(SalesInvoiceResponse::partnerId));
-        Map<String, CollectionContact> last = lastContacts(projectId);
-        return (int) late.entrySet().stream().filter(one -> last.containsKey(one.getKey()))
-            .filter(one -> broken(last.get(one.getKey()), one.getValue(), today)).count();
+        Map<String, CollectionContact> promises = newestPromises(contacts.findLive(projectId));
+        return (int) late.entrySet().stream().filter(one -> promises.containsKey(one.getKey()))
+            .filter(one -> broken(promises.get(one.getKey()), one.getValue(), today)).count();
     }
 
     /** The newest contact with each customer, by partner id. */
-    private Map<String, CollectionContact> lastContacts(String projectId) {
+    private static Map<String, CollectionContact> newest(List<CollectionContact> newestFirst) {
         Map<String, CollectionContact> last = new HashMap<>();
-        contacts.findLive(projectId).forEach(one -> last.putIfAbsent(one.getPartnerId(), one));
+        newestFirst.forEach(one -> last.putIfAbsent(one.getPartnerId(), one));
         return last;
+    }
+
+    /** The newest promise of each customer: a later contact without one does not undo it. */
+    private static Map<String, CollectionContact> newestPromises(List<CollectionContact> newestFirst) {
+        return newest(newestFirst.stream().filter(one -> one.getPromisedOn() != null).toList());
     }
 
     private static void promise(CollectionContact contact, CollectionContactRequest request) {
@@ -197,7 +206,7 @@ public class CollectionService {
      * contact was not part of the promise.
      */
     private static boolean broken(CollectionContact contact, List<SalesInvoiceResponse> owed, LocalDate today) {
-        if (contact.getPromisedOn() == null || !contact.getPromisedOn().isBefore(today)) {
+        if (!contact.getPromisedOn().isBefore(today)) {
             return false;
         }
         BigDecimal settled = contact.getPastDueAmount().subtract(sum(lateOn(owed, contact.getContactedOn())));

@@ -11,7 +11,8 @@ test('overdue follow-up: record a promise and print a reminder', async ({ page }
   const sent: Record<string, unknown>[] = []
   const base = { projectId, method: 'phone', createdBy: 'demo-owner', cancelledAt: null as string | null, cancelReason: null as string | null }
   const contacts = [{ ...base, contactId: 'c1', partnerId: 'bakery', contactedOn: '2041-09-10', note: 'Next week', pastDueAmount: 11000,
-    promisedOn: '2041-09-17', promisedAmount: 5000 }]
+    promisedOn: '2041-09-17' as string | null, promisedAmount: 5000 as number | null }]
+  const promise = () => contacts.find((one) => !one.cancelledAt && one.promisedOn)
   const invoice = (invoiceNumber: string, partnerId: string, dueDate: string, balance: number) => ({ invoiceId: invoiceNumber, projectId,
     invoiceNumber, partnerId, partnerName: 'Bakery', issueDate: '2041-08-01', dueDate, balance, totalAmount: balance, status: 'issued', companyName: 'Mill' })
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
@@ -22,13 +23,13 @@ test('overdue follow-up: record a promise and print a reminder', async ({ page }
     if (path === '/api/notifications/unread-count') return ok(route, { unread: 0 })
     if (path === '/api/overdue-customers') {
       return ok(route, [{ partnerId: 'bakery', partnerName: 'Bakery', pastDueAmount: 11000, pastDueInvoices: 2, oldestDueDate: '2041-08-31',
-        lastContact: contacts.find((one) => !one.cancelledAt) ?? null, promiseBroken: contacts.find((one) => !one.cancelledAt)?.contactId === 'c1' },
-      { partnerId: 'cafe', partnerName: 'Cafe', pastDueAmount: 33000, pastDueInvoices: 1, oldestDueDate: '2041-09-01', lastContact: null, promiseBroken: false }])
+        lastContact: contacts.find((one) => !one.cancelledAt) ?? null, lastPromise: promise() ?? null, promiseBroken: promise()?.contactId === 'c1' },
+      { partnerId: 'cafe', partnerName: 'Cafe', pastDueAmount: 33000, pastDueInvoices: 1, oldestDueDate: '2041-09-01', lastContact: null, lastPromise: null, promiseBroken: false }])
     }
     if (path === '/api/collection-contacts' && request.method() === 'POST') {
       const body = request.postDataJSON()
       sent.push(body)
-      contacts.unshift({ ...base, ...body, contactId: 'c2', pastDueAmount: 11000, promisedAmount: body.promisedAmount ?? 11000 })
+      contacts.unshift({ ...base, ...body, contactId: `c${contacts.length + 1}`, pastDueAmount: 11000 })
       return ok(route, contacts[0])
     }
     if (path === '/api/collection-contacts/c2/cancel') {
@@ -67,6 +68,11 @@ test('overdue follow-up: record a promise and print a reminder', async ({ page }
   await panel.getByRole('button', { name: 'Cancel', exact: true }).first().click()
   await expect(panel.getByText('Cancelled: Wrong customer')).toBeVisible()
   await expect(bakery).toContainText('not kept')
+
+  // Asked again with no answer: that is the last contact, and the broken promise still shows.
+  await panel.getByRole('button', { name: 'Record contact' }).click()
+  await expect(bakery).toContainText('2041-09-20 · Phone')
+  await expect(bakery).toContainText('5,000 by 2041-09-17 · not kept')
 
   await bakery.getByRole('link', { name: 'Reminder' }).click()
   const sheet = page.getByRole('table', { name: 'Invoices past due' })
