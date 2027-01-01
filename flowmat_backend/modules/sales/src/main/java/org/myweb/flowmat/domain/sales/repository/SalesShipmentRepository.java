@@ -13,6 +13,9 @@ import org.springframework.data.repository.query.Param;
 public interface SalesShipmentRepository extends JpaRepository<SalesShipment, String> {
     List<SalesShipment> findAllByProjectId(String projectId);
 
+    @Query("select s.shipmentId from SalesShipment s where s.projectId = :projectId and s.status = 'shipped'")
+    List<String> findShippedIds(@Param("projectId") String projectId);
+
     List<SalesShipment> findAllBySalesOrderIdIn(Collection<String> salesOrderIds);
 
     long countByProjectId(String projectId);

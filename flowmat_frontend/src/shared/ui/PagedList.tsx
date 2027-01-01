@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { t } from '../i18n/t'
 
-/** Text typed into a search box: `text` follows once typing pauses, instead of on every key. */
-export function useSearchText() {
-  const [input, setInput] = useState('')
-  const [text, setText] = useState('')
+/** Text typed into a search box: `text` follows once typing pauses, instead of on every key. `start` is there from the beginning. */
+export function useSearchText(start = '') {
+  const [input, setInput] = useState(start)
+  const [text, setText] = useState(start.trim())
   useEffect(() => {
     const timer = setTimeout(() => setText(input.trim()), 300)
     return () => clearTimeout(timer)

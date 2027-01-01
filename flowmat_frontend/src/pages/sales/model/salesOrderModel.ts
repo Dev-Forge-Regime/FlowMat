@@ -7,6 +7,8 @@ export interface SalesLineForm {
   quantity: string
   unitPrice: string
   note: string
+  /** The price was filled from the customer's list and follows it (ADR-109). */
+  listed?: boolean
 }
 
 /** A quote as typed; numbers stay text so a half-typed value is kept as it is. */
@@ -107,7 +109,7 @@ export function endsLate(finishAt: string | null | undefined, dueDate: string | 
   return localToday(new Date(finishAt)) > dueDate
 }
 
-/** The customer's own price for an item, as the form types it (ADR-072); null when the price list has none. */
+/** The customer's own price for an item (ADR-072), as the form types it; null when the price list has none. */
 export function listedPrice(prices: { itemId: string; unitPrice: number }[], itemId: string): string | null {
   const found = prices.find((one) => one.itemId === itemId)
   return found ? String(found.unitPrice) : null

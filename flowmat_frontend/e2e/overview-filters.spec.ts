@@ -38,6 +38,7 @@ test('overview: sales, purchases and what is owed by period and partner', async 
     if (method === 'GET' && pathname === '/api/purchase-invoices') {
       return ok(route, [invoice('PIN-1', '2041-08-03', 4000, 'mill', 'Mill', 'recorded')])
     }
+    if (method === 'GET' && pathname === '/api/today-work') return ok(route, null)
     if (method === 'GET' && pathname === '/api/receivables') {
       asOf.push(url.searchParams.get('asOf') ?? '')
       return ok(route, [owed('bakery-1', 'Bakery', 13200, 1200), owed('bakery-2', 'Bakery', 500, 0)])

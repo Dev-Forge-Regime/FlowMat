@@ -1,5 +1,6 @@
 package org.myweb.flowmat.domain.catalog.api;
 
+import org.myweb.flowmat.global.util.SetupInput;
 import com.fasterxml.jackson.databind.JsonNode;
 import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.catalog.api.dto.response.ItemSetupAttributesResponse;
