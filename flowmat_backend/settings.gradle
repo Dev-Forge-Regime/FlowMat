@@ -18,6 +18,7 @@ rootProject.name = 'flowmat_backend'
 	'notification',
 	'payment',
 	'catalog',
+	'equipment',
 	'partner',
 	'sales',
 	'billing',

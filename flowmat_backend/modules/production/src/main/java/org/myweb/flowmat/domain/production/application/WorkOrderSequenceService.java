@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
-import org.myweb.flowmat.domain.catalog.application.publicapi.EquipmentQuery;
+import org.myweb.flowmat.domain.equipment.application.publicapi.EquipmentQuery;
 import org.myweb.flowmat.domain.production.api.dto.request.WorkOrderBatchPlanRequest;
 import org.myweb.flowmat.domain.production.api.dto.response.WorkOrderSequenceResponse;
 import org.myweb.flowmat.domain.production.domain.entity.WorkOrder;
