@@ -1,4 +1,4 @@
-package org.myweb.flowmat.domain.catalog.application;
+package org.myweb.flowmat.domain.project.application;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
@@ -6,11 +6,11 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
-import org.myweb.flowmat.domain.catalog.api.dto.request.HolidayRequest;
-import org.myweb.flowmat.domain.catalog.api.dto.response.HolidayResponse;
-import org.myweb.flowmat.domain.catalog.application.publicapi.ProjectHolidayQuery;
-import org.myweb.flowmat.domain.catalog.domain.entity.ProjectHoliday;
-import org.myweb.flowmat.domain.catalog.repository.ProjectHolidayRepository;
+import org.myweb.flowmat.domain.project.api.dto.request.HolidayRequest;
+import org.myweb.flowmat.domain.project.api.dto.response.HolidayResponse;
+import org.myweb.flowmat.domain.project.application.publicapi.ProjectHolidayQuery;
+import org.myweb.flowmat.domain.project.domain.entity.ProjectHoliday;
+import org.myweb.flowmat.domain.project.repository.ProjectHolidayRepository;
 import org.myweb.flowmat.domain.project.application.publicapi.ProjectAccess;
 import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;

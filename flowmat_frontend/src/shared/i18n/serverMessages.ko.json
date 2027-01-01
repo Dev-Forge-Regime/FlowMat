@@ -1502,5 +1502,10 @@
 "minQuantity has at most ten whole digits and four decimals.": "시작 수량은 정수 10자리, 소수 4자리까지입니다.",
 "validFrom is required.": "시작일을 적으세요.",
 "validTo cannot be before validFrom.": "끝 날짜는 시작일보다 앞설 수 없습니다.",
-"{0} is a date like 2026-12-01.": "{0}은(는) 2026-12-01 같은 날짜입니다."
+"{0} is a date like 2026-12-01.": "{0}은(는) 2026-12-01 같은 날짜입니다.",
+"An underlay must be a PNG or JPEG picture.": "밑그림은 PNG나 JPEG 그림이어야 합니다.",
+"File storage is unavailable; retry with the same imageId and file.": "파일 저장소를 쓸 수 없습니다. 같은 imageId와 파일로 다시 하세요.",
+"The underlay's file is unavailable.": "밑그림 파일을 쓸 수 없습니다.",
+"imageId already belongs to a different upload.": "imageId가 이미 다른 업로드의 것입니다.",
+"imageId must be a canonical UUID.": "imageId는 표준 UUID여야 합니다."
 }
