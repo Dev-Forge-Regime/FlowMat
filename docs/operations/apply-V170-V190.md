@@ -1,6 +1,6 @@
 # V170~V190 적용 안내
 
-> **현행 문서** · 확인 2026-12-25(V181~V190은 `dev`에 넣는 변경과 함께 적었다. V180은 비어 있다. V179는 `dev` 468c93b3, 그 앞은 2026-12-23 `dev` 9e0e588. `main` b664e872에는 V178까지 들어갔다. 운영 DB에 어디까지 적용됐는지는 확인한 것이 없으므로 §4의 적용 전 질의로 먼저 본다). 운영 DB에는 사람이 적용한다. 절차의 바탕은 [업그레이드 리허설](backup-restore.md) §5와 [새 판 올리기](pilot-deployment.md) §6이다. 이 문서는 V170~V190에만 해당하는 것을 더한다. V178은 확인 시점의 `dev`에 점·구성선 서버 변경이 함께 들어간 것을 전제한다.
+> **현행 문서** · 확인 2027-01-01(V169에서 V190까지의 리허설과 V169 판 앱의 되돌리기를 돌렸다, §6). 2026-12-25(V181~V190은 `dev`에 넣는 변경과 함께 적었다. V180은 비어 있다. V179는 `dev` 468c93b3, 그 앞은 2026-12-23 `dev` 9e0e588. `main` b664e872에는 V178까지 들어갔다. 운영 DB에 어디까지 적용됐는지는 확인한 것이 없으므로 §4의 적용 전 질의로 먼저 본다). 운영 DB에는 사람이 적용한다. 절차의 바탕은 [업그레이드 리허설](backup-restore.md) §5와 [새 판 올리기](pilot-deployment.md) §6이다. 이 문서는 V170~V190에만 해당하는 것을 더한다. V178은 확인 시점의 `dev`에 점·구성선 서버 변경이 함께 들어간 것을 전제한다.
 
 ## 1. 무엇이 더해지나
 
@@ -29,7 +29,7 @@
 | V189 | `element_type` 검사에 `wipeout`, `image`를 더해 다시 건다(도면 저장 버전 7). 칸과 표는 더하지 않는다 | `workflow_editor_element`에 `ACCESS EXCLUSIVE` | **검사를 다시 걸 때 `workflow_editor_element` 전체를 읽는다** |
 | V190 | 색인 2개: `production_run`에 `(workflow_id, created_at, production_run_id)`, `opportunity`에 `(project_id, created_at, opportunity_id)`. 생산 실행과 영업 기회를 쪽으로 읽는 데 쓴다([ADR-103](../architecture/adr/ADR-103-list-paging.md)). 표와 칸은 더하지 않는다 | 두 표에 `SHARE`(읽기는 되고 쓰기가 기다린다) | 두 표의 행 수에 비례한다 |
 
-잠금은 빈 PostgreSQL 16에 앞 버전까지 올린 뒤 하나씩 적용하며 `pg_locks`에서 읽은 것이다. V181과 V183의 잠금만은 PostgreSQL 문서의 것(`CREATE INDEX`는 `SHARE`, `ADD COLUMN`은 `ACCESS EXCLUSIVE`)을 적었다. 빈 DB라서 걸리는 시간은 재지 않았다. 운영 크기의 시간은 §3의 사본 리허설에서 본다.
+잠금은 목록 표가 30,000행 안팎인 PostgreSQL 16에서 하나씩 적용하며 `pg_locks`에서 읽었다. 20개 모두 표에 적은 것과 같다. 같은 크기에서 걸린 시간은 20개를 합쳐 1초가 되지 않는다(§6).
 
 문장이 빨라도 **앞선 긴 트랜잭션**이 그 표를 잡고 있으면 마이그레이션이 기다리고, 그 뒤의 요청도 줄을 선다. 적용 전에 §4의 마지막 질의를 본다.
 
@@ -39,8 +39,16 @@
 
 1. 사본 리허설(§3).
 2. §4의 적용 전 질의를 돌리고 결과를 남긴다.
-3. 백업을 뜬다([백업](backup-restore.md) §7의 명령을 손으로).
-4. 새 묶음을 풀고 앱을 띄운다([새 판 올리기](pilot-deployment.md) §6). DB가 먼저 올라가고(Flyway) 그 뒤에 앱이 요청을 받는다. 따로 DB만 먼저 올리는 단계는 없다.
+3. 앱을 멈추고 백업을 뜬다. 멈추지 않으면 백업 뒤에 들어온 자료는 되돌릴 때 잃는다. 파일럿 구성에서는 아래와 같다(`backup.log`의 마지막 줄이 `check=restored`여야 한다).
+
+   ```bash
+   cd /opt/flowmat/flowmat-pilot
+   (cd deploy/pilot && docker compose stop app)
+   sudo env SOURCE_CONTAINER=flowmat-pilot-postgres-1 ENV_FILE=deploy/pilot/.env BACKUP_DIR=/opt/flowmat/backups ATTACHMENTS_DIR=deploy/pilot/uploads scripts/ops/daily-backup.sh
+   ```
+
+4. 새 묶음을 풀고 앱을 띄운다([새 판 올리기](pilot-deployment.md) §6). 되돌릴 때 쓸 앞 묶음(`flowmat-pilot-<앞 커밋>.tar.gz`)이 남아 있는지 먼저 본다. DB가 먼저 올라가고(Flyway) 그 뒤에 앱이 요청을 받는다. 따로 DB만 먼저 올리는 단계는 없다.
+   - **앱이 뜨지 않아도 DB는 이미 V190일 수 있다.** 앱은 마이그레이션 뒤에 운영 설정(`Invalid production configuration`)을 검사한다. 설정을 고쳐 다시 띄우면 이어진다. 마이그레이션을 되돌릴 필요는 없다. V169 판 뒤로 늘어난 필수 설정은 없다.
 5. §4의 적용 후 질의를 돌린다.
 
 DB가 V169보다 앞이면 그 사이의 마이그레이션도 함께 적용된다. 이 문서는 그것을 다루지 않는다.
@@ -51,7 +59,9 @@ DB가 V169보다 앞이면 그 사이의 마이그레이션도 함께 적용된�
 DUMP=/path/to/flowmat.dump scripts/ops/upgrade-rehearsal.sh
 ```
 
-기대하는 결과: 실패한 마이그레이션 0, 사본 버전 190, 새 색인 14개, 새 표 11개(`payment_release`, `bank_depositor_memory`, `supplier_payment_release`, `sales_credit_note_allowance`, `bank_payee_memory`, `billing_period_close`, `unbilled_receipt_close`, `purchase_credit_note`, `purchase_credit_note_line`, `purchase_credit_note_credit`, `supplier_refund`), 사라진 표 없음(`ALLOW_DROPPED` 불필요), 다시 띄우면 적용 0.
+`flowmat_backend/.env`가 없는 곳에서는 `ENV_FILE=none`과 `DB`, `DB_USER`, `DB_PASSWORD`, 그리고 앱의 나머지 설정(`JWT_SECRET`, `MAIL_*`, `FRONTEND_URL`, `APP_OAUTH2_REDIRECT_URI`, `APP_CORS_ALLOWED_ORIGINS`)을 셸에서 준다. 운영과 같은 `PROFILE=prod`로 돌리려면 주소는 `https`이고 메일 사용자와 비밀번호가 비어 있지 않아야 한다. 리허설용 가짜 값이면 된다.
+
+기대하는 결과: 적용한 마이그레이션 20개(V180은 비어 있다), 실패한 마이그레이션 0, 사본 버전 190, 새 색인 14개, 새 표 11개(`payment_release`, `bank_depositor_memory`, `supplier_payment_release`, `sales_credit_note_allowance`, `bank_payee_memory`, `billing_period_close`, `unbilled_receipt_close`, `purchase_credit_note`, `purchase_credit_note_line`, `purchase_credit_note_credit`, `supplier_refund`), 사라진 표 없음(`ALLOW_DROPPED` 불필요), 다시 띄우면 적용 0.
 
 ## 4. 적용 전후 확인(읽기 전용)
 
@@ -73,7 +83,7 @@ SELECT (SELECT count(*) FROM work_order), (SELECT count(*) FROM customer_payment
        (SELECT count(*) FROM inventory), (SELECT count(*) FROM lot_master), (SELECT count(*) FROM quality_inspection),
        (SELECT count(*) FROM defect_log), (SELECT count(*) FROM nonconformity), (SELECT count(*) FROM warehouse_task),
        (SELECT count(*) FROM production_run), (SELECT count(*) FROM opportunity);
--- 열려 있는 트랜잭션. 오래된 것이 있으면 끝난 뒤에 올린다
+-- 열려 있는 트랜잭션. 오래된 것이 있으면 끝난 뒤에 올린다(방금 시작한 줄은 자동 정리(autovacuum)일 수 있다)
 SELECT pid, state, now() - xact_start AS xact_age
   FROM pg_stat_activity
  WHERE datname = current_database() AND xact_start IS NOT NULL AND pid <> pg_backend_pid()
@@ -111,11 +121,29 @@ SELECT element_type, count(*) FROM workflow_editor_element GROUP BY 1 ORDER BY 1
 
 ## 5. 앱만 앞 판으로 되돌리기
 
-정해진 되돌리기는 **3번의 백업을 복원하고 앞 묶음을 다시 푸는 것**이다([새 판 올리기](pilot-deployment.md) §6). 그 사이에 들어온 자료는 잃는다.
+정해진 되돌리기는 **3번의 백업을 복원하고 앞 묶음을 다시 푸는 것**이다([새 판 올리기](pilot-deployment.md) §6). 그 사이에 들어온 자료는 잃는다. 올린 DB는 지우지 않고, 같은 컨테이너에 새 DB를 만들어 복원한 뒤 연결을 바꾼다. 파일럿 구성에서는 아래와 같다. 이름 `flowmat`은 `.env`의 `POSTGRES_USER`다.
 
-DB는 V190에 두고 앱만 되돌리는 것은 아래와 같다. 지시선 항목과 기동은 `dev`(d27d20a2, V175까지) 백엔드를 빈 DB에서 V176까지 올린 곳에 띄워 확인했다(V177과 V178에서는 다시 띄워 보지 않았다). 나머지는 코드로 본 것이고, **V169까지의 앞 판은 띄워 보지 않았다.** 쓰려면 사본에서 먼저 띄워 본다.
+```bash
+cd /opt/flowmat/flowmat-pilot/deploy/pilot && docker compose stop app
+(cd /opt/flowmat/backups && sha256sum -c flowmat-<시각>.dump.sha256)
+docker exec flowmat-pilot-postgres-1 createdb -U flowmat flowmat_before
+docker exec -i flowmat-pilot-postgres-1 pg_restore --exit-on-error --no-owner --role=flowmat -U flowmat -d flowmat_before < /opt/flowmat/backups/flowmat-<시각>.dump
+# 아무것도 나오지 않으면 백업 때와 같다
+docker exec -i flowmat-pilot-postgres-1 psql -q -U flowmat -d flowmat_before -f - < ../../scripts/ops/restore-fingerprint.sql | diff - /opt/flowmat/backups/flowmat-<시각>.fingerprint
+```
 
-- **기동:** Flyway는 기본값으로 자기보다 새 버전이 적용돼 있는 것을 넘긴다(이 저장소는 그 설정을 바꾸지 않는다). Hibernate는 `ddl-auto: none`이라 모르는 표와 칸을 검사하지 않는다.
+그다음 `.env`의 `POSTGRES_DB`를 `flowmat_before`로 바꾸고, 앞 묶음을 풀어 앱을 띄운다. 매일 백업도 같은 `.env`를 읽으므로 새 DB를 뜬다.
+
+DB는 V190에 두고 앱만 되돌리는 것은 아래와 같다. **V169 판 앱(`main` 259c32f)은 V190 DB에서 띄워 확인했다**(2027-01-01, §6). 그 뒤의 판에 대한 말은 그때그때 확인한 것이다. 지시선 항목은 `dev`(d27d20a2, V175까지) 백엔드를 V176에 띄워 보았고, "코드로 본 것"이라고 적은 것은 띄워 보지 않았다.
+
+- **V169 판 앱에서 되는 것:** 로그인, 주요 목록, 발주부터 지급까지와 수주부터 입금까지의 쓰기, 저장 버전 1인 도면의 저장과 발행. 재고의 합은 쓴 뒤에도 원장의 합과 같다.
+- **V169 판 앱과 새 판에서 저장한 도면:** 아래의 도면 항목은 V170 뒤의 앞 판 이야기다. V169 판 앱은 이렇다.
+  - 읽기와 발행은 된다. 도면층, 블록, 배치는 답에 없지만 DB에는 남는다.
+  - 저장 버전이 2 이상이면 문서 전체 저장은 400(`Unsupported editor document schemaVersion.`)이다.
+  - 다른 요소의 변경은 된다(500이 아니다). V169 판은 바뀐 요소만 검사한다.
+  - 저장 버전을 1로 적어 보내면 아는 종류만 있는 도면은 저장되고 저장 버전이 1로 내려간다. 도면층, 블록, 배치는 그대로 남고, 새 판에서 다시 저장하면 버전이 돌아온다.
+  - 화면이 이런 도면을 어떻게 보이는지는 확인하지 않았다.
+- **기동:** Flyway는 기본값으로 자기보다 새 버전이 적용돼 있는 것을 넘긴다(이 저장소는 그 설정을 바꾸지 않는다). 로그에 `has a version (190) that is newer than the latest available migration` 경고가 한 줄 나온다. Hibernate는 `ddl-auto: none`이라 모르는 표와 칸을 검사하지 않는다.
 - **지시선(V176):** 지시선이 든 도면은 읽기와 발행은 된다. 문서 전체 저장은 400(`Unsupported editor element type.`), **다른 요소의 변경도 500**이다(앞 판은 저장할 때 모든 요소의 종류를 알아야 한다). 화면은 `schemaVersion` 3을 모른다. 도면 화면은 "Unsupported EditorDocument schemaVersion: 3" 오류만 보이고, 작업 캔버스는 그리기 층이 비어 보인다(그 위의 저장은 판이 맞지 않아 409). 지시선은 도면 화면에서 만든다.
 - **점·구성선·광선(V178):** 지시선과 같은 길이다. 이 요소가 든 도면은 읽기와 발행은 되고, 문서 전체 저장은 400, **다른 요소의 변경은 500**이다(코드로 본 것). 화면은 `schemaVersion` 4를 모르므로 지시선 때처럼 보인다. 도면 화면에서 그린다.
 - **표(V178 뒤, 마이그레이션 없음):** 표가 든 도면을 `table`을 모르는 V178 판 앱으로 되돌리면 읽기와 그 표 지우기는 되고, 다른 요소의 변경은 400(`does not know: table`), 문서 전체 저장은 400이다. V177 이하의 앱은 위의 점·구성선과 같다. 화면은 `schemaVersion` 5를 모르면 읽지 못한다.
@@ -153,3 +181,34 @@ SELECT schema_version, count(*) FROM workflow_editor_document GROUP BY 1 ORDER B
 ```
 
 V170보다 앞선 앱으로 되돌리면 `dimension`, `polyline` 요소가 있는 도면도 같은 식으로 저장이 거절된다.
+
+## 6. 리허설 (2027-01-01)
+
+버리는 PostgreSQL 16에 V169 판 앱(`main` 259c32f)으로 빈 DB를 만들고 가짜 자료를 넣었다. 발주, 입고, 매입 전표, 지급, 수주, 출하, 매출 전표, 입금, 작업지시, 생산 실행, 영업 기회, 검사, 불량, 부적합, 창고 작업을 앱의 API로 한 벌 적은 뒤 30,000벌로 늘렸다. 재고 90,008건, 원장 약 210,000줄, 도면 요소 60,006개, 덤프 26 MB다. 실제 고객 자료는 쓰지 않았다.
+
+| 한 일 | 결과 |
+|---|---|
+| `upgrade-rehearsal.sh`(`dev`와 `prod`, 한 번씩) | 통과. 20개 적용, 실패 0, 새 표 11개, 사라진 표 없음, 다시 띄우면 적용 0. 한 번에 약 80초 |
+| §4의 질의 | 적힌 그대로 돌고, 결과가 적힌 기대와 같다. 색인 14개의 크기는 모두 57 MB |
+| 적용 앞뒤의 합계 | 같다: 프로젝트마다 재고 합계와 원장 합계(재고 기록마다도 같음), 매출·매입 전표의 공급가·세액·합계, 입금·지급과 그 배분, 미수금 |
+| `daily-backup.sh` | 30초, `check=restored` |
+| 백업을 새 DB에 복원하고 V169 판 앱을 띄움(§5) | 복원 21초, 지문이 같다. 로그인, 목록, 쓰기가 된다 |
+| V190 DB에 V169 판 앱을 띄움(§5) | 뜬다. 로그인, 목록 21개, 구매와 판매의 쓰기가 된다. 쓴 뒤에도 재고 합계와 원장 합계가 같다 |
+| 새 판의 기록을 V169 판 앱으로 봄(§5) | 월 마감, 닫은 입고, 푼 배분, 할인 마이너스 전표, 마이너스 매입 전표, 지급 되돌림은 §5에 적힌 대로다. 도면은 위의 V169 항목과 같다 |
+
+마이그레이션마다 걸린 시간(`flyway_schema_history.execution_time`, 두 번 가운데 긴 것):
+
+| 버전 | 시간 | 버전 | 시간 |
+|---|---|---|---|
+| V170 | 26 ms | V181 | 159 ms |
+| V171 | 6 ms | V182 | 7 ms |
+| V172 | 8 ms | V183 | 3 ms |
+| V173 | 6 ms | V184 | 36 ms |
+| V174 | 8 ms | V185 | 71 ms |
+| V175 | 10 ms | V186 | 143 ms |
+| V176 | 16 ms | V187 | 90 ms |
+| V177 | 5 ms | V188 | 274 ms |
+| V178 | 14 ms | V189 | 16 ms |
+| V179 | 13 ms | V190 | 84 ms |
+
+돌리지 않은 것: 파일럿 묶음과 `docker compose`로 올리기(같은 jar를 스크립트로 띄웠다), 사용자가 쓰는 동안의 적용, V170~V187 사이의 판으로 되돌리기, 앞 판의 화면. 운영 DB의 크기는 모르므로 시간은 그 덤프의 리허설(§3)에서 다시 본다.
