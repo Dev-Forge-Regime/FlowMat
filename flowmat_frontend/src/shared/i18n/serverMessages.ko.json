@@ -1518,5 +1518,16 @@
 "Line {0}: choose an item of {1}.": "{0}번 줄: {1}의 품목을 고르세요.",
 "{0}: choose the supplier.": "{0}: 공급처를 고르세요.",
 "{0}: the quantity is more than 0.": "{0}: 수량은 0보다 커야 합니다.",
-"requestId is at most {0} characters.": "requestId는 {0}자까지입니다."
+"requestId is at most {0} characters.": "requestId는 {0}자까지입니다.",
+"Send the cost.": "비용을 보내세요.",
+"Send the cost as JSON; the amount is a number.": "비용을 JSON으로 보내세요. 금액은 숫자입니다.",
+"requestId already belongs to a different cost.": "requestId가 이미 다른 비용의 것입니다.",
+"Choose receipts of this project.": "이 프로젝트의 입고를 고르세요.",
+"The receipts are in different units; split the cost by value instead.": "입고의 단위가 서로 다릅니다. 금액으로 나누세요.",
+"A receipt has no price on {0}; split the cost by quantity instead.": "{0}에 단가 없는 입고가 있습니다. 수량으로 나누세요.",
+"The receipts are worth nothing; split the cost by quantity instead.": "입고 금액이 0입니다. 수량으로 나누세요.",
+"Split a cost over at most {0} receipts.": "비용 하나는 입고 {0}건까지 나눕니다.",
+"A receipt is chosen twice.": "같은 입고를 두 번 골랐습니다.",
+"incurredOn must be a date like 2041-09-10.": "incurredOn은 2041-09-10 같은 날짜여야 합니다.",
+"{0} is one of {1}.": "{0}은(는) 다음 가운데 하나입니다: {1}."
 }

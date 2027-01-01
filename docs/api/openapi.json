@@ -2706,6 +2706,23 @@
         },
         "type" : "object"
       },
+      "ApiResponseListPurchaseCostResponse" : {
+        "properties" : {
+          "data" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PurchaseCostResponse"
+            },
+            "type" : "array"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseListPurchaseCreditLineResponse" : {
         "properties" : {
           "data" : {
@@ -4190,6 +4207,20 @@
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/ProjectedStockResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponsePurchaseCostResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/PurchaseCostResponse"
           },
           "message" : {
             "type" : "string"
@@ -17226,6 +17257,123 @@
         },
         "type" : "object"
       },
+      "PurchaseCostRequest" : {
+        "properties" : {
+          "amount" : {
+            "type" : "number"
+          },
+          "basis" : {
+            "type" : "string"
+          },
+          "incurredOn" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "projectId" : {
+            "type" : "string"
+          },
+          "receiptIds" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "requestId" : {
+            "type" : "string"
+          },
+          "vendorName" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PurchaseCostResponse" : {
+        "properties" : {
+          "amount" : {
+            "type" : "number"
+          },
+          "basis" : {
+            "type" : "string"
+          },
+          "cancelReason" : {
+            "type" : "string"
+          },
+          "cancelledAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "cancelledBy" : {
+            "type" : "string"
+          },
+          "costId" : {
+            "type" : "string"
+          },
+          "costNumber" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "createdBy" : {
+            "type" : "string"
+          },
+          "incurredOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "shares" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PurchaseCostResponseShare"
+            },
+            "type" : "array"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "vendorName" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PurchaseCostResponseShare" : {
+        "properties" : {
+          "amount" : {
+            "type" : "number"
+          },
+          "itemCode" : {
+            "type" : "string"
+          },
+          "itemId" : {
+            "type" : "string"
+          },
+          "lotNo" : {
+            "type" : "string"
+          },
+          "orderNumber" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "receiptId" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "PurchaseCreditChangeRequest" : {
         "properties" : {
           "amount" : {
@@ -20443,6 +20591,12 @@
             "type" : "number"
           },
           "costComplete" : {
+            "type" : "boolean"
+          },
+          "extraCost" : {
+            "type" : "number"
+          },
+          "extraCostLeftOut" : {
             "type" : "boolean"
           },
           "itemCode" : {
@@ -26329,7 +26483,7 @@
       "url" : "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
     "title" : "FlowMat API",
-    "version" : "2.35.0"
+    "version" : "2.37.0"
   },
   "openapi" : "3.1.0",
   "paths" : {
@@ -39040,6 +39194,89 @@
           }
         },
         "tags" : [ "worker-calendar-controller" ]
+      }
+    },
+    "/purchase-costs" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "purchaseOrderId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListPurchaseCostResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "purchase-cost-controller" ]
+      },
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PurchaseCostRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponsePurchaseCostResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "purchase-cost-controller" ]
+      }
+    },
+    "/purchase-costs/{costId}/cancel" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "costId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PurchaseOrderEndRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponsePurchaseCostResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "purchase-cost-controller" ]
       }
     },
     "/purchase-credit-notes" : {

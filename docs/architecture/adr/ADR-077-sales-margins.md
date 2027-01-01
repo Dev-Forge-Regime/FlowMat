@@ -28,6 +28,7 @@
        - 실행·투입·LOT·품목은 단계마다 한 번에 읽고, 인건비·설비 시간·준비 시간·품목과 단가 이력은 모든 실행의 것을 한 번에 읽고(질의 수가 실행 수에 따라 늘지 않는다), 실행마다의 원가는 요청에서 한 번 계산한다.
      - 실행이 냈지만 주 제품이 아닌 LOT(부산물 등): 출하일 끝의 품목 단가. 실행 화면의 부산물 가치(`RunByProductValueService`)처럼 품목 단가로 친다. 근거는 `unit_cost`다.
      - 산 LOT와 LOT 없는 재고: 출하일 끝의 품목 단가(단가 이력).
+     - 산 LOT의 입고에 나눈 운임·관세 같은 부대비용을 더한다([ADR-117](ADR-117-purchase-extra-costs.md), 2027-01-01).
      - 품목 단가가 없으면 원가를 모른다.
    - 줄은 수주 줄로 모은다. 원가를 모르는 수량이 있으면 그 줄과 수주의 `costComplete`가 false이고 수주의 `margin`은 비운다(아는 원가는 보인다). 원가 근거는 `production`·`unit_cost`·`mixed`·`unknown`이다. 원가를 모르게 한 LOT 번호는 `unknownCostLots`에 담는다(만든 LOT는 사슬 맨 아래의 투입 LOT, 그 밖은 출하한 LOT, 없으면 생략).
 2. **production이 실행의 단위 원가와 주 제품을 답한다.** `RunUnitCostQuery.unitCosts(projectId, runIds)` — 실제 실행(시뮬레이션·시험·모의 제외)만. 권한은 부르는 쪽이 확인한다.

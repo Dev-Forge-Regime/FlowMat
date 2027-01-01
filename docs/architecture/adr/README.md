@@ -114,7 +114,7 @@
 | [ADR-114](ADR-114-projected-stock.md) | 예상 재고와 보낼 수 있는 날 | **Accepted** 2027-01-01 | 재고, 예정일 있는 발주, 확정한 수주로 날짜마다 남는 재고. 뒤 수주를 모자라게 하지 않는 첫날. 날짜 모르는 발주는 세지 않음. 읽기만(마이그레이션 없음, API 2.33.0) |
 | [ADR-115](ADR-115-purchase-from-order.md) | 수주에서 발주 | **Accepted** 2027-01-01 | 확정한 수주의 모자란 만큼을 공급처마다 발주 초안으로. 수주 잠금·requestId·seen으로 한 번만. 산 것은 새 표(V195)에 남기고 수주에서 따라감. API 2.35.0 |
 | [ADR-116](ADR-116-purchase-order-print.md) | 공급처에 주는 발주서 | **Accepted** 2027-01-01 | 회사·공급처 정보와 세액이 있는 인쇄 화면. 메모는 고를 때만. 메일은 보내지 않음. 정산 내역은 거래처 원장(ADR-099)으로. 화면만 |
-| [ADR-117](ADR-117-purchase-extra-costs.md) | 매입 부대비용 | **Proposed** 2027-01-01 | 운임·관세를 입고 줄에 나눠 손익에만 더하는 안. 재고 금액은 그대로. 재고 평가(원장의 금액)는 따로 승인. 코드 없음 |
+| [ADR-117](ADR-117-purchase-extra-costs.md) | 매입 부대비용 | **Accepted** 2027-01-01(재고 금액을 바꾸는 안은 Proposed) | 운임·관세를 입고에 나눠 그 LOT를 보낸 수주의 손익에만 더함. 재고 금액과 원장은 그대로. 새 표 둘(V196), API 2.37.0 |
 | [editor ADR-0001](../../editor/adr-0001-flowmat-editor-core-boundary.md) | 에디터 Core 경계 | Accepted 2026-08-12 | 순수 TypeScript editor core를 React Flow와 분리한다 |
 
 ## 규칙
