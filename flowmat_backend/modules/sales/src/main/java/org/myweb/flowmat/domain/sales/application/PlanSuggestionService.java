@@ -117,7 +117,7 @@ public class PlanSuggestionService {
      * What the open work orders made for each line will still make, by line id: their target less what they have made, which is
      * in stock already. A completed or cancelled work order brings nothing more.
      */
-    private Map<String, BigDecimal> coming(String projectId, List<SalesOrderLine> open) {
+    Map<String, BigDecimal> coming(String projectId, List<SalesOrderLine> open) {
         Map<String, List<LineWorkOrder>> made = madeForOrders.findByOrderLines(projectId,
             open.stream().map(SalesOrderLine::getLineId).toList());
         List<LineWorkOrder> live = made.values().stream().flatMap(List::stream)
@@ -137,7 +137,7 @@ public class PlanSuggestionService {
     }
 
     /** The project's stock of these items that a shipment could take today, by item: as shipping options count it (ADR-054). */
-    private Map<String, BigDecimal> freeStock(String projectId, Set<String> itemIds) {
+    Map<String, BigDecimal> freeStock(String projectId, Set<String> itemIds) {
         List<StockView> records = stock.projectStocks(projectId).stream()
             .filter(one -> itemIds.contains(one.itemId()) && AVAILABLE.equals(one.inventoryStatus())
                 && one.availableQuantity() != null && one.availableQuantity().signum() > 0)
