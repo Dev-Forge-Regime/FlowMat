@@ -68,9 +68,10 @@ import org.myweb.flowmat.domain.purchasing.application.SupplierDirectory;
 import org.myweb.flowmat.domain.partner.application.publicapi.PartnerQuery;
 import org.myweb.flowmat.domain.partner.application.publicapi.PartnerView;
 import java.time.OffsetDateTime;
-import org.myweb.flowmat.domain.quality.application.publicapi.NonconformityQuery;
+import org.myweb.flowmat.domain.purchasing.application.publicapi.ReturnNcrSource;
 import org.myweb.flowmat.global.exception.GlobalExceptionHandler;
 import org.myweb.flowmat.global.id.IdGenerator;
+import org.springframework.beans.factory.support.StaticListableBeanFactory;
 import org.springframework.http.MediaType;
 import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -118,7 +119,7 @@ class PurchasingMagnitudeInputRegressionTest {
             mock(PurchaseOrderDateChangeRepository.class), returns, credits, creditChanges, java.util.List.of(), mock(PurchaseOrderApprovalRepository.class),
             supplierList, directory, supplierItems, settingService, mock(NotificationCommand.class), projectMembers, catalog,
             mock(StockReceiptCommand.class), mock(StockReturnCommand.class), mock(StockRecordQuery.class), mock(LotQuery.class),
-            mock(NonconformityQuery.class), mock(StockPlaceQuery.class), access, ids);
+            new StaticListableBeanFactory().getBeanProvider(ReturnNcrSource.class), mock(StockPlaceQuery.class), access, ids);
         mvc = MockMvcBuilders.standaloneSetup(new PurchaseSettingController(settingService),
                 new SupplierItemController(supplierItemService), new PurchaseOrderController(orderService))
             .setControllerAdvice(new GlobalExceptionHandler())

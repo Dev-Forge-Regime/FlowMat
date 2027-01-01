@@ -30,6 +30,10 @@ class ModuleCatalogTest {
     private static final Pattern INCLUDED = Pattern.compile("'([a-z]+)'");
     private static final Pattern MODULE_DEPENDENCY = Pattern.compile("project\\(':modules:([a-z]+)'\\)");
 
+    private static final String ERP = "Dev-Forge-Regime/flowmat-erp";
+    /** Modules of no single product that ERP builds against. */
+    private static final Set<String> SHARED_WITH_ERP = Set.of("notification", "platform", "project", "rule");
+
     private final ModuleCatalog catalog = ModuleCatalog.load();
 
     @Test
@@ -115,6 +119,27 @@ class ModuleCatalogTest {
             if (status.equals("extracting") || status.equals("independent")) {
                 assertThat(module.get("repository")).as("repository of %s, which is %s", id(module), status).isNotNull();
             }
+        }
+    }
+
+    /**
+     * ERP runs without the other products (docs/architecture/adr/ADR-079-product-family.md decision 5): its modules build against
+     * each other and the shared ones only. What ERP needs from another product it asks for through an interface of its own
+     * publicapi, which that product implements. {@link #dependsOnIsWhatEachModuleBuildsAgainst} ties the catalog to the build.
+     */
+    @Test
+    void erpModulesDoNotBuildAgainstOtherProducts() {
+        List<Map<String, Object>> erp = catalog.backendModules().stream()
+            .filter(module -> ERP.equals(module.get("candidate_repository")))
+            .toList();
+        assertThat(ids(erp)).as("modules planned for %s", ERP).contains("bom", "inventory", "purchasing", "partner", "sales", "billing");
+
+        Set<String> allowed = new TreeSet<>(SHARED_WITH_ERP);
+        allowed.addAll(ids(erp));
+        for (Map<String, Object> module : erp) {
+            assertThat(allowed)
+                .as("modules ERP's %s may build against: ERP's own and %s", id(module), SHARED_WITH_ERP)
+                .containsAll(strings(module.get("depends_on")));
         }
     }
 

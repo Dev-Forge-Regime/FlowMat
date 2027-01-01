@@ -195,10 +195,10 @@ modules:
   - id: sales
     kind: backend-module
     language: java
-    responsibility: 견적·수주(한 문서가 견적에서 수주가 된다, ADR-053), 출하와 명세서(재고는 inventory 공개 명령으로, ADR-054), 수주 줄의 생산 수요(ADR-055), 수주의 계획 제안(ADR-065), 수주 줄의 재고 예약(inventory 공개 명령으로, ADR-066), 고객 반품(inventory 공개 입고 명령으로, ADR-069), 수주 확정 때 여신 한도 검사(받을 돈은 billing이 CustomerBalanceSource로, ADR-071), 고객별 단가(ADR-072), 수주 손익(ADR-077, production의 RunUnitCostQuery를 읽음), 수주 확정 이벤트를 아웃박스로 내고 계획 제안이 받아 알림(ADR-080)
+    responsibility: 견적·수주(한 문서가 견적에서 수주가 된다, ADR-053), 출하와 명세서(재고는 inventory 공개 명령으로, ADR-054), 수주 줄의 생산 수요(ADR-055), 수주의 계획 제안(ADR-065), 수주 줄의 재고 예약(inventory 공개 명령으로, ADR-066), 고객 반품(inventory 공개 입고 명령으로, ADR-069), 수주 확정 때 여신 한도 검사(받을 돈은 billing이 CustomerBalanceSource로, ADR-071), 고객별 단가(ADR-072), 수주 손익(ADR-077, 만든 원가는 production이 구현하는 MadeUnitCostSource로), 수주 확정 이벤트를 아웃박스로 내고 계획 제안이 받아 알림(ADR-080)
     path: flowmat_backend/modules/sales
     frontend: [flowmat_frontend/src/entities/sales, flowmat_frontend/src/pages/sales]
-    depends_on: [platform, project, partner, catalog, inventory, production, notification]
+    depends_on: [platform, project, partner, catalog, inventory, notification]
     contract: publicapi
     data:
       foreign_keys_to: [project]
@@ -207,6 +207,7 @@ modules:
     extraction_notes:
       - 처음부터 다른 업무 모듈로 외래키 없이 만들었다(ADR-049 결정 1). 고객은 partner_id, 품목은 item_id로만 가리키고 그때의 이름을 남긴다.
       - 영업 단위(partner·sales·billing)의 둘째 모듈이다. 출하(E3)는 재고를 inventory의 공개 명령으로만 움직인다.
+      - production을 모른다. 수주 줄의 작업지시와 만든 원가는 OrderProduction·MadeUnitCostSource를 정의해 두고 production이 구현한다. 구현이 없으면 만든 것이 없는 것으로 본다.
 
   - id: billing
     kind: backend-module
@@ -293,7 +294,7 @@ modules:
     responsibility: 검사·불량, 검사 기준, 부적합·시정 조치
     path: flowmat_backend/modules/quality
     frontend: [flowmat_frontend/src/entities/quality]
-    depends_on: [platform, project, notification, catalog, inventory]
+    depends_on: [platform, project, notification, catalog, inventory, purchasing]
     contract: publicapi
     data:
       # nonconformity가 production_run을 가리킨다. 코드 의존(production → quality)과 반대 방향이다.
@@ -309,7 +310,7 @@ modules:
     responsibility: 공급처의 구매 조건, 발주서와 승인, 입고·반품·대변. 공급처의 이름·연락처·켜짐은 거래처가 갖는다(ADR-052)
     path: flowmat_backend/modules/purchasing
     frontend: [flowmat_frontend/src/entities/purchasing]
-    depends_on: [platform, project, notification, catalog, inventory, quality, partner]
+    depends_on: [platform, project, notification, catalog, inventory, partner]
     contract: publicapi
     data:
       foreign_keys_to: []
@@ -320,6 +321,7 @@ modules:
       - 입고는 inventory의 공개 명령을 같은 프로세스에서 불러 재고에 반영한다(ADR-027). 서비스로 나누려면 입고와 재고 반영의 원자성을 먼저 정한다.
       - 공급처는 거래처(partner)의 공개 계약 PartnerQuery·PartnerCommand로 읽고 고친다. 구매의 supplier 행은 거래처 id를 키로 한 구매 조건이다(ADR-052).
       - production이 purchasing의 publicapi를 쓴다.
+      - quality를 모른다. 반품이 적는 부적합은 ReturnNcrSource를 정의해 두고 quality가 구현한다. 구현이 없으면 부적합을 적은 반품은 거절한다.
 
   - id: workforce
     kind: backend-module
@@ -342,15 +344,15 @@ modules:
     responsibility: 작업지시, 생산 실행과 투입·산출, 보정 전표, 재고 할당, 작업 지침, 준비 점검, 간이 MRP, 설비 부하
     path: flowmat_backend/modules/production
     frontend: [flowmat_frontend/src/entities/production]
-    depends_on: [platform, project, notification, catalog, bom, workflow, flowrun, rule, inventory, quality, purchasing, workforce]
+    depends_on: [platform, project, notification, catalog, bom, workflow, flowrun, rule, inventory, quality, purchasing, sales, workforce]
     contract: publicapi
     data:
       foreign_keys_to: [catalog, inventory, project, workflow]
     status: internal
     candidate_repository: Dev-Forge-Regime/flowmat-mes
     extraction_notes:
-      - 가장 위에 있는 모듈이다. 다른 업무 모듈 9개와 platform·project·notification을 모두 쓴다.
-      - inventory가 정의한 PickWorkOrders·WorkOrderAllocations와 quality가 정의한 ProductionRunQuery를 구현한다(ADR-036 결정 6). 저장소를 나누면 이 포트를 바꿀 때마다 두 저장소를 함께 릴리스해야 한다.
+      - 가장 위에 있는 모듈이다. 다른 업무 모듈 10개와 platform·project·notification을 모두 쓴다.
+      - inventory가 정의한 PickWorkOrders·WorkOrderAllocations와 quality가 정의한 ProductionRunQuery, sales가 정의한 OrderProduction·MadeUnitCostSource를 구현한다(ADR-036 결정 6). 저장소를 나누면 이 포트를 바꿀 때마다 두 저장소를 함께 릴리스해야 한다.
       - DB에서 inventory와 서로 외래키로 묶여 있고(stock_allocation → inventory·lot_master, warehouse_task → stock_allocation·work_order), flowrun과 quality가 production_run을 가리킨다. DB를 나누려면 이 외래키부터 없앤다.
       - ADR-079 결정 4(D-ROUTING, 2026-12-05): 목표 상태에서 MES가 Manufacturing Routing의 원본을 갖고, production_run → workflow_revision 외래 키와 workflow·flowrun 의존을 푼다. C2 계획에서.
 

@@ -89,7 +89,7 @@ class ProjectAccessStructureTest {
         UNUSED
     }
 
-    private static final int EXCEPTION_COUNT = 91;
+    private static final int EXCEPTION_COUNT = 96;
 
     /**
      * The methods taking a project id that do not check themselves, by {@code context.package.Class.method(ParameterTypes)}.
@@ -135,6 +135,10 @@ class ProjectAccessStructureTest {
         entry("production.application.InventoryPickWorkOrders.findProjectWorkOrder(String,String)", Reason.CALLERS_CHECK),
         entry("production.application.ProductionRunQueryImpl.findProjectRun(String,String)", Reason.CALLERS_CHECK),
         entry("production.application.RunUnitCostQueryImpl.unitCosts(String,Collection)", Reason.CALLERS_CHECK),
+        entry("production.application.SalesOrderProduction.findByOrderLines(String,Collection)", Reason.CALLERS_CHECK),
+        entry("production.application.SalesOrderProduction.findOutputs(String,Collection)", Reason.CALLERS_CHECK),
+        entry("production.application.SalesOrderProduction.unitCosts(String,Collection)", Reason.CALLERS_CHECK),
+        entry("production.application.SalesPlanDemandSource.find(String,String)", Reason.CALLERS_CHECK),
         entry("production.application.WorkOrderQueryImpl.findByDemand(String,String,Collection)", Reason.CALLERS_CHECK),
         entry("production.application.WorkOrderQueryImpl.findOutputs(String,Collection)", Reason.CALLERS_CHECK),
         entry("production.application.WorkOrderQueryImpl.findProjectWorkOrder(String,String)", Reason.CALLERS_CHECK),
@@ -145,8 +149,9 @@ class ProjectAccessStructureTest {
         entry("purchasing.application.PurchaseSupplyQueryImpl.onOrder(String)", Reason.CALLERS_CHECK),
         entry("quality.application.LotReceiptChecksImpl.checkedItems(String)", Reason.CALLERS_CHECK),
         entry("quality.application.NonconformityQueryImpl.findProjectNcr(String,String)", Reason.CALLERS_CHECK),
+        entry("quality.application.PurchaseReturnNcrs.findProjectNcr(String,String)", Reason.CALLERS_CHECK),
+        entry("sales.application.OrderLineDemandQueryImpl.findOpen(String,String)", Reason.CALLERS_CHECK),
         entry("sales.application.SalesOrderQueryImpl.find(String,String)", Reason.CALLERS_CHECK),
-        entry("sales.application.SalesPlanDemandSource.find(String,String)", Reason.CALLERS_CHECK),
         entry("sales.application.SalesReturnQueryImpl.find(String,Collection)", Reason.CALLERS_CHECK),
         entry("sales.application.SalesReturnQueryImpl.ofShipments(String,Collection)", Reason.CALLERS_CHECK),
         entry("sales.application.SalesShipmentQueryImpl.find(String,Collection)", Reason.CALLERS_CHECK),

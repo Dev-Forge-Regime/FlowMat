@@ -17,12 +17,11 @@ import org.myweb.flowmat.domain.inventory.application.publicapi.LotQuery;
 import org.myweb.flowmat.domain.inventory.application.publicapi.LotView;
 import org.myweb.flowmat.domain.inventory.application.publicapi.StockView;
 import org.myweb.flowmat.domain.inventory.application.publicapi.StockViewQuery;
-import org.myweb.flowmat.domain.production.application.publicapi.WorkOrderQuery;
-import org.myweb.flowmat.domain.production.application.publicapi.WorkOrderQuery.WorkOrderOutput;
-import org.myweb.flowmat.domain.production.application.publicapi.WorkOrderView;
 import org.myweb.flowmat.domain.project.application.publicapi.ProjectAccess;
 import org.myweb.flowmat.domain.project.application.publicapi.ProjectCalendarQuery;
 import org.myweb.flowmat.domain.sales.api.dto.response.PlanSuggestionResponse;
+import org.myweb.flowmat.domain.sales.application.publicapi.OrderProduction.LineOutput;
+import org.myweb.flowmat.domain.sales.application.publicapi.OrderProduction.LineWorkOrder;
 import org.myweb.flowmat.domain.sales.domain.entity.SalesOrder;
 import org.myweb.flowmat.domain.sales.domain.entity.SalesOrderLine;
 import org.myweb.flowmat.domain.sales.repository.SalesOrderLineRepository;
@@ -48,7 +47,7 @@ public class PlanSuggestionService {
     private final SalesOrderLineRepository lines;
     private final ShippedQuantities shipped;
     private final SalesReservations holding;
-    private final WorkOrderQuery workOrders;
+    private final MadeForOrders madeForOrders;
     private final StockViewQuery stock;
     private final LotQuery lots;
     private final ProjectCalendarQuery calendar;
@@ -119,18 +118,18 @@ public class PlanSuggestionService {
      * in stock already. A completed or cancelled work order brings nothing more.
      */
     private Map<String, BigDecimal> coming(String projectId, List<SalesOrderLine> open) {
-        Map<String, List<WorkOrderView>> made = workOrders.findByDemand(projectId, SalesPlanDemandSource.TYPE,
+        Map<String, List<LineWorkOrder>> made = madeForOrders.findByOrderLines(projectId,
             open.stream().map(SalesOrderLine::getLineId).toList());
-        List<WorkOrderView> live = made.values().stream().flatMap(List::stream)
+        List<LineWorkOrder> live = made.values().stream().flatMap(List::stream)
             .filter(view -> OPEN_WORK_ORDERS.contains(view.workOrderStatus()) && view.targetQuantity() != null)
             .toList();
-        Map<String, WorkOrderOutput> outputs = live.isEmpty() ? Map.of()
-            : workOrders.findOutputs(projectId, live.stream().map(WorkOrderView::workOrderId).toList());
+        Map<String, LineOutput> outputs = live.isEmpty() ? Map.of()
+            : madeForOrders.findOutputs(projectId, live.stream().map(LineWorkOrder::workOrderId).toList());
         Map<String, BigDecimal> coming = new HashMap<>();
         made.forEach((lineId, views) -> views.stream()
             .filter(view -> OPEN_WORK_ORDERS.contains(view.workOrderStatus()) && view.targetQuantity() != null)
             .forEach(view -> {
-                WorkOrderOutput output = outputs.get(view.workOrderId());
+                LineOutput output = outputs.get(view.workOrderId());
                 BigDecimal still = view.targetQuantity().subtract(output == null ? BigDecimal.ZERO : output.producedQuantity());
                 coming.merge(lineId, still.max(BigDecimal.ZERO), BigDecimal::add);
             }));
