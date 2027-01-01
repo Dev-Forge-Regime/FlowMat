@@ -4,6 +4,7 @@ dependencies {
 	implementation project(':modules:project')
 	implementation project(':modules:notification')
 	implementation project(':modules:catalog')
+	implementation project(':modules:equipment')
 	implementation project(':modules:bom')
 	implementation project(':modules:workflow')
 	implementation project(':modules:flowrun')
