@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react'
-import { usePurchaseCreditMutations, useSupplierRefundsQuery, type SupplierRefundDto, type SupplierRefundInput }
+import { usePurchaseCreditMutations, useSupplierRefundPages, type SupplierRefundDto, type SupplierRefundInput }
   from '../../../entities/billing/api/usePurchaseCredits'
 import { useSupplierPaymentPages } from '../../../entities/billing/api/usePurchases'
 import { t } from '../../../shared/i18n/t'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { localToday } from '../../../shared/lib/localDate'
-import { MoreRows } from '../../../shared/ui/PagedList'
+import { MoreRows, SearchBox, useSearchText } from '../../../shared/ui/PagedList'
 import { StatusMark } from '../../../shared/ui/StatusBadge'
 import { won } from '../model/billingModel'
 import { methodText } from '../model/paymentModel'
@@ -21,7 +21,8 @@ const METHODS: SupplierRefundDto['method'][] = ['bank_transfer', 'cash', 'other'
  * no invoice, with a reason. Below, what was recorded, each with a way to cancel it.
  */
 export function SupplierRefundPanel({ projectId }: { projectId: string }) {
-  const list = useSupplierRefundsQuery(projectId)
+  const search = useSearchText()
+  const list = useSupplierRefundPages(projectId, search.text)
   const { refund, cancelRefund } = usePurchaseCreditMutations(projectId)
   const payments = useSupplierPaymentPages(projectId, { q: '', open: true })
   const loaded = payments.data?.pages.flatMap((page) => page.items) ?? []
@@ -37,7 +38,7 @@ export function SupplierRefundPanel({ projectId }: { projectId: string }) {
   const request = useRef({ of: '', id: '' })
   const closed = useClosedThrough()
   const chosen = open.find((one) => one.paymentId === paymentId) ?? null
-  const refunds = list.data ?? []
+  const refunds = list.data?.pages.flatMap((page) => page.items) ?? []
   const shown = problem ?? (refund.isError ? errorMessage(refund.error) : cancelRefund.isError ? errorMessage(cancelRefund.error) : null)
 
   function submit() {
@@ -54,6 +55,8 @@ export function SupplierRefundPanel({ projectId }: { projectId: string }) {
       setPaymentId('')
       setAmount('')
       setReason('')
+      // What was just recorded shows, whatever was searched for.
+      search.setInput('')
     } })
   }
 
@@ -84,6 +87,9 @@ export function SupplierRefundPanel({ projectId }: { projectId: string }) {
     {payments.hasNextPage && <MoreRows query={payments} shown={loaded.length} />}
     <ClosedDateNote closedThrough={closed} date={refundedOn} />
     {shown && <p role="alert">{shown}</p>}
+    {list.isError && <p role="alert">{errorMessage(list.error)}</p>}
+    {(refunds.length > 0 || search.input || search.text) && <SearchBox label={t('Search money back')} placeholder={t('number, supplier or reason')} search={search} />}
+    {list.isSuccess && search.text && refunds.length === 0 && <p className="inspector-hint ui-flush">{t('No money back matches.')}</p>}
     {refunds.length > 0 && <table aria-label={t('Money back from suppliers')} data-width="full" data-align="left">
       <thead><tr><th>{t('Number')}</th><th>{t('Money paid')}</th><th>{t('Supplier')}</th><th>{t('Came back on')}</th><th className="num">{t('Amount')}</th>
         <th>{t('Reason')}</th><th>{t('Status')}</th><th /></tr></thead>
@@ -102,5 +108,6 @@ export function SupplierRefundPanel({ projectId }: { projectId: string }) {
         </span>}</td>
       </tr>)}</tbody>
     </table>}
+    <MoreRows query={list} shown={refunds.length} />
   </section>
 }

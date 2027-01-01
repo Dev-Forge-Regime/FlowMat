@@ -7,7 +7,9 @@ import static org.myweb.flowmat.domain.billing.application.Fields.now;
 import static org.myweb.flowmat.domain.billing.application.Fields.required;
 import static org.myweb.flowmat.domain.billing.application.Fields.text;
 
+import jakarta.persistence.criteria.Predicate;
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -16,6 +18,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.billing.api.dto.request.SupplierRefundRequest;
+import org.myweb.flowmat.domain.billing.api.dto.response.SupplierRefundPageResponse;
 import org.myweb.flowmat.domain.billing.api.dto.response.SupplierRefundResponse;
 import org.myweb.flowmat.domain.billing.domain.entity.SupplierPayment;
 import org.myweb.flowmat.domain.billing.domain.entity.SupplierPaymentAllocation;
@@ -28,7 +31,11 @@ import org.myweb.flowmat.domain.project.application.publicapi.ProjectAccess;
 import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
 import org.myweb.flowmat.global.id.IdGenerator;
+import org.myweb.flowmat.global.paging.KeysetCursor;
+import org.myweb.flowmat.global.paging.ListPredicates;
 import org.myweb.flowmat.global.util.InBatches;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -41,6 +48,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class SupplierRefundService {
     private static final int MAX_NOTE = 500;
     private static final int MAX_REQUEST_ID = 100;
+    private static final Sort NEWEST_FIRST = Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("refundId"));
 
     private final SupplierRefundRepository refunds;
     private final SupplierPaymentRepository payments;
@@ -58,6 +66,36 @@ public class SupplierRefundService {
         access.requireProjectReadAccess(project);
         return responses(refunds.findAllByProjectId(project).stream()
             .sorted(Comparator.comparing(SupplierRefund::getRefundNumber, DocumentNumbers.ORDER).reversed()).toList());
+    }
+
+    /**
+     * A page, newest first (docs/architecture/adr/ADR-103-list-paging.md).
+     *
+     * @param text in the refund's or the payment's number, the supplier or the reason, ignoring case
+     */
+    @Transactional(readOnly = true)
+    public SupplierRefundPageResponse search(String projectId, String text, Integer limit, String cursor) {
+        String project = required(projectId, "projectId");
+        access.requireProjectReadAccess(project);
+        int size = KeysetCursor.limit(limit);
+        KeysetCursor after = KeysetCursor.decode(cursor);
+        String needle = text == null || text.isBlank() ? null : text.trim();
+        Specification<SupplierRefund> spec = (root, query, cb) -> {
+            List<Predicate> where = new ArrayList<>();
+            where.add(cb.equal(root.get("projectId"), project));
+            if (needle != null) {
+                where.add(cb.or(ListPredicates.contains(cb, root, needle, "refundNumber", "partnerName", "reason"),
+                    ListPredicates.lineContains(cb, query, root, SupplierPayment.class, "paymentId", needle, "paymentNumber")));
+            }
+            if (after != null) {
+                where.add(ListPredicates.after(cb, root, "createdAt", "refundId", after));
+            }
+            return cb.and(where.toArray(Predicate[]::new));
+        };
+        KeysetCursor.Page<SupplierRefund> page = KeysetCursor.page(
+            refunds.findBy(spec, found -> found.sortBy(NEWEST_FIRST).limit(size + 1).all()),
+            size, one -> new KeysetCursor(one.getCreatedAt(), one.getRefundId()));
+        return new SupplierRefundPageResponse(responses(page.rows()), page.nextCursor());
     }
 
     /** Records money given back. The same request id answers the refund it already recorded. */

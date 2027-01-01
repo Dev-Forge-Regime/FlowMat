@@ -20,6 +20,7 @@ import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Base64;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -38,7 +39,9 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMethod;
@@ -82,6 +85,8 @@ class ProjectWriteIsolationSweepIntegrationTest extends IntegrationTestSupport {
         Map.entry("PUT /equipments/{equipmentId}/hourly-cost", Map.of("hourlyCost", 1, "expectedVersion", 0)),
         Map.entry("PUT /items/{itemId}/disposal-cost", Map.of("disposalCost", 1, "expectedVersion", 0)),
         Map.entry("PUT /items/{itemId}/setup-attributes", Map.of("attributes", Map.of(), "expectedVersion", 0)),
+        Map.entry("PUT /equipments/{equipmentId}/setup-changeovers/{changeoverId}", Map.of("fromAttributes", Map.of("a", "b"), "toAttributes", Map.of(),
+            "priority", 1, "minutes", 1, "expectedVersion", 0)),
         Map.entry("PUT /processes/{processId}/executor", Map.of("expectedVersion", 0)),
         Map.entry("POST /workflows/{workflowId}/pack-nodes", Map.of("packId", "signal-processing", "nodeTypeId", "read-signal")),
         // effectiveTo must be present even when empty.
@@ -115,6 +120,10 @@ class ProjectWriteIsolationSweepIntegrationTest extends IntegrationTestSupport {
         "suggestions save nothing; WorkOrderPlanService.batchOrders checks read access",
         "POST /work-orders/plan-order as viewer",
         "an order suggestion saves nothing; it takes the same batch and read check as plan-suggestions",
+        "POST /sales-credit-notes/preview as viewer",
+        "a preview saves nothing; CreditNoteService.preview is a read-only transaction and checks read access",
+        "POST /purchase-credit-notes/preview as viewer",
+        "a preview saves nothing; PurchaseCreditNoteService.preview is a read-only transaction and checks read access",
         "PUT /notification-subscriptions as viewer",
         "the caller's own subscription to a project they can read; NotificationSubscriptionService.set checks read access");
 
@@ -123,17 +132,50 @@ class ProjectWriteIsolationSweepIntegrationTest extends IntegrationTestSupport {
 
     /** The sizes of the three lists above when they were last read through; a list that grows past them fails. */
     private static final int CHECKED_EXCEPTION_COUNT = 2;
-    private static final int VIEWER_MAY_COUNT = 4;
+    private static final int VIEWER_MAY_COUNT = 6;
     private static final int KNOWN_HOLE_COUNT = 0;
 
     /**
-     * Writes the sweep cannot fill (an id with no demo row, a value that is not an id, a file upload) or that are not
-     * project data: 187 of 330 when this class runs alone (2026-12-23). Other tests only add rows, so it only shrinks.
+     * Writes the sweep cannot fill (an id of something that is in no project) or that are not
+     * project data: 45 of 344 (2027-01-01). {@link ProjectSweepRows} makes the rows, so it is the same whatever ran before.
      */
-    private static final int MAX_LEFT_OUT = 187;
+    private static final int MAX_LEFT_OUT = 45;
 
-    /** Requests swept, each write once as outsider and once as viewer: 143 writes when this class runs alone (2026-12-23). */
-    private static final int MIN_SWEPT = 286;
+    /** Requests swept, each write once as outsider and once as viewer: 299 writes (2027-01-01). */
+    private static final int MIN_SWEPT = 598;
+
+    /** A one-pixel picture, for the writes that take a file. */
+    private static final byte[] PNG = Base64.getDecoder().decode(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");
+
+    /** Which of {@link ProjectSweepRows} an id names: the name, a part of the path and the table; the first that fits is taken. */
+    private static final String[][] IDS = {
+        {"date", "", null, LocalDate.now().toString()},
+        {"itemId", "", "item"}, {"targetItemId", "", "item"}, {"invoiceId", "/purchase-", "purchase_invoice"}, {"invoiceId", "/sales-", "sales_invoice"},
+        {"paymentId", "/customer-", "customer_payment"}, {"paymentId", "/supplier-", "supplier_payment"},
+        {"refundId", "/customer-", "customer_refund"}, {"refundId", "/supplier-", "supplier_refund"},
+        {"creditNoteId", "/purchase-", "purchase_credit_note"}, {"creditNoteId", "/sales-", "sales_credit_note"},
+        {"returnId", "/purchase-", "purchase_return"}, {"returnId", "/sales-", "sales_return"},
+        {"memoryId", "/depositors", "bank_depositor_memory"}, {"memoryId", "/payees", "bank_payee_memory"},
+        {"changeoverId", "/setup-changeovers", "equipment_setup_changeover"}, {"changeoverId", "/changeovers", "equipment_changeover"},
+        {"scheduleId", "/equipments", "equipment_schedule"}, {"scheduleId", "/workers", "worker_schedule"},
+        {"stepId", "/flow-runs", "flow_run_step"}, {"stepId", "", "work_instruction_step"},
+        {"lineId", "/inventory-count-plans", "inventory_count_plan_line"}, {"planId", "/inventory-count-plans", "inventory_count_plan"},
+        {"correctionId", "", "production_run_correction"}, {"runEquipmentTimeId", "", "production_run_equipment_time"},
+        {"runLaborId", "", "production_run_labor"}, {"runSetupId", "", "production_run_setup"}, {"productionRunItemId", "", "production_run_item"},
+        {"productionRunId", "", "production_run"}, {"callId", "", "flow_run_executor_call"}, {"executionId", "", "flow_run_http_execution"},
+        {"flowRunId", "", "flow_run"}, {"revisionId", "", "workflow_revision"}, {"workflowRevisionId", "", "workflow_revision"},
+        {"activityId", "", "crm_activity"}, {"allocationId", "", "stock_allocation"}, {"annotationId", "", "canvas_annotation"},
+        {"attachmentId", "", "instruction_attachment"}, {"attendanceId", "", "worker_attendance"}, {"bomId", "", "bom_header"}, {"bomLineId", "", "bom_line"},
+        {"contactId", "", "crm_contact"}, {"costId", "", "purchase_cost"}, {"correctiveActionId", "", "corrective_action"}, {"dayOffId", "", "worker_day_off"}, {"defectLogId", "", "defect_log"},
+        {"downtimeId", "", "equipment_downtime"}, {"equipmentId", "", "equipment"}, {"guidedViewId", "", "workflow_guided_view"},
+        {"holidayId", "", "project_holiday"}, {"imageId", "", "drawing_image"}, {"instructionId", "", "work_instruction"}, {"inventoryId", "", "inventory"}, {"fromInventoryId", "", "inventory"}, {"shipmentLineId", "", "sales_shipment_line"},
+        {"inventoryTransactionId", "", "inventory_transaction"}, {"inviteId", "", "project_invite"}, {"jobId", "", "integration_job"},
+        {"locationId", "", "storage_location"}, {"lotId", "", "lot_master"}, {"nonconformityId", "", "nonconformity"}, {"opportunityId", "", "opportunity"},
+        {"partnerId", "", "partner"}, {"priceId", "", "sales_price"}, {"profileId", "", "connector_profile"}, {"purchaseOrderId", "", "purchase_order"},
+        {"rateId", "", "worker_labor_rate"}, {"receiptId", "", "purchase_receipt"}, {"reservationId", "", "sales_order_reservation"}, {"ruleId", "", "flow_rule"},
+        {"salesOrderId", "", "sales_order"}, {"shipmentId", "", "sales_shipment"}, {"standardId", "", "inspection_standard"}, {"supplierId", "", "partner"},
+        {"taskId", "", "warehouse_task"}, {"tierId", "", "sales_price_tier"}, {"workOrderId", "", "work_order"}, {"writeOffId", "", "sales_write_off"}};
 
     private static final List<RequestMethod> WRITES = List.of(RequestMethod.POST, RequestMethod.PUT, RequestMethod.PATCH,
         RequestMethod.DELETE);
@@ -155,11 +197,19 @@ class ProjectWriteIsolationSweepIntegrationTest extends IntegrationTestSupport {
             .content(objectMapper.writeValueAsBytes(Map.of("projectName", "Outsider factory", "ownerId", outsider))));
         jdbc.update("insert into project_member(project_member_id,project_id,user_id,project_role,member_status,invited_by,joined_at) "
             + "values (?,?,?,'viewer','active',?,now())", "pm-wview-" + tag, DEMO_PROJECT, viewer, DEMO_OWNER);
-        ProjectSweepIds.seedRows(mockMvc, objectMapper, bearer(DEMO_OWNER), "wiso-" + tag);
+        ProjectSweepRows rows = new ProjectSweepRows(jdbc, "wiso-" + tag);
+        try {
+            sweep(rows.insert(), outsider, viewer);
+        } finally {
+            rows.remove();
+        }
+    }
 
+    private void sweep(ProjectSweepRows rows, String outsider, String viewer) throws Exception {
         // Every write once per role. Deletes go last so that a delete that wrongly works cannot empty the rows the
         // other writes are filled from.
         ProjectSweepIds ids = new ProjectSweepIds(jdbc, "= ?", DEMO_PROJECT);
+        for (String[] one : IDS) ids.prefer(one[0], one[1], one.length > 3 ? one[3] : rows.id(one[2]));
         List<Call> calls = new ArrayList<>();
         TreeMap<String, String> leftOut = new TreeMap<>();
         for (Map.Entry<RequestMappingInfo, HandlerMethod> entry : mappings.getHandlerMethods().entrySet()) {
@@ -187,7 +237,7 @@ class ProjectWriteIsolationSweepIntegrationTest extends IntegrationTestSupport {
         for (Call call : calls) {
             for (Map.Entry<String, String> role : Map.of("outsider", outsider, "viewer", viewer).entrySet()) {
                 // A new request each time: a builder keeps every header it was given, so a reused one sends the first token.
-                MockHttpServletRequestBuilder request = write(call.method(), call.pattern(), call.handler(), ids, new StringBuilder())
+                AbstractMockHttpServletRequestBuilder<?> request = write(call.method(), call.pattern(), call.handler(), ids, new StringBuilder())
                     .orElseThrow();
                 var response = mockMvc.perform(request.header("Authorization", bearer(role.getValue()))).andReturn().getResponse();
                 int status = response.getStatus();
@@ -233,7 +283,7 @@ class ProjectWriteIsolationSweepIntegrationTest extends IntegrationTestSupport {
      * The write with every id in the path, the parameters and the body filled from the demo project, and the body's other
      * fields given the smallest value that passes bean validation; empty, with the reason in {@code why}, when it cannot be.
      */
-    private Optional<MockHttpServletRequestBuilder> write(RequestMethod method, String pattern, HandlerMethod handler,
+    private Optional<AbstractMockHttpServletRequestBuilder<?>> write(RequestMethod method, String pattern, HandlerMethod handler,
         ProjectSweepIds ids, StringBuilder why) throws Exception {
         StringBuilder path = new StringBuilder();
         Matcher matcher = ProjectSweepIds.VARIABLE.matcher(pattern);
@@ -250,12 +300,22 @@ class ProjectWriteIsolationSweepIntegrationTest extends IntegrationTestSupport {
             hasProjectData = true;
         }
         path.append(pattern.substring(at));
-        MockHttpServletRequestBuilder request = MockMvcRequestBuilders.request(HttpMethod.valueOf(method.name()), path.toString());
+        HttpMethod http = HttpMethod.valueOf(method.name());
+        List<Parameter> files = Arrays.stream(handler.getMethod().getParameters()).filter(p -> MultipartFile.class.isAssignableFrom(p.getType())).toList();
+        AbstractMockHttpServletRequestBuilder<?> request;
+        if (files.isEmpty()) {
+            request = MockMvcRequestBuilders.request(http, path.toString());
+        } else {
+            MockMultipartHttpServletRequestBuilder upload = MockMvcRequestBuilders.multipart(http, path.toString());
+            for (Parameter file : files) upload.file(new MockMultipartFile(file.getAnnotation(RequestPart.class).value(), "sweep.png", "image/png", PNG));
+            request = upload;
+        }
         boolean[] filled = {false};
         Object content = null;
         for (Parameter parameter : handler.getMethod().getParameters()) {
-            if (parameter.getAnnotation(RequestPart.class) != null || MultipartFile.class.isAssignableFrom(parameter.getType())) {
-                why.append("file upload (multipart)");
+            if (files.contains(parameter)) continue;
+            if (parameter.getAnnotation(RequestPart.class) != null) {
+                why.append("a part that is not a file: ").append(parameter.getName());
                 return Optional.empty();
             }
             if (parameter.getAnnotation(RequestBody.class) != null) {
@@ -265,6 +325,8 @@ class ProjectWriteIsolationSweepIntegrationTest extends IntegrationTestSupport {
             RequestParam param = parameter.getAnnotation(RequestParam.class);
             if (param == null || parameter.getAnnotation(PathVariable.class) != null) continue;
             String name = !param.name().isEmpty() ? param.name() : !param.value().isEmpty() ? param.value() : parameter.getName();
+            // Checked before the access check where a delete asks for it, though not marked as required.
+            if (name.equals("expectedVersion")) request.param(name, "0");
             Optional<String> id = name.endsWith("Id") ? ids.id(name, pattern) : Optional.empty();
             if (id.isPresent()) {
                 request.param(name, id.get());
@@ -281,7 +343,7 @@ class ProjectWriteIsolationSweepIntegrationTest extends IntegrationTestSupport {
             content = merged;
         }
         // A handler that reads the body itself still wants JSON; a delete sends none unless it declares one.
-        if (content == null && method != RequestMethod.DELETE) content = Map.of();
+        if (content == null && method != RequestMethod.DELETE && files.isEmpty()) content = Map.of();
         if (content != null) request.contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsBytes(content));
         hasProjectData |= filled[0];
         if (!hasProjectData) {

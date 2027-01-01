@@ -163,7 +163,7 @@ public class ProjectInviteServiceImpl implements ProjectInviteService {
         invite.setAcceptedAt(OffsetDateTime.now());
         projectInviteRepository.save(invite);
 
-        return toMemberResponse(member);
+        return toMemberResponse(member, currentUser.userName());
     }
 
     @Override
@@ -212,11 +212,12 @@ public class ProjectInviteServiceImpl implements ProjectInviteService {
         );
     }
 
-    private static ProjectMemberResponse toMemberResponse(ProjectMember member) {
+    private static ProjectMemberResponse toMemberResponse(ProjectMember member, String userName) {
         return new ProjectMemberResponse(
             member.getProjectMemberId(),
             member.getProjectId(),
             member.getUserId(),
+            userName,
             member.getProjectRole(),
             member.getMemberStatus(),
             member.getJoinedAt()
