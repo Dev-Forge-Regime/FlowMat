@@ -135,3 +135,30 @@
 .overview-legend span[data-series='purchases'] {
   background: var(--ov-series-2);
 }
+
+.overview-work {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0;
+}
+
+.overview-work h2,
+.overview-work__stock {
+  margin: 0;
+}
+
+.overview-work details {
+  border: 1px solid var(--border, #d1d5db);
+  border-radius: 12px;
+  padding: 10px 14px;
+}
+
+.overview-work summary {
+  cursor: pointer;
+  color: var(--ov-text);
+}
+
+.overview-work__amount {
+  color: var(--ov-muted);
+  font-variant-numeric: tabular-nums;
+}

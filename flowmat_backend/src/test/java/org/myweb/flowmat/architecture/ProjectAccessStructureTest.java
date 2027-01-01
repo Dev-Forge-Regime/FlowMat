@@ -89,7 +89,7 @@ class ProjectAccessStructureTest {
         UNUSED
     }
 
-    private static final int EXCEPTION_COUNT = 98;
+    private static final int EXCEPTION_COUNT = 101;
 
     /**
      * The methods taking a project id that do not check themselves, by {@code context.package.Class.method(ParameterTypes)}.
@@ -143,6 +143,7 @@ class ProjectAccessStructureTest {
         entry("production.application.WorkOrderQueryImpl.findByDemand(String,String,Collection)", Reason.CALLERS_CHECK),
         entry("production.application.WorkOrderQueryImpl.findOutputs(String,Collection)", Reason.CALLERS_CHECK),
         entry("production.application.WorkOrderQueryImpl.findProjectWorkOrder(String,String)", Reason.CALLERS_CHECK),
+        entry("purchasing.application.LatePurchaseQueryImpl.late(String,LocalDate)", Reason.CALLERS_CHECK),
         entry("purchasing.application.PurchaseCreditQueryImpl.creditsFrom(String,String,String)", Reason.CALLERS_CHECK),
         entry("purchasing.application.PurchaseCreditQueryImpl.find(String,Collection)", Reason.CALLERS_CHECK),
         entry("purchasing.application.PurchaseReceiptQueryImpl.find(String,Collection)", Reason.CALLERS_CHECK),
@@ -152,6 +153,8 @@ class ProjectAccessStructureTest {
         entry("quality.application.NonconformityQueryImpl.findProjectNcr(String,String)", Reason.CALLERS_CHECK),
         entry("quality.application.PurchaseReturnNcrs.findProjectNcr(String,String)", Reason.CALLERS_CHECK),
         entry("sales.application.OrderLineDemandQueryImpl.findOpen(String,String)", Reason.CALLERS_CHECK),
+        entry("sales.application.SalesDueQueryImpl.ordersDue(String,LocalDate)", Reason.CALLERS_CHECK),
+        entry("sales.application.SalesDueQueryImpl.shippedIds(String)", Reason.CALLERS_CHECK),
         entry("sales.application.SalesOrderQueryImpl.find(String,String)", Reason.CALLERS_CHECK),
         entry("sales.application.SalesReturnQueryImpl.find(String,Collection)", Reason.CALLERS_CHECK),
         entry("sales.application.SalesReturnQueryImpl.ofShipments(String,Collection)", Reason.CALLERS_CHECK),

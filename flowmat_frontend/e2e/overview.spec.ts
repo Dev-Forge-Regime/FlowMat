@@ -20,6 +20,11 @@ test('overview: the day at a glance for an ERP project', async ({ page }) => {
       quantity: 10, unitPrice: 300, lineValue: 3000, note: null, shippedQuantity: 4 }] }
   const owed = (balance: number, late: number) => ({ partnerId: 'p', partnerName: 'P', balance, notDue: balance - late, days1To30: late,
     days31To60: 0, days61To90: 0, over90: 0, unapplied: 0, invoiced: balance, received: 0, paid: 0, openInvoices: 1, oldestOpenDueDate: null })
+  const none = { count: 0, amount: 0, unpricedLines: 0, rows: [] }
+  const work = { today: '2041-09-20', payUntil: '2041-09-27', toInvoice: none, toPay: none,
+    toShip: { count: 1, amount: 1800, unpricedLines: 0, rows: [{ id: 'so-1', number: 'SO-0001', partnerName: 'Bakery', date: '2041-09-19', amount: 1800 }] },
+    toCollect: { count: 21, amount: 1200, unpricedLines: 0, rows: [{ id: 'i-1', number: 'INV-0001', partnerName: 'Bakery', date: '2041-09-01', amount: 1200 }] },
+    lateDeliveries: { count: 1, amount: 0, unpricedLines: 1, rows: [{ id: 'po-1', number: 'PO-0001', partnerName: 'Mill', date: '2041-09-18', amount: 0 }] } }
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const request = route.request()
     const pathname = mockedPath(request)
@@ -38,6 +43,7 @@ test('overview: the day at a glance for an ERP project', async ({ page }) => {
     if (method === 'GET' && pathname === '/api/receivables') return ok(route, [owed(13200, 1200)])
     if (method === 'GET' && pathname === '/api/payables') return ok(route, [owed(4400, 0)])
     if (method === 'GET' && pathname === '/api/sales-orders') return ok(route, [order])
+    if (method === 'GET' && pathname === '/api/today-work') return ok(route, work)
     if (method === 'GET' && pathname === '/api/opportunities') {
       return ok(route, [{ opportunityId: 'o1', stage: 'proposal', expectedAmount: 500000 }, { opportunityId: 'o2', stage: 'won', expectedAmount: 9 }])
     }
@@ -63,6 +69,16 @@ test('overview: the day at a glance for an ERP project', async ({ page }) => {
   await expect(tiles).toContainText('Stock at standard cost1,2001 below safety stock')
   await expect(tiles).not.toContainText('Work orders open')
 
+  // What has to be done today (ADR-111): only the groups with something in them, each opening its documents.
+  const today = page.getByRole('region', { name: "Today's work" })
+  await expect(today.locator('summary')).toHaveText(['Ship by today 1 1,800', 'Past due from customers 21 1,200', 'Late from suppliers 1 0'])
+  await expect(today.getByRole('link', { name: '1 below safety stock' })).toHaveAttribute('href', `/projects/${projectId}/inventory?tab=stock`)
+  await today.getByText('Past due from customers').click()
+  await expect(today.getByText('The oldest 1 of 21 are shown.')).toBeVisible()
+  await today.getByText('Late from suppliers').click()
+  await expect(today.getByText('1 lines have no price and are not in the amount.')).toBeVisible()
+  await expect(today.getByRole('link', { name: 'PO-0001' })).toHaveAttribute('href', `/projects/${projectId}/inventory?tab=purchasing&order=po-1`)
+
   await page.getByText('Show as a table').click()
   const months = page.getByRole('table', { name: 'Sales and purchases by month' })
   await expect(months.getByRole('row', { name: /2041-08/ })).toContainText('8,000')
@@ -71,4 +87,8 @@ test('overview: the day at a glance for an ERP project', async ({ page }) => {
   await expect(page.getByRole('table', { name: 'Order margins' }).getByRole('row', { name: /SO-0001/ })).toContainText('3,0002,0001,000 (33%)')
   expect(unexpectedApi).toEqual([])
   expect(pageErrors).toEqual([])
+  // A document opens on its screen, found there.
+  await today.getByText('Ship by today').click()
+  await today.getByRole('link', { name: 'SO-0001' }).click()
+  await expect(page.getByRole('searchbox').first()).toHaveValue('SO-0001')
 })

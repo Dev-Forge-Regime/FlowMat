@@ -50,7 +50,9 @@ export function SalesOrdersRoute() {
   const { projectId = '' } = useParams<{ projectId: string }>()
   const edition = useProjectEditionQuery(projectId)
   const [status, setStatus] = useState('')
-  const finding = useSearchText()
+  const [search, setSearch] = useSearchParams()
+  // Opened from the day's work with one order to find (ADR-111).
+  const finding = useSearchText(search.get('q') ?? '')
   // Filtered and paged on the server: an order not on a loaded page is still found (docs/architecture/adr/ADR-103-list-paging.md).
   const query = useSalesOrderPagesQuery(projectId, { ...(status ? { status } : {}), ...(finding.text ? { q: finding.text } : {}) })
   const customers = (usePartnersQuery(projectId).data ?? []).filter((one) => one.customer && one.active)
@@ -59,7 +61,6 @@ export function SalesOrdersRoute() {
   const [open, setOpen] = useState<SalesOrderDto | null>(null)
   // Opened from a deal (ADR-060 decisions 5 and 8): its customer is chosen, its lines are copied, and the quote saved is linked
   // back to it once.
-  const [search, setSearch] = useSearchParams()
   const fromDeal = search.get('opportunity')
   const handed = useLocation().state as { quoteLines?: SalesLineForm[] } | null
   const dealLines = fromDeal ? handed?.quoteLines : undefined
