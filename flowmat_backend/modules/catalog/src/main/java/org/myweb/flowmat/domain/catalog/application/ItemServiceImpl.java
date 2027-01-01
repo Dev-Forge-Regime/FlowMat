@@ -34,7 +34,7 @@ public class ItemServiceImpl implements ItemService {
 
     private static final String NOT_DELETED = "N";
     private static final String DELETED = "Y";
-    private static final int MAX_LOOKUP_IDS = 200;
+    private static final int MAX_LOOKUP_IDS = 100;
 
     private final ItemRepository itemRepository;
     private final IdGenerator idGenerator;

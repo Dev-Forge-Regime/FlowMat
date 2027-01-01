@@ -11,7 +11,7 @@ public interface ItemService {
     List<ItemResponse> listItems(String projectId);
 
     /**
-     * The items of the project among these ids, deleted ones too; an id that is not one of them is left out. At most 200 ids.
+     * The items of the project among these ids, deleted ones too; an id that is not one of them is left out. At most 100 ids.
      */
     List<ItemLookupResponse> lookupItems(String projectId, List<String> itemIds);
 

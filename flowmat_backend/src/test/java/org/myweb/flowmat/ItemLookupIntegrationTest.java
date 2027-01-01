@@ -47,13 +47,13 @@ class ItemLookupIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
-    void refusesSomeoneWhoCannotReadTheProjectAndMoreThanTwoHundredIds() throws Exception {
+    void refusesSomeoneWhoCannotReadTheProjectAndMoreThanAHundredIds() throws Exception {
         String id = create();
         mockMvc.perform(get("/items/lookup").param("projectId", DEMO_PROJECT).param("itemIds", id)
                 .header("Authorization", bearer("nobody-" + UUID.randomUUID())))
             .andExpect(status().is4xxClientError());
         mockMvc.perform(get("/items/lookup").param("projectId", DEMO_PROJECT)
-                .param("itemIds", String.join(",", Collections.nCopies(201, id)))
+                .param("itemIds", String.join(",", Collections.nCopies(101, id)))
                 .header("Authorization", bearer(DEMO_OWNER)))
             .andExpect(status().isBadRequest());
     }
