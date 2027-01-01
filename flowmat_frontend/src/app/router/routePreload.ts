@@ -111,3 +111,10 @@ export function preloadPartnerLedgerRoute() {
   partnerLedgerRoutePromise ??= import('../../pages/billing/ui/PartnerLedgerRoute')
   return partnerLedgerRoutePromise
 }
+
+let cashForecastRoutePromise: Promise<typeof import('../../pages/billing/ui/CashForecastRoute')> | null = null
+
+export function preloadCashForecastRoute() {
+  cashForecastRoutePromise ??= import('../../pages/billing/ui/CashForecastRoute')
+  return cashForecastRoutePromise
+}

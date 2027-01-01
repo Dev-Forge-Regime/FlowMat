@@ -34,6 +34,7 @@ test('quote print: from the sales screen to a quote with its amounts', async ({ 
     if (method === 'GET' && pathname === '/api/items') return ok(route, [])
     // No customer prices here (ADR-072).
     if (method === 'GET' && pathname === '/api/sales-prices') return ok(route, [])
+    if (method === 'GET' && pathname === '/api/sales-prices/tiers') return ok(route, [])
     if (method === 'GET' && pathname === '/api/sales-order-plan-suggestions') return ok(route, [])
     if (method === 'GET' && pathname === '/api/partners/bakery') {
       return ok(route, { partnerId: 'bakery', partnerName: 'Bakery', businessNumber: '220-81-62517', contactName: 'Ms Lee' })

@@ -475,6 +475,20 @@
         },
         "type" : "object"
       },
+      "ApiResponseCashForecastResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/CashForecastResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseClosedReceiptPageResponse" : {
         "properties" : {
           "data" : {
@@ -4886,6 +4900,20 @@
         },
         "type" : "object"
       },
+      "ApiResponseSupplierRefundPageResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/SupplierRefundPageResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseSupplierRefundResponse" : {
         "properties" : {
           "data" : {
@@ -4904,6 +4932,20 @@
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/SupplierResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseTodayWorkResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/TodayWorkResponse"
           },
           "message" : {
             "type" : "string"
@@ -7107,6 +7149,73 @@
             "type" : "string"
           },
           "zIndex" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "CashForecastResponse" : {
+        "properties" : {
+          "later" : {
+            "$ref" : "#/components/schemas/CashForecastResponseFlow"
+          },
+          "overdue" : {
+            "$ref" : "#/components/schemas/CashForecastResponseFlow"
+          },
+          "today" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "unappliedIn" : {
+            "type" : "number"
+          },
+          "unappliedOut" : {
+            "type" : "number"
+          },
+          "undated" : {
+            "$ref" : "#/components/schemas/CashForecastResponseFlow"
+          },
+          "unpricedLines" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "weeks" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CashForecastResponseWeek"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "CashForecastResponseFlow" : {
+        "properties" : {
+          "estimatedIn" : {
+            "type" : "number"
+          },
+          "estimatedOut" : {
+            "type" : "number"
+          },
+          "invoicedIn" : {
+            "type" : "number"
+          },
+          "invoicedOut" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "CashForecastResponseWeek" : {
+        "properties" : {
+          "flow" : {
+            "$ref" : "#/components/schemas/CashForecastResponseFlow"
+          },
+          "from" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "to" : {
+            "format" : "date",
             "type" : "string"
           }
         },
@@ -22626,6 +22735,20 @@
         },
         "type" : "object"
       },
+      "SupplierRefundPageResponse" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SupplierRefundResponse"
+            },
+            "type" : "array"
+          },
+          "nextCursor" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "SupplierRefundRequest" : {
         "properties" : {
           "amount" : {
@@ -22777,6 +22900,77 @@
           "version" : {
             "format" : "int64",
             "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "TodayWorkResponse" : {
+        "properties" : {
+          "lateDeliveries" : {
+            "$ref" : "#/components/schemas/TodayWorkResponseGroup"
+          },
+          "payUntil" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "toCollect" : {
+            "$ref" : "#/components/schemas/TodayWorkResponseGroup"
+          },
+          "toInvoice" : {
+            "$ref" : "#/components/schemas/TodayWorkResponseGroup"
+          },
+          "toPay" : {
+            "$ref" : "#/components/schemas/TodayWorkResponseGroup"
+          },
+          "toShip" : {
+            "$ref" : "#/components/schemas/TodayWorkResponseGroup"
+          },
+          "today" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "TodayWorkResponseGroup" : {
+        "properties" : {
+          "amount" : {
+            "type" : "number"
+          },
+          "count" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "rows" : {
+            "items" : {
+              "$ref" : "#/components/schemas/TodayWorkResponseRow"
+            },
+            "type" : "array"
+          },
+          "unpricedLines" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "TodayWorkResponseRow" : {
+        "properties" : {
+          "amount" : {
+            "type" : "number"
+          },
+          "date" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "number" : {
+            "type" : "string"
+          },
+          "partnerName" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -27813,6 +28007,39 @@
           }
         },
         "tags" : [ "bom-controller" ]
+      }
+    },
+    "/cash-forecast" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "weeks",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseCashForecastResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "cash-forecast-controller" ]
       }
     },
     "/crm-activities" : {
@@ -42727,6 +42954,53 @@
         "tags" : [ "purchase-credit-note-controller" ]
       }
     },
+    "/supplier-refunds/search" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseSupplierRefundPageResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "purchase-credit-note-controller" ]
+      }
+    },
     "/supplier-refunds/{refundId}/cancel" : {
       "post" : {
         "parameters" : [ {
@@ -42842,6 +43116,31 @@
           }
         },
         "tags" : [ "supplier-controller" ]
+      }
+    },
+    "/today-work" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseTodayWorkResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "today-work-controller" ]
       }
     },
     "/units" : {
