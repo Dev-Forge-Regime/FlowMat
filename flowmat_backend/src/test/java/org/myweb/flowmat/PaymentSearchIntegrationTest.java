@@ -124,6 +124,34 @@ class PaymentSearchIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
+    void refundsPageAndAreFound() throws Exception {
+        jdbc.update("delete from customer_refund where project_id = ?", project);
+        for (String[] side : new String[][] {{"/customer-refunds", "customer_refund", "issued", "RCV"}, {"/supplier-refunds", "supplier_refund", "recorded", "PAY"}}) {
+            run("""
+                insert into %s(refund_id, project_id, payment_id, refund_number, status, refunded_on, partner_id, partner_name, amount, method, reason,
+                    request_id, created_by, created_at, cancelled_at, cancel_reason)
+                select '{p}-b' || lpad(g::text, 3, '0'), '{p}', '{p}-p' || g, 'REF-' || lpad(g::text, 4, '0'), case when g %% 9 = 0 then 'cancelled' else '%s' end,
+                    current_date, '{p}-c' || g %% 3, 'Partner_' || g %% 3, 100, 'cash', case when g %% 10 = 0 then 'Paid 100%% twice' else 'Overpaid' end, g::text, 'x',
+                    {at}, case when g %% 9 = 0 then now() end, case when g %% 9 = 0 then 'x' end
+                from generate_series(1, 230) g
+                """.formatted(side[1], side[2]));
+            String path = side[0];
+            List<JsonNode> whole = rows(path);
+            assertThat(whole).as(path).hasSize(230);
+            assertThat(walk(path, "limit", "7")).as(path).containsExactlyElementsOf(whole);
+            assertThat(walk(path, "q", "ref-0021")).as(path).extracting(one -> one.path("paymentNumber").asText()).containsExactly(side[3] + "-0021");
+            assertThat(walk(path, "q", side[3].toLowerCase() + "-0021")).as(path).extracting(one -> one.path("refundNumber").asText()).containsExactly("REF-0021");
+            assertThat(walk(path, "q", "100% TW", "limit", "5")).as(path).hasSize(23);
+            assertThat(walk(path, "q", "tner_2")).as(path).hasSize(77);
+            assertThat(walk(path, "q", "tner%2")).as(path).isEmpty();
+            assertThat(status(request(path + "/search"), "outsider")).as(path).isEqualTo(403);
+            for (String[] bad : new String[][] {{"limit", "0"}, {"cursor", "nonsense"}, {"q", "a\0b"}}) {
+                assertThat(status(request(path + "/search", bad), DEMO_OWNER)).as(path + " " + bad[0]).isEqualTo(400);
+            }
+        }
+    }
+
+    @Test
     void badRequestsAndOutsidersAreRefused() throws Exception {
         for (String path : List.of("/customer-payments/search", "/supplier-payments/search", "/customer-payments/open")) {
             assertThat(status(request(path), "outsider")).as(path).isEqualTo(403);

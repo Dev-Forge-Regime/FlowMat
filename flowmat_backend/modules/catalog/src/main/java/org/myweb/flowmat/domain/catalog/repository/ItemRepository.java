@@ -12,6 +12,8 @@ public interface ItemRepository extends JpaRepository<Item, String> {
 
     List<Item> findAllByProjectIdAndDeletedYnOrderByCreatedAtAsc(String projectId, String deletedYn);
 
+    List<Item> findAllByProjectIdAndItemIdInOrderByCreatedAtAsc(String projectId, Collection<String> itemIds);
+
     Optional<Item> findByItemIdAndDeletedYn(String itemId, String deletedYn);
 
     /** Scalar fields preserve findAllById's scope, including deleted items, without reusing cached item state. */

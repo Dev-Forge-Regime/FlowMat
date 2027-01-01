@@ -111,6 +111,8 @@
 | [ADR-109](ADR-109-sales-price-tiers.md) | 고객별 단가를 수량과 기간으로 나누기 | **Proposed** 2027-01-01 | 있던 단가는 그대로, 구간은 새 표(V192). 수주일에 맞는 가장 큰 수량 구간, 겹치는 입력은 거절, 빈 단가 줄만 채움. API 2.26.0 |
 | [ADR-110](ADR-110-erp-extraction-plan.md) | ERP를 떼는 계획 | **Proposed** 2027-01-01(의존 방향만 구현) | 일곱 모듈을 한 저장소·한 DB로 함께 옮김. 공통 모듈은 묻는 자리로. 할당의 주인을 inventory로(원장, 사람 승인). 순서와 되돌릴 수 있는 한계 |
 | [ADR-111](ADR-111-today-work.md) | 오늘 할 일 | **Accepted** 2027-01-01 | 보낼 수주, 전표 없는 출하, 기한 지난 받을 돈, 줄 돈, 늦은 입고를 한 API로. 읽기만(마이그레이션 없음, API 2.27.0) |
+| [ADR-112](ADR-112-cash-forecast.md) | 자금 예정표 | **Accepted** 2027-01-01 | 주마다 들어올 돈과 나갈 돈. 전표는 기한에, 아직 전표 없는 것은 부가세와 결제 조건을 더한 예상으로, 한 번만. 읽기만(마이그레이션 없음, API 2.29.0) |
+| [ADR-113](ADR-113-overdue-follow-up.md) | 연체 독촉 | **Accepted** 2027-01-01 | 독촉한 날과 약속을 적고, 지키지 않은 약속을 먼저 보임. 안내서는 인쇄만 하고 보내지 않음(V194, API 2.31.0) |
 | [ADR-114](ADR-114-projected-stock.md) | 예상 재고와 보낼 수 있는 날 | **Accepted** 2027-01-01 | 재고, 예정일 있는 발주, 확정한 수주로 날짜마다 남는 재고. 뒤 수주를 모자라게 하지 않는 첫날. 날짜 모르는 발주는 세지 않음. 읽기만(마이그레이션 없음, API 2.33.0) |
 | [ADR-115](ADR-115-purchase-from-order.md) | 수주에서 발주 | **Accepted** 2027-01-01 | 확정한 수주의 모자란 만큼을 공급처마다 발주 초안으로. 수주 잠금·requestId·seen으로 한 번만. 산 것은 새 표(V195)에 남기고 수주에서 따라감. API 2.35.0 |
 | [editor ADR-0001](../../editor/adr-0001-flowmat-editor-core-boundary.md) | 에디터 Core 경계 | Accepted 2026-08-12 | 순수 TypeScript editor core를 React Flow와 분리한다 |

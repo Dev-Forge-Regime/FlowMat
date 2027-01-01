@@ -23,6 +23,7 @@ import {
 import { useCurrentUserQuery } from '../../../entities/auth/api/useCurrentUserQuery'
 import { useMyPermissionsQuery } from '../../../entities/auth/api/useMyPermissionsQuery'
 import { refreshAccessToken, subscribeAuthChange, tokenStorage } from '../../../entities/auth/lib/authSession'
+import { RETURN_PARAM, isOwnRoute, rememberReturnPath, safeReturnPath } from '../../../shared/lib/returnPath'
 import {
   preloadInventoryRoute,
   preloadPartnersRoute,
@@ -607,7 +608,20 @@ function Dashboard({ onLogout, onRequestDormant, isLoggingOut }: DashboardProps)
   )
 }
 
+/** Leaves the sign-in screen for the page the person came from. */
+function ReturnTo({ path }: { path: string }) {
+  const navigate = useNavigate()
+  useEffect(() => {
+    rememberReturnPath(null)
+    if (isOwnRoute(path)) navigate(path, { replace: true })
+    else window.location.replace(path)
+  }, [navigate, path])
+  return <div className="workspace-loading">{t('Going back to where you were...')}</div>
+}
+
 export function HomeRoute() {
+  const [searchParams] = useSearchParams()
+  const returnPath = safeReturnPath(searchParams.get(RETURN_PARAM))
   const [isLoggedIn, setIsLoggedIn] = useState(
     () => !!tokenStorage.getAccess()
   )
@@ -656,6 +670,10 @@ export function HomeRoute() {
     setIsEmailVerified(false)
     setAuthEmailCode('')
   }, [authEmail, authMode])
+
+  useEffect(() => {
+    if (!isLoggedIn) rememberReturnPath(returnPath)
+  }, [isLoggedIn, returnPath])
 
   function resetAuthMessages() {
     setAuthError(null)
@@ -829,6 +847,8 @@ export function HomeRoute() {
     requestDormantReactivationMutation.isPending ||
     sendEmailCodeMutation.isPending ||
     verifyEmailCodeMutation.isPending
+
+  if (isLoggedIn && returnPath) return <ReturnTo path={returnPath} />
 
   if (!isLoggedIn) {
     return (
