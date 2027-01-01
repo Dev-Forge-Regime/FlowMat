@@ -13,6 +13,7 @@ import {
   preloadCreditNotePrintRoute,
   preloadPartnerLedgerRoute,
   preloadReceivablesRoute,
+  preloadCashForecastRoute,
   preloadPayablesRoute,
   preloadCrmRoute,
   preloadOverviewRoute,
@@ -92,6 +93,9 @@ const ReceivablesRoute = lazy(() =>
 const PayablesRoute = lazy(() =>
   preloadPayablesRoute().then((m) => ({ default: m.PayablesRoute }))
 )
+const CashForecastRoute = lazy(() =>
+  preloadCashForecastRoute().then((m) => ({ default: m.CashForecastRoute }))
+)
 const CrmRoute = lazy(() =>
   preloadCrmRoute().then((m) => ({ default: m.CrmRoute }))
 )
@@ -168,6 +172,7 @@ export const router = createBrowserRouter([{ errorElement: <RouteError />, child
               { path: '/projects/:projectId/billing', element: withSuspense(<BillingRoute />) },
               { path: '/projects/:projectId/billing/receivables', element: withSuspense(<ReceivablesRoute />) },
               { path: '/projects/:projectId/billing/payables', element: withSuspense(<PayablesRoute />) },
+              { path: '/projects/:projectId/billing/cash', element: withSuspense(<CashForecastRoute />) },
               { path: '/projects/:projectId/crm', element: withSuspense(<CrmRoute />) },
               { path: '/projects/:projectId/overview', element: withSuspense(<OverviewRoute />) },
               { path: '/projects/:projectId/runs', element: withSuspense(<RunsRoute />) },

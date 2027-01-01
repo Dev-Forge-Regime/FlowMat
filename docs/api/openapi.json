@@ -475,6 +475,20 @@
         },
         "type" : "object"
       },
+      "ApiResponseCashForecastResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/CashForecastResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseClosedReceiptPageResponse" : {
         "properties" : {
           "data" : {
@@ -7135,6 +7149,73 @@
             "type" : "string"
           },
           "zIndex" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "CashForecastResponse" : {
+        "properties" : {
+          "later" : {
+            "$ref" : "#/components/schemas/CashForecastResponseFlow"
+          },
+          "overdue" : {
+            "$ref" : "#/components/schemas/CashForecastResponseFlow"
+          },
+          "today" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "unappliedIn" : {
+            "type" : "number"
+          },
+          "unappliedOut" : {
+            "type" : "number"
+          },
+          "undated" : {
+            "$ref" : "#/components/schemas/CashForecastResponseFlow"
+          },
+          "unpricedLines" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "weeks" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CashForecastResponseWeek"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "CashForecastResponseFlow" : {
+        "properties" : {
+          "estimatedIn" : {
+            "type" : "number"
+          },
+          "estimatedOut" : {
+            "type" : "number"
+          },
+          "invoicedIn" : {
+            "type" : "number"
+          },
+          "invoicedOut" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "CashForecastResponseWeek" : {
+        "properties" : {
+          "flow" : {
+            "$ref" : "#/components/schemas/CashForecastResponseFlow"
+          },
+          "from" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "to" : {
+            "format" : "date",
             "type" : "string"
           }
         },
@@ -26112,7 +26193,7 @@
       "url" : "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
     "title" : "FlowMat API",
-    "version" : "2.28.0"
+    "version" : "2.29.0"
   },
   "openapi" : "3.1.0",
   "paths" : {
@@ -27923,6 +28004,39 @@
           }
         },
         "tags" : [ "bom-controller" ]
+      }
+    },
+    "/cash-forecast" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "weeks",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseCashForecastResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "cash-forecast-controller" ]
       }
     },
     "/crm-activities" : {
