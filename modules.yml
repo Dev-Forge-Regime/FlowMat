@@ -69,7 +69,7 @@ modules:
   - id: project
     kind: backend-module
     language: java
-    responsibility: 데이터 격리와 접근권한 집행 경계. 프로젝트·멤버·초대·조직, 프로젝트가 켜는 모듈(에디션, ADR-059)
+    responsibility: 데이터 격리와 접근권한 집행 경계. 프로젝트·멤버·초대·조직, 프로젝트가 켜는 모듈(에디션, ADR-059), 프로젝트 휴일(ADR-081 C2a)
     path: flowmat_backend/modules/project
     frontend: [flowmat_frontend/src/entities/project, flowmat_frontend/src/entities/organization]
     depends_on: [platform]
@@ -163,7 +163,7 @@ modules:
   - id: catalog
     kind: backend-module
     language: java
-    responsibility: 품목, 단위·환산, 설비와 설비 달력·정지·전환, 프로젝트 휴일
+    responsibility: 품목, 단위·환산, 설비와 설비 달력·정지·전환
     path: flowmat_backend/modules/catalog
     frontend: [flowmat_frontend/src/entities/catalog]
     depends_on: [platform, project]
@@ -329,7 +329,7 @@ modules:
     responsibility: 작업자 근무표·교대·휴무, 출퇴근, 노무 단가와 할증 규칙
     path: flowmat_backend/modules/workforce
     frontend: [flowmat_frontend/src/entities/workforce]
-    depends_on: [platform, project, catalog]
+    depends_on: [platform, project]
     contract: publicapi
     data:
       foreign_keys_to: [project]

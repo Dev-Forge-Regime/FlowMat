@@ -39,14 +39,13 @@ import org.myweb.flowmat.domain.catalog.domain.entity.EquipmentCalendar;
 import org.myweb.flowmat.domain.catalog.domain.entity.EquipmentDayOverride;
 import org.myweb.flowmat.domain.catalog.domain.entity.EquipmentDowntime;
 import org.myweb.flowmat.domain.catalog.domain.entity.EquipmentSchedule;
-import org.myweb.flowmat.domain.catalog.domain.entity.ProjectHoliday;
 import org.myweb.flowmat.domain.catalog.repository.EquipmentCalendarRepository;
 import org.myweb.flowmat.domain.catalog.repository.EquipmentDayOverrideRepository;
 import org.myweb.flowmat.domain.catalog.repository.EquipmentDowntimeRepository;
 import org.myweb.flowmat.domain.catalog.repository.EquipmentRepository;
 import org.myweb.flowmat.domain.catalog.repository.EquipmentScheduleRepository;
-import org.myweb.flowmat.domain.catalog.repository.ProjectHolidayRepository;
 import org.myweb.flowmat.domain.project.application.publicapi.ProjectAccess;
+import org.myweb.flowmat.domain.project.application.publicapi.ProjectHolidayQuery;
 import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
 import org.myweb.flowmat.global.id.IdGenerator;
@@ -86,7 +85,7 @@ public class EquipmentScheduleService implements EquipmentWorkingTimeQuery {
     private final EquipmentDayHistoryService dayChangeHistory;
     private final EquipmentDowntimeRepository downtimeRepository;
     private final EquipmentDayOverrideRepository dayOverrideRepository;
-    private final ProjectHolidayRepository holidayRepository;
+    private final ProjectHolidayQuery projectHolidays;
     private final ProjectAccess projectAccessService;
     private final IdGenerator idGenerator;
 
@@ -805,11 +804,7 @@ public class EquipmentScheduleService implements EquipmentWorkingTimeQuery {
         ZoneId zone = zone(equipment.getProjectId());
         LocalDate first = start.atZone(zone).toLocalDate().minusDays(1);
         LocalDate last = end.atZone(zone).toLocalDate();
-        Set<LocalDate> holidays = holidayRepository.findAllByProjectIdAndHolidayDateBetweenAndDeletedYn(equipment.getProjectId(),
-                first, last, NOT_DELETED)
-            .stream()
-            .map(ProjectHoliday::getHolidayDate)
-            .collect(Collectors.toSet());
+        Set<LocalDate> holidays = projectHolidays.holidays(equipment.getProjectId(), first, last);
         Map<LocalDate, List<DayShift>> ownShifts = dayOverrideRepository
             .findAllByEquipmentIdAndOverrideDateBetween(equipment.getEquipmentId(), first, last).stream()
             .collect(Collectors.toMap(EquipmentDayOverride::getOverrideDate, override -> dayShifts(override.getShifts())));
