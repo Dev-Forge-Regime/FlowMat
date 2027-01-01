@@ -80,6 +80,8 @@ class WriteOffIntegrationTest extends IntegrationTestSupport {
         assertEquals("WO-0001", first.path("writeOffNumber").asText());
         call(DEMO_OWNER, post("/sales-write-offs"), writeOff(invoice, today, "4000", "Closed down", requestId), 200);
         assertEquals(1, call(DEMO_OWNER, get("/sales-write-offs").param("projectId", project), null, 200).size());
+        assertEquals(1, call(DEMO_OWNER, get("/sales-write-offs").param("projectId", project).param("invoiceId", invoice), null, 200).size());
+        assertEquals(0, call(DEMO_OWNER, get("/sales-write-offs").param("projectId", project).param("invoiceId", "another"), null, 200).size());
         assertDecimal("6000", balance(project, bakery));
 
         // 금액을 비우면 남은 6,000 전부; 그 뒤에는 남은 게 없다.

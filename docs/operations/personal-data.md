@@ -32,6 +32,7 @@
 | `customer_payment`(V149) | 입금자 이름(참조 칸, 통장에 찍힌 대로) | 고객사의 입금 담당자 | 고객사의 편집자 | 입금을 전표에 맞추기([ADR-057](../architecture/adr/ADR-057-customer-payments.md)). 입금은 지우지 않고 취소만 한다 |
 | `supplier_payment`(V150) | 받는 사람 이름(참조 칸) | 공급처의 담당자 | 고객사의 편집자 | 지급을 매입 전표에 맞추기([ADR-058](../architecture/adr/ADR-058-purchase-invoices.md)). 지급은 지우지 않고 취소만 한다 |
 | `crm_contact`(V152), `crm_activity`(V152) | 거래처 담당자의 이름·직함·전화·이메일, 연락 기록의 요약 | 거래처·고객사의 담당자 | 고객사의 편집자 | 영업 연락([ADR-060](../architecture/adr/ADR-060-crm-lite.md)). 담당자는 지우지 않고 끈다. 보관 기간은 법률 검토 뒤 |
+| `collection_contact`(V194) | 독촉 메모에 적은 사람 이름이나 연락 내용 | 거래처의 사람 | 고객사의 편집자 | 연체 관리([ADR-113](../architecture/adr/ADR-113-overdue-follow-up.md)). 취소만 하고 지우지 않는다. 보관 기간은 법률 검토 뒤 |
 | Redis | 갱신 토큰(기기별), 로그인 실패 수 | 사용자 | 서버 | 세션, 무차별 대입 막기([로그인 보안](login-security.md)) |
 | 첨부 저장소 | 작업 지침 첨부(사진 등) | 사진에 찍힌 사람이 있을 수 있다 | 관리자 | 작업 지침 |
 
