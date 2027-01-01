@@ -15,7 +15,7 @@ import java.util.Objects;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogEquipmentView;
-import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogQuery;
+import org.myweb.flowmat.domain.catalog.application.publicapi.EquipmentQuery;
 import org.myweb.flowmat.domain.catalog.application.publicapi.EquipmentCostQuery;
 import org.myweb.flowmat.domain.production.api.dto.request.RunEquipmentTimeCancelRequest;
 import org.myweb.flowmat.domain.production.api.dto.request.RunEquipmentTimeRequest;
@@ -54,7 +54,7 @@ public class RunEquipmentTimeService {
     private final WorkOrderRepository workOrders;
     private final ProductionRunEquipmentTimeRepository times;
     private final ProductionRunSetupRepository setups;
-    private final CatalogQuery catalog;
+    private final EquipmentQuery equipmentQuery;
     private final EquipmentCostQuery equipmentCosts;
     private final ProjectAccess access;
     private final IdGenerator ids;
@@ -100,7 +100,7 @@ public class RunEquipmentTimeService {
         if (equipmentId == null) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "Pick the equipment that ran; this run's work order has none.");
         }
-        catalog.findProjectEquipment(run.getProjectId(), equipmentId)
+        equipmentQuery.findProjectEquipment(run.getProjectId(), equipmentId)
             .orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST, "Equipment does not exist in this project."));
         EquipmentCostQuery.EquipmentRate rate = equipmentCosts.findHourlyRate(run.getProjectId(), equipmentId)
             .orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST, "Equipment does not exist in this project."));
@@ -180,7 +180,7 @@ public class RunEquipmentTimeService {
             throw new BusinessException(ErrorCode.BAD_REQUEST,
                 "Choose the equipment of the running time to add; this run's work order has none.");
         }
-        catalog.findProjectEquipment(run.getProjectId(), id)
+        equipmentQuery.findProjectEquipment(run.getProjectId(), id)
             .orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST, "Equipment does not exist in this project."));
         return id;
     }
@@ -233,7 +233,7 @@ public class RunEquipmentTimeService {
 
     private RunEquipmentTimeResponse response(ProductionRun run) {
         Map<String, CatalogEquipmentView> equipment = new HashMap<>();
-        catalog.findProjectEquipments(run.getProjectId()).forEach(one -> equipment.put(one.equipmentId(), one));
+        equipmentQuery.findProjectEquipments(run.getProjectId()).forEach(one -> equipment.put(one.equipmentId(), one));
         int minutes = 0;
         BigDecimal cost = BigDecimal.ZERO;
         boolean complete = true;

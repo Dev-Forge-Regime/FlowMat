@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.catalog.api.dto.response.ItemSetupAttributesResponse;
+import org.myweb.flowmat.domain.catalog.application.publicapi.ItemSetupAttributesQuery;
 import org.myweb.flowmat.domain.catalog.domain.entity.Item;
 import org.myweb.flowmat.domain.catalog.domain.entity.ItemSetupAttributes;
 import org.myweb.flowmat.domain.catalog.repository.ItemRepository;
@@ -24,7 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly=true)
-public class ItemSetupAttributesService {
+public class ItemSetupAttributesService implements ItemSetupAttributesQuery {
     private final ItemRepository items;
     private final ItemSetupAttributesRepository attributes;
     private final ProjectAccess access;
@@ -54,8 +55,8 @@ public class ItemSetupAttributesService {
         current.setUpdatedAt(OffsetDateTime.now(ZoneOffset.UTC));
         return response(attributes.save(current));
     }
-    /** Matching uses only live items from the equipment's project, including items whose attributes are empty. */
-    Map<String,Map<String,String>> forItems(String projectId,Collection<String> ids) {
+    @Override
+    public Map<String,Map<String,String>> forItems(String projectId,Collection<String> ids) {
         if(ids==null || ids.isEmpty())return Collections.emptyMap();
         Map<String,Map<String,String>> result=new HashMap<>();
         items.findAllById(ids).stream().filter(item->projectId.equals(item.getProjectId()) && "N".equals(item.getDeletedYn()))

@@ -22,7 +22,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogEquipmentView;
-import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogQuery;
+import org.myweb.flowmat.domain.catalog.application.publicapi.EquipmentQuery;
 import org.myweb.flowmat.domain.catalog.application.publicapi.EquipmentSlot;
 import org.myweb.flowmat.domain.production.api.dto.request.WorkOrderBatchPlanRequest;
 import org.myweb.flowmat.domain.production.api.dto.response.WorkOrderBatchPlanResponse;
@@ -66,7 +66,7 @@ public class WorkOrderPlanService {
 
     private final WorkOrderRepository workOrderRepository;
     private final ProductionRunRepository productionRunRepository;
-    private final CatalogQuery catalogQuery;
+    private final EquipmentQuery equipmentQuery;
     private final ProjectAccess projectAccessService;
     private final WorkOrderCrewRepository crewRepository;
     private final WorkerCalendarQuery workerCalendars;
@@ -152,7 +152,7 @@ public class WorkOrderPlanService {
             // Without equipment, a step plan and its crew can still say how long it takes (LB25).
             return placeByCrew(order, start, excluded, placed);
         }
-        CatalogEquipmentView equipment = catalogQuery.findProjectEquipment(order.getProjectId(), order.getEquipmentId())
+        CatalogEquipmentView equipment = equipmentQuery.findProjectEquipment(order.getProjectId(), order.getEquipmentId())
             .orElseThrow(() -> conflict("The assigned equipment no longer exists; assign other equipment."));
         String name = "Equipment " + equipment.label();
         if ("inactive".equals(equipment.equipmentStatus())) {
@@ -209,7 +209,7 @@ public class WorkOrderPlanService {
             BigDecimal needed = (laborHours != null && laborHours.compareTo(productionHours) > 0 ? laborHours : productionHours)
                 .add(changeoverHours);
             EquipmentSlot slot = (shiftCrew.isEmpty()
-                    ? catalogQuery.earliestSlot(equipment.equipmentId(), searchFrom, seconds(needed))
+                    ? equipmentQuery.earliestSlot(equipment.equipmentId(), searchFrom, seconds(needed))
                     : accumulate(order.getProjectId(), together, seconds(needed)))
                 .orElseThrow(() -> conflict(shiftCrew.isEmpty()
                     ? name + " does not have " + plain(needed) + " h available in the 366 days from " + searchFrom + "."
@@ -779,7 +779,7 @@ public class WorkOrderPlanService {
 
     /** The equipment's available time in the 366 days from {@code from}: its shifts less holidays and downtime (WC24). */
     private List<Stretch> equipmentTime(String equipmentId, OffsetDateTime from) {
-        return catalogQuery.availableSlots(equipmentId, from, from.plus(SEARCH_WINDOW)).orElse(List.of()).stream()
+        return equipmentQuery.availableSlots(equipmentId, from, from.plus(SEARCH_WINDOW)).orElse(List.of()).stream()
             .map(slot -> new Stretch(slot.start().toInstant(), slot.end().toInstant()))
             .toList();
     }
@@ -863,7 +863,7 @@ public class WorkOrderPlanService {
      */
     private List<String> waitedFor(String equipmentId, OffsetDateTime from, long seconds, EquipmentSlot slot,
                                    List<String> shiftCrew, Map<String, WorkerTime> crewTime) {
-        Optional<EquipmentSlot> alone = catalogQuery.earliestSlot(equipmentId, from, seconds);
+        Optional<EquipmentSlot> alone = equipmentQuery.earliestSlot(equipmentId, from, seconds);
         if (alone.isEmpty() || !slot.start().isAfter(alone.get().start())) {
             return List.of();
         }
@@ -892,7 +892,7 @@ public class WorkOrderPlanService {
         if (previous == null || order.getTargetItemId() == null) {
             return BigDecimal.ZERO;
         }
-        OptionalInt minutes = catalogQuery.changeoverMinutes(equipment.equipmentId(), previous.getTargetItemId(),
+        OptionalInt minutes = equipmentQuery.changeoverMinutes(equipment.equipmentId(), previous.getTargetItemId(),
             order.getTargetItemId());
         return minutes.isPresent()
             ? BigDecimal.valueOf(minutes.getAsInt()).divide(MINUTES_PER_HOUR, 2, RoundingMode.UP)

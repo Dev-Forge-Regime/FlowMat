@@ -10,7 +10,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogEquipmentView;
-import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogQuery;
+import org.myweb.flowmat.domain.catalog.application.publicapi.EquipmentQuery;
 import org.myweb.flowmat.domain.flowrun.application.publicapi.LinkedRunStep;
 import org.myweb.flowmat.domain.flowrun.application.publicapi.LinkedRunSteps;
 import org.myweb.flowmat.domain.production.api.dto.request.ProductionRunStepCompleteRequest;
@@ -42,7 +42,7 @@ public class ProductionRunStepService {
     private final ProjectAccess projectAccessService;
     private final RunInstructionService instructions;
     private final LinkedRunSteps linkedSteps;
-    private final CatalogQuery catalogQuery;
+    private final EquipmentQuery equipmentQuery;
     private final ObjectMapper objectMapper;
 
     public List<ProductionRunStepResponse> list(String productionRunId) {
@@ -160,7 +160,7 @@ public class ProductionRunStepService {
         if (held == null) {
             return null;
         }
-        String code = held.equipmentId() == null ? null : catalogQuery.findProjectEquipment(projectId, held.equipmentId())
+        String code = held.equipmentId() == null ? null : equipmentQuery.findProjectEquipment(projectId, held.equipmentId())
             .map(CatalogEquipmentView::equipmentCode)
             .orElse(null);
         return new ProductionRunStepResponse.Held(held.readyAt(), held.equipmentId(), code, held.crew());

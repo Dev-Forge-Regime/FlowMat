@@ -16,7 +16,7 @@
 | Core 규칙 | `rule` | 실행 규칙 정의와 평가 | FlowRule | `FlowRuleEngineService`(실행 전 규칙 검사, 2026-11-08) |
 | 외부 연동 | `connector` | HTTP 프로필·판, 매핑, 요청 실행·취소 | ConnectorProfile, ConnectorProfileVersion | `ConnectorProfileQuery`, `ConnectorMappingQuery`, `ConnectorHttpGateway`, `CancellableConnectorHttpGateway`와 실행 계약 |
 | 외부 연동 | `integration` | 연동 작업(프로필의 작업으로 읽어 품목·재고 가져오기 규칙으로 들임), 미리 보기, 실행 기록. 예약과 보내기는 다음 단계([ADR-038](adr/ADR-038-integration-jobs.md)) | IntegrationJob, IntegrationRun | 없음 |
-| 제조 기준정보 | `catalog` | 품목, 단위·환산, 설비, 설비 달력·정지·전환 | Item, UnitMaster, Equipment, EquipmentSchedule(달력 판), EquipmentCalendar, EquipmentDowntime, EquipmentChangeover | `CatalogQuery`(품목 조회, 단위 코드 확인, 설비 조회, 가장 이른 가용 구간, 전환 시간), `UnitConversion`(품목 단위 환산)·`ItemStatusRule`(품목 상태 규칙, 2026-11-08), `ItemImportCommand`(품목 가져오기, 2026-11-20) |
+| 제조 기준정보 | `catalog` | 품목, 단위·환산, 설비, 설비 달력·정지·전환 | Item, UnitMaster, Equipment, EquipmentSchedule(달력 판), EquipmentCalendar, EquipmentDowntime, EquipmentChangeover | `CatalogQuery`(품목 조회, 단위 코드 확인), `EquipmentQuery`(설비 조회, 가장 이른 가용 구간, 전환 시간, 2027-01-01), `UnitConversion`(품목 단위 환산)·`ItemStatusRule`(품목 상태 규칙, 2026-11-08), `ItemImportCommand`(품목 가져오기, 2026-11-20) |
 | 제조 계획 | `bom` | BOM 작성·승인·revision, 전개·역전개·원가 누적 | BomHeader, BomLine | `BomQuery`, `BomRevisionQuery`, `BomStructureQuery`, `BomOutputQuery`와 공개 view·`BomRequirement` |
 | 제조 재고 | `inventory` | 재고 행, 거래 원장, LOT·계보, 위치, 창고 작업, 재고 경보 | Inventory, InventoryTransaction, LotMaster, LotTrace, StorageLocation, WarehouseTask, StockAlert | `LotQuery`(LOT 조회), `StockQuery`(원장 이동량, 가용 수량) (2026-10-03), `StockMovementCommand`(재고 이동)·`LotTraceCommand`(LOT 계보) (2026-11-07~08), `StockImportCommand`(재고 가져오기, 2026-11-20) |
 | 제조 실행 | `production` | 작업지시, 생산 실행과 투입·산출, 보정 전표, 재고 할당, 작업 지침, 준비 점검, 간이 MRP, 설비 부하 | WorkOrder, WorkOrderItem, ProductionRun, ProductionRunItem, RunStateSnapshot, ProductionRunCorrection, StockAllocation, WorkInstruction, RunInstructionCheck | `WorkOrderQuery`(작업지시 조회) (2026-10-03). 실행 조회는 quality가 정의한 `ProductionRunQuery`를 구현한다(§4) |
@@ -92,6 +92,7 @@ FlowMat은 아래 제품을 각각 복제하지 않는다. 필요한 개념만 �
   | inventory | `PickWorkOrders`(피킹할 작업지시 조회) | production `InventoryPickWorkOrders` | inventory가 production `WorkOrderQuery` 호출 |
   | inventory | `WorkOrderAllocations`(작업지시 할당 잠금·이동) | production `WorkOrderAllocationsImpl` | production 공개 API `AllocationTransferCommand` |
   | quality | `ProductionRunQuery`(검사·추적용 실행 조회) | production `ProductionRunQueryImpl` | production 공개 API |
+  | workflow | `ProjectEquipmentCheck`(공정 요구에 적은 설비가 그 프로젝트에 있는지) | production `WorkflowEquipmentCheck` | workflow가 catalog `CatalogQuery.findProjectEquipment` 호출 |
   | sales | `OrderProduction`(수주 줄의 작업지시, 만든 양, 함께 취소) | production `SalesOrderProduction` | sales가 production `WorkOrderQuery`·`WorkOrderCancellation` 호출 |
   | sales | `MadeUnitCostSource`(만든 LOT의 단위 원가) | production `SalesOrderProduction` | sales가 production `RunUnitCostQuery` 호출 |
   | purchasing | `ReturnNcrSource`(반품이 적는 부적합) | quality `PurchaseReturnNcrs` | purchasing이 quality `NonconformityQuery` 호출 |

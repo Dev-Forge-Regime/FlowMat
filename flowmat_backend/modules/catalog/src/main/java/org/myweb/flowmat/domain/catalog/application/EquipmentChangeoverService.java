@@ -15,12 +15,12 @@ import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.catalog.api.dto.request.EquipmentChangeoverRequest;
 import org.myweb.flowmat.domain.catalog.api.dto.request.EquipmentChangeoverUpdateRequest;
 import org.myweb.flowmat.domain.catalog.api.dto.response.EquipmentChangeoverResponse;
+import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogItemView;
+import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogQuery;
 import org.myweb.flowmat.domain.catalog.domain.entity.Equipment;
 import org.myweb.flowmat.domain.catalog.domain.entity.EquipmentChangeover;
-import org.myweb.flowmat.domain.catalog.domain.entity.Item;
 import org.myweb.flowmat.domain.catalog.repository.EquipmentChangeoverRepository;
 import org.myweb.flowmat.domain.catalog.repository.EquipmentRepository;
-import org.myweb.flowmat.domain.catalog.repository.ItemRepository;
 import org.myweb.flowmat.domain.project.application.publicapi.ProjectAccess;
 import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
@@ -44,7 +44,7 @@ public class EquipmentChangeoverService {
 
     private final EquipmentRepository equipmentRepository;
     private final EquipmentChangeoverRepository changeoverRepository;
-    private final ItemRepository itemRepository;
+    private final CatalogQuery catalogQuery;
     private final ProjectAccess projectAccessService;
     private final IdGenerator idGenerator;
     private final EntityManager entities;
@@ -66,10 +66,10 @@ public class EquipmentChangeoverService {
         if (request == null) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "minutes is required.");
         }
-        Item from = item(equipment, request.fromItemId(), "fromItemId");
-        Item to = item(equipment, request.toItemId(), "toItemId");
-        String fromId = from == null ? null : from.getItemId();
-        String toId = to == null ? null : to.getItemId();
+        CatalogItemView from = item(equipment, request.fromItemId(), "fromItemId");
+        CatalogItemView to = item(equipment, request.toItemId(), "toItemId");
+        String fromId = from == null ? null : from.itemId();
+        String toId = to == null ? null : to.itemId();
         boolean taken = changeoverRepository.findAllByEquipmentIdAndDeletedYn(equipment.getEquipmentId(), NOT_DELETED).stream()
             .anyMatch(rule -> Objects.equals(rule.getFromItemId(), fromId) && Objects.equals(rule.getToItemId(), toId));
         if (taken) {
@@ -144,32 +144,30 @@ public class EquipmentChangeoverService {
     /** Exact pairs first, then rules with one side open, then the any-to-any rule; by item code within each. */
     private List<EquipmentChangeoverResponse> responses(Equipment equipment) {
         List<EquipmentChangeover> rules = changeoverRepository.findAllByEquipmentIdAndDeletedYn(equipment.getEquipmentId(), NOT_DELETED);
-        Map<String, Item> items = itemRepository.findAllById(rules.stream()
+        Map<String, CatalogItemView> items = catalogQuery.findItems(rules.stream()
                 .flatMap(rule -> Stream.of(rule.getFromItemId(), rule.getToItemId()))
                 .filter(Objects::nonNull)
-                .collect(Collectors.toSet()))
-            .stream().collect(Collectors.toMap(Item::getItemId, Function.identity()));
-        Function<String, String> code = id -> id == null ? "" : items.containsKey(id) ? items.get(id).getItemCode() : id;
+                .collect(Collectors.toSet()));
+        Function<String, String> code = id -> id == null ? "" : items.containsKey(id) ? items.get(id).itemCode() : id;
         return rules.stream()
             .sorted(Comparator.<EquipmentChangeover>comparingInt(rule -> (rule.getFromItemId() == null ? 1 : 0) + (rule.getToItemId() == null ? 1 : 0))
                 .thenComparing(rule -> code.apply(rule.getFromItemId()))
                 .thenComparing(rule -> code.apply(rule.getToItemId())))
             .map(rule -> {
-                Item from = rule.getFromItemId() == null ? null : items.get(rule.getFromItemId());
-                Item to = rule.getToItemId() == null ? null : items.get(rule.getToItemId());
+                CatalogItemView from = rule.getFromItemId() == null ? null : items.get(rule.getFromItemId());
+                CatalogItemView to = rule.getToItemId() == null ? null : items.get(rule.getToItemId());
                 return new EquipmentChangeoverResponse(rule.getChangeoverId(), rule.getEquipmentId(), rule.getFromItemId(),
-                    from == null ? null : from.getItemCode(), from == null ? null : from.getItemName(), rule.getToItemId(),
-                    to == null ? null : to.getItemCode(), to == null ? null : to.getItemName(), rule.getChangeoverMinutes(), rule.getNote());
+                    from == null ? null : from.itemCode(), from == null ? null : from.itemName(), rule.getToItemId(),
+                    to == null ? null : to.itemCode(), to == null ? null : to.itemName(), rule.getChangeoverMinutes(), rule.getNote());
             })
             .toList();
     }
 
-    private Item item(Equipment equipment, String itemId, String name) {
+    private CatalogItemView item(Equipment equipment, String itemId, String name) {
         if (itemId == null || itemId.isBlank()) {
             return null;
         }
-        return itemRepository.findByItemIdAndDeletedYn(itemId.trim(), NOT_DELETED)
-            .filter(found -> equipment.getProjectId().equals(found.getProjectId()))
+        return catalogQuery.findProjectItem(equipment.getProjectId(), itemId.trim())
             .orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST, name + " is not an item of this project."));
     }
 
@@ -208,7 +206,7 @@ public class EquipmentChangeoverService {
         return trimmed;
     }
 
-    private static String label(Item item) {
-        return item == null ? "any item" : item.getItemCode();
+    private static String label(CatalogItemView item) {
+        return item == null ? "any item" : item.itemCode();
     }
 }
