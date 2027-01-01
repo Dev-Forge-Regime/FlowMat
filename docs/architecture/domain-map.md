@@ -23,7 +23,7 @@
 | 제조 품질 | `quality` | 검사·불량, 검사 기준, 부적합·시정 조치 | QualityInspection, DefectLog, InspectionStandard, Nonconformity, CorrectiveAction | `InspectionStandardQuery`, `NonconformityQuery`, `RunInspectionCommand`. 조회 포트 `ProductionRunQuery`는 production이 구현한다(§4) |
 | 구매 | `purchasing` | 공급처의 구매 조건(납기·메모, 공급처는 거래처, ADR-052)·품목별 조건, 발주·승인·입고·반품·공급처 대변 | Supplier(구매 조건), SupplierItem, PurchaseOrder, PurchaseOrderLine | `PurchaseSupplyQuery`(주문 중 공급 조회), `PurchaseReceiptQuery`(매입 전표가 읽는 입고, ADR-058) |
 | 거래처 | `partner` | 고객·공급처를 한 목록으로: 사업자등록번호, 담당자, 결제 조건, 끄기([ADR-051](adr/ADR-051-partner.md)). 외래 키는 `project`로만 | Partner | `PartnerQuery`, `PartnerView`, `PartnerCommand`(구매의 공급처 넣기·고치기, ADR-052) |
-| 영업 | `sales` | 견적·수주: 한 문서가 견적에서 같은 번호의 수주가 된다, 취소([ADR-053](adr/ADR-053-sales-orders.md)). 출하와 출하 명세서: 재고는 inventory의 `StockMovementCommand`(`ISSUE`)로만 줄인다([ADR-054](adr/ADR-054-sales-shipments.md)). 고객은 거래처 id, 품목은 item id, 재고 행은 inventory id로만. 외래 키는 `project`와 자기 표 사이에만 | SalesOrder, SalesOrderLine, SalesShipment, SalesShipmentLine | `SalesOrderQuery`, `SalesOrderView`. production의 `PlanDemandSource`를 구현한다(수주 줄이 생산 수요, [ADR-055](adr/ADR-055-order-to-plan.md)) |
+| 영업 | `sales` | 견적·수주: 한 문서가 견적에서 같은 번호의 수주가 된다, 취소([ADR-053](adr/ADR-053-sales-orders.md)). 출하와 출하 명세서: 재고는 inventory의 `StockMovementCommand`(`ISSUE`)로만 줄인다([ADR-054](adr/ADR-054-sales-shipments.md)). 고객은 거래처 id, 품목은 item id, 재고 행은 inventory id로만. 외래 키는 `project`와 자기 표 사이에만 | SalesOrder, SalesOrderLine, SalesShipment, SalesShipmentLine | `SalesOrderQuery`, `SalesOrderView`, `OrderLineDemandQuery`(수주 줄이 생산 수요, [ADR-055](adr/ADR-055-order-to-plan.md)). production이 구현하는 `OrderProduction`·`MadeUnitCostSource`를 정의한다(§4) |
 | 매출·매입 | `billing` | 회사(공급자) 정보, 출하에서 매출 전표(원 단위 공급가액·세액), 세금계산서 정보 내보내기([ADR-056](adr/ADR-056-sales-invoices.md)), 입금과 전표 배분·미수 연령([ADR-057](adr/ADR-057-customer-payments.md)), 입고에서 매입 전표·지급·미지급 연령([ADR-058](adr/ADR-058-purchase-invoices.md)). 입고는 purchasing의 `PurchaseReceiptQuery`로만 읽는다. 회계 프로그램에 올릴 분개 내보내기([ADR-061](adr/ADR-061-accounting-export.md)). 출하는 shipment id, 거래처는 partner id로만. sales의 `ShipmentCancelGuard`를 구현한다 | BillingProfile, SalesInvoice, SalesInvoiceLine, InvoicedShipment, CustomerPayment, PaymentAllocation, PurchaseInvoice, PurchaseInvoiceLine, InvoicedReceipt, SupplierPayment, SupplierPaymentAllocation, AccountingProfile | 없음 |
 | CRM | `crm` | 거래처 담당자, 연락 기록과 다음 할 일, 영업 기회에서 견적까지([ADR-060](adr/ADR-060-crm-lite.md)). 거래처는 partner id, 견적은 sales order id로만. 견적 상태는 sales의 `SalesOrderQuery`로, 기회의 품목 줄은 catalog의 `CatalogQuery`로 읽는다 | CrmContact, CrmActivity, Opportunity, OpportunityLine | 없음 |
 | 인력·근무 | `workforce` | 작업자 달력·순환 근무표, 근태, 인건비 단가·급여 계산 | WorkerShift, WorkerRota, WorkerAttendance | `WorkerCalendarQuery`, `WorkerAttendanceQuery`, `WorkerLaborRateQuery`, `WorkerPayQuery`와 공개 view |
@@ -82,7 +82,7 @@ FlowMat은 아래 제품을 각각 복제하지 않는다. 필요한 개념만 �
 - ADR-002에 남아 있던 다른 context의 `application` 직접 접근 허용은 ADR-036 결정 6으로 대체됐다. `UnitConverter`·`ProjectAccessService` 같은 구현 대신 `UnitConversion`·`ProjectAccess` 공개 계약을 사용하며, 위반은 테스트가 바로 막는다.
 - context 사이 의존은 한 방향만 둔다(2026-11-07부터 `ModuleBoundaryTest`가 순환을 막는다). 각 context를 따로 Gradle 모듈로 뗄 수 있게 하기 위해서다. 지금 가능한 순서는 다음과 같다. 오른쪽 context는 왼쪽을 쓸 수 있고, 왼쪽은 오른쪽을 모른다.
 
-  `user` < `project` < `notification` < `catalog` < `bom`·`connector` < `workflow` < `flowrun`·`rule` < `inventory`·`payment` < `quality`·`integration` < `purchasing`·`workforce` < `production`
+  `user` < `project` < `notification` < `catalog`·`partner` < `bom`·`connector` < `workflow` < `flowrun`·`rule` < `inventory`·`payment` < `purchasing`·`sales`·`integration` < `quality`·`workforce`·`billing`·`crm` < `production`
 
 - 왼쪽 context가 오른쪽 context의 기능이 필요하면, 왼쪽 context가 인터페이스를 정의하고 오른쪽 context가 구현한다(`ItemUsageCheck`와 같은 방식). 이 인터페이스는 정의한 context의 `application.publicapi`에 둔다([ADR-036](adr/ADR-036-cross-context-contract-types.md) 결정 6). 2026-11-07에 순환을 만들던 의존 3개(catalog → inventory, inventory → production, quality → production)를 이렇게 끊었다.
 
@@ -92,6 +92,10 @@ FlowMat은 아래 제품을 각각 복제하지 않는다. 필요한 개념만 �
   | inventory | `PickWorkOrders`(피킹할 작업지시 조회) | production `InventoryPickWorkOrders` | inventory가 production `WorkOrderQuery` 호출 |
   | inventory | `WorkOrderAllocations`(작업지시 할당 잠금·이동) | production `WorkOrderAllocationsImpl` | production 공개 API `AllocationTransferCommand` |
   | quality | `ProductionRunQuery`(검사·추적용 실행 조회) | production `ProductionRunQueryImpl` | production 공개 API |
+  | sales | `OrderProduction`(수주 줄의 작업지시, 만든 양, 함께 취소) | production `SalesOrderProduction` | sales가 production `WorkOrderQuery`·`WorkOrderCancellation` 호출 |
+  | sales | `MadeUnitCostSource`(만든 LOT의 단위 원가) | production `SalesOrderProduction` | sales가 production `RunUnitCostQuery` 호출 |
+  | purchasing | `ReturnNcrSource`(반품이 적는 부적합) | quality `PurchaseReturnNcrs` | purchasing이 quality `NonconformityQuery` 호출 |
+- **ERP 모듈은 다른 제품의 모듈에 의존하지 않는다**(2027-01-01, [ADR-079](adr/ADR-079-product-family.md) 결정 5). `modules.yml`에서 후보 저장소가 `flowmat-erp`인 모듈은 서로와 `platform`·`project`·`notification`·`rule`만 쓴다. `ModuleCatalogTest.erpModulesDoNotBuildAgainstOtherProducts`가 막는다. MES나 CRM의 것이 필요하면 위 표처럼 ERP가 인터페이스를 정의하고 그 제품이 구현한다. 구현이 없어도 ERP는 뜬다: 수주 줄에는 작업지시가 없고, 실행이 만든 LOT의 원가는 모르며, 부적합을 적은 반품은 거절한다.
 
 ## 5. 새 기능을 어디에 둘지
 

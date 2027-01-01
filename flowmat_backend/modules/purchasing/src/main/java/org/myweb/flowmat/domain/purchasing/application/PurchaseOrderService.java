@@ -40,6 +40,8 @@ import org.myweb.flowmat.domain.purchasing.api.dto.request.PurchaseOrderRequest;
 import org.myweb.flowmat.domain.purchasing.api.dto.request.PurchaseReceiptRequest;
 import org.myweb.flowmat.domain.purchasing.api.dto.request.PurchaseReturnRequest;
 import org.myweb.flowmat.domain.purchasing.api.dto.response.PurchaseOrderResponse;
+import org.myweb.flowmat.domain.purchasing.application.publicapi.ReturnNcrSource;
+import org.myweb.flowmat.domain.purchasing.application.publicapi.ReturnNcrSource.ReturnNcr;
 import org.myweb.flowmat.domain.purchasing.domain.entity.PurchaseCredit;
 import org.myweb.flowmat.domain.purchasing.domain.entity.PurchaseCreditChange;
 import org.myweb.flowmat.domain.purchasing.domain.entity.PurchaseOrder;
@@ -58,14 +60,13 @@ import org.myweb.flowmat.domain.purchasing.repository.PurchaseOrderRepository;
 import org.myweb.flowmat.domain.purchasing.repository.PurchaseReceiptRepository;
 import org.myweb.flowmat.domain.purchasing.repository.PurchaseReturnRepository;
 import org.myweb.flowmat.domain.purchasing.repository.SupplierItemRepository;
-import org.myweb.flowmat.domain.quality.application.publicapi.NcrView;
-import org.myweb.flowmat.domain.quality.application.publicapi.NonconformityQuery;
 import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
 import org.myweb.flowmat.global.id.IdGenerator;
 import org.myweb.flowmat.global.util.CsvDecimalParser;
 import org.myweb.flowmat.global.util.InBatches;
 import org.myweb.flowmat.global.util.StorableText;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -118,7 +119,7 @@ public class PurchaseOrderService {
     private final StockReturnCommand stockBack;
     private final StockRecordQuery stockRecords;
     private final LotQuery lotQuery;
-    private final NonconformityQuery ncrs;
+    private final ObjectProvider<ReturnNcrSource> ncrs;
     private final StockPlaceQuery places;
     private final ProjectAccess access;
     private final IdGenerator ids;
@@ -497,7 +498,7 @@ public class PurchaseOrderService {
                 throw bad("Send back a LOT of " + code + " received on " + order.getOrderNumber() + ".");
             }
         }
-        NcrView ncr = returnedFor(order, request.nonconformityId(), line, code, record.lotId());
+        ReturnNcr ncr = returnedFor(order, request.nonconformityId(), line, code, record.lotId());
         String returnId = ids.generate();
         stockBack.giveBack(new StockReturnCommand.StockReturn(order.getProjectId(), inventoryId, quantity, RETURN_REFERENCE, returnId,
             "Returned to " + order.getSupplierName() + " on " + order.getOrderNumber() + ": " + reason));
@@ -637,12 +638,14 @@ public class PurchaseOrderService {
      * The NCR a return names, if any: open, of the order's project, set to return to supplier, and about the line's item and
      * the LOT going back when it names them (PO42). Read without a lock: an NCR closed at the same moment may still be named.
      */
-    private NcrView returnedFor(PurchaseOrder order, String nonconformityId, PurchaseOrderLine line, String code, String lotId) {
+    private ReturnNcr returnedFor(PurchaseOrder order, String nonconformityId, PurchaseOrderLine line, String code, String lotId) {
         String id = text(nonconformityId, "nonconformityId", 50);
         if (id == null) {
             return null;
         }
-        NcrView ncr = ncrs.findProjectNcr(order.getProjectId(), id).orElseThrow(() -> bad("The NCR was not found in this project."));
+        ReturnNcrSource source = ncrs.getIfAvailable();
+        ReturnNcr ncr = (source == null ? Optional.<ReturnNcr>empty() : source.findProjectNcr(order.getProjectId(), id))
+            .orElseThrow(() -> bad("The NCR was not found in this project."));
         if (!"open".equals(ncr.status())) {
             throw new BusinessException(ErrorCode.CONFLICT, ncr.ncrNo() + " is " + ncr.status() + "; only an open NCR sends stock back.");
         }
