@@ -4,7 +4,6 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import jakarta.persistence.LockTimeoutException;
 import jakarta.persistence.PessimisticLockException;
-import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
@@ -12,19 +11,13 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.OptionalInt;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
-import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogEquipmentView;
 import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogItemView;
 import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogQuery;
-import org.myweb.flowmat.domain.catalog.application.publicapi.EquipmentSlot;
-import org.myweb.flowmat.domain.catalog.application.publicapi.EquipmentWindow;
-import org.myweb.flowmat.domain.catalog.domain.entity.Equipment;
 import org.myweb.flowmat.domain.catalog.domain.entity.Item;
 import org.myweb.flowmat.domain.catalog.domain.entity.UnitMaster;
-import org.myweb.flowmat.domain.catalog.repository.EquipmentRepository;
 import org.myweb.flowmat.domain.catalog.repository.ItemRepository;
 import org.myweb.flowmat.domain.catalog.repository.UnitMasterRepository;
 import org.myweb.flowmat.global.exception.BusinessException;
@@ -42,9 +35,6 @@ public class CatalogQueryImpl implements CatalogQuery {
 
     private final ItemRepository itemRepository;
     private final UnitMasterRepository unitMasterRepository;
-    private final EquipmentRepository equipmentRepository;
-    private final EquipmentScheduleService equipmentScheduleService;
-    private final EquipmentChangeoverService equipmentChangeoverService;
     private final EntityManager entities;
 
     @Override
@@ -131,52 +121,6 @@ public class CatalogQueryImpl implements CatalogQuery {
         List<Item> items = itemRepository.findAllByProjectIdAndDeletedYnOrderByCreatedAtAsc(projectId, NOT_DELETED);
         Map<String, UnitMaster> units = units(items);
         return items.stream().map(item -> view(item, units)).toList();
-    }
-
-    @Override
-    public Optional<CatalogEquipmentView> findProjectEquipment(String projectId, String equipmentId) {
-        return equipmentRepository.findByEquipmentIdAndDeletedYn(equipmentId, NOT_DELETED)
-            .filter(equipment -> Objects.equals(projectId, equipment.getProjectId()))
-            .map(CatalogQueryImpl::equipmentView);
-    }
-
-    @Override
-    public List<CatalogEquipmentView> findProjectEquipments(String projectId) {
-        return equipmentRepository.findAllByProjectIdAndDeletedYnOrderByCreatedAtDesc(projectId, NOT_DELETED).stream()
-            .map(CatalogQueryImpl::equipmentView)
-            .toList();
-    }
-
-    @Override
-    public Optional<EquipmentWindow> equipmentWindow(String equipmentId, OffsetDateTime from, OffsetDateTime to) {
-        return equipmentRepository.findByEquipmentIdAndDeletedYn(equipmentId, NOT_DELETED)
-            .map(equipment -> equipmentScheduleService.window(equipment, from, to))
-            .map(window -> new EquipmentWindow(window.calendarSet(), window.availableHours(), window.downtimeHours()));
-    }
-
-    private static CatalogEquipmentView equipmentView(Equipment equipment) {
-        return new CatalogEquipmentView(equipment.getEquipmentId(), equipment.getProjectId(), equipment.getEquipmentCode(),
-            equipment.getEquipmentName(), equipment.getEquipmentStatus(), equipment.getCapacityPerHour(), equipment.getEfficiencyPercent(),
-            "Y".equals(equipment.getConcurrentWorkOrdersYn()), equipment.getConcurrentWorkOrdersLimit());
-    }
-
-    @Override
-    public Optional<EquipmentSlot> earliestSlot(String equipmentId, OffsetDateTime from, long seconds) {
-        return equipmentRepository.findByEquipmentIdAndDeletedYn(equipmentId, NOT_DELETED)
-            .flatMap(equipment -> equipmentScheduleService.earliestSlot(equipment, from, seconds));
-    }
-
-    @Override
-    public Optional<List<EquipmentSlot>> availableSlots(String equipmentId, OffsetDateTime from, OffsetDateTime to) {
-        return equipmentRepository.findByEquipmentIdAndDeletedYn(equipmentId, NOT_DELETED)
-            .map(equipment -> equipmentScheduleService.availableSlots(equipment, from, to));
-    }
-
-    @Override
-    public OptionalInt changeoverMinutes(String equipmentId, String fromItemId, String toItemId) {
-        return equipmentChangeoverService.changeover(equipmentId, fromItemId, toItemId)
-            .map(match -> OptionalInt.of(match.minutes()))
-            .orElseGet(OptionalInt::empty);
     }
 
     private Map<String, UnitMaster> units(List<Item> items) {

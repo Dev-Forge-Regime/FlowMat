@@ -3,7 +3,7 @@ package org.myweb.flowmat.domain.production.application;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogEquipmentView;
-import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogQuery;
+import org.myweb.flowmat.domain.catalog.application.publicapi.EquipmentQuery;
 import org.myweb.flowmat.domain.production.api.dto.response.WorkOrderResponse;
 import org.myweb.flowmat.domain.production.domain.entity.WorkOrder;
 import org.myweb.flowmat.domain.production.domain.enums.WorkOrderStatus;
@@ -26,7 +26,7 @@ public class WorkOrderEquipmentService {
     private static final String NOT_DELETED = "N";
 
     private final WorkOrderRepository workOrderRepository;
-    private final CatalogQuery catalogQuery;
+    private final EquipmentQuery equipmentQuery;
     private final ProductionRunRepository productionRunRepository;
     private final ProjectAccess projectAccessService;
     private final WorkOrderOptionalItems optionalItems;
@@ -43,7 +43,7 @@ public class WorkOrderEquipmentService {
         }
         String id = equipmentId == null || equipmentId.isBlank() ? null : equipmentId.trim();
         if (id != null) {
-            CatalogEquipmentView equipment = catalogQuery.findProjectEquipment(order.getProjectId(), id)
+            CatalogEquipmentView equipment = equipmentQuery.findProjectEquipment(order.getProjectId(), id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST, "The equipment is not in this project."));
             if ("inactive".equals(equipment.equipmentStatus())) {
                 throw new BusinessException(ErrorCode.CONFLICT, equipment.equipmentName() + " is inactive; choose other equipment.");
