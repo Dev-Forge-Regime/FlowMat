@@ -36,6 +36,7 @@ export function ReceivablesRoute() {
     <div className="ui-flex-row">
       <Link to={`/projects/${encodeURIComponent(projectId)}/billing`} className="ui-back-link">{t('Back to invoices')}</Link>
       <Link to={`/projects/${encodeURIComponent(projectId)}/billing/ledger?side=receivable`} className="ui-back-link">{t('Partner ledger')}</Link>
+      <Link to={`/projects/${encodeURIComponent(projectId)}/billing/collections`} className="ui-back-link">{t('Overdue follow-up')}</Link>
     </div>
     <PageHeader title={t('Receivables')}>{form.button}</PageHeader>
     <p className="inspector-hint">{t('What each customer owes, by how long it is past due. Record money as it comes in; it pays the invoices that fall due first unless you say otherwise.')}</p>

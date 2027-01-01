@@ -1,6 +1,7 @@
 import { editionAllows, type EditionModule, type ProjectEditionDto } from '../../entities/project/api/useProjectEdition'
 import {
   preloadBillingRoute,
+  preloadCashForecastRoute,
   preloadCrmRoute,
   preloadInventoryRoute,
   preloadOverviewRoute,
@@ -57,6 +58,7 @@ export function navGroups(projectId: string, edition: ProjectEditionDto | undefi
         { label: 'Inventory', to: at('inventory'), preload: preloadInventoryRoute },
         { label: 'Partners', module: 'erp', to: at('partners'), preload: preloadPartnersRoute },
         { label: 'Payables', module: 'erp', to: at('billing/payables'), preload: preloadPayablesRoute },
+        { label: 'Cash forecast', module: 'erp', to: at('billing/cash'), preload: preloadCashForecastRoute },
       ],
     },
     {
