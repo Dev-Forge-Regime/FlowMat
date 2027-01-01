@@ -5,9 +5,11 @@ export interface ItemFilter {
   /** '' for any status. */
   status: string
   lotTrackedOnly: boolean
+  /** Only items nobody has given a unit (docs/domain/item-import.md I15). */
+  noUnitOnly: boolean
 }
 
-export const EMPTY_ITEM_FILTER: ItemFilter = { text: '', status: '', lotTrackedOnly: false }
+export const EMPTY_ITEM_FILTER: ItemFilter = { text: '', status: '', lotTrackedOnly: false, noUnitOnly: false }
 
 /**
  * Items whose code, name, type, group, barcode or SKU contains the text (ignoring case), with the status and LOT tracking
@@ -22,7 +24,8 @@ export function filterItems(items: ItemDto[], filter: ItemFilter): ItemDto[] {
           (value ?? '').toLowerCase().includes(text),
         ))
       && (!filter.status || item.itemStatus === filter.status)
-      && (!filter.lotTrackedOnly || item.lotManageYn === 'Y'),
+      && (!filter.lotTrackedOnly || item.lotManageYn === 'Y')
+      && (!filter.noUnitOnly || !item.unitId),
   )
 }
 
