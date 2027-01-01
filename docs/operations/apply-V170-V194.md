@@ -1,6 +1,6 @@
-# V170~V192 적용 안내
+# V170~V194 적용 안내
 
-> **현행 문서** · 확인 2027-01-01(V191과 V192는 이 표를 더할 때 적었고 리허설과 앞 판 되돌리기에는 들지 않았다. V169에서 V190까지의 리허설과 V169 판 앱의 되돌리기를 돌렸다, §6). 2026-12-25(V181~V190은 `dev`에 넣는 변경과 함께 적었다. V180은 비어 있다. V179는 `dev` 468c93b3, 그 앞은 2026-12-23 `dev` 9e0e588. `main` b664e872에는 V178까지 들어갔다. 운영 DB에 어디까지 적용됐는지는 확인한 것이 없으므로 §4의 적용 전 질의로 먼저 본다). 운영 DB에는 사람이 적용한다. 절차의 바탕은 [업그레이드 리허설](backup-restore.md) §5와 [새 판 올리기](pilot-deployment.md) §6이다. 이 문서는 V170~V192에만 해당하는 것을 더한다. V178은 확인 시점의 `dev`에 점·구성선 서버 변경이 함께 들어간 것을 전제한다.
+> **현행 문서** · 확인 2027-01-01(V191, V192, V194는 이 표를 더할 때 적었고 리허설과 앞 판 되돌리기에는 들지 않았다. V169에서 V190까지의 리허설과 V169 판 앱의 되돌리기를 돌렸다, §6). 2026-12-25(V181~V190은 `dev`에 넣는 변경과 함께 적었다. V180과 V193은 비어 있다. V179는 `dev` 468c93b3, 그 앞은 2026-12-23 `dev` 9e0e588. `main` b664e872에는 V178까지 들어갔다. 운영 DB에 어디까지 적용됐는지는 확인한 것이 없으므로 §4의 적용 전 질의로 먼저 본다). 운영 DB에는 사람이 적용한다. 절차의 바탕은 [업그레이드 리허설](backup-restore.md) §5와 [새 판 올리기](pilot-deployment.md) §6이다. 이 문서는 V170~V194에만 해당하는 것을 더한다. V178은 확인 시점의 `dev`에 점·구성선 서버 변경이 함께 들어간 것을 전제한다.
 
 ## 1. 무엇이 더해지나
 
@@ -30,6 +30,7 @@
 | V190 | 색인 2개: `production_run`에 `(workflow_id, created_at, production_run_id)`, `opportunity`에 `(project_id, created_at, opportunity_id)`. 생산 실행과 영업 기회를 쪽으로 읽는 데 쓴다([ADR-103](../architecture/adr/ADR-103-list-paging.md)). 표와 칸은 더하지 않는다 | 두 표에 `SHARE`(읽기는 되고 쓰기가 기다린다) | 두 표의 행 수에 비례한다 |
 | V191 | 새 표 `drawing_image`(기본 키). 도면 밑그림이 보이는 파일의 기록이다([ADR-042](../architecture/adr/ADR-042-drawing-layer-element-changes.md)). 파일 자체는 첨부와 같은 저장소(`STORAGE_TYPE`)에 둔다 | `project`, `workflow`에 `SHARE ROW EXCLUSIVE`(읽기는 되고 쓰기가 기다린다. 외래 키 때문) | 새 표가 비어 있어 짧다 |
 | V192 | 새 표 `sales_price_tier`(기본 키, 유일 제약). 고객별 수량·기간 단가다([ADR-109](../architecture/adr/ADR-109-sales-price-tiers.md)) | `project`에 `SHARE ROW EXCLUSIVE`(읽기는 되고 쓰기가 기다린다. 외래 키 때문) | 새 표가 비어 있어 짧다 |
+| V194 | 새 표 `collection_contact`(기본 키, 유일 제약, 색인 1개). 연체 독촉 기록이다([ADR-113](../architecture/adr/ADR-113-overdue-follow-up.md)). V193은 V180처럼 비어 있다 | `project`에 `SHARE ROW EXCLUSIVE`(읽기는 되고 쓰기가 기다린다. 외래 키 때문) | 새 표가 비어 있어 짧다 |
 
 잠금은 목록 표가 30,000행 안팎인 PostgreSQL 16에서 하나씩 적용하며 `pg_locks`에서 읽었다. 20개 모두 표에 적은 것과 같다. 같은 크기에서 걸린 시간은 20개를 합쳐 1초가 되지 않는다(§6).
 
@@ -95,7 +96,7 @@ SELECT pid, state, now() - xact_start AS xact_age
 적용 후:
 
 ```sql
--- 192, t
+-- 194, t
 SELECT version, success FROM flyway_schema_history ORDER BY installed_rank DESC LIMIT 1;
 -- 9줄, 모두 is_nullable = YES
 SELECT table_name, column_name, data_type, is_nullable FROM information_schema.columns
@@ -109,11 +110,11 @@ SELECT to_regclass('idx_sales_order_page'), to_regclass('idx_sales_invoice_page'
        to_regclass('idx_inventory_page'), to_regclass('idx_lot_master_page'), to_regclass('idx_quality_inspection_page'),
        to_regclass('idx_defect_log_page'), to_regclass('idx_nonconformity_page'), to_regclass('idx_warehouse_task_page'),
        to_regclass('idx_production_run_page'), to_regclass('idx_opportunity_page');
--- 열세 표 이름이 모두 나온다(NULL이 아니다)
+-- 열네 표 이름이 모두 나온다(NULL이 아니다)
 SELECT to_regclass('payment_release'), to_regclass('bank_depositor_memory'), to_regclass('supplier_payment_release'),
        to_regclass('sales_credit_note_allowance'), to_regclass('bank_payee_memory'), to_regclass('billing_period_close'), to_regclass('unbilled_receipt_close'),
        to_regclass('purchase_credit_note'), to_regclass('purchase_credit_note_line'), to_regclass('purchase_credit_note_credit'),
-       to_regclass('supplier_refund'), to_regclass('drawing_image'), to_regclass('sales_price_tier');
+       to_regclass('supplier_refund'), to_regclass('drawing_image'), to_regclass('sales_price_tier'), to_regclass('collection_contact');
 -- 목록 끝에 dimension, polyline, insert, leader, point, xline, ray, table, wipeout, image가 있고 convalidated = t
 SELECT pg_get_constraintdef(oid), convalidated FROM pg_constraint
  WHERE conname = 'workflow_editor_element_element_type_check';
@@ -161,6 +162,7 @@ DB를 지금 판에 두고 앱만 되돌리는 것은 아래와 같다. **V169 �
 - **생산 실행·영업 기회 색인(V190):** V184와 같다.
 - **밑그림 파일(V191):** 앞 판은 읽지 않는다. 올린 파일과 기록은 남고, 앞 판 화면에는 밑그림이 보이지 않는다.
 - **수량·기간 단가(V192):** 앞 판은 읽지 않고 있던 고객별 단가만 쓴다. 적은 구간은 표에 남는다.
+- **연체 독촉 기록(V194):** 앞 판은 읽지 않는다. 적은 기록은 표에 남는다.
 - **마이너스 매입 전표·지급 되돌림(V187):** 앞 판은 읽지 않는다. **마이너스 전표로 뺀 금액을 다시 갚을 돈으로 보고**, 되돌려 받은 돈을 선급으로 본다(되돌림이 있는 지급도 취소할 수 있다). 마이너스 전표가 쓴 반품 크레딧을 상계가 다시 쓸 수 있다. 입고를 풀어 준 전표는 원 전표와 새 전표가 둘 다 갚을 돈이 된다. 되돌리기 전에 마이너스 전표와 되돌림을 취소한다.
 - **새 칸의 값:** 앞 판은 그 칸을 모르므로 도면을 저장해도 덮어쓰지 않는다.
 - **도면:** 새 판에서 블록을 놓았거나(`insert`, V170까지의 앱이 모른다) 일점쇄선(`dashdot`)을 쓴 도면은 앞 판이 그 요소를 저장할 때 거절한다. 화면이 도면을 어떻게 보이는지는 확인하지 않았다.

@@ -34,6 +34,14 @@ class SalesDueQueryImpl implements SalesDueQuery {
     }
 
     @Override
+    public List<OrderLeft> ordersLeft(String projectId) {
+        Map<String, BigDecimal> left = SalesOrderSearchService.leftToShip(lines.findConfirmedLines(projectId));
+        return InBatches.of(left.keySet(), orders::findAllById).stream()
+            .map(order -> new OrderLeft(order.getSalesOrderId(), order.getPartnerId(), order.getDueDate(), left.get(order.getSalesOrderId())))
+            .toList();
+    }
+
+    @Override
     public Set<String> shippedIds(String projectId) {
         return shipments.findShippedIds(projectId).stream().collect(Collectors.toSet());
     }

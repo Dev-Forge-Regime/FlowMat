@@ -19,6 +19,7 @@ import { SalesMarginPanel } from './SalesMarginPanel'
 import { PriceListPanel } from './PriceListPanel'
 import { ReservePanel } from './ReservePanel'
 import { ReturnPanel } from './ReturnPanel'
+import { ShipDatesPanel } from './ShipDatesPanel'
 import { ShipPanel } from './ShipPanel'
 import { formatQty } from '../../../shared/lib/formatQty'
 import { won } from '../../billing/model/billingModel'
@@ -288,6 +289,7 @@ export function SalesOrdersRoute() {
           </table></div>
           <button type="button" onClick={() => change({ ...form, lines: [...form.lines, { ...EMPTY_LINE }] })}>{t('Add line')}</button>
           <p aria-label={t('Total')} className="ui-flush">{t('Total')}: {formatQty(formTotal(form))}</p>
+          {editable && <ShipDatesPanel projectId={projectId} lines={form.lines} onDueDate={(dueDate) => change({ ...form, dueDate })} />}
           <label>{t('Note')}<input value={form.note} maxLength={500} onChange={(event) => change({ ...form, note: event.target.value })} /></label>
           {editable && <button type="submit">{open ? t('Save quote') : t('Add quote')}</button>}
         </fieldset>
