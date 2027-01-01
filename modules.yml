@@ -40,14 +40,14 @@ repositories:
     state: empty
     role: 후보. 공정 초안·작업 순서 같은 제안. 원장에 쓰지 않고 제안만 돌려준다(ADR-079)
   Dev-Forge-Regime/flowmat-erp:
-    state: empty
-    role: 후보. 기록의 제품. 품목·BOM·재고 원장·구매·영업·청구. 재고 원장의 유일한 쓰기 주체(ADR-079)
+    state: active
+    role: 벤치마킹 문서와 분리 준비(2027-01-01부터). 기록의 제품. 품목·BOM·재고 원장·구매·영업·청구. 재고 원장의 유일한 쓰기 주체(ADR-079)
   Dev-Forge-Regime/flowmat-mes:
-    state: empty
-    role: 후보. 실행의 제품. 작업지시 수행·WIP·품질·설비·인력·현장 게이트웨이. 재고 이동은 ERP 명령으로 요청한다(ADR-079)
+    state: active
+    role: 벤치마킹 문서와 Routing 서비스부터(2027-01-01부터). 실행의 제품. 작업지시 수행·WIP·품질·설비·인력·현장 게이트웨이. 재고 이동은 ERP 명령으로 요청한다(ADR-079)
   Dev-Forge-Regime/flowmat-crm:
-    state: empty
-    role: 후보. 고객 관계. 담당자·연락 기록·영업 기회. 거래처와 수주는 ERP의 것을 id로 가리킨다(ADR-079)
+    state: active
+    role: 자기 DB로 혼자 도는 CRM 서비스(2027-01-01부터 원본). 고객 관계. 담당자·연락 기록·영업 기회. 거래처와 수주는 ERP의 것을 id로 가리킨다(ADR-079)
   Dev-Forge-Regime/devforge-deploy:
     state: empty
     role: 후보. 제품별·환경별 배포 조합. FlowMat은 아직 컨테이너 이미지를 만들지 않는다
@@ -236,9 +236,10 @@ modules:
     contract: none
     data:
       foreign_keys_to: [project]
-    status: internal
-    candidate_repository: Dev-Forge-Regime/flowmat-crm
+    status: extracting
+    repository: Dev-Forge-Regime/flowmat-crm
     extraction_notes:
+      - 새 기능은 flowmat-crm에서만 만든다. 전환 전까지 사용자가 쓰는 것은 여기 있는 사본이므로, 보안·자료 손상 결함만 두 곳에 함께 고친다(ADR-079 2027-01-01 추가 결정).
       - 영업 단위(partner·sales·billing·crm)의 넷째 모듈이다. 거래처는 partner_id, 견적은 sales_order_id로만 가리킨다(ADR-049 결정 1).
       - sales는 crm을 모른다. 기회에 견적을 잇는 쪽이 crm이고, 견적 상태는 sales의 SalesOrderQuery로 읽는다.
       - 기회의 품목 줄은 item_id로만 가리키고 catalog의 CatalogQuery로 읽는다(ADR-060 결정 8).

@@ -13,7 +13,7 @@
 | flowmat-editor | 정본은 [Dev-Forge-Regime/flowmat-editor](https://github.com/Dev-Forge-Regime/flowmat-editor)이고 npmjs.com의 공개 패키지 `@dev-forge-regime/flowmat-editor`로 낸다(0.1.1, 2026-12-06, provenance). 제품의 저장·권한 adapter는 FlowMat에 있다 | **끝(2026-12-06, ADR-079 A2):** FlowMat은 그 패키지의 판 하나를 고정해 쓰고 사본은 지웠다. 편집기는 그 저장소에서 고치고 판을 올린다. |
 | flowmat-compute | `compute/condition-expression`·`compute/flow-kernel`(Rust, WASM). 고정 입력의 원본은 Java 테스트가 쓰는 FlowMat 쪽 | **2026-12-05 ADR-079 A1:** 서비스가 아니라 라이브러리로 옮긴다. 이력·고정 입력·WASM 재현 빌드를 지키고, FlowMat은 판 하나를 고정해 쓴다. 따로 도는 계산 서비스는 측정한 병목이 생길 때다. 서버의 정본은 Java다. |
 | flowmat-ai | 이 checkout에서 독립 FlowMat AI 프로젝트는 확인되지 않음 | 실제 의사결정 한 가지와 평가 사례·데이터 audience·비용·fallback·운영 owner를 먼저 정한다. UniPlace AI 사본을 FlowMat 정본으로 복제하지 않는다. |
-| flowmat-crm | 이 저장소의 영업 단위(partner·sales·billing·crm, ADR-049 결정 3)가 후보다. `crm` 모듈(ADR-060)은 담당자·연락 기록·영업 기회만 갖고, 공급처·구매는 purchasing 책임 | 떼는 신호(ADR-049)가 오면 영업 단위를 함께 뗀다. 기존 공급처 기능을 이름만 바꿔 별도 제품으로 만들지 않는다. |
+| flowmat-crm | (2027-01-01부터 `crm`의 원본은 flowmat-crm이다. 전환 전까지 사용자는 여기의 사본을 쓴다.) 이 저장소의 영업 단위(partner·sales·billing·crm, ADR-049 결정 3)가 후보다. `crm` 모듈(ADR-060)은 담당자·연락 기록·영업 기회만 갖고, 공급처·구매는 purchasing 책임 | 떼는 신호(ADR-049)가 오면 영업 단위를 함께 뗀다. 기존 공급처 기능을 이름만 바꿔 별도 제품으로 만들지 않는다. |
 | devforge-deploy | 현 `.github/workflows`, backend `compose.yaml`과 제품별 배포 정의 | 기존 릴리스의 source·artifact·DB·설정 호환과 격리 환경 적용·복구를 먼저 연결한다. 여러 저장소 산출물을 조합해야 할 때 활성 원본과 불변 버전 관리 책임을 확정한다. |
 
 후보별 모듈 묶음은 테스트가 코드·DB와 대조하는 [`modules.yml`](../../modules.yml)의 `candidate_repository`에도 적혀 있다. ERP와 MES 묶음은 DB에서 서로 묶여 있다. inventory와 production이 서로 외래키로 가리키고, quality가 catalog·inventory를 가리킨다([도메인 지도](domain-map.md) §6). 두 묶음을 다른 저장소나 DB로 나누려면 이 외래키부터 없애야 한다.
