@@ -162,7 +162,7 @@ export function TemplatesRoute() {
                 <div className="ui-meta">
                   {template.templateCategory} | {nameOf('nodeType', template.templateType)}
                 </div>
-                {template.defaultDesc && <div className="ui-meta ui-meta--faint">{template.defaultDesc}</div>}
+                {template.defaultDesc && <div className="ui-meta">{template.defaultDesc}</div>}
                 <form onSubmit={(e) => void handleApply(e, template)} className="ui-tile__apply">
                   <button type="submit" disabled={!selectedWorkflowId || applyingId === template.templateId}>
                     {applyingId === template.templateId ? t('Applying...') : t('Apply to Canvas')}

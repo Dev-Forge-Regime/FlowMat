@@ -162,7 +162,7 @@ export function OAuthCallbackRoute() {
       <div className="auth-shell auth-shell--padded">
         <div className="auth-card auth-card--account">
           <h2 className="ui-flush">{t('Completing OAuth Sign-In')}</h2>
-          <p className="ui-flush ui-dim">
+          <p className="ui-flush">
             {phase === 'redirecting' ? t('Redirecting to FlowMat...') : t('Exchanging the OAuth callback with the server...')}
           </p>
         </div>
@@ -186,7 +186,7 @@ export function OAuthCallbackRoute() {
     <div className="auth-shell auth-shell--padded">
       <form onSubmit={(event) => void handleSignupSubmit(event)} className="auth-card auth-card--account">
         <h2 className="ui-flush">{t('Complete Your OAuth Sign-Up')}</h2>
-        <p className="ui-flush ui-dim">
+        <p className="ui-flush">
           {t('Finish the remaining FlowMat profile fields for your {provider} account.', { provider: normalizedProvider ?? '' })}
         </p>
         <input value={userId} onChange={(event) => setUserId(event.target.value)} placeholder={t('User ID')} required />

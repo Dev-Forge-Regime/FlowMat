@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
+import { expectAccessible } from './support/accessibility'
 
 test.use({ timezoneId: 'UTC', locale: 'en-US' })
 
@@ -76,4 +77,5 @@ test('partner ledger: choose a partner and a period, print and download the stat
   await expect(page.getByRole('region', { name: 'As of now' })).toBeHidden()
   await expect(page.getByRole('region', { name: 'Balance confirmation' })).toBeVisible()
   await expect(table).toBeVisible()
+  await expectAccessible(page)
 })

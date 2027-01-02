@@ -148,7 +148,7 @@ export function NonconformityPanel({ projectId }: { projectId: string }) {
       {listQuery.isSuccess && ncrs.length === 0 && <p className="inspector-hint">{search.text ? t('No nonconformities match.') : status ? t('No nonconformities {status}.', { status: nameOf('ncrStatus', status) }) : `${t('No nonconformities')}.`}</p>}
       {ncrs.length > 0 && (
         <table aria-label={t('Nonconformity list')} data-width="full" data-gap="below">
-          <thead><tr><th>{t('No.')}</th><th>{t('Title')}</th><th>{t('Severity')}</th><th>{t('About')}</th><th>{t('Actions')}</th><th>{t('Status')}</th><th /></tr></thead>
+          <thead><tr><th>{t('No.')}</th><th>{t('Title')}</th><th>{t('Severity')}</th><th>{t('About')}</th><th>{t('Actions')}</th><th>{t('Status')}</th><th><span className="sr-only">{t('Row actions')}</span></th></tr></thead>
           <tbody>{ncrs.map((ncr) => (
             <tr key={ncr.nonconformityId} style={{ fontWeight: ncr.nonconformityId === selectedId ? 600 : undefined }}>
               <td>{ncr.ncrNo}</td>
@@ -355,7 +355,7 @@ function NonconformityDetail({ projectId, ncr, onFollowUp }: {
       </div>
 
       <table aria-label={t('Corrective actions')} data-width="full" data-gap="below-tight">
-        <thead><tr><th>#</th><th>{t('Kind')}</th><th>{t('Action')}</th><th>{t('Owner')}</th><th>{t('Due')}</th><th>{t('Status')}</th><th /></tr></thead>
+        <thead><tr><th>#</th><th>{t('Kind')}</th><th>{t('Action')}</th><th>{t('Owner')}</th><th>{t('Due')}</th><th>{t('Status')}</th><th><span className="sr-only">{t('Row actions')}</span></th></tr></thead>
         <tbody>
           {ncr.actions.length === 0 && <tr><td colSpan={7} className="inspector-hint">{t('No actions yet.')}</td></tr>}
           {ncr.actions.map((action) => (

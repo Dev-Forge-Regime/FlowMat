@@ -183,7 +183,7 @@ export function OpenOrderNeeds({ projectId }: { projectId: string }) {
                       {line.shortage > 0 && (
                         <>
                           {' · '}
-                          <Link aria-label={t('Make {itemCode} with a work order', { itemCode: line.itemCode ?? '' })}
+                          <Link aria-label={t('Make {quantity}: {itemCode} with a work order', { itemCode: line.itemCode ?? '', quantity: formatQty(line.shortage) })}
                             to={`/projects/${encodeURIComponent(projectId)}/runs?view=work-orders&make=${encodeURIComponent(line.itemId)}&quantity=${line.shortage}`}>
                             {t('Make {quantity}', { quantity: formatQty(line.shortage) })}
                           </Link>
@@ -226,7 +226,7 @@ export function OpenOrderNeeds({ projectId }: { projectId: string }) {
                   )
                 })()}
                 <td className="ui-cell--snug ui-right ui-nowrap-text">{line.onOrder ? formatQty(line.onOrder) : '-'}</td>
-                <td className="ui-cell--snug ui-dim8">
+                <td className="ui-cell--snug">
                   {line.orders.map((order) => needLabel(order, formatQty(order.required))).join(', ')}
                 </td>
                 {(() => {

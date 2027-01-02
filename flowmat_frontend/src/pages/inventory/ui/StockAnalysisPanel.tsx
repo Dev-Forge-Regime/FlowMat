@@ -166,7 +166,7 @@ export function StockAnalysisPanel({ projectId }: { projectId: string }) {
                   >
                     {idleLabel(line.idleDays)}
                   </td>
-                  <td className="ui-cell ui-right ui-nowrap-text" style={{ opacity: line.stockValue === null ? 0.5 : 1 }}>
+                  <td className="ui-cell ui-right ui-nowrap-text">
                     {line.stockValue === null ? t('no cost') : formatQty(line.stockValue)}
                   </td>
                   <td

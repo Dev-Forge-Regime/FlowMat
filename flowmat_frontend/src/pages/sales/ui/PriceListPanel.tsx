@@ -63,7 +63,7 @@ export function PriceListPanel({ projectId, customers, items }: { projectId: str
     {partnerId && prices.isError && <p role="alert">{errorMessage(prices.error, t('Could not load the prices.'))}</p>}
     {partnerId && prices.isSuccess && <>
       <table aria-label={t('Customer prices')} data-width="full" data-align="left">
-        <thead><tr><th>{t('Item')}</th><th>{t('Unit price')}</th><th /></tr></thead>
+        <thead><tr><th>{t('Item')}</th><th>{t('Unit price')}</th><th><span className="sr-only">{t('Row actions')}</span></th></tr></thead>
         <tbody>
           {listed.length === 0 && <tr><td colSpan={3} className="inspector-hint">{t('No prices for this customer yet.')}</td></tr>}
           {listed.map((one) => <tr key={one.priceId}>

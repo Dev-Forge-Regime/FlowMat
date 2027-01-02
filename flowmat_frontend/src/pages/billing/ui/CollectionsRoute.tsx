@@ -71,7 +71,7 @@ function Contacts({ projectId, customer }: { projectId: string; customer: Overdu
     {shown && <p role="alert">{shown}</p>}
     {history.isError && <p role="alert">{errorMessage(history.error)}</p>}
     {history.data && history.data.length > 0 && <div className="ui-scroll-x"><table aria-label={t('Contacts with {name}', { name: customer.partnerName })}>
-      <thead><tr><th>{t('Asked on')}</th><th>{t('Method')}</th><th className="num">{t('Past due then')}</th><th>{t('Promise')}</th><th>{t('Note')}</th><th /></tr></thead>
+      <thead><tr><th>{t('Asked on')}</th><th>{t('Method')}</th><th className="num">{t('Past due then')}</th><th>{t('Promise')}</th><th>{t('Note')}</th><th><span className="sr-only">{t('Row actions')}</span></th></tr></thead>
       <tbody>{history.data.map((one) => <tr key={one.contactId} className={one.cancelledAt ? 'is-off' : undefined}>
         <td className="ui-nowrap-text">{one.contactedOn}</td><td>{methodText(one.method)}</td><td className="num">{won(one.pastDueAmount)}</td>
         <td>{promiseText(one)}</td><td>{one.note ?? '—'}</td>
@@ -105,7 +105,7 @@ export function CollectionsRoute() {
     {query.data?.length === 0 && <p className="inspector-hint">{t('No customer has money past due.')}</p>}
     {query.data && query.data.length > 0 && <div className="ui-scroll-x"><table aria-label={t('Overdue follow-up')}>
       <thead><tr><th>{t('Customer')}</th><th className="num">{t('Past due')}</th><th className="num">{t('Invoices')}</th><th>{t('Oldest due date')}</th>
-        <th>{t('Last asked')}</th><th>{t('Promise')}</th><th /></tr></thead>
+        <th>{t('Last asked')}</th><th>{t('Promise')}</th><th><span className="sr-only">{t('Row actions')}</span></th></tr></thead>
       <tbody>{query.data.map((one) => <Fragment key={one.partnerId}><tr>
         <td>{one.partnerName}</td><td className="num">{won(one.pastDueAmount)}</td><td className="num">{one.pastDueInvoices}</td>
         <td className="ui-nowrap-text">{one.oldestDueDate}</td>

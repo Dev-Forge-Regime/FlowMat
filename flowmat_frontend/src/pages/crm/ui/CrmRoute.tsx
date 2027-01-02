@@ -233,7 +233,7 @@ function DealLines({ projectId, opportunity }: { projectId: string; opportunity:
   }}>
     <h3 className="ui-flush">{t('Items and probability')}</h3>
     <div className="ui-scroll-x"><table aria-label={t('Items and probability')} className="crm-lines">
-      <thead><tr><th>{t('Item')}</th><th>{t('Quantity')}</th><th>{t('Unit price')}</th><th /></tr></thead>
+      <thead><tr><th>{t('Item')}</th><th>{t('Quantity')}</th><th>{t('Unit price')}</th><th><span className="sr-only">{t('Row actions')}</span></th></tr></thead>
       <tbody>{lines.map((line, at) => <tr key={at}>
         <td><select aria-label={t('Deal line {n} item', { n: at + 1 })} value={line.itemId} onChange={(event) => edit(at, { itemId: event.target.value })}>
           <option value="">{t('Choose an item')}</option>
@@ -286,7 +286,7 @@ function Contacts({ projectId }: { projectId: string }) {
       {partners.map((one) => <option key={one.partnerId} value={one.partnerId}>{one.partnerName}</option>)}
     </select></label>
     {partnerId && <ul aria-label={t('Contact list')} className="crm-timeline">
-      {shown.map((one) => <li key={one.contactId} style={{ color: one.active ? undefined : '#6b7280' }}>
+      {shown.map((one) => <li key={one.contactId}>
         <strong>{one.contactName}</strong>{one.jobTitle ? ` · ${one.jobTitle}` : ''}{one.phone ? ` · ${one.phone}` : ''}{one.email ? ` · ${one.email}` : ''}
       </li>)}
       {shown.length === 0 && <li className="inspector-hint">{t('No contacts at this partner yet.')}</li>}

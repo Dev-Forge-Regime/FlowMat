@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
+import { expectAccessible } from './support/accessibility'
 
 // A 1280px window with the menu open, a partner name of thirty characters and amounts over a hundred million: every button
 // of a list of documents is inside it and every column's name is on one line.
@@ -40,10 +41,11 @@ test('billing lists keep their buttons and headers inside a 1280px window', asyn
         }
         return {
           outside: [...element.querySelectorAll('button, a, input')].filter((one) => one.getBoundingClientRect().right > right + 0.5).length,
-          broken: [...element.querySelectorAll('thead th')].filter((one) => lines(one) > 1).map((one) => one.textContent),
+          broken: [...element.querySelectorAll('thead th')].filter((one) => !one.querySelector(':scope > .sr-only') && lines(one) > 1).map((one) => one.textContent),
         }
       })
       expect(found, label).toEqual({ outside: 0, broken: [] })
     }
+    await expectAccessible(page)
   }
 })

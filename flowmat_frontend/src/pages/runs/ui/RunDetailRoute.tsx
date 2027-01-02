@@ -275,7 +275,7 @@ export function RunDetailRoute() {
                         key={item.productionRunItemId}
                         title={cancelSummary(item) ?? undefined}
                         className="ui-row"
-                        style={{ ...(item.cancelled ? { opacity: 0.45, textDecoration: 'line-through' } : {}) }}
+                        style={item.cancelled ? { textDecoration: 'line-through' } : undefined}
                       >
                         <td className="ui-nowrap-text">
                           {item.direction === 'input' ? '↓ ' : '↑ '}{nameOf('direction', item.direction)}
@@ -313,11 +313,11 @@ export function RunDetailRoute() {
                           title={item.quantitySource === 'bom' ? t('Recorded so far against this plan line (same item and unit)') : undefined}
                         >
                           {item.quantitySource === 'bom'
-                            ? <span className="ui-dim">{formatQty(recordedAgainstPlan(item, runItems))}</span>
+                            ? <span>{formatQty(recordedAgainstPlan(item, runItems))}</span>
                             : formatQty(item.actualQty)}
                         </td>
-                        <td className="ui-dim">{item.unit}</td>
-                        <td className="ui-dim">
+                        <td>{item.unit}</td>
+                        <td>
                           {item.inventoryId ? inventoryLabel.get(item.inventoryId) ?? item.inventoryId : '-'}
                           {item.quantitySource === 'bom' && isRunOpen(run.runStatus) && (
                             <button type="button" onClick={() => fillFromPlan(item)} data-act="inline">

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
+import { expectAccessible } from './support/accessibility'
 
 test.use({ timezoneId: 'UTC', locale: 'en-US' })
 
@@ -65,7 +66,9 @@ test('expenses: a monthly expense is written from its plan', async ({ page }) =>
   await added.getByRole('button', { name: 'Save' }).click()
   await expect(added).toHaveCount(0)
   expect(sent[1]).toMatchObject({ planName: 'Phone', amount: 50000, dayOfMonth: 31, firstMonth: month, lastMonth: null })
+  await expectAccessible(page)
   // It fits a phone: the tables scroll inside their own frame.
   await page.setViewportSize({ width: 390, height: 800 })
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  await expectAccessible(page)
 })

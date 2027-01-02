@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
+import { expectAccessible } from './support/accessibility'
 
 /** The stock list a page at a time, narrowed on the server, with sums over all of it (ADR-103), mocked. */
 test.use({ timezoneId: 'UTC', locale: 'en-US' })
@@ -79,10 +80,12 @@ test('stock loads a page at a time, and what is further down is found, opened an
   await page.getByRole('search', { name: 'Find stock' }).getByLabel('Item').selectOption('')
   await page.getByRole('button', { name: 'Show more' }).click()
   await expect(rows).toHaveCount(131)
+  await expectAccessible(page)
   await page.setViewportSize({ width: 390, height: 800 })
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 
   expect(reads.filter((one) => one.startsWith('/api/inventories?') && !one.includes('itemId='))).toEqual([])
+  await expectAccessible(page)
 })
 
 test('a putaway finds stock beyond the first page, and follows it when it moves', async ({ page }) => {
