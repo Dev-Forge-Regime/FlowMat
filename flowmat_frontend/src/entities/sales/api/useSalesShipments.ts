@@ -117,12 +117,16 @@ export function useShipmentQuery(shipmentId: string) {
   })
 }
 
-/** Shipping and cancelling refresh the order's shipments, what is left to ship, and the order list (its shipping state). */
+/**
+ * Shipping and cancelling refresh the order's shipments, what is left to ship and to hold, and the order list (its shipping
+ * state).
+ */
 export function useShipmentMutations(projectId: string, salesOrderId: string | null) {
   const client = useQueryClient()
   const refresh = () => Promise.all([
     client.invalidateQueries({ queryKey: listKey(projectId, salesOrderId ?? '') }),
     client.invalidateQueries({ queryKey: optionsKey(salesOrderId ?? '') }),
+    client.invalidateQueries({ queryKey: ['reservation-options', salesOrderId ?? ''] }),
     client.invalidateQueries({ queryKey: ['sales-orders', projectId] }),
   ])
   return {
