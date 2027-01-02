@@ -1,11 +1,14 @@
 package org.myweb.flowmat.domain.project.application;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.project.api.dto.request.ProjectEditionRequest;
 import org.myweb.flowmat.domain.project.api.dto.response.ProjectEditionResponse;
+import org.myweb.flowmat.domain.project.domain.entity.Project;
 import org.myweb.flowmat.domain.project.domain.entity.ProjectEdition;
 import org.myweb.flowmat.domain.project.repository.ProjectEditionRepository;
 import org.myweb.flowmat.domain.project.repository.ProjectProductMoveRepository;
@@ -30,6 +33,7 @@ public class ProjectEditionService {
     private final EditionGate gate;
     private final ProjectProductMoveRepository moves;
     private final ProductMoveSettings moveSettings;
+    private final EntityManager entities;
 
     public ProjectEditionResponse get(String projectId) {
         access.requireProjectReadAccess(projectId);
@@ -49,7 +53,9 @@ public class ProjectEditionService {
         if (request.mes() && !request.flow()) {
             throw bad("MES runs on process flows; turn process flows on with it.");
         }
-        projects.findById(projectId).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+        Project project = projects.findById(projectId).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+        // The project's row, as the time zone does: an edition never saved has none to lock. The edition is first read after it.
+        entities.refresh(project, LockModeType.PESSIMISTIC_WRITE);
         ProjectEdition edition = editions.findById(projectId).orElse(null);
         long current = edition == null ? 0 : edition.getVersion();
         if (current != request.expectedVersion()) {

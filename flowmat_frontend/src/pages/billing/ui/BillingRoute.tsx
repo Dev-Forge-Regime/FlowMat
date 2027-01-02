@@ -12,8 +12,10 @@ import {
 } from '../../../entities/billing/api/useBilling'
 import { usePartnersQuery } from '../../../entities/partner/api/usePartners'
 import { t } from '../../../shared/i18n/t'
-import { errorMessage } from '../../../shared/lib/errorMessage'
-import { invoiceTotals, profileForm, profilePayload, taxTypeText, won, type ProfileForm } from '../model/billingModel'
+import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
+import {
+  invoiceTotals, profileForm, profilePayload, profileTypedOver, taxTypeText, won, type ProfileForm, type TypedProfile,
+} from '../model/billingModel'
 import { localToday } from '../../../shared/lib/localDate'
 import { AccountingExport } from './AccountingExport'
 import { CreditNotePanel } from './CreditNotePanel'
@@ -69,8 +71,11 @@ function CompanyDetails({ projectId }: { projectId: string }) {
   const query = useBillingProfileQuery(projectId)
   const save = useSaveBillingProfile(projectId)
   // What was typed, if anything; until then the saved details. Nothing can be typed before they are here to be replaced.
-  const [typed, setForm] = useState<ProfileForm | null>(null)
-  const form = typed ?? profileForm(query.data ?? null)
+  // They are saved from the version they were typed over, so what somebody else saved meanwhile is not written over unseen.
+  const [typed, setTyped] = useState<TypedProfile | null>(null)
+  const over = typed ? typed.over : query.data ?? null
+  const form = typed?.form ?? profileForm(over)
+  const [changed, setChanged] = useState<string[] | null>(null)
   const read = query.data !== undefined
   const [error, setError] = useState<string | null>(null)
   const fields: { field: keyof ProfileForm; label: string; max: number }[] = [
@@ -82,20 +87,36 @@ function CompanyDetails({ projectId }: { projectId: string }) {
     { field: 'businessItem', label: t('Business item'), max: 50 },
     { field: 'email', label: t('E-mail'), max: 100 },
   ]
+  async function readAgain() {
+    setError(null)
+    const newest = await query.refetch()
+    if (newest.isError) return setError(errorMessage(newest.error))
+    const merged = profileTypedOver({ over, form }, newest.data ?? null)
+    setTyped(merged.typed)
+    setChanged(merged.changed.map((one) => `${fields.find(({ field }) => field === one.field)?.label} ${one.from || '—'} → ${one.to || '—'}`))
+    save.reset()
+  }
+
   return <form aria-label={t('Company details')} className="ui-stack--snug" onSubmit={(event) => {
     event.preventDefault()
     const payload = profilePayload(form)
     setError(payload.error)
-    if (payload.input) save.mutate({ input: payload.input, expectedVersion: query.data?.version ?? null },
-      { onSuccess: () => setForm((now) => now === typed ? null : now) })
+    setChanged(null)
+    if (payload.input) save.mutate({ input: payload.input, expectedVersion: over?.version ?? null },
+      // What was typed while it was being saved stays, over what is saved now.
+      { onSuccess: (saved) => setTyped((now) => now === typed || !now ? null : { over: saved, form: now.form }) })
   }}>
     <h2 className="ui-flush">{t('Company details')}</h2>
     {query.isSuccess && !query.data && <p className="inspector-hint">{t('Enter your business details once; every invoice shows them.')}</p>}
     {!read && query.isError && <p role="alert">{errorMessage(query.error)}</p>}
     {fields.map(({ field, label, max }) => <label key={field}>{label}<input value={form[field]} maxLength={max} disabled={!read}
-      onChange={(event) => setForm({ ...form, [field]: event.target.value })} /></label>)}
+      onChange={(event) => setTyped({ over, form: { ...form, [field]: event.target.value } })} /></label>)}
     {(error ?? (save.isError ? errorMessage(save.error) : null)) && <p role="alert">{error ?? errorMessage(save.error)}</p>}
-    {save.isSuccess && <p role="status">{t('Saved.')}</p>}
+    {save.isError && errorStatus(save.error) === 409
+      && <button type="button" data-align="start" onClick={() => void readAgain()}>{t('Read it again')}</button>}
+    {changed && <p role="status">{changed.length === 0 ? t('Read again. What you typed is still here.')
+      : t('Changed meanwhile: {codes}. What you typed is still here; check it and save again.', { codes: changed.join(', ') })}</p>}
+    {save.isSuccess && !typed && <p role="status">{t('Saved.')}</p>}
     <button type="submit" disabled={!read || save.isPending}>{t('Save company details')}</button>
   </form>
 }

@@ -14,6 +14,29 @@ export function profileForm(profile: BillingProfileDto | null | undefined): Prof
     email: profile.email ?? '' }
 }
 
+/** Typed details and the saved ones they were typed over (null before the first save); nothing read since changes either. */
+export interface TypedProfile {
+  over: BillingProfileDto | null
+  form: ProfileForm
+}
+
+/**
+ * The typed details over the newest saved ones: a field the person changed stays as typed, every other is the newest. With the fields
+ * somebody else changed meanwhile, so that nothing is written over unseen.
+ */
+export function profileTypedOver(typed: TypedProfile, newest: BillingProfileDto | null): {
+  typed: TypedProfile
+  changed: { field: keyof ProfileForm; from: string; to: string }[]
+} {
+  const before = profileForm(typed.over)
+  const now = profileForm(newest)
+  const fields = Object.keys(EMPTY_PROFILE) as (keyof ProfileForm)[]
+  const form = { ...now }
+  for (const field of fields) if (typed.form[field] !== before[field]) form[field] = typed.form[field]
+  return { typed: { over: newest, form },
+    changed: fields.filter((field) => now[field] !== before[field]).map((field) => ({ field, from: before[field], to: now[field] })) }
+}
+
 /** What the server is sent, or why not: a name and a business number that passes its check digit (ADR-056 decision 2). */
 export function profilePayload(form: ProfileForm): { input: BillingProfileInput | null; error: string | null } {
   if (!form.companyName.trim()) return { input: null, error: t('Name the company.') }

@@ -99,7 +99,7 @@ public class SalesPriceService {
     /** A new unit price or note, from the version the screen loaded; the customer and item stay. */
     @Transactional
     public SalesPriceResponse update(String priceId, SalesPriceRequest request) {
-        SalesPrice price = find(priceId);
+        SalesPrice price = prices.findForUpdate(priceId == null ? "" : priceId).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
         access.requireProjectWriteAccess(price.getProjectId());
         if (request == null || request.expectedVersion() == null) {
             throw bad("expectedVersion is required.");
