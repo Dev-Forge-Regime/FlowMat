@@ -129,7 +129,7 @@ function CloseReceipt({ projectId, receiptId, name }: { projectId: string; recei
   const [reason, setReason] = useState<string | null>(null)
   const requestId = useRef(newRequestId('unbilled-close'))
   if (reason === null) {
-    return <button type="button" data-act="tiny" aria-label={t('Close {name}', { name })} onClick={() => setReason('')}>
+    return <button type="button" data-act="tiny" aria-label={t('No invoice will come: {name}', { name })} onClick={() => setReason('')}>
       {t('No invoice will come')}</button>
   }
   return <span className="ui-cluster billing-close">
@@ -157,7 +157,7 @@ function ClosedReceipts({ projectId }: { projectId: string }) {
     <ul aria-label={t('Closed receipts')}>{rows.map((one) => <li key={one.receipt.receiptId}>
       {one.supplierName ?? t('No supplier named')} · {receiptText(one.receipt)} · {one.reason} · {one.closedBy} · {new Date(one.closedAt).toLocaleString(dateLocale())}{' '}
       <button type="button" data-act="tiny" disabled={reopen.isPending}
-        aria-label={t('Open {name} again', { name: `${one.receipt.orderNumber} ${one.receipt.itemCode}` })}
+        aria-label={t('Open again: {name}', { name: `${one.receipt.orderNumber} ${one.receipt.itemCode}` })}
         onClick={() => {
           const id = one.receipt.receiptId
           // Of this closing: closed again after a lost answer, its reopening is a new request.

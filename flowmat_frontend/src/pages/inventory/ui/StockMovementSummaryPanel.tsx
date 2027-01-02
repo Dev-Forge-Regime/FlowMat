@@ -76,7 +76,7 @@ export function StockMovementSummaryPanel({ projectId }: { projectId: string }) 
               <tr key={line.itemId} className="ui-row">
                 <td className="ui-cell">
                   <code>{line.itemCode}</code> {line.itemName}
-                  {line.unit && <span className="ui-meta--faint"> ({line.unit})</span>}
+                  {line.unit && <span> ({line.unit})</span>}
                 </td>
                 <td className="ui-cell ui-right ui-nowrap-text">{qty(line.opening)}</td>
                 <td className="ui-cell ui-right ui-nowrap-text" style={{ color: line.received ? 'var(--success)' : undefined }}>{qty(line.received)}</td>

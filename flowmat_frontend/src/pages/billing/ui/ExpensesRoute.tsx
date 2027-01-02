@@ -144,7 +144,7 @@ function Plans({ projectId, today, plans, loaded, onWrite }: {
     <h2 className="ui-panel-title">{t('Monthly expenses')}</h2>
     <p className="inspector-hint ui-flush">{t('What goes out every month is in the cash forecast until the real one is written.')}</p>
     {waiting.length > 0 && <div className="ui-scroll-x"><table aria-label={t('Waiting to be written')} data-align="left">
-      <thead><tr><th>{t('Waiting to be written')}</th><th>{t('Month')}</th><th>{t('Day')}</th><th className="num">{t('Amount')}</th><th /></tr></thead>
+      <thead><tr><th>{t('Waiting to be written')}</th><th>{t('Month')}</th><th>{t('Day')}</th><th className="num">{t('Amount')}</th><th><span className="sr-only">{t('Row actions')}</span></th></tr></thead>
       <tbody>{waiting.map(({ plan, one }) => <tr key={`${plan.expensePlanId}-${one.month}`}>
         <td>{plan.planName}</td><td>{one.month}</td><td className="ui-nowrap-text">{one.dueOn}{one.late && <span className="ui-warning"> {t('· late')}</span>}</td>
         <td className="num">{won(plan.amount)}</td>
@@ -154,7 +154,7 @@ function Plans({ projectId, today, plans, loaded, onWrite }: {
     </table></div>}
     {loaded && plans.length === 0 && <p className="inspector-hint ui-flush">{t('No monthly expenses yet.')}</p>}
     {plans.length > 0 && <div className="ui-scroll-x"><table aria-label={t('Monthly expenses')} data-align="left">
-      <thead><tr><th>{t('Name')}</th><th>{t('Category')}</th><th>{t('Day')}</th><th className="num">{t('Amount')}</th><th>{t('Months')}</th><th /></tr></thead>
+      <thead><tr><th>{t('Name')}</th><th>{t('Category')}</th><th>{t('Day')}</th><th className="num">{t('Amount')}</th><th>{t('Months')}</th><th><span className="sr-only">{t('Row actions')}</span></th></tr></thead>
       <tbody>{plans.map((plan) => <tr key={plan.expensePlanId} className={plan.lastMonth && plan.lastMonth < today.slice(0, 7) ? 'is-off' : undefined}>
         <td>{plan.planName}</td><td>{categoryText(plan.category)}</td><td>{plan.dayOfMonth}</td><td className="num">{won(plan.amount)}</td>
         <td className="ui-nowrap-text">{plan.firstMonth} ~ {plan.lastMonth ?? ''}</td>
@@ -194,7 +194,7 @@ function Expenses({ projectId, from, to }: { projectId: string; from: string; to
     {query.isSuccess && rows.length === 0 && <p className="inspector-hint ui-flush">{t('No expenses in this period.')}</p>}
     {rows.length > 0 && <div className="ui-scroll-x"><table aria-label={t('Expenses')} data-width="full" data-align="left">
       <thead><tr><th>{t('Number')}</th><th>{t('Day')}</th><th>{t('Category')}</th><th className="num">{t('Amount')}</th><th>{t('Method')}</th><th>{t('Payee')}</th>
-        <th>{t('Note')}</th><th /></tr></thead>
+        <th>{t('Note')}</th><th><span className="sr-only">{t('Row actions')}</span></th></tr></thead>
       <tbody>{rows.map((one) => <tr key={one.expenseId} className={one.status === 'cancelled' ? 'is-off' : undefined}>
         <td className="ui-nowrap-text">{one.expenseNumber}</td><td className="ui-nowrap-text">{one.spentOn}</td><td>{categoryText(one.category)}</td>
         <td className="num">{won(one.amount)}</td><td>{methodText(one.method)}</td><td>{one.payee ?? ''}</td>
@@ -221,13 +221,13 @@ function CashBook({ projectId, from, to }: { projectId: string; from: string; to
     {query.isError && <p role="alert">{errorMessage(query.error)}</p>}
     {book && book.entries.length === 0 && <p className="inspector-hint ui-flush">{t('No money moved in this period.')}</p>}
     {book && book.entries.length > 0 && <>
-      <div className="ui-scroll-x"><table aria-label={t('Cash book by method')} data-align="left">
+      <div className="ui-scroll-x" role="group" aria-label={t('Cash book by method')} tabIndex={0}><table aria-label={t('Cash book by method')} data-align="left">
         <thead><tr><th>{t('Method')}</th><th className="num">{t('Money in')}</th><th className="num">{t('Money out')}</th></tr></thead>
         <tbody>{book.methods.map((one) => <tr key={one.method}><td>{methodText(one.method)}</td>
           <td className="num">{won(one.moneyIn)}</td><td className="num">{won(one.moneyOut)}</td></tr>)}</tbody>
         <tfoot><tr><th>{t('Total')}</th><th className="num">{won(book.moneyIn)}</th><th className="num">{won(book.moneyOut)}</th></tr></tfoot>
       </table></div>
-      <div className="ui-scroll-x"><table aria-label={t('Cash book')} data-width="full" data-align="left">
+      <div className="ui-scroll-x" role="group" aria-label={t('Cash book')} tabIndex={0}><table aria-label={t('Cash book')} data-width="full" data-align="left">
         <thead><tr><th>{t('Day')}</th><th>{t('What')}</th><th>{t('Number')}</th><th>{t('Partner')}</th><th>{t('Method')}</th>
           <th className="num">{t('Money in')}</th><th className="num">{t('Money out')}</th></tr></thead>
         <tbody>{book.entries.map((one) => <tr key={`${one.kind}-${one.number}`}>

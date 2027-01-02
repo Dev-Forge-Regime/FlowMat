@@ -73,7 +73,7 @@ export function TradeStatusRoute() {
         <thead><tr>
           {partner && <th>{side === 'sales' ? t('Customer') : t('Supplier')}</th>}
           {item && <><th>{t('Item')}</th><th className="num">{t('Quantity')}</th><th className="num">{t('Earlier quantity')}</th></>}
-          <th className="num">{t('Supply amount')}</th><th className="num">{t('Earlier supply amount')}</th><th className="num">{t('Change')}</th><th />
+          <th className="num">{t('Supply amount')}</th><th className="num">{t('Earlier supply amount')}</th><th className="num">{t('Change')}</th><th><span className="sr-only">{t('Row actions')}</span></th>
         </tr></thead>
         <tbody>
           {status.rows.length === 0 && <tr><td colSpan={columns} className="inspector-hint">{t('Nothing was invoiced in either period.')}</td></tr>}
@@ -97,7 +97,7 @@ export function TradeStatusRoute() {
         <tfoot><tr>
           <th colSpan={columns - 4}>{t('Total')}</th>
           <th className="num">{won(status.supplyAmount)}</th><th className="num">{won(status.earlierSupplyAmount)}</th>
-          <th className="num">{changeText(status.supplyAmount, status.earlierSupplyAmount) ?? '—'}</th><th />
+          <th className="num">{changeText(status.supplyAmount, status.earlierSupplyAmount) ?? '—'}</th><td />
         </tr></tfoot>
       </table></div>
     </>}

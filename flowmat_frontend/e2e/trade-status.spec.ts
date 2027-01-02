@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
+import { expectAccessible } from './support/accessibility'
 
 test.use({ timezoneId: 'UTC', locale: 'en-US' })
 
@@ -51,6 +52,7 @@ test('trade status: who bought what, beside the month before', async ({ page }) 
 
   await page.getByRole('combobox', { name: 'Show' }).selectOption('purchase')
   await expect.poll(() => asked.at(-1)).toContain('side=purchase')
+  await expectAccessible(page)
   await page.setViewportSize({ width: 390, height: 800 })
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 })

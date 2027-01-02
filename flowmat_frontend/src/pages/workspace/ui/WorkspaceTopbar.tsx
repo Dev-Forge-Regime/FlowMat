@@ -75,7 +75,7 @@ export function WorkspaceTopbar({ workflow, activeTool, paletteDefinitions, edit
       </div>
       <div className="ws-topbar-tool">
         {/* Pointer and annotation tools, undo, redo, layout and export are on the ribbon (Home and Annotate tabs). */}
-        <span className="ui-small ui-dim8">
+        <span className="ui-small">
           {t('Current tool: {tool}.', { tool: t(getToolLabel(activeTool, paletteDefinitions)) })}{' '}
           {t(toolHint(activeTool))}
         </span>

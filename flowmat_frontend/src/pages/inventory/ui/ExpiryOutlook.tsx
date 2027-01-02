@@ -63,7 +63,7 @@ export function ExpiryOutlook({
             .filter((week) => week.lots.length > 0)
             .map((week) => (
               <tr key={week.from} className="ui-row">
-                <td className="inv-cell-dense inv-cell-top ui-nowrap-text ui-dim8">
+                <td className="inv-cell-dense inv-cell-top ui-nowrap-text">
                   {week.from} – {week.to}
                 </td>
                 <td className="inv-cell-dense inv-cell-top">{week.lots.map(lotButton)}</td>

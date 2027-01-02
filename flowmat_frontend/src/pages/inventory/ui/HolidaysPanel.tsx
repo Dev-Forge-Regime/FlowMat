@@ -69,7 +69,7 @@ export function HolidaysPanel({ projectId }: { projectId: string }) {
         <table data-width="full" data-gap="above">
           <tbody>
             {holidays.map((holiday) => (
-              <tr key={holiday.holidayId} className="ui-row" style={{ opacity: holiday.date < today ? 0.55 : 1 }}>
+              <tr key={holiday.holidayId} className="ui-row">
                 <td className="ui-cell--snug ui-nowrap-text">
                   {holiday.date} <span className="inspector-hint">{weekday(holiday.date)}</span>
                 </td>

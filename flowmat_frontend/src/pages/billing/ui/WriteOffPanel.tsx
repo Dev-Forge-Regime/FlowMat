@@ -67,7 +67,7 @@ export function WriteOffPanel({ projectId, invoice, onClose }: { projectId: stri
     <ClosedDateNote closedThrough={closed} date={writtenOffOn} />
     {shown && <p role="alert">{shown}</p>}
     {mine.length > 0 && <table aria-label={t('Write-offs')} data-width="full" data-align="left">
-      <thead><tr><th>{t('Number')}</th><th>{t('Written off on')}</th><th>{t('Amount')}</th><th>{t('Reason')}</th><th>{t('Status')}</th><th /></tr></thead>
+      <thead><tr><th>{t('Number')}</th><th>{t('Written off on')}</th><th>{t('Amount')}</th><th>{t('Reason')}</th><th>{t('Status')}</th><th><span className="sr-only">{t('Row actions')}</span></th></tr></thead>
       <tbody>{mine.map((one) => <tr key={one.writeOffId} className={one.status === 'cancelled' ? 'is-off' : undefined}>
         <td>{one.writeOffNumber}</td><td>{one.writtenOffOn}</td><td>{won(one.amount)}</td><td>{one.reason}</td>
         <td><StatusMark tone={one.status === 'issued' ? 'good' : 'off'}>{one.status === 'issued' ? t('Written off') : t('Cancelled')}</StatusMark></td>

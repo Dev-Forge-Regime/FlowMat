@@ -283,7 +283,7 @@ export function EquipmentSchedulePanel({ equipment, others = [], onClose }: {
           {schedule.days.length > 0 && <table aria-label={t('Day changes')} data-width="full">
             <thead><tr><th className="ui-cell--snug">{t('Day')}</th><th className="ui-cell--snug">{t('Shifts')}</th><th className="ui-cell--snug">{t('Note')}</th><th className="ui-cell--snug">{t('Actions')}</th></tr></thead>
             <tbody>{schedule.days.map((day) => <tr key={day.date}
-              style={{ borderTop: '1px solid var(--border)', opacity: day.date < today ? 0.6 : 1 }}>
+              style={{ borderTop: '1px solid var(--border)' }}>
               <td className="ui-cell--snug">{dayLabel(day.date)}</td><td className="ui-cell--snug">{daySummary(day)}</td><td className="ui-cell--snug">{day.reason ?? '—'}</td>
               <td className="ui-cell--snug"><button type="button" disabled={clearDay.isPending} onClick={() => clearDay.mutate(day.date)}>{t('Remove')}</button></td>
             </tr>)}</tbody>
@@ -337,7 +337,7 @@ export function EquipmentSchedulePanel({ equipment, others = [], onClose }: {
             <thead><tr><th className="ui-cell--snug">{t('Type')}</th><th className="ui-cell--snug">{t('Starts')}</th><th className="ui-cell--snug">{t('Ends')}</th>
               <th className="ui-cell--snug ui-right">{t('Hours')}</th><th className="ui-cell--snug">{t('Reason')}</th><th className="ui-cell--snug">{t('Actions')}</th></tr></thead>
             <tbody>{[...current, ...past].map((one) => <tr key={one.downtimeId}
-              style={{ borderTop: '1px solid var(--border)', opacity: past.includes(one) ? 0.6 : 1 }}>
+              style={{ borderTop: '1px solid var(--border)' }}>
               <td className="ui-cell--snug">{nameOf('downtimeType', one.downtimeType)}</td><td className="ui-cell--snug">{when(one.startsAt)}</td><td className="ui-cell--snug">{when(one.endsAt)}</td>
               <td className="ui-cell--snug ui-right">{formatHours(one.hours)}</td><td className="ui-cell--snug">{one.reason ?? '—'}</td>
               <td className="ui-cell--snug"><button type="button" disabled={removeDowntime.isPending} onClick={() => {

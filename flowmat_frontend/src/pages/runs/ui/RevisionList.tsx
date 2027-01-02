@@ -18,7 +18,7 @@ export function RevisionList({ workflowId, revisions }: { workflowId: string; re
       <ul aria-label={t('Workflow revisions')} className="ui-line-list ui-line-list--under">
         {revisions.map((revision) => (
           <li key={revision.workflowRevisionId} aria-label={`v${revision.revisionNo} ${revision.status}`}
-            style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', opacity: revision.status === 'retired' ? 0.6 : 1 }}>
+            style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
             <strong>v{revision.revisionNo}</strong>
             <span>{revisionLine(revision)}</span>
             {revision.status === 'published' && (

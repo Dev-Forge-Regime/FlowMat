@@ -85,7 +85,7 @@ export function BomPanel({ projectId, items, units }: { projectId: string; items
         )}
         {[...groups.entries()].map(([targetItemId, revisions]) => (
           <div key={targetItemId} className="ui-group">
-            <h4 className="ui-mb6">{itemLabel.get(targetItemId) ?? targetItemId}</h4>
+            <h2 className="ui-as-h4 ui-mb6">{itemLabel.get(targetItemId) ?? targetItemId}</h2>
             <table aria-label={t('BOM revisions')} data-width="full">
               <tbody>
                 {revisions.map((bom) => (
@@ -197,7 +197,7 @@ function CreateBomForm({
 
   return (
     <>
-      <h3 className="ui-mt0">{t('New BOM')}</h3>
+      <h2 className="ui-as-h3 ui-mt0">{t('New BOM')}</h2>
       <form onSubmit={(e) => void handleSubmit(e)} className="ui-stack">
         <label className="ui-field">
           <span>{t('Product *')}</span>
@@ -351,9 +351,9 @@ function BomDetail({
   return (
     <>
       <div className="ui-baseline-split">
-        <h3 className="ui-mt0">
+        <h2 className="ui-as-h3 ui-mt0">
           {bom.bomName} <code>v{bom.bomVersion}</code>
-        </h3>
+        </h2>
         <button type="button" onClick={onClose} data-tone="ghost" data-act="end">{t('New BOM')}</button>
       </div>
       <p className="ui-para ui-small">
@@ -367,12 +367,12 @@ function BomDetail({
           : t('Approved by {name}', { name: bom.approvedBy })}
         </p>
       )}
-      {bom.note && <p className="ui-para ui-caption ui-dim8 ui-multiline">{bom.note}</p>}
+      {bom.note && <p className="ui-para ui-caption ui-multiline">{bom.note}</p>}
 
       <table aria-label={t('BOM materials')} data-width="full" data-gap="below">
         <tbody>
           {bom.lines.length === 0 && (
-            <tr><td className="ui-cell ui-meta--faint">{t('No materials yet.')}</td></tr>
+            <tr><td className="ui-cell">{t('No materials yet.')}</td></tr>
           )}
           {bom.lines.map((l) => (
             <tr key={l.bomLineId} className="ui-row">
@@ -529,7 +529,7 @@ function BomDetail({
                 {formatQty(buildable.buildable)} {buildable.targetUnit}
               </strong>
               {buildable.limitingItemId && (
-                <span className="ui-dim"> · {t('{item} runs out first', { item: itemLabel.get(buildable.limitingItemId) ?? buildable.limitingItemId })}</span>
+                <span> · {t('{item} runs out first', { item: itemLabel.get(buildable.limitingItemId) ?? buildable.limitingItemId })}</span>
               )}
               {Number(buildable.buildable) > 0 && (
                 <button
@@ -582,17 +582,17 @@ function BomDetail({
                       <td className="ui-cell ui-right">
                         <strong>{formatQty(r.requiredItemQuantity)} {r.itemUnit}</strong>
                         {r.lineUnit !== r.itemUnit && (
-                          <span className="ui-meta--faint"> ({formatQty(r.requiredQuantity)} {r.lineUnit})</span>
+                          <span> ({formatQty(r.requiredQuantity)} {r.lineUnit})</span>
                         )}
                       </td>
                       <td className="ui-cell ui-right ui-caption">
                         {have !== undefined && (
-                          <span style={{ color: short ? 'var(--danger)' : undefined, opacity: short ? 1 : 0.7 }}>
+                          <span style={{ color: short ? 'var(--danger)' : undefined }}>
                             {t('{quantity} in stock', { quantity: formatQty(have) })}{short ? ` · ${t('{quantity} short', { quantity: formatQty(short) })}` : ''}
                           </span>
                         )}
                       </td>
-                      <td className="ui-cell ui-right" style={{ opacity: r.lineCost == null ? 0.5 : 1 }}>
+                      <td className="ui-cell ui-right">
                         {r.lineCost == null ? t('no cost') : formatQty(r.lineCost)}
                       </td>
                     </tr>

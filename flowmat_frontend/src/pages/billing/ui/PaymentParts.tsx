@@ -263,7 +263,7 @@ export function PaymentTable({ side, partyLabel, dateLabel, rows, finding, more,
       : <p className="inspector-hint">{words.none}</p>)}
     {rows && rows.length > 0 && <table aria-label={words.list} className="billing-documents" data-width="full" data-align="left">
       <thead><tr><th>{t('Number')}</th><th>{partyLabel}</th><th>{dateLabel}</th><th className="num">{t('Amount')}</th><th>{t('On invoices')}</th>
-        <th className="num">{t('On no invoice')}</th><th>{t('Method')}</th><th>{t('Status')}</th><th /></tr></thead>
+        <th className="num">{t('On no invoice')}</th><th>{t('Method')}</th><th>{t('Status')}</th><th><span className="sr-only">{t('Row actions')}</span></th></tr></thead>
       <tbody>{rows.map((one) => <tr key={one.paymentId} className={one.status === 'cancelled' ? 'is-off' : undefined}>
         <td className="ui-nowrap-text">{one.paymentNumber}</td><td>{one.partnerName}</td><td className="ui-nowrap-text">{one.date}</td><td className="num">{won(one.amount)}</td>
         <td><ReleaseFrom payment={one} open={release?.paymentId === one.paymentId ? release : null} releasing={releasing}
