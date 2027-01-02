@@ -8,7 +8,7 @@ test.use({ trace: 'off' })
 test('real worked time survives reload, replays once and cancels out of the work order actual total', async ({ page, request }) => {
   test.setTimeout(60_000)
   await page.goto('/')
-  await page.getByRole('textbox', { name: 'demo-owner', exact: true }).fill('demo-owner')
+  await page.getByPlaceholder('demo-owner', { exact: true }).fill('demo-owner')
   await page.locator('input[type="password"]').fill('demo1234')
   const loginReply = page.waitForResponse((reply) => reply.request().method() === 'POST'
     && new URL(reply.url()).pathname === '/api/auth/login')
