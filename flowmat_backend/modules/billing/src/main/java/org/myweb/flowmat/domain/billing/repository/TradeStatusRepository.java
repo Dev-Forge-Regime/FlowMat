@@ -39,7 +39,7 @@ public interface TradeStatusRepository extends Repository<SalesInvoice, String> 
 
     /** The documents behind them, newest first, of one partner, item and unit when given; one more than asked when there are more. */
     @Query(value = """
-        select t.source_id as "invoiceId", t.number as "number", t.kind as "kind", t.issue_date as "issueDate",
+        select t.document_id as "documentId", t.source_id as "invoiceId", t.number as "number", t.kind as "kind", t.issue_date as "issueDate",
             t.partner_name as "partnerName", sum(t.quantity) as "quantity", sum(t.supply_amount) as "supplyAmount"
         from (select i.invoice_id as document_id, i.invoice_id as source_id, i.invoice_number as number, 'invoice' as kind, i.issue_date,
                 i.partner_id, i.partner_name, l.item_id, l.item_code, l.item_name, l.unit_code, l.quantity, l.supply_amount
@@ -66,7 +66,8 @@ public interface TradeStatusRepository extends Repository<SalesInvoice, String> 
 
     /**
      * Recorded invoices less recorded credit notes, by supplier, item and unit. A credit note takes off money; the quantity of its
-     * invoice comes off only when it let the receipts go to be billed again (ADR-107), or they would count twice.
+     * invoice comes off only when it let the receipts go to be billed again (ADR-107), or they would count twice. What it takes off
+     * for goods sent back is not here, as purchasing keeps that quantity: {@link #creditedReturns}.
      */
     @Query(value = """
         select t.partner_id as "partnerId", t.partner_name as "partnerName", t.item_id as "itemId", t.item_code as "itemCode",
@@ -93,7 +94,7 @@ public interface TradeStatusRepository extends Repository<SalesInvoice, String> 
 
     /** The documents behind them, newest first, of one partner, item and unit when given; one more than asked when there are more. */
     @Query(value = """
-        select t.source_id as "invoiceId", t.number as "number", t.kind as "kind", t.issue_date as "issueDate",
+        select t.document_id as "documentId", t.source_id as "invoiceId", t.number as "number", t.kind as "kind", t.issue_date as "issueDate",
             t.partner_name as "partnerName", sum(t.quantity) as "quantity", sum(t.supply_amount) as "supplyAmount"
         from (select i.invoice_id as document_id, i.invoice_id as source_id, i.invoice_number as number, 'invoice' as kind, i.issue_date,
                 i.partner_id, i.partner_name, l.item_id, l.item_code, l.item_name, l.unit_code, l.quantity, l.supply_amount
@@ -119,6 +120,53 @@ public interface TradeStatusRepository extends Repository<SalesInvoice, String> 
     List<Document> boughtDocuments(@Param("projectId") String projectId, @Param("from") LocalDate from, @Param("to") LocalDate to,
         @Param("partnerId") String partnerId, @Param("itemId") String itemId, @Param("unitCode") String unitCode, @Param("most") int most);
 
+    /**
+     * The returns the project's recorded credit notes were given for, on the lines they take money off, the first note first; a
+     * return is on a line only when the caller finds it is of the same order and item. Every day, as a return split over two notes
+     * counts on the first.
+     */
+    @Query(value = """
+        select k.return_id as "returnId", c.credit_note_id as "creditNoteId", c.invoice_id as "invoiceId", c.frees_receipts as "freesReceipts",
+            c.issue_date as "lastOn", c.partner_id as "partnerId", c.partner_name as "partnerName",
+            b.purchase_order_id as "purchaseOrderId", b.item_id as "itemId", b.item_code as "itemCode", b.item_name as "itemName",
+            b.unit_code as "unitCode"
+        from purchase_credit_note_credit k join purchase_credit_note c on c.credit_note_id = k.credit_note_id
+          join purchase_credit_note_line l on l.credit_note_id = c.credit_note_id
+          join purchase_invoice_line b on b.line_id = l.invoice_line_id
+        where k.project_id = :projectId and k.released_at is null and c.status = 'recorded'
+        order by c.issue_date, c.created_at, c.credit_note_id, l.line_no
+        """, nativeQuery = true)
+    List<CreditedReturn> creditedReturns(@Param("projectId") String projectId);
+
+    /** The recorded credit notes that let their invoice's receipts go; at most one an invoice. */
+    @Query(value = """
+        select c.credit_note_id as "creditNoteId", c.invoice_id as "invoiceId", c.issue_date as "issueDate"
+        from purchase_credit_note c
+        where c.project_id = :projectId and c.status = 'recorded' and c.frees_receipts
+        """, nativeQuery = true)
+    List<FreeingNote> freeingNotes(@Param("projectId") String projectId);
+
+    interface CreditedReturn {
+        String getReturnId();
+        String getCreditNoteId();
+        String getInvoiceId();
+        boolean getFreesReceipts();
+        LocalDate getLastOn();
+        String getPartnerId();
+        String getPartnerName();
+        String getPurchaseOrderId();
+        String getItemId();
+        String getItemCode();
+        String getItemName();
+        String getUnitCode();
+    }
+
+    interface FreeingNote {
+        String getCreditNoteId();
+        String getInvoiceId();
+        LocalDate getIssueDate();
+    }
+
     interface Traded {
         String getPartnerId();
         String getPartnerName();
@@ -132,6 +180,8 @@ public interface TradeStatusRepository extends Repository<SalesInvoice, String> 
     }
 
     interface Document {
+        /** The invoice or the credit note itself. */
+        String getDocumentId();
         /** The invoice, or the one a credit note is for. */
         String getInvoiceId();
         String getNumber();

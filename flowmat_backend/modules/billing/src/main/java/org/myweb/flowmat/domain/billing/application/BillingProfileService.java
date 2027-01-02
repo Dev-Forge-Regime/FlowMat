@@ -33,13 +33,14 @@ public class BillingProfileService {
         return profiles.findById(projectId).map(BillingProfileService::response);
     }
 
-    /** Saves the details whole, from the version the form loaded (none for the first save). */
+    /** Saves the details whole, from the version the form loaded (none for the first save); of two saves from one version the second is refused. */
     @Transactional
     public BillingProfileResponse save(String projectId, BillingProfileRequest request) {
         access.requireProjectWriteAccess(projectId);
         if (request == null) {
             throw bad("Send the company's details.");
         }
+        profiles.lockKey("billing-profile|" + projectId);
         BillingProfile profile = profiles.findById(projectId).orElse(null);
         Long seen = profile == null ? null : profile.getVersion();
         if (!java.util.Objects.equals(seen, request.expectedVersion())) {

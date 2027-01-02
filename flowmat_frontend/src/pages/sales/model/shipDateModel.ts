@@ -13,12 +13,13 @@ export function askedOf(lines: SalesLineForm[]): { itemId: string; quantity: num
   return [...sums].map(([itemId, quantity]) => ({ itemId, quantity }))
 }
 
-/** The day the whole quote can leave together; null while an answer is missing or an item has no day. */
+/**
+ * The first day the whole quote can leave together: one that is in a stretch of every item, as stock that expires can end one
+ * before another begins. Null while an answer is missing or there is no such day.
+ */
 export function wholeShipDate(found: (ProjectedStockDto | undefined)[]): string | null {
-  let last: string | null = null
-  for (const one of found) {
-    if (!one?.earliestShipOn) return null
-    if (!last || one.earliestShipOn > last) last = one.earliestShipOn
-  }
-  return last
+  if (found.length === 0) return null
+  const windows = found.map((one) => one?.shipWindows ?? [])
+  const starts = windows.flat().map((one) => one.from).sort()
+  return starts.find((day) => windows.every((own) => own.some((one) => one.from <= day && (one.to === null || day <= one.to)))) ?? null
 }

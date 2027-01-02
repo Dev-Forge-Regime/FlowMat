@@ -7,6 +7,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.partner.application.publicapi.PartnerCommand;
 import org.myweb.flowmat.domain.partner.application.publicapi.PartnerView;
@@ -90,6 +91,8 @@ public class SupplierService {
      */
     @Transactional
     public SupplierResponse update(String supplierId, SupplierRequest request) {
+        // Locked before the supplier is first read: a record read earlier would keep its old version under the lock.
+        Optional<Supplier> locked = directory.lockTerms(supplierId);
         SupplierDirectory.Entry entry = directory.byId(supplierId).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
         String projectId = entry.partner().projectId();
         access.requireProjectWriteAccess(projectId);
@@ -102,16 +105,13 @@ public class SupplierService {
         refuseContact(request);
         Integer leadTime = leadTime(request.leadTimeDays());
         String note = text(request.note(), "note", MAX_NOTE);
-        // Read again under the terms' lock, so two saves from the same version cannot both pass.
-        Supplier terms = directory.lockTerms(supplierId)
-            .orElseGet(() -> SupplierDirectory.newTerms(entry.partner(), access.requireCurrentUserId()));
-        SupplierDirectory.Entry current = directory.byId(projectId, supplierId).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
-        if (current.partner().version() + terms.getVersion() != request.expectedVersion()) {
-            throw new BusinessException(ErrorCode.CONFLICT, current.name() + " changed since it was opened; reload it and try again.");
+        Supplier terms = locked.orElseGet(() -> SupplierDirectory.newTerms(entry.partner(), access.requireCurrentUserId()));
+        if (entry.partner().version() + terms.getVersion() != request.expectedVersion()) {
+            throw new BusinessException(ErrorCode.CONFLICT, entry.name() + " changed since it was opened; reload it and try again.");
         }
-        PartnerView partner = partners.changeSupplier(projectId, supplierId, current.partner().version(), request.supplierName(),
-            request.active() == null ? current.active() : request.active());
-        boolean known = current.terms() != null;
+        PartnerView partner = partners.changeSupplier(projectId, supplierId, entry.partner().version(), request.supplierName(),
+            request.active() == null ? entry.active() : request.active());
+        boolean known = entry.terms() != null;
         if (!Objects.equals(terms.getLeadTimeDays(), leadTime) || !Objects.equals(terms.getNote(), note)) {
             terms.setLeadTimeDays(leadTime);
             terms.setNote(note);
