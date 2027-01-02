@@ -83,6 +83,20 @@ describe('query cache session isolation', () => {
     expect(owner.client.getQueryCache().getAll()).toHaveLength(0)
   })
 
+  it('drops what the owner typed and could undo, so the next person starts empty', async () => {
+    const { tokenStorage, render } = await load()
+    const { useUnsavedForms } = await import('../../pages/workspace/model/unsavedForms')
+    const { useCommandHistory } = await import('../../pages/workspace/model/commandHistory')
+    tokenStorage.setAccessToken(token('owner'), { cookieBacked: true })
+    render()
+    useUnsavedForms.setState({ forms: { 'process|name': { start: '', form: 'private' } } })
+    useCommandHistory.setState({ past: [{ label: 'rename', undo: async () => {} }] })
+    tokenStorage.clear()
+    render()
+    expect(useUnsavedForms.getState().forms).toEqual({})
+    expect(useCommandHistory.getState().past).toEqual([])
+  })
+
   it('isolates a delayed owner query and mutation callback after viewer login', async () => {
     const { tokenStorage, render } = await load()
     tokenStorage.setAccessToken(token('owner'))

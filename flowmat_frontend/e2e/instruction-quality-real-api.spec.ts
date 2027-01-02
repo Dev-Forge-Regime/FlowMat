@@ -64,8 +64,8 @@ test('instruction confirmation records one inspection and shows it in the real r
   expect(records[0]).toMatchObject({ inspectionId: inspection.inspectionId, measuredValue: 11 })
 
   await page.goto('/')
-  await page.getByRole('textbox', { name: 'demo-owner' }).fill('demo-owner')
-  await page.getByRole('textbox', { name: '••••••••' }).fill('demo1234')
+  await page.getByPlaceholder('demo-owner').fill('demo-owner')
+  await page.getByPlaceholder('••••••••').fill('demo1234')
   await page.getByRole('button', { name: 'Log in' }).click()
   await expect(page.getByRole('button', { name: 'Logout' })).toBeVisible()
   await page.goto(`/projects/${projectId}/runs/${run.productionRunId}`)

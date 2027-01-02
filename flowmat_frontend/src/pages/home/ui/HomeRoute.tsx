@@ -23,6 +23,7 @@ import {
 import { useCurrentUserQuery } from '../../../entities/auth/api/useCurrentUserQuery'
 import { useMyPermissionsQuery } from '../../../entities/auth/api/useMyPermissionsQuery'
 import { refreshAccessToken, subscribeAuthChange, tokenStorage } from '../../../entities/auth/lib/authSession'
+import { SessionWaiting } from '../../../entities/auth/ui/SessionWaiting'
 import { RETURN_PARAM, isOwnRoute, rememberReturnPath, safeReturnPath } from '../../../shared/lib/returnPath'
 import {
   preloadInventoryRoute,
@@ -656,9 +657,12 @@ export function HomeRoute() {
     []
   )
 
+  const [restoring, setRestoring] = useState(() => !tokenStorage.getAccess() && tokenStorage.hasRefreshSessionHint())
+  const [, setEnded] = useState(false)
+
   useEffect(() => {
     if (!tokenStorage.getAccess() && tokenStorage.hasRefreshSessionHint()) {
-      void refreshAccessToken()
+      void refreshAccessToken().then(() => setRestoring(false))
     }
   }, [])
 
@@ -850,6 +854,12 @@ export function HomeRoute() {
 
   if (isLoggedIn && returnPath) return <ReturnTo path={returnPath} />
 
+  // A kept sign-in that the server has not answered about is not signed out: no sign-in form, and the address stays.
+  if (!isLoggedIn && tokenStorage.hasRefreshSessionHint()) {
+    return restoring ? <div className="workspace-loading">{t('Restoring session...')}</div>
+      : <SessionWaiting onEnded={() => setEnded(true)} />
+  }
+
   if (!isLoggedIn) {
     return (
       <div className="home-page relative flex min-h-[100svh] items-center justify-center overflow-hidden bg-[var(--hp-bg-deep)] py-10 text-[var(--hp-text)]">
@@ -920,10 +930,11 @@ export function HomeRoute() {
               <>
                 <div className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1.5 block text-[11px] font-medium text-[var(--hp-muted)]">
+                    <label htmlFor="auth-user-name" className="mb-1.5 block text-[11px] font-medium text-[var(--hp-muted)]">
                       {t('Name')}
                     </label>
                     <input
+                      id="auth-user-name"
                       value={authUserName}
                       onChange={(event) =>
                         setAuthUserName(event.target.value)
@@ -935,10 +946,11 @@ export function HomeRoute() {
                   </div>
 
                   <div>
-                    <label className="mb-1.5 block text-[11px] font-medium text-[var(--hp-muted)]">
+                    <label htmlFor="auth-nickname" className="mb-1.5 block text-[11px] font-medium text-[var(--hp-muted)]">
                       {t('Nickname')}
                     </label>
                     <input
+                      id="auth-nickname"
                       value={authNickname}
                       onChange={(event) =>
                         setAuthNickname(event.target.value)
@@ -951,12 +963,13 @@ export function HomeRoute() {
                 </div>
 
                 <div className="mb-3">
-                  <label className="mb-1.5 block text-[11px] font-medium text-[var(--hp-muted)]">
+                  <label htmlFor="auth-email" className="mb-1.5 block text-[11px] font-medium text-[var(--hp-muted)]">
                     {t('Email')}
                   </label>
 
                   <div className="flex gap-2">
                     <input
+                      id="auth-email"
                       type="email"
                       value={authEmail}
                       onChange={(event) => setAuthEmail(event.target.value)}
@@ -985,12 +998,13 @@ export function HomeRoute() {
                 </div>
 
                 <div className="mb-3">
-                  <label className="mb-1.5 block text-[11px] font-medium text-[var(--hp-muted)]">
+                  <label htmlFor="auth-email-code" className="mb-1.5 block text-[11px] font-medium text-[var(--hp-muted)]">
                     {t('Verification Code')}
                   </label>
 
                   <div className="flex gap-2">
                     <input
+                      id="auth-email-code"
                       value={authEmailCode}
                       onChange={(event) =>
                         setAuthEmailCode(event.target.value)
@@ -1023,10 +1037,11 @@ export function HomeRoute() {
 
                 <div className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1.5 block text-[11px] font-medium text-[var(--hp-muted)]">
+                    <label htmlFor="auth-tel" className="mb-1.5 block text-[11px] font-medium text-[var(--hp-muted)]">
                       {t('Phone')}
                     </label>
                     <input
+                      id="auth-tel"
                       type="tel"
                       value={authTel}
                       onChange={(event) => setAuthTel(event.target.value)}
@@ -1037,10 +1052,11 @@ export function HomeRoute() {
                   </div>
 
                   <div>
-                    <label className="mb-1.5 block text-[11px] font-medium text-[var(--hp-muted)]">
+                    <label htmlFor="auth-birth" className="mb-1.5 block text-[11px] font-medium text-[var(--hp-muted)]">
                       {t('Birth (optional)')}
                     </label>
                     <input
+                      id="auth-birth"
                       type="date"
                       value={authBirth}
                       onChange={(event) => setAuthBirth(event.target.value)}
@@ -1052,11 +1068,12 @@ export function HomeRoute() {
             )}
 
             <div className="mb-3">
-              <label className="mb-1.5 block text-[11px] font-medium text-[var(--hp-muted)]">
+              <label htmlFor="auth-user-id" className="mb-1.5 block text-[11px] font-medium text-[var(--hp-muted)]">
                 {authMode === 'login' ? t('User ID or email') : t('User ID')}
               </label>
 
               <input
+                id="auth-user-id"
                 value={authUserId}
                 onChange={(event) => setAuthUserId(event.target.value)}
                 placeholder={
@@ -1070,11 +1087,12 @@ export function HomeRoute() {
             </div>
 
             <div className="mb-1">
-              <label className="mb-1.5 block text-[11px] font-medium text-[var(--hp-muted)]">
+              <label htmlFor="auth-password" className="mb-1.5 block text-[11px] font-medium text-[var(--hp-muted)]">
                 {t('Password')}
               </label>
 
               <input
+                id="auth-password"
                 type="password"
                 value={authPassword}
                 onChange={(event) => setAuthPassword(event.target.value)}

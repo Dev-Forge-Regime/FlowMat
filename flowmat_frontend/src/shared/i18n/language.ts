@@ -26,7 +26,8 @@ function storedChoice(): string | null {
 
 function browserLanguages(): readonly string[] {
   if (typeof navigator === 'undefined') return []
-  return navigator.languages?.length ? navigator.languages : [navigator.language]
+  if (navigator.languages?.length) return navigator.languages
+  return navigator.language ? [navigator.language] : []
 }
 
 let current: Language = detectLanguage(storedChoice(), browserLanguages())

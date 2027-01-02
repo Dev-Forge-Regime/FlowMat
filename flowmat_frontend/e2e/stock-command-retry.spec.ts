@@ -70,7 +70,7 @@ for (const failure of ['network', 'gateway'] as const) {
       } finally {
         release()
       }
-      await expect(form).toContainText(failure === 'network' ? 'Failed to fetch' : 'Gateway response failed')
+      await expect(form).toContainText(failure === 'network' ? 'The server did not answer. Look whether it was saved before you try again.' : 'Gateway response failed')
       await expect(form).toContainText('The result is unconfirmed.')
       await expect(submit).toBeEnabled()
       await submit.click()
