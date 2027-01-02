@@ -9,6 +9,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface CustomerItemCodeRepository extends JpaRepository<CustomerItemCode, String> {
+    List<CustomerItemCode> findAllByProjectId(String projectId);
+
     List<CustomerItemCode> findAllByProjectIdAndPartnerId(String projectId, String partnerId);
 
     List<CustomerItemCode> findAllByProjectIdAndPartnerIdAndItemIdIn(String projectId, String partnerId, Collection<String> itemIds);

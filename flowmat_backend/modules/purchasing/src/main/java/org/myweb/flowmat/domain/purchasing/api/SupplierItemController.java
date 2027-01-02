@@ -6,6 +6,10 @@ import org.myweb.flowmat.domain.purchasing.api.dto.request.SupplierItemRequest;
 import org.myweb.flowmat.domain.purchasing.api.dto.response.SupplierItemResponse;
 import org.myweb.flowmat.domain.purchasing.application.SupplierItemService;
 import org.myweb.flowmat.global.response.ApiResponse;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.myweb.flowmat.global.sheet.SheetResponse;
+import org.myweb.flowmat.domain.purchasing.application.SupplierItemSheetService;
+import org.myweb.flowmat.domain.purchasing.api.dto.request.SupplierItemSheetRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -23,6 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class SupplierItemController {
 
     private final SupplierItemService service;
+    private final SupplierItemSheetService sheets;
 
     @GetMapping
     public ApiResponse<List<SupplierItemResponse>> list(@RequestParam(value = "projectId", required = false) String projectId) {
@@ -32,6 +37,12 @@ public class SupplierItemController {
     @PutMapping
     public ApiResponse<SupplierItemResponse> set(@RequestBody(required = false) SupplierItemRequest request) {
         return ApiResponse.ok(service.set(request));
+    }
+
+    /** Values from a sheet: what each row would do, or, when it is no dry run, did (docs/architecture/adr/ADR-127-price-sheets.md). */
+    @PostMapping("/sheet")
+    public ApiResponse<SheetResponse> sheet(@RequestBody(required = false) SupplierItemSheetRequest request) {
+        return ApiResponse.ok(sheets.apply(request));
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)

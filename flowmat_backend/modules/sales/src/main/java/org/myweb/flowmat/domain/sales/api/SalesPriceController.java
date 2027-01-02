@@ -8,6 +8,9 @@ import org.myweb.flowmat.domain.sales.api.dto.request.SalesPriceRequest;
 import org.myweb.flowmat.domain.sales.api.dto.response.SalesPriceResponse;
 import org.myweb.flowmat.domain.sales.application.SalesPriceService;
 import org.myweb.flowmat.global.response.ApiResponse;
+import org.myweb.flowmat.global.sheet.SheetResponse;
+import org.myweb.flowmat.domain.sales.application.SalesPriceSheetService;
+import org.myweb.flowmat.domain.sales.api.dto.request.SalesPriceSheetRequest;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -25,6 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class SalesPriceController {
 
     private final SalesPriceService service;
+    private final SalesPriceSheetService sheets;
 
     @GetMapping
     public ApiResponse<List<SalesPriceResponse>> list(@RequestParam(value = "projectId", required = false) String projectId,
@@ -70,5 +74,11 @@ public class SalesPriceController {
     public ApiResponse<Void> deleteTier(@PathVariable("tierId") String tierId) {
         service.deleteTier(tierId);
         return ApiResponse.ok(null);
+    }
+
+    /** Values from a sheet: what each row would do, or, when it is no dry run, did (docs/architecture/adr/ADR-127-price-sheets.md). */
+    @PostMapping("/sheet")
+    public ApiResponse<SheetResponse> sheet(@RequestBody(required = false) SalesPriceSheetRequest request) {
+        return ApiResponse.ok(sheets.apply(request));
     }
 }
