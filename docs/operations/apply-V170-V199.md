@@ -1,6 +1,6 @@
-# V170~V194 적용 안내
+# V170~V199 적용 안내
 
-> **현행 문서** · 확인 2027-01-01(V191, V192, V194, V195, V196, V197, V198, V199는 이 표를 더할 때 적었고 리허설과 앞 판 되돌리기에는 들지 않았다. V169에서 V190까지의 리허설과 V169 판 앱의 되돌리기를 돌렸다, §6). 2026-12-25(V181~V190은 `dev`에 넣는 변경과 함께 적었다. V180과 V193은 비어 있다. V179는 `dev` 468c93b3, 그 앞은 2026-12-23 `dev` 9e0e588. `main` b664e872에는 V178까지 들어갔다. 운영 DB에 어디까지 적용됐는지는 확인한 것이 없으므로 §4의 적용 전 질의로 먼저 본다). 운영 DB에는 사람이 적용한다. 절차의 바탕은 [업그레이드 리허설](backup-restore.md) §5와 [새 판 올리기](pilot-deployment.md) §6이다. 이 문서는 V170~V194에만 해당하는 것을 더한다. V178은 확인 시점의 `dev`에 점·구성선 서버 변경이 함께 들어간 것을 전제한다.
+> **현행 문서** · 확인 2027-01-02(V169→V190 리허설과 V169 판 앱의 되돌리기는 2027-01-01, V190→V199 리허설과 V190 판 앱의 되돌리기는 2027-01-02에 돌렸다, §6. V180과 V193은 비어 있다. 운영 DB에 어디까지 적용됐는지는 확인한 것이 없으므로 §4의 적용 전 질의로 먼저 본다). 운영 DB에는 사람이 적용한다. 절차의 바탕은 [업그레이드 리허설](backup-restore.md) §5와 [새 판 올리기](pilot-deployment.md) §6이다. 이 문서는 V170~V199에만 해당하는 것을 더한다. V178은 점·구성선 서버 변경이 함께 들어간 판을 전제한다.
 
 ## 1. 무엇이 더해지나
 
@@ -37,9 +37,21 @@
 | V198 | `sales_order_line`의 빈 칸 `due_date`와 새 표 `sales_order_date_change`(기본 키, 색인 1개). 줄의 납기와 확정 뒤 바뀐 기록이다([ADR-120](../architecture/adr/ADR-120-order-line-due-dates.md)) | `sales_order_line`에 `ACCESS EXCLUSIVE`(읽기도 기다린다), `project`와 `sales_order`에 `SHARE ROW EXCLUSIVE`(외래 키 때문) | 빈 칸은 표를 다시 쓰지 않고 새 표는 비어 있어 짧다 |
 | V199 | 새 표 `expense_plan`(기본 키, 색인 1개)과 `company_expense`(기본 키, 유일 제약 2개, 색인 2개). 전표 없이 나간 돈과 매달 나갈 예정이다([ADR-122](../architecture/adr/ADR-122-company-expenses.md)) | `project`에 `SHARE ROW EXCLUSIVE`(읽기는 되고 쓰기가 기다린다. 외래 키 때문) | 새 표가 비어 있어 짧다 |
 
-잠금은 목록 표가 30,000행 안팎인 PostgreSQL 16에서 하나씩 적용하며 `pg_locks`에서 읽었다. 20개 모두 표에 적은 것과 같다. 같은 크기에서 걸린 시간은 20개를 합쳐 1초가 되지 않는다(§6).
+잠금은 목록 표가 30,000행 안팎인 PostgreSQL 16에서 하나씩 적용하며 `pg_locks`에서 읽었다. 28개 모두 표에 적은 것과 같다(V191~V199는 2027-01-02). 같은 크기에서 걸린 시간은 V170~V190이 합쳐 1초, V191~V199가 합쳐 0.1초 안팎이다(§6).
 
 문장이 빨라도 **앞선 긴 트랜잭션**이 그 표를 잡고 있으면 마이그레이션이 기다리고, 그 뒤의 요청도 줄을 선다. 적용 전에 §4의 마지막 질의를 본다.
+
+V197과 V198은 읽기까지 막는 잠금이라 따로 해 보았다(2027-01-02, 긴 트랜잭션을 열어 둔 채 마이그레이션을 걸고 다른 접속에서 한 줄을 읽고 고쳤다). 긴 트랜잭션이 끝나면 모두 풀린다.
+
+| 마이그레이션 | 열려 있던 트랜잭션 | 기다린 것 | 그대로 된 것 |
+|---|---|---|---|
+| V197 | 수주 줄을 읽음 | 수주 줄의 읽기·쓰기, `project`의 쓰기 | 출하 줄, 전표 줄 |
+| V197 | 출하 줄을 읽음 | 수주 줄과 출하 줄의 읽기·쓰기, `project`의 쓰기 | 전표 줄 |
+| V197 | 전표 줄을 읽음 | 세 줄 표의 읽기·쓰기, `project`의 쓰기 | 수주(`sales_order`) |
+| V198 | 수주 줄을 읽음 | 수주 줄의 읽기·쓰기 | 출하 줄, 전표 줄 |
+| V198 | 수주를 고침 | 수주 줄의 읽기·쓰기, 수주와 `project`의 쓰기 | 수주 읽기, 출하 줄, 전표 줄 |
+
+V197은 앞에서 얻은 잠금을 쥔 채 다음 표를 기다린다. 전표 줄만 읽는 트랜잭션이 수주 줄까지 세운다.
 
 ## 2. 순서
 
@@ -56,7 +68,7 @@
    ```
 
 4. 새 묶음을 풀고 앱을 띄운다([새 판 올리기](pilot-deployment.md) §6). 되돌릴 때 쓸 앞 묶음(`flowmat-pilot-<앞 커밋>.tar.gz`)이 남아 있는지 먼저 본다. DB가 먼저 올라가고(Flyway) 그 뒤에 앱이 요청을 받는다. 따로 DB만 먼저 올리는 단계는 없다.
-   - **앱이 뜨지 않아도 DB는 이미 V190일 수 있다.** 앱은 마이그레이션 뒤에 운영 설정(`Invalid production configuration`)을 검사한다. 설정을 고쳐 다시 띄우면 이어진다. 마이그레이션을 되돌릴 필요는 없다. V169 판 뒤로 늘어난 필수 설정은 없다.
+   - **앱이 뜨지 않아도 DB는 이미 V199일 수 있다.** 앱은 마이그레이션 뒤에 운영 설정(`Invalid production configuration`)을 검사한다. 설정을 고쳐 다시 띄우면 이어진다. 마이그레이션을 되돌릴 필요는 없다. V169 판 뒤로 늘어난 필수 설정은 없다(V190 뒤도 같다).
 5. §4의 적용 후 질의를 돌린다.
 
 DB가 V169보다 앞이면 그 사이의 마이그레이션도 함께 적용된다. 이 문서는 그것을 다루지 않는다.
@@ -69,7 +81,7 @@ DUMP=/path/to/flowmat.dump scripts/ops/upgrade-rehearsal.sh
 
 `flowmat_backend/.env`가 없는 곳에서는 `ENV_FILE=none`과 `DB`, `DB_USER`, `DB_PASSWORD`, 그리고 앱의 나머지 설정(`JWT_SECRET`, `MAIL_*`, `FRONTEND_URL`, `APP_OAUTH2_REDIRECT_URI`, `APP_CORS_ALLOWED_ORIGINS`)을 셸에서 준다. 운영과 같은 `PROFILE=prod`로 돌리려면 주소는 `https`이고 메일 사용자와 비밀번호가 비어 있지 않아야 한다. 리허설용 가짜 값이면 된다.
 
-기대하는 결과: 적용한 마이그레이션 20개(V180은 비어 있다), 실패한 마이그레이션 0, 사본 버전 190, 새 색인 14개, 새 표 11개(`payment_release`, `bank_depositor_memory`, `supplier_payment_release`, `sales_credit_note_allowance`, `bank_payee_memory`, `billing_period_close`, `unbilled_receipt_close`, `purchase_credit_note`, `purchase_credit_note_line`, `purchase_credit_note_credit`, `supplier_refund`), 사라진 표 없음(`ALLOW_DROPPED` 불필요), 다시 띄우면 적용 0.
+기대하는 결과: 적용한 마이그레이션 28개(V180과 V193은 비어 있다), 실패한 마이그레이션 0, 사본 버전 199, 새 색인 14개(V181~V190), 새 표 21개(`payment_release`, `bank_depositor_memory`, `supplier_payment_release`, `sales_credit_note_allowance`, `bank_payee_memory`, `billing_period_close`, `unbilled_receipt_close`, `purchase_credit_note`, `purchase_credit_note_line`, `purchase_credit_note_credit`, `supplier_refund`, `drawing_image`, `sales_price_tier`, `collection_contact`, `sales_order_purchase`, `purchase_cost`, `purchase_cost_share`, `customer_item_code`, `sales_order_date_change`, `expense_plan`, `company_expense`), 사라진 표 없음(`ALLOW_DROPPED` 불필요), 다시 띄우면 적용 0. 사본이 이미 V190이면 8개와 새 표 10개(`drawing_image`부터)다.
 
 ## 4. 적용 전후 확인(읽기 전용)
 
@@ -101,13 +113,15 @@ SELECT pid, state, now() - xact_start AS xact_age
 적용 후:
 
 ```sql
--- 194, t
+-- 199, t
 SELECT version, success FROM flyway_schema_history ORDER BY installed_rank DESC LIMIT 1;
--- 9줄, 모두 is_nullable = YES
+-- 16줄, 모두 is_nullable = YES
 SELECT table_name, column_name, data_type, is_nullable FROM information_schema.columns
  WHERE table_schema = 'public' AND (
    (table_name = 'workflow_editor_document' AND column_name IN ('units','drawing_scale','layers_json','extra_json','blocks_json','layouts_json')) OR
-   (table_name = 'workflow_editor_element' AND column_name IN ('layer_id','by_layer_json','extra_json')))
+   (table_name = 'workflow_editor_element' AND column_name IN ('layer_id','by_layer_json','extra_json')) OR
+   (table_name IN ('sales_order_line','sales_shipment_line','sales_invoice_line') AND column_name IN ('customer_item_code','customer_item_name')) OR
+   (table_name = 'sales_order_line' AND column_name = 'due_date'))
  ORDER BY 1, 2;
 -- 열네 색인 이름이 모두 나온다(NULL이 아니다)
 SELECT to_regclass('idx_sales_order_page'), to_regclass('idx_sales_invoice_page'), to_regclass('idx_purchase_invoice_page'), to_regclass('idx_work_order_page'),
@@ -115,11 +129,13 @@ SELECT to_regclass('idx_sales_order_page'), to_regclass('idx_sales_invoice_page'
        to_regclass('idx_inventory_page'), to_regclass('idx_lot_master_page'), to_regclass('idx_quality_inspection_page'),
        to_regclass('idx_defect_log_page'), to_regclass('idx_nonconformity_page'), to_regclass('idx_warehouse_task_page'),
        to_regclass('idx_production_run_page'), to_regclass('idx_opportunity_page');
--- 열네 표 이름이 모두 나온다(NULL이 아니다)
+-- 스물한 표 이름이 모두 나온다(NULL이 아니다)
 SELECT to_regclass('payment_release'), to_regclass('bank_depositor_memory'), to_regclass('supplier_payment_release'),
        to_regclass('sales_credit_note_allowance'), to_regclass('bank_payee_memory'), to_regclass('billing_period_close'), to_regclass('unbilled_receipt_close'),
        to_regclass('purchase_credit_note'), to_regclass('purchase_credit_note_line'), to_regclass('purchase_credit_note_credit'),
-       to_regclass('supplier_refund'), to_regclass('drawing_image'), to_regclass('sales_price_tier'), to_regclass('collection_contact');
+       to_regclass('supplier_refund'), to_regclass('drawing_image'), to_regclass('sales_price_tier'), to_regclass('collection_contact'),
+       to_regclass('sales_order_purchase'), to_regclass('purchase_cost'), to_regclass('purchase_cost_share'), to_regclass('customer_item_code'),
+       to_regclass('sales_order_date_change'), to_regclass('expense_plan'), to_regclass('company_expense');
 -- 목록 끝에 dimension, polyline, insert, leader, point, xline, ray, table, wipeout, image가 있고 convalidated = t
 SELECT pg_get_constraintdef(oid), convalidated FROM pg_constraint
  WHERE conname = 'workflow_editor_element_element_type_check';
@@ -142,8 +158,10 @@ docker exec -i flowmat-pilot-postgres-1 psql -q -U flowmat -d flowmat_before -f 
 
 그다음 `.env`의 `POSTGRES_DB`를 `flowmat_before`로 바꾸고, 앞 묶음을 풀어 앱을 띄운다. 매일 백업도 같은 `.env`를 읽으므로 새 DB를 뜬다.
 
-DB를 지금 판에 두고 앱만 되돌리는 것은 아래와 같다. **V169 판 앱(`main` 259c32f)은 V190 DB에서 띄워 확인했다**(2027-01-01, §6). 그 뒤의 판에 대한 말은 그때그때 확인한 것이다. 지시선 항목은 `dev`(d27d20a2, V175까지) 백엔드를 V176에 띄워 보았고, "코드로 본 것"이라고 적은 것은 띄워 보지 않았다.
+DB를 지금 판에 두고 앱만 되돌리는 것은 아래와 같다. **V169 판 앱(`main` 259c32f)은 V190 DB에서(2027-01-01), V190 판 앱(`dev` 3754e7c4)은 V199 DB에서(2027-01-02) 띄워 확인했다**(§6). V169 판 앱을 V199 DB에 띄우지는 않았다. 그 뒤의 판에 대한 말은 그때그때 확인한 것이다. 지시선 항목은 `dev`(d27d20a2, V175까지) 백엔드를 V176에 띄워 보았고, "코드로 본 것"이라고 적은 것은 띄워 보지 않았다.
 
+- **V190 판 앱에서 되는 것:** 로그인, 목록, 발주부터 지급까지와 수주 확정·출하·전표·입금의 새 쓰기. 새 판이 만든 수주의 출하·전표·입금, 견적 고치기와 확정, 발주를 만든 수주의 취소, 부대비용이 붙은 입고의 반품도 된다. 쓴 뒤에도 재고는 기록마다 원장의 합과 같다.
+- **V190 판 앱에 없는 것:** 자금 예정표, 오늘 할 일, 거래 현황, 연체 거래처와 독촉 기록, 수량·기간 단가, 고객 품번, 회사 경비와 지출 예정, 현금 출납, 매입 부대비용의 주소가 404(단가 구간 읽기는 405)다. 수주 답에 줄의 납기, 고객 품번, 납기 변경 기록이 없다.
 - **V169 판 앱에서 되는 것:** 로그인, 주요 목록, 발주부터 지급까지와 수주부터 입금까지의 쓰기, 저장 버전 1인 도면의 저장과 발행. 재고의 합은 쓴 뒤에도 원장의 합과 같다.
 - **V169 판 앱과 새 판에서 저장한 도면:** 아래의 도면 항목은 V170 뒤의 앞 판 이야기다. V169 판 앱은 이렇다.
   - 읽기와 발행은 된다. 도면층, 블록, 배치는 답에 없지만 DB에는 남는다.
@@ -151,7 +169,7 @@ DB를 지금 판에 두고 앱만 되돌리는 것은 아래와 같다. **V169 �
   - 다른 요소의 변경은 된다(500이 아니다). V169 판은 바뀐 요소만 검사한다.
   - 저장 버전을 1로 적어 보내면 아는 종류만 있는 도면은 저장되고 저장 버전이 1로 내려간다. 도면층, 블록, 배치는 그대로 남고, 새 판에서 다시 저장하면 버전이 돌아온다.
   - 화면이 이런 도면을 어떻게 보이는지는 확인하지 않았다.
-- **기동:** Flyway는 기본값으로 자기보다 새 버전이 적용돼 있는 것을 넘긴다(이 저장소는 그 설정을 바꾸지 않는다). 로그에 `has a version (190) that is newer than the latest available migration` 경고가 한 줄 나온다. Hibernate는 `ddl-auto: none`이라 모르는 표와 칸을 검사하지 않는다.
+- **기동:** Flyway는 기본값으로 자기보다 새 버전이 적용돼 있는 것을 넘긴다(이 저장소는 그 설정을 바꾸지 않는다). 로그에 `has a version (…) that is newer than the latest available migration` 경고가 한 줄 나온다(V190 판 앱은 `(199) … (190)`). Hibernate는 `ddl-auto: none`이라 모르는 표와 칸을 검사하지 않는다.
 - **지시선(V176):** 지시선이 든 도면은 읽기와 발행은 된다. 문서 전체 저장은 400(`Unsupported editor element type.`), **다른 요소의 변경도 500**이다(앞 판은 저장할 때 모든 요소의 종류를 알아야 한다). 화면은 `schemaVersion` 3을 모른다. 도면 화면은 "Unsupported EditorDocument schemaVersion: 3" 오류만 보이고, 작업 캔버스는 그리기 층이 비어 보인다(그 위의 저장은 판이 맞지 않아 409). 지시선은 도면 화면에서 만든다.
 - **점·구성선·광선(V178):** 지시선과 같은 길이다. 이 요소가 든 도면은 읽기와 발행은 되고, 문서 전체 저장은 400, **다른 요소의 변경은 500**이다(코드로 본 것). 화면은 `schemaVersion` 4를 모르므로 지시선 때처럼 보인다. 도면 화면에서 그린다.
 - **표(V178 뒤, 마이그레이션 없음):** 표가 든 도면을 `table`을 모르는 V178 판 앱으로 되돌리면 읽기와 그 표 지우기는 되고, 다른 요소의 변경은 400(`does not know: table`), 문서 전체 저장은 400이다. V177 이하의 앱은 위의 점·구성선과 같다. 화면은 `schemaVersion` 5를 모르면 읽지 못한다.
@@ -170,9 +188,14 @@ DB를 지금 판에 두고 앱만 되돌리는 것은 아래와 같다. **V169 �
 - **연체 독촉 기록(V194):** 앞 판은 읽지 않는다. 적은 기록은 표에 남는다.
 - **수주로 산 것(V195):** 앞 판은 읽지 않는다. 만든 발주는 보통 발주로 보이고, 수주와 이은 기록은 표에 남는다.
 - **매입 부대비용(V196):** 앞 판은 읽지 않는다. 앞 판의 손익에는 부대비용이 빠지고, 적은 비용은 표에 남는다.
-- **고객 품번(V197):** 앞 판은 읽지 않는다. 앞 판이 쓴 문서의 줄에는 고객 품번이 비고, 적은 품번은 표에 남는다.
-- **줄의 납기(V198):** 앞 판은 읽지 않고 수주의 납기만 본다. 줄에 따로 적은 납기는 표에 남지만 앞 판의 목록과 자금 예정표에는 보이지 않는다.
-- **회사 경비(V199):** 앞 판은 읽지 않는다. 앞 판의 자금 예정표에는 매달 나가는 경비가 없고, 적은 것은 표에 남는다.
+- **고객 품번(V197):** 앞 판은 읽지 않는다. 앞 판이 쓴 문서의 줄에는 고객 품번이 비고, 적은 품번은 표에 남는다. **새 판에서 품번이 적힌 수주를 앞 판에서 출하하고 전표를 내면 출하 줄과 전표 줄에는 품번이 없다.** 앞 판에서 견적을 고치면 그 견적 줄에 있던 품번이 지워진다.
+- **줄의 납기(V198):** 앞 판은 읽지 않고 수주의 납기만 본다. 확정한 수주의 줄 납기는 표에 남지만 앞 판에는 보이지 않는다. **앞 판에서 견적을 고치면 줄을 다시 적으므로 줄 납기가 지워진다.** 되돌리기 전에 아래의 질의로 줄 납기나 품번이 있는 견적을 세고, 있으면 앞 판에서 고치지 않는다.
+
+  ```sql
+  SELECT o.order_number FROM sales_order o JOIN sales_order_line l USING (sales_order_id)
+   WHERE o.status = 'quote' AND (l.due_date IS NOT NULL OR l.customer_item_code IS NOT NULL) GROUP BY 1 ORDER BY 1;
+  ```
+- **회사 경비(V199):** 앞 판은 읽지 않는다. 적은 것은 표에 남는다. V190 판에는 자금 예정표와 현금 출납이 없다.
 - **마이너스 매입 전표·지급 되돌림(V187):** 앞 판은 읽지 않는다. **마이너스 전표로 뺀 금액을 다시 갚을 돈으로 보고**, 되돌려 받은 돈을 선급으로 본다(되돌림이 있는 지급도 취소할 수 있다). 마이너스 전표가 쓴 반품 크레딧을 상계가 다시 쓸 수 있다. 입고를 풀어 준 전표는 원 전표와 새 전표가 둘 다 갚을 돈이 된다. 되돌리기 전에 마이너스 전표와 되돌림을 취소한다.
 - **새 칸의 값:** 앞 판은 그 칸을 모르므로 도면을 저장해도 덮어쓰지 않는다.
 - **도면:** 새 판에서 블록을 놓았거나(`insert`, V170까지의 앱이 모른다) 일점쇄선(`dashdot`)을 쓴 도면은 앞 판이 그 요소를 저장할 때 거절한다. 화면이 도면을 어떻게 보이는지는 확인하지 않았다.
@@ -198,7 +221,9 @@ SELECT schema_version, count(*) FROM workflow_editor_document GROUP BY 1 ORDER B
 
 V170보다 앞선 앱으로 되돌리면 `dimension`, `polyline` 요소가 있는 도면도 같은 식으로 저장이 거절된다.
 
-## 6. 리허설 (2027-01-01)
+## 6. 리허설
+
+### V169 → V190 (2027-01-01)
 
 버리는 PostgreSQL 16에 V169 판 앱(`main` 259c32f)으로 빈 DB를 만들고 가짜 자료를 넣었다. 발주, 입고, 매입 전표, 지급, 수주, 출하, 매출 전표, 입금, 작업지시, 생산 실행, 영업 기회, 검사, 불량, 부적합, 창고 작업을 앱의 API로 한 벌 적은 뒤 30,000벌로 늘렸다. 재고 90,008건, 원장 약 210,000줄, 도면 요소 60,006개, 덤프 26 MB다. 실제 고객 자료는 쓰지 않았다.
 
@@ -228,3 +253,24 @@ V170보다 앞선 앱으로 되돌리면 `dimension`, `polyline` 요소가 있�
 | V179 | 13 ms | V190 | 84 ms |
 
 돌리지 않은 것: 파일럿 묶음과 `docker compose`로 올리기(같은 jar를 스크립트로 띄웠다), 사용자가 쓰는 동안의 적용, V170~V187 사이의 판으로 되돌리기, 앞 판의 화면. 운영 DB의 크기는 모르므로 시간은 그 덤프의 리허설(§3)에서 다시 본다.
+
+### V190 → V199 (2027-01-02)
+
+같은 방법이다. 버리는 PostgreSQL 16에 V190 판 앱(`dev` 3754e7c4, V191이 들어가기 바로 앞)으로 위의 한 벌을 API로 적고 SQL로 30,000벌을 늘렸다. 목록 표마다 약 30,000행, 재고 60,002건, 원장 150,005줄, 도면 요소 60,002개, 덤프 9 MB다. 위보다 프로젝트와 덤프가 작다.
+
+| 한 일 | 결과 |
+|---|---|
+| `upgrade-rehearsal.sh`(`dev`와 `prod`, 한 번씩, 새 판은 `dev` 62838ecc) | 통과. 8개 적용, 실패 0, 표 178개의 행과 프로젝트 합계가 그대로, 새 표 10개, 다시 띄우면 적용 0 |
+| 적용 앞뒤의 합계 | 같다: 재고와 원장(재고 기록마다도), 매출·매입 전표의 공급가·세액·합계, 입금·지급과 그 배분, 미수금 |
+| V190 판 앱을 V199 DB에 띄움(§5) | 뜬다. 결과는 §5에 적은 대로다 |
+
+마이그레이션마다 걸린 시간(두 번 가운데 긴 것):
+
+| 버전 | 시간 | 버전 | 시간 |
+|---|---|---|---|
+| V191 | 12 ms | V196 | 8 ms |
+| V192 | 7 ms | V197 | 8 ms |
+| V194 | 9 ms | V198 | 7 ms |
+| V195 | 4 ms | V199 | 14 ms |
+
+돌리지 않은 것: 파일럿 묶음과 `docker compose`, 앱을 쓰는 동안의 적용(잠금은 §1처럼 SQL로 보았다), 백업 복원과 `daily-backup.sh`, V191~V198 사이의 판으로 되돌리기, V169 판 앱을 V199 DB에 띄우기, 앞 판의 화면(API로만 보았다).
