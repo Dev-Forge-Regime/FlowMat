@@ -42,6 +42,8 @@ psql "$DB" -c "select * from project_product_move where returned_at is null"
 
 ## 전환하는 날의 순서
 
+**처음으로 표시하기 전에** V200을 낸 뒤의 서버 로그 전부에서 `did not pass ErpMoves.requireErpHere`를 찾는다. 한 줄이라도 있으면 검사를 빠뜨린 ERP 쓰기가 있다는 뜻이다. 먼저 고치고, 그때까지 표시하지 않는다. 표시가 없을 때는 로그만 남지만, 한 프로젝트라도 표시하면 그 쓰기는 **모든 회사에서** 500이 된다.
+
 1. 앞선 리허설의 대조가 같았고, 14일 동안 마이그레이션을 내지 않기로 했는지 본다. 주소 설정을 넣고 FlowMat을 띄워 둔다.
 2. FlowMat DB를 [백업](backup-restore.md)한다.
 3. **표시한다.** 이제 그 프로젝트의 ERP 기록은 변하지 않는다. 화면에 알림이 보이는지 본다.
