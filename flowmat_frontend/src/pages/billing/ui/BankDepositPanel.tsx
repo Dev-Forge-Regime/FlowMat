@@ -267,7 +267,7 @@ function RememberedDepositors({ projectId }: { projectId: string }) {
     {(list.isError || forget.isError) && <p role="alert">{errorMessage(list.error ?? forget.error)}</p>}
     {list.isSuccess && rows.length === 0 && <p className="inspector-hint">{t('No name is remembered yet.')}</p>}
     {rows.length > 0 && <table aria-label={t('Remembered depositor names')} data-width="full" data-align="left">
-      <thead><tr><th>{t('Depositor')}</th><th>{t('Customer')}</th><th /></tr></thead>
+      <thead><tr><th>{t('Depositor')}</th><th>{t('Customer')}</th><th><span className="sr-only">{t('Row actions')}</span></th></tr></thead>
       <tbody>{rows.map((one) => <tr key={one.memoryId}>
         <td>{one.depositor}</td>
         <td>{one.partnerName}{!one.active && <span className="ui-aside">· {t('switched off')}</span>}</td>

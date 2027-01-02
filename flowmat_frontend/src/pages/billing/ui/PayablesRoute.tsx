@@ -165,14 +165,14 @@ function PurchaseInvoiceList({ projectId }: { projectId: string }) {
     {query.isSuccess && invoices.length === 0 && <EmptyState message={search.text ? t('No supplier invoices match.') : t('No supplier invoices yet.')} />}
     {invoices.length > 0 && <table aria-label={t('Supplier invoice list')} className="billing-documents" data-width="full" data-align="left">
       <thead><tr><th>{t('Number')}</th><th>{t('Supplier')}</th><th>{t("Supplier's number")}</th><th>{t('Issue date')}</th>
-        <th>{t('Payment due')}</th><th className="num">{t('Total')}</th><th className="num">{t('Paid')}</th><th className="num">{t('Balance')}</th><th>{t('Status')}</th><th /></tr></thead>
+        <th>{t('Payment due')}</th><th className="num">{t('Total')}</th><th className="num">{t('Paid')}</th><th className="num">{t('Balance')}</th><th>{t('Status')}</th><th><span className="sr-only">{t('Row actions')}</span></th></tr></thead>
       <tbody>{invoices.map((one) => <tr key={one.invoiceId} className={one.status === 'cancelled' ? 'is-off' : undefined}>
         <td className="ui-nowrap-text">{one.invoiceNumber}</td><td>{one.partnerName}</td><td className="ui-nowrap-text">{one.supplierInvoiceNumber ?? '—'}</td><td className="ui-nowrap-text">{one.issueDate}</td>
         <td className="ui-nowrap-text">{one.dueDate}</td><td className="num">{won(one.totalAmount)}{(one.creditedAmount ?? 0) > 0 &&
           <div className="inspector-hint">{t('credit notes {amount}', { amount: `−${won(one.creditedAmount!)}` })}</div>}</td><td className="num">{won(one.paidAmount)}</td><td className="num">{won(one.balance)}</td>
         <td><StatusMark tone={one.status === 'cancelled' ? 'off' : one.balance === 0 ? 'good' : 'doing'}>{one.status === 'cancelled' ? t('Cancelled') : one.balance === 0 ? t('Paid in full') : t('Recorded')}</StatusMark></td>
         <td className="ui-cluster">{one.status === 'recorded' && <>
-          <button type="button" aria-label={t('Credit note for {number}', { number: one.invoiceNumber })}
+          <button type="button" aria-label={t('Supplier credit note for {number}', { number: one.invoiceNumber })}
             onClick={() => setCreditingId(one.invoiceId)}>{t('Supplier credit note')}</button>
           {inClosedMonth(closed, one.issueDate) ? <ClosedCancelNote closedThrough={closed!} /> : <>
             <input aria-label={t('Reason to cancel {number}', { number: one.invoiceNumber })} value={reasons[one.invoiceId] ?? ''}

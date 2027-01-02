@@ -37,7 +37,7 @@ export function LotRecall({ projectId, lot }: { projectId: string; lot: LotDto }
         </button>
       ) : (
         <>
-          <h4 className="ui-mb4">{t('Recall from {lot}', { lot: lot.lotNo })}</h4>
+          <h3 className="ui-as-h4 ui-mb4">{t('Recall from {lot}', { lot: lot.lotNo })}</h3>
           {recallQuery.isError && <p className="ui-danger ui-caption">{errorMessage(recallQuery.error, 'Failed to trace the LOT.')}</p>}
           {recallQuery.data && (
             <p aria-label={t('Recall summary')} className="ui-mb6 ui-caption">

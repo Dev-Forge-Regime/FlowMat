@@ -52,7 +52,7 @@ export function StockTransfersPanel({ projectId }: { projectId: string }) {
                   <tr key={routeText(route)} className="ui-row">
                     <td className="ui-cell--snug">{routeText(route)}</td>
                     <td className="ui-cell--snug ui-right ui-nowrap-text">{route.moves}</td>
-                    <td className="ui-cell--snug ui-secondary">{routeItemsText(route)}</td>
+                    <td className="ui-cell--snug">{routeItemsText(route)}</td>
                   </tr>
                 ))}
               </tbody>

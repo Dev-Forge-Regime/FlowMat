@@ -104,7 +104,7 @@ export function UnitsPanel({ canManage }: { canManage: boolean }) {
                 <th className="inv-cell-roomy">{t('Name')}</th>
                 <th className="inv-cell-roomy">{t('Type')}</th>
                 <th className="inv-cell-roomy">{t('Converts to')}</th>
-                {canManage && <th className="inv-cell-roomy"></th>}
+                {canManage && <th className="inv-cell-roomy"><span className="sr-only">{t('Row actions')}</span></th>}
               </tr>
             </thead>
             <tbody>
@@ -113,14 +113,13 @@ export function UnitsPanel({ canManage }: { canManage: boolean }) {
                   key={unit.unitId}
                   style={{
                     borderBottom: '1px solid var(--border)',
-                    opacity: unit.activeYn === 'Y' ? 1 : 0.5,
                     background: editing?.unitId === unit.unitId ? 'var(--accent-bg)' : undefined,
                   }}
                 >
                   <td className="inv-cell-roomy"><code>{unit.unitCode}</code></td>
-                  <td className="inv-cell-roomy">{unit.unitName}</td>
-                  <td className="inv-cell-roomy ui-dim">{nameOf('unitType', unit.unitType)}</td>
-                  <td className="inv-cell-roomy ui-dim">
+                  <td className="inv-cell-roomy">{unit.unitName}{unit.activeYn !== 'Y' && <span className="inspector-hint"> · {t('Inactive')}</span>}</td>
+                  <td className="inv-cell-roomy">{nameOf('unitType', unit.unitType)}</td>
+                  <td className="inv-cell-roomy">
                     {unit.baseUnitCode ? `1 ${unit.unitCode} = ${formatQty(unit.conversionRate)} ${unit.baseUnitCode}` : t('base unit')}
                   </td>
                   {canManage && (

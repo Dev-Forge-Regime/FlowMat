@@ -87,7 +87,7 @@ function PaletteRow({ tool, label, hint, active, draggable, onClick }: {
       <span
         className={cn(
           'flex h-5 w-5 flex-shrink-0 items-center justify-center',
-          active ? 'text-[var(--accent)]' : 'text-[var(--text)] opacity-70',
+          active ? 'text-[var(--accent)]' : 'text-[var(--text)]',
         )}
       >
         <Icon className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
@@ -136,11 +136,11 @@ function Section({ title, count, children }: { title: string; count: number; chi
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
-        className="flex w-full items-center gap-1 px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--text)] opacity-70 transition-opacity hover:opacity-100"
+        className="flex w-full items-center gap-1 px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--text)]"
       >
         {open ? <ChevronDown className="h-3 w-3" aria-hidden="true" /> : <ChevronRight className="h-3 w-3" aria-hidden="true" />}
         <span>{t(title)}</span>
-        <span className="ml-auto font-normal normal-case tracking-normal opacity-70">{count}</span>
+        <span className="ml-auto font-normal normal-case tracking-normal">{count}</span>
       </button>
       {open && children}
     </div>
@@ -234,7 +234,7 @@ export function NodePaletteSidebar({ paletteDefinitions, activeTool, setActiveTo
               {showPointer && pointer}
             </div>
           )}
-          {count === 0 && <p className="px-3 py-2 text-xs text-[var(--text)] opacity-70">{t('No node matches.')}</p>}
+          {count === 0 && <p className="px-3 py-2 text-xs text-[var(--text)]">{t('No node matches.')}</p>}
         </Section>
       </div>
     </div>

@@ -164,7 +164,7 @@ export function LocationsPanel({ projectId }: { projectId: string }) {
         </EmptyState>)}
       {shown.length > 0 && <table aria-label={t('Storage locations')} data-width="full">
         <thead><tr><th>{t('Code')}</th><th>{t('Name')}</th><th>{t('Kind')}</th><th>{t('Storage')}</th><th>{t('Path')}</th><th>{t('Stock')}</th><th>{t('Status')}</th><th>{t('Actions')}</th></tr></thead>
-        <tbody>{shown.map((location) => <tr key={location.locationId} style={{ opacity: location.active ? 1 : 0.6 }}>
+        <tbody>{shown.map((location) => <tr key={location.locationId}>
           <td style={{ paddingLeft: 6 + location.depth * 16 }}>{location.locationCode}</td>
           <td>{location.locationName ?? '—'}</td>
           <td>{t(LOCATION_TYPE_LABELS[location.locationType])}</td>

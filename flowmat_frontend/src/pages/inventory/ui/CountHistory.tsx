@@ -23,7 +23,7 @@ export function CountHistory({ projectId }: { projectId: string }) {
 
   return (
     <section aria-label={t('Past counts')} className="ui-mt24">
-      <h4 className="ui-mb6">{t('Past counts')}</h4>
+      <h2 className="ui-as-h4 ui-mb6">{t('Past counts')}</h2>
       {historyQuery.isError && (
         <p className="ui-danger ui-caption">{errorMessage(historyQuery.error, 'Failed to load past counts.')}</p>
       )}
@@ -34,16 +34,16 @@ export function CountHistory({ projectId }: { projectId: string }) {
             {new Date(count.countedAt).toLocaleString(dateLocale())} · {count.countedBy ?? '?'} · {t(count.adjusted === 1 ? '{count} record changed' : '{count} records changed', { count: count.adjusted })} <span className="ui-success">+{formatQty(count.increase)}</span> /{' '}
             <span className="ui-danger">-{formatQty(count.decrease)}</span> · {t('value today')}{' '}
             <strong style={{ color: tone(count.valueChange) }}>{signed(count.valueChange)}</strong>
-            {!count.valueComplete && <span className="ui-meta--faint"> {t('(some items have no unit cost)')}</span>}
+            {!count.valueComplete && <span> {t('(some items have no unit cost)')}</span>}
             {count.valueAtCount != null && (
               <>
                 {' ' + t('· at the count') + ' '}
                 <strong style={{ color: tone(count.valueAtCount) }}>{signed(count.valueAtCount)}</strong>
-                {count.valueAtCountEstimated && <span className="ui-meta--faint"> {t('(estimated)')}</span>}
-                {count.valueAtCountComplete === false && <span className="ui-meta--faint"> {t('(some items had no unit cost then)')}</span>}
+                {count.valueAtCountEstimated && <span> {t('(estimated)')}</span>}
+                {count.valueAtCountComplete === false && <span> {t('(some items had no unit cost then)')}</span>}
               </>
             )}
-            {count.note && <span className="ui-dim"> · {count.note}</span>}
+            {count.note && <span> · {count.note}</span>}
           </summary>
           <table aria-label={t('Counted lines')} data-width="full" data-size="caption" data-gap="above-snug">
             <tbody>

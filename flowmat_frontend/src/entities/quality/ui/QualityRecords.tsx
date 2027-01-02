@@ -70,7 +70,7 @@ export function InspectionList({
               {item.runNumber ? ` · ${t('run {number}', { number: item.runNumber })}` : ''}
             </div>
             {item.note && <div>{item.note}</div>}
-            <div className="ui-dim">
+            <div>
               {item.inspectedBy} · {new Date(item.inspectedAt).toLocaleString(dateLocale())}
             </div>
             {onLogDefect && item.resultStatus === 'fail' && (
@@ -129,7 +129,7 @@ export function DefectList({
             {item.runNumber ? ` · ${t('run {number}', { number: item.runNumber })}` : ''}
           </div>
           {item.reason && <div>{item.reason}</div>}
-          <div className="ui-dim">
+          <div>
             {t('Logged by {name}', { name: item.loggedBy })} · {new Date(item.loggedAt).toLocaleString(dateLocale())}
             {item.resolved && item.resolvedAt && (
               <>

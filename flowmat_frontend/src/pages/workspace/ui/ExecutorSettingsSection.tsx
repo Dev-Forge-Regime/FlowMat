@@ -75,7 +75,7 @@ export function ExecutorSettingsSection({ processId, projectId }: { processId: s
   const summary = settings.filter((field) => inUse(field, toDraft(settings, config)))
   return <section aria-label={t('Executor settings')} className="inspector__section ui-detail">
     <h4 className="ui-bar--flush">{t('Executor settings')}</h4>
-    <p className="ui-caption ui-dim8">{t(descriptor.title)} <span>{descriptor.executorId}</span></p>
+    <p className="ui-caption">{t(descriptor.title)} <span>{descriptor.executorId}</span></p>
     {!editing && <>
       <dl>
         {summary.map((field) => <div key={field.name} className="ui-flex-row">

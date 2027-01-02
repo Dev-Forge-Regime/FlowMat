@@ -117,8 +117,8 @@ export function SuppliersPanel({ projectId, items }: { projectId: string; items:
       {query.isError && <p role="alert">{errorMessage(query.error, t('Could not load the suppliers.'))}</p>}
       {query.isSuccess && all.length === 0 && <EmptyState message={t('No suppliers listed; purchase orders name any supplier.')} />}
       {all.length > 0 && <table aria-label={t('Supplier list')} data-width="full">
-        <thead><tr><th>{t('Name')}</th><th>{t('Contact')}</th><th>{t('Lead time')}</th><th>{t('Status')}</th><th /></tr></thead>
-        <tbody>{all.map((one) => <tr key={one.supplierId} style={{ color: one.active ? undefined : '#6b7280' }}>
+        <thead><tr><th>{t('Name')}</th><th>{t('Contact')}</th><th>{t('Lead time')}</th><th>{t('Status')}</th><th><span className="sr-only">{t('Row actions')}</span></th></tr></thead>
+        <tbody>{all.map((one) => <tr key={one.supplierId}>
           <td>{one.supplierName}</td>
           <td>{one.contact ?? '—'}</td>
           <td>{leadTimeText(one.leadTimeDays) || '—'}</td>
@@ -220,7 +220,7 @@ export function SuppliersPanel({ projectId, items }: { projectId: string; items:
       <p className="inspector-hint">{t('Drafts from the reorder list and from work order needs go to each item\'s usual supplier, expected after its lead time.')}</p>
       {usual.length > 0 && <table aria-label={t('Usual suppliers')} data-width="full">
         <thead><tr><th>{t('Item')}</th><th>{t('Supplier')}</th><th>{t('Their code')}</th><th>{t('Their price')}</th></tr></thead>
-        <tbody>{usual.map((one) => <tr key={one.supplierItemId} style={{ color: one.supplierActive ? undefined : '#6b7280' }}>
+        <tbody>{usual.map((one) => <tr key={one.supplierItemId}>
           <td>{one.itemCode}</td>
           <td>{one.supplierName}{one.supplierActive ? '' : ' ' + t('(inactive)')}</td>
           <td>{one.supplierItemCode ?? '—'}</td>

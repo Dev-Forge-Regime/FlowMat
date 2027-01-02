@@ -63,12 +63,12 @@ function UserRoleDrawer({ user, roles }: { user: UserDto; roles: RoleDto[] }) {
   return (
     <div className="ui-drawer">
       {actionError && <p className="ui-danger ui-small ui-flush">{actionError}</p>}
-      {isLoading && <span className="ui-faint ui-small">{t('Loading…')}</span>}
+      {isLoading && <span className="ui-small">{t('Loading…')}</span>}
       {isError && <span className="ui-danger ui-small">{error instanceof Error ? error.message : t('Error')}</span>}
 
       {!isLoading && !isError && (
         <div className="ui-wrap-row">
-          {userRoles.length === 0 && <span className="ui-small ui-faint">{t('No roles')}</span>}
+          {userRoles.length === 0 && <span className="ui-small">{t('No roles')}</span>}
           {userRoles.map((ur) => (
             <span key={ur.userRolesId} className="ui-chip-group">
               <Badge name={ur.roleName} color={roleColor(ur.roleName)} />
@@ -126,10 +126,10 @@ function UsersPanel({ roles }: { roles: RoleDto[] }) {
         </button>
       </form>
 
-      {isLoading && <p className="ui-faint">{t('Searching…')}</p>}
+      {isLoading && <p>{t('Searching…')}</p>}
       {isError && <p className="ui-danger ui-small">{error instanceof Error ? error.message : t('Search failed.')}</p>}
       {!isLoading && !isError && submitted && users.length === 0 && (
-        <p className="ui-faint">{t('No users found.')}</p>
+        <p>{t('No users found.')}</p>
       )}
 
       {users.length > 0 && (
@@ -181,7 +181,7 @@ export function AdminRoute() {
         <h1 className="ui-flush">{t('Admin — Role Management')}</h1>
       </header>
 
-      {rolesLoading && <p className="ui-faint">{t('Loading…')}</p>}
+      {rolesLoading && <p>{t('Loading…')}</p>}
       {rolesError && (
         <p className="ui-danger">
           {rolesErr instanceof Error ? rolesErr.message : t('Failed to load. Check permissions.')}

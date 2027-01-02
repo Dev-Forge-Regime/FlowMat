@@ -36,7 +36,7 @@ export function NotificationsPanel({ userId }: { userId: string }) {
           </button>
         )}
       </div>
-      {failure && <p role="alert" className="mb-2 text-[12.5px] text-[#f87171]">{errorMessage(failure)}</p>}
+      {failure && <p role="alert" className="mb-2 text-[12.5px] text-[var(--danger)]">{errorMessage(failure)}</p>}
       {listQuery.isSuccess && notifications.length === 0 && (
         <p className="text-[13px] text-[var(--hp-muted)]">
           {(unreadCount ?? 0) > 0 ? t('Unread notifications are outside this list.') : t('Nothing new for you.')}

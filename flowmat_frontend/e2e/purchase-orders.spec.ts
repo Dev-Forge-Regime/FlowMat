@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
 import { purchaseOrderAnswer, readsPurchaseOrders } from './support/purchaseOrders'
 import { onceAsk } from './support/ask'
+import { expectAccessible } from './support/accessibility'
 
 /**
  * Purchase orders (docs/architecture/adr/ADR-027-purchasing.md) against a mocked API: a draft is saved from the form, ordered,
@@ -96,4 +97,5 @@ test('a purchase order is drafted, ordered, received into stock and closed', asy
     { lineId: 'l1', quantity: 4, location: 'WH-A', lotNo: null, expiryDate: null },
     { lineId: 'l2', quantity: 2, location: null, lotNo: 'L-1', expiryDate: '2041-12-31' }] })
   expect(sent[3].body).toEqual({ reason: 'Rest not coming' })
+  await expectAccessible(page)
 })

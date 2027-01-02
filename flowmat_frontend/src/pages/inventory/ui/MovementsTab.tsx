@@ -24,7 +24,7 @@ export function MovementsTab({ projectId, items }: { projectId: string; items: I
             role="radio"
             aria-checked={view === option.value}
             onClick={() => setView(option.value)}
-            style={{ fontSize: 12, fontWeight: view === option.value ? 600 : 400, opacity: view === option.value ? 1 : 0.65 }}
+            style={{ fontSize: 12, fontWeight: view === option.value ? 600 : 400 }}
           >
             {t(option.label)}
           </button>
