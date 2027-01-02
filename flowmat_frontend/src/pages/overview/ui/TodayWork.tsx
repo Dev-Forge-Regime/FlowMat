@@ -30,7 +30,7 @@ export function TodayWork({ projectId, below }: { projectId: string; below: numb
     <h2>{t("Today's work")}</h2>
     {query.isPending && <p>{t('Loading...')}</p>}
     {query.isError && <p role="alert">{t("Could not load today's work.")}</p>}
-    {work && groups.length === 0 && below === 0 && <p className="inspector-hint">{t('Nothing is waiting today.')}</p>}
+    {work && groups.length === 0 && !work.brokenPromises && below === 0 && <p className="inspector-hint">{t('Nothing is waiting today.')}</p>}
     {work && groups.map(({ kind, group }) => <details key={kind}>
       <summary><span>{title(kind, work)}</span> <strong>{group.count}</strong> <span className="overview-work__amount">{won(group.amount)}</span></summary>
       <div className="ui-scroll-x"><table aria-label={title(kind, work)}>
@@ -45,6 +45,8 @@ export function TodayWork({ projectId, below }: { projectId: string; below: numb
       {group.count > group.rows.length && <p className="inspector-hint">{t('The oldest {shown} of {count} are shown.', { shown: group.rows.length, count: group.count })}</p>}
       <p><Link to={workScreen(projectId, kind)}>{t('Open the screen')}</Link></p>
     </details>)}
+    {work && work.brokenPromises > 0 && <p className="overview-work__stock"><Link to={`/projects/${encodeURIComponent(projectId)}/billing/collections`}>
+      {t('{count} customers did not pay as promised', { count: work.brokenPromises })}</Link></p>}
     {below !== null && below > 0 && <p className="overview-work__stock"><Link to={`/projects/${encodeURIComponent(projectId)}/inventory?tab=stock`}>
       {t('{count} below safety stock', { count: below })}</Link></p>}
   </section>

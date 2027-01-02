@@ -6,10 +6,10 @@ import java.util.List;
 
 /**
  * What the project has to do on {@code today} (docs/architecture/adr/ADR-111-today-work.md). {@code toPay} holds what is due on or
- * before {@code payUntil}.
+ * before {@code payUntil}; {@code brokenPromises} counts the customers who did not pay by the day they promised (ADR-113).
  */
 public record TodayWorkResponse(LocalDate today, LocalDate payUntil, Group toShip, Group toInvoice, Group toCollect, Group toPay,
-                                Group lateDeliveries) {
+                                Group lateDeliveries, int brokenPromises) {
 
     /**
      * {@code count} and {@code amount} are of everything; {@code rows} are the oldest of them only. {@code amount} leaves out

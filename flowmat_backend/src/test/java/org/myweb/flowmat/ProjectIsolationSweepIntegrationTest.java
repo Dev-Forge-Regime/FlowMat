@@ -74,7 +74,8 @@ class ProjectIsolationSweepIntegrationTest extends IntegrationTestSupport {
         "from", LocalDate.now().toString(),
         "to", LocalDate.now().plusDays(7).toString(),
         "on", LocalDate.now().toString(),
-        "quantity", "1");
+        "quantity", "1",
+        "itemIds", "any");
 
     /** Reads that give another project's data. Not fixed in a test change: a person decides (AGENTS.md, high risk). */
     private static final Map<String, String> KNOWN_HOLES = Map.of();

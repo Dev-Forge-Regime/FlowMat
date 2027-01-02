@@ -176,6 +176,8 @@ export function useSalesOrderMutations(projectId: string) {
   const refresh = (order?: SalesOrderDto) => Promise.all([
     client.invalidateQueries({ queryKey: key(projectId) }),
     order ? client.invalidateQueries({ queryKey: ['sales-order', order.salesOrderId] }) : Promise.resolve(),
+    // A deal shows its quote's status (ADR-060 decision 5).
+    client.invalidateQueries({ queryKey: ['opportunities', projectId] }),
   ])
   // Ending an order may cancel its work orders too (ADR-055 decision 7): only then does the request name them.
   type End = { salesOrderId: string; expectedVersion: number; reason: string; cancelWorkOrderIds?: string[] }

@@ -79,6 +79,7 @@ final class ProjectSweepIds {
                 : pattern.startsWith("/purchase-invoices") ? new String[] {"purchase_invoice", "invoice_id"} : null;
             case "paymentId" -> pattern.startsWith("/customer-payments") ? new String[] {"customer_payment", "payment_id"}
                 : pattern.startsWith("/supplier-payments") ? new String[] {"supplier_payment", "payment_id"} : null;
+            case "contactId" -> pattern.startsWith("/collection-contacts") ? new String[] {"collection_contact", "contact_id"} : guess(name);
             case "shipmentId" -> new String[] {"sales_shipment", "shipment_id"};
             case "inventoryTransactionId" -> new String[] {"inventory_transaction", "inventory_transaction_id"};
             default -> guess(name);
@@ -148,6 +149,8 @@ final class ProjectSweepIds {
         String partnerId = partner.path("partnerId").asText();
         seed(mockMvc, objectMapper, ownerBearer, "/customer-payments", Map.of("projectId", project, "partnerId", partnerId,
             "receivedOn", "2041-09-01", "amount", 1000, "method", "cash", "requestId", code + "-in"));
+        seed(mockMvc, objectMapper, ownerBearer, "/collection-contacts", Map.of("projectId", project, "partnerId", partnerId,
+            "contactedOn", "2026-01-05", "method", "phone", "requestId", code + "-asked"));
         seed(mockMvc, objectMapper, ownerBearer, "/supplier-payments", Map.of("projectId", project, "partnerId", partnerId,
             "paidOn", "2041-09-01", "amount", 1000, "method", "cash", "requestId", code + "-out"));
         // A project that lists a supplier takes purchase orders from listed ones only (docs/domain/purchasing.md PO20), and

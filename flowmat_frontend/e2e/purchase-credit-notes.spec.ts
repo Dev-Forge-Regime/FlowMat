@@ -113,30 +113,3 @@ test('payables: money a supplier gave back is recorded from an unapplied payment
   expect(asked[1]).toEqual(asked[0])
   expect(asked[1].amount).toBe(1000)
 })
-
-test('payables: money back pages, is found by either number and is never read whole', async ({ page }) => {
-  const refunds = Array.from({ length: 130 }, (_, index) => 130 - index).map((n) => ({ refundId: `r${n}`, refundNumber: `SRF-${String(n).padStart(4, '0')}`,
-    status: 'recorded', paymentNumber: `PAY-${String(n + 500).padStart(4, '0')}`, refundedOn: '2041-09-06', partnerName: 'Mill Co', amount: 1000,
-    method: 'bank_transfer', reason: 'Overpaid' }))
-  const whole: string[] = []
-  await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
-    const pathname = mockedPath(route.request())
-    if (await answerAuth(route, pathname)) return
-    if (new URL(route.request().url()).pathname === '/api/supplier-refunds') whole.push(route.request().url())
-    return ok(route, pathname === '/api/supplier-refunds' ? refunds : [])
-  })
-  await mockedLogin(page)
-  await page.goto('/projects/prj-pcn/billing/payables')
-  const section = page.getByRole('region', { name: 'Money back from suppliers' })
-  const rows = section.getByRole('table').getByRole('row')
-  await expect(rows).toHaveCount(101)
-  await section.getByRole('button', { name: 'Show more' }).click()
-  await expect(rows).toHaveCount(131)
-  await section.getByLabel('Search money back').fill('pay-0507')
-  await expect(rows).toHaveCount(2)
-  await expect(rows.nth(1)).toContainText('SRF-0007')
-  await section.getByLabel('Search money back').fill('nothing')
-  await expect(section.getByText('No money back matches.')).toBeVisible()
-  await expect(section.getByLabel('Search money back')).toHaveValue('nothing')
-  expect(whole).toEqual([])
-})

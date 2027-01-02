@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.myweb.flowmat.domain.billing.api.dto.response.SalesInvoiceResponse;
 import org.myweb.flowmat.domain.billing.api.dto.response.TodayWorkResponse;
 import org.myweb.flowmat.domain.billing.api.dto.response.TodayWorkResponse.Group;
 import org.myweb.flowmat.domain.billing.api.dto.response.TodayWorkResponse.Row;
@@ -29,6 +30,7 @@ public class TodayWorkService {
 
     private final InvoiceSearchService invoices;
     private final UninvoicedShipments uninvoiced;
+    private final CollectionService collections;
     private final SalesDueQuery sales;
     private final LatePurchaseQuery purchases;
     private final ProjectCalendarQuery calendar;
@@ -44,19 +46,21 @@ public class TodayWorkService {
         LocalDate today = calendar.today(project);
         LocalDate payUntil = today.plusDays(PAY_DAYS);
         List<LatePurchase> late = purchases.late(project, today);
+        List<SalesInvoiceResponse> openSales = invoices.openSales(project, null);
         return new TodayWorkResponse(today, payUntil,
             group(sales.ordersDue(project, today).stream()
                 .map(one -> new Row(one.salesOrderId(), one.orderNumber(), one.partnerName(), one.dueDate(), one.value())).toList(), 0),
             group(uninvoiced.find(project).stream()
                 .map(one -> new Row(one.shipment().shipmentId(), one.shipment().shipmentNumber(), one.shipment().partnerName(),
                     one.shipment().shippedOn(), one.supply())).toList(), 0),
-            group(invoices.openSales(project, null).stream().filter(one -> one.dueDate().isBefore(today))
+            group(openSales.stream().filter(one -> one.dueDate().isBefore(today))
                 .map(one -> new Row(one.invoiceId(), one.invoiceNumber(), one.partnerName(), one.dueDate(), one.balance())).toList(), 0),
             group(invoices.openPurchase(project, null).stream().filter(one -> !one.dueDate().isAfter(payUntil))
                 .map(one -> new Row(one.invoiceId(), one.invoiceNumber(), one.partnerName(), one.dueDate(), one.balance())).toList(), 0),
             group(late.stream()
                 .map(one -> new Row(one.purchaseOrderId(), one.orderNumber(), one.supplierName(), one.expectedDate(), one.value())).toList(),
-                late.stream().mapToInt(LatePurchase::unpricedLines).sum()));
+                late.stream().mapToInt(LatePurchase::unpricedLines).sum()),
+            collections.brokenPromises(openSales, project, today));
     }
 
     /** Oldest first. Amounts are rounded to the won once they are added up. */
