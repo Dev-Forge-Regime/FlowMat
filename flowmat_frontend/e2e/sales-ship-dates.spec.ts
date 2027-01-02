@@ -22,9 +22,13 @@ test('sales: a quote is given the day its quantity can leave', async ({ page }) 
       asked.push(quantity)
       return ok(route, { itemId: 'bread', itemCode: 'BREAD', itemName: 'Bread', unitCode: 'EA', today: '2041-03-01', available: 10,
         moves: [{ ...move, kind: 'order', number: 'SO-0001', partnerName: 'Bakery', date: '2041-03-01', documentDate: null, quantity: -8, balance: 2 },
-          { ...move, kind: 'purchase', number: 'PO-0001', quantity: 20, balance: 22 }],
-        uncertain: [{ ...move, kind: 'purchase', number: 'PO-0002', date: null, documentDate: '2041-02-20', quantity: 50, balance: null }],
-        shortOn: null, quantity: Number(quantity), earliestShipOn: Number(quantity) > 22 ? null : '2041-03-09' })
+          { ...move, kind: 'purchase', number: 'PO-0001', quantity: 20, balance: 22 },
+          { ...move, kind: 'work_order', number: 'WO-0001', partnerName: 'Toast', date: '2041-03-10', documentDate: '2041-03-10', quantity: -3, balance: 19 },
+          { ...move, kind: 'expiry', number: 'L-1', partnerName: null, date: '2041-03-12', documentDate: '2041-03-11', quantity: -4, balance: 15 }],
+        uncertain: [{ ...move, kind: 'purchase', number: 'PO-0002', date: null, documentDate: '2041-02-20', quantity: 50, balance: null },
+          { ...move, kind: 'work_order', number: 'WO-0002', partnerName: 'Dough', date: null, documentDate: '2041-03-05', quantity: 9, balance: null }],
+        shortOn: null, quantity: Number(quantity), earliestShipOn: Number(quantity) > 22 ? null : '2041-03-09',
+        shipWindows: Number(quantity) > 22 ? [] : [{ from: '2041-03-09', to: '2041-03-11' }], uncountedWorkOrders: ['WO-0003'] })
     }
     return ok(route, [])
   })
@@ -46,6 +50,11 @@ test('sales: a quote is given the day its quantity can leave', async ({ page }) 
   await expect(table.getByRole('row', { name: /SO-0001/ })).toContainText('no date')
   await expect(table.getByRole('row', { name: /PO-0001/ })).toContainText('+20')
   await expect(table.getByRole('row', { name: /PO-0002/ })).toContainText('not counted')
+  await expect(table.getByRole('row', { name: /WO-0001/ })).toContainText('(uses)')
+  await expect(table.getByRole('row', { name: /WO-0002/ })).toContainText('planned for 2041-03-05')
+  await expect(table.getByRole('row', { name: /LOT L-1 expires/ })).toContainText('good until 2041-03-11')
+  await expect(form.getByText('Only until 2041-03-11, as stock expires or is needed after it.')).toBeVisible()
+  await expect(form.getByText('are not counted: WO-0003')).toBeVisible()
   await form.getByRole('button', { name: 'Use 2041-03-09 as the due date' }).click()
   await expect(form.getByLabel('Due date')).toHaveValue('2041-03-09')
 

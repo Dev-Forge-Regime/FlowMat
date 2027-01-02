@@ -211,7 +211,7 @@ modules:
   - id: sales
     kind: backend-module
     language: java
-    responsibility: 견적·수주(한 문서가 견적에서 수주가 된다, ADR-053), 출하와 명세서(재고는 inventory 공개 명령으로, ADR-054), 수주 줄의 생산 수요(ADR-055), 수주의 계획 제안(ADR-065), 수주 줄의 재고 예약(inventory 공개 명령으로, ADR-066), 고객 반품(inventory 공개 입고 명령으로, ADR-069), 수주 확정 때 여신 한도 검사(받을 돈은 billing이 CustomerBalanceSource로, ADR-071), 고객별 단가(ADR-072), 수주 손익(ADR-077, 만든 원가는 production이 구현하는 MadeUnitCostSource로), 수주 확정 이벤트를 아웃박스로 내고 계획 제안이 받아 알림(ADR-080), 예상 재고와 보낼 수 있는 날(ADR-114, purchasing의 ComingPurchaseQuery를 읽음), 수주에서 발주 초안(ADR-115, purchasing의 PurchasesForOrders로), 손익에 산 LOT의 부대비용(ADR-117, purchasing의 ExtraCostQuery), 고객의 지난 단가(ADR-118), 고객 품번(ADR-119), 줄마다의 납기와 바뀐 기록(ADR-120)
+    responsibility: 견적·수주(한 문서가 견적에서 수주가 된다, ADR-053), 출하와 명세서(재고는 inventory 공개 명령으로, ADR-054), 수주 줄의 생산 수요(ADR-055), 수주의 계획 제안(ADR-065), 수주 줄의 재고 예약(inventory 공개 명령으로, ADR-066), 고객 반품(inventory 공개 입고 명령으로, ADR-069), 수주 확정 때 여신 한도 검사(받을 돈은 billing이 CustomerBalanceSource로, ADR-071), 고객별 단가(ADR-072), 수주 손익(ADR-077, 만든 원가는 production이 구현하는 MadeUnitCostSource로), 수주 확정 이벤트를 아웃박스로 내고 계획 제안이 받아 알림(ADR-080), 예상 재고와 보낼 수 있는 날(ADR-114, purchasing의 ComingPurchaseQuery를 읽고 작업지시의 자재는 production이 구현하는 WorkOrderStockSource로), 수주에서 발주 초안(ADR-115, purchasing의 PurchasesForOrders로), 손익에 산 LOT의 부대비용(ADR-117, purchasing의 ExtraCostQuery), 고객의 지난 단가(ADR-118), 고객 품번(ADR-119), 줄마다의 납기와 바뀐 기록(ADR-120)
     path: flowmat_backend/modules/sales
     frontend: [flowmat_frontend/src/entities/sales, flowmat_frontend/src/pages/sales]
     depends_on: [platform, project, partner, catalog, inventory, purchasing, notification]
@@ -368,7 +368,7 @@ modules:
     candidate_repository: Dev-Forge-Regime/flowmat-mes
     extraction_notes:
       - 가장 위에 있는 모듈이다. 다른 업무 모듈 10개와 platform·project·notification을 모두 쓴다.
-      - inventory가 정의한 PickWorkOrders·WorkOrderAllocations와 quality가 정의한 ProductionRunQuery, sales가 정의한 OrderProduction·MadeUnitCostSource를 구현한다(ADR-036 결정 6). 저장소를 나누면 이 포트를 바꿀 때마다 두 저장소를 함께 릴리스해야 한다.
+      - inventory가 정의한 PickWorkOrders·WorkOrderAllocations와 quality가 정의한 ProductionRunQuery, sales가 정의한 OrderProduction·MadeUnitCostSource·WorkOrderStockSource를 구현한다(ADR-036 결정 6). 저장소를 나누면 이 포트를 바꿀 때마다 두 저장소를 함께 릴리스해야 한다.
       - DB에서 inventory와 서로 외래키로 묶여 있고(stock_allocation → inventory·lot_master, warehouse_task → stock_allocation·work_order), flowrun과 quality가 production_run을 가리킨다. DB를 나누려면 이 외래키부터 없앤다.
       - ADR-079 결정 4(D-ROUTING, 2026-12-05): 목표 상태에서 MES가 Manufacturing Routing의 원본을 갖고, production_run → workflow_revision 외래 키와 workflow·flowrun 의존을 푼다. C2 계획에서.
 

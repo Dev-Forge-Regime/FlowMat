@@ -89,7 +89,7 @@ class ProjectAccessStructureTest {
         UNUSED
     }
 
-    private static final int EXCEPTION_COUNT = 110;
+    private static final int EXCEPTION_COUNT = 111;
 
     /**
      * The methods taking a project id that do not check themselves, by {@code context.package.Class.method(ParameterTypes)}.
@@ -140,6 +140,7 @@ class ProjectAccessStructureTest {
         entry("production.application.SalesOrderProduction.findByOrderLines(String,Collection)", Reason.CALLERS_CHECK),
         entry("production.application.SalesOrderProduction.findOutputs(String,Collection)", Reason.CALLERS_CHECK),
         entry("production.application.SalesOrderProduction.unitCosts(String,Collection)", Reason.CALLERS_CHECK),
+        entry("production.application.SalesWorkOrderStock.itemWork(String,String,LocalDate)", Reason.CALLERS_CHECK),
         entry("production.application.SalesPlanDemandSource.find(String,String)", Reason.CALLERS_CHECK),
         entry("production.application.WorkOrderQueryImpl.findByDemand(String,String,Collection)", Reason.CALLERS_CHECK),
         entry("production.application.WorkOrderQueryImpl.findOutputs(String,Collection)", Reason.CALLERS_CHECK),
