@@ -16,6 +16,7 @@ import org.myweb.flowmat.domain.sales.api.dto.request.CustomerItemCodeRequest;
 import org.myweb.flowmat.domain.sales.api.dto.response.CustomerItemCodeResponse;
 import org.myweb.flowmat.domain.sales.domain.entity.CustomerItemCode;
 import org.myweb.flowmat.domain.sales.repository.CustomerItemCodeRepository;
+import org.myweb.flowmat.domain.sales.repository.CustomerItemCodeRepository.Owner;
 import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
 import org.myweb.flowmat.global.id.IdGenerator;
@@ -84,12 +85,12 @@ public class CustomerItemCodeService {
     /** Another code or name, from the version the screen loaded; the customer and item stay. */
     @Transactional
     public CustomerItemCodeResponse update(String codeId, CustomerItemCodeRequest request) {
-        CustomerItemCode code = find(codeId);
-        access.requireProjectWriteAccess(code.getProjectId());
+        Owner owner = writable(codeId);
         if (request == null || request.expectedVersion() == null) {
             throw bad("expectedVersion is required.");
         }
-        List<CustomerItemCode> taken = lockAll(code.getProjectId(), code.getPartnerId());
+        List<CustomerItemCode> taken = lockAll(owner.getProjectId(), owner.getPartnerId());
+        CustomerItemCode code = find(codeId);
         if (code.getVersion() != request.expectedVersion()) {
             throw new BusinessException(ErrorCode.CONFLICT, "The customer's item code changed since it was opened; reload it and try again.");
         }
@@ -104,9 +105,9 @@ public class CustomerItemCodeService {
     /** Removes a code; documents written with it keep it. Removing one that is gone answers 404. */
     @Transactional
     public void delete(String codeId) {
-        CustomerItemCode code = find(codeId);
-        access.requireProjectWriteAccess(code.getProjectId());
-        codes.delete(code);
+        Owner owner = writable(codeId);
+        lockAll(owner.getProjectId(), owner.getPartnerId());
+        codes.delete(find(codeId));
         codes.flush();
     }
 
@@ -130,6 +131,13 @@ public class CustomerItemCodeService {
             });
         code.setCustomerItemCode(typed);
         code.setCustomerItemName(text(request.customerItemName(), "customerItemName", MAX_NAME));
+    }
+
+    /** Whose code it is, for one who may change it. The code itself is read after the lock, or its version would be an old one. */
+    private Owner writable(String codeId) {
+        Owner owner = codes.ownerOf(codeId).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+        access.requireProjectWriteAccess(owner.getProjectId());
+        return owner;
     }
 
     private CustomerItemCode find(String codeId) {
