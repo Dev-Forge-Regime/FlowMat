@@ -67,9 +67,9 @@ export function ItemDetail({
       className="ui-record ui-grid ui-form--spaced"
     >
       <div className="ui-title-row">
-        <h3 className="ui-flush ui-small">
+        <h2 className="ui-as-h3 ui-flush ui-small">
           <code>{item.itemCode}</code> {item.itemName}
-        </h3>
+        </h2>
         <span className="ui-inline-flex">
           <button type="button" onClick={onEdit} data-act="end">
             {t('Edit')}
@@ -138,7 +138,7 @@ export function ItemDetail({
           </span>
         )}
         {records.length > 0 && (
-          <div className="ui-scroll-x">
+          <div className="ui-scroll-x" role="group" aria-label={t('Stock')} tabIndex={0}>
             <table data-size="caption" data-gap="above-tight">
               <tbody>
                 {records.map((row) => (
@@ -233,7 +233,7 @@ export function ItemDetail({
       <div aria-label={t('Item movements')} className="ui-ruled">
         <strong>{t('Latest movements')}</strong> {movements.length === 0 && <span className="inspector-hint">{t('none yet')}</span>}
         {movements.length > 0 && (
-          <div className="ui-scroll-x">
+          <div className="ui-scroll-x" role="group" aria-label={t('Latest movements')} tabIndex={0}>
             <table data-size="caption" data-gap="above-tight">
               <tbody>
                 {movements.map((movement) => (

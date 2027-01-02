@@ -408,7 +408,7 @@ export function InventoryRoute() {
                   <th>{t('Unit')}</th>
                   <th>{t('LOT')}</th>
                   <th>{t('Status')}</th>
-                  <th></th>
+                  <th><span className="sr-only">{t('Row actions')}</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -449,7 +449,7 @@ export function InventoryRoute() {
         </section>
 
         <section ref={formRef} className="ui-panel">
-          <h3 className="ui-mt0">{editingItem ? t('Edit Item') : t('Add Item')}</h3>
+          <h2 className="ui-as-h3 ui-mt0">{editingItem ? t('Edit Item') : t('Add Item')}</h2>
           <form onSubmit={(e) => void handleSubmit(e)} className="ui-stack">
             <label className="ui-field">
               <span>{t('Code *')}</span>

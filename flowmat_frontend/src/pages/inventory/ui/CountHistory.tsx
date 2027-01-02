@@ -23,7 +23,7 @@ export function CountHistory({ projectId }: { projectId: string }) {
 
   return (
     <section aria-label={t('Past counts')} className="ui-mt24">
-      <h4 className="ui-mb6">{t('Past counts')}</h4>
+      <h2 className="ui-as-h4 ui-mb6">{t('Past counts')}</h2>
       {historyQuery.isError && (
         <p className="ui-danger ui-caption">{errorMessage(historyQuery.error, 'Failed to load past counts.')}</p>
       )}

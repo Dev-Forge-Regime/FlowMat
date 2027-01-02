@@ -80,7 +80,7 @@ export function ImportGuideRoute() {
               const tab = step.tab === 'items' ? '' : `tab=${step.tab}&`
               return (
                 <li key={step.key} aria-label={t(text.title)} aria-current={step.key === current ? 'step' : undefined}
-                  style={{ marginBottom: 12, opacity: step.done ? 0.7 : 1 }}>
+                  style={{ marginBottom: 12 }}>
                   <strong>{t(text.title)}</strong> · <span data-testid="import-step-state">{state}</span>
                   <div className="ui-small">{t(text.how, { tab: stockImportTitle() })}</div>
                   <Link to={`/projects/${encodeURIComponent(projectId)}/inventory?${tab}${back}`}

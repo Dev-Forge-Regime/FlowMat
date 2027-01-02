@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { documentAnswer, mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
+import { expectAccessible } from './support/accessibility'
 
 test.use({ locale: 'ko-KR', viewport: { width: 390, height: 844 } })
 
@@ -44,11 +45,13 @@ test('the count screen keeps its text and note inside the screen', async ({ page
   await expectWideTable(page, '현재고')
   const note = page.getByPlaceholder('예: 월간 실사, A 선반')
   expect(await note.evaluate((input) => input.getBoundingClientRect().right <= window.innerWidth)).toBe(true)
+  await expectAccessible(page)
 })
 
 test('the LOT table keeps its column names on one line', async ({ page }) => {
   await open(page, 'lots')
   await expectWideTable(page, '예약')
+  await expectAccessible(page)
 })
 
 test('the ledger search does not lie under the clear button', async ({ page }) => {
@@ -58,4 +61,5 @@ test('the ledger search does not lie under the clear button', async ({ page }) =
   const entry = (await search.boundingBox())!
   const clear = (await page.getByRole('button', { name: '지우기', exact: true }).boundingBox())!
   expect(entry.x + entry.width).toBeLessThanOrEqual(clear.x + 1)
+  await expectAccessible(page)
 })

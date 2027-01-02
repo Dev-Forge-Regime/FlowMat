@@ -275,7 +275,7 @@ export function RunDetailRoute() {
                         key={item.productionRunItemId}
                         title={cancelSummary(item) ?? undefined}
                         className="ui-row"
-                        style={{ ...(item.cancelled ? { opacity: 0.45, textDecoration: 'line-through' } : {}) }}
+                        style={item.cancelled ? { textDecoration: 'line-through' } : undefined}
                       >
                         <td className="ui-nowrap-text">
                           {item.direction === 'input' ? '↓ ' : '↑ '}{nameOf('direction', item.direction)}

@@ -104,7 +104,7 @@ export function UnitsPanel({ canManage }: { canManage: boolean }) {
                 <th className="inv-cell-roomy">{t('Name')}</th>
                 <th className="inv-cell-roomy">{t('Type')}</th>
                 <th className="inv-cell-roomy">{t('Converts to')}</th>
-                {canManage && <th className="inv-cell-roomy"></th>}
+                {canManage && <th className="inv-cell-roomy"><span className="sr-only">{t('Row actions')}</span></th>}
               </tr>
             </thead>
             <tbody>
@@ -113,7 +113,6 @@ export function UnitsPanel({ canManage }: { canManage: boolean }) {
                   key={unit.unitId}
                   style={{
                     borderBottom: '1px solid var(--border)',
-                    opacity: unit.activeYn === 'Y' ? 1 : 0.5,
                     background: editing?.unitId === unit.unitId ? 'var(--accent-bg)' : undefined,
                   }}
                 >

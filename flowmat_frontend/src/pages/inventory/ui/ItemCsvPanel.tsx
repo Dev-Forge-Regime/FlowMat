@@ -195,7 +195,7 @@ export function ItemCsvPanel({ projectId, items, units }: { projectId: string; i
               <table data-width="full" data-size="caption">
                 <tbody>
                   {listed.map((row) => (
-                    <tr key={row.row} className="ui-row" style={{ opacity: row.action === 'skipped' ? 0.6 : 1 }}>
+                    <tr key={row.row} className="ui-row">
                       <td className="ui-cell--snug ui-cell--shrink">
                         <input
                           type="checkbox"

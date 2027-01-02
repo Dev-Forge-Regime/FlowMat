@@ -234,7 +234,7 @@ export function RulesRoute() {
                     <th>{t('Condition')}</th>
                     <th>{t('Action')}</th>
                     <th>{t('Priority')}</th>
-                    <th></th>
+                    <th><span className="sr-only">{t('Row actions')}</span></th>
                   </tr>
                 </thead>
                 <tbody>

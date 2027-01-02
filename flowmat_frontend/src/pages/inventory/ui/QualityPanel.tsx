@@ -187,7 +187,7 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
 
           <div className="ui-flex-split">
             <section aria-label={t('Failures by check')} className="ui-flex-half">
-              <h4 className="ui-mb4">{t('Failures by check')}</h4>
+              <h2 className="ui-as-h4 ui-mb4">{t('Failures by check')}</h2>
               {summary.failuresByCheck.length === 0 ? (
                 <p className="inspector-hint">{t('No failed inspections in this period.')}</p>
               ) : (
@@ -212,7 +212,7 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
               )}
             </section>
             <section aria-label={t('Defects by type')} className="ui-flex-half">
-              <h4 className="ui-mb4">{t('Defects by type')}</h4>
+              <h2 className="ui-as-h4 ui-mb4">{t('Defects by type')}</h2>
               {summary.defectsByType.length === 0 ? (
                 <p className="inspector-hint">{t('No defects logged in this period.')}</p>
               ) : (
@@ -239,7 +239,7 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
           </div>
           {(summary.byItem ?? []).length > 0 && (
             <section aria-label={t('Quality by item')}>
-              <h4 className="ui-mb4">{t('By item')}</h4>
+              <h2 className="ui-as-h4 ui-mb4">{t('By item')}</h2>
               <table aria-label={t('By item')} data-width="full">
                 <thead>
                   <tr>
@@ -272,7 +272,7 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
       )}
 
       <section aria-label={t('Open defects')}>
-        <h4 className="ui-mb4">{t('Open defects')}{open.length > 0 ? ` (${open.length})` : ''}</h4>
+        <h2 className="ui-as-h4 ui-mb4">{t('Open defects')}{open.length > 0 ? ` (${open.length})` : ''}</h2>
         {openQuery.isError && <p className="ui-danger ui-caption">{errorMessage(openQuery.error, t('Failed to load defects.'))}</p>}
         {open.length === 0 && !openQuery.isLoading && <p className="inspector-hint">{t('No open defects.')}</p>}
         <DefectList

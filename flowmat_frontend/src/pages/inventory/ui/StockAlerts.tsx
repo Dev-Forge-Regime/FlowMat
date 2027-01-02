@@ -10,8 +10,8 @@ import { alertsWithin, describeAlert, orderAlerts } from '../model/stockAlertMod
 import { t, nameOf } from '../../../shared/i18n/t'
 
 const SEVERITY_STYLE: Record<StockAlertDto['severity'], { fg: string; bg: string }> = {
-  critical: { fg: 'var(--danger)', bg: '#fee2e2' },
-  warning: { fg: 'var(--warning)', bg: '#fef3c7' },
+  critical: { fg: 'var(--danger)', bg: 'var(--danger-bg)' },
+  warning: { fg: 'var(--warning)', bg: 'var(--warning-bg)' },
   info: { fg: '#1e40af', bg: '#dbeafe' },
 }
 
@@ -42,7 +42,7 @@ export function StockAlerts({ projectId, onShowRow }: { projectId: string; onSho
   return (
     <section aria-label={t('Stock alerts')} className="ui-callout">
       <div className="ui-title-row">
-        <strong className="ui-small" style={{ opacity: !history && alerts.length === 0 ? 0.6 : 1 }}>{title}</strong>
+        <strong className="ui-small">{title}</strong>
         <span className="ui-tools">
           {locations.length > 0 && (
             <select aria-label={t('Alerts at place')} value={place} onChange={(e) => setPlace(e.target.value)} data-size="tiny">
@@ -68,7 +68,7 @@ export function StockAlerts({ projectId, onShowRow }: { projectId: string; onSho
               key={alert.stockAlertId}
               aria-label={t('{alertType} stock {itemId}', { alertType: nameOf('stockAlert', alert.alertType), itemId: alert.itemCode ?? alert.itemId })}
               className="ui-wrap-row"
-              style={{ opacity: alert.resolved ? 0.6 : 1 }}
+             
             >
               <span style={{ background: style.bg, color: style.fg, borderRadius: 999, padding: '1px 8px', fontWeight: 600 }}>
                 {alert.resolved ? t('closed') : nameOf('alertSeverity', alert.severity)}

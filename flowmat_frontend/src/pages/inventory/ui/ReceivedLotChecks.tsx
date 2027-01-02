@@ -29,7 +29,7 @@ export function ReceivedLotChecks({
     <section aria-label={t('Receipt checks for LOT {lotNo}', { lotNo: lot.lotNo })}
       className="ui-section--divided">
       <div className="ui-title-row">
-        <h4 className="ui-mb6">{t('Received LOT')} <code>{lot.lotNo}</code></h4>
+        <h3 className="ui-as-h4 ui-mb6">{t('Received LOT')} <code>{lot.lotNo}</code></h3>
         <button type="button" onClick={onClose} data-act="tiny">{t('Done')}</button>
       </div>
       <ReceiptChecklist projectId={projectId} lotId={lot.lotId} itemId={lot.itemId} />

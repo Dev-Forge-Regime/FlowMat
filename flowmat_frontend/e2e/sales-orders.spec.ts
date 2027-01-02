@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
+import { expectAccessible } from './support/accessibility'
 
 test.use({ timezoneId: 'UTC', locale: 'en-US' })
 
@@ -136,6 +137,7 @@ test('sales orders: quote, change, confirm, cancel', async ({ page }) => {
   expect(sent[3]).toEqual({ path: '/api/sales-orders/so-1/cancel', body: { expectedVersion: 2, reason: 'Customer chose another' } })
   expect(unexpectedApi).toEqual([])
   expect(pageErrors).toEqual([])
+  await expectAccessible(page)
 })
 
 // A quote's line in the form's column: the item's name is read whole and × stays inside, at a phone's width too.

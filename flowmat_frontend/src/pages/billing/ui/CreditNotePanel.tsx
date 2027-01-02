@@ -99,7 +99,7 @@ export function CreditNotePanel({ projectId, invoice, onClose }: { projectId: st
       <button type="button" data-align="start" onClick={() => setReducing(true)}>{t('Reduce the price instead')}</button>}
     {invoice.status === 'issued' && reducing && <AllowanceForm projectId={projectId} invoice={invoice} />}
     {(notes.data ?? []).length > 0 && <table aria-label={t('Credit notes')} data-width="full" data-align="left">
-      <thead><tr><th>{t('Number')}</th><th>{t('Issue date')}</th><th>{t('Total')}</th><th>{t('Status')}</th><th /></tr></thead>
+      <thead><tr><th>{t('Number')}</th><th>{t('Issue date')}</th><th>{t('Total')}</th><th>{t('Status')}</th><th><span className="sr-only">{t('Row actions')}</span></th></tr></thead>
       <tbody>{(notes.data ?? []).map((one) => <tr key={one.creditNoteId} className={one.status === 'cancelled' ? 'is-off' : undefined}>
         <td>{one.creditNumber}{one.kind === 'allowance' ? ` · ${t('Price reduction')}` : ''}</td><td>{one.issueDate}</td><td>{won(one.totalAmount)}</td>
         <td><StatusMark tone={one.status === 'issued' ? 'good' : 'off'}>{one.status === 'issued' ? t('Issued') : t('Cancelled')}</StatusMark></td>

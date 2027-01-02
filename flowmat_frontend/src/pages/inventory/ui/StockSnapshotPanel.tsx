@@ -96,7 +96,7 @@ export function StockSnapshotPanel({ projectId }: { projectId: string }) {
                   {formatQty(total.quantity)} {total.unit ?? ''}
                 </td>
                 <td className="ui-cell ui-right ui-nowrap-text">{total.reservedQuantity ? formatQty(total.reservedQuantity) : '-'}</td>
-                <td className="ui-cell ui-right ui-nowrap-text" style={{ opacity: total.value === null ? 0.5 : 1 }}>
+                <td className="ui-cell ui-right ui-nowrap-text">
                   {total.value === null ? t('no cost') : formatQty(total.value)}
                 </td>
               </tr>
@@ -181,7 +181,7 @@ export function StockSnapshotPanel({ projectId }: { projectId: string }) {
                   {formatQty(row.quantity)} {row.unit ?? ''}
                 </td>
                 <td className="ui-cell ui-right ui-nowrap-text">{row.reservedQuantity ? formatQty(row.reservedQuantity) : '-'}</td>
-                <td className="ui-cell ui-right ui-nowrap-text" style={{ opacity: row.value === null ? 0.5 : 1 }}>
+                <td className="ui-cell ui-right ui-nowrap-text">
                   {row.value === null ? t('no cost') : formatQty(row.value)}
                 </td>
               </tr>

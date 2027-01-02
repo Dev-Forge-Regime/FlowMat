@@ -47,12 +47,12 @@ export function WorkOrderAllocations({ order, projectId }: { order: WorkOrderDto
             <thead role="rowgroup">
               <tr role="row" className="ui-row ui-left">
                 <th role="columnheader" className="wo-cell">{t('Material')}</th><th role="columnheader" className="wo-cell num">{t('Allocated')}</th><th role="columnheader" className="wo-cell num">{t('Used')}</th><th role="columnheader" className="wo-cell num">{t('Released')}</th>
-                <th role="columnheader" className="wo-cell num">{t('Left')}</th><th role="columnheader" className="wo-cell">{t('Status')}</th><th role="columnheader" className="wo-cell" />
+                <th role="columnheader" className="wo-cell num">{t('Left')}</th><th role="columnheader" className="wo-cell">{t('Status')}</th><th role="columnheader" className="wo-cell"><span className="sr-only">{t('Row actions')}</span></th>
               </tr>
             </thead>
             <tbody role="rowgroup">
               {allocations.map((allocation) => (
-                <tr role="row" key={allocation.allocationId} style={{ borderBottom: '1px solid var(--border)', opacity: allocation.status === 'closed' ? 0.6 : 1 }}>
+                <tr role="row" key={allocation.allocationId} style={{ borderBottom: '1px solid var(--border)' }}>
                   <td role="cell" className="wo-detail__name wo-cell">{allocation.itemCode ?? allocation.itemId} · {allocationPlace(allocation)}</td>
                   <td role="cell" className="wo-cell num" data-label={t('Allocated')}>{formatQty(allocation.quantity)}</td>
                   <td role="cell" className="wo-cell num" data-label={t('Used')}>{formatQty(allocation.consumedQuantity)}</td>

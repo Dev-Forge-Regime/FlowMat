@@ -99,7 +99,7 @@ function Statement({ projectId, ledger, partner }: { projectId: string; ledger: 
       <dt>{t('Balance brought forward')}</dt><dd>{balanceText(ledger.openingBalance, side)}</dd>
       <dt>{t('Closing balance on {date}', { date: ledger.to })}</dt><dd><strong>{balanceText(ledger.closingBalance, side)}</strong></dd>
     </dl>
-    <div className="ui-scroller">
+    <div className="ui-scroller" role="group" aria-label={t('Ledger entries')} tabIndex={0}>
       <table aria-label={t('Ledger entries')} data-width="full" data-align="left">
         <thead><tr><th>{t('Date')}</th><th>{t('Entry')}</th><th>{t('Number')}</th><th>{t('Related number')}</th>
           <th className="num">{t('Increase')}</th><th className="num">{t('Decrease')}</th><th className="num">{t('Balance')}</th></tr></thead>
@@ -114,7 +114,7 @@ function Statement({ projectId, ledger, partner }: { projectId: string; ledger: 
         </tbody>
         <tfoot>
           <tr className="ledger-totals"><td /><th colSpan={3}>{t('Total')}</th><th className="num">{won(totals.increase)}</th>
-            <th className="num">{won(totals.decrease)}</th><th /></tr>
+            <th className="num">{won(totals.decrease)}</th><td /></tr>
           <tr className="ledger-sum"><td /><th colSpan={5}>{t('Closing balance on {date}', { date: ledger.to })}</th>
             <th className="num">{balanceText(ledger.closingBalance, side)}</th></tr>
         </tfoot>

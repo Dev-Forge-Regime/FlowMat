@@ -324,7 +324,7 @@ export function WorkOrdersPanel({
                 <th role="columnheader">{t('Target')}</th>
                 <th role="columnheader">{t('Progress')}</th>
                 <th role="columnheader">{t('Planned')}</th>
-                <th role="columnheader"></th>
+                <th role="columnheader"><span className="sr-only">{t('Row actions')}</span></th>
               </tr>
             </thead>
             <tbody role="rowgroup">
@@ -549,7 +549,6 @@ export function WorkOrdersPanel({
                   className="ui-tiny"
                   style={{
                     color: Number(form.targetQuantity) > Number(canMake.buildable) ? 'var(--warning)' : undefined,
-                    opacity: Number(form.targetQuantity) > Number(canMake.buildable) ? 1 : 0.7,
                   }}
                 >
                   {t('Stock can make {quantity} {unit} now', { quantity: formatQty(canMake.buildable), unit: nameOf('unit', canMake.targetUnit ?? '') })}

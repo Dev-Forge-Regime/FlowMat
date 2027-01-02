@@ -244,7 +244,7 @@ export function StockPanel({ projectId, items, unitOf }: {
                 <th className="inv-cell-roomy ui-right">{t('Reserved')}</th>
                 <th className="inv-cell-roomy ui-right">{t('Available')}</th>
                 <th className="inv-cell-roomy">{t('Status')}</th>
-                <th className="inv-cell-roomy"></th>
+                <th className="inv-cell-roomy"><span className="sr-only">{t('Row actions')}</span></th>
               </tr>
             </thead>
             <tbody>
@@ -330,9 +330,9 @@ export function StockPanel({ projectId, items, unitOf }: {
 
         {historyFor && (
           <div id="stock-history" className="ui-mt24">
-            <h3 className="ui-mb2">
+            <h2 className="ui-as-h3 ui-mb2">
               {t('History — {item}', { item: historyInventory ? itemLabel.get(historyInventory.itemId) ?? historyInventory.itemId : historyFor })}
-            </h3>
+            </h2>
             {historyInventory && (() => {
               const earlier = earlierToIssue(historyInventory, historyStock, historyLots)
               const historyItem = items.find((item) => item.itemId === historyInventory.itemId)
@@ -371,7 +371,7 @@ export function StockPanel({ projectId, items, unitOf }: {
                     <th className="inv-cell-roomy ui-right">{t('On hand after')}</th>
                     <th className="inv-cell-roomy ui-right">{t('Available after')}</th>
                     <th className="inv-cell-roomy">{t('Note')}</th>
-                    <th className="inv-cell-roomy"></th>
+                    <th className="inv-cell-roomy"><span className="sr-only">{t('Row actions')}</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -418,7 +418,7 @@ export function StockPanel({ projectId, items, unitOf }: {
       </section>
 
       <section className="ui-section">
-        <h3 className="ui-mt0">{editing ? t('Adjust Stock') : t('Add Stock')}</h3>
+        <h2 className="ui-as-h3 ui-mt0">{editing ? t('Adjust Stock') : t('Add Stock')}</h2>
         <form onSubmit={(e) => void handleSubmit(e)} className="ui-stack">
           {!editing && <ItemScanInput items={pickableItems(items)} onPick={(item) => setForm((f) => ({ ...f, itemId: item.itemId, lotId: '' }))} />}
           <label className="ui-field">

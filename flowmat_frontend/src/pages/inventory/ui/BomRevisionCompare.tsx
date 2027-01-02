@@ -89,7 +89,7 @@ export function BomRevisionCompare({
                 <th className="ui-cell--snug ui-col-head">{t('Material')}</th>
                 <th className="ui-cell--snug ui-col-head ui-right">v{older.bomVersion}</th>
                 <th className="ui-cell--snug ui-col-head ui-right">v{newer.bomVersion}</th>
-                <th className="ui-cell--snug" />
+                <th className="ui-cell--snug"><span className="sr-only">{t('Row actions')}</span></th>
               </tr>
             </thead>
             <tbody>

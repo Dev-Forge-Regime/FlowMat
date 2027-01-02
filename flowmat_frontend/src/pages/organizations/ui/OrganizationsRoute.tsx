@@ -163,7 +163,7 @@ function MembersTable({ organization, me }: { organization: OrganizationDto; me:
     <div className="ui-grid">
       <table data-width="full" data-size="body" data-density="roomy" aria-label={t('Organization members')}>
         <thead>
-          <tr><th>{t('User')}</th><th>{t('Role')}</th><th>{t('Joined')}</th><th /></tr>
+          <tr><th>{t('User')}</th><th>{t('Role')}</th><th>{t('Joined')}</th><th><span className="sr-only">{t('Row actions')}</span></th></tr>
         </thead>
         <tbody>
           {members.map((member) => {

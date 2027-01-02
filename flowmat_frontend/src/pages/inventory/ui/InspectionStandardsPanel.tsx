@@ -81,7 +81,7 @@ export function InspectionStandardsPanel({ projectId, items }: { projectId: stri
             <table aria-label={t('Standards')} data-width="full">
               <thead><tr><th>{t('Item')}</th><th>{t('Check')}</th><th>{t('Stage')}</th><th>{t('Limits')}</th><th>{t('Required')}</th><th>{t('Status')}</th><th>{t('Actions')}</th></tr></thead>
               <tbody>{shown.map((standard) => (
-                <tr key={standard.standardId} style={{ opacity: standard.active ? 1 : 0.6 }}>
+                <tr key={standard.standardId}>
                   <td>{standard.itemCode ?? standard.itemId}</td>
                   <td>{standard.inspectionType}</td>
                   <td>{t(STAGE_LABELS[standard.stage])}</td>
