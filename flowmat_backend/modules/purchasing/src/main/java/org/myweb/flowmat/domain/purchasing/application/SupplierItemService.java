@@ -34,7 +34,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 public class SupplierItemService {
-    private static final int MAX_CODE = 100;
+    static final int MAX_CODE = 100;
     private static final int MAX_INTEGER_DIGITS = 10;
 
     private final SupplierItemRepository supplierItems;
@@ -133,7 +133,7 @@ public class SupplierItemService {
     }
 
     /** Empty while not agreed; else 0 or more, at most four decimals and ten whole digits, as order prices are kept (PO38). */
-    private static BigDecimal price(BigDecimal value) {
+    static BigDecimal price(BigDecimal value) {
         if (value == null) {
             return null;
         }
@@ -160,7 +160,7 @@ public class SupplierItemService {
         return value.trim();
     }
 
-    private static String text(String value, String field, int max) {
+    static String text(String value, String field, int max) {
         StorableText.require(value, field);
         String trimmed = value == null || value.isBlank() ? null : value.trim();
         if (trimmed != null && trimmed.length() > max) {

@@ -144,3 +144,20 @@
 .sales-layout .ui-field--rest > input {
   min-width: 0;
 }
+
+/* Values to and from a sheet. */
+.value-sheet {
+  grid-template-columns: minmax(0, 1fr);
+  margin: 12px 0;
+}
+
+.value-sheet__bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.value-sheet__bar input[type='file'] {
+  max-width: 100%;
+}

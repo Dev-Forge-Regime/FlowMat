@@ -78,6 +78,7 @@ export function SalesOrdersRoute() {
   const customers = partners.filter((one) => one.customer)
   const allItems = useItemsQuery(projectId).data
   const items = (allItems ?? []).filter(isSold)
+  const itemIds = new Set((allItems ?? []).map((item) => item.itemId))
   const { create, update, confirm, cancel, close, reopen } = useSalesOrderMutations(projectId)
   const [open, setOpen] = useState<SalesOrderDto | null>(null)
   // The earlier order a new quote was started from (ADR-118).
@@ -286,8 +287,8 @@ export function SalesOrdersRoute() {
           </tr>)}</tbody>
         </table>}
         <MoreRows query={query} shown={orders.length} />
-        <PriceListPanel projectId={projectId} customers={customers} items={items} />
-        <CustomerCodesPanel projectId={projectId} customers={customers} items={items} />
+        <PriceListPanel projectId={projectId} customers={customers} partners={partnersQuery.data ?? []} items={items} itemIds={itemIds} />
+        <CustomerCodesPanel projectId={projectId} customers={customers} partners={partnersQuery.data ?? []} items={items} itemIds={itemIds} />
       </section>
 
       <div ref={formRef} className="ui-field--shrink">

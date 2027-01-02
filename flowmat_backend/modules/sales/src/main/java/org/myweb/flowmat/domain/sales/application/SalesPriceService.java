@@ -38,7 +38,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class SalesPriceService {
     private static final String KEY = "sales-price|";
-    private static final int MAX_NOTE = 500;
+    static final int MAX_NOTE = 500;
     private static final int MAX_INTEGER_DIGITS = 10;
     private static final int SCALE = 4;
 
@@ -94,6 +94,12 @@ public class SalesPriceService {
         price.setCreatedAt(now());
         prices.saveAndFlush(price);
         return response(price, item);
+    }
+
+    /** Whether a first price may be given to them: the same checks {@link #create} makes. Its callers check access. */
+    void checkNew(String projectId, String partnerId, String itemId) {
+        customer(projectId, partnerId);
+        item(projectId, itemId);
     }
 
     /** A new unit price or note, from the version the screen loaded; the customer and item stay. */
@@ -286,7 +292,7 @@ public class SalesPriceService {
     }
 
     /** 0 or more, at most four decimals and ten whole digits, as an order line's price. */
-    private static BigDecimal unitPrice(BigDecimal value) {
+    static BigDecimal unitPrice(BigDecimal value) {
         if (value == null) {
             throw bad("unitPrice is required.");
         }
@@ -317,7 +323,7 @@ public class SalesPriceService {
         return value.trim();
     }
 
-    private static String text(String value, String field, int max) {
+    static String text(String value, String field, int max) {
         StorableText.require(value, field);
         if (value == null || value.isBlank()) {
             return null;

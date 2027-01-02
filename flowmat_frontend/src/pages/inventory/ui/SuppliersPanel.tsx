@@ -1,4 +1,6 @@
 import { useState, type FormEvent } from 'react'
+import { fetchPartners } from '../../../entities/partner/api/usePartners'
+import { ValueSheetPanel } from '../../sales/ui/ValueSheetPanel'
 import { Link } from 'react-router-dom'
 import { usePurchaseItemPricesQuery, useSupplierPurchaseSummaryQuery } from '../../../entities/purchasing/api/usePurchaseOrders'
 import {
@@ -218,6 +220,15 @@ export function SuppliersPanel({ projectId, items }: { projectId: string; items:
 
       <h3>{t('Usual suppliers')}</h3>
       <p className="inspector-hint">{t('Drafts from the reorder list and from work order needs go to each item\'s usual supplier, expected after its lead time.')}</p>
+      <ValueSheetPanel projectId={projectId} sheet="supplier-items" title={t('Usual suppliers spreadsheet')} onExport={async () => {
+        const partners = await fetchPartners(projectId)
+        return usual.flatMap((one) => {
+          // Of a deleted item there is nothing to find it by again.
+          const item = items.find((each) => each.itemId === one.itemId)
+          return item ? [{ itemCode: item.itemCode, itemName: item.itemName, partnerName: one.supplierName, supplierItemCode: one.supplierItemCode,
+            unitPrice: one.unitPrice, partnerCode: partners.find((partner) => partner.partnerId === one.supplierId)?.partnerCode }] : []
+        })
+      }} />
       {usual.length > 0 && <table aria-label={t('Usual suppliers')} data-width="full">
         <thead><tr><th>{t('Item')}</th><th>{t('Supplier')}</th><th>{t('Their code')}</th><th>{t('Their price')}</th></tr></thead>
         <tbody>{usual.map((one) => <tr key={one.supplierItemId}>
