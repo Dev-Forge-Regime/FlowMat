@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { showDetail, showForm, showRow } from '../../../shared/ui/stackedForm'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import {
   useOrderSupplierNamesQuery,
   usePurchaseOrderMutations,
@@ -10,7 +10,7 @@ import {
   type PurchaseOrderStatus,
   type PurchaseReturnDto,
 } from '../../../entities/purchasing/api/usePurchaseOrders'
-import { useSupplierItemsQuery, useSuppliersQuery } from '../../../entities/purchasing/api/useSuppliers'
+import { useSuppliersQuery } from '../../../entities/purchasing/api/useSuppliers'
 import { useUpdateItemMutation } from '../../../entities/catalog/api/useUpdateItemMutation'
 import { useCurrentUserQuery } from '../../../entities/auth/api/useCurrentUserQuery'
 import { useStockOfItems } from '../../../entities/inventory/api/useInventoriesQuery'
@@ -49,7 +49,6 @@ import {
   orderCreditText,
   orderForm,
   orderPayload,
-  orderSheetHtml,
   orderValueText,
   owedQuantity,
   receiptLot,
@@ -69,7 +68,7 @@ import {
   type ReceiveLineForm,
   type ReturnForm,
 } from '../model/purchaseOrderModel'
-import { findSupplier, leadTimeDate, leadTimeText, supplierChoices, supplierCodesFor, supplierProblem } from '../model/supplierModel'
+import { findSupplier, leadTimeDate, leadTimeText, supplierChoices, supplierProblem } from '../model/supplierModel'
 import { LOCATION_OPTIONS_ID, LocationOptions } from './LocationOptions'
 import { PurchaseApprovalLimit } from './PurchaseApprovalLimit'
 import { ReceivedLotChecks } from './ReceivedLotChecks'
@@ -137,7 +136,6 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
   const suppliersQuery = useSuppliersQuery(projectId)
   const listed = suppliersQuery.data ?? []
   const usedNames = useOrderSupplierNamesQuery(projectId, suppliersQuery.isSuccess && listed.length === 0).data ?? []
-  const usualItems = useSupplierItemsQuery(projectId).data ?? []
   const suppliers = supplierChoices(listed, usedNames)
   const chosen = findSupplier(listed, form.supplierName)
   const supplierNote = supplierProblem(listed, form.supplierName)
@@ -146,7 +144,6 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
   const itemById = new Map(items.map((item) => [item.itemId, item]))
   const updateItem = useUpdateItemMutation()
   const [costNote, setCostNote] = useState<{ error: boolean; text: string } | null>(null)
-  const [printError, setPrintError] = useState<string | null>(null)
   const [dates, setDates] = useState<DatesForm | null>(null)
   const [datesError, setDatesError] = useState<string | null>(null)
   const [returning, setReturning] = useState<ReturnForm | null>(null)
@@ -222,18 +219,6 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
       onSuccess: () => setCostNote({ error: false, text: t("{item}'s unit cost is now {cost}.", { item: cost.itemCode, cost: formatQty(cost.to) }) }),
       onError: (error) => setCostNote({ error: true, text: errorMessage(error, t('The unit cost was not changed.')) }),
     })
-  }
-
-  /** The order as a page to print or hand to the supplier, in a new window (PO16). */
-  function printOrder(one: PurchaseOrderDto) {
-    const sheet = window.open('', '_blank')
-    if (!sheet) {
-      setPrintError('Allow pop-ups for this site to print the purchase order.')
-      return
-    }
-    setPrintError(null)
-    sheet.document.write(orderSheetHtml(one, supplierCodesFor(one.supplierName, usualItems)))
-    sheet.document.close()
   }
 
   /** Stock received on the order goes back to the supplier (PO26), replaced on it unless it is closed (PO46). */
@@ -412,9 +397,8 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
           {returnable.length > 0 && <button type="button" onClick={startReturn}>{t('Return to supplier')}</button>}
           {actions.close && <button type="button" disabled={close.isPending} onClick={() => void end('close', selected)}>{t('Close')}</button>}
           {actions.cancel && <button type="button" disabled={cancel.isPending} onClick={() => void end('cancel', selected)}>{t('Cancel order')}</button>}
-          <button type="button" onClick={() => printOrder(selected)}>{t('Print')}</button>
+          <Link to={`/projects/${encodeURIComponent(projectId)}/purchase-orders/${encodeURIComponent(selected.purchaseOrderId)}/print`}>{t('Print')}</Link>
         </div>
-        {printError && <p role="alert">{printError}</p>}
         {actionError && <p role="alert">{errorMessage(actionError)}</p>}
         {receiving && <form aria-label={t('Receive')} onSubmit={submitReceive}>
           <table aria-label={t('Lines to receive')} data-width="full" data-gap="above">

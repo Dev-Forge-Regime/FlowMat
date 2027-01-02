@@ -20,6 +20,7 @@ import {
   preloadCrmRoute,
   preloadOverviewRoute,
   preloadShipmentNoteRoute,
+  preloadPurchaseOrderPrintRoute,
   preloadQuotePrintRoute,
   preloadTemplatesRoute,
 } from './routePreload'
@@ -73,6 +74,9 @@ const SalesOrdersRoute = lazy(() =>
 )
 const ShipmentNoteRoute = lazy(() =>
   preloadShipmentNoteRoute().then((m) => ({ default: m.ShipmentNoteRoute }))
+)
+const PurchaseOrderPrintRoute = lazy(() =>
+  preloadPurchaseOrderPrintRoute().then((m) => ({ default: m.PurchaseOrderPrintRoute }))
 )
 const QuotePrintRoute = lazy(() =>
   preloadQuotePrintRoute().then((m) => ({ default: m.QuotePrintRoute }))
@@ -155,6 +159,7 @@ export const router = createBrowserRouter([{ errorElement: <RouteError />, child
       { path: '/projects/:projectId/billing/collections/:partnerId/reminder', element: withSuspense(<ReminderPrintRoute />) },
       { path: '/projects/:projectId/billing/ledger', element: withSuspense(<PartnerLedgerRoute />) },
       { path: '/projects/:projectId/sales/shipments/:shipmentId', element: withSuspense(<ShipmentNoteRoute />) },
+      { path: '/projects/:projectId/purchase-orders/:purchaseOrderId/print', element: withSuspense(<PurchaseOrderPrintRoute />) },
       { path: '/projects/:projectId/sales/orders/:salesOrderId/quote', element: withSuspense(<QuotePrintRoute />) },
       {
         element: <AppShell />,

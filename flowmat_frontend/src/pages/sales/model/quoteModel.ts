@@ -14,7 +14,7 @@ export interface QuoteAmounts {
  * A quote's amounts the way its invoice will work them out (docs/architecture/adr/ADR-064-quote-print.md decision 3, ADR-056
  * decision 4): each line half up to the won, the tax 10% of the supply total cut to the won when taxable, 0 otherwise.
  */
-export function quoteAmounts(order: Pick<SalesOrderDto, 'lines'>, taxType: QuoteTaxType): QuoteAmounts {
+export function quoteAmounts(order: { lines: Pick<SalesOrderDto['lines'][number], 'lineId' | 'quantity' | 'unitPrice'>[] }, taxType: QuoteTaxType): QuoteAmounts {
   const lines: Record<string, number> = {}
   let supply = 0
   for (const line of order.lines) {

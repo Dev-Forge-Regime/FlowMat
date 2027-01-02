@@ -115,6 +115,7 @@
 | [ADR-113](ADR-113-overdue-follow-up.md) | 연체 독촉 | **Accepted** 2027-01-01 | 독촉한 날과 약속을 적고, 지키지 않은 약속을 먼저 보임. 안내서는 인쇄만 하고 보내지 않음(V194, API 2.31.0) |
 | [ADR-114](ADR-114-projected-stock.md) | 예상 재고와 보낼 수 있는 날 | **Accepted** 2027-01-01 | 재고, 예정일 있는 발주, 확정한 수주로 날짜마다 남는 재고. 뒤 수주를 모자라게 하지 않는 첫날. 날짜 모르는 발주는 세지 않음. 읽기만(마이그레이션 없음, API 2.33.0) |
 | [ADR-115](ADR-115-purchase-from-order.md) | 수주에서 발주 | **Accepted** 2027-01-01 | 확정한 수주의 모자란 만큼을 공급처마다 발주 초안으로. 수주 잠금·requestId·seen으로 한 번만. 산 것은 새 표(V195)에 남기고 수주에서 따라감. API 2.35.0 |
+| [ADR-116](ADR-116-purchase-order-print.md) | 공급처에 주는 발주서 | **Accepted** 2027-01-01 | 회사·공급처 정보와 세액이 있는 인쇄 화면. 메모는 고를 때만. 메일은 보내지 않음. 정산 내역은 거래처 원장(ADR-099)으로. 화면만 |
 | [editor ADR-0001](../../editor/adr-0001-flowmat-editor-core-boundary.md) | 에디터 Core 경계 | Accepted 2026-08-12 | 순수 TypeScript editor core를 React Flow와 분리한다 |
 
 ## 규칙
