@@ -31,4 +31,7 @@ public interface PartnerQuery {
 
     /** The project's partner with this name, ignoring case as names are unique. */
     Optional<PartnerView> findByName(String projectId, String name);
+
+    /** What each of a project's partners is called by, switched-off ones too, in no particular order. */
+    List<PartnerKey> keys(String projectId);
 }

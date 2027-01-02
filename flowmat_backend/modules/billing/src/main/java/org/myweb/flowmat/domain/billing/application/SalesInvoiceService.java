@@ -192,7 +192,7 @@ public class SalesInvoiceService {
         SalesInvoice invoice = new SalesInvoice();
         invoice.setInvoiceId(ids.generate());
         invoice.setProjectId(projectId);
-        invoice.setInvoiceNumber(String.format(Locale.ROOT, "INV-%04d", invoices.countByProjectId(projectId) + 1));
+        invoice.setInvoiceNumber(String.format(Locale.ROOT, "INV-%04d", invoices.countByProjectIdAndOpening(projectId, false) + 1));
         invoice.setStatus(SalesInvoice.ISSUED);
         invoice.setTaxType(taxType);
         invoice.setIssueDate(request.issueDate());
@@ -307,7 +307,8 @@ public class SalesInvoiceService {
             throw bad("Give from and to dates, to on or after from.");
         }
         List<SalesInvoice> found = invoices.findAllByProjectId(project).stream()
-            .filter(one -> SalesInvoice.ISSUED.equals(one.getStatus()))
+            // What was owed before the company moved in was sold, and taxed, elsewhere (ADR-126).
+            .filter(one -> SalesInvoice.ISSUED.equals(one.getStatus()) && !one.isOpening())
             .filter(one -> !one.getIssueDate().isBefore(from) && !one.getIssueDate().isAfter(to))
             .sorted(Comparator.comparing(SalesInvoice::getIssueDate).thenComparing(SalesInvoice::getInvoiceNumber, DocumentNumbers.ORDER))
             .toList();
@@ -388,7 +389,7 @@ public class SalesInvoiceService {
                 line.getShipmentNumber(), line.getItemCode(), line.getItemName(), line.getUnitCode(), line.getQuantity(), line.getUnitPrice(),
                 line.getSupplyAmount(), line.getCustomerItemCode(), line.getCustomerItemName())).toList(),
             one.getCreatedBy(), one.getCreatedAt(), one.getCancelledBy(), one.getCancelledAt(), one.getCancelReason(),
-            issued ? credited : BigDecimal.ZERO);
+            issued ? credited : BigDecimal.ZERO, one.isOpening(), one.getOpeningReference());
     }
 
     private static OffsetDateTime now() {

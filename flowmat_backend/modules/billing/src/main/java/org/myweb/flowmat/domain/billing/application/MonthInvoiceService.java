@@ -97,7 +97,7 @@ public class MonthInvoiceService {
         Map<String, PartnerView> known = partners.list(project).stream()
             .collect(Collectors.toMap(PartnerView::partnerId, Function.identity()));
         Map<String, String> taxTypes = new HashMap<>();
-        invoices.findAllByProjectId(project).stream().filter(one -> SalesInvoice.ISSUED.equals(one.getStatus()))
+        invoices.findAllByProjectId(project).stream().filter(one -> SalesInvoice.ISSUED.equals(one.getStatus()) && !one.isOpening())
             .sorted(Comparator.comparing(SalesInvoice::getCreatedAt)).forEach(one -> taxTypes.put(one.getPartnerId(), one.getTaxType()));
         List<MonthInvoicesResponse.Customer> customers = byCustomer.entrySet().stream().map(entry -> {
             List<InvoiceCandidateResponse> theirs = entry.getValue().stream().map(MonthInvoiceService::candidate)

@@ -201,7 +201,8 @@ public class PartnerLedgerService {
         Map<String, String> invoiceNumbers = invoices.findAllByProjectId(project).stream()
             .collect(Collectors.toMap(SalesInvoice::getInvoiceId, SalesInvoice::getInvoiceNumber));
         for (SalesInvoice one : invoices.findAllByProjectId(project)) {
-            add(of(found, one.getPartnerId()), project, one.getIssueDate(), one.getCreatedAt(), "invoice", one.getInvoiceNumber(), null,
+            add(of(found, one.getPartnerId()), project, one.getIssueDate(), one.getCreatedAt(), one.isOpening() ? "opening_balance" : "invoice", one.getInvoiceNumber(),
+                one.getOpeningReference(),
                 one.getTotalAmount(), SalesInvoice.CANCELLED.equals(one.getStatus()), one.getCancelledAt());
         }
         for (SalesCreditNote one : creditNotes.findAllByProjectId(project)) {
@@ -228,7 +229,8 @@ public class PartnerLedgerService {
     private Map<String, List<Change>> owed(String project) {
         Map<String, List<Change>> found = new HashMap<>();
         for (PurchaseInvoice one : purchaseInvoices.findAllByProjectId(project)) {
-            add(of(found, one.getPartnerId()), project, one.getIssueDate(), one.getCreatedAt(), "purchase_invoice", one.getInvoiceNumber(),
+            add(of(found, one.getPartnerId()), project, one.getIssueDate(), one.getCreatedAt(), one.isOpening() ? "opening_balance" : "purchase_invoice",
+                one.getInvoiceNumber(),
                 one.getSupplierInvoiceNumber(), one.getTotalAmount(), PurchaseInvoice.CANCELLED.equals(one.getStatus()),
                 one.getCancelledAt());
         }

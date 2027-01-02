@@ -51,4 +51,6 @@ public class PurchaseInvoice {
     private OffsetDateTime cancelledAt;
     @Column(length = 500)
     private String cancelReason;
+    /** What was owed to the supplier before the company moved in (ADR-126): no lines, and in no purchase or tax figure. */
+    private boolean opening;
 }

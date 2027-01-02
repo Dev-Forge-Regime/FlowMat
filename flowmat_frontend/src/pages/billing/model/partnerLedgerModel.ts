@@ -6,6 +6,7 @@ import { won } from './billingModel'
 export function kindText(kind: LedgerKind): string {
   switch (kind) {
     case 'invoice': return t('Sales invoice')
+    case 'opening_balance': return t('Opening balance')
     case 'credit_note': return t('Sales credit note')
     case 'write_off': return t('Bad debt')
     case 'payment': return t('Payment received')
