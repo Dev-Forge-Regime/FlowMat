@@ -1,5 +1,6 @@
 package org.myweb.flowmat.domain.partner.application;
 
+import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
@@ -43,6 +44,7 @@ public class PartnerService {
     private static final BigDecimal MAX_CREDIT_LIMIT = new BigDecimal("9999999999999");
 
     private final PartnerRepository partners;
+    private final EntityManager entities;
     private final ProjectAccess access;
     private final IdGenerator ids;
 
@@ -166,6 +168,8 @@ public class PartnerService {
         Partner partner = partners.findForUpdate(partnerId).filter(one -> one.getProjectId().equals(projectId))
             .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
         access.requireProjectWriteAccess(partner.getProjectId());
+        // Purchasing read the partner in this transaction already, and a locking query leaves a record it finds loaded as it was.
+        entities.refresh(partner);
         if (partner.getVersion() != expectedVersion) {
             throw new BusinessException(ErrorCode.CONFLICT, partner.getPartnerName() + " changed since it was opened; reload it and try again.");
         }
