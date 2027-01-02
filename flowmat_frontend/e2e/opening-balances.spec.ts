@@ -58,7 +58,8 @@ test('opening balances: check a sheet, enter it, enter one by hand and cancel on
   expect(sent.map((one) => [one.side, one.asOf, one.dryRun])).toEqual([['receivable', '2026-12-31', true]])
   await expectAccessible(page)
   await page.setViewportSize({ width: 390, height: 844 })
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  // Once the menu has given way to the phone's, which is a moment after the resize.
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   await page.setViewportSize({ width: 1280, height: 800 })
 
   await page.getByRole('button', { name: 'Enter 199 balances, 199,000' }).click()
