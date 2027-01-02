@@ -79,7 +79,7 @@ public class PlanSuggestionService {
         Map<String, BigDecimal> sent = shipped.byOrderLine(confirmed.keySet());
         List<SalesOrderLine> open = lines.findAllBySalesOrderIdIn(confirmed.keySet()).stream()
             .filter(line -> line.getQuantity().compareTo(sent.getOrDefault(line.getLineId(), BigDecimal.ZERO)) > 0)
-            .sorted(Comparator.comparing((SalesOrderLine line) -> confirmed.get(line.getSalesOrderId()).getDueDate(),
+            .sorted(Comparator.comparing((SalesOrderLine line) -> line.dueOn(confirmed.get(line.getSalesOrderId())),
                     Comparator.nullsLast(Comparator.naturalOrder()))
                 .thenComparing(line -> confirmed.get(line.getSalesOrderId()).getOrderNumber())
                 .thenComparingInt(SalesOrderLine::getLineNo))
@@ -106,7 +106,7 @@ public class PlanSuggestionService {
                 continue;
             }
             shown.add(new PlanSuggestionResponse(order.getSalesOrderId(), order.getOrderNumber(), order.getPartnerName(),
-                order.getDueDate(), line.getLineId(), line.getLineNo(), line.getItemId(), line.getItemCode(), line.getItemName(),
+                line.dueOn(order), line.getLineId(), line.getLineNo(), line.getItemId(), line.getItemCode(), line.getItemName(),
                 line.getUnitCode(), scaled(line.getQuantity()), scaled(done), scaled(left), scaled(reserved), scaled(fromWorkOrders), scaled(take),
                 scaled(need.subtract(take))));
         }

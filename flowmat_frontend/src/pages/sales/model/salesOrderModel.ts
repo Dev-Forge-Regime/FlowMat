@@ -7,6 +7,8 @@ export interface SalesLineForm {
   quantity: string
   unitPrice: string
   note: string
+  /** The line's own day, when it has one (ADR-120). */
+  dueDate?: string
   /** The price was filled from the customer's list and follows it (ADR-109). */
   listed?: boolean
 }
@@ -35,7 +37,7 @@ export function salesOrderForm(order: SalesOrderDto): SalesOrderForm {
     dueDate: order.dueDate ?? '',
     note: order.note ?? '',
     lines: order.lines.map((line) => ({ itemId: line.itemId, quantity: String(line.quantity), unitPrice: String(line.unitPrice),
-      note: line.note ?? '' })),
+      note: line.note ?? '', ...(line.dueDate ? { dueDate: line.dueDate } : {}) })),
   }
 }
 
@@ -58,6 +60,9 @@ export function salesOrderPayload(form: SalesOrderForm): { input: SalesOrderInpu
     if (!DECIMAL.test(line.unitPrice.trim())) {
       return { input: null, error: t('Line {n}: the unit price is 0 or more, with at most four decimals.', { n }) }
     }
+    if (line.dueDate && line.dueDate < form.orderDate) {
+      return { input: null, error: t('Line {n}: the due date cannot be before the order date.', { n }) }
+    }
   }
   return {
     error: null,
@@ -68,7 +73,7 @@ export function salesOrderPayload(form: SalesOrderForm): { input: SalesOrderInpu
       dueDate: form.dueDate || null,
       note: form.note.trim() || null,
       lines: lines.map((line) => ({ itemId: line.itemId, quantity: Number(line.quantity.trim()), unitPrice: Number(line.unitPrice.trim()),
-        note: line.note.trim() || null })),
+        note: line.note.trim() || null, ...(line.dueDate ? { dueDate: line.dueDate } : {}) })),
     },
   }
 }

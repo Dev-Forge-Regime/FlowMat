@@ -22,6 +22,6 @@ class OrderLineDemandQueryImpl implements OrderLineDemandQuery {
         return lines.findById(orderLineId).flatMap(line -> orders.findById(line.getSalesOrderId())
             .filter(order -> order.getProjectId().equals(projectId) && SalesOrder.CONFIRMED.equals(order.getStatus()))
             .map(order -> new OrderLineDemand(line.getLineId(), line.getItemId(), order.getOrderNumber() + " line " + line.getLineNo(),
-                order.getDueDate())));
+                line.dueOn(order))));
     }
 }

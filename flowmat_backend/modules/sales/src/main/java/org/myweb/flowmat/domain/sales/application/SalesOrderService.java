@@ -2,13 +2,18 @@ package org.myweb.flowmat.domain.sales.application;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogItemView;
@@ -19,6 +24,7 @@ import org.myweb.flowmat.domain.partner.application.publicapi.PartnerView;
 import org.myweb.flowmat.domain.project.application.publicapi.ProjectAccess;
 import org.myweb.flowmat.domain.project.application.publicapi.ProjectDirectory;
 import org.myweb.flowmat.domain.sales.api.dto.request.SalesOrderActionRequest;
+import org.myweb.flowmat.domain.sales.api.dto.request.SalesOrderDatesRequest;
 import org.myweb.flowmat.domain.sales.api.dto.request.SalesOrderLineRequest;
 import org.myweb.flowmat.domain.sales.api.dto.request.SalesOrderRequest;
 import org.myweb.flowmat.domain.sales.api.dto.response.CreditCheckResponse;
@@ -31,6 +37,7 @@ import org.myweb.flowmat.domain.sales.application.publicapi.OrderProduction.Line
 import org.myweb.flowmat.domain.sales.application.publicapi.OrderProduction.LineWorkOrder;
 import org.myweb.flowmat.domain.sales.domain.entity.CustomerItemCode;
 import org.myweb.flowmat.domain.sales.domain.entity.SalesOrder;
+import org.myweb.flowmat.domain.sales.domain.entity.SalesOrderDateChange;
 import org.myweb.flowmat.domain.sales.domain.entity.SalesOrderLine;
 import org.myweb.flowmat.domain.sales.domain.entity.SalesOrderReservation;
 import org.myweb.flowmat.domain.sales.repository.SalesOrderLineRepository;
@@ -70,6 +77,7 @@ public class SalesOrderService {
     private final PartnerQuery partners;
     private final ListedPrices listedPrices;
     private final CustomerCodes customerCodes;
+    private final DueDateHistory dueDates;
     private final CatalogQuery catalog;
     private final ProjectAccess access;
     private final IdGenerator ids;
@@ -95,9 +103,11 @@ public class SalesOrderService {
         Map<String, BigDecimal> sent = shipped.byOrderLine(found.stream().map(SalesOrder::getSalesOrderId).toList());
         Map<String, List<SalesOrderWorkOrder>> made = madeFor(project, byOrder.values().stream().flatMap(List::stream).toList());
         Map<String, List<SalesOrderReservation>> held = reservations.holding(found.stream().map(SalesOrder::getSalesOrderId).toList());
+        Map<String, List<SalesOrderDateChange>> moved = dueDates.of(found.stream().map(SalesOrder::getSalesOrderId).toList());
         return found.stream()
             .map(order -> response(order, byOrder.getOrDefault(order.getSalesOrderId(), List.of()).stream()
-                .sorted(Comparator.comparingInt(SalesOrderLine::getLineNo)).toList(), sent, made, held))
+                .sorted(Comparator.comparingInt(SalesOrderLine::getLineNo)).toList(), sent, made, held,
+                moved.getOrDefault(order.getSalesOrderId(), List.of())))
             .toList();
     }
 
@@ -128,7 +138,7 @@ public class SalesOrderService {
         order.setOrderNumber(String.format(Locale.ROOT, "SO-%04d", orders.countByProjectId(projectId) + 1));
         orders.saveAndFlush(order);
         lines.saveAllAndFlush(typed);
-        return response(order, typed, Map.of(), Map.of(), Map.of());
+        return response(order, typed, Map.of(), Map.of(), Map.of(), List.of());
     }
 
     /** Changes a quote whole, from the version the editor loaded; a confirmed or cancelled order is refused (ADR-053 decision 4). */
@@ -149,7 +159,7 @@ public class SalesOrderService {
         touch(order);
         orders.saveAndFlush(order);
         lines.saveAllAndFlush(typed);
-        return response(order, typed, Map.of(), Map.of(), Map.of());
+        return response(order, typed, Map.of(), Map.of(), Map.of(), List.of());
     }
 
     /**
@@ -194,7 +204,7 @@ public class SalesOrderService {
         touch(order);
         orders.saveAndFlush(order);
         confirmedEvent(order, current);
-        return response(order, current, Map.of(), Map.of(), Map.of());
+        return response(order, current, Map.of(), Map.of(), Map.of(), List.of());
     }
 
     /** erp.sales.order.confirmed v1 (docs/architecture/adr/ADR-080-outbox-events.md decision 6), with the confirm. */
@@ -215,6 +225,7 @@ public class SalesOrderService {
             one.put("itemName", line.getItemName());
             one.put("quantity", line.getQuantity());
             one.put("unitCode", line.getUnitCode());
+            one.put("dueDate", line.dueOn(order) == null ? null : line.dueOn(order).toString());
             return one;
         }).toList());
         outbox.append(SalesEvents.ORDER_CONFIRMED, 1, "sales", directory.organizationOf(order.getProjectId()).orElse(null),
@@ -323,6 +334,85 @@ public class SalesOrderService {
     }
 
     /**
+     * Moves the due dates of a confirmed order, saying why (ADR-120 decision 3); who moved what from which day to which is kept. A
+     * line that has shipped in full keeps its date. Sending the dates it already has changes nothing, so a repeat after a lost answer
+     * is harmless.
+     */
+    @Transactional
+    public SalesOrderResponse changeDueDates(String salesOrderId, SalesOrderDatesRequest request) {
+        SalesOrder order = lock(salesOrderId);
+        access.requireProjectWriteAccess(order.getProjectId());
+        if (request == null) {
+            throw bad("Send the due dates.");
+        }
+        if (!SalesOrder.CONFIRMED.equals(order.getStatus())) {
+            throw new BusinessException(ErrorCode.CONFLICT, order.getOrderNumber() + " is " + order.getStatus()
+                + "; only the due dates of a confirmed order move.");
+        }
+        String reason = text(request.reason(), "reason", MAX_NOTE);
+        if (reason == null) {
+            throw bad("Say why the due dates move.");
+        }
+        Map<String, SalesOrderLine> byId = lines.findAllBySalesOrderIdOrderByLineNo(order.getSalesOrderId()).stream()
+            .collect(Collectors.toMap(SalesOrderLine::getLineId, Function.identity()));
+        Map<String, BigDecimal> sent = shipped.byOrderLine(List.of(order.getSalesOrderId()));
+        String actor = access.requireCurrentUserId();
+        OffsetDateTime now = now();
+        List<SalesOrderDateChange> changes = new ArrayList<>();
+        if (!Objects.equals(request.dueDate(), order.getDueDate())) {
+            if (request.dueDate() != null && request.dueDate().isBefore(order.getOrderDate())) {
+                throw bad("dueDate cannot be before orderDate.");
+            }
+            changes.add(dateChange(order, null, order.getDueDate(), request.dueDate(), reason, actor, now));
+            order.setDueDate(request.dueDate());
+        }
+        Set<String> seen = new HashSet<>();
+        for (SalesOrderDatesRequest.Line wanted : request.lines() == null ? List.<SalesOrderDatesRequest.Line>of() : request.lines()) {
+            SalesOrderLine line = wanted == null || wanted.lineId() == null ? null : byId.get(wanted.lineId());
+            if (line == null) {
+                throw bad("A line to move is not on " + order.getOrderNumber() + ".");
+            }
+            if (!seen.add(line.getLineId())) {
+                throw bad("Line " + line.getLineNo() + " appears twice; send each line once.");
+            }
+            if (Objects.equals(wanted.dueDate(), line.getDueDate())) {
+                continue;
+            }
+            if (wanted.dueDate() != null && wanted.dueDate().isBefore(order.getOrderDate())) {
+                throw bad("Line " + line.getLineNo() + ": dueDate cannot be before orderDate.");
+            }
+            if (sent.getOrDefault(line.getLineId(), BigDecimal.ZERO).compareTo(line.getQuantity()) >= 0) {
+                throw new BusinessException(ErrorCode.CONFLICT, "Line " + line.getLineNo() + " has shipped in full; its due date stays.");
+            }
+            changes.add(dateChange(order, line.getLineId(), line.getDueDate(), wanted.dueDate(), reason, actor, now));
+            line.setDueDate(wanted.dueDate());
+        }
+        if (!changes.isEmpty()) {
+            requireVersion(order, request.expectedVersion());
+            touch(order);
+            orders.saveAndFlush(order);
+            lines.saveAllAndFlush(byId.values());
+            dueDates.add(changes);
+        }
+        return response(order);
+    }
+
+    private SalesOrderDateChange dateChange(SalesOrder order, String lineId, LocalDate previous, LocalDate due, String reason, String actor,
+                                            OffsetDateTime at) {
+        SalesOrderDateChange change = new SalesOrderDateChange();
+        change.setChangeId(ids.generate());
+        change.setProjectId(order.getProjectId());
+        change.setSalesOrderId(order.getSalesOrderId());
+        change.setLineId(lineId);
+        change.setPreviousDate(previous);
+        change.setDueDate(due);
+        change.setReason(reason);
+        change.setChangedBy(actor);
+        change.setChangedAt(at);
+        return change;
+    }
+
+    /**
      * The open work orders made for the order's lines, with what each has made and whether the reader can choose it when the
      * order is cancelled or closed (ADR-055 decision 7). Production says which it cancels; its cancel is the project owner's.
      */
@@ -425,6 +515,10 @@ public class SalesOrderService {
             saved.setUnitPrice(amount(line.unitPrice() != null ? line.unitPrice()
                 : listed.price(item.itemId(), request.orderDate(), saved.getQuantity()).orElse(null), "unitPrice", true, i + 1));
             saved.setNote(text(line.note(), "note", MAX_NOTE));
+            if (line.dueDate() != null && line.dueDate().isBefore(request.orderDate())) {
+                throw bad("Line " + (i + 1) + ": dueDate cannot be before orderDate.");
+            }
+            saved.setDueDate(line.dueDate());
             built.add(saved);
         }
         order.setPartnerId(customer.partnerId());
@@ -498,7 +592,8 @@ public class SalesOrderService {
     private SalesOrderResponse response(SalesOrder order) {
         List<SalesOrderLine> current = lines.findAllBySalesOrderIdOrderByLineNo(order.getSalesOrderId());
         return response(order, current, shipped.byOrderLine(List.of(order.getSalesOrderId())), madeFor(order.getProjectId(), current),
-            reservations.holding(List.of(order.getSalesOrderId())));
+            reservations.holding(List.of(order.getSalesOrderId())),
+            dueDates.of(List.of(order.getSalesOrderId())).getOrDefault(order.getSalesOrderId(), List.of()));
     }
 
     /** The work orders made for these lines, by line id (ADR-055 decision 4). */
@@ -515,7 +610,7 @@ public class SalesOrderService {
 
     private static SalesOrderResponse response(SalesOrder order, List<SalesOrderLine> lines, Map<String, BigDecimal> sent,
                                                Map<String, List<SalesOrderWorkOrder>> made,
-                                               Map<String, List<SalesOrderReservation>> held) {
+                                               Map<String, List<SalesOrderReservation>> held, List<SalesOrderDateChange> moved) {
         List<SalesOrderLineResponse> shown = lines.stream()
             .map(line -> {
                 List<SalesOrderReservationView> holding = held.getOrDefault(line.getLineId(), List.of()).stream()
@@ -526,7 +621,8 @@ public class SalesOrderService {
                     line.getItemName(), line.getUnitCode(), line.getQuantity(), line.getUnitPrice(), value(line), line.getNote(),
                     sent.getOrDefault(line.getLineId(), BigDecimal.ZERO.setScale(SCALE)), made.getOrDefault(line.getLineId(), List.of()),
                     holding.stream().map(SalesOrderReservationView::heldQuantity).reduce(BigDecimal.ZERO.setScale(SCALE), BigDecimal::add),
-                    holding, line.getCustomerItemCode(), line.getCustomerItemName());
+                    holding, line.getCustomerItemCode(), line.getCustomerItemName(),
+                    line.getDueDate());
             })
             .toList();
         boolean any = shown.stream().anyMatch(line -> line.shippedQuantity().signum() > 0);
@@ -538,7 +634,7 @@ public class SalesOrderService {
             order.getNote(), total, shown, order.getVersion(), order.getCreatedBy(), order.getCreatedAt(), order.getUpdatedBy(),
             order.getUpdatedAt(), order.getConfirmedBy(), order.getConfirmedAt(), order.getCancelledBy(), order.getCancelledAt(),
             order.getCancelReason(), shipping, order.getClosedBy(), order.getClosedAt(), order.getCloseReason(),
-            order.getCreditOverrideBy(), order.getCreditOverrideAt(), order.getCreditOverrideReason());
+            order.getCreditOverrideBy(), order.getCreditOverrideAt(), order.getCreditOverrideReason(), DueDateHistory.shown(moved, lines));
     }
 
     /** The quantity times the unit price, to four decimals, as order values are kept (ADR-053 decision 3). */

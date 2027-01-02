@@ -5,6 +5,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -34,4 +35,11 @@ public class SalesOrderLine {
     private BigDecimal unitPrice;
     @Column(length = 500)
     private String note;
+    /** This line's own day; empty when it follows the order's (ADR-120). Read {@link #dueOn} for the day it is due. */
+    private LocalDate dueDate;
+
+    /** The day the line is due: its own, else the order's; null when neither was agreed. */
+    public LocalDate dueOn(SalesOrder order) {
+        return dueDate != null ? dueDate : order.getDueDate();
+    }
 }

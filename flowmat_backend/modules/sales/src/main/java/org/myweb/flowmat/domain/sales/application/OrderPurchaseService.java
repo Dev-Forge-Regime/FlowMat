@@ -9,6 +9,8 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -97,11 +99,15 @@ public class OrderPurchaseService {
 
         Map<String, List<OrderPurchaseRequest.Line>> bySupplier = wanted.values().stream()
             .collect(Collectors.groupingBy(line -> line.supplierId().trim(), LinkedHashMap::new, Collectors.toList()));
-        String note = "For " + order.getOrderNumber() + (order.getDueDate() == null ? "" : ", due " + order.getDueDate());
+        List<SalesOrderLine> ordered = lines.findAllBySalesOrderIdOrderByLineNo(order.getSalesOrderId());
         String actor = access.requireCurrentUserId();
         OffsetDateTime now = OffsetDateTime.now();
         List<SalesOrderPurchase> made = new ArrayList<>();
         bySupplier.forEach((supplierId, its) -> {
+            // The first day one of the items bought here is due (ADR-120).
+            Set<String> bringing = its.stream().map(line -> line.itemId().trim()).collect(Collectors.toSet());
+            String note = "For " + order.getOrderNumber() + ordered.stream().filter(line -> bringing.contains(line.getItemId()))
+                .map(line -> line.dueOn(order)).filter(Objects::nonNull).min(Comparator.naturalOrder()).map(day -> ", due " + day).orElse("");
             String purchaseOrderId = purchasing.draft(order.getProjectId(), supplierId, note,
                 its.stream().map(line -> new PurchaseDraftCommand.Line(line.itemId().trim(), line.quantity())).toList());
             for (OrderPurchaseRequest.Line line : its) {
