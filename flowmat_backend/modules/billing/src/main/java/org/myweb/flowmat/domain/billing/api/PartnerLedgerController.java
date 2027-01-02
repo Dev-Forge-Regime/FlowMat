@@ -2,6 +2,7 @@ package org.myweb.flowmat.domain.billing.api;
 
 import java.time.LocalDate;
 import lombok.RequiredArgsConstructor;
+import org.myweb.flowmat.domain.billing.api.dto.response.CustomerStatementsResponse;
 import org.myweb.flowmat.domain.billing.api.dto.response.PartnerLedgerResponse;
 import org.myweb.flowmat.domain.billing.application.PartnerLedgerService;
 import org.myweb.flowmat.global.response.ApiResponse;
@@ -25,5 +26,14 @@ public class PartnerLedgerController {
             @RequestParam(value = "from", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(value = "to", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
         return ApiResponse.ok(service.ledger(projectId, partnerId, side, from, to));
+    }
+
+    /** Every customer's statement over the period (docs/architecture/adr/ADR-125-month-end-batch.md decision 6). */
+    @GetMapping("/partner-ledger/statements")
+    public ApiResponse<CustomerStatementsResponse> statements(
+            @RequestParam(value = "projectId", required = false) String projectId,
+            @RequestParam(value = "from", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(value = "to", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return ApiResponse.ok(service.statements(projectId, from, to));
     }
 }

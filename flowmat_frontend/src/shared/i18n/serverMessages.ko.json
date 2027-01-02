@@ -1599,5 +1599,12 @@
 "Split a cost over at most {0} receipts.": "비용 하나는 입고 {0}건까지 나눕니다.",
 "A receipt is chosen twice.": "같은 입고를 두 번 골랐습니다.",
 "incurredOn must be a date like 2041-09-10.": "incurredOn은 2041-09-10 같은 날짜여야 합니다.",
-"{0} is one of {1}.": "{0}은(는) 다음 가운데 하나입니다: {1}."
+"{0} is one of {1}.": "{0}은(는) 다음 가운데 하나입니다: {1}.",
+"Choose at least one customer.": "고객을 한 곳 이상 고르세요.",
+"Invoice at most {0} customers at once.": "한 번에 고객 {0}곳까지 전표를 낼 수 있습니다.",
+"Name each customer once.": "고객마다 한 번씩만 적어야 합니다.",
+"Send the invoices.": "낼 전표를 보내세요.",
+"month is like 2041-09.": "달은 2041-09처럼 적습니다.",
+"It could not be saved. Try again.": "저장하지 못했습니다. 다시 해 주세요.",
+"{0} was issued and has been cancelled since.": "{0}을(를) 냈지만 그 뒤에 취소했습니다."
 }
