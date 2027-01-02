@@ -16,6 +16,7 @@ import type {
 } from '../../../entities/purchasing/api/usePurchaseOrders'
 import type { NonconformityDto } from '../../../entities/quality/api/useNonconformities'
 import { formatQty } from '../../../shared/lib/formatQty'
+import type { PastedLine } from '../../../shared/lib/pasteLines'
 import type { InventoryDto, ItemDto, MaterialRequirementDto } from '../../../shared/types/api'
 import { isActiveItem } from './itemStatusModel'
 import { packsFor } from './stockAlertModel'
@@ -31,6 +32,8 @@ export interface OrderLineForm {
   quantity: string
   /** Per stock unit; empty while not agreed (PO14). */
   unitPrice?: string
+  /** The line's own expected day, when it has one. */
+  expectedDate?: string
 }
 
 export interface OrderForm {
@@ -43,6 +46,16 @@ export interface OrderForm {
 }
 
 export const EMPTY_LINE: OrderLineForm = { itemId: '', quantity: '' }
+/** The most lines the server takes on one order. */
+export const MOST_LINES = 100
+
+/** The lines something is typed on, in their order, and after them the ones read from a sheet. */
+export function withPasted(lines: OrderLineForm[], pasted: PastedLine[]): OrderLineForm[] {
+  return [...lines.filter((line) => line.itemId || line.quantity.trim() || line.unitPrice?.trim() || line.expectedDate),
+    ...pasted.map((one) => ({ itemId: one.item.itemId, quantity: one.quantity, ...(one.unitPrice ? { unitPrice: one.unitPrice } : {}),
+      ...(one.dueDate ? { expectedDate: one.dueDate } : {}) }))]
+}
+
 export const EMPTY_ORDER_FORM: OrderForm = { supplierName: '', expectedDate: '', note: '', lines: [EMPTY_LINE] }
 
 export function orderForm(order: PurchaseOrderDto): OrderForm {
@@ -52,7 +65,7 @@ export function orderForm(order: PurchaseOrderDto): OrderForm {
     note: order.note ?? '',
     ...(order.deliverTo ? { deliverTo: order.deliverTo } : {}),
     lines: order.lines.map((line) => ({ itemId: line.itemId, quantity: String(line.quantity),
-      ...(line.unitPrice != null ? { unitPrice: String(line.unitPrice) } : {}) })),
+      ...(line.unitPrice != null ? { unitPrice: String(line.unitPrice) } : {}), ...(line.expectedDate ? { expectedDate: line.expectedDate } : {}) })),
   }
 }
 
@@ -108,7 +121,7 @@ export function orderPayload(
     if (unitPrice === undefined) {
       return { input: null, error: t('Line {line}: enter a unit price of 0 or more with at most four decimals, or leave it empty. Use at most 10 digits before the decimal.', { line: index + 1 }) }
     }
-    lines.push({ itemId: line.itemId, quantity, expectedDate: null, note: null, ...(unitPrice !== null ? { unitPrice } : {}) })
+    lines.push({ itemId: line.itemId, quantity, expectedDate: line.expectedDate || null, note: null, ...(unitPrice !== null ? { unitPrice } : {}) })
   }
   return {
     input: { projectId, supplierName: supplier, ...(supplierId ? { supplierId } : {}), expectedDate: form.expectedDate || null, note: form.note.trim() || null, lines,

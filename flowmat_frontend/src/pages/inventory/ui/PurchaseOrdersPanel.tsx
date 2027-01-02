@@ -21,13 +21,15 @@ import { useNonconformitiesQuery, useNonconformityQuery } from '../../../entitie
 import { receiptChecklist } from '../../../entities/quality/model/standardModel'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
+import { localToday } from '../../../shared/lib/localDate'
 import { newRequestId } from '../../../shared/lib/requestId'
 import type { ItemDto } from '../../../shared/types/api'
 import { projectToday } from '../model/equipmentScheduleModel'
-import { pickableItems } from '../model/itemStatusModel'
+import { isActiveItem, pickableItems } from '../model/itemStatusModel'
 import {
   EMPTY_LINE,
   EMPTY_ORDER_FORM,
+  MOST_LINES,
   PURCHASE_STATUSES,
   approvalNote,
   approvalState,
@@ -60,6 +62,7 @@ import {
   returnPayload,
   returnText,
   stockChoiceText,
+  withPasted,
   withdrawPayload,
   type CreditForm,
   type DatesForm,
@@ -74,6 +77,8 @@ import { LOCATION_OPTIONS_ID, LocationOptions } from './LocationOptions'
 import { PurchaseApprovalLimit } from './PurchaseApprovalLimit'
 import { ReceivedLotChecks } from './ReceivedLotChecks'
 import { nameOf, t } from '../../../shared/i18n/t'
+import { PasteLines } from '../../../shared/ui/PasteLines'
+import { LINE_KEYS, useLineKeys } from '../../../shared/ui/lineKeys'
 import { StatusBadge } from '../../../shared/ui/StatusBadge'
 import { askConfirm, askText } from '../../../shared/ui/ask'
 import { LoadingState, EmptyState } from '../../../shared/ui/States'
@@ -187,6 +192,12 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
 
   function setLine(index: number, patch: Partial<OrderLineForm>) {
     setForm((current) => ({ ...current, lines: current.lines.map((line, at) => (at === index ? { ...line, ...patch } : line)) }))
+  }
+
+  const keys = useLineKeys<HTMLFieldSetElement>((at) => addLine(at + 1))
+
+  function addLine(at: number) {
+    setForm((current) => ({ ...current, lines: [...current.lines.slice(0, at), EMPTY_LINE, ...current.lines.slice(at)] }))
   }
 
   function submit(event: FormEvent) {
@@ -548,22 +559,37 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
       <label>{t('Expected')}<input type="date" value={form.expectedDate} onChange={(event) => setForm({ ...form, expectedDate: event.target.value })} /></label>
       <label>{t('Deliver to')}<input value={form.deliverTo ?? ''} maxLength={100} list={LOCATION_OPTIONS_ID} placeholder={t('where it is to arrive')}
         onChange={(event) => setForm({ ...form, deliverTo: event.target.value })} /></label>
-      <fieldset className="ui-grid">
+      <fieldset ref={keys.box} onKeyDown={keys.onKeyDown} className="ui-grid">
         <legend>{t('Lines (quantity and price per each item\'s stock unit)')}</legend>
         {form.lines.map((line, index) => <div key={index}
           className="ui-order-line">
-          <select aria-label={t('Line {index} item', { index: index + 1 })} value={line.itemId} onChange={(event) => setLine(index, { itemId: event.target.value })}>
+          <select data-line={index} data-cell="item" aria-label={t('Line {index} item', { index: index + 1 })} value={line.itemId} onChange={(event) => setLine(index, { itemId: event.target.value })}>
             <option value="">{t('Choose an item')}</option>
             {choices.map((item) => <option key={item.itemId} value={item.itemId}>{item.itemCode} · {item.itemName}</option>)}
           </select>
-          <input aria-label={t('Line {index} quantity', { index: index + 1 })} type="number" min="0" step="any" value={line.quantity}
+          <input data-line={index} data-cell="quantity" aria-label={t('Line {index} quantity', { index: index + 1 })} type="number" min="0" step="any" value={line.quantity}
             onChange={(event) => setLine(index, { quantity: event.target.value })} />
-          <input aria-label={t('Line {index} unit price', { index: index + 1 })} type="number" min="0" step="any" placeholder={t('price')} value={line.unitPrice ?? ''}
+          <input data-line={index} data-cell="price" aria-label={t('Line {index} unit price', { index: index + 1 })} type="number" min="0" step="any" placeholder={t('price')} value={line.unitPrice ?? ''}
             onChange={(event) => setLine(index, { unitPrice: event.target.value })} />
           <button type="button" aria-label={t('Remove line {index}', { index: index + 1 })} disabled={form.lines.length === 1}
-            onClick={() => setForm((current) => ({ ...current, lines: current.lines.filter((_, at) => at !== index) }))}>×</button>
+            onClick={() => {
+              setForm((current) => ({ ...current, lines: current.lines.filter((_, at) => at !== index) }))
+              keys.focusLine(Math.min(index, form.lines.length - 2))
+            }}>×</button>
+          {line.expectedDate !== undefined && <label className="ui-order-line__day">{t('Line {index} expected', { index: index + 1 })}
+            <input type="date" data-line={index} data-cell="due" value={line.expectedDate} onChange={(event) => setLine(index, { expectedDate: event.target.value })} /></label>}
         </div>)}
-        <button type="button" onClick={() => setForm((current) => ({ ...current, lines: [...current.lines, EMPTY_LINE] }))}>{t('Add line')}</button>
+        <button type="button" onClick={() => { addLine(form.lines.length); keys.focusLine(form.lines.length) }}>{t('Add line')}</button>
+        <p className="inspector-hint ui-flush">{t(LINE_KEYS)}</p>
+        <PasteLines key={editing?.purchaseOrderId ?? 'new'} room={MOST_LINES - withPasted(form.lines, []).length}
+          context={{ items: items.map((item) => ({ ...item, active: isActiveItem(item) })), customerCodes: [], from: localToday(new Date()), notBefore: false,
+            taken: new Set(form.lines.map((line) => line.itemId).filter(Boolean)) }}
+          blankPrice={t('A blank price stays blank.')}
+          onLines={(pasted, left) => {
+            const kept = withPasted(form.lines, []).length
+            setForm((current) => ({ ...current, lines: withPasted(current.lines, pasted) }))
+            if (left === 0) keys.focusLine(kept, 'quantity')
+          }} />
       </fieldset>
       <label>{t('Note')}<input value={form.note} maxLength={500} onChange={(event) => setForm({ ...form, note: event.target.value })} /></label>
       {saveError && <p role="alert">{saveError}</p>}
