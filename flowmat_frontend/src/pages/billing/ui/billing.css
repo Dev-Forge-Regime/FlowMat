@@ -420,3 +420,8 @@
 .month-end__result {
   margin: 12px 0;
 }
+
+/* On a phone the fields of a row go on lines of their own. */
+.month-end__choices {
+  flex-wrap: wrap;
+}
