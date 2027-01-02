@@ -682,6 +682,7 @@
 "The crew of {0} cannot work the {1} worker min left of its step plan in the 366 days from {2}.": "{2}부터 366일 안에 {0}의 인원이 단계 계획에 남은 {1}분(작업자 기준)을 일할 수 없습니다.",
 "The crew of {0} has no one with shifts, so when it runs is unknown; assign equipment or set their shifts.": "{0}의 인원 가운데 근무조가 있는 사람이 없어 언제 도는지 모릅니다. 설비를 정하거나 근무조를 정하세요.",
 "The cursor is not valid; start from the first page.": "커서가 올바르지 않습니다. 첫 페이지부터 하세요.",
+"The customer was not found in this project.": "고객이 이 프로젝트에 없습니다.",
 "The defect was not found in this project.": "결함이 이 프로젝트에 없습니다.",
 "The defective quantity must be more than 0.": "결함 수량은 0보다 커야 합니다.",
 "The demand is not an open one of this project.": "이 프로젝트의 열린 수요가 아닙니다.",

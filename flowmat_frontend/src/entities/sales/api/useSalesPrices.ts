@@ -109,3 +109,24 @@ export function useSalesPriceTierMutations(projectId: string, partnerId: string)
     }),
   }
 }
+
+/** A price one of the customer's confirmed orders had (docs/architecture/adr/ADR-118-sales-reorder.md). */
+export interface PastPriceDto {
+  itemId: string
+  salesOrderId: string
+  orderNumber: string
+  orderDate: string
+  quantity: number
+  unitCode: string | null
+  unitPrice: number
+}
+
+/** The newest few past prices of each item, newest first; asks nothing until a customer is chosen. */
+export function usePastPricesQuery(projectId: string, partnerId: string) {
+  return useQuery<PastPriceDto[]>({
+    queryKey: ['sales-orders', projectId, 'past-prices', partnerId],
+    enabled: Boolean(projectId && partnerId),
+    queryFn: async () => unwrapApiResponse(await httpClient.get<ApiEnvelope<PastPriceDto[]>>(
+      `/sales-orders/past-prices?projectId=${encodeURIComponent(projectId)}&partnerId=${encodeURIComponent(partnerId)}`)),
+  })
+}
