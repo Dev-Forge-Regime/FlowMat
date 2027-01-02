@@ -2411,6 +2411,23 @@
         },
         "type" : "object"
       },
+      "ApiResponseListPastPriceResponse" : {
+        "properties" : {
+          "data" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PastPriceResponse"
+            },
+            "type" : "array"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseListPayableResponse" : {
         "properties" : {
           "data" : {
@@ -14568,6 +14585,33 @@
           }
         },
         "required" : [ "userEmail" ],
+        "type" : "object"
+      },
+      "PastPriceResponse" : {
+        "properties" : {
+          "itemId" : {
+            "type" : "string"
+          },
+          "orderDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "orderNumber" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "salesOrderId" : {
+            "type" : "string"
+          },
+          "unitCode" : {
+            "type" : "string"
+          },
+          "unitPrice" : {
+            "type" : "number"
+          }
+        },
         "type" : "object"
       },
       "PayableResponse" : {
@@ -26822,7 +26866,7 @@
       "url" : "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
     "title" : "FlowMat API",
-    "version" : "2.37.0"
+    "version" : "2.38.0"
   },
   "openapi" : "3.1.0",
   "paths" : {
@@ -42119,6 +42163,38 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ApiResponseSalesOrderResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sales-order-controller" ]
+      }
+    },
+    "/sales-orders/past-prices" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "partnerId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListPastPriceResponse"
                 }
               }
             },

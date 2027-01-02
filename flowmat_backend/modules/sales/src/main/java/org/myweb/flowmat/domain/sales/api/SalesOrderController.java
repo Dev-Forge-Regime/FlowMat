@@ -5,8 +5,10 @@ import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.sales.api.dto.request.SalesOrderActionRequest;
 import org.myweb.flowmat.domain.sales.api.dto.request.SalesOrderRequest;
 import org.myweb.flowmat.domain.sales.api.dto.response.CreditCheckResponse;
+import org.myweb.flowmat.domain.sales.api.dto.response.PastPriceResponse;
 import org.myweb.flowmat.domain.sales.api.dto.response.SalesOrderOpenWorkOrder;
 import org.myweb.flowmat.domain.sales.api.dto.response.SalesOrderResponse;
+import org.myweb.flowmat.domain.sales.application.PastPriceService;
 import org.myweb.flowmat.domain.sales.application.SalesOrderService;
 import org.myweb.flowmat.global.response.ApiResponse;
 import org.springframework.http.ResponseEntity;
@@ -28,11 +30,18 @@ import org.springframework.web.bind.annotation.RestController;
 public class SalesOrderController {
 
     private final SalesOrderService service;
+    private final PastPriceService pastPrices;
 
     @GetMapping
     public ApiResponse<List<SalesOrderResponse>> list(@RequestParam(value = "projectId", required = false) String projectId,
                                                       @RequestParam(value = "status", required = false) String status) {
         return ApiResponse.ok(service.list(projectId, status));
+    }
+
+    @GetMapping("/past-prices")
+    public ApiResponse<List<PastPriceResponse>> pastPrices(@RequestParam(value = "projectId", required = false) String projectId,
+                                                           @RequestParam(value = "partnerId", required = false) String partnerId) {
+        return ApiResponse.ok(pastPrices.ofCustomer(projectId, partnerId));
     }
 
     @GetMapping("/{salesOrderId}")

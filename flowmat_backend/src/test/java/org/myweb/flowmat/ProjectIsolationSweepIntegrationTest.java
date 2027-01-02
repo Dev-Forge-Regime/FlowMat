@@ -74,8 +74,7 @@ class ProjectIsolationSweepIntegrationTest extends IntegrationTestSupport {
         "from", LocalDate.now().toString(),
         "to", LocalDate.now().plusDays(7).toString(),
         "on", LocalDate.now().toString(),
-        "quantity", "1",
-        "itemIds", "any");
+        "quantity", "1");
 
     /** Reads that give another project's data. Not fixed in a test change: a person decides (AGENTS.md, high risk). */
     private static final Map<String, String> KNOWN_HOLES = Map.of();
@@ -211,7 +210,9 @@ class ProjectIsolationSweepIntegrationTest extends IntegrationTestSupport {
             RequestParam param = parameter.getAnnotation(RequestParam.class);
             if (param == null || parameter.getAnnotation(PathVariable.class) != null) continue;
             String name = !param.name().isEmpty() ? param.name() : !param.value().isEmpty() ? param.value() : parameter.getName();
-            Optional<String> id = name.endsWith("Id") ? ids.id(name, pattern) : Optional.empty();
+            // A list of ids is filled with one of them.
+            String one = name.endsWith("Ids") ? name.substring(0, name.length() - 1) : name;
+            Optional<String> id = one.endsWith("Id") ? ids.id(one, pattern) : Optional.empty();
             if (id.isPresent()) {
                 request.param(name, id.get());
                 hasProjectData = true;
