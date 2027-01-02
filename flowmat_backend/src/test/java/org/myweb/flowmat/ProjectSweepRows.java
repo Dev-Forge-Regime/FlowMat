@@ -27,7 +27,7 @@ final class ProjectSweepRows {
         row("supplier_payment"), row("supplier_refund"),
         row("sales_order"), row("sales_order_line"), row("sales_order_reservation"), row("sales_shipment"), row("sales_shipment_line"), row("sales_return"),
         row("sales_invoice"), row("sales_credit_note"), row("sales_write_off"), row("customer_payment"), row("customer_refund"),
-        row("collection_contact"), row("bank_depositor_memory"), row("bank_payee_memory"), row("sales_price"), row("sales_price_tier"),
+        row("collection_contact"), row("bank_depositor_memory"), row("bank_payee_memory"), row("sales_price"), row("sales_price_tier"), row("customer_item_code"), row("expense_plan", "first_month='2099-12-01'"), row("company_expense", "plan_month='2099-12-01'"),
         row("work_instruction"), row("work_instruction_step"), row("instruction_attachment"), row("inspection_standard"),
         row("production_run"), row("production_run_item"), row("production_run_correction"), row("production_run_equipment_time"),
         row("production_run_labor"), row("production_run_setup"),

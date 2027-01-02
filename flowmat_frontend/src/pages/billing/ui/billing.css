@@ -285,7 +285,8 @@
 }
 
 /* A partner's ledger (ADR-099): choices on the screen, a statement on paper. */
-.partner-ledger__choices {
+.partner-ledger__choices,
+.trade-status__choices {
   flex-wrap: wrap;
   align-items: flex-end;
 }

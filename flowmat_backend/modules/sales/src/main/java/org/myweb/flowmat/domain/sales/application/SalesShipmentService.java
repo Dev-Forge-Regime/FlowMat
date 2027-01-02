@@ -33,6 +33,7 @@ import org.myweb.flowmat.domain.sales.api.dto.request.SalesShipmentRequest;
 import org.myweb.flowmat.domain.sales.api.dto.response.CreditCheckResponse;
 import org.myweb.flowmat.domain.sales.api.dto.response.SalesShipmentResponse;
 import org.myweb.flowmat.domain.sales.api.dto.response.ShippingOptionsResponse;
+import org.myweb.flowmat.domain.sales.domain.entity.CustomerItemCode;
 import org.myweb.flowmat.domain.sales.domain.entity.SalesOrder;
 import org.myweb.flowmat.domain.sales.domain.entity.SalesOrderLine;
 import org.myweb.flowmat.domain.sales.domain.entity.SalesOrderReservation;
@@ -73,6 +74,7 @@ public class SalesShipmentService {
     private final SalesShipmentLineRepository shipmentLines;
     private final SalesOrderRepository orders;
     private final SalesOrderLineRepository orderLines;
+    private final CustomerCodes customerCodes;
     private final ShippedQuantities shipped;
     private final SalesReservations holding;
     private final SalesOrderReservationRepository reservations;
@@ -337,6 +339,9 @@ public class SalesShipmentService {
             shipment.setCreditOverrideReason(overReason);
         }
         shipments.saveAndFlush(shipment);
+        // The customer's codes as they are now: one written after the order was confirmed is on this note (ADR-119 decision 3).
+        Map<String, CustomerItemCode> codes = customerCodes.of(projectId, order.getPartnerId(),
+            lineOf.stream().map(SalesOrderLine::getItemId).distinct().toList());
         List<SalesShipmentLine> saved = new ArrayList<>();
         for (int i = 0; i < typed.size(); i++) {
             SalesOrderLine orderLine = lineOf.get(i);
@@ -349,6 +354,9 @@ public class SalesShipmentService {
             line.setItemId(orderLine.getItemId());
             line.setItemCode(orderLine.getItemCode());
             line.setItemName(orderLine.getItemName());
+            CustomerItemCode code = codes.get(orderLine.getItemId());
+            line.setCustomerItemCode(code == null ? null : code.getCustomerItemCode());
+            line.setCustomerItemName(code == null ? null : code.getCustomerItemName());
             line.setUnitCode(orderLine.getUnitCode());
             line.setInventoryId(record.inventoryId());
             line.setLotId(record.lotId());
@@ -470,7 +478,8 @@ public class SalesShipmentService {
         List<SalesShipmentResponse.Line> shown = lines.stream()
             .map(line -> new SalesShipmentResponse.Line(line.getLineId(), line.getLineNo(), line.getOrderLineId(), line.getItemId(),
                 line.getItemCode(), line.getItemName(), line.getUnitCode(), line.getInventoryId(), line.getLotNo(), line.getLocation(),
-                line.getQuantity(), line.getUnitPrice(), line.getQuantity().multiply(line.getUnitPrice()).setScale(SCALE, RoundingMode.HALF_UP)))
+                line.getQuantity(), line.getUnitPrice(), line.getQuantity().multiply(line.getUnitPrice()).setScale(SCALE, RoundingMode.HALF_UP),
+                line.getCustomerItemCode(), line.getCustomerItemName()))
             .toList();
         BigDecimal total = shown.stream().map(SalesShipmentResponse.Line::lineValue).reduce(BigDecimal.ZERO.setScale(SCALE), BigDecimal::add);
         return new SalesShipmentResponse(shipment.getShipmentId(), shipment.getProjectId(), shipment.getShipmentNumber(), shipment.getStatus(),

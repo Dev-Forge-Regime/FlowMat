@@ -220,6 +220,8 @@ public class SalesInvoiceService {
                 line.setItemId(shipped.itemId());
                 line.setItemCode(shipped.itemCode());
                 line.setItemName(shipped.itemName());
+                line.setCustomerItemCode(shipped.customerItemCode());
+                line.setCustomerItemName(shipped.customerItemName());
                 line.setUnitCode(shipped.unitCode());
                 line.setQuantity(shipped.quantity());
                 line.setUnitPrice(shipped.unitPrice());
@@ -384,7 +386,7 @@ public class SalesInvoiceService {
             issued ? one.getTotalAmount().subtract(paid).subtract(credited) : BigDecimal.ZERO, one.getNote(),
             lines.stream().map(line -> new SalesInvoiceResponse.Line(line.getLineId(), line.getLineNo(), line.getShipmentId(),
                 line.getShipmentNumber(), line.getItemCode(), line.getItemName(), line.getUnitCode(), line.getQuantity(), line.getUnitPrice(),
-                line.getSupplyAmount())).toList(),
+                line.getSupplyAmount(), line.getCustomerItemCode(), line.getCustomerItemName())).toList(),
             one.getCreatedBy(), one.getCreatedAt(), one.getCancelledBy(), one.getCancelledAt(), one.getCancelReason(),
             issued ? credited : BigDecimal.ZERO);
     }

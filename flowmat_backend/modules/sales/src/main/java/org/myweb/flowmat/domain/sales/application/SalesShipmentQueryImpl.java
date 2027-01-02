@@ -69,7 +69,8 @@ class SalesShipmentQueryImpl implements SalesShipmentQuery {
                 linesOf.getOrDefault(shipment.getShipmentId(), List.of()).stream()
                     .sorted(Comparator.comparingInt(SalesShipmentLine::getLineNo))
                     .map(line -> new ShipmentView.Line(line.getLineId(), line.getLineNo(), line.getItemId(), line.getItemCode(),
-                        line.getItemName(), line.getUnitCode(), line.getQuantity(), line.getUnitPrice()))
+                        line.getItemName(), line.getUnitCode(), line.getQuantity(), line.getUnitPrice(),
+                        line.getCustomerItemCode(), line.getCustomerItemName()))
                     .toList());
         }).toList();
     }

@@ -4,13 +4,14 @@ import { useCashForecastQuery, type CashFlowDto } from '../../../entities/billin
 import { t } from '../../../shared/i18n/t'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { won } from '../model/billingModel'
-import { cashWeeks, firstShort, netOf, typedBalance } from '../model/cashForecastModel'
+import { cashWeeks, firstShort, hasPlans, netOf, typedBalance } from '../model/cashForecastModel'
 import './billing.css'
 
-function Amounts({ flow, estimates }: { flow: CashFlowDto; estimates: boolean }) {
+function Amounts({ flow, estimates, plans }: { flow: CashFlowDto; estimates: boolean; plans: boolean }) {
   return <>
     <td className="num">{won(flow.invoicedIn)}</td>{estimates && <td className="num">{won(flow.estimatedIn)}</td>}
     <td className="num">{won(flow.invoicedOut)}</td>{estimates && <td className="num">{won(flow.estimatedOut)}</td>}
+    {plans && <td className="num">{won(flow.plannedOut ?? 0)}</td>}
   </>
 }
 
@@ -28,6 +29,7 @@ export function CashForecastRoute() {
   const opening = typedBalance(typed)
   const rows = forecast ? cashWeeks(forecast, opening, estimates) : []
   const short = firstShort(rows)
+  const plans = Boolean(forecast && hasPlans(forecast))
   const apart = forecast ? [
     { label: t('Past due'), flow: forecast.overdue },
     { label: t('After these weeks'), flow: forecast.later },
@@ -52,10 +54,10 @@ export function CashForecastRoute() {
     {forecast && <>
       <div className="ui-scroll-x"><table aria-label={t('Cash forecast')}>
         <thead><tr><th>{t('Week')}</th><th className="num">{t('In, invoiced')}</th>{estimates && <th className="num">{t('In, estimated')}</th>}
-          <th className="num">{t('Out, invoiced')}</th>{estimates && <th className="num">{t('Out, estimated')}</th>}
+          <th className="num">{t('Out, invoiced')}</th>{estimates && <th className="num">{t('Out, estimated')}</th>}{plans && <th className="num">{t('Out, monthly expenses')}</th>}
           <th className="num">{t('Net')}</th>{opening !== null && <th className="num">{t('Balance')}</th>}</tr></thead>
         <tbody>{rows.map((row) => <tr key={row.from}>
-          <td className="ui-nowrap-text">{row.from} ~ {row.to}</td><Amounts flow={row.flow} estimates={estimates} />
+          <td className="ui-nowrap-text">{row.from} ~ {row.to}</td><Amounts flow={row.flow} estimates={estimates} plans={plans} />
           <td className="num">{won(row.net)}</td>{opening !== null && <td className="num">{won(row.balance)}</td>}
         </tr>)}</tbody>
       </table></div>
@@ -63,11 +65,12 @@ export function CashForecastRoute() {
       <p className="inspector-hint">{t('The day is not known or is further away, so the balance leaves these out.')}</p>
       <div className="ui-scroll-x"><table aria-label={t('Not in the weeks')}>
         <thead><tr><th>{t('When')}</th><th className="num">{t('In, invoiced')}</th>{estimates && <th className="num">{t('In, estimated')}</th>}
-          <th className="num">{t('Out, invoiced')}</th>{estimates && <th className="num">{t('Out, estimated')}</th>}<th className="num">{t('Net')}</th></tr></thead>
+          <th className="num">{t('Out, invoiced')}</th>{estimates && <th className="num">{t('Out, estimated')}</th>}{plans && <th className="num">{t('Out, monthly expenses')}</th>}<th className="num">{t('Net')}</th></tr></thead>
         <tbody>{apart.map((one) => <tr key={one.label}>
-          <td>{one.label}</td><Amounts flow={one.flow} estimates={estimates} /><td className="num">{won(netOf(one.flow, estimates))}</td>
+          <td>{one.label}</td><Amounts flow={one.flow} estimates={estimates} plans={plans} /><td className="num">{won(netOf(one.flow, estimates))}</td>
         </tr>)}</tbody>
       </table></div>
+      {forecast.plansLeftOut && <p className="inspector-hint">{t('Monthly expenses are not in the figures; only editors of the project see them.')}</p>}
       {forecast.unappliedIn > 0 && <p className="inspector-hint">{t('{amount} received is on no invoice yet; it will lower what comes in.', { amount: won(forecast.unappliedIn) })}</p>}
       {forecast.unappliedOut > 0 && <p className="inspector-hint">{t('{amount} paid is on no invoice yet; it will lower what goes out.', { amount: won(forecast.unappliedOut) })}</p>}
       {estimates && forecast.unpricedLines > 0 && <p className="inspector-hint">{t('{count} lines have no price and are not in the amount.', { count: forecast.unpricedLines })}</p>}

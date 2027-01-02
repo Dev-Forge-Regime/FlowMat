@@ -26,6 +26,11 @@ export interface SalesOrderLineDto {
   /** What the line still holds (ADR-066); absent from a server before it. */
   reservedQuantity?: number
   reservations?: SalesOrderReservationDto[]
+  /** What the customer called the item when the quote was last saved (ADR-119). */
+  customerItemCode?: string | null
+  customerItemName?: string | null
+  /** The line's own day; empty when it follows the order's (ADR-120). */
+  dueDate?: string | null
 }
 
 /** Stock a line still holds on one record (docs/architecture/adr/ADR-066-sales-order-reservations.md). */
@@ -36,6 +41,18 @@ export interface SalesOrderReservationDto {
   lotNo: string | null
   location: string | null
   heldQuantity: number
+}
+
+/** A due date moved on a confirmed order, and why; no line for the order's own date. */
+export interface SalesOrderDateChangeDto {
+  changeId: string
+  lineId: string | null
+  lineNo: number | null
+  previousDate: string | null
+  dueDate: string | null
+  reason: string
+  changedBy: string
+  changedAt: string
 }
 
 /** A quote that becomes a sales order under the same number (docs/architecture/adr/ADR-053-sales-orders.md). */
@@ -73,6 +90,8 @@ export interface SalesOrderDto {
   creditOverrideBy?: string | null
   creditOverrideAt?: string | null
   creditOverrideReason?: string | null
+  /** Due dates moved after it was confirmed, newest first (ADR-120); absent from a server before it. */
+  dateChanges?: SalesOrderDateChangeDto[]
 }
 
 /**
@@ -128,6 +147,8 @@ export interface SalesOrderLineInput {
   quantity: number
   unitPrice: number
   note: string | null
+  /** Sent only when the line has a day of its own. */
+  dueDate?: string
 }
 
 export interface SalesOrderInput {
@@ -220,6 +241,13 @@ export function useSalesOrderMutations(projectId: string) {
         unwrapApiResponse(await httpClient.post<ApiEnvelope<SalesOrderDto>>(`${path(input.salesOrderId)}/close`, endBody(input))),
       onSuccess: ended,
       onError: refused,
+    }),
+    /** Moves due dates of a confirmed order, saying why (ADR-120); the order's own date whole, and only the lines that move. */
+    changeDueDates: useMutation({
+      mutationFn: async ({ salesOrderId, ...input }: { salesOrderId: string; expectedVersion: number; dueDate: string | null;
+        lines: { lineId: string; dueDate: string | null }[]; reason: string }) =>
+        unwrapApiResponse(await httpClient.post<ApiEnvelope<SalesOrderDto>>(`${path(salesOrderId)}/due-dates`, input)),
+      onSuccess: (order: SalesOrderDto) => refresh(order),
     }),
     reopen: useMutation({
       mutationFn: async ({ salesOrderId, expectedVersion }: { salesOrderId: string; expectedVersion: number }) =>

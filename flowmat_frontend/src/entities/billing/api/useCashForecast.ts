@@ -9,6 +9,8 @@ export interface CashFlowDto {
   estimatedIn: number
   invoicedOut: number
   estimatedOut: number
+  /** Monthly expenses not written yet (ADR-122); absent from a server before it. */
+  plannedOut?: number
 }
 
 /** Money expected in and out by week (docs/architecture/adr/ADR-112-cash-forecast.md). */
@@ -22,6 +24,8 @@ export interface CashForecastDto {
   unappliedIn: number
   unappliedOut: number
   unpricedLines: number
+  /** The reader may not see company expenses, so none is in the figures. */
+  plansLeftOut?: boolean
 }
 
 export function useCashForecastQuery(projectId: string, weeks: number) {

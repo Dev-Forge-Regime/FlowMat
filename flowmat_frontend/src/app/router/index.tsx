@@ -14,6 +14,8 @@ import {
   preloadPartnerLedgerRoute,
   preloadReceivablesRoute,
   preloadCashForecastRoute,
+  preloadTradeStatusRoute,
+  preloadExpensesRoute,
   preloadCollectionsRoute,
   preloadReminderPrintRoute,
   preloadPayablesRoute,
@@ -102,6 +104,12 @@ const PayablesRoute = lazy(() =>
 const CashForecastRoute = lazy(() =>
   preloadCashForecastRoute().then((m) => ({ default: m.CashForecastRoute }))
 )
+const TradeStatusRoute = lazy(() =>
+  preloadTradeStatusRoute().then((m) => ({ default: m.TradeStatusRoute }))
+)
+const ExpensesRoute = lazy(() =>
+  preloadExpensesRoute().then((m) => ({ default: m.ExpensesRoute }))
+)
 const CollectionsRoute = lazy(() =>
   preloadCollectionsRoute().then((m) => ({ default: m.CollectionsRoute }))
 )
@@ -187,6 +195,8 @@ export const router = createBrowserRouter([{ errorElement: <RouteError />, child
               { path: '/projects/:projectId/billing/receivables', element: withSuspense(<ReceivablesRoute />) },
               { path: '/projects/:projectId/billing/payables', element: withSuspense(<PayablesRoute />) },
               { path: '/projects/:projectId/billing/collections', element: withSuspense(<CollectionsRoute />) },
+              { path: '/projects/:projectId/billing/status', element: withSuspense(<TradeStatusRoute />) },
+              { path: '/projects/:projectId/billing/expenses', element: withSuspense(<ExpensesRoute />) },
               { path: '/projects/:projectId/billing/cash', element: withSuspense(<CashForecastRoute />) },
               { path: '/projects/:projectId/crm', element: withSuspense(<CrmRoute />) },
               { path: '/projects/:projectId/overview', element: withSuspense(<OverviewRoute />) },

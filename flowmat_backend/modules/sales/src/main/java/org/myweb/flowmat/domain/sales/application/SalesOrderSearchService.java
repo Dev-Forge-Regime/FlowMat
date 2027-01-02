@@ -51,7 +51,8 @@ public class SalesOrderSearchService {
             }
             if (needle != null) {
                 where.add(cb.or(ListPredicates.contains(cb, root, needle, "orderNumber", "partnerName", "customerReference"),
-                    ListPredicates.lineContains(cb, query, root, SalesOrderLine.class, "salesOrderId", needle, "itemCode", "itemName")));
+                    ListPredicates.lineContains(cb, query, root, SalesOrderLine.class, "salesOrderId", needle, "itemCode", "itemName",
+                        "customerItemCode")));
             }
             if (after != null) {
                 where.add(ListPredicates.after(cb, root, "createdAt", "salesOrderId", after));
@@ -77,7 +78,7 @@ public class SalesOrderSearchService {
                 line -> remaining(line).multiply(line.getUnitPrice()), BigDecimal::add)));
     }
 
-    private static BigDecimal remaining(ConfirmedLine line) {
+    static BigDecimal remaining(ConfirmedLine line) {
         return line.getQuantity().subtract(line.getSent()).add(line.getReplaced());
     }
 

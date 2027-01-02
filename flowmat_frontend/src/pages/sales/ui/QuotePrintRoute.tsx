@@ -9,6 +9,8 @@ import { errorMessage } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
 import { won } from '../../billing/model/billingModel'
 import { quoteAmounts, validUntil, type QuoteTaxType } from '../model/quoteModel'
+import { lineDue } from '../model/dueDateModel'
+import { customerItemText } from '../../../shared/lib/customerItem'
 import './sales.css'
 
 const VALID_DAYS = [7, 15, 30, 60, 90]
@@ -30,6 +32,10 @@ export function QuotePrintRoute() {
 
   if (query.isPending) return <p className="sales-route">{t('Loading the quote...')}</p>
   if (query.isError || !order) return <p role="alert" className="sales-route">{errorMessage(query.error, t('Could not load the quote.'))}</p>
+  // Only when the customer's codes were kept: without them the paper is as it always was (ADR-119).
+  const coded = order.lines.some((line) => line.customerItemCode)
+  // Only when a line is due on a day of its own (ADR-120).
+  const dated = order.lines.some((line) => line.dueDate)
   const amounts = quoteAmounts(order, taxType)
   // A closed order was confirmed first (ADR-067): it prints as an order confirmation, not as a quote.
   const confirmed = order.status === 'confirmed' || order.status === 'closed'
@@ -69,9 +75,9 @@ export function QuotePrintRoute() {
       <dt>{t('Delivery by')}</dt><dd>{order.dueDate ?? '—'}</dd>
     </dl>
     <table aria-label={t('Quote lines')} data-width="full" data-align="left">
-      <thead><tr><th>#</th><th>{t('Item')}</th><th>{t('Quantity')}</th><th>{t('Unit')}</th><th>{t('Unit price')}</th><th>{t('Supply')}</th></tr></thead>
+      <thead><tr><th>#</th><th>{t('Item')}</th>{coded && <th>{t('Your item')}</th>}{dated && <th>{t('Delivery by')}</th>}<th>{t('Quantity')}</th><th>{t('Unit')}</th><th>{t('Unit price')}</th><th>{t('Supply')}</th></tr></thead>
       <tbody>{order.lines.map((line) => <tr key={line.lineId}>
-        <td>{line.lineNo}</td><td>{line.itemCode} · {line.itemName}{line.note ? ` (${line.note})` : ''}</td><td>{formatQty(line.quantity)}</td>
+        <td>{line.lineNo}</td><td>{line.itemCode} · {line.itemName}{line.note ? ` (${line.note})` : ''}</td>{coded && <td>{customerItemText(line) ?? '—'}</td>}{dated && <td className="ui-nowrap-text">{lineDue(order, line) ?? '—'}</td>}<td>{formatQty(line.quantity)}</td>
         <td>{line.unitCode ?? '—'}</td><td>{formatQty(line.unitPrice)}</td><td>{won(amounts.lines[line.lineId] ?? 0)}</td>
       </tr>)}</tbody>
     </table>

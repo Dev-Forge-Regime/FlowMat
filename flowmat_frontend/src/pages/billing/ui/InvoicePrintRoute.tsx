@@ -4,6 +4,7 @@ import { t } from '../../../shared/i18n/t'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
 import { taxTypeText, won } from '../model/billingModel'
+import { customerItemText } from '../../../shared/lib/customerItem'
 import './billing.css'
 
 /**
@@ -17,6 +18,8 @@ export function InvoicePrintRoute() {
   const invoice = query.data
   if (query.isPending) return <p className="billing-route">{t('Loading the invoice...')}</p>
   if (query.isError || !invoice) return <p role="alert" className="billing-route">{errorMessage(query.error, t('Could not load the invoice.'))}</p>
+  // Only when the customer's codes were kept: without them the paper is as it always was (ADR-119).
+  const coded = invoice.lines.some((line) => line.customerItemCode)
   return <div className="billing-route invoice-print">
     <div className="no-print ui-print-bar">
       <Link to={`/projects/${encodeURIComponent(projectId)}/billing`} className="ui-back-link">{t('Back to invoices')}</Link>
@@ -44,10 +47,10 @@ export function InvoicePrintRoute() {
       <dt>{t('Tax')}</dt><dd>{taxTypeText(invoice.taxType)}</dd>
     </dl>
     <table aria-label={t('Invoice lines')} data-width="full" data-align="left">
-      <thead><tr><th>#</th><th>{t('Shipment')}</th><th>{t('Item')}</th><th>{t('Quantity')}</th><th>{t('Unit')}</th><th>{t('Unit price')}</th>
+      <thead><tr><th>#</th><th>{t('Shipment')}</th><th>{t('Item')}</th>{coded && <th>{t('Your item')}</th>}<th>{t('Quantity')}</th><th>{t('Unit')}</th><th>{t('Unit price')}</th>
         <th>{t('Supply')}</th></tr></thead>
       <tbody>{invoice.lines.map((line) => <tr key={line.lineId}>
-        <td>{line.lineNo}</td><td>{line.shipmentNumber}</td><td>{line.itemCode} · {line.itemName}</td><td>{formatQty(line.quantity)}</td>
+        <td>{line.lineNo}</td><td>{line.shipmentNumber}</td><td>{line.itemCode} · {line.itemName}</td>{coded && <td>{customerItemText(line) ?? '—'}</td>}<td>{formatQty(line.quantity)}</td>
         <td>{line.unitCode ?? '—'}</td><td>{formatQty(line.unitPrice)}</td><td>{won(line.supplyAmount)}</td>
       </tr>)}</tbody>
     </table>

@@ -127,7 +127,7 @@ public class ProjectedStockService {
                 .subtract(held.getOrDefault(line.getLineId(), BigDecimal.ZERO)).subtract(making.getOrDefault(line.getLineId(), BigDecimal.ZERO));
             if (need.signum() > 0) {
                 SalesOrder order = confirmed.get(line.getSalesOrderId());
-                LocalDate due = order.getDueDate();
+                LocalDate due = line.dueOn(order);
                 moves.add(new Move(ORDER, order.getSalesOrderId(), order.getOrderNumber(), order.getPartnerName(),
                     due == null || due.isBefore(today) ? today : due, due, scaled(need.negate()), null));
             }
