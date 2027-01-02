@@ -75,10 +75,10 @@ public class PeriodCloseService {
         Function<LocalDate, Boolean> closing = date -> !date.isAfter(until) && (after == null || date.isAfter(after));
         return new PeriodClosePreviewResponse(closed == null ? null : closed.plusMonths(1).toString(), through.toString(),
             sum(salesInvoices.findAllByProjectId(project).stream()
-                .filter(one -> SalesInvoice.ISSUED.equals(one.getStatus()) && closing.apply(one.getIssueDate()))
+                .filter(one -> SalesInvoice.ISSUED.equals(one.getStatus()) && !one.isOpening() && closing.apply(one.getIssueDate()))
                 .map(SalesInvoice::getTotalAmount).toList()),
             sum(purchaseInvoices.findAllByProjectId(project).stream()
-                .filter(one -> PurchaseInvoice.RECORDED.equals(one.getStatus()) && closing.apply(one.getIssueDate()))
+                .filter(one -> PurchaseInvoice.RECORDED.equals(one.getStatus()) && !one.isOpening() && closing.apply(one.getIssueDate()))
                 .map(PurchaseInvoice::getTotalAmount).toList()),
             sum(customerPayments.findAllByProjectId(project).stream()
                 .filter(one -> CustomerPayment.RECORDED.equals(one.getStatus()) && closing.apply(one.getReceivedOn()))

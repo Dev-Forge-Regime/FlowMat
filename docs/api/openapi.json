@@ -2413,6 +2413,23 @@
         },
         "type" : "object"
       },
+      "ApiResponseListOpeningBalanceResponse" : {
+        "properties" : {
+          "data" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OpeningBalanceResponse"
+            },
+            "type" : "array"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseListOpportunityResponse" : {
         "properties" : {
           "data" : {
@@ -3920,6 +3937,20 @@
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/OAuthExchangeResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseOpeningBalancesResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/OpeningBalancesResponse"
           },
           "message" : {
             "type" : "string"
@@ -14400,6 +14431,168 @@
         "required" : [ "password", "signupToken", "userId", "userName", "userNickname", "userTel" ],
         "type" : "object"
       },
+      "OpeningBalanceResponse" : {
+        "properties" : {
+          "amount" : {
+            "type" : "number"
+          },
+          "balance" : {
+            "type" : "number"
+          },
+          "cancelReason" : {
+            "type" : "string"
+          },
+          "cancelled" : {
+            "type" : "boolean"
+          },
+          "date" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "dueDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "invoiceId" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "number" : {
+            "type" : "string"
+          },
+          "partnerId" : {
+            "type" : "string"
+          },
+          "partnerName" : {
+            "type" : "string"
+          },
+          "reference" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "OpeningBalancesRequest" : {
+        "properties" : {
+          "asOf" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "dryRun" : {
+            "type" : "boolean"
+          },
+          "projectId" : {
+            "type" : "string"
+          },
+          "requestId" : {
+            "type" : "string"
+          },
+          "rows" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OpeningBalancesRequestRow"
+            },
+            "type" : "array"
+          },
+          "side" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "OpeningBalancesRequestRow" : {
+        "properties" : {
+          "amount" : {
+            "type" : "string"
+          },
+          "businessNumber" : {
+            "type" : "string"
+          },
+          "date" : {
+            "type" : "string"
+          },
+          "dueDate" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "partnerCode" : {
+            "type" : "string"
+          },
+          "partnerName" : {
+            "type" : "string"
+          },
+          "reference" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "OpeningBalancesResponse" : {
+        "properties" : {
+          "dryRun" : {
+            "type" : "boolean"
+          },
+          "entered" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "refused" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "rows" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OpeningBalancesResponseRow"
+            },
+            "type" : "array"
+          },
+          "totalAmount" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "OpeningBalancesResponseRow" : {
+        "properties" : {
+          "amount" : {
+            "type" : "number"
+          },
+          "date" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "dueDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "number" : {
+            "type" : "string"
+          },
+          "outcome" : {
+            "type" : "string"
+          },
+          "partnerId" : {
+            "type" : "string"
+          },
+          "partnerName" : {
+            "type" : "string"
+          },
+          "reference" : {
+            "type" : "string"
+          },
+          "row" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "OpportunityLineRequest" : {
         "properties" : {
           "itemId" : {
@@ -18902,6 +19095,9 @@
           "note" : {
             "type" : "string"
           },
+          "opening" : {
+            "type" : "boolean"
+          },
           "paidAmount" : {
             "type" : "number"
           },
@@ -21595,6 +21791,12 @@
             "type" : "array"
           },
           "note" : {
+            "type" : "string"
+          },
+          "opening" : {
+            "type" : "boolean"
+          },
+          "openingReference" : {
             "type" : "string"
           },
           "paidAmount" : {
@@ -27834,7 +28036,7 @@
       "url" : "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
     "title" : "FlowMat API",
-    "version" : "2.46.0"
+    "version" : "2.47.0"
   },
   "openapi" : "3.1.0",
   "paths" : {
@@ -35672,6 +35874,62 @@
           }
         },
         "tags" : [ "notification-controller" ]
+      }
+    },
+    "/opening-balances" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "side",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListOpeningBalanceResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "opening-balance-controller" ]
+      },
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OpeningBalancesRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseOpeningBalancesResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "opening-balance-controller" ]
       }
     },
     "/opportunities" : {

@@ -133,6 +133,13 @@ export function preloadStatementsRoute() {
   return statementsRoutePromise
 }
 
+let openingBalancesRoutePromise: Promise<typeof import('../../pages/billing/ui/OpeningBalancesRoute')> | null = null
+
+export function preloadOpeningBalancesRoute() {
+  openingBalancesRoutePromise ??= import('../../pages/billing/ui/OpeningBalancesRoute')
+  return openingBalancesRoutePromise
+}
+
 let cashForecastRoutePromise: Promise<typeof import('../../pages/billing/ui/CashForecastRoute')> | null = null
 
 export function preloadCashForecastRoute() {

@@ -147,6 +147,9 @@ public class CreditNoteService implements ReturnCancelGuard, ShipmentAllowanceSo
         if (!SalesInvoice.ISSUED.equals(invoice.getStatus())) {
             throw new BusinessException(ErrorCode.CONFLICT, invoice.getInvoiceNumber() + " is cancelled.");
         }
+        if (invoice.isOpening()) {
+            throw new BusinessException(ErrorCode.CONFLICT, invoice.getInvoiceNumber() + " has no lines to credit; cancel it and enter what is owed instead.");
+        }
         Set<String> wanted = new LinkedHashSet<>(request.returnIds() == null ? List.of() : request.returnIds());
         BigDecimal supply;
         if (request.allowances() != null && !request.allowances().isEmpty()) {
@@ -250,6 +253,9 @@ public class CreditNoteService implements ReturnCancelGuard, ShipmentAllowanceSo
         SalesInvoice invoice = invoices.findForUpdate(invoiceId).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
         if (!SalesInvoice.ISSUED.equals(invoice.getStatus())) {
             throw new BusinessException(ErrorCode.CONFLICT, invoice.getInvoiceNumber() + " is cancelled.");
+        }
+        if (invoice.isOpening()) {
+            throw new BusinessException(ErrorCode.CONFLICT, invoice.getInvoiceNumber() + " has no lines to credit; cancel it and enter what is owed instead.");
         }
         if (request.issueDate() == null) {
             throw bad("issueDate is required.");

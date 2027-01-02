@@ -64,4 +64,9 @@ public class SalesInvoice {
     private OffsetDateTime cancelledAt;
     @Column(length = 500)
     private String cancelReason;
+    /** What the customer owed before the company moved in (ADR-126): no lines, and in no sales or tax figure. */
+    private boolean opening;
+    /** The number of the old document an opening balance is for. */
+    @Column(length = 50)
+    private String openingReference;
 }

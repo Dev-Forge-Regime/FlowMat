@@ -12,6 +12,7 @@ import {
   preloadInvoicePrintRoute,
   preloadCreditNotePrintRoute,
   preloadMonthEndRoute,
+  preloadOpeningBalancesRoute,
   preloadPartnerLedgerRoute,
   preloadStatementsRoute,
   preloadReceivablesRoute,
@@ -96,6 +97,9 @@ const CreditNotePrintRoute = lazy(() =>
 )
 const MonthEndRoute = lazy(() =>
   preloadMonthEndRoute().then((m) => ({ default: m.MonthEndRoute }))
+)
+const OpeningBalancesRoute = lazy(() =>
+  preloadOpeningBalancesRoute().then((m) => ({ default: m.OpeningBalancesRoute }))
 )
 const StatementsRoute = lazy(() =>
   preloadStatementsRoute().then((m) => ({ default: m.StatementsRoute }))
@@ -205,6 +209,7 @@ export const router = createBrowserRouter([{ errorElement: <RouteError />, child
               { path: '/projects/:projectId/billing/payables', element: withSuspense(<PayablesRoute />) },
               { path: '/projects/:projectId/billing/collections', element: withSuspense(<CollectionsRoute />) },
               { path: '/projects/:projectId/billing/month-end', element: withSuspense(<MonthEndRoute />) },
+              { path: '/projects/:projectId/billing/opening-balances', element: withSuspense(<OpeningBalancesRoute />) },
               { path: '/projects/:projectId/billing/status', element: withSuspense(<TradeStatusRoute />) },
               { path: '/projects/:projectId/billing/expenses', element: withSuspense(<ExpensesRoute />) },
               { path: '/projects/:projectId/billing/cash', element: withSuspense(<CashForecastRoute />) },

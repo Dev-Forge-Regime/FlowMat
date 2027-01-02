@@ -69,6 +69,8 @@ export interface SalesInvoiceDto {
   cancelledBy: string | null
   cancelledAt: string | null
   cancelReason: string | null
+  /** What was owed before the company moved in (ADR-126): no lines; absent from a server before it. */
+  opening?: boolean
 }
 
 /** A shipment to the customer on no issued invoice yet. */

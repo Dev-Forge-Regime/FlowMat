@@ -34,6 +34,8 @@ export interface PurchaseInvoiceDto {
   cancelReason: string | null
   /** What recorded supplier credit notes took off it (ADR-107); absent from a server before it. */
   creditedAmount?: number
+  /** What was owed before the company moved in (ADR-126): no lines; absent from a server before it. */
+  opening?: boolean
 }
 
 /** A receipt from the supplier on no recorded purchase invoice; supplyAmount is null when its order line has no price. */
