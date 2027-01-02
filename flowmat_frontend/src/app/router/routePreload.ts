@@ -133,6 +133,13 @@ export function preloadTradeStatusRoute() {
   return tradeStatusRoutePromise
 }
 
+let expensesRoutePromise: Promise<typeof import('../../pages/billing/ui/ExpensesRoute')> | null = null
+
+export function preloadExpensesRoute() {
+  expensesRoutePromise ??= import('../../pages/billing/ui/ExpensesRoute')
+  return expensesRoutePromise
+}
+
 let collectionsRoutePromise: Promise<typeof import('../../pages/billing/ui/CollectionsRoute')> | null = null
 let reminderPrintRoutePromise: Promise<typeof import('../../pages/billing/ui/ReminderPrintRoute')> | null = null
 

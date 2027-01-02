@@ -15,11 +15,13 @@ import org.myweb.flowmat.domain.billing.api.dto.request.PeriodCloseRequest;
 import org.myweb.flowmat.domain.billing.api.dto.response.PeriodClosePreviewResponse;
 import org.myweb.flowmat.domain.billing.api.dto.response.PeriodCloseResponse;
 import org.myweb.flowmat.domain.billing.domain.entity.BillingPeriodClose;
+import org.myweb.flowmat.domain.billing.domain.entity.CompanyExpense;
 import org.myweb.flowmat.domain.billing.domain.entity.CustomerPayment;
 import org.myweb.flowmat.domain.billing.domain.entity.PurchaseInvoice;
 import org.myweb.flowmat.domain.billing.domain.entity.SalesInvoice;
 import org.myweb.flowmat.domain.billing.domain.entity.SupplierPayment;
 import org.myweb.flowmat.domain.billing.repository.BillingPeriodCloseRepository;
+import org.myweb.flowmat.domain.billing.repository.CompanyExpenseRepository;
 import org.myweb.flowmat.domain.billing.repository.CustomerPaymentRepository;
 import org.myweb.flowmat.domain.billing.repository.PurchaseInvoiceRepository;
 import org.myweb.flowmat.domain.billing.repository.SalesInvoiceRepository;
@@ -46,6 +48,7 @@ public class PeriodCloseService {
     private final PurchaseCreditNoteRepository purchaseCreditNotes;
     private final CustomerPaymentRepository customerPayments;
     private final SupplierPaymentRepository supplierPayments;
+    private final CompanyExpenseRepository expenses;
     private final UnbilledReceiptService unbilled;
     private final ClosedMonths closedMonths;
     private final ProjectCalendarQuery calendar;
@@ -86,7 +89,10 @@ public class PeriodCloseService {
             unbilled.countReceivedBy(project, until),
             sum(purchaseCreditNotes.findAllByProjectId(project).stream()
                 .filter(one -> one.recorded() && closing.apply(one.getIssueDate()))
-                .map(PurchaseCreditNote::getTotalAmount).toList()));
+                .map(PurchaseCreditNote::getTotalAmount).toList()),
+            "viewer".equalsIgnoreCase(access.resolveCurrentUserRole(project)) ? null
+                : sum(expenses.findAllByProjectIdAndStatusAndSpentOnLessThanEqual(project, CompanyExpense.RECORDED, until).stream()
+                    .filter(one -> closing.apply(one.getSpentOn())).map(CompanyExpense::getAmount).toList()));
     }
 
     /** Closes through a month that has ended, later than what is closed already. The owner only; a repeat changes nothing. */

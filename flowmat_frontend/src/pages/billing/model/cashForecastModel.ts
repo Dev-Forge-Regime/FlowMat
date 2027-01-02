@@ -9,10 +9,15 @@ export interface CashWeekRow {
   balance: number | null
 }
 
-/** In less out; the estimates only when they are wanted. */
+/** In less out, monthly expenses too; the estimates only when they are wanted. */
 export function netOf(flow: CashFlowDto, estimates: boolean): number {
-  const invoiced = flow.invoicedIn - flow.invoicedOut
+  const invoiced = flow.invoicedIn - flow.invoicedOut - (flow.plannedOut ?? 0)
   return estimates ? invoiced + flow.estimatedIn - flow.estimatedOut : invoiced
+}
+
+/** Whether any monthly expense is expected, so that a column for none is not shown. */
+export function hasPlans(forecast: CashForecastDto): boolean {
+  return [forecast.overdue, forecast.later, ...forecast.weeks.map((week) => week.flow)].some((flow) => (flow.plannedOut ?? 0) > 0)
 }
 
 /** A balance as typed, with or without thousands separators; null when it is not whole won. */

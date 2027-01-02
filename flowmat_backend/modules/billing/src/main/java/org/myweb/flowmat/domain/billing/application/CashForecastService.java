@@ -48,6 +48,7 @@ public class CashForecastService {
     private final SalesDueQuery sales;
     private final OpenPurchaseQuery purchases;
     private final PartnerQuery partners;
+    private final PlannedExpenses planned;
     private final ProjectCalendarQuery calendar;
     private final ProjectAccess access;
 
@@ -87,12 +88,20 @@ public class CashForecastService {
             String supplier = line.supplierId() != null ? line.supplierId() : byName.get(key(line.supplierName()));
             plan.after(line.expectedDate(), termsOf(terms, supplier)).estimatedOut(line.value());
         }
+        // Salaries may be among them: only who may write expenses sees what is planned (ADR-122 decision 2).
+        boolean plansLeftOut = "viewer".equalsIgnoreCase(access.resolveCurrentUserRole(project));
+        if (!plansLeftOut) {
+            // A plan goes on, so only what falls in the weeks is counted, and a day that has passed is past due.
+            LocalDate last = today.plusDays(7L * count - 1);
+            planned.unwritten(project, today, last).values().stream().flatMap(List::stream).filter(one -> !one.dueOn().isAfter(last))
+                .forEach(one -> plan.on(one.dueOn()).plannedOut(one.amount()));
+        }
         return new CashForecastResponse(today, plan.overdue.flow(),
             IntStream.range(0, count).mapToObj(at -> new Week(today.plusDays(7L * at), today.plusDays(7L * at + 6), plan.weeks.get(at).flow()))
                 .toList(),
             plan.later.flow(), plan.undated.flow(),
             receivables.receivables(project, null).stream().map(ReceivableResponse::unapplied).reduce(BigDecimal.ZERO, BigDecimal::add),
-            payables.payables(project, null).stream().map(PayableResponse::unapplied).reduce(BigDecimal.ZERO, BigDecimal::add), unpriced);
+            payables.payables(project, null).stream().map(PayableResponse::unapplied).reduce(BigDecimal.ZERO, BigDecimal::add), unpriced, plansLeftOut);
     }
 
     private static int termsOf(Map<String, Integer> terms, String partnerId) {
@@ -135,6 +144,7 @@ public class CashForecastService {
         private BigDecimal estimatedIn = BigDecimal.ZERO;
         private BigDecimal invoicedOut = BigDecimal.ZERO;
         private BigDecimal estimatedOut = BigDecimal.ZERO;
+        private BigDecimal plannedOut = BigDecimal.ZERO;
 
         private void invoicedIn(BigDecimal amount) {
             invoicedIn = invoicedIn.add(amount);
@@ -152,8 +162,13 @@ public class CashForecastService {
             estimatedOut = estimatedOut.add(supply);
         }
 
+        private void plannedOut(BigDecimal amount) {
+            plannedOut = plannedOut.add(amount);
+        }
+
         private Flow flow() {
-            return new Flow(won(invoicedIn), won(estimatedIn.multiply(WITH_TAX)), won(invoicedOut), won(estimatedOut.multiply(WITH_TAX)));
+            return new Flow(won(invoicedIn), won(estimatedIn.multiply(WITH_TAX)), won(invoicedOut), won(estimatedOut.multiply(WITH_TAX)),
+                won(plannedOut));
         }
 
         private static BigDecimal won(BigDecimal amount) {
