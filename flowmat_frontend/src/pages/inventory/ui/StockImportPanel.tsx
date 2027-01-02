@@ -4,6 +4,7 @@ import { useStockImportMutation } from '../../../entities/inventory/api/useStock
 import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
 import type { StockImportResultDto, StockImportRowDto } from '../../../shared/types/api'
 import { STOCK_CSV_TEMPLATE, stockImportTitle, stockRowsFromCsv } from '../model/stockImportModel'
+import { translateServerMessage } from '../../../shared/i18n/serverMessages'
 import { t } from '../../../shared/i18n/t'
 
 /**
@@ -190,7 +191,7 @@ export function StockImportPanel({ projectId }: { projectId: string }) {
                     <td className="ui-cell--snug" style={{ color: row.action === 'error' ? 'var(--danger)' : undefined, fontWeight: row.action === 'error' ? 600 : 400 }}>
                       {row.action === 'skipped' ? t('left out') : row.action}
                     </td>
-                    <td className="ui-cell--snug">{row.message ?? ''}</td>
+                    <td className="ui-cell--snug">{translateServerMessage(row.message ?? '')}</td>
                   </tr>
                 ))}
               </tbody>

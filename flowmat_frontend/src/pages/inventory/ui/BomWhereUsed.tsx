@@ -146,8 +146,11 @@ function WhereUsedTree({ projectId, itemId, on, onOpen }: {
             >
               <td className="ui-cell" style={{ paddingLeft: 6 + (use.level - 1) * 18 }}>
                 {use.level > 1 && <span className="ui-faint">↳ </span>}
-                {use.productItemCode}
-                {use.productItemName ? ` · ${use.productItemName}` : ''} <code>v{use.bomVersion}</code>
+                {/* The keyboard's way in; the press reaches the row, which opens it. */}
+                <button type="button" data-tone="link">
+                  {use.productItemCode}
+                  {use.productItemName ? ` · ${use.productItemName}` : ''} <code>v{use.bomVersion}</code>
+                </button>
                 {use.topLevel && <span className="inspector-hint"> {t('· top')}</span>}
               </td>
               <td className="ui-cell ui-right">

@@ -4,6 +4,7 @@ import { useImportBomLinesMutation } from '../../../entities/bom/api/useBoms'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import type { BomLineImportResultDto, BomLineImportRowDto } from '../../../shared/types/api'
 import { bomLinesFromCsv } from '../model/bomModel'
+import { translateServerMessage } from '../../../shared/i18n/serverMessages'
 import { t } from '../../../shared/i18n/t'
 
 const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`
@@ -190,7 +191,7 @@ export function BomLineImport({ projectId, bomId }: { projectId: string; bomId: 
                     {row.action === 'skipped' ? t('left out') : row.action}
                   </td>
                   <td className="ui-cell--snug" style={{ color: row.action === 'error' ? 'var(--danger)' : row.action === 'skipped' ? 'var(--warning)' : undefined }}>
-                    {row.message ?? ''}
+                    {translateServerMessage(row.message ?? '')}
                   </td>
                 </tr>
               ))}

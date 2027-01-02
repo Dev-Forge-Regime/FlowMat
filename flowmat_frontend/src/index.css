@@ -3658,7 +3658,7 @@ button[data-gap='below-inline'] {
 /* One row of inputs for a BOM line: material, quantity, unit, scrap, add. */
 .ui-line-form {
   display: grid;
-  grid-template-columns: 1fr 70px 64px 76px auto;
+  grid-template-columns: minmax(0, 1fr) 70px 64px 76px auto;
   gap: 6px;
   margin-bottom: var(--space-3);
 }

@@ -106,7 +106,7 @@ export function replacementEndDay(bom: Pick<BomDto, 'effectiveFrom' | 'effective
 
 /** A revision's effective period for display. */
 export function periodLabel(bom: Pick<BomDto, 'effectiveFrom' | 'effectiveTo'>): string {
-  return `${bom.effectiveFrom ?? 'open'} → ${bom.effectiveTo ?? 'open'}`
+  return `${bom.effectiveFrom ?? t('open')} → ${bom.effectiveTo ?? t('open')}`
 }
 
 export type BomLineChange = 'added' | 'removed' | 'changed' | 'same'

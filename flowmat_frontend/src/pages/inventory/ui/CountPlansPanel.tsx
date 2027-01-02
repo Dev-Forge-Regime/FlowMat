@@ -116,7 +116,7 @@ export function CountPlansPanel({ projectId, items }: { projectId: string; items
     </select></label>
     {plan && <div role="region" aria-label={t('Selected count plan')}>
       <h3>{plan.note || plan.planId}</h3>
-      <p>{t('Status: {status}.', { status: plan.status })} {plan.blind ? t('Blind count: baseline quantities are hidden.') : t('Only the project owner may view baseline quantities.')}</p>
+      <p>{t('Status: {status}.', { status: nameOf('countPlanStatus', plan.status) })} {plan.blind ? t('Blind count: baseline quantities are hidden.') : t('Only the project owner may view baseline quantities.')}</p>
       {/* Who should count it (P9); they hear of it in the app. */}
       {canWrite && plan.status !== 'submitted'
         ? <label>{t('Assigned to')}<select value={plan.assignedTo ?? ''} disabled={locked}

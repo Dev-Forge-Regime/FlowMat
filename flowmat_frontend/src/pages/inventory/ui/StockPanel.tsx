@@ -9,6 +9,7 @@ import { useDeleteInventoryMutation } from '../../../entities/inventory/api/useD
 import { useInventoryTransactionsQuery } from '../../../entities/inventory/api/useInventoryTransactionsQuery'
 import { useItemLotsQuery, useQuarantineMutation } from '../../../entities/inventory/api/useLots'
 import { useReverseTransactionMutation } from '../../../entities/inventory/api/useStockMovements'
+import { ledgerNote } from '../model/ledgerNote'
 import { canReverse, reversedIds } from '../model/stockModel'
 import { StockMovementForm } from './StockMovementForm'
 import { LOCATION_OPTIONS_ID, LocationOptions } from './LocationOptions'
@@ -386,7 +387,7 @@ export function StockPanel({ projectId, items, unitOf }: {
                       </td>
                       <td className="inv-cell-roomy ui-right ui-nowrap-text">{withUnit(formatQty(tx.quantityAfter), historyInventory?.itemId)}</td>
                       <td className="inv-cell-roomy ui-right ui-nowrap-text">{withUnit(formatQty(tx.availableAfter), historyInventory?.itemId)}</td>
-                      <td className="inv-cell-roomy ui-dim">{tx.note ?? '-'}</td>
+                      <td className="inv-cell-roomy ui-dim">{ledgerNote(tx.note) || '-'}</td>
                       <td className="inv-cell-roomy ui-nowrap-text">
                         {reversed.has(tx.inventoryTransactionId) ? (
                           <span className="ui-meta--tiny">{t('reversed')}</span>

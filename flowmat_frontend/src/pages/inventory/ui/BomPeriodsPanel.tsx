@@ -4,6 +4,7 @@ import { useProjectMembersQuery } from '../../../entities/project/api/useProject
 import { useBomEffectivityMutation, useBomEffectivityQuery, type BomEffectivity,
   type BomEffectivityInput } from '../../../entities/bom/api/useBomEffectivity'
 import type { BomDto } from '../../../shared/types/api'
+import { dateLocale } from '../../../shared/lib/dateLocale'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { validBomPeriod } from '../model/bomEffectivity'
 import { BomEffectivePreview } from './BomEffectivePreview'
@@ -29,11 +30,11 @@ export function BomPeriodsPanel({ projectId, boms }: { projectId: string; boms: 
   async function save(event: FormEvent) {
     event.preventDefault()
     const problem = validBomPeriod(from, to)
-    if (!unknown && (problem || !reason.trim() || !base)) { setMessage(problem ?? 'Load the current period and enter a reason.'); return }
+    if (!unknown && (problem || !reason.trim() || !base)) { setMessage(problem ?? t('Load the current period and enter a reason.')); return }
     const command = unknown ?? { bomId, input: { effectiveFrom: from || null, effectiveTo: to || null,
       expectedPeriodVersion: base!.periodVersion, reason: reason.trim(), requestId: crypto.randomUUID() } }
     setMessage(null)
-    try { const result = await mutation.mutateAsync(command); setUnknown(null); load(result); setMessage('Effective period saved.') }
+    try { const result = await mutation.mutateAsync(command); setUnknown(null); load(result); setMessage(t('Effective period saved.')) }
     catch (error) {
       const status = error && typeof error === 'object' && 'httpStatus' in error ? Number(error.httpStatus) : 0
       if (!status || status >= 500) setUnknown(command)
@@ -66,7 +67,7 @@ export function BomPeriodsPanel({ projectId, boms }: { projectId: string; boms: 
       <h4>{t('Period changes (latest 50)')}</h4>
       {current.data.history.length === 0 && <p>{t('No period changes recorded.')}</p>}
       <ol>{current.data.history.map((change) => <li key={change.changeId}>
-        <div>{change.changedAt} · {change.changedBy}: {change.reason}</div>
+        <div>{new Date(change.changedAt).toLocaleString(dateLocale())} · {change.changedBy}: {change.reason}</div>
         <div>{showPeriod(change.previousEffectiveFrom, change.previousEffectiveTo)} → {showPeriod(change.effectiveFrom, change.effectiveTo)}</div>
       </li>)}</ol>
     </>}
