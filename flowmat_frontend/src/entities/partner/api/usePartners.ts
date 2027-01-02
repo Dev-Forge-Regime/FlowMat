@@ -61,6 +61,12 @@ export function usePartnersQuery(projectId: string) {
   })
 }
 
+/** All of a project's partners once, switched-off ones too, for something a person asked for, such as an export; a screen that shows them uses the query. */
+export async function fetchPartners(projectId: string): Promise<PartnerDto[]> {
+  return unwrapApiResponse(await httpClient.get<ApiEnvelope<PartnerDto[]>>(
+    `/partners?projectId=${encodeURIComponent(projectId)}&includeInactive=true`))
+}
+
 export function usePartnerMutations(projectId: string) {
   const client = useQueryClient()
   const refresh = () => client.invalidateQueries({ queryKey: key(projectId) })
