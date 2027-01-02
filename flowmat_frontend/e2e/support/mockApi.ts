@@ -56,6 +56,12 @@ export async function answerAuth(route: Route, pathname: string): Promise<boolea
     await ok(route, { available: false })
     return true
   }
+  // What was bought for a sales order (ADR-115): nothing, and nothing is short. A spec about buying answers first.
+  const purchases = /^\/api\/sales-orders\/([^/]+)\/purchases$/.exec(pathname)
+  if (purchases && route.request().method() === 'GET') {
+    await ok(route, { salesOrderId: purchases[1], orderNumber: '', status: 'confirmed', bought: 0, items: [], purchases: [] })
+    return true
+  }
   // A project's edition (ADR-059): everything on, as for a project whose owner never chose. A spec about editions answers first.
   const edition = /^\/api\/projects\/([^/]+)\/edition$/.exec(pathname)
   if (edition && route.request().method() === 'GET') {
