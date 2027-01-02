@@ -1,3 +1,5 @@
+import { useFirstRows } from '../../../shared/ui/firstRows'
+import { MoreDrawn } from '../../../shared/ui/MoreDrawn'
 import { dateLocale } from '../../../shared/lib/dateLocale'
 import { useState } from 'react'
 import { useStockAnalysisQuery } from '../../../entities/inventory/api/useStockAnalysis'
@@ -38,6 +40,7 @@ export function StockAnalysisPanel({ projectId }: { projectId: string }) {
   const analysisQuery = useStockAnalysisQuery(projectId, days, true, place || null)
   const lines = analysisQuery.data?.lines ?? []
   const shown = sortAnalysis(filterIdle(lines, minIdle), sort)
+  const drawn = useFirstRows(shown)
   const totals = analysisTotals(lines, Math.max(minIdle, 30))
 
   return (
@@ -132,7 +135,7 @@ export function StockAnalysisPanel({ projectId }: { projectId: string }) {
             </tr>
           </thead>
           <tbody>
-            {shown.map((line) => {
+            {drawn.rows.map((line) => {
               const unit = line.unit ? ` ${line.unit}` : ''
               return (
                 <tr key={line.itemId} className="ui-row">
@@ -181,6 +184,7 @@ export function StockAnalysisPanel({ projectId }: { projectId: string }) {
           </tbody>
         </table>
       )}
+      <MoreDrawn list={drawn} />
     </div>
   )
 }

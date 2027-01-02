@@ -4,6 +4,7 @@ import { useImportItemsMutation } from '../../../entities/catalog/api/useImportI
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import type { ItemDto, ItemImportResultDto, ItemImportRowDto, UnitDto } from '../../../shared/types/api'
 import { itemsCsv, rowsFromCsv, rowsWithoutUnit } from '../model/itemCsvModel'
+import { translateServerMessage } from '../../../shared/i18n/serverMessages'
 import { nameOf, t } from '../../../shared/i18n/t'
 
 function download(text: string, name: string) {
@@ -217,7 +218,7 @@ export function ItemCsvPanel({ projectId, items, units }: { projectId: string; i
                           : row.action === 'unchanged' ? t('unchanged') : t('error')}
                       </td>
                       <td className="ui-cell--snug">
-                        {row.message ?? ''}
+                        {translateServerMessage(row.message ?? '')}
                         {asksUnit(row.row) && (
                           <select aria-label={t('Unit for line {line}', { line: row.row + 1 })} value={file.rows[row.row - 1].unitCode ?? ''}
                             disabled={checking || saving} onChange={(e) => giveUnit([row.row], e.target.value)}>
