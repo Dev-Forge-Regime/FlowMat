@@ -404,7 +404,7 @@ body {
   --hp-card-2: #202130;
   --hp-text: #f2f1f6;
   --hp-muted: #9694a3;
-  --hp-faint: #5f5d6b;
+  --hp-faint: #8a8898;
   --hp-line: #2a2b35;
   --hp-tint: rgba(255, 255, 255, 0.02);
   --hp-danger: #f09595;
@@ -521,7 +521,6 @@ code {
 .workspace-topbar__status {
   font-size: 11px;
   color: var(--text);
-  opacity: 0.5;
 }
 
 /* ============================================================
@@ -546,7 +545,6 @@ code {
   font-size: 12px;
   font-weight: 600;
   color: var(--text);
-  opacity: 0.6;
   background: transparent;
   border: none;
   border-bottom: 2px solid transparent;
@@ -603,7 +601,6 @@ code {
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--text);
-  opacity: 0.45;
 }
 
 .ribbon-button {
@@ -1465,7 +1462,6 @@ code {
 .inspector-hint {
   font-size: 12px;
   color: var(--text);
-  opacity: 0.55;
   line-height: 1.6;
   margin-top: 4px;
 }
@@ -2599,7 +2595,6 @@ code {
 .topbar-home-link {
   font-size: 12px;
   color: var(--text);
-  opacity: 0.6;
   text-decoration: none;
   padding: 2px 6px;
   border-radius: 4px;
@@ -2786,7 +2781,6 @@ code {
 .ui-lede {
   margin-top: 0;
   color: var(--text);
-  opacity: 0.6;
 }
 
 .ui-danger {
@@ -2795,6 +2789,29 @@ code {
 
 .ui-success {
   color: var(--success);
+}
+
+/* A header cell named for screen readers only keeps that hidden text inside itself, so it never widens the page. */
+:where(th:has(> .sr-only)) {
+  position: relative;
+}
+
+/* A heading whose level follows the page's outline, drawn at the size of the level it looked like before. */
+.ui-as-h3 {
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1.3;
+  letter-spacing: normal;
+}
+
+.ui-as-h4 {
+  margin: 0;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+  color: inherit;
 }
 
 .ui-small {
@@ -2901,7 +2918,6 @@ form:is(.ui-stack, .ui-stack--snug) label:not([class], :has(> input[type='checkb
 
 .ui-hint {
   font-size: 11px;
-  opacity: 0.6;
   line-height: 1.5;
 }
 
@@ -2948,16 +2964,10 @@ form:is(.ui-stack, .ui-stack--snug) label:not([class], :has(> input[type='checkb
 
 .ui-meta {
   font-size: var(--font-caption);
-  opacity: 0.7;
-}
-
-.ui-meta--faint {
-  opacity: 0.6;
 }
 
 .ui-meta--tiny {
   font-size: 11px;
-  opacity: 0.6;
 }
 
 .ui-row-actions {
@@ -3003,14 +3013,6 @@ table[data-density='cozy'] > :is(thead, tbody) > tr > :is(th, td) {
 
 .ui-row--active {
   background: var(--accent-bg);
-}
-
-.ui-row--off {
-  opacity: 0.55;
-}
-
-.ui-dim {
-  opacity: 0.7;
 }
 
 .ui-nowrap {
@@ -3100,10 +3102,6 @@ table[data-density='cozy'] > :is(thead, tbody) > tr > :is(th, td) {
   gap: 10px;
 }
 
-.ui-faint {
-  opacity: 0.5;
-}
-
 .ui-hint--full {
   flex-basis: 100%;
   font-size: var(--font-caption);
@@ -3177,7 +3175,6 @@ table[data-density='roomy'] th {
   padding: 6px 10px;
   font-weight: 600;
   font-size: var(--font-caption);
-  opacity: 0.7;
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -3257,7 +3254,6 @@ button[data-chip='search'] {
 
 .ui-tiny-dim {
   font-size: 11px;
-  opacity: 0.7;
 }
 
 .ui-strong {
@@ -3278,10 +3274,6 @@ button[data-chip='search'] {
 
 .ui-right {
   text-align: right;
-}
-
-.ui-dim8 {
-  opacity: 0.8;
 }
 
 .ui-box {
@@ -3379,7 +3371,6 @@ button[data-chip='search'] {
 
 .ui-td--small-dim {
   font-size: 11px;
-  opacity: 0.7;
   white-space: nowrap;
 }
 
@@ -3482,7 +3473,7 @@ button[data-act='top'] {
 }
 
 .ui-caution {
-  color: #c2410c;
+  color: var(--warning);
 }
 
 .ui-baseline-split {
@@ -3493,7 +3484,6 @@ button[data-act='top'] {
 
 .ui-note {
   margin: 0 0 var(--space-3);
-  opacity: 0.75;
 }
 
 .ui-bullets {
@@ -3824,7 +3814,6 @@ input[data-width='note-wide'] {
 
 /* A summary figure: a small label over a large number. */
 .ui-figure > dt {
-  opacity: 0.65;
   font-size: var(--font-caption);
 }
 
@@ -3890,10 +3879,6 @@ input[data-width='compact'] {
 
 .ui-facts > div {
   display: contents;
-}
-
-.ui-facts dt {
-  opacity: 0.7;
 }
 
 .ui-facts dd {
@@ -4069,7 +4054,6 @@ table[data-gap='above-snug'] {
 /* The quiet line under a form's fields: what is there and what the choice does. */
 .ui-form-note {
   font-size: 11px;
-  opacity: 0.65;
 }
 
 /* A field and its buttons on one line that wraps, each control at its own height. */
@@ -4246,11 +4230,6 @@ select[data-size='tiny'] {
 /* A long description that may break anywhere rather than widen its row. */
 .ui-long-text {
   overflow-wrap: anywhere;
-}
-
-/* A column that says more about the row, a little lighter than it. */
-.ui-secondary {
-  opacity: 0.85;
 }
 
 input[data-width='amount'] {
@@ -4490,7 +4469,6 @@ table[data-align='right'] {
 
 .ui-aside--note {
   font-size: 10px;
-  opacity: 0.7;
 }
 
 .ui-part--close {

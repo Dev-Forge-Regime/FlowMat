@@ -149,7 +149,7 @@ test('a sub-assembly is marked, exploded and shown in open order needs', async (
   await expect(needs.getByRole('button', { name: /^Draft \d+ work order/ })).toHaveCount(0)
 
   // The short sub-assembly can be made: the link fills in a new work order for the 20 short.
-  await needs.getByRole('link', { name: 'Make SPONGE with a work order' }).click()
+  await needs.getByRole('link', { name: /: SPONGE with a work order$/ }).click()
   await expect(page.getByRole('note')).toContainText('Filled in from open work order needs')
   await expect(page.getByPlaceholder('e.g. October batch — widget A')).toHaveValue('SPONGE for open work orders')
   await expect(page.getByLabel('Target item')).toHaveValue('sponge')

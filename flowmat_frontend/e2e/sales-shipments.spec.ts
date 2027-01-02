@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { mockedPath } from './support/documentLists'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
+import { expectAccessible } from './support/accessibility'
 
 test.use({ timezoneId: 'UTC', locale: 'en-US' })
 
@@ -111,4 +112,5 @@ test('sales shipments: ship from suggested stock and print the delivery note', a
   await expect(lines.getByRole('row').last()).toContainText('8,000')
   expect(unexpectedApi).toEqual([])
   expect(pageErrors).toEqual([])
+  await expectAccessible(page)
 })

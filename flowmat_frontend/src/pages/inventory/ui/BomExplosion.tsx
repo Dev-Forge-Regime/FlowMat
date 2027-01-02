@@ -49,7 +49,7 @@ export function BomExplosion({ bomId, quantity }: { bomId: string; quantity: num
                 <tr key={material.itemId} className="ui-row">
                   <td className="ui-cell--snug">{material.itemCode}{material.itemName ? ` · ${material.itemName}` : ''}</td>
                   <td className="ui-cell--snug ui-right ui-nowrap-text">{formatQty(material.quantity)} {material.unit}</td>
-                  <td className="ui-cell--snug ui-right ui-nowrap-text" style={{ opacity: material.cost == null ? 0.5 : 1 }}>{material.cost == null ? t('no cost') : formatQty(material.cost)}</td>
+                  <td className="ui-cell--snug ui-right ui-nowrap-text">{material.cost == null ? t('no cost') : formatQty(material.cost)}</td>
                 </tr>
               ))}
             </tbody>

@@ -123,7 +123,7 @@ export function WorkerAttendance({ projectId, userId }: { projectId: string; use
       {data && data.lines.length > 0 && (
         <ul aria-label={t('Attendance records')} className="ui-tight ui-indented">
           {data.lines.map((line) => (
-            <li key={line.attendanceId} style={{ opacity: line.cancelled ? 0.6 : 1 }}>
+            <li key={line.attendanceId}>
               {attendanceLineText(line)}
               {!line.cancelled && cancelling !== line.attendanceId && <>{' '}
                 <button type="button" aria-label={t('Cancel attendance from {clockIn}', { clockIn: savedAtText(line.clockIn) })}

@@ -170,7 +170,7 @@ export function BomLineImport({ projectId, bomId }: { projectId: string; bomId: 
           <table data-width="full">
             <tbody>
               {check.rows.map((row) => (
-                <tr key={row.row} className="ui-row" style={{ opacity: row.action === 'skipped' ? 0.6 : 1 }}>
+                <tr key={row.row} className="ui-row">
                   <td className="ui-cell--snug ui-cell--shrink">
                     <input
                       type="checkbox"
@@ -183,7 +183,7 @@ export function BomLineImport({ projectId, bomId }: { projectId: string; bomId: 
                         : [...leftOut, row.row])}
                     />
                   </td>
-                  <td className="ui-cell--snug ui-nowrap-text ui-meta--faint">{t('line {n}', { n: row.row + 1 })}</td>
+                  <td className="ui-cell--snug ui-nowrap-text">{t('line {n}', { n: row.row + 1 })}</td>
                   <td className="ui-cell--snug">
                     <code>{row.itemCode ?? '-'}</code>
                   </td>

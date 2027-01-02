@@ -27,7 +27,7 @@ export function BomWhereUsed({
 
   return (
     <section aria-label={t('Where used')} className="ui-section--divided ui-follow">
-      <h4 className="ui-mb6">{t('Where is a material used?')}</h4>
+      <h2 className="ui-as-h4 ui-mb6">{t('Where is a material used?')}</h2>
       <label className="ui-field ui-caption ui-field--narrow">
         <span>{t('Material')}</span>
         <select value={itemId} onChange={(e) => setItemId(e.target.value)}>
@@ -65,7 +65,7 @@ export function BomWhereUsed({
               <tr
                 key={row.bomLineId}
                 onClick={() => onOpen(row.bomId)}
-                style={{ borderBottom: '1px solid var(--border)', cursor: 'pointer', opacity: row.bomStatus === 'retired' ? 0.6 : 1 }}
+                style={{ borderBottom: '1px solid var(--border)', cursor: 'pointer' }}
               >
                 <td className="ui-cell">
                   {row.targetItemCode ?? row.targetItemId}
@@ -145,7 +145,7 @@ function WhereUsedTree({ projectId, itemId, on, onOpen }: {
               className="ui-row ui-click"
             >
               <td className="ui-cell" style={{ paddingLeft: 6 + (use.level - 1) * 18 }}>
-                {use.level > 1 && <span className="ui-faint">↳ </span>}
+                {use.level > 1 && <span>↳ </span>}
                 {/* The keyboard's way in; the press reaches the row, which opens it. */}
                 <button type="button" data-tone="link">
                   {use.productItemCode}
