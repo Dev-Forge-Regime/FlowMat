@@ -84,9 +84,16 @@ test('sales reservations: hold the LOT made for a line, ship it first, release i
   const shipping = page.getByRole('region', { name: 'Shipping' })
   await expect(shipping.getByLabel('Line 1 stock 1').locator('option:checked')).toHaveText('B1 · LOT M7 · 5 available · 5 held for this line')
 
+  // What was typed stays when releasing reads the choices again.
+  await shipping.getByLabel('Line 1 quantity 1').fill('2')
+  await panel.getByRole('group', { name: 'Hold for line 1' }).getByLabel('Line 1 quantity to hold 1').fill('1')
   await panel.getByRole('button', { name: 'Release 5 of line 1 LOT M7' }).click()
   await expect(panel.getByRole('list', { name: 'Stock held for SO-0001' })).toHaveCount(0)
   expect(sent[1]).toEqual({ path: '/api/sales-order-reservations/res-1/release', body: { reason: null } })
+  await expect(panel.getByRole('group', { name: 'Hold for line 1' })).toContainText('8 can still be held')
+  await expect(panel.getByLabel('Line 1 quantity to hold 1')).toHaveValue('1')
+  await expect(shipping.getByLabel('Line 1 stock 1').locator('option')).not.toContainText(['5 held for this line'])
+  await expect(shipping.getByLabel('Line 1 quantity 1')).toHaveValue('2')
   expect(unexpectedApi).toEqual([])
   expect(pageErrors).toEqual([])
 })
