@@ -7,6 +7,7 @@ import { usePartnersQuery } from '../../../entities/partner/api/usePartners'
 import { usePastPricesQuery, useSalesPricesQuery, useSalesPriceTiersQuery } from '../../../entities/sales/api/useSalesPrices'
 import { useCustomerItemCodesQuery } from '../../../entities/sales/api/useCustomerItemCodes'
 import { customerItemText } from '../../../shared/lib/customerItem'
+import { nextDue } from '../model/dueDateModel'
 import { withItem } from '../model/customerCodeModel'
 import { fillListed, listedFor, type Listed } from '../model/listedPriceModel'
 import { firstGoneLine, goneItems, pastPricesOf, reorderForm } from '../model/reorderModel'
@@ -23,6 +24,7 @@ import { PastPrices } from './PastPrices'
 import { PlanSuggestionsPanel } from './PlanSuggestionsPanel'
 import { SalesMarginPanel } from './SalesMarginPanel'
 import { PriceListPanel } from './PriceListPanel'
+import { DueDatesPanel } from './DueDatesPanel'
 import { CustomerCodeEntry } from './CustomerCodeEntry'
 import { CustomerCodesPanel } from './CustomerCodesPanel'
 import { ReservePanel } from './ReservePanel'
@@ -87,6 +89,9 @@ export function SalesOrdersRoute() {
     return { ...empty, partnerId: search.get('partner') ?? '', lines: dealLines?.length ? dealLines.map((line) => ({ ...line })) : empty.lines }
   })
   const [dirty, setDirty] = useState(false)
+  // A day for each line (ADR-120), asked for only when wanted; shown when a line has one.
+  const [byLine, setByLine] = useState(false)
+  const ownDates = byLine || form.lines.some((line) => line.dueDate)
   // Read by id too, so that the screen opened by its address has the deal's customer and lines.
   const deal = useOpportunityQuery(projectId, fromDeal)
   const foreign = Boolean(deal.data) && deal.data?.projectId !== projectId
@@ -152,6 +157,7 @@ export function SalesOrdersRoute() {
     setOpen(order)
     setForm(order ? salesOrderForm(order) : emptySalesOrderForm(localToday(new Date())))
     setAgain(null)
+    setByLine(false)
     setDirty(false)
     setFormError(null)
     setReason('')
@@ -263,7 +269,7 @@ export function SalesOrdersRoute() {
             <td><StatusMark tone={statusTone(order.status)}>{statusText(order.status)}{(order.status === 'confirmed' || order.status === 'closed') && order.shipping !== 'none'
               ? ` · ${order.shipping === 'full' ? t('shipped') : t('partly shipped')}` : ''}</StatusMark></td>
             <td className="ui-nowrap-text">{order.orderDate}</td>
-            <td className="ui-nowrap-text">{order.dueDate ?? '—'}</td>
+            <td className="ui-nowrap-text"><DueCell order={order} /></td>
             <td className="num">{formatQty(order.orderValue)}</td>
           </tr>)}</tbody>
         </table>}
@@ -301,6 +307,10 @@ export function SalesOrdersRoute() {
             <label>{t('Order date')}<input type="date" value={form.orderDate} onChange={(event) => change({ ...form, orderDate: event.target.value })} /></label>
             <label>{t('Due date')}<input type="date" value={form.dueDate} onChange={(event) => change({ ...form, dueDate: event.target.value })} /></label>
           </div>
+          <label className="ui-cluster"><input type="checkbox" checked={ownDates} onChange={(event) => {
+            setByLine(event.target.checked)
+            if (!event.target.checked && ownDates) change({ ...form, lines: form.lines.map((line) => ({ ...line, dueDate: undefined })) })
+          }} />{t('Lines are due on different days')}</label>
           <div className="ui-scroll-x"><table aria-label={t('Lines')} className="sales-lines" role="table" data-width="full" data-align="left">
             {/* Laid out as a grid (sales.css): the roles keep it a table to a screen reader. */}
             <thead role="rowgroup"><tr role="row"><th role="columnheader">{t('Item')}</th><th role="columnheader">{t('Quantity')}</th>
@@ -318,7 +328,9 @@ export function SalesOrdersRoute() {
               </select>
                 {gone.has(line.itemId) && <div className="inspector-hint"><strong>{gone.get(line.itemId)?.how === 'deleted'
                   ? t('This item was deleted.') : t('This item is no longer sold.')}</strong></div>}
-                <CustomerCodeNote text={customerItemText((editable ? customerCodes : open?.lines ?? []).find((one) => one.itemId === line.itemId) ?? {})} /></td>
+                <CustomerCodeNote text={customerItemText((editable ? customerCodes : open?.lines ?? []).find((one) => one.itemId === line.itemId) ?? {})} />
+                {ownDates && <input type="date" aria-label={t('Line {n} due date', { n: at + 1 })} value={line.dueDate ?? ''}
+                  onChange={(event) => changeLine(at, { dueDate: event.target.value || undefined })} />}</td>
               <td role="cell"><input aria-label={t('Line {n} quantity', { n: at + 1 })} inputMode="decimal" value={line.quantity} data-width="tiny"
                 onChange={(event) => changeLine(at, { quantity: event.target.value })} /></td>
               <td role="cell"><input aria-label={t('Line {n} unit price', { n: at + 1 })} inputMode="decimal" value={line.unitPrice} data-width="compact"
@@ -392,6 +404,8 @@ export function SalesOrdersRoute() {
           onClick={() => orderAgain(open)}>{t('Order again')}</button>}
         {open && <button type="button" onClick={() => start(null)}>{t('New quote')}</button>}
       </form>
+      {(open?.status === 'confirmed' || open?.status === 'closed') && (open.status === 'confirmed' || (open.dateChanges ?? []).length > 0) &&
+        <DueDatesPanel key={`due-${open.salesOrderId}`} projectId={projectId} order={current ?? open} onMoved={start} />}
       {open?.status === 'confirmed' && editionAllows(edition.data, 'mes') && <OrderPlanPanel projectId={projectId} order={current ?? open} />}
       {open && open.status !== 'quote' && <OrderPurchasePanel key={`buy-${open.salesOrderId}`} projectId={projectId}
         salesOrderId={open.salesOrderId} suppliers={partners.filter((one) => one.supplier)} />}
@@ -403,6 +417,12 @@ export function SalesOrdersRoute() {
       </div>
     </div>
   </div>
+}
+
+/** The next day something of the order is due, and that its lines are due on more than one. */
+function DueCell({ order }: { order: SalesOrderDto }) {
+  const { date, days } = nextDue(order)
+  return <>{date ?? '—'}{days > 1 && <div className="inspector-hint">{t('{count} due dates', { count: days })}</div>}</>
 }
 
 /** What the customer calls the line's item, when a code is kept (ADR-119). */

@@ -78,7 +78,7 @@ public class SalesOrderSearchService {
                 line -> remaining(line).multiply(line.getUnitPrice()), BigDecimal::add)));
     }
 
-    private static BigDecimal remaining(ConfirmedLine line) {
+    static BigDecimal remaining(ConfirmedLine line) {
         return line.getQuantity().subtract(line.getSent()).add(line.getReplaced());
     }
 

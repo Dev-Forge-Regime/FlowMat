@@ -3,6 +3,7 @@ package org.myweb.flowmat.domain.sales.api;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.sales.api.dto.request.SalesOrderActionRequest;
+import org.myweb.flowmat.domain.sales.api.dto.request.SalesOrderDatesRequest;
 import org.myweb.flowmat.domain.sales.api.dto.request.SalesOrderRequest;
 import org.myweb.flowmat.domain.sales.api.dto.response.CreditCheckResponse;
 import org.myweb.flowmat.domain.sales.api.dto.response.PastPriceResponse;
@@ -86,6 +87,12 @@ public class SalesOrderController {
     public ApiResponse<SalesOrderResponse> close(@PathVariable("salesOrderId") String salesOrderId,
                                                  @RequestBody(required = false) SalesOrderActionRequest request) {
         return ApiResponse.ok(service.close(salesOrderId, request));
+    }
+
+    @PostMapping("/{salesOrderId}/due-dates")
+    public ApiResponse<SalesOrderResponse> changeDueDates(@PathVariable("salesOrderId") String salesOrderId,
+                                                          @RequestBody(required = false) SalesOrderDatesRequest request) {
+        return ApiResponse.ok(service.changeDueDates(salesOrderId, request));
     }
 
     @PostMapping("/{salesOrderId}/reopen")

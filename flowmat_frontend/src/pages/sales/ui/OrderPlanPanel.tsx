@@ -8,6 +8,7 @@ import { nameOf, t } from '../../../shared/i18n/t'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
 import { endsLate, leftToMake } from '../model/salesOrderModel'
+import { lineDue } from '../model/dueDateModel'
 
 function newRequestId(): string {
   return typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `plan-${Date.now()}-${Math.random()}`
@@ -100,7 +101,7 @@ function PlanForm({ projectId, order, line, initial, onDone }: { projectId: stri
     {plan && <div role="status" aria-label={t('Plan for line {n}', { n: line.lineNo })} className="ui-stack--close">
       <span>{plan.feasible ? t('The flow can make it.') : t('The flow cannot make it as planned.')}</span>
       {plan.finishAt && <span>{t('Ends {at}', { at: plan.finishAt.slice(0, 16).replace('T', ' ') })}</span>}
-      {endsLate(plan.finishAt, order.dueDate) && <strong>{t('Ends after the due date {date}.', { date: order.dueDate ?? '' })}</strong>}
+      {endsLate(plan.finishAt, lineDue(order, line)) && <strong>{t('Ends after the due date {date}.', { date: lineDue(order, line) ?? '' })}</strong>}
       {plan.limits.filter((limit) => limit.kind !== 'equipment-time').map((limit) => <span key={`${limit.kind}-${limit.at}`}>{translateServerMessage(limit.message)}</span>)}
       {shortages.length > 0 && <>
         <span>{t('Short: {items}', { items: shortages.map((row) => `${row.itemName ?? row.itemId} ${formatQty(row.shortage)} ${row.unit ?? ''}`.trim()).join(', ') })}</span>

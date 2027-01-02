@@ -18,7 +18,7 @@ public interface SalesOrderLineRepository extends JpaRepository<SalesOrderLine, 
     /** The lines of the project's confirmed orders with what left on them, on shipments that are not cancelled. */
     @Query("""
         select l.lineId as lineId, l.salesOrderId as salesOrderId, l.quantity as quantity, l.unitPrice as unitPrice,
-            (select coalesce(sum(s.quantity), 0) from SalesShipmentLine s, SalesShipment h
+            l.dueDate as ownDueDate, (select coalesce(sum(s.quantity), 0) from SalesShipmentLine s, SalesShipment h
               where s.orderLineId = l.lineId and h.shipmentId = s.shipmentId and h.status = 'shipped') as sent,
             (select coalesce(sum(r.quantity), 0) from SalesReturn r
               where r.salesOrderId = l.salesOrderId and r.orderLineId = l.lineId and r.status = 'returned' and r.replaceYn = 'Y') as replaced
@@ -32,6 +32,8 @@ public interface SalesOrderLineRepository extends JpaRepository<SalesOrderLine, 
         String getSalesOrderId();
         BigDecimal getQuantity();
         BigDecimal getUnitPrice();
+        /** The line's own day; empty when it follows the order's (ADR-120). */
+        LocalDate getOwnDueDate();
         BigDecimal getSent();
         /** Came back to be sent again. */
         BigDecimal getReplaced();
