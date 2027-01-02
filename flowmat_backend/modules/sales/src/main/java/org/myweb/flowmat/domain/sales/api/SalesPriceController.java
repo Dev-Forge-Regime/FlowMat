@@ -9,6 +9,8 @@ import org.myweb.flowmat.domain.sales.api.dto.response.SalesPriceResponse;
 import org.myweb.flowmat.domain.sales.application.SalesPriceService;
 import org.myweb.flowmat.global.response.ApiResponse;
 import org.myweb.flowmat.global.sheet.SheetResponse;
+import org.myweb.flowmat.domain.sales.api.dto.request.PriceChangeRequest;
+import org.myweb.flowmat.domain.sales.application.PriceChangeService;
 import org.myweb.flowmat.domain.sales.application.SalesPriceSheetService;
 import org.myweb.flowmat.domain.sales.api.dto.request.SalesPriceSheetRequest;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -29,6 +31,7 @@ public class SalesPriceController {
 
     private final SalesPriceService service;
     private final SalesPriceSheetService sheets;
+    private final PriceChangeService changes;
 
     @GetMapping
     public ApiResponse<List<SalesPriceResponse>> list(@RequestParam(value = "projectId", required = false) String projectId,
@@ -80,5 +83,11 @@ public class SalesPriceController {
     @PostMapping("/sheet")
     public ApiResponse<SheetResponse> sheet(@RequestBody(required = false) SalesPriceSheetRequest request) {
         return ApiResponse.ok(sheets.apply(request));
+    }
+
+    /** Many prices by percent or amount, from today or a later day; looked at first (docs/architecture/adr/ADR-128-price-changes.md). */
+    @PostMapping("/change")
+    public ApiResponse<SheetResponse> change(@RequestBody(required = false) PriceChangeRequest request) {
+        return ApiResponse.ok(changes.apply(request));
     }
 }
