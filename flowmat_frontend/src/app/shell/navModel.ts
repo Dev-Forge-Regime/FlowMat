@@ -2,6 +2,7 @@ import { editionAllows, type EditionModule, type ProjectEditionDto } from '../..
 import {
   preloadBillingRoute,
   preloadCashForecastRoute,
+  preloadTradeStatusRoute,
   preloadCrmRoute,
   preloadInventoryRoute,
   preloadOverviewRoute,
@@ -42,7 +43,8 @@ export function navGroups(projectId: string, edition: ProjectEditionDto | undefi
   if (!projectId) return [{ label: null, items: [home, organizations] }]
   const at = (path: string) => `/projects/${projectId}/${path}`
   const groups: NavGroup[] = [
-    { label: null, items: [home, { label: 'Overview', to: at('overview'), preload: preloadOverviewRoute }] },
+    { label: null, items: [home, { label: 'Overview', to: at('overview'), preload: preloadOverviewRoute },
+      { label: 'Sales and purchases', module: 'erp', to: at('billing/status'), preload: preloadTradeStatusRoute }] },
     {
       label: 'Selling',
       items: [
