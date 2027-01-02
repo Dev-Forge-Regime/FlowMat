@@ -29,6 +29,7 @@ public class WorkerDayHistoryService {
     private final WorkerDayHistoryRepository repository;
     private final ObjectMapper mapper;
     private final IdGenerator ids;
+    private final DayReasons dayReasons;
 
     /** Writes down that these dates were saved with their new shifts or removed with what they had (WC65). */
     void recordDays(String projectId, String userId, String action, List<WorkerDayShift> rows, String reason, String copiedFrom,
@@ -64,9 +65,14 @@ public class WorkerDayHistoryService {
 
     /** One line as answered, for the latest list and the search. */
     WorkerDayHistoryResponse response(WorkerDayHistory row) {
+        boolean why = dayReasons.shownToCaller(row.getProjectId(), row.getUserId());
+        List<WorkerDayHistoryResponse.Day> days = row.getDaysJson() == null ? List.of() : read(row.getDaysJson());
+        if (!why) {
+            days = days.stream().map(day -> new WorkerDayHistoryResponse.Day(day.date(), day.shifts(), null)).toList();
+        }
         return new WorkerDayHistoryResponse(row.getHistoryId(), row.getChangeKind(), row.getAction(), row.getFirstDate(),
-            row.getLastDate(), row.getDaysJson() == null ? List.of() : read(row.getDaysJson()), row.getDayOffId(),
-            row.getReason(), row.getCopiedFrom(), row.getSavedBy(), row.getSavedAt());
+            row.getLastDate(), days, row.getDayOffId(),
+            why ? row.getReason() : null, row.getCopiedFrom(), row.getSavedBy(), row.getSavedAt());
     }
 
     private WorkerDayHistory line(String projectId, String userId, String kind, String action, String actor, OffsetDateTime at) {
