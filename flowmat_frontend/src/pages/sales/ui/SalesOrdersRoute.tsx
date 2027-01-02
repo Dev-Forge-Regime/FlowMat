@@ -40,19 +40,25 @@ import {
   formTotal,
   lineValue,
   localToday,
+  MOST_LINES,
   salesOrderForm,
   salesOrderPayload,
   statusText,
+  withPasted,
   type SalesLineForm,
   type SalesOrderForm,
 } from '../model/salesOrderModel'
 import { hasOpenWorkOrders, stillChosen } from '../model/openWorkOrders'
 import './sales.css'
+import { PasteLines } from '../../../shared/ui/PasteLines'
+import { LINE_KEYS, useLineKeys } from '../../../shared/ui/lineKeys'
 import { StatusMark } from '../../../shared/ui/StatusBadge'
 import { showForm, showRow } from '../../../shared/ui/stackedForm'
 import { statusTone } from '../../../shared/ui/statusTone'
 import { EmptyState, LoadingState } from '../../../shared/ui/States'
 import { MoreRows, SearchBox, useSearchText } from '../../../shared/ui/PagedList'
+
+const isSold = (item: { itemStatus?: string | null }) => !item.itemStatus || item.itemStatus === 'active'
 
 /**
  * Quotes and sales orders (docs/architecture/adr/ADR-053-sales-orders.md). A quote is written for an active customer and changed
@@ -71,7 +77,7 @@ export function SalesOrdersRoute() {
   const partners = (partnersQuery.data ?? []).filter((one) => one.active)
   const customers = partners.filter((one) => one.customer)
   const allItems = useItemsQuery(projectId).data
-  const items = (allItems ?? []).filter((item) => !item.itemStatus || item.itemStatus === 'active')
+  const items = (allItems ?? []).filter(isSold)
   const itemIds = new Set((allItems ?? []).map((item) => item.itemId))
   const { create, update, confirm, cancel, close, reopen } = useSalesOrderMutations(projectId)
   const [open, setOpen] = useState<SalesOrderDto | null>(null)
@@ -205,6 +211,12 @@ export function SalesOrdersRoute() {
     change({ ...form, lines: form.lines.map((line, i) => (i === at ? { ...line, ...patch } : line)) })
   }
 
+  const keys = useLineKeys<HTMLDivElement>((at) => addLine(at + 1))
+
+  function addLine(at: number) {
+    change({ ...form, lines: [...form.lines.slice(0, at), { ...EMPTY_LINE }, ...form.lines.slice(at)] })
+  }
+
   function submit(event: FormEvent) {
     event.preventDefault()
     const stopped = firstGoneLine(form.lines, gone)
@@ -312,12 +324,12 @@ export function SalesOrdersRoute() {
             setByLine(event.target.checked)
             if (!event.target.checked && ownDates) change({ ...form, lines: form.lines.map((line) => ({ ...line, dueDate: undefined })) })
           }} />{t('Lines are due on different days')}</label>
-          <div className="ui-scroll-x"><table aria-label={t('Lines')} className="sales-lines" role="table" data-width="full" data-align="left">
+          <div ref={keys.box} onKeyDown={keys.onKeyDown} className="ui-scroll-x"><table aria-label={t('Lines')} className="sales-lines" role="table" data-width="full" data-align="left">
             {/* Laid out as a grid (sales.css): the roles keep it a table to a screen reader. */}
             <thead role="rowgroup"><tr role="row"><th role="columnheader">{t('Item')}</th><th role="columnheader">{t('Quantity')}</th>
               <th role="columnheader">{t('Unit price')}</th><th role="columnheader">{t('Value')}</th><th role="columnheader"><span className="sr-only">{t('Row actions')}</span></th></tr></thead>
             <tbody role="rowgroup">{form.lines.map((line, at) => <tr role="row" key={at}>
-              <td role="cell"><select aria-label={t('Line {n} item', { n: at + 1 })} value={line.itemId} data-width="item"
+              <td role="cell"><select data-line={at} data-cell="item" aria-label={t('Line {n} item', { n: at + 1 })} value={line.itemId} data-width="item"
                 onChange={(event) => changeLine(at, { itemId: event.target.value })}>
                 <option value="">{t('Choose an item')}</option>
                 {open?.lines.filter((saved) => saved.itemId === line.itemId && !items.some((item) => item.itemId === saved.itemId))
@@ -330,21 +342,34 @@ export function SalesOrdersRoute() {
                 {gone.has(line.itemId) && <div className="inspector-hint"><strong>{gone.get(line.itemId)?.how === 'deleted'
                   ? t('This item was deleted.') : t('This item is no longer sold.')}</strong></div>}
                 <CustomerCodeNote text={customerItemText((editable ? customerCodes : open?.lines ?? []).find((one) => one.itemId === line.itemId) ?? {})} />
-                {ownDates && <input type="date" aria-label={t('Line {n} due date', { n: at + 1 })} value={line.dueDate ?? ''}
+                {ownDates && <input type="date" data-line={at} data-cell="due" aria-label={t('Line {n} due date', { n: at + 1 })} value={line.dueDate ?? ''}
                   onChange={(event) => changeLine(at, { dueDate: event.target.value || undefined })} />}</td>
-              <td role="cell"><input aria-label={t('Line {n} quantity', { n: at + 1 })} inputMode="decimal" value={line.quantity} data-width="tiny"
+              <td role="cell"><input data-line={at} data-cell="quantity" aria-label={t('Line {n} quantity', { n: at + 1 })} inputMode="decimal" value={line.quantity} data-width="tiny"
                 onChange={(event) => changeLine(at, { quantity: event.target.value })} /></td>
-              <td role="cell"><input aria-label={t('Line {n} unit price', { n: at + 1 })} inputMode="decimal" value={line.unitPrice} data-width="compact"
+              <td role="cell"><input data-line={at} data-cell="price" aria-label={t('Line {n} unit price', { n: at + 1 })} inputMode="decimal" value={line.unitPrice} data-width="compact"
                 onChange={(event) => changeLine(at, { unitPrice: event.target.value, listed: false })} />
                 <ListedNote line={line} found={editable && line.itemId ? listedFor(prices, tiers, line.itemId, line.quantity, form.orderDate) : null} />
                 {editable && <PastPrices line={at + 1} prices={pastPricesOf(pastPrices, line.itemId)}
                   onUse={(unitPrice) => changeLine(at, { unitPrice: String(unitPrice), listed: false })} />}</td>
               <td role="cell">{lineValue(line) === null ? '—' : formatQty(lineValue(line))}</td>
               <td role="cell">{form.lines.length > 1 && <button type="button" aria-label={t('Remove line {n}', { n: at + 1 })}
-                onClick={() => change({ ...form, lines: form.lines.filter((_, i) => i !== at) })}>×</button>}</td>
+                onClick={() => {
+                  change({ ...form, lines: form.lines.filter((_, i) => i !== at) })
+                  keys.focusLine(Math.min(at, form.lines.length - 2))
+                }}>×</button>}</td>
             </tr>)}</tbody>
           </table></div>
-          <button type="button" onClick={() => change({ ...form, lines: [...form.lines, { ...EMPTY_LINE }] })}>{t('Add line')}</button>
+          <button type="button" onClick={() => { addLine(form.lines.length); keys.focusLine(form.lines.length) }}>{t('Add line')}</button>
+          {editable && <p className="inspector-hint ui-flush">{t(LINE_KEYS)}</p>}
+          {editable && <PasteLines key={open?.salesOrderId ?? 'new'} room={MOST_LINES - withPasted(form.lines, []).length}
+            context={{ items: (allItems ?? []).map((item) => ({ ...item, active: isSold(item) })), customerCodes, from: form.orderDate, notBefore: true, taken: null }}
+            blankPrice={t('A blank price follows the customer\'s price list.')}
+            codesHint={form.partnerId ? undefined : t('Choose the customer first to find items by its own codes.')}
+            onLines={(pasted, left) => {
+              const kept = withPasted(form.lines, []).length
+              change({ ...form, lines: withPasted(form.lines, pasted) })
+              if (left === 0) keys.focusLine(kept, 'quantity')
+            }} />}
           {editable && <CustomerCodeEntry codes={customerCodes} sold={items}
             onItem={(itemId) => change({ ...form, lines: withItem(form.lines, itemId) })} />}
           <p aria-label={t('Total')} className="ui-flush">{t('Total')}: {formatQty(formTotal(form))}</p>
