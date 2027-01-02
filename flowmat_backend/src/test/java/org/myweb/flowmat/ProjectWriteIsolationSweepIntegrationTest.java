@@ -167,7 +167,7 @@ class ProjectWriteIsolationSweepIntegrationTest extends IntegrationTestSupport {
         {"flowRunId", "", "flow_run"}, {"revisionId", "", "workflow_revision"}, {"workflowRevisionId", "", "workflow_revision"},
         {"activityId", "", "crm_activity"}, {"allocationId", "", "stock_allocation"}, {"annotationId", "", "canvas_annotation"},
         {"attachmentId", "", "instruction_attachment"}, {"attendanceId", "", "worker_attendance"}, {"bomId", "", "bom_header"}, {"bomLineId", "", "bom_line"},
-        {"codeId", "", "customer_item_code"}, {"contactId", "", "crm_contact"}, {"costId", "", "purchase_cost"}, {"correctiveActionId", "", "corrective_action"}, {"dayOffId", "", "worker_day_off"}, {"defectLogId", "", "defect_log"},
+        {"codeId", "", "customer_item_code"}, {"contactId", "", "crm_contact"}, {"expenseId", "", "company_expense"}, {"expensePlanId", "", "expense_plan"}, {"costId", "", "purchase_cost"}, {"correctiveActionId", "", "corrective_action"}, {"dayOffId", "", "worker_day_off"}, {"defectLogId", "", "defect_log"},
         {"downtimeId", "", "equipment_downtime"}, {"equipmentId", "", "equipment"}, {"guidedViewId", "", "workflow_guided_view"},
         {"holidayId", "", "project_holiday"}, {"imageId", "", "drawing_image"}, {"instructionId", "", "work_instruction"}, {"inventoryId", "", "inventory"}, {"fromInventoryId", "", "inventory"}, {"shipmentLineId", "", "sales_shipment_line"},
         {"inventoryTransactionId", "", "inventory_transaction"}, {"inviteId", "", "project_invite"}, {"jobId", "", "integration_job"},

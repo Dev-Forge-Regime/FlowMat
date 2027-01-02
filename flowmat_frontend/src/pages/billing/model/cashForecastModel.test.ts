@@ -35,3 +35,12 @@ describe('cashForecastModel', () => {
     for (const typed of ['', '1.5', 'abc', '-']) expect(typedBalance(typed)).toBeNull()
   })
 })
+
+describe('monthly expenses', () => {
+  it('go out of the net with or without the estimates, and a server without them counts none', () => {
+    const flow = { invoicedIn: 1000, estimatedIn: 500, invoicedOut: 300, estimatedOut: 100, plannedOut: 250 }
+    expect(netOf(flow, false)).toBe(450)
+    expect(netOf(flow, true)).toBe(850)
+    expect(netOf({ ...flow, plannedOut: undefined }, false)).toBe(700)
+  })
+})
