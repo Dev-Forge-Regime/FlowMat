@@ -167,7 +167,7 @@ class ProjectWriteIsolationSweepIntegrationTest extends IntegrationTestSupport {
         {"flowRunId", "", "flow_run"}, {"revisionId", "", "workflow_revision"}, {"workflowRevisionId", "", "workflow_revision"},
         {"activityId", "", "crm_activity"}, {"allocationId", "", "stock_allocation"}, {"annotationId", "", "canvas_annotation"},
         {"attachmentId", "", "instruction_attachment"}, {"attendanceId", "", "worker_attendance"}, {"bomId", "", "bom_header"}, {"bomLineId", "", "bom_line"},
-        {"codeId", "", "customer_item_code"}, {"contactId", "", "crm_contact"}, {"expenseId", "", "company_expense"}, {"expensePlanId", "", "expense_plan"}, {"costId", "", "purchase_cost"}, {"correctiveActionId", "", "corrective_action"}, {"dayOffId", "", "worker_day_off"}, {"defectLogId", "", "defect_log"},
+        {"codeId", "", "customer_item_code"}, {"contactId", "/collection-contacts", "collection_contact"}, {"contactId", "", "crm_contact"}, {"expenseId", "", "company_expense"}, {"expensePlanId", "", "expense_plan"}, {"costId", "", "purchase_cost"}, {"correctiveActionId", "", "corrective_action"}, {"dayOffId", "", "worker_day_off"}, {"defectLogId", "", "defect_log"},
         {"downtimeId", "", "equipment_downtime"}, {"equipmentId", "", "equipment"}, {"guidedViewId", "", "workflow_guided_view"},
         {"holidayId", "", "project_holiday"}, {"imageId", "", "drawing_image"}, {"instructionId", "", "work_instruction"}, {"inventoryId", "", "inventory"}, {"fromInventoryId", "", "inventory"}, {"shipmentLineId", "", "sales_shipment_line"},
         {"inventoryTransactionId", "", "inventory_transaction"}, {"inviteId", "", "project_invite"}, {"jobId", "", "integration_job"},
@@ -184,9 +184,20 @@ class ProjectWriteIsolationSweepIntegrationTest extends IntegrationTestSupport {
     @Autowired private JwtProvider jwtProvider;
     @Autowired private JdbcTemplate jdbc;
     @Autowired private ObjectMapper objectMapper;
+    @Autowired private jakarta.persistence.EntityManagerFactory entityManagerFactory;
     @Autowired @Qualifier("requestMappingHandlerMapping") private RequestMappingHandlerMapping mappings;
 
     private record Call(RequestMethod method, String pattern, HandlerMethod handler) {}
+
+    /** ERP writes that save no record of the project, so they stay possible once its ERP has moved. Key: "METHOD pattern". */
+    private static final Map<String, String> ERP_READS = Map.of(
+        "POST /sales-credit-notes/preview", "CreditNoteService.preview is a read-only transaction",
+        "POST /purchase-credit-notes/preview", "PurchaseCreditNoteService.preview is a read-only transaction");
+    private static final int ERP_READ_COUNT = 2;
+    /** Units belong to every project at once, so no project's move closes them. */
+    private static final String[] ERP_OF_NO_PROJECT = {"POST /units", "PUT /units/{unitId}", "DELETE /units/{unitId}"};
+    /** ERP writes swept with the project's ERP moved: 134 (2027-01-02). */
+    private static final int MIN_ERP_SWEPT = 134;
 
     @Test
     void neitherAnOutsiderNorAViewerWritesToThisProject() throws Exception {
@@ -277,6 +288,61 @@ class ProjectWriteIsolationSweepIntegrationTest extends IntegrationTestSupport {
         assertThat(KNOWN_HOLES).as("known holes only shrink").hasSizeLessThanOrEqualTo(KNOWN_HOLE_COUNT);
         assertThat(leftOut).as("writes left out only shrink").hasSizeLessThanOrEqualTo(MAX_LEFT_OUT);
         assertThat(swept).as("requests swept").hasSizeGreaterThanOrEqualTo(MIN_SWEPT);
+    }
+
+    /**
+     * Once an operator marked the project's ERP as moved (docs/architecture/adr/ADR-124-erp-moved-mark.md), its owner gets the same
+     * refusal from every ERP write, and every ERP table stays as it was. A new ERP write is called here without anyone adding it.
+     */
+    @Test
+    void noErpWriteGetsThroughOnceTheErpHasMoved() throws Exception {
+        ProjectSweepRows rows = new ProjectSweepRows(jdbc, "wmov-" + UUID.randomUUID().toString().substring(0, 8));
+        try {
+            rows.insert();
+            ProductMoves.moved(jdbc, DEMO_PROJECT);
+            sweepMoved(rows);
+        } finally {
+            ProductMoves.forget(jdbc, DEMO_PROJECT);
+            rows.remove();
+        }
+    }
+
+    private void sweepMoved(ProjectSweepRows rows) throws Exception {
+        ProjectSweepIds ids = new ProjectSweepIds(jdbc, "= ?", DEMO_PROJECT);
+        for (String[] one : IDS) ids.prefer(one[0], one[1], one.length > 3 ? one[3] : rows.id(one[2]));
+        Map<String, String> before = ProductMoves.erpRecords(jdbc, entityManagerFactory, DEMO_PROJECT);
+        TreeMap<String, String> wrong = new TreeMap<>();
+        TreeSet<String> leftOut = new TreeSet<>();
+        TreeSet<String> seenReads = new TreeSet<>();
+        int swept = 0;
+        for (Map.Entry<RequestMappingInfo, HandlerMethod> entry : mappings.getHandlerMethods().entrySet()) {
+            if (!ProductMoves.isErp(entry.getValue().getBeanType())) continue;
+            for (RequestMethod method : entry.getKey().getMethodsCondition().getMethods()) {
+                if (!WRITES.contains(method)) continue;
+                for (String pattern : entry.getKey().getPatternValues()) {
+                    String name = method + " " + pattern;
+                    var request = write(method, pattern, entry.getValue(), ids, new StringBuilder());
+                    if (request.isEmpty()) {
+                        leftOut.add(name);
+                        continue;
+                    }
+                    var response = mockMvc.perform(request.get().header("Authorization", bearer(DEMO_OWNER))).andReturn().getResponse();
+                    String body = response.getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+                    swept++;
+                    if (response.getStatus() == 409 && body.contains(ProductMoves.REFUSAL)) continue;
+                    if (ERP_READS.containsKey(name)) seenReads.add(name);
+                    else wrong.put(name, response.getStatus() + " " + body.substring(0, Math.min(body.length(), 200)));
+                }
+            }
+        }
+        System.out.println("ERP writes swept with the ERP moved: " + swept + "; left out: " + leftOut);
+        StringBuilder report = new StringBuilder();
+        wrong.forEach((key, answer) -> report.append("\n  ").append(key).append(" -> ").append(answer));
+        assertThat(wrong).as("ERP writes not refused as moved:" + report).isEmpty();
+        assertThat(ProductMoves.erpRecords(jdbc, entityManagerFactory, DEMO_PROJECT)).as("ERP tables").isEqualTo(before);
+        assertThat(seenReads).as("listed reads").isEqualTo(new TreeSet<>(ERP_READS.keySet())).hasSizeLessThanOrEqualTo(ERP_READ_COUNT);
+        assertThat(leftOut).as("ERP writes that name no project").containsExactlyInAnyOrder(ERP_OF_NO_PROJECT);
+        assertThat(swept).as("ERP writes swept").isGreaterThanOrEqualTo(MIN_ERP_SWEPT);
     }
 
     /**

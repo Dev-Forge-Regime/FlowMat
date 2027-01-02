@@ -48,4 +48,7 @@ public interface LotMasterRepository extends JpaRepository<LotMaster, String>, J
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select l from LotMaster l where l.lotId = :lotId")
     Optional<LotMaster> findForUpdate(@Param("lotId") String lotId);
+
+    @Query("select l.projectId from LotMaster l where l.lotId = :id")
+    Optional<String> findProjectIdOf(@Param("id") String lotId);
 }

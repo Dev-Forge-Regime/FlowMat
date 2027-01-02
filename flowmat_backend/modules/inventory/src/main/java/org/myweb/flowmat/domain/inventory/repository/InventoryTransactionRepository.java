@@ -201,6 +201,9 @@ public interface InventoryTransactionRepository
 
     Optional<InventoryTransaction> findByReferenceIdAndTransactionType(String referenceId, String transactionType);
 
+    @Query("select distinct t.projectId from InventoryTransaction t where t.referenceType = :type and t.referenceId = :id")
+    List<String> findProjectIdsOfReference(@Param("type") String referenceType, @Param("id") String referenceId);
+
     List<InventoryTransaction> findAllByReferenceTypeAndReferenceId(String referenceType, String referenceId);
 
     /** A LOT's release and hold rows, newest first (docs/domain/lot-release.md R8). */

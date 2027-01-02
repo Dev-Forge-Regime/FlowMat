@@ -8,6 +8,7 @@ import { useProjectsQuery } from '../../entities/project/api/useProjectsQuery'
 import { t } from '../../shared/i18n/t'
 import { mayLeave } from '../../shared/lib/leaveGuard'
 import { ThemeModeControl } from '../providers/ThemeModeControl'
+import { MovedNotice } from './MovedNotice'
 import { navGroups, pathInProject } from './navModel'
 import './shell.css'
 
@@ -239,6 +240,7 @@ export function AppShell() {
         </dialog>
       )}
       <div className="shell-page">
+        <MovedNotice projectId={urlProjectId} pathname={pathname} />
         {/* Another project is another screen: nothing typed or selected for the old one carries over. */}
         <Fragment key={urlProjectId}>
           <Outlet />
