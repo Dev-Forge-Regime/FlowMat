@@ -7,7 +7,7 @@ const group = (count: number): TodayWorkGroupDto => ({ count, amount: count * 10
 describe('todayWorkModel', () => {
   it('leaves out what is done and keeps the order of the day', () => {
     const work: TodayWorkDto = { today: '2041-09-20', payUntil: '2041-09-27', toShip: group(0), toInvoice: group(2), toCollect: group(0),
-      toPay: group(1), lateDeliveries: group(3) }
+      toPay: group(1), lateDeliveries: group(3), brokenPromises: 0 }
     expect(groupsToDo(work).map((one) => one.kind)).toEqual(['toInvoice', 'toPay', 'lateDeliveries'])
     expect(groupsToDo(undefined)).toEqual([])
   })

@@ -9,6 +9,7 @@ import org.myweb.flowmat.domain.billing.api.dto.request.SupplierRefundRequest;
 import org.myweb.flowmat.domain.billing.api.dto.response.PurchaseCreditLineResponse;
 import org.myweb.flowmat.domain.billing.api.dto.response.PurchaseCreditNoteResponse;
 import org.myweb.flowmat.domain.billing.api.dto.response.PurchaseCreditPreviewResponse;
+import org.myweb.flowmat.domain.billing.api.dto.response.SupplierRefundPageResponse;
 import org.myweb.flowmat.domain.billing.api.dto.response.SupplierRefundResponse;
 import org.myweb.flowmat.domain.billing.application.PurchaseCreditNoteService;
 import org.myweb.flowmat.domain.billing.application.SupplierRefundService;
@@ -61,6 +62,14 @@ public class PurchaseCreditNoteController {
     @GetMapping("/supplier-refunds")
     public ApiResponse<List<SupplierRefundResponse>> refunds(@RequestParam(value = "projectId", required = false) String projectId) {
         return ApiResponse.ok(refunds.list(projectId));
+    }
+
+    @GetMapping("/supplier-refunds/search")
+    public ApiResponse<SupplierRefundPageResponse> searchRefunds(@RequestParam(value = "projectId", required = false) String projectId,
+                                                                 @RequestParam(value = "q", required = false) String text,
+                                                                 @RequestParam(value = "limit", required = false) Integer limit,
+                                                                 @RequestParam(value = "cursor", required = false) String cursor) {
+        return ApiResponse.ok(refunds.search(projectId, text, limit, cursor));
     }
 
     @PostMapping("/supplier-refunds")
