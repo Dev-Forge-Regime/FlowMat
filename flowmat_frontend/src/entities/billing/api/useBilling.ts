@@ -199,7 +199,8 @@ export function useSaveBillingProfile(projectId: string) {
     mutationFn: async ({ input, expectedVersion }: { input: BillingProfileInput; expectedVersion: number | null }) =>
       unwrapApiResponse(await httpClient.put<ApiEnvelope<BillingProfileDto>>(`/billing-profiles/${encodeURIComponent(projectId)}`,
         { ...input, expectedVersion })),
-    onSuccess: () => client.invalidateQueries({ queryKey: profileKey(projectId) }),
+    // At once, so that saving again goes from the version just saved.
+    onSuccess: (saved) => client.setQueryData(profileKey(projectId), saved),
   })
 }
 
