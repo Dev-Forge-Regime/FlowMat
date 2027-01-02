@@ -184,7 +184,7 @@ public class PurchaseInvoiceService {
         PurchaseInvoice invoice = new PurchaseInvoice();
         invoice.setInvoiceId(ids.generate());
         invoice.setProjectId(projectId);
-        invoice.setInvoiceNumber(String.format(Locale.ROOT, "PIN-%04d", invoices.countByProjectId(projectId) + 1));
+        invoice.setInvoiceNumber(String.format(Locale.ROOT, "PIN-%04d", invoices.countByProjectIdAndOpening(projectId, false) + 1));
         invoice.setStatus(PurchaseInvoice.RECORDED);
         invoice.setTaxType(taxType);
         invoice.setIssueDate(request.issueDate());
@@ -306,6 +306,6 @@ public class PurchaseInvoiceService {
             lines.stream().map(line -> new PurchaseInvoiceResponse.Line(line.getLineId(), line.getLineNo(), line.getReceiptId(),
                 line.getPurchaseOrderId(), line.getOrderNumber(), line.getItemCode(), line.getItemName(), line.getUnitCode(),
                 line.getQuantity(), line.getUnitPrice(), line.getSupplyAmount())).toList(),
-            one.getCreatedBy(), one.getCreatedAt(), one.getCancelledBy(), one.getCancelledAt(), one.getCancelReason(), credited);
+            one.getCreatedBy(), one.getCreatedAt(), one.getCancelledBy(), one.getCancelledAt(), one.getCancelReason(), credited, one.isOpening());
     }
 }

@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { useItemsQuery } from '../../../entities/catalog/api/useItemsQuery'
 import { useBomsQuery } from '../../../entities/bom/api/useBoms'
 import { fetchLedgerPage } from '../../../entities/inventory/api/useLedgerSearch'
+import { editionAllows, useProjectEditionQuery } from '../../../entities/project/api/useProjectEdition'
 import { useProjectsQuery } from '../../../entities/project/api/useProjectsQuery'
 import {
   IMPORT_GUIDE_PARAM,
@@ -39,6 +40,7 @@ const STEP_TEXT: Record<ImportGuideStepKey, { title: string; how: string; link: 
 export function ImportGuideRoute() {
   const { projectId = '' } = useParams<{ projectId: string }>()
   const project = (useProjectsQuery().data ?? []).find((entry) => entry.projectId === projectId)
+  const edition = useProjectEditionQuery(projectId)
   const items = useItemsQuery(projectId)
   const boms = useBomsQuery(projectId)
   // One ledger line is enough: stock arrives only through the inventory command, which writes the ledger.
@@ -89,6 +91,8 @@ export function ImportGuideRoute() {
               )
             })}
           </ol>
+          {editionAllows(edition.data, 'erp') && <p>{t('Did customers still owe you, or did you owe suppliers, when you moved here?')}{' '}
+            <Link to={`/projects/${encodeURIComponent(projectId)}/billing/opening-balances`} className="ui-accent">{t('Enter opening balances')}</Link></p>}
         </>
       )}
     </div>

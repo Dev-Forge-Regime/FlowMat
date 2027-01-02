@@ -326,6 +326,9 @@ public class PurchaseCreditNoteService {
         if (!PurchaseInvoice.RECORDED.equals(invoice.getStatus())) {
             throw conflict(invoice.getInvoiceNumber() + " is cancelled.");
         }
+        if (invoice.isOpening()) {
+            throw conflict(invoice.getInvoiceNumber() + " has no lines to credit; cancel it and enter what is owed instead.");
+        }
     }
 
     private List<PurchaseCreditNote> recorded(String invoiceId) {

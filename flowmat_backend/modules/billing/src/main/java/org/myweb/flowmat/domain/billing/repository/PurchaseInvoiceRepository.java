@@ -24,11 +24,11 @@ public interface PurchaseInvoiceRepository extends JpaRepository<PurchaseInvoice
         """)
     List<PurchaseInvoice> findOpen(@Param("projectId") String projectId, @Param("partnerId") String partnerId);
 
-    /** Supply amounts by day of issue, cancelled invoices left out; one partner's when a partner is given. */
+    /** Supply amounts by day of issue, cancelled invoices and opening balances left out; one partner's when a partner is given. */
     @Query("""
         select i.issueDate as day, sum(i.supplyAmount) as supplyAmount from PurchaseInvoice i
         where i.projectId = :projectId and i.status = 'recorded' and i.issueDate between :from and :to
-          and (:partnerId is null or i.partnerId = :partnerId)
+          and i.opening = false and (:partnerId is null or i.partnerId = :partnerId)
         group by i.issueDate order by i.issueDate
         """)
     List<DaySupply> sumSupplyByDay(@Param("projectId") String projectId, @Param("from") LocalDate from, @Param("to") LocalDate to,
@@ -39,7 +39,8 @@ public interface PurchaseInvoiceRepository extends JpaRepository<PurchaseInvoice
         + "group by i.partnerId, i.partnerName order by max(i.createdAt) desc, i.partnerName")
     List<PartnerName> findPartnerNames(@Param("projectId") String projectId);
 
-    long countByProjectId(String projectId);
+    /** Opening balances (ADR-126) are numbered apart from invoices. */
+    long countByProjectIdAndOpening(String projectId, boolean opening);
 
     Optional<PurchaseInvoice> findByProjectIdAndRequestId(String projectId, String requestId);
 
