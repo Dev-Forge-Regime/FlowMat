@@ -138,21 +138,30 @@ public class PlanSuggestionService {
 
     /** The project's stock of these items that a shipment could take today, by item: as shipping options count it (ADR-054). */
     Map<String, BigDecimal> freeStock(String projectId, Set<String> itemIds) {
+        Map<String, BigDecimal> free = new HashMap<>();
+        freeRecords(projectId, itemIds, calendar.today(projectId)).forEach(one -> free.merge(one.itemId(), one.quantity(), BigDecimal::add));
+        return free;
+    }
+
+    /** The same stock record by record, oldest first, with its LOT; {@code lot} is null for stock without one. */
+    List<FreeRecord> freeRecords(String projectId, Set<String> itemIds, LocalDate today) {
         List<StockView> records = stock.projectStocks(projectId).stream()
             .filter(one -> itemIds.contains(one.itemId()) && AVAILABLE.equals(one.inventoryStatus())
                 && one.availableQuantity() != null && one.availableQuantity().signum() > 0)
             .toList();
         Map<String, LotView> lotsById = lots.findLots(records.stream().map(StockView::lotId).filter(Objects::nonNull).distinct().toList());
-        LocalDate today = calendar.today(projectId);
-        Map<String, BigDecimal> free = new HashMap<>();
+        List<FreeRecord> free = new ArrayList<>();
         for (StockView record : records) {
             LotView lot = record.lotId() == null ? null : lotsById.get(record.lotId());
             if (record.lotId() != null && (lot == null || !lot.usable() || lot.isExpiredOn(today))) {
                 continue;
             }
-            free.merge(record.itemId(), record.availableQuantity(), BigDecimal::add);
+            free.add(new FreeRecord(record.itemId(), lot, record.availableQuantity()));
         }
         return free;
+    }
+
+    record FreeRecord(String itemId, LotView lot, BigDecimal quantity) {
     }
 
     private static BigDecimal scaled(BigDecimal value) {
