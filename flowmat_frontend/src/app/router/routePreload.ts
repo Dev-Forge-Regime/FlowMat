@@ -126,6 +126,13 @@ export function preloadCashForecastRoute() {
   return cashForecastRoutePromise
 }
 
+let tradeStatusRoutePromise: Promise<typeof import('../../pages/billing/ui/TradeStatusRoute')> | null = null
+
+export function preloadTradeStatusRoute() {
+  tradeStatusRoutePromise ??= import('../../pages/billing/ui/TradeStatusRoute')
+  return tradeStatusRoutePromise
+}
+
 let collectionsRoutePromise: Promise<typeof import('../../pages/billing/ui/CollectionsRoute')> | null = null
 let reminderPrintRoutePromise: Promise<typeof import('../../pages/billing/ui/ReminderPrintRoute')> | null = null
 

@@ -5142,6 +5142,34 @@
         },
         "type" : "object"
       },
+      "ApiResponseTradeDocumentsResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/TradeDocumentsResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseTradeStatusResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/TradeStatusResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseUnbilledStateResponse" : {
         "properties" : {
           "data" : {
@@ -23846,6 +23874,115 @@
         },
         "type" : "object"
       },
+      "TradeDocumentsResponse" : {
+        "properties" : {
+          "documents" : {
+            "items" : {
+              "$ref" : "#/components/schemas/TradeDocumentsResponseDocument"
+            },
+            "type" : "array"
+          },
+          "more" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "TradeDocumentsResponseDocument" : {
+        "properties" : {
+          "invoiceId" : {
+            "type" : "string"
+          },
+          "issueDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "number" : {
+            "type" : "string"
+          },
+          "partnerName" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "supplyAmount" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "TradeStatusResponse" : {
+        "properties" : {
+          "earlierFrom" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "earlierSupplyAmount" : {
+            "type" : "number"
+          },
+          "earlierTo" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "from" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "rows" : {
+            "items" : {
+              "$ref" : "#/components/schemas/TradeStatusResponseRow"
+            },
+            "type" : "array"
+          },
+          "supplyAmount" : {
+            "type" : "number"
+          },
+          "to" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "TradeStatusResponseRow" : {
+        "properties" : {
+          "earlierQuantity" : {
+            "type" : "number"
+          },
+          "earlierSupplyAmount" : {
+            "type" : "number"
+          },
+          "itemCode" : {
+            "type" : "string"
+          },
+          "itemId" : {
+            "type" : "string"
+          },
+          "itemName" : {
+            "type" : "string"
+          },
+          "partnerId" : {
+            "type" : "string"
+          },
+          "partnerName" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "supplyAmount" : {
+            "type" : "number"
+          },
+          "unitCode" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "UnbilledCloseManyRequest" : {
         "properties" : {
           "projectId" : {
@@ -27067,7 +27204,7 @@
       "url" : "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
     "title" : "FlowMat API",
-    "version" : "2.40.0"
+    "version" : "2.41.0"
   },
   "openapi" : "3.1.0",
   "paths" : {
@@ -44574,6 +44711,137 @@
           }
         },
         "tags" : [ "today-work-controller" ]
+      }
+    },
+    "/trade-status" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "side",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "by",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "beside",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseTradeStatusResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "trade-status-controller" ]
+      }
+    },
+    "/trade-status/documents" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "side",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "partnerId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "itemId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "unitCode",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseTradeDocumentsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "trade-status-controller" ]
       }
     },
     "/units" : {
