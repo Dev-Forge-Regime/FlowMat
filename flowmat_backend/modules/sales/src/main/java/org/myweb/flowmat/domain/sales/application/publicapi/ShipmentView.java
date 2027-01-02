@@ -9,9 +9,9 @@ public record ShipmentView(String shipmentId, String projectId, String shipmentN
                            String orderNumber, String partnerId, String partnerName, String customerReference, LocalDate shippedOn,
                            List<Line> lines) {
 
-    /** One shipped line: the item as it was and its order line's unit price. */
+    /** One shipped line: the item as it was and its order line's unit price, and what the customer called it then (ADR-119), if kept. */
     public record Line(String lineId, int lineNo, String itemId, String itemCode, String itemName, String unitCode,
-                       BigDecimal quantity, BigDecimal unitPrice) {
+                       BigDecimal quantity, BigDecimal unitPrice, String customerItemCode, String customerItemName) {
     }
 
     public boolean shipped() {

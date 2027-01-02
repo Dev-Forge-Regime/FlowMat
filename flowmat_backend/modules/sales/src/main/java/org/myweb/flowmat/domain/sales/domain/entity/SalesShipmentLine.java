@@ -27,6 +27,11 @@ public class SalesShipmentLine {
     private String itemCode;
     @Column(length = 100)
     private String itemName;
+    /** What the customer called the item when this was written (ADR-119); empty when no code was kept. */
+    @Column(length = 50)
+    private String customerItemCode;
+    @Column(length = 100)
+    private String customerItemName;
     @Column(length = 30)
     private String unitCode;
     private String inventoryId;

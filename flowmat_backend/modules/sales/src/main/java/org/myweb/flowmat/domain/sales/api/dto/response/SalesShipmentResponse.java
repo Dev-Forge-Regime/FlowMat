@@ -13,6 +13,7 @@ public record SalesShipmentResponse(String shipmentId, String projectId, String 
                                     String creditOverrideBy, OffsetDateTime creditOverrideAt, String creditOverrideReason) {
 
     public record Line(String lineId, int lineNo, String orderLineId, String itemId, String itemCode, String itemName, String unitCode,
-                       String inventoryId, String lotNo, String location, BigDecimal quantity, BigDecimal unitPrice, BigDecimal lineValue) {
+                       String inventoryId, String lotNo, String location, BigDecimal quantity, BigDecimal unitPrice, BigDecimal lineValue,
+                       String customerItemCode, String customerItemName) {
     }
 }

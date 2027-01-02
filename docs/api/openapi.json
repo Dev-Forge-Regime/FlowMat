@@ -629,6 +629,20 @@
         },
         "type" : "object"
       },
+      "ApiResponseCustomerItemCodeResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/CustomerItemCodeResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseCustomerPaymentPageResponse" : {
         "properties" : {
           "data" : {
@@ -1583,6 +1597,23 @@
           "data" : {
             "items" : {
               "$ref" : "#/components/schemas/CrmContactResponse"
+            },
+            "type" : "array"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseListCustomerItemCodeResponse" : {
+        "properties" : {
+          "data" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CustomerItemCodeResponse"
             },
             "type" : "array"
           },
@@ -8189,6 +8220,77 @@
           },
           "token" : {
             "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "CustomerItemCodeRequest" : {
+        "properties" : {
+          "customerItemCode" : {
+            "type" : "string"
+          },
+          "customerItemName" : {
+            "type" : "string"
+          },
+          "expectedVersion" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "itemId" : {
+            "type" : "string"
+          },
+          "partnerId" : {
+            "type" : "string"
+          },
+          "projectId" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "CustomerItemCodeResponse" : {
+        "properties" : {
+          "codeId" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "createdBy" : {
+            "type" : "string"
+          },
+          "customerItemCode" : {
+            "type" : "string"
+          },
+          "customerItemName" : {
+            "type" : "string"
+          },
+          "itemCode" : {
+            "type" : "string"
+          },
+          "itemId" : {
+            "type" : "string"
+          },
+          "itemName" : {
+            "type" : "string"
+          },
+          "partnerId" : {
+            "type" : "string"
+          },
+          "projectId" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "updatedBy" : {
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
           }
         },
         "type" : "object"
@@ -20878,6 +20980,12 @@
       },
       "SalesInvoiceResponseLine" : {
         "properties" : {
+          "customerItemCode" : {
+            "type" : "string"
+          },
+          "customerItemName" : {
+            "type" : "string"
+          },
           "itemCode" : {
             "type" : "string"
           },
@@ -21035,6 +21143,12 @@
       },
       "SalesOrderLineResponse" : {
         "properties" : {
+          "customerItemCode" : {
+            "type" : "string"
+          },
+          "customerItemName" : {
+            "type" : "string"
+          },
           "itemCode" : {
             "type" : "string"
           },
@@ -21753,6 +21867,12 @@
       },
       "SalesShipmentResponseLine" : {
         "properties" : {
+          "customerItemCode" : {
+            "type" : "string"
+          },
+          "customerItemName" : {
+            "type" : "string"
+          },
           "inventoryId" : {
             "type" : "string"
           },
@@ -26866,7 +26986,7 @@
       "url" : "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
     "title" : "FlowMat API",
-    "version" : "2.38.0"
+    "version" : "2.39.0"
   },
   "openapi" : "3.1.0",
   "paths" : {
@@ -29003,6 +29123,119 @@
           }
         },
         "tags" : [ "crm-controller" ]
+      }
+    },
+    "/customer-item-codes" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "partnerId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListCustomerItemCodeResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customer-item-code-controller" ]
+      },
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CustomerItemCodeRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseCustomerItemCodeResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customer-item-code-controller" ]
+      }
+    },
+    "/customer-item-codes/{codeId}" : {
+      "delete" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "codeId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseVoid"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customer-item-code-controller" ]
+      },
+      "put" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "codeId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CustomerItemCodeRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseCustomerItemCodeResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customer-item-code-controller" ]
       }
     },
     "/customer-payments" : {

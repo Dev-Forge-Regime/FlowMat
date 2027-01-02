@@ -31,6 +31,9 @@ export interface SalesShipmentDto {
     quantity: number
     unitPrice: number
     lineValue: number
+    /** What the customer called the item when it was shipped (ADR-119). */
+    customerItemCode?: string | null
+    customerItemName?: string | null
   }[]
   createdBy: string
   createdAt: string
