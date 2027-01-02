@@ -18,6 +18,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.myweb.flowmat.domain.project.application.publicapi.ProjectCalendarQuery;
 import org.myweb.flowmat.global.security.JwtProvider;
@@ -124,6 +129,39 @@ class AccountingExportIntegrationTest extends IntegrationTestSupport {
         assertEquals(1, call(DEMO_OWNER, put("/accounting-profiles/" + project), mine, 200).path("version").asLong());
         assertEquals(List.of("108:1100:0", "4010:0:1000", "255:0:100"), entries(export(project, today, today), "INV-0001", false));
         assertFalse(export(project, today.plusDays(1), today.plusDays(2)).stream().anyMatch(one -> one.get("voucher_number").startsWith("INV")));
+    }
+
+    /** Saved at the same moment from one version, one is kept and the others are told: the first save, with no row yet, and a later one. */
+    @Test
+    void ofSavesFromOneVersionOnlyOneIsKept() throws Exception {
+        String project = call(DEMO_OWNER, post("/projects"), Map.of("projectName", "Codes " + UUID.randomUUID(), "ownerId", DEMO_OWNER), 200)
+            .path("projectId").asText();
+        for (int version = 0; version < 2; version++) {
+            JsonNode codes = call(DEMO_OWNER, get("/accounting-profiles/" + project), null, 200);
+            assertEquals(version, codes.path("version").asLong());
+            int saves = 6;
+            CyclicBarrier together = new CyclicBarrier(saves);
+            List<Integer> answers = new ArrayList<>();
+            List<Future<Integer>> sent = new ArrayList<>();
+            try (ExecutorService pool = Executors.newFixedThreadPool(saves)) {
+                for (int one = 0; one < saves; one++) {
+                    Map<String, Object> mine = new HashMap<>(mapper.convertValue(codes, Map.class));
+                    mine.put("revenueAccount", "40" + version + one);
+                    mine.put("expectedVersion", version);
+                    byte[] body = mapper.writeValueAsBytes(mine);
+                    sent.add(pool.submit(() -> {
+                        together.await(20, TimeUnit.SECONDS);
+                        return mvc.perform(put("/accounting-profiles/" + project).contentType(MediaType.APPLICATION_JSON).content(body)
+                            .header("Authorization", "Bearer " + jwt.generateAccessToken(DEMO_OWNER))).andReturn().getResponse().getStatus();
+                    }));
+                }
+                for (Future<Integer> one : sent) {
+                    answers.add(one.get(60, TimeUnit.SECONDS));
+                }
+            }
+            assertEquals(1, answers.stream().filter(one -> one == 200).count(), answers.toString());
+            assertEquals(saves - 1, answers.stream().filter(one -> one == 409).count(), answers.toString());
+        }
     }
 
     private static void assertBalanced(List<Map<String, String>> lines) {

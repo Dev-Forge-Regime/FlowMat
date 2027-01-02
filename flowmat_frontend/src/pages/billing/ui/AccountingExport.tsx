@@ -1,27 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import {
   fetchAccountingExport,
   useAccountingProfileQuery,
   useSaveAccountingProfile,
   type AccountCodes,
+  type AccountingProfileDto,
 } from '../../../entities/billing/api/useBilling'
 import { t } from '../../../shared/i18n/t'
-import { errorMessage } from '../../../shared/lib/errorMessage'
+import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
 import { localToday } from '../../../shared/lib/localDate'
-
-const ACCOUNTS: { field: keyof AccountCodes; label: string }[] = [
-  { field: 'receivableAccount', label: '외상매출금' },
-  { field: 'revenueAccount', label: '매출' },
-  { field: 'outputVatAccount', label: '부가세예수금' },
-  { field: 'purchaseAccount', label: '매입' },
-  { field: 'inputVatAccount', label: '부가세대급금' },
-  { field: 'payableAccount', label: '외상매입금' },
-  { field: 'bankAccount', label: '보통예금' },
-  { field: 'cashAccount', label: '현금' },
-  { field: 'notesReceivableAccount', label: '받을어음' },
-  { field: 'notesPayableAccount', label: '지급어음' },
-  { field: 'badDebtAccount', label: '대손상각비' },
-]
+import { ACCOUNTS, codesOf, typedOver, type ChangedCode, type TypedCodes } from '../model/accountCodes'
 
 /**
  * The journal export for an accounting program (docs/architecture/adr/ADR-061-accounting-export.md): the period's invoices and
@@ -29,20 +17,11 @@ const ACCOUNTS: { field: keyof AccountCodes; label: string }[] = [
  */
 export function AccountingExport({ projectId }: { projectId: string }) {
   const query = useAccountingProfileQuery(projectId)
-  const save = useSaveAccountingProfile(projectId)
-  const [codes, setCodes] = useState<AccountCodes | null>(null)
   const today = localToday(new Date())
   const [from, setFrom] = useState(`${today.slice(0, 7)}-01`)
   const [to, setTo] = useState(today)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  useEffect(() => {
-    if (query.data) {
-      const { projectId: _project, version: _version, ...loaded } = query.data
-      setCodes(loaded)
-    }
-  }, [query.data])
-
   async function download() {
     setError(null)
     setBusy(true)
@@ -63,20 +42,8 @@ export function AccountingExport({ projectId }: { projectId: string }) {
   return <section aria-label={t('Accounting export')} className="ui-grid">
     <h2 className="ui-flush">{t('Accounting export')}</h2>
     <p className="inspector-hint ui-flush">{t('The period\'s invoices, money in and money out as journal lines for your accounting program, on your account codes.')}</p>
-    {codes && <details>
-      <summary>{t('Account codes')}</summary>
-      <form aria-label={t('Account codes')} className="ui-code-grid"
-        onSubmit={(event) => {
-          event.preventDefault()
-          if (query.data) save.mutate({ codes, expectedVersion: query.data.version })
-        }}>
-        {ACCOUNTS.map(({ field, label }) => <label key={field} className="ui-field ui-field--snug">{label}
-          <input value={codes[field] ?? ''} maxLength={20} onChange={(event) => setCodes({ ...codes, [field]: event.target.value })} /></label>)}
-        {save.isError && <p role="alert">{errorMessage(save.error)}</p>}
-        {save.isSuccess && <p role="status">{t('Saved.')}</p>}
-        <button type="submit" disabled={save.isPending}>{t('Save account codes')}</button>
-      </form>
-    </details>}
+    {query.data && <AccountCodesForm key={projectId} projectId={projectId} saved={query.data}
+      readAgain={async () => (await query.refetch({ throwOnError: true })).data} />}
     <div className="ui-toolbar-end">
       <label>{t('From date')}<input type="date" value={from} onChange={(event) => setFrom(event.target.value)} /></label>
       <label>{t('To date')}<input type="date" value={to} onChange={(event) => setTo(event.target.value)} /></label>
@@ -84,4 +51,57 @@ export function AccountingExport({ projectId }: { projectId: string }) {
     </div>
     {error && <p role="alert">{error}</p>}
   </section>
+}
+
+/** Typed codes stay until they are saved, whatever is read meanwhile, and are saved from the version they were typed over. */
+function AccountCodesForm({ projectId, saved, readAgain }: {
+  projectId: string; saved: AccountingProfileDto; readAgain: () => Promise<AccountingProfileDto | undefined>
+}) {
+  const save = useSaveAccountingProfile(projectId)
+  const [typed, setTyped] = useState<TypedCodes | null>(null)
+  const [changed, setChanged] = useState<ChangedCode[] | null>(null)
+  const [readError, setReadError] = useState<string | null>(null)
+  const over = typed?.over ?? saved
+  const codes = typed?.codes ?? codesOf(saved)
+
+  function submit(sent: AccountCodes) {
+    setChanged(null)
+    setReadError(null)
+    save.mutate({ codes: sent, expectedVersion: over.version }, {
+      // What was typed while it was being saved stays, over what is saved now.
+      onSuccess: (now) => setTyped((current) => current === typed || !current ? null : { over: now, codes: current.codes }),
+    })
+  }
+
+  async function read() {
+    setReadError(null)
+    try {
+      const newest = await readAgain()
+      if (!newest) return
+      const merged = typedOver({ over, codes }, newest)
+      setTyped(merged.typed)
+      setChanged(merged.changed)
+      save.reset()
+    } catch (failure) {
+      setReadError(errorMessage(failure))
+    }
+  }
+
+  return <details>
+    <summary>{t('Account codes')}</summary>
+    <form aria-label={t('Account codes')} className="ui-code-grid" onSubmit={(event) => { event.preventDefault(); submit(codes) }}>
+      {ACCOUNTS.map(({ field, label }) => <label key={field} className="ui-field ui-field--snug">{label}
+        <input value={codes[field] ?? ''} maxLength={20}
+          onChange={(event) => setTyped({ over, codes: { ...codes, [field]: event.target.value } })} /></label>)}
+      {save.isError && <p role="alert">{errorMessage(save.error)}</p>}
+      {save.isError && errorStatus(save.error) === 409
+        && <button type="button" data-align="start" onClick={() => void read()}>{t('Read it again')}</button>}
+      {readError && <p role="alert">{readError}</p>}
+      {changed && <p role="status">{changed.length === 0 ? t('Read again. What you typed is still here.')
+        : t('Changed meanwhile: {codes}. What you typed is still here; check it and save again.',
+          { codes: changed.map((one) => `${one.label} ${one.from} → ${one.to}`).join(', ') })}</p>}
+      {save.isSuccess && !typed && <p role="status">{t('Saved.')}</p>}
+      <button type="submit" disabled={save.isPending}>{t('Save account codes')}</button>
+    </form>
+  </details>
 }

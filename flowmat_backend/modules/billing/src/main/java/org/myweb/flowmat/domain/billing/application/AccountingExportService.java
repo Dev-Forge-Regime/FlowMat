@@ -72,13 +72,14 @@ public class AccountingExportService {
         return response(projectId, profiles.findById(projectId).orElse(null));
     }
 
-    /** Saves the codes whole from the version the form loaded (decision 2). */
+    /** Saves the codes whole from the version the form loaded (decision 2); of two saves from one version the second is refused. */
     @Transactional
     public AccountingProfileResponse save(String projectId, AccountingProfileRequest request) {
         access.requireProjectWriteAccess(projectId);
         if (request == null || request.expectedVersion() == null) {
             throw bad("Send the account codes and expectedVersion.");
         }
+        profiles.lockKey("accounting-profile|" + projectId);
         AccountingProfile profile = profiles.findById(projectId).orElse(null);
         long current = profile == null ? 0 : profile.getVersion();
         if (current != request.expectedVersion()) {
