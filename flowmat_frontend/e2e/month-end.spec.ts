@@ -82,7 +82,8 @@ test('month end: look, leave one out, issue, and read what was skipped', async (
 
   // On a phone the page itself does not scroll sideways; the table does in its own box.
   await page.setViewportSize({ width: 390, height: 844 })
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  // Once the menu has given way to the phone's, which is a moment after the resize.
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 })
 
 test('statements: 200 customers, one left out, each on a page of its own', async ({ page }) => {
@@ -106,7 +107,8 @@ test('statements: 200 customers, one left out, each on a page of its own', async
   await expect(page.getByRole('button', { name: 'Print 199 statements' })).toBeEnabled()
   await expect(page.getByRole('article', { name: 'Statement of Shop 001' })).toHaveCount(0)
   await page.setViewportSize({ width: 390, height: 844 })
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  // Once the menu has given way to the phone's, which is a moment after the resize.
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 
   await page.emulateMedia({ media: 'print' })
   await expect(page.getByRole('table', { name: 'Statements to print' })).toBeHidden()
