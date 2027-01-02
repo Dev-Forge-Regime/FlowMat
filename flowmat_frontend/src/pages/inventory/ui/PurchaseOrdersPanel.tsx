@@ -69,6 +69,7 @@ import {
   type ReturnForm,
 } from '../model/purchaseOrderModel'
 import { findSupplier, leadTimeDate, leadTimeText, supplierChoices, supplierProblem } from '../model/supplierModel'
+import { PurchaseCostsPanel } from './PurchaseCostsPanel'
 import { LOCATION_OPTIONS_ID, LocationOptions } from './LocationOptions'
 import { PurchaseApprovalLimit } from './PurchaseApprovalLimit'
 import { ReceivedLotChecks } from './ReceivedLotChecks'
@@ -528,6 +529,7 @@ export function PurchaseOrdersPanel({ projectId, items }: { projectId: string; i
             </li>
           })}
         </ul>}
+        {selected.receipts.length > 0 && <PurchaseCostsPanel key={`costs-${selected.purchaseOrderId}`} projectId={projectId} order={selected} />}
         {checking && <ReceivedLotChecks key={checking.lotId} projectId={projectId} lot={checking}
           itemLabel={(itemId) => codes.get(itemId) ?? itemId} stock={stock} onClose={() => setChecking(null)} />}
       </section>}

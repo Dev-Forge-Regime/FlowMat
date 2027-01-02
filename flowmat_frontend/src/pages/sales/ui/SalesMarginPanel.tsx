@@ -35,7 +35,7 @@ export function SalesMarginPanel({ projectId }: { projectId: string }) {
   }
   return <section aria-label={t('Margins')} className="ui-stack--snug ui-form--spaced ui-scroll-x">
     <h2 className="ui-panel-title">{t('Margins')}</h2>
-    <p className="inspector-hint ui-flush">{t('What was shipped earned, before tax: made LOTs cost what their runs used, paid workers and ran equipment for, bought ones the item price. Returns come off.')}</p>
+    <p className="inspector-hint ui-flush">{t('What was shipped earned, before tax: made LOTs cost what their runs used, paid workers and ran equipment for, bought ones the item price and the extra costs of their LOT. Returns come off.')}</p>
     <div className="ui-toolbar-end">
       <label>{t('Shipped from')}<input type="date" value={from} onChange={(event) => setFrom(event.target.value)} /></label>
       <label>{t('to')}<input type="date" value={to} onChange={(event) => setTo(event.target.value)} /></label>
@@ -56,7 +56,9 @@ export function SalesMarginPanel({ projectId }: { projectId: string }) {
           <td>{line.costComplete ? won(line.cost) : `${won(line.cost)}+?`}</td>
           <td>{line.costComplete ? `${won(line.revenue - line.cost)} (${marginRate(line.revenue, line.revenue - line.cost) ?? '—'}%)` : '—'}</td>
           <td>{basisText(line.basis)}
-            {line.unknownCostLots?.length ? <div className="ui-warning ui-caption">{t('No cost for LOT {lots}', { lots: line.unknownCostLots.join(', ') })}</div> : null}</td>
+            {line.unknownCostLots?.length ? <div className="ui-warning ui-caption">{t('No cost for LOT {lots}', { lots: line.unknownCostLots.join(', ') })}</div> : null}
+            {line.extraCost ? <div className="ui-caption">{t('{amount} of freight, duty and the like included', { amount: won(line.extraCost) })}</div> : null}
+            {line.extraCostLeftOut ? <div className="ui-warning ui-caption">{t('Extra costs of stock without a LOT are not included')}</div> : null}</td>
         </tr>))}</tbody>
       </table>
     </>}

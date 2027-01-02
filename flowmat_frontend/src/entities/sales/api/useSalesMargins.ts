@@ -20,7 +20,11 @@ export interface SalesMarginDto {
   lines: { orderLineId: string; lineNo: number; itemCode: string; itemName: string; unitCode: string | null; quantity: number;
     revenue: number; cost: number; costComplete: boolean; basis: MarginBasis
     /** The LOT numbers that left some of the line without a cost; left out when there are none. */
-    unknownCostLots?: string[] }[]
+    unknownCostLots?: string[]
+    /** Freight, duty and the like of the bought LOTs shipped, in cost already (ADR-117). */
+    extraCost?: number
+    /** Some of it was shipped without a LOT, so what it bears is not known and not in cost. */
+    extraCostLeftOut?: boolean }[]
 }
 
 /** 기간 안에 보낸 수주의 손익; 열었을 때만 묻는다. 프로젝트 소유자만 본다. */

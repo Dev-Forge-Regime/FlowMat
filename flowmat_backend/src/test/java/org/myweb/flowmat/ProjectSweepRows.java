@@ -23,7 +23,7 @@ final class ProjectSweepRows {
         row("flow_rule"), row("workflow_revision", "revision_no=(select coalesce(max(revision_no), 0) + 1 from workflow_revision)"), row("inventory", "quantity=1", "available_quantity=1"), row("inventory_transaction"),
         row("storage_location"), row("warehouse_task"), row("stock_allocation"), row("inventory_count_plan"), row("inventory_count_plan_line"),
         row("crm_contact"), row("opportunity"), row("crm_activity"),
-        row("purchase_order"), row("purchase_order_line"), row("purchase_receipt"), row("purchase_return"), row("purchase_invoice"), row("purchase_credit_note"),
+        row("purchase_order"), row("purchase_order_line"), row("purchase_receipt"), row("purchase_cost"), row("purchase_return"), row("purchase_invoice"), row("purchase_credit_note"),
         row("supplier_payment"), row("supplier_refund"),
         row("sales_order"), row("sales_order_line"), row("sales_order_reservation"), row("sales_shipment"), row("sales_shipment_line"), row("sales_return"),
         row("sales_invoice"), row("sales_credit_note"), row("sales_write_off"), row("customer_payment"), row("customer_refund"),

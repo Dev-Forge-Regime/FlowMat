@@ -62,6 +62,11 @@ export async function answerAuth(route: Route, pathname: string): Promise<boolea
     await ok(route, { salesOrderId: purchases[1], orderNumber: '', status: 'confirmed', bought: 0, items: [], purchases: [] })
     return true
   }
+  // No freight or duty on any purchase (ADR-117). A spec about them answers first.
+  if (pathname === '/api/purchase-costs' && route.request().method() === 'GET') {
+    await ok(route, [])
+    return true
+  }
   // A project's edition (ADR-059): everything on, as for a project whose owner never chose. A spec about editions answers first.
   const edition = /^\/api\/projects\/([^/]+)\/edition$/.exec(pathname)
   if (edition && route.request().method() === 'GET') {
