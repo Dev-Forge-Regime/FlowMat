@@ -15,7 +15,7 @@ export function BomEffectivePreview({ projectId, boms }: { projectId: string; bo
   function submit(event: FormEvent) {
     event.preventDefault()
     const problem = validBomPeriod(day, day)
-    if (!target || !day || problem) { setMessage(problem ?? 'Choose a product and project calendar day.'); return }
+    if (!target || !day || problem) { setMessage(problem ?? t('Choose a product and project calendar day.')); return }
     setMessage(null)
     if (search?.target === target && search.day === day) void query.refetch()
     else setSearch({ target, day })

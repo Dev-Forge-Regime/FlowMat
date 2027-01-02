@@ -12,6 +12,15 @@ export interface ProjectEditionDto {
   version: number
   updatedBy: string | null
   updatedAt: string | null
+  /** The products that moved to a service of their own; what FlowMat shows of them is old (ADR-124). */
+  moves?: ProductMoveDto[]
+}
+
+export interface ProductMoveDto {
+  product: EditionModule | 'crm'
+  movedAt: string
+  /** Where it is now; empty when the server was not told. */
+  url: string | null
 }
 
 export type EditionModule = 'erp' | 'mes' | 'flow'

@@ -42,6 +42,8 @@ import { EmptyState, ErrorState, LoadingState } from '../../../shared/ui/States'
 import { StatusBadge } from '../../../shared/ui/StatusBadge'
 import { ITEM_STATUSES, ITEM_TYPE_SUGGESTIONS, RESOURCE_CATEGORIES, itemTypeCode } from '../model/itemOptions'
 import { askConfirm } from '../../../shared/ui/ask'
+import { useFirstRows } from '../../../shared/ui/firstRows'
+import { MoreDrawn } from '../../../shared/ui/MoreDrawn'
 import { FilterChips } from '../../../shared/ui/FilterChips'
 
 /** The tabs, gathered by kind of work (docs/design/ui-direction.md). */
@@ -92,6 +94,10 @@ export function InventoryRoute() {
   const unitOf = (item: ItemDto | undefined) => (item?.unitId ? unitLabel.get(item.unitId) ?? '' : '')
   const canManageMasterData = useMyPermissionsQuery().data?.canManageMasterData ?? false
   const shownItems = filterItems(items, itemFilter)
+  // One just added leads, so that it is seen in a list drawn only in part.
+  const [addedId, setAddedId] = useState<string | null>(null)
+  const added = shownItems.find((item) => item.itemId === addedId)
+  const drawn = useFirstRows(added ? [added, ...shownItems.filter((item) => item !== added)] : shownItems)
 
   const createMutation = useCreateItemMutation()
   const updateMutation = useUpdateItemMutation()
@@ -211,7 +217,7 @@ export function InventoryRoute() {
           details: itemInfoPayload(form.details),
         })
       } else {
-        await createMutation.mutateAsync({
+        const made = await createMutation.mutateAsync({
           projectId,
           itemCode: form.itemCode,
           itemName: form.itemName,
@@ -225,6 +231,7 @@ export function InventoryRoute() {
           details: itemInfoPayload(form.details),
         })
         lastUnitId.current = form.unitId
+        setAddedId(made.itemId)
       }
       if (formRevision.current === submittedRevision) resetForm()
     } catch {
@@ -408,11 +415,11 @@ export function InventoryRoute() {
                   <th>{t('Unit')}</th>
                   <th>{t('LOT')}</th>
                   <th>{t('Status')}</th>
-                  <th></th>
+                  <th><span className="sr-only">{t('Row actions')}</span></th>
                 </tr>
               </thead>
               <tbody>
-                {shownItems.map((item) => (
+                {drawn.rows.map((item) => (
                   <tr
                     key={item.itemId}
                     data-row={item.itemId}
@@ -426,11 +433,11 @@ export function InventoryRoute() {
                       {item.itemName}
                       {item.details?.itemGroup && <span className="inspector-hint"> · {item.details.itemGroup}</span>}
                     </td>
-                    <td className="ui-dim">{item.resourceCategory ? nameOf('category', item.resourceCategory) : '-'}</td>
-                    <td className="ui-dim">
+                    <td>{item.resourceCategory ? nameOf('category', item.resourceCategory) : '-'}</td>
+                    <td>
                       {item.unitId ? unitLabel.get(item.unitId) ?? item.unitId : '-'}
                     </td>
-                    <td className="ui-dim">{item.lotManageYn === 'Y' ? t('tracked') : '-'}</td>
+                    <td>{item.lotManageYn === 'Y' ? t('tracked') : '-'}</td>
                     <td><StatusBadge kind="item" status={item.itemStatus} /></td>
                     <td className="ui-nowrap-text">
                       <button type="button" onClick={() => openDetails(item.itemId)} data-act="gap">
@@ -446,10 +453,11 @@ export function InventoryRoute() {
               </tbody>
             </table>
           </div>}
+          <MoreDrawn list={drawn} />
         </section>
 
         <section ref={formRef} className="ui-panel">
-          <h3 className="ui-mt0">{editingItem ? t('Edit Item') : t('Add Item')}</h3>
+          <h2 className="ui-as-h3 ui-mt0">{editingItem ? t('Edit Item') : t('Add Item')}</h2>
           <form onSubmit={(e) => void handleSubmit(e)} className="ui-stack">
             <label className="ui-field">
               <span>{t('Code *')}</span>

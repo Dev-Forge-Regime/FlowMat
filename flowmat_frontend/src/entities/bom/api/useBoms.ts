@@ -134,7 +134,12 @@ export function useBuildableBomsQuery(projectId: string) {
 
 function useInvalidateBoms(projectId: string) {
   const queryClient = useQueryClient()
-  return () => void queryClient.invalidateQueries({ queryKey: ['boms', projectId] })
+  return () => {
+    void queryClient.invalidateQueries({ queryKey: ['boms', projectId] })
+    // What a revision takes and costs changes with its lines.
+    void queryClient.invalidateQueries({ queryKey: ['bom-requirements'] })
+    void queryClient.invalidateQueries({ queryKey: ['bom-explosion'] })
+  }
 }
 
 export function useCreateBomMutation(projectId: string) {

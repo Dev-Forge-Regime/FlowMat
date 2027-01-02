@@ -44,7 +44,7 @@ export function ResourceCapacityPanel({ projectId }: { projectId: string }) {
     {query.error && <p role="alert">{errorMessage(query.error, t('Resource limits could not be loaded.'))}</p>}
     {rows.length === 0 && query.data && <p>{t('No limits set.')}</p>}
     {rows.length > 0 && <div className="ui-scroll-x"><table>
-      <thead><tr><th align="left">{t('Resource')}</th><th align="left">{t('Amount')}</th><th align="left">{t('Unit')}</th><th align="left">{t('Per')}</th><th /></tr></thead>
+      <thead><tr><th align="left">{t('Resource')}</th><th align="left">{t('Amount')}</th><th align="left">{t('Unit')}</th><th align="left">{t('Per')}</th><th><span className="sr-only">{t('Row actions')}</span></th></tr></thead>
       <tbody>
         {rows.map((row, index) => <tr key={index} aria-label={t('Limit {index}', { index: index + 1 })}>
           <td><select aria-label={t('Resource')} value={row.resourceType} disabled={!owner}

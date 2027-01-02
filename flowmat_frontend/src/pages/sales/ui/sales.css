@@ -132,3 +132,15 @@
 .sales-layout table.sales-lines td:nth-child(4) {
   overflow-wrap: anywhere;
 }
+
+/* A stock record's text can be long: its choice gives way rather than widen the page past a phone's screen. */
+.sales-layout fieldset {
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
+}
+
+.sales-layout .ui-cluster > select,
+.sales-layout .ui-field--rest,
+.sales-layout .ui-field--rest > input {
+  min-width: 0;
+}

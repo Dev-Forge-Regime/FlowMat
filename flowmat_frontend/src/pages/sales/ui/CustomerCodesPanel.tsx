@@ -46,7 +46,7 @@ export function CustomerCodesPanel({ projectId, customers, items }: { projectId:
     {partnerId && codes.isError && <p role="alert">{errorMessage(codes.error, t('Could not load the customer item codes.'))}</p>}
     {partnerId && codes.isSuccess && <>
       <div className="ui-scroll-x"><table aria-label={t('Customer item codes')} data-width="full" data-align="left">
-        <thead><tr><th>{t('Item')}</th><th>{t("Customer's code")}</th><th>{t("Customer's name for it")}</th><th /></tr></thead>
+        <thead><tr><th>{t('Item')}</th><th>{t("Customer's code")}</th><th>{t("Customer's name for it")}</th><th><span className="sr-only">{t('Row actions')}</span></th></tr></thead>
         <tbody>
           {listed.length === 0 && <tr><td colSpan={4} className="inspector-hint">{t('No item codes for this customer yet.')}</td></tr>}
           {listed.map((one) => {

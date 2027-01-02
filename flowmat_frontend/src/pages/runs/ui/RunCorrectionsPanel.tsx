@@ -112,7 +112,7 @@ export function RunCorrectionsPanel({ projectId, run, runItems, items, itemLabel
                   <li key={line.lineNo}>{describeCorrectionLine(line, runItems, itemLabel, formatQty, equipmentLabel)}</li>
                 ))}
               </ul>
-              <div className="ui-dim">
+              <div>
                 {t('Requested by {who} on {when}', { who: correction.requestedBy, when: new Date(correction.requestedAt).toLocaleString(dateLocale()) })}
                 {correction.decidedBy && correction.decidedAt && (
                   <>

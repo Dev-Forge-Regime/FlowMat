@@ -72,3 +72,30 @@ describe('refreshAccessToken', () => {
     expect(localStorage.getItem(HINT)).toBe('1')
   })
 })
+
+describe('signing out in another tab', () => {
+  async function tab() {
+    const listeners: ((event: { key: string | null; newValue: string | null }) => void)[] = []
+    vi.resetModules()
+    vi.stubGlobal('window', { localStorage: fakeStorage(), dispatchEvent: () => true, removeEventListener() {},
+      addEventListener: (type: string, listener: (typeof listeners)[number]) => { if (type === 'storage') listeners.push(listener) } })
+    const { tokenStorage } = await import('./authSession')
+    tokenStorage.setAccessToken('fixture.owner.session', { cookieBacked: true })
+    return { tokenStorage, changed: (key: string | null, newValue: string | null) => listeners.forEach((one) => one({ key, newValue })) }
+  }
+
+  it.each([[HINT], [null]])('ends this tab\'s session too when %s is removed', async (key) => {
+    const { tokenStorage, changed } = await tab()
+    const before = tokenStorage.getSessionVersion()
+    changed(key, null)
+    expect(tokenStorage.getAccess()).toBeNull()
+    expect(tokenStorage.getSessionVersion()).toBe(before + 1)
+  })
+
+  it('leaves it alone when something else changed', async () => {
+    const { tokenStorage, changed } = await tab()
+    changed('flowmat.language', null)
+    changed(HINT, '1')
+    expect(tokenStorage.getAccess()).toBe('fixture.owner.session')
+  })
+})

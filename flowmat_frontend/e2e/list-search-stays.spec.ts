@@ -36,7 +36,7 @@ for (const list of lists) {
       await page.goto(`/projects/${projectId}/inventory?tab=${list.tab}`)
       const box = page.getByLabel(list.box, { exact: true })
       await box.pressSequentially('L001')
-      if (filled) await expect(page.getByRole('cell', { name: 'L001', exact: true })).toBeVisible()
+      if (filled) await expect(page.getByRole('cell').filter({ hasText: /^L001$/ })).toBeVisible()
       const cleared = page.waitForTimeout(600)
       await box.press('ControlOrMeta+a')
       await box.press('Delete')
@@ -46,7 +46,7 @@ for (const list of lists) {
         await box.pressSequentially('L0')
         await expect(box).toHaveValue('L0')
         release()
-        await expect(page.getByRole('cell', { name: 'L001', exact: true })).toBeVisible()
+        await expect(page.getByRole('cell').filter({ hasText: /^L001$/ })).toBeVisible()
       } else {
         release()
         await expect(page.getByText(list.none)).toBeVisible()

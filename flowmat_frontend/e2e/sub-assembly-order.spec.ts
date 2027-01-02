@@ -107,7 +107,7 @@ test('a short sub-assembly fills in a work order for what open orders do not mak
   await expect(sponge).toContainText('Make 12')
   await expect(sponge).toContainText('(5 already planned)')
   await expect(readiness.getByRole('row', { name: /FLOUR/ }).getByRole('button')).toHaveCount(0)
-  await sponge.getByRole('button', { name: 'Make SPONGE with a work order' }).click()
+  await sponge.getByRole('button', { name: /: SPONGE with a work order$/ }).click()
 
   await expect(page.getByRole('note')).toContainText("Filled in from WO-0001's readiness")
   await expect(page.getByPlaceholder('e.g. October batch — widget A')).toHaveValue('SPONGE for WO-0001')

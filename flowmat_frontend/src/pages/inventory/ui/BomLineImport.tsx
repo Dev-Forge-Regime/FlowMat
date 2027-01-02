@@ -4,6 +4,7 @@ import { useImportBomLinesMutation } from '../../../entities/bom/api/useBoms'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import type { BomLineImportResultDto, BomLineImportRowDto } from '../../../shared/types/api'
 import { bomLinesFromCsv } from '../model/bomModel'
+import { translateServerMessage } from '../../../shared/i18n/serverMessages'
 import { t } from '../../../shared/i18n/t'
 
 const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`
@@ -169,7 +170,7 @@ export function BomLineImport({ projectId, bomId }: { projectId: string; bomId: 
           <table data-width="full">
             <tbody>
               {check.rows.map((row) => (
-                <tr key={row.row} className="ui-row" style={{ opacity: row.action === 'skipped' ? 0.6 : 1 }}>
+                <tr key={row.row} className="ui-row">
                   <td className="ui-cell--snug ui-cell--shrink">
                     <input
                       type="checkbox"
@@ -182,7 +183,7 @@ export function BomLineImport({ projectId, bomId }: { projectId: string; bomId: 
                         : [...leftOut, row.row])}
                     />
                   </td>
-                  <td className="ui-cell--snug ui-nowrap-text ui-meta--faint">{t('line {n}', { n: row.row + 1 })}</td>
+                  <td className="ui-cell--snug ui-nowrap-text">{t('line {n}', { n: row.row + 1 })}</td>
                   <td className="ui-cell--snug">
                     <code>{row.itemCode ?? '-'}</code>
                   </td>
@@ -190,7 +191,7 @@ export function BomLineImport({ projectId, bomId }: { projectId: string; bomId: 
                     {row.action === 'skipped' ? t('left out') : row.action}
                   </td>
                   <td className="ui-cell--snug" style={{ color: row.action === 'error' ? 'var(--danger)' : row.action === 'skipped' ? 'var(--warning)' : undefined }}>
-                    {row.message ?? ''}
+                    {translateServerMessage(row.message ?? '')}
                   </td>
                 </tr>
               ))}

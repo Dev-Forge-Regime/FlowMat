@@ -61,7 +61,7 @@ for (const failure of ['network', 'gateway'] as const) {
       await form.getByRole('textbox', { name: 'Counted MATERIAL · Material at OTHER', exact: true }).fill('4')
       const submit = form.getByRole('button', { name: 'Apply count', exact: false })
       await submit.click()
-      await expect(form).toContainText(failure === 'network' ? 'Failed to fetch' : 'Gateway response failed')
+      await expect(form).toContainText(failure === 'network' ? 'The server did not answer. Look whether it was saved before you try again.' : 'Gateway response failed')
       await expect(form).toContainText('The count result is unconfirmed.')
       await expect(form.getByRole('textbox', { name: 'Counted MATERIAL · Material at OTHER', exact: true })).toBeDisabled()
       await expect(form.getByRole('textbox', { name: 'Note', exact: true })).toBeDisabled()

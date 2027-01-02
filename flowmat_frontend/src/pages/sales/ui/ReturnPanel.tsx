@@ -64,7 +64,7 @@ export function ReturnPanel({ projectId, order }: { projectId: string; order: Sa
     </fieldset>}
     {shown && <p role="alert">{shown}</p>}
     {list.length > 0 && <div className="ui-scroll-x"><table aria-label={t('Returns of {number}', { number: order.orderNumber })} data-width="full" data-align="left">
-      <thead><tr><th>{t('Number')}</th><th>{t('Item')}</th><th className="num">{t('Quantity')}</th><th>{t('Status')}</th><th /></tr></thead>
+      <thead><tr><th>{t('Number')}</th><th>{t('Item')}</th><th className="num">{t('Quantity')}</th><th>{t('Status')}</th><th><span className="sr-only">{t('Row actions')}</span></th></tr></thead>
       <tbody>{list.map((one) => <tr key={one.returnId} className={one.status === 'cancelled' ? 'is-off' : undefined}>
         <td>{one.returnNumber} · {one.shipmentNumber}</td>
         <td>{one.itemCode}{one.lotNo ? ` · LOT ${one.lotNo}` : ''}</td>

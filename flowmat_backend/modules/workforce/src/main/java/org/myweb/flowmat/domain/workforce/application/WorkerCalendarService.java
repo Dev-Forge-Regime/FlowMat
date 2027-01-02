@@ -93,6 +93,7 @@ public class WorkerCalendarService implements WorkerCalendarQuery {
     private final WorkerDayHistoryService dayChangeHistory;
     private final ProjectAccess access;
     private final ProjectMemberQuery members;
+    private final DayReasons dayReasons;
     private final ProjectCalendarQuery calendars;
     private final ProjectHolidayQuery holidays;
     private final IdGenerator ids;
@@ -567,6 +568,8 @@ public class WorkerCalendarService implements WorkerCalendarQuery {
             .collect(Collectors.toMap(WorkerDayShift::getWorkDate, row -> row));
         String actor = access.requireCurrentUserId();
         OffsetDateTime now = OffsetDateTime.now();
+        // Copying must not be a way to read someone else's reasons.
+        boolean withReasons = dayReasons.shownToCaller(projectId, userId);
         List<WorkerDayShift> saved = new ArrayList<>();
         for (WorkerDayShift source : copied) {
             WorkerDayShift row = existing.get(source.getWorkDate());
@@ -578,7 +581,7 @@ public class WorkerCalendarService implements WorkerCalendarQuery {
                 row.setWorkDate(source.getWorkDate());
             }
             row.setShifts(source.getShifts());
-            row.setReason(source.getReason());
+            row.setReason(withReasons ? source.getReason() : null);
             row.setUpdatedBy(actor);
             row.setUpdatedAt(now);
             saved.add(row);
@@ -814,14 +817,14 @@ public class WorkerCalendarService implements WorkerCalendarQuery {
         return shifts;
     }
 
-    private static WorkerCalendarResponse.Day dayLine(WorkerDayShift row) {
+    private static WorkerCalendarResponse.Day dayLine(WorkerDayShift row, boolean why) {
         List<DayShift> own = dayShifts(row.getShifts());
         List<WorkerCalendarResponse.DayShift> shifts = own.stream()
             .map(shift -> new WorkerCalendarResponse.DayShift(HOUR_MINUTE.format(shift.start()), HOUR_MINUTE.format(shift.end()),
                 hours(shiftLength(shift.start(), shift.end()).getSeconds())))
             .toList();
         long seconds = own.stream().mapToLong(shift -> shiftLength(shift.start(), shift.end()).getSeconds()).sum();
-        return new WorkerCalendarResponse.Day(row.getWorkDate(), shifts, shifts.isEmpty(), hours(seconds), row.getReason(),
+        return new WorkerCalendarResponse.Day(row.getWorkDate(), shifts, shifts.isEmpty(), hours(seconds), why ? row.getReason() : null,
             row.getUpdatedBy());
     }
 
@@ -848,14 +851,15 @@ public class WorkerCalendarService implements WorkerCalendarQuery {
         // The shifts and rota shown are the version of today (ADR-013 decision 7).
         Lines lines = lines(current == null ? null : current.getScheduleId(), today);
         LocalDate recent = today.minusDays(31);
+        boolean why = dayReasons.shownToCaller(projectId, userId);
         List<WorkerCalendarResponse.DayOff> daysOff = dayOffRepository
             .findAllByProjectIdAndUserIdAndLastDayGreaterThanEqualOrderByFirstDayAscDayOffIdAsc(projectId, userId, recent).stream()
-            .map(off -> new WorkerCalendarResponse.DayOff(off.getDayOffId(), off.getFirstDay(), off.getLastDay(), off.getReason(),
+            .map(off -> new WorkerCalendarResponse.DayOff(off.getDayOffId(), off.getFirstDay(), off.getLastDay(), why ? off.getReason() : null,
                 off.getCreatedBy()))
             .toList();
         List<WorkerCalendarResponse.Day> days = dayShiftRepository
             .findAllByProjectIdAndUserIdAndWorkDateGreaterThanEqualOrderByWorkDateAsc(projectId, userId, recent).stream()
-            .map(WorkerCalendarService::dayLine)
+            .map(row -> dayLine(row, why))
             .toList();
         List<WorkerCalendarResponse.Schedule> versions = schedules.stream()
             .map(schedule -> new WorkerCalendarResponse.Schedule(schedule.getScheduleId(), schedule.getEffectiveFrom(),

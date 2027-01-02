@@ -6,7 +6,7 @@ export function errorMessage(error: unknown, fallback = 'Something went wrong.')
     const message = (error as { message: unknown }).message
     if (typeof message === 'string' && message.trim().length > 0) return translateServerMessage(message)
   }
-  return fallback
+  return translateServerMessage(fallback)
 }
 
 /** HTTP status of a thrown UiError, or null for anything else (network failures, programming errors). */

@@ -250,7 +250,7 @@ export function CountPanel({ projectId, items }: { projectId: string; items: Ite
       )}
       {(inventoriesQuery.isLoading || (whole === null && totalsQuery.isPending)) && <p>{t('Loading stock...')}</p>}
       {inventoriesQuery.isError && <p className="ui-danger">{errorMessage(inventoriesQuery.error, 'Failed to load stock.')}</p>}
-      <div className="ui-scroll-x">
+      <div className="ui-scroll-x" role="group" aria-label={t('Stock count')} tabIndex={0}>
       <table data-width="full" className="ui-nowrap-head">
         <thead>
           <tr className="ui-thead-row">
@@ -298,7 +298,7 @@ export function CountPanel({ projectId, items }: { projectId: string; items: Ite
                   )}
                 </td>
                 <td
-                  className="ui-cell ui-nowrap-text" style={{ opacity: row.lastCheckedAt ? 0.75 : 0.5 }}
+                  className="ui-cell ui-nowrap-text"
                   title={`${row.lastCheckedBy ? `${t('by {name}', { name: row.lastCheckedBy })}; ` : ''}${t('counted every {days} days', { days: intervalOf(row.itemId) })}${
                     abcByItem.get(row.itemId) ? ` (${t('class {grade}', { grade: abcByItem.get(row.itemId)! })})` : ''
                   }`}

@@ -9,6 +9,11 @@ app:
   outbox:
     # Tests deliver the outbox themselves (OutboxDispatcher.dispatchDue).
     dispatch-interval: PT1H
+  product-moves:
+    # An ERP write that forgot the gate fails its test instead of being logged (ErpWriteNet).
+    strict: true
+    urls:
+      erp: https://erp.example.test/
   integration:
     schedule:
       # Tests take scheduled runs themselves (IntegrationRunService.runDue).

@@ -54,7 +54,7 @@ test('payables: a supplier credit note releases a payment, asks about a credit a
   })
   await mockedLogin(page)
   await page.goto('/projects/prj-pcn/billing/payables')
-  await page.getByRole('button', { name: 'Credit note for PIN-0001' }).click()
+  await page.getByRole('button', { name: 'Supplier credit note for PIN-0001' }).click()
   const panel = page.getByRole('region', { name: 'Credit notes for PIN-0001' })
   await panel.getByLabel('Amount off line 1').fill('2,000')
   await panel.getByLabel('Reason', { exact: true }).fill('Wet bags')

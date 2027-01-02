@@ -20,6 +20,8 @@ export function OffsetForm({ projectId, suppliers, pending, error, recorded, onR
   const [partnerId, setPartnerId] = useState('')
   const [paidOn, setPaidOn] = useState(() => localToday(new Date()))
   const [uses, setUses] = useState<CreditUses>({})
+  // The credits are read again when the window comes back: what was typed since stays.
+  const [edited, setEdited] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const requestId = useRef(newRequestId('offset'))
   const closed = useClosedThrough()
@@ -33,8 +35,8 @@ export function OffsetForm({ projectId, suppliers, pending, error, recorded, onR
   const [separate, setSeparate] = useState(false)
 
   useEffect(() => {
-    if (query.data) setUses(fullCredits(query.data))
-  }, [query.data])
+    if (query.data && !edited) setUses(fullCredits(query.data))
+  }, [query.data, edited])
 
   return <form aria-label={t('Settle with return credits')} className="ui-stack--snug ui-page--start" onSubmit={(event) => {
     event.preventDefault()
@@ -42,12 +44,12 @@ export function OffsetForm({ projectId, suppliers, pending, error, recorded, onR
     setProblem(payload.error)
     if (payload.input) {
       onRecord(separate ? { ...payload.input, confirmSeparate: true } : payload.input,
-        () => { requestId.current = newRequestId('offset'); setSeparate(false) })
+        () => { requestId.current = newRequestId('offset'); setSeparate(false); setEdited(false) })
     }
   }}>
     <h2 className="ui-flush">{t('Settle with return credits')}</h2>
     <p className="inspector-hint ui-flush">{t('What a supplier credited for returns settles their invoices without money.')}</p>
-    <label>{t('Supplier')}<select value={partnerId} onChange={(event) => { setPartnerId(event.target.value); setProblem(null) }}>
+    <label>{t('Supplier')}<select value={partnerId} onChange={(event) => { setPartnerId(event.target.value); setEdited(false); setProblem(null) }}>
       <option value="">{t('Choose a supplier')}</option>
       {suppliers.map((one) => <option key={one.partnerId} value={one.partnerId}>{one.partnerName}</option>)}
     </select></label>
@@ -61,7 +63,7 @@ export function OffsetForm({ projectId, suppliers, pending, error, recorded, onR
         <span className="ui-field--rest">{t('{number}{note} · {left} left of {credit}', { number: one.orderNumber,
           note: one.creditNote ? ` · ${one.creditNote}` : '', left: won(one.leftAmount), credit: won(one.creditAmount) })}</span>
         <input aria-label={t('Use of the credit on {number}', { number: one.orderNumber })} inputMode="numeric" data-width="money"
-          value={uses[one.returnId] ?? ''} onChange={(event) => setUses({ ...uses, [one.returnId]: event.target.value })} />
+          value={uses[one.returnId] ?? ''} onChange={(event) => { setUses({ ...uses, [one.returnId]: event.target.value }); setEdited(true) }} />
       </label>)}
       <span aria-label={t('Offset total')}>{t('Offset: {amount}', { amount: won(total) })}</span>
     </fieldset>}

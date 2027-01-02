@@ -92,7 +92,7 @@ export function RefundPanel({ projectId }: { projectId: string }) {
     {list.isSuccess && search.text && refunds.length === 0 && <p className="inspector-hint ui-flush">{t('No refunds match.')}</p>}
     {refunds.length > 0 && <table aria-label={t('Refunds')} data-width="full" data-align="left">
       <thead><tr><th>{t('Number')}</th><th>{t('Payment')}</th><th>{t('Customer')}</th><th>{t('Refunded on')}</th><th>{t('Amount')}</th>
-        <th>{t('Reason')}</th><th>{t('Status')}</th><th /></tr></thead>
+        <th>{t('Reason')}</th><th>{t('Status')}</th><th><span className="sr-only">{t('Row actions')}</span></th></tr></thead>
       <tbody>{refunds.map((one) => <tr key={one.refundId} className={one.status === 'cancelled' ? 'is-off' : undefined}>
         <td>{one.refundNumber}</td><td>{one.paymentNumber}</td><td>{one.partnerName}</td><td>{one.refundedOn}</td><td>{won(one.amount)}</td>
         <td>{one.reason}</td><td><StatusMark tone={one.status === 'issued' ? 'good' : 'off'}>{one.status === 'issued' ? t('Refunded') : t('Cancelled')}</StatusMark></td>

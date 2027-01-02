@@ -15,6 +15,7 @@ import java.util.concurrent.Future;
 import org.junit.jupiter.api.Test;
 import org.myweb.flowmat.domain.inventory.domain.entity.Inventory;
 import org.myweb.flowmat.domain.inventory.repository.InventoryRepository;
+import org.myweb.flowmat.domain.project.application.publicapi.ErpMoves;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -33,6 +34,9 @@ class InventoryConcurrencyIntegrationTest extends IntegrationTestSupport {
     private InventoryRepository inventoryRepository;
 
     @Autowired
+    private ErpMoves erpMoves;
+
+    @Autowired
     private PlatformTransactionManager transactionManager;
 
     @Test
@@ -49,7 +53,7 @@ class InventoryConcurrencyIntegrationTest extends IntegrationTestSupport {
                 results.add(pool.submit(() -> {
                     start.await();
                     tx.executeWithoutResult(status ->
-                        inventoryRepository.applyMovement(inventoryId, new BigDecimal("-1"), BigDecimal.ZERO, false, OffsetDateTime.now()));
+                        applyMovement(inventoryId, new BigDecimal("-1"), BigDecimal.ZERO, false, OffsetDateTime.now()));
                     return null;
                 }));
             }
@@ -81,8 +85,7 @@ class InventoryConcurrencyIntegrationTest extends IntegrationTestSupport {
             for (int i = 0; i < writers; i++) {
                 results.add(pool.submit(() -> {
                     start.await();
-                    return tx.execute(status -> inventoryRepository.applyMovement(
-                        inventoryId, new BigDecimal("-5"), BigDecimal.ZERO, false, OffsetDateTime.now()));
+                    return tx.execute(status -> applyMovement(inventoryId, new BigDecimal("-5"), BigDecimal.ZERO, false, OffsetDateTime.now()));
                 }));
             }
             start.countDown();
@@ -105,8 +108,7 @@ class InventoryConcurrencyIntegrationTest extends IntegrationTestSupport {
         TransactionTemplate tx = new TransactionTemplate(transactionManager);
         String inventoryId = createInventory(tx, "10");
 
-        Integer changed = tx.execute(status -> inventoryRepository.applyMovement(
-            inventoryId, BigDecimal.ZERO, new BigDecimal("11"), false, OffsetDateTime.now()));
+        Integer changed = tx.execute(status -> applyMovement(inventoryId, BigDecimal.ZERO, new BigDecimal("11"), false, OffsetDateTime.now()));
 
         assertThat(changed).isZero();
         Inventory after = tx.execute(status -> inventoryRepository.findById(inventoryId).orElseThrow());
@@ -120,7 +122,7 @@ class InventoryConcurrencyIntegrationTest extends IntegrationTestSupport {
 
         Inventory staleCopy = tx.execute(status -> inventoryRepository.findById(inventoryId).orElseThrow());
         tx.executeWithoutResult(status ->
-            inventoryRepository.applyMovement(inventoryId, new BigDecimal("-5"), BigDecimal.ZERO, false, OffsetDateTime.now()));
+            applyMovement(inventoryId, new BigDecimal("-5"), BigDecimal.ZERO, false, OffsetDateTime.now()));
 
         staleCopy.setQuantity(new BigDecimal("999"));
         assertThatThrownBy(() -> tx.executeWithoutResult(status -> inventoryRepository.saveAndFlush(staleCopy)))
@@ -128,6 +130,12 @@ class InventoryConcurrencyIntegrationTest extends IntegrationTestSupport {
 
         Inventory after = tx.execute(status -> inventoryRepository.findById(inventoryId).orElseThrow());
         assertThat(after.getQuantity()).isEqualByComparingTo("45");
+    }
+
+    /** As every mover of stock does: past the ERP's check first (ADR-124), then the one UPDATE these tests are about. */
+    private int applyMovement(String inventoryId, BigDecimal quantityDelta, BigDecimal reservedDelta, boolean allowQuarantined, OffsetDateTime now) {
+        erpMoves.requireErpHere(DEMO_PROJECT);
+        return inventoryRepository.applyMovement(inventoryId, quantityDelta, reservedDelta, allowQuarantined, now);
     }
 
     private String createInventory(TransactionTemplate tx, String quantity) {

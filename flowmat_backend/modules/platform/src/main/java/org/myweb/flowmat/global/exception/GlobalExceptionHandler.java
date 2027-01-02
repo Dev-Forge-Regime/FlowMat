@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.BindException;
+import org.springframework.transaction.TransactionSystemException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
@@ -28,6 +29,12 @@ public class GlobalExceptionHandler {
         return ResponseEntity
             .status(e.getErrorCode().getStatus())
             .body(ApiResponse.error(resolveBusinessMessage(e)));
+    }
+
+    /** A refusal thrown while the commit wrote the last records (ADR-124) arrives wrapped; it is answered like any other. */
+    @ExceptionHandler(TransactionSystemException.class)
+    public ResponseEntity<ApiResponse<Void>> handleFailedCommit(TransactionSystemException e) {
+        return e.getMostSpecificCause() instanceof BusinessException refused ? handleBusinessException(refused) : handleException(e);
     }
 
     @ExceptionHandler(MissingServletRequestParameterException.class)

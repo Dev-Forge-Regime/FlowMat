@@ -78,7 +78,7 @@ export function WebhookExecutorSection({ processId, projectId }: { processId: st
 
   return <section aria-label={t('Webhook')} className="inspector__section ui-detail">
     <h4 className="ui-bar--flush">{t('Webhook')}</h4>
-    <p className="ui-caption ui-dim8">
+    <p className="ui-caption">
       {t('Sends this step\'s input to another system through an approved POST operation of the project\'s HTTP profile.')}
     </p>
     {webhook?.unavailableReason && <p role="note" aria-label={t('Webhook unavailable')}

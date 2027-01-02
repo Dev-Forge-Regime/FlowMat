@@ -72,10 +72,10 @@ export function RunEquipmentTimePanel({ projectId, runId, open }: { projectId: s
       )}
       {data && data.lines.length > 0 && (
         <table aria-label={t('Equipment time (actual)')} data-width="full" data-size="caption">
-          <thead><tr><th className="ui-left">{t('Equipment')}</th><th>{t('Minutes')}</th><th>{t('Rate')}</th><th>{t('Cost')}</th><th /></tr></thead>
+          <thead><tr><th className="ui-left">{t('Equipment')}</th><th>{t('Minutes')}</th><th>{t('Rate')}</th><th>{t('Cost')}</th><th><span className="sr-only">{t('Row actions')}</span></th></tr></thead>
           <tbody>
             {data.lines.map((line) => (
-              <tr key={line.runEquipmentTimeId} style={{ opacity: line.cancelled ? 0.5 : 1 }}>
+              <tr key={line.runEquipmentTimeId}>
                 <td>
                   {line.equipmentLabel}{line.note ? ` · ${line.note}` : ''}
                   {line.cancelled && <span> · {t('cancelled: {reason}', { reason: line.cancelReason ?? '' })}</span>}

@@ -62,11 +62,11 @@ export function PriceTiers({ projectId, partnerId, items }: {
   if (query.isError) return <p role="alert">{errorMessage(query.error, t('Could not load the prices.'))}</p>
   if (!query.isSuccess) return null
   return <>
-    <h3 className="ui-flush">{t('Prices by quantity and period')}</h3>
+    <h2 className="ui-as-h3 ui-flush">{t('Prices by quantity and period')}</h2>
     <p className="inspector-hint">{t('From the quantity on, on order dates in the period; the highest starting quantity wins. Otherwise the price above.')}</p>
     <div className="ui-scroll-x"><table aria-label={t('Prices by quantity and period')} data-width="full" data-align="left">
       <thead><tr><th>{t('Item')}</th><th>{t('From quantity')}</th><th>{t('First day')}</th><th>{t('Last day')}</th>
-        <th>{t('Unit price')}</th><th /></tr></thead>
+        <th>{t('Unit price')}</th><th><span className="sr-only">{t('Row actions')}</span></th></tr></thead>
       <tbody>
         {rows.length === 0 && <tr><td colSpan={6} className="inspector-hint">{t('No prices by quantity or period yet.')}</td></tr>}
         {rows.map((one) => {

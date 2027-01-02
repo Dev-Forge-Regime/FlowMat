@@ -163,7 +163,7 @@ function MembersTable({ organization, me }: { organization: OrganizationDto; me:
     <div className="ui-grid">
       <table data-width="full" data-size="body" data-density="roomy" aria-label={t('Organization members')}>
         <thead>
-          <tr><th>{t('User')}</th><th>{t('Role')}</th><th>{t('Joined')}</th><th /></tr>
+          <tr><th>{t('User')}</th><th>{t('Role')}</th><th>{t('Joined')}</th><th><span className="sr-only">{t('Row actions')}</span></th></tr>
         </thead>
         <tbody>
           {members.map((member) => {
@@ -247,7 +247,7 @@ function OrganizationDetail({ organization, me }: { organization: OrganizationDt
       <header className="ui-head">
         <h2 className="ui-flush">{organization.organizationName}</h2>
         <Badge text={organization.organizationType} />
-        <span className="ui-small ui-dim">{t('Your role: {role}', { role: organization.myRole })}</span>
+        <span className="ui-small">{t('Your role: {role}', { role: organization.myRole })}</span>
       </header>
       {organization.organizationType === 'personal' && (
         <p className="inspector-hint ui-flush ui-small">

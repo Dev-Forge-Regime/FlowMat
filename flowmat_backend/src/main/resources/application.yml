@@ -118,6 +118,11 @@ app:
     redirect-uri: ${APP_OAUTH2_REDIRECT_URI}
   cors:
     allowed-origins: ${APP_CORS_ALLOWED_ORIGINS}
+  # Where a project's ERP is once an operator marked it as moved (docs/architecture/adr/ADR-124-erp-moved-mark.md): the link the ERP
+  # screens show. Empty shows the notice without a link.
+  product-moves:
+    urls:
+      erp: ${APP_PRODUCT_MOVES_ERP_URL:}
   workflow-collab:
     graph:
       retention: ${APP_WORKFLOW_COLLAB_GRAPH_RETENTION:P31D}

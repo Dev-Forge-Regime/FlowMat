@@ -23,8 +23,8 @@ interface Allocation { allocationId: string; lotId: string; status: string; rema
 
 async function loginUi(page: Page) {
   await page.goto('/')
-  await page.getByRole('textbox', { name: 'demo-owner' }).fill('demo-owner')
-  await page.getByRole('textbox', { name: '••••••••' }).fill('demo1234')
+  await page.getByPlaceholder('demo-owner').fill('demo-owner')
+  await page.getByPlaceholder('••••••••').fill('demo1234')
   const reply = page.waitForResponse(response => response.request().method() === 'POST'
     && new URL(response.url()).pathname === '/api/auth/login')
   await page.getByRole('button', { name: 'Log in', exact: true }).click()

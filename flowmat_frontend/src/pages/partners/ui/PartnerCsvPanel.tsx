@@ -5,6 +5,7 @@ import {
   type PartnerImportResultDto,
   type PartnerImportRowDto,
 } from '../../../entities/partner/api/usePartners'
+import { translateServerMessage } from '../../../shared/i18n/serverMessages'
 import { t } from '../../../shared/i18n/t'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { TableFileInput, type TableFile } from '../../../shared/ui/TableFileInput'
@@ -173,7 +174,7 @@ export function PartnerCsvPanel({ projectId, partners }: { projectId: string; pa
           <td>{row.partnerCode ?? '—'}</td>
           <td>{row.partnerName ?? '—'}</td>
           <td className={row.action === 'error' ? 'partner-csv-error' : undefined}>{actionText(row.action)}</td>
-          <td>{row.message ?? ''}</td>
+          <td>{translateServerMessage(row.message ?? '')}</td>
         </tr>)}</tbody>
       </table>}
       <div className="partner-csv-bar">

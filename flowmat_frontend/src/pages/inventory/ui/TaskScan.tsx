@@ -56,8 +56,8 @@ export function TaskScan({
     setScannedItemId(item?.itemId ?? null)
     setChosenTaskId(open.length === 1 ? open[0].taskId : null)
     setPlaceText('')
-    if (!item) setMessage({ error: true, text: `No item has the code ${itemText.trim()}.` })
-    else if (open.length === 0) setMessage({ error: true, text: `No open task moves ${item.itemCode}.` })
+    if (!item) setMessage({ error: true, text: t('No item has the code {code}.', { code: itemText.trim() }) })
+    else if (open.length === 0) setMessage({ error: true, text: t('No open task moves {item}.', { item: item.itemCode }) })
     else setMessage(null)
   }
 

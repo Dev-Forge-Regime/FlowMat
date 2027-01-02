@@ -19,8 +19,8 @@ interface Load { userId: string; shiftHours: number; plannedHours: number; draft
 
 async function login(page: Page, userId: string) {
   await page.goto('/')
-  await page.getByRole('textbox', { name: 'demo-owner' }).fill(userId)
-  await page.getByRole('textbox', { name: '••••••••' }).fill('demo1234')
+  await page.getByPlaceholder('demo-owner').fill(userId)
+  await page.getByPlaceholder('••••••••').fill('demo1234')
   const received = page.waitForResponse(reply => reply.request().method() === 'POST'
     && new URL(reply.url()).pathname === '/api/auth/login')
   await page.getByRole('button', { name: 'Log in', exact: true }).click()

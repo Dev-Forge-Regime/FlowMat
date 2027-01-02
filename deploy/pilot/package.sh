@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the pilot release bundle from this checkout (docs/operations/pilot-deployment.md §2): the application jar, the
-# built screens, compose.yaml, Caddyfile, env.example, the backup and login-check scripts, laid out as in the repository so the
+# built screens, compose.yaml, Caddyfile, env.example, the backup, login-check and product-move scripts, laid out as in the repository so the
 # scripts find each other. Run it where the code is built and checked (a cloud session or CI), not on the server.
 #
 #   deploy/pilot/package.sh            -> flowmat_backend/build/pilot/flowmat-pilot-<commit>.tar.gz
@@ -29,11 +29,12 @@ JAR=$(ls "$ROOT"/flowmat_backend/build/libs/*.jar | grep -v -- '-plain\.jar$' | 
 STAGE=$(mktemp -d)
 trap 'rm -rf "$STAGE"' EXIT
 BUNDLE="$STAGE/flowmat-pilot"
-mkdir -p "$BUNDLE/deploy/pilot/release" "$BUNDLE/scripts/ops"
+mkdir -p "$BUNDLE/deploy/pilot/release" "$BUNDLE/scripts/ops" "$BUNDLE/scripts/product-move"
 cp "$ROOT"/deploy/pilot/{compose.yaml,Caddyfile,env.example} "$BUNDLE/deploy/pilot/"
 cp "$JAR" "$BUNDLE/deploy/pilot/release/app.jar"
 cp -R "$ROOT/flowmat_frontend/dist" "$BUNDLE/deploy/pilot/release/web"
 cp "$ROOT"/scripts/ops/{daily-backup.sh,backup-alert.sh,backup-freshness.sh,login-anomaly-check.sh,restore-fingerprint.sql} "$BUNDLE/scripts/ops/"
+cp "$ROOT"/scripts/product-move/{moved.sql,returned.sql} "$BUNDLE/scripts/product-move/"
 printf '%s\n' "$(git -C "$ROOT" rev-parse HEAD)" > "$BUNDLE/deploy/pilot/release/COMMIT"
 
 mkdir -p "$OUT_DIR"

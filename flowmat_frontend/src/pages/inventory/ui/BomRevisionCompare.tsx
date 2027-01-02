@@ -3,7 +3,7 @@ import { useBomRequirementsQuery } from '../../../entities/bom/api/useBoms'
 import { formatQty } from '../../../shared/lib/formatQty'
 import type { BomDto } from '../../../shared/types/api'
 import { compareBoms, costChange, scrapLabel, type BomLineChange, type BomLineSide } from '../model/bomModel'
-import { t } from '../../../shared/i18n/t'
+import { nameOf, t } from '../../../shared/i18n/t'
 
 /**
  * "2 kg", with "· 5% scrap" when the material plans scrap (ADR-031) and "· substitute for X" when it stands in for another
@@ -12,8 +12,8 @@ import { t } from '../../../shared/i18n/t'
 function sideText(side: BomLineSide | null, itemLabel: Map<string, string>): string {
   if (!side) return '-'
   const scrap = scrapLabel(side.scrapRate)
-  const substitute = side.substituteFor ? ` · substitute for ${itemLabel.get(side.substituteFor) ?? side.substituteFor}` : ''
-  return `${formatQty(side.quantity)} ${side.unit}${scrap ? ` · ${scrap}` : ''}${substitute}${side.optional ? ' · optional' : ''}`
+  const substitute = side.substituteFor ? ` · ${t('substitute for {item}', { item: itemLabel.get(side.substituteFor) ?? side.substituteFor })}` : ''
+  return `${formatQty(side.quantity)} ${side.unit}${scrap ? ` · ${scrap}` : ''}${substitute}${side.optional ? ` · ${t('optional')}` : ''}`
 }
 const CHANGE_STYLE: Record<BomLineChange, { label: string; color?: string }> = {
   added: { label: 'added', color: 'var(--success)' },
@@ -51,16 +51,16 @@ export function BomRevisionCompare({
   const changed = comparison ? comparison.lines.filter((line) => line.change !== 'same').length : 0
   let costLine = ''
   if (olderCost.isError || newerCost.isError) {
-    costLine = 'The material cost could not be worked out for both revisions.'
+    costLine = t('The material cost could not be worked out for both revisions.')
   } else if (older && newer && olderCost.data?.materialCost != null && newerCost.data?.materialCost != null) {
     const change = costChange(olderCost.data.materialCost, newerCost.data.materialCost)
     const sign = change.delta > 0 ? '+' : ''
     const percent = change.percent === null ? '' : `, ${change.percent > 0 ? '+' : ''}${change.percent}%`
     const incomplete = olderCost.data.costComplete === false || newerCost.data.costComplete === false
     costLine =
-      `Material cost for ${formatQty(costQuantity)} ${productUnit ?? ''}: v${older.bomVersion} ${formatQty(olderCost.data.materialCost)}`
+      `${t('Material cost for {quantity}', { quantity: `${formatQty(costQuantity)} ${productUnit ?? ''}`.trim() })}: v${older.bomVersion} ${formatQty(olderCost.data.materialCost)}`
       + ` \u2192 v${newer.bomVersion} ${formatQty(newerCost.data.materialCost)} (${sign}${formatQty(change.delta)}${percent})`
-      + (incomplete ? ' \u00b7 some materials have no unit cost' : '')
+      + (incomplete ? ` \u00b7 ${t('some materials have no unit cost')}` : '')
   }
 
   return (
@@ -71,7 +71,7 @@ export function BomRevisionCompare({
           <option value="">{t('choose a revision')}</option>
           {revisions.map((revision) => (
             <option key={revision.bomId} value={revision.bomId}>
-              v{revision.bomVersion} ({revision.bomStatus.replace('_', ' ')})
+              v{revision.bomVersion} ({nameOf('bomStatus', revision.bomStatus.replace('_', ' '))})
             </option>
           ))}
         </select>
@@ -85,11 +85,11 @@ export function BomRevisionCompare({
           </p>
           <table data-width="full" data-size="caption">
             <thead>
-              <tr className="ui-dim">
+              <tr>
                 <th className="ui-cell--snug ui-col-head">{t('Material')}</th>
                 <th className="ui-cell--snug ui-col-head ui-right">v{older.bomVersion}</th>
                 <th className="ui-cell--snug ui-col-head ui-right">v{newer.bomVersion}</th>
-                <th className="ui-cell--snug" />
+                <th className="ui-cell--snug"><span className="sr-only">{t('Row actions')}</span></th>
               </tr>
             </thead>
             <tbody>

@@ -4,6 +4,7 @@ import { fetchLedgerPage, useLedgerSearchQuery } from '../../../entities/invento
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
 import type { InventoryTransactionDto, InventoryTransactionPageDto, ItemDto } from '../../../shared/types/api'
+import { ledgerNote } from '../model/ledgerNote'
 import { EMPTY_LEDGER_FILTER, LEDGER_TYPES, ledgerCsv, placesOf, toSearchParams, type LedgerFilter } from '../model/ledgerModel'
 import { t, nameOf } from '../../../shared/i18n/t'
 import { FilterChips } from '../../../shared/ui/FilterChips'
@@ -55,7 +56,7 @@ export function LedgerPanel({ projectId, items }: { projectId: string; items: It
         pages.push(page)
         cursor = page.nextCursor
       } while (cursor && all.length < CSV_MAX_ROWS)
-      if (cursor) setExportNote(`Only the newest ${all.length} movements were exported; narrow the filter for the rest.`)
+      if (cursor) setExportNote(t('Only the newest {count} movements were exported; narrow the filter for the rest.', { count: all.length }))
       const blob = new Blob([ledgerCsv(all, itemLabel, placesOf(pages))], { type: 'text/csv;charset=utf-8' })
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
@@ -164,7 +165,7 @@ export function LedgerPanel({ projectId, items }: { projectId: string; items: It
                 </td>
                 <td className="ui-cell ui-right">{formatQty(row.quantityAfter)}</td>
                 <td className="ui-cell">{row.referenceType ?? '-'}</td>
-                <td className="ui-cell">{row.note ?? ''}</td>
+                <td className="ui-cell">{ledgerNote(row.note)}</td>
                 <td className="ui-cell">{row.createdBy ?? '-'}</td>
               </tr>
             ))}

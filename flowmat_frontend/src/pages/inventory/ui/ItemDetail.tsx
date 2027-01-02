@@ -67,9 +67,9 @@ export function ItemDetail({
       className="ui-record ui-grid ui-form--spaced"
     >
       <div className="ui-title-row">
-        <h3 className="ui-flush ui-small">
+        <h2 className="ui-as-h3 ui-flush ui-small">
           <code>{item.itemCode}</code> {item.itemName}
-        </h3>
+        </h2>
         <span className="ui-inline-flex">
           <button type="button" onClick={onEdit} data-act="end">
             {t('Edit')}
@@ -79,7 +79,7 @@ export function ItemDetail({
           </button>
         </span>
       </div>
-      <p className="ui-flush ui-dim8">
+      <p className="ui-flush">
         {nameOf('itemType', item.itemType)} · {item.resourceCategory ? nameOf('category', item.resourceCategory) : ''} · {unit || t('no unit')} ·{' '}
         {isActiveItem(item) ? (
           nameOf('itemStatus', item.itemStatus)
@@ -138,7 +138,7 @@ export function ItemDetail({
           </span>
         )}
         {records.length > 0 && (
-          <div className="ui-scroll-x">
+          <div className="ui-scroll-x" role="group" aria-label={t('Stock')} tabIndex={0}>
             <table data-size="caption" data-gap="above-tight">
               <tbody>
                 {records.map((row) => (
@@ -146,7 +146,7 @@ export function ItemDetail({
                     <td className="inv-cell-dense">{row.location ?? t('no location')}</td>
                     <td className="inv-cell-dense">{row.lotNo ? `LOT ${row.lotNo}` : ''}</td>
                     <td className="inv-cell-dense ui-right ui-nowrap-text">{formatQty(row.quantity)}</td>
-                    <td className="inv-cell-dense ui-dim">{nameOf('inventoryStatus', row.inventoryStatus)}</td>
+                    <td className="inv-cell-dense">{nameOf('inventoryStatus', row.inventoryStatus)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -233,12 +233,12 @@ export function ItemDetail({
       <div aria-label={t('Item movements')} className="ui-ruled">
         <strong>{t('Latest movements')}</strong> {movements.length === 0 && <span className="inspector-hint">{t('none yet')}</span>}
         {movements.length > 0 && (
-          <div className="ui-scroll-x">
+          <div className="ui-scroll-x" role="group" aria-label={t('Latest movements')} tabIndex={0}>
             <table data-size="caption" data-gap="above-tight">
               <tbody>
                 {movements.map((movement) => (
                   <tr key={movement.inventoryTransactionId}>
-                    <td className="inv-cell-dense ui-dim ui-nowrap-text">
+                    <td className="inv-cell-dense ui-nowrap-text">
                       {movement.createdAt ? new Date(movement.createdAt).toLocaleString(dateLocale()) : ''}
                     </td>
                     <td className="inv-cell-dense">{nameOf('ledgerType', movement.transactionType)}</td>
@@ -246,7 +246,7 @@ export function ItemDetail({
                       {movement.quantityDelta > 0 ? '+' : ''}
                       {formatQty(movement.quantityDelta)}
                     </td>
-                    <td className="inv-cell-dense ui-right ui-nowrap-text ui-dim">→ {formatQty(movement.quantityAfter)}</td>
+                    <td className="inv-cell-dense ui-right ui-nowrap-text">→ {formatQty(movement.quantityAfter)}</td>
                   </tr>
                 ))}
               </tbody>

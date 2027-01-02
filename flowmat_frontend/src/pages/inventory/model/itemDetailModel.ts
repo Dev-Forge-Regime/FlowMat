@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t'
 import type { InventoryDto } from '../../../shared/types/api'
 
 export interface ItemStockSummary {
@@ -26,6 +27,6 @@ export function costChangeText(
   change: { previousUnitCost: number | null; unitCost: number | null },
   format: (value: number) => string,
 ): string {
-  const cost = (value: number | null) => (value === null || value === 0 ? 'unknown' : format(value))
+  const cost = (value: number | null) => (value === null || value === 0 ? t('unknown') : format(value))
   return `${cost(change.previousUnitCost)} → ${cost(change.unitCost)}`
 }

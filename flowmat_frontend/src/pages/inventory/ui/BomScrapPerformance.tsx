@@ -29,7 +29,7 @@ export function BomScrapPerformance({ projectId, bomId, itemLabel }: {
       </p>
       <table aria-label={t('Scrap: planned vs actual')} data-width="full" data-size="caption">
         <thead>
-          <tr className="ui-dim">
+          <tr>
             <th className="ui-cell--snug ui-col-head">{t('Material')}</th>
             <th className="ui-cell--snug ui-col-head ui-right">{t('Planned')}</th>
             <th className="ui-cell--snug ui-col-head ui-right">{t('Actual')}</th>

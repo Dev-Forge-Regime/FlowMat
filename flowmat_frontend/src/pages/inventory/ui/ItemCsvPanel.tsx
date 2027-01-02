@@ -4,6 +4,7 @@ import { useImportItemsMutation } from '../../../entities/catalog/api/useImportI
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import type { ItemDto, ItemImportResultDto, ItemImportRowDto, UnitDto } from '../../../shared/types/api'
 import { itemsCsv, rowsFromCsv, rowsWithoutUnit } from '../model/itemCsvModel'
+import { translateServerMessage } from '../../../shared/i18n/serverMessages'
 import { nameOf, t } from '../../../shared/i18n/t'
 
 function download(text: string, name: string) {
@@ -171,7 +172,7 @@ export function ItemCsvPanel({ projectId, items, units }: { projectId: string; i
               { added: check.created, updated: check.updated, unchanged: check.unchanged })}
             {check.errors > 0 && <strong className="ui-danger">, {t('{count} with problems', { count: check.errors })}</strong>}
             {check.skipped > 0 && <span>, {t('{count} left out', { count: check.skipped })}</span>}
-            {file.ignored.length > 0 && <span className="ui-dim"> · {t('ignored columns: {columns}', { columns: file.ignored.join(', ') })}</span>}
+            {file.ignored.length > 0 && <span> · {t('ignored columns: {columns}', { columns: file.ignored.join(', ') })}</span>}
           </p>
           {noUnit.length > 0 && (
             <div role="note" aria-label={t('Items without a unit')} className="ui-para">
@@ -195,7 +196,7 @@ export function ItemCsvPanel({ projectId, items, units }: { projectId: string; i
               <table data-width="full" data-size="caption">
                 <tbody>
                   {listed.map((row) => (
-                    <tr key={row.row} className="ui-row" style={{ opacity: row.action === 'skipped' ? 0.6 : 1 }}>
+                    <tr key={row.row} className="ui-row">
                       <td className="ui-cell--snug ui-cell--shrink">
                         <input
                           type="checkbox"
@@ -208,7 +209,7 @@ export function ItemCsvPanel({ projectId, items, units }: { projectId: string; i
                             : [...leftOut, row.row])}
                         />
                       </td>
-                      <td className="ui-cell--snug ui-nowrap-text ui-meta--faint">{t('line {line}', { line: row.row + 1 })}</td>
+                      <td className="ui-cell--snug ui-nowrap-text">{t('line {line}', { line: row.row + 1 })}</td>
                       <td className="ui-cell--snug">
                         <code>{row.itemCode ?? '-'}</code>
                       </td>
@@ -217,7 +218,7 @@ export function ItemCsvPanel({ projectId, items, units }: { projectId: string; i
                           : row.action === 'unchanged' ? t('unchanged') : t('error')}
                       </td>
                       <td className="ui-cell--snug">
-                        {row.message ?? ''}
+                        {translateServerMessage(row.message ?? '')}
                         {asksUnit(row.row) && (
                           <select aria-label={t('Unit for line {line}', { line: row.row + 1 })} value={file.rows[row.row - 1].unitCode ?? ''}
                             disabled={checking || saving} onChange={(e) => giveUnit([row.row], e.target.value)}>

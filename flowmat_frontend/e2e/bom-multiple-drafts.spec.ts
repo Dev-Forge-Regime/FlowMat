@@ -51,7 +51,7 @@ test(`BOM permits several drafts with ${mode} and explains an occupied approval 
   await page.getByRole('row', { name: /v1.*Parallel formula/ }).click()
   await page.getByRole('button', { name: 'New revision', exact: true }).click()
   if (mode !== 'normal') {
-    await expect(page.getByText(mode === 'lost-reply' || mode === 'lost-reload' ? 'Failed to fetch' : 'Gateway unavailable', { exact: true })).toBeVisible()
+    await expect(page.getByText(mode === 'lost-reply' || mode === 'lost-reload' ? 'The server did not answer. Look whether it was saved before you try again.' : 'Gateway unavailable', { exact: true })).toBeVisible()
     await expect(page.getByRole('status')).toHaveText('Revision creation is unconfirmed. Retry New revision on this source to recover the same revision.')
     if (mode.endsWith('reload')) await page.reload()
     else await page.getByRole('button', { name: 'New BOM', exact: true }).click()
