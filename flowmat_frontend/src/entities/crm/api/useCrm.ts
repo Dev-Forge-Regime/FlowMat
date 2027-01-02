@@ -162,6 +162,8 @@ export function useOpportunityQuery(projectId: string, opportunityId: string | n
     queryKey: [...keys.opportunities(projectId), 'one', opportunityId],
     queryFn: async () => unwrapApiResponse(await httpClient.get<ApiEnvelope<OpportunityDto>>(`/opportunities/${encodeURIComponent(opportunityId ?? '')}`)),
     enabled: Boolean(projectId && opportunityId),
+    // Read again each time it is opened: its quote may have been confirmed elsewhere since.
+    staleTime: 0,
     placeholderData: known?.opportunityId === opportunityId ? known : undefined,
   })
 }
