@@ -125,6 +125,10 @@
   border-radius: var(--radius-lg);
 }
 
+.session-waiting {
+  padding-top: 64px;
+}
+
 .error-state {
   display: flex;
   flex-wrap: wrap;
