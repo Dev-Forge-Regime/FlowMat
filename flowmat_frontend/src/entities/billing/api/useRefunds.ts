@@ -1,5 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { httpClient } from '../../../shared/api/httpClient'
+import { usePagedList } from '../../../shared/api/pagedList'
 import { unwrapApiResponse } from '../../../shared/api/unwrapApiResponse'
 import type { ApiEnvelope } from '../../../shared/types/api'
 
@@ -30,13 +31,9 @@ export interface RefundInput {
   requestId: string
 }
 
-export function useRefundsQuery(projectId: string) {
-  return useQuery<RefundDto[]>({
-    queryKey: ['customer-refunds', projectId],
-    enabled: Boolean(projectId),
-    queryFn: async () => unwrapApiResponse(await httpClient.get<ApiEnvelope<RefundDto[]>>(
-      `/customer-refunds?projectId=${encodeURIComponent(projectId)}`)),
-  })
+/** Refunds a page at a time; `q` is looked for in both numbers, the customer and the reason (ADR-103). */
+export function useRefundPages(projectId: string, q: string) {
+  return usePagedList<RefundDto>(['customer-refunds', projectId], '/customer-refunds', projectId, q ? { q } : {})
 }
 
 /** 환불과 그 취소는 입금에 남은 돈을 바꾼다; 입금과 미수를 다시 읽는다. */

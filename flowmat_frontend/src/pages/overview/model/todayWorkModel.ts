@@ -27,6 +27,6 @@ export function workLink(projectId: string, kind: WorkKind, row: Pick<TodayWorkR
 /** The screen of the whole group. */
 export function workScreen(projectId: string, kind: WorkKind): string {
   const at = `/projects/${encodeURIComponent(projectId)}`
-  return { toShip: `${at}/sales`, toInvoice: `${at}/billing`, toCollect: `${at}/billing/receivables`, toPay: `${at}/billing/payables`,
+  return { toShip: `${at}/sales`, toInvoice: `${at}/billing`, toCollect: `${at}/billing/collections`, toPay: `${at}/billing/payables`,
     lateDeliveries: `${at}/inventory?tab=purchasing` }[kind]
 }

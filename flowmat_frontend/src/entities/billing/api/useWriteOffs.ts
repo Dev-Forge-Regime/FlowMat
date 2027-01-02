@@ -26,13 +26,13 @@ export interface WriteOffInput {
   requestId: string
 }
 
-/** 프로젝트의 대손; 열었을 때만 묻는다. */
-export function useWriteOffsQuery(projectId: string, enabled: boolean) {
+/** 한 전표의 대손. */
+export function useWriteOffsQuery(projectId: string, invoiceId: string) {
   return useQuery<WriteOffDto[]>({
-    queryKey: ['sales-write-offs', projectId],
-    enabled: Boolean(projectId) && enabled,
+    queryKey: ['sales-write-offs', projectId, invoiceId],
+    enabled: Boolean(projectId && invoiceId),
     queryFn: async () => unwrapApiResponse(await httpClient.get<ApiEnvelope<WriteOffDto[]>>(
-      `/sales-write-offs?projectId=${encodeURIComponent(projectId)}`)),
+      `/sales-write-offs?projectId=${encodeURIComponent(projectId)}&invoiceId=${encodeURIComponent(invoiceId)}`)),
   })
 }
 

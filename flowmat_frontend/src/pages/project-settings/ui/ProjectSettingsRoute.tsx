@@ -95,7 +95,7 @@ function MembersPanel({ projectId, owner }: { projectId: string; owner: boolean 
           <tbody>
             {members.map((m) => (
               <tr key={m.projectMemberId}>
-                <td>{m.userId}</td>
+                <td>{m.userName ? `${m.userName} (${m.userId})` : m.userId}</td>
                 <td>
                   {!owner || m.projectRole === 'owner' ? (
                     <RoleBadge role={m.projectRole} />
