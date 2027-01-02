@@ -158,15 +158,17 @@ function Result({ at, names, told }: { at: string; names: Record<string, string>
       : t('{count} invoices issued, {skipped} not issued.', { count: told.issued, skipped: told.skipped })}</strong></p>
     <details open={told.skipped > 0}>
       <summary className="ui-click">{t('What was issued')}</summary>
-      <table aria-label={t('What was issued')} data-width="full" data-align="left">
-        <thead><tr><th>{t('Customer')}</th><th>{t('Outcome')}</th><th className="num">{t('Total')}</th></tr></thead>
-        <tbody>{rows.map((row) => <tr key={row.partnerId}>
-          <td>{names[row.partnerId] ?? row.partnerId}</td>
-          <td>{row.outcome === 'issued' ? <>{t('Issued')} · <Link to={`${at}/invoices/${encodeURIComponent(row.invoiceId ?? '')}`}>{row.invoiceNumber}</Link></>
-            : <>{t('Not issued')}: {skippedText(row)}</>}</td>
-          <td className="num">{won(row.totalAmount)}</td>
-        </tr>)}</tbody>
-      </table>
+      <div className="ui-scroll-x" role="group" aria-label={t('What was issued')} tabIndex={0}>
+        <table aria-label={t('What was issued')} data-width="full" data-align="left">
+          <thead><tr><th>{t('Customer')}</th><th>{t('Outcome')}</th><th className="num">{t('Total')}</th></tr></thead>
+          <tbody>{rows.map((row) => <tr key={row.partnerId}>
+            <td>{names[row.partnerId] ?? row.partnerId}</td>
+            <td>{row.outcome === 'issued' ? <>{t('Issued')} · <Link to={`${at}/invoices/${encodeURIComponent(row.invoiceId ?? '')}`}>{row.invoiceNumber}</Link></>
+              : <>{t('Not issued')}: {skippedText(row)}</>}</td>
+            <td className="num">{won(row.totalAmount)}</td>
+          </tr>)}</tbody>
+        </table>
+      </div>
     </details>
   </section>
 }
