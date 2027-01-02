@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, useRef } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
-import { linkQuote } from '../../../entities/crm/api/useCrm'
+import { linkQuote, useOpportunityQuery } from '../../../entities/crm/api/useCrm'
 import { useItemsQuery } from '../../../entities/catalog/api/useItemsQuery'
 import { usePartnersQuery } from '../../../entities/partner/api/usePartners'
 import { useSalesPricesQuery, useSalesPriceTiersQuery } from '../../../entities/sales/api/useSalesPrices'
@@ -23,6 +23,7 @@ import { ShipDatesPanel } from './ShipDatesPanel'
 import { ShipPanel } from './ShipPanel'
 import { formatQty } from '../../../shared/lib/formatQty'
 import { won } from '../../billing/model/billingModel'
+import { quoteLinesFrom } from '../../crm/model/crmModel'
 import {
   EMPTY_LINE,
   emptySalesOrderForm,
@@ -72,6 +73,25 @@ export function SalesOrdersRoute() {
     return { ...empty, partnerId: search.get('partner') ?? '', lines: dealLines?.length ? dealLines.map((line) => ({ ...line })) : empty.lines }
   })
   const [dirty, setDirty] = useState(false)
+  // Read by id too, so that the screen opened by its address has the deal's customer and lines.
+  const deal = useOpportunityQuery(projectId, fromDeal)
+  const foreign = Boolean(deal.data) && deal.data?.projectId !== projectId
+  const dealGone = foreign || [403, 404].includes(errorStatus(deal.error) ?? 0)
+  const dealShown = foreign ? undefined : deal.data
+  // Filled once, and never over what was typed or an order that is open.
+  const filled = useRef<string | null>(null)
+  const wasHanded = Boolean(dealLines?.length)
+  useEffect(() => {
+    if (!fromDeal || filled.current === fromDeal || open || dirty) return
+    if (dealGone) {
+      filled.current = fromDeal
+      setForm(emptySalesOrderForm(localToday(new Date())))
+    } else if (dealShown) {
+      filled.current = fromDeal
+      setForm((now) => ({ ...now, partnerId: dealShown.partnerId,
+        lines: wasHanded || !dealShown.lines.length ? now.lines : quoteLinesFrom(dealShown) }))
+    }
+  }, [fromDeal, dealGone, dealShown, open, dirty, wasHanded])
   const [formError, setFormError] = useState<string | null>(null)
   const [reason, setReason] = useState('')
   const [closeReason, setCloseReason] = useState('')
@@ -161,7 +181,7 @@ export function SalesOrdersRoute() {
       update.mutate({ salesOrderId: open.salesOrderId, input: payload.input, expectedVersion: open.version }, { onSuccess: start })
     } else create.mutate(payload.input, { onSuccess: (made) => {
       start(made)
-      if (!fromDeal) return
+      if (!fromDeal || dealGone) return
       linkQuote(fromDeal, made.salesOrderId).then((deal) => {
         setLinkedTo(deal.opportunityNumber)
         setSearch({}, { replace: true })
@@ -173,6 +193,8 @@ export function SalesOrdersRoute() {
   return <div className="sales-route app-page">
     <Link to="/" className="ui-back-link">{t('Back to home')}</Link>
     <h1>{t('Sales orders')}</h1>
+    {fromDeal && dealGone && <p role="alert">{t('This deal could not be found in this project.')}</p>}
+    {fromDeal && deal.isError && !dealGone && <p role="alert">{errorMessage(deal.error, t('Could not load the deal.'))}</p>}
     {linkedTo && <p role="status">{t('The quote is linked to {number}.', { number: linkedTo })}{' '}
       <Link to={`/projects/${encodeURIComponent(projectId)}/crm`}>{t('Back to the deals')}</Link></p>}
     <p className="inspector-hint">{t('Write a quote for a customer and confirm it when they order; it keeps its number.')}{' '}
@@ -251,6 +273,8 @@ export function SalesOrdersRoute() {
                 <option value="">{t('Choose an item')}</option>
                 {open?.lines.filter((saved) => saved.itemId === line.itemId && !items.some((item) => item.itemId === saved.itemId))
                   .slice(0, 1).map((saved) => <option key={saved.itemId} value={saved.itemId}>{saved.itemCode}</option>)}
+                {!open && dealShown?.lines.filter((saved) => saved.itemId === line.itemId && !items.some((item) => item.itemId === saved.itemId))
+                  .slice(0, 1).map((saved) => <option key={saved.itemId} value={saved.itemId}>{saved.itemCode ?? t('Unavailable item')}</option>)}
                 {items.map((item) => <option key={item.itemId} value={item.itemId}>{item.itemCode} · {item.itemName}</option>)}
               </select></td>
               <td role="cell"><input aria-label={t('Line {n} quantity', { n: at + 1 })} inputMode="decimal" value={line.quantity} data-width="tiny"

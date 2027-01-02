@@ -6333,4 +6333,12 @@ export const ko: Record<string, string> = {
   'Power kWh': '전력 kWh',
   'Water L': '용수 L',
   '{field} must be a number of 0 or more.': '{field}에는 0 이상의 수를 넣어야 합니다.',
+
+  // Returning after sign-in
+  'Going back to where you were...': '원래 화면으로 돌아가는 중입니다...',
+
+  // The sales screen opened from a deal
+  'This deal could not be found in this project.': '이 프로젝트에서 그 영업 기회를 찾을 수 없습니다.',
+  'Could not load the deal.': '영업 기회를 불러오지 못했습니다.',
+  'Unavailable item': '사용할 수 없는 품목',
 }
