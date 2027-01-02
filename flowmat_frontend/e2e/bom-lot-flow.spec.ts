@@ -16,8 +16,8 @@ const LOT = `LOT-${suffix}`
 
 async function login(page: Page) {
   await page.goto('/')
-  await page.getByRole('textbox', { name: 'demo-owner' }).fill('demo-owner')
-  await page.getByRole('textbox', { name: '••••••••' }).fill('demo1234')
+  await page.getByPlaceholder('demo-owner').fill('demo-owner')
+  await page.getByPlaceholder('••••••••').fill('demo1234')
   await page.getByRole('button', { name: 'Log in' }).click()
   await expect(page.getByText(home.greeting())).toBeVisible({ timeout: 15_000 })
   // Let the session cookie settle before the full-page navigations below.

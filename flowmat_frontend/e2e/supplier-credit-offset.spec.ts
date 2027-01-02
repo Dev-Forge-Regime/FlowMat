@@ -16,8 +16,10 @@ test('supplier credit offset: settle an invoice with a return credit', async ({ 
   const supplier = { partnerId: 'mill', projectId, partnerCode: null, partnerName: 'Mill Co', customer: false, supplier: true,
     businessNumber: null, representative: null, contactName: null, phone: null, email: null, address: null, paymentTermsDays: 30,
     note: null, active: true, version: 0, createdBy: 'demo-owner', createdAt: '2041-09-01T09:00:00Z', updatedBy: null, updatedAt: null }
+  // Every read differs a little, as a list that has moved on does.
+  let reads = 0
   const credits = () => [{ returnId: 'ret-1', purchaseOrderId: 'po-1', orderNumber: 'PO-0001', itemId: 'flour', lotNo: null,
-    returnedQuantity: 4, creditNote: 'CN-7', creditedAt: '2041-09-04T09:00:00Z', creditAmount: 4000, usedAmount: used ? 4000 : 0,
+    returnedQuantity: 4 + reads++, creditNote: 'CN-7', creditedAt: '2041-09-04T09:00:00Z', creditAmount: 4000, usedAmount: used ? 4000 : 0,
     leftAmount: used ? 0 : 4000 }]
   await page.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const request = route.request()
@@ -47,6 +49,7 @@ test('supplier credit offset: settle an invoice with a return credit', async ({ 
       message: 'Unexpected mocked API request' }) })
   })
 
+  await page.clock.install()
   await mockedLogin(page)
   await page.goto(`/projects/${projectId}/billing/payables`)
   // Under 1400 px the entry form is opened from the screen's head.
@@ -60,6 +63,13 @@ test('supplier credit offset: settle an invoice with a return credit', async ({ 
   await uses.getByLabel('Use of the credit on PO-0001').fill('4001')
   await form.getByRole('button', { name: 'Record the offset' }).click()
   await expect(form.getByRole('alert')).toHaveText('Only 4,000 is left of the credit on PO-0001.')
+  // What was typed stays when the credits are read again, as on coming back to the window.
+  await uses.getByLabel('Use of the credit on PO-0001').fill('1500')
+  const again = page.waitForResponse((response) => response.url().includes('/api/supplier-credits'))
+  await page.clock.fastForward(31_000)
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })))
+  await again
+  await expect(uses.getByLabel('Use of the credit on PO-0001')).toHaveValue('1500')
   await uses.getByLabel('Use of the credit on PO-0001').fill('4000')
   await expect(uses.getByLabel('Offset total')).toHaveText('Offset: 4,000')
   await form.getByRole('button', { name: 'Record the offset' }).click()

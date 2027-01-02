@@ -54,7 +54,7 @@ for (const mode of ['success', 'lost-empty', 'lost-new', 'gateway-new'] as const
     await panel.getByRole('checkbox', { name: 'close the LOTs afterwards', exact: false }).check()
     await panel.getByRole('button', { name: 'Write off expired stock', exact: false }).click()
     if (mode !== 'success') {
-      await expect(panel).toContainText(mode === 'gateway-new' ? 'Gateway response failed' : 'Failed to fetch')
+      await expect(panel).toContainText(mode === 'gateway-new' ? 'Gateway response failed' : 'The server did not answer. Look whether it was saved before you try again.')
       if (mode.endsWith('new')) lots = [expired, newlyExpired]
       const refreshed = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/lots/expiry-outlook')
       await page.clock.fastForward(31_000)

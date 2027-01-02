@@ -8,7 +8,7 @@ test.use({ viewport: { width: 1600, height: 1000 }, trace: 'off' })
 test('real editor publishes a working delay and production steps wait for the equipment shift', async ({ page, request }) => {
   test.setTimeout(90_000)
   await page.goto('/')
-  await page.getByRole('textbox', { name: 'demo-owner', exact: true }).fill('demo-owner')
+  await page.getByPlaceholder('demo-owner', { exact: true }).fill('demo-owner')
   await page.locator('input[type="password"]').fill('demo1234')
   const loginReply = page.waitForResponse((reply) => reply.request().method() === 'POST'
     && new URL(reply.url()).pathname === '/api/auth/login')
