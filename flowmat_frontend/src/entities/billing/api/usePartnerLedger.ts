@@ -46,3 +46,22 @@ export function usePartnerLedgerQuery(projectId: string, partnerId: string, side
       `/partner-ledger?${new URLSearchParams({ projectId, partnerId, side, ...(from ? { from } : {}), ...(to ? { to } : {}) })}`)),
   })
 }
+
+/** Every customer's statement over a period (docs/architecture/adr/ADR-125-month-end-batch.md decision 6). */
+export interface CustomerStatementsDto {
+  from: string | null
+  to: string
+  statements: { partnerId: string; partnerName: string; openingBalance: number; entries: LedgerEntryDto[]; closingBalance: number }[]
+  /** Customers in use with nothing in the period and no balance. */
+  nothing: number
+}
+
+export function useCustomerStatementsQuery(projectId: string, from: string, to: string) {
+  return useQuery<CustomerStatementsDto>({
+    queryKey: ['partner-ledger', projectId, 'statements', from, to],
+    enabled: Boolean(projectId && from && to) && from <= to,
+    staleTime: 0,
+    queryFn: async () => unwrapApiResponse(await httpClient.get<ApiEnvelope<CustomerStatementsDto>>(
+      `/partner-ledger/statements?${new URLSearchParams({ projectId, from, to })}`)),
+  })
+}

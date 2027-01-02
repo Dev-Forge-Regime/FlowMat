@@ -9,12 +9,14 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.billing.api.dto.response.CreditOptionResponse;
+import org.myweb.flowmat.domain.billing.api.dto.response.CustomerStatementsResponse;
 import org.myweb.flowmat.domain.billing.api.dto.response.PartnerLedgerResponse;
 import org.myweb.flowmat.domain.billing.domain.entity.CustomerPayment;
 import org.myweb.flowmat.domain.billing.domain.entity.CustomerRefund;
@@ -88,10 +90,49 @@ public class PartnerLedgerService {
             throw bad("to cannot be before from.");
         }
         PartnerView partner = partners.find(project, partnerId.trim()).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
-        List<Change> changes = RECEIVABLE.equals(side) ? received(project, partner.partnerId()) : owed(project, partner.partnerId());
-        changes.sort(Comparator.comparing(Change::date).thenComparing(Change::at).thenComparing(Change::number, DocumentNumbers.ORDER)
-            .thenComparing(Change::cancellation));
+        List<Change> changes = (RECEIVABLE.equals(side) ? received(project) : owed(project)).getOrDefault(partner.partnerId(), List.of());
+        Period period = period(changes, from, until);
+        BigDecimal balance = changes.stream().map(Change::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        return new PartnerLedgerResponse(project, partner.partnerId(), partner.partnerName(), side, from, until, period.opening(),
+            period.entries(), period.closing(), current(project, partner, side, balance));
+    }
 
+    /**
+     * Every customer's account over a period, by name, for statements printed together (ADR-125 decision 6): the same entries and
+     * balances {@link #ledger} tells of one. A customer with no entry and no balance is counted, not listed.
+     */
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public CustomerStatementsResponse statements(String projectId, LocalDate from, LocalDate to) {
+        if (projectId == null || projectId.isBlank()) {
+            throw bad("projectId is required.");
+        }
+        String project = projectId.trim();
+        access.requireProjectReadAccess(project);
+        LocalDate until = to == null ? calendar.today(project) : to;
+        if (from != null && until.isBefore(from)) {
+            throw bad("to cannot be before from.");
+        }
+        Map<String, List<Change>> changes = received(project);
+        List<CustomerStatementsResponse.Statement> found = new ArrayList<>();
+        int nothing = 0;
+        for (PartnerView partner : partners.list(project)) {
+            Period period = period(changes.getOrDefault(partner.partnerId(), List.of()), from, until);
+            if (!period.entries().isEmpty() || period.opening().signum() != 0) {
+                found.add(new CustomerStatementsResponse.Statement(partner.partnerId(), partner.partnerName(), period.opening(),
+                    period.entries(), period.closing()));
+            } else if (partner.customer() && partner.active()) {
+                nothing++;
+            }
+        }
+        found.sort(Comparator.comparing(CustomerStatementsResponse.Statement::partnerName));
+        return new CustomerStatementsResponse(project, from, until, found, nothing);
+    }
+
+    /** What a period shows of an account: what it began with, its entries with the balance after each, and what it ended with. */
+    private record Period(BigDecimal opening, List<PartnerLedgerResponse.Entry> entries, BigDecimal closing) {
+    }
+
+    private static Period period(List<Change> changes, LocalDate from, LocalDate until) {
         BigDecimal balance = BigDecimal.ZERO;
         BigDecimal opening = BigDecimal.ZERO;
         BigDecimal closing = BigDecimal.ZERO;
@@ -108,8 +149,7 @@ public class PartnerLedgerService {
                     change.amount().negate().max(BigDecimal.ZERO), balance));
             }
         }
-        return new PartnerLedgerResponse(project, partner.partnerId(), partner.partnerName(), side, from, until, opening, entries,
-            closing, current(project, partner, side, balance));
+        return new Period(opening, entries, closing);
     }
 
     /** What the account comes to now, and the aging's split of it. */
@@ -155,75 +195,70 @@ public class PartnerLedgerService {
         }
     }
 
-    private List<Change> received(String project, String partnerId) {
-        List<Change> found = new ArrayList<>();
+    /** What every customer was billed and paid, by customer and in the ledger's order. */
+    private Map<String, List<Change>> received(String project) {
+        Map<String, List<Change>> found = new HashMap<>();
         Map<String, String> invoiceNumbers = invoices.findAllByProjectId(project).stream()
             .collect(Collectors.toMap(SalesInvoice::getInvoiceId, SalesInvoice::getInvoiceNumber));
         for (SalesInvoice one : invoices.findAllByProjectId(project)) {
-            if (one.getPartnerId().equals(partnerId)) {
-                add(found, project, one.getIssueDate(), one.getCreatedAt(), "invoice", one.getInvoiceNumber(), null,
-                    one.getTotalAmount(), SalesInvoice.CANCELLED.equals(one.getStatus()), one.getCancelledAt());
-            }
+            add(of(found, one.getPartnerId()), project, one.getIssueDate(), one.getCreatedAt(), "invoice", one.getInvoiceNumber(), null,
+                one.getTotalAmount(), SalesInvoice.CANCELLED.equals(one.getStatus()), one.getCancelledAt());
         }
         for (SalesCreditNote one : creditNotes.findAllByProjectId(project)) {
-            if (one.getPartnerId().equals(partnerId)) {
-                add(found, project, one.getIssueDate(), one.getCreatedAt(), "credit_note", one.getCreditNumber(),
-                    invoiceNumbers.get(one.getInvoiceId()), one.getTotalAmount().negate(), !one.issued(), one.getCancelledAt());
-            }
+            add(of(found, one.getPartnerId()), project, one.getIssueDate(), one.getCreatedAt(), "credit_note", one.getCreditNumber(),
+                invoiceNumbers.get(one.getInvoiceId()), one.getTotalAmount().negate(), !one.issued(), one.getCancelledAt());
         }
         for (SalesWriteOff one : writeOffs.findAllByProjectId(project)) {
-            if (one.getPartnerId().equals(partnerId)) {
-                add(found, project, one.getWrittenOffOn(), one.getCreatedAt(), "write_off", one.getWriteOffNumber(),
-                    invoiceNumbers.get(one.getInvoiceId()), one.getAmount().negate(), !one.issued(), one.getCancelledAt());
-            }
+            add(of(found, one.getPartnerId()), project, one.getWrittenOffOn(), one.getCreatedAt(), "write_off", one.getWriteOffNumber(),
+                invoiceNumbers.get(one.getInvoiceId()), one.getAmount().negate(), !one.issued(), one.getCancelledAt());
         }
-        Map<String, CustomerPayment> theirs = payments.findAllByProjectId(project).stream()
-            .filter(one -> one.getPartnerId().equals(partnerId))
+        Map<String, CustomerPayment> all = payments.findAllByProjectId(project).stream()
             .collect(Collectors.toMap(CustomerPayment::getPaymentId, Function.identity()));
-        theirs.values().forEach(one -> add(found, project, one.getReceivedOn(), one.getCreatedAt(), "payment", one.getPaymentNumber(),
+        all.values().forEach(one -> add(of(found, one.getPartnerId()), project, one.getReceivedOn(), one.getCreatedAt(), "payment", one.getPaymentNumber(),
             null, one.getAmount().negate(), CustomerPayment.CANCELLED.equals(one.getStatus()), one.getCancelledAt()));
         for (CustomerRefund one : refunds.findAllByProjectId(project)) {
-            if (one.getPartnerId().equals(partnerId)) {
-                CustomerPayment of = theirs.get(one.getPaymentId());
-                add(found, project, one.getRefundedOn(), one.getCreatedAt(), "refund", one.getRefundNumber(),
-                    of == null ? null : of.getPaymentNumber(), one.getAmount(), !one.issued(), one.getCancelledAt());
-            }
+            CustomerPayment paid = all.get(one.getPaymentId());
+            add(of(found, one.getPartnerId()), project, one.getRefundedOn(), one.getCreatedAt(), "refund", one.getRefundNumber(),
+                paid == null ? null : paid.getPaymentNumber(), one.getAmount(), !one.issued(), one.getCancelledAt());
         }
-        return found;
+        return sorted(found);
     }
 
-    private List<Change> owed(String project, String partnerId) {
-        List<Change> found = new ArrayList<>();
+    /** What every supplier billed and was paid, by supplier and in the ledger's order. */
+    private Map<String, List<Change>> owed(String project) {
+        Map<String, List<Change>> found = new HashMap<>();
         for (PurchaseInvoice one : purchaseInvoices.findAllByProjectId(project)) {
-            if (one.getPartnerId().equals(partnerId)) {
-                add(found, project, one.getIssueDate(), one.getCreatedAt(), "purchase_invoice", one.getInvoiceNumber(),
-                    one.getSupplierInvoiceNumber(), one.getTotalAmount(), PurchaseInvoice.CANCELLED.equals(one.getStatus()),
-                    one.getCancelledAt());
-            }
+            add(of(found, one.getPartnerId()), project, one.getIssueDate(), one.getCreatedAt(), "purchase_invoice", one.getInvoiceNumber(),
+                one.getSupplierInvoiceNumber(), one.getTotalAmount(), PurchaseInvoice.CANCELLED.equals(one.getStatus()),
+                one.getCancelledAt());
         }
         Map<String, String> invoiceNumbers = purchaseInvoices.findAllByProjectId(project).stream()
             .collect(Collectors.toMap(PurchaseInvoice::getInvoiceId, PurchaseInvoice::getInvoiceNumber));
         for (PurchaseCreditNote one : purchaseCreditNotes.findAllByProjectId(project)) {
-            if (one.getPartnerId().equals(partnerId)) {
-                add(found, project, one.getIssueDate(), one.getCreatedAt(), "purchase_credit_note", one.getCreditNumber(),
-                    invoiceNumbers.get(one.getInvoiceId()), one.getTotalAmount().negate(), !one.recorded(), one.getCancelledAt());
-            }
+            add(of(found, one.getPartnerId()), project, one.getIssueDate(), one.getCreatedAt(), "purchase_credit_note", one.getCreditNumber(),
+                invoiceNumbers.get(one.getInvoiceId()), one.getTotalAmount().negate(), !one.recorded(), one.getCancelledAt());
         }
         Map<String, String> paymentNumbers = supplierPayments.findAllByProjectId(project).stream()
             .collect(Collectors.toMap(SupplierPayment::getPaymentId, SupplierPayment::getPaymentNumber));
         for (SupplierRefund one : supplierRefunds.findAllByProjectId(project)) {
-            if (one.getPartnerId().equals(partnerId)) {
-                add(found, project, one.getRefundedOn(), one.getCreatedAt(), "supplier_refund", one.getRefundNumber(),
-                    paymentNumbers.get(one.getPaymentId()), one.getAmount(), !one.recorded(), one.getCancelledAt());
-            }
+            add(of(found, one.getPartnerId()), project, one.getRefundedOn(), one.getCreatedAt(), "supplier_refund", one.getRefundNumber(),
+                paymentNumbers.get(one.getPaymentId()), one.getAmount(), !one.recorded(), one.getCancelledAt());
         }
         for (SupplierPayment one : supplierPayments.findAllByProjectId(project)) {
-            if (one.getPartnerId().equals(partnerId)) {
-                add(found, project, one.getPaidOn(), one.getCreatedAt(),
-                    "offset".equals(one.getMethod()) ? "offset" : "supplier_payment", one.getPaymentNumber(), null,
-                    one.getAmount().negate(), SupplierPayment.CANCELLED.equals(one.getStatus()), one.getCancelledAt());
-            }
+            add(of(found, one.getPartnerId()), project, one.getPaidOn(), one.getCreatedAt(),
+                "offset".equals(one.getMethod()) ? "offset" : "supplier_payment", one.getPaymentNumber(), null,
+                one.getAmount().negate(), SupplierPayment.CANCELLED.equals(one.getStatus()), one.getCancelledAt());
         }
+        return sorted(found);
+    }
+
+    private static List<Change> of(Map<String, List<Change>> found, String partnerId) {
+        return found.computeIfAbsent(partnerId, id -> new ArrayList<>());
+    }
+
+    private static Map<String, List<Change>> sorted(Map<String, List<Change>> found) {
+        found.values().forEach(one -> one.sort(Comparator.comparing(Change::date).thenComparing(Change::at)
+            .thenComparing(Change::number, DocumentNumbers.ORDER).thenComparing(Change::cancellation)));
         return found;
     }
 

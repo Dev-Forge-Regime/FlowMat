@@ -396,3 +396,27 @@
     gap: 8px;
   }
 }
+
+/* Every customer's statement starts on a page of its own; on the screen a line keeps them apart. */
+.statement-sheet {
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+}
+
+@media print {
+  .statement-sheet {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .statement-sheet + .statement-sheet {
+    break-before: page;
+  }
+}
+
+.month-end__choices,
+.month-end__result {
+  margin: 12px 0;
+}

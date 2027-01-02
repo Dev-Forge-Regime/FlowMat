@@ -58,7 +58,7 @@ import org.myweb.flowmat.domain.billing.domain.entity.SalesCreditNoteLine;
 @Service
 @RequiredArgsConstructor
 public class SalesInvoiceService {
-    private static final int MAX_SHIPMENTS = 100;
+    static final int MAX_SHIPMENTS = 100;
     private static final int MAX_NOTE = 500;
     private static final int MAX_REQUEST_ID = 100;
 
