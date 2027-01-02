@@ -2,15 +2,18 @@ package org.myweb.flowmat.domain.billing.application;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.billing.api.dto.response.TradeDocumentsResponse;
 import org.myweb.flowmat.domain.billing.api.dto.response.TradeStatusResponse;
-import org.myweb.flowmat.domain.billing.repository.TradeStatusRepository;
 import org.myweb.flowmat.domain.billing.repository.TradeStatusRepository.Traded;
+import org.myweb.flowmat.domain.billing.repository.TradeStatusRepository;
 import org.myweb.flowmat.domain.project.application.publicapi.ProjectAccess;
 import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
@@ -30,6 +33,7 @@ public class TradeStatusService {
     private static final int DOCUMENTS = 200;
 
     private final TradeStatusRepository trades;
+    private final ReturnedQuantities returned;
     private final ProjectAccess access;
 
     /** @param by partner, item or partner_item; @param beside before (the default) or year */
@@ -41,9 +45,10 @@ public class TradeStatusService {
         TradePeriod earlier = "year".equals(oneOf(beside == null || beside.isBlank() ? "before" : beside, "beside", "before", "year"))
             ? period.yearBefore() : period.before();
         Map<List<String>, Sum> rows = new LinkedHashMap<>();
+        List<ReturnedQuantities.Change> sentBack = sales ? List.of() : returned.changes(project);
         // The earlier period first, so that the later one's names stay.
-        traded(project, sales, earlier).forEach(one -> row(rows, one, grouping).addEarlier(one));
-        traded(project, sales, period).forEach(one -> row(rows, one, grouping).add(one));
+        traded(project, sales, earlier, sentBack).forEach(one -> row(rows, one, grouping).addEarlier(one));
+        traded(project, sales, period, sentBack).forEach(one -> row(rows, one, grouping).add(one));
         return new TradeStatusResponse(period.from(), period.to(), earlier.from(), earlier.to(), total(rows, false), total(rows, true),
             rows.values().stream().map(one -> one.shown(grouping))
                 .sorted(Comparator.comparing(TradeStatusResponse.Row::supplyAmount).reversed()
@@ -64,13 +69,19 @@ public class TradeStatusService {
         List<TradeStatusRepository.Document> found = sales
             ? trades.soldDocuments(project, period.from(), period.to(), partner, item, unit, DOCUMENTS + 1)
             : trades.boughtDocuments(project, period.from(), period.to(), partner, item, unit, DOCUMENTS + 1);
+        Map<String, BigDecimal> sentBack = sales || item == null ? Map.of() : returned.changes(project).stream()
+            .filter(one -> item.equals(one.itemId()) && Objects.equals(unit, trimToNull(one.unitCode())))
+            .collect(Collectors.toMap(ReturnedQuantities.Change::creditNoteId, ReturnedQuantities.Change::quantity, BigDecimal::add));
         return new TradeDocumentsResponse(found.stream().limit(DOCUMENTS).map(one -> new TradeDocumentsResponse.Document(one.getKind(),
-            one.getInvoiceId(), one.getNumber(), one.getIssueDate(), one.getPartnerName(), item == null ? null : one.getQuantity(),
+            one.getInvoiceId(), one.getNumber(), one.getIssueDate(), one.getPartnerName(), item == null ? null
+                : one.getQuantity().add(sentBack.getOrDefault(one.getDocumentId(), BigDecimal.ZERO)),
             one.getSupplyAmount())).toList(), found.size() > DOCUMENTS);
     }
 
-    private List<Traded> traded(String project, boolean sales, TradePeriod period) {
-        List<Traded> found = sales ? trades.sold(project, period.from(), period.to()) : trades.bought(project, period.from(), period.to());
+    private List<Traded> traded(String project, boolean sales, TradePeriod period, List<ReturnedQuantities.Change> sentBack) {
+        List<Traded> found = new ArrayList<>(sales ? trades.sold(project, period.from(), period.to())
+            : trades.bought(project, period.from(), period.to()));
+        sentBack.stream().filter(one -> !one.lastOn().isBefore(period.from()) && !one.lastOn().isAfter(period.to())).forEach(found::add);
         return found.stream().sorted(Comparator.comparing(Traded::getLastOn)).toList();
     }
 

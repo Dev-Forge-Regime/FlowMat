@@ -109,6 +109,64 @@ class TradeStatusIntegrationTest extends IntegrationTestSupport {
         addsUp("purchase", "10000", "10000", "1000");
     }
 
+    /** What went back comes off once, on the day of the credit note that takes its money off; not before, and not for an offset. */
+    @Test
+    void goodsSentBackComeOffWithTheirCreditNote() throws Exception {
+        start();
+        String mill = partner("Mill", false);
+        JsonNode order = ok(post("/purchase-orders"), Map.of("projectId", project, "supplierName", "Mill",
+            "lines", List.of(Map.of("itemId", bread, "quantity", 10, "unitPrice", 1000))));
+        String path = "/purchase-orders/" + order.path("purchaseOrderId").asText();
+        ok(post(path + "/order"), null);
+        String line = order.path("lines").get(0).path("lineId").asText();
+        JsonNode received = ok(post(path + "/receipts"), Map.of("requestId", id(), "lines", List.of(Map.of("lineId", line, "quantity", 10,
+            "location", "R1")))).path("receipts").get(0);
+        JsonNode bought = bill(mill, received.path("receiptId").asText(), earlier);
+        String back = ok(post(path + "/returns"), Map.of("requestId", id(), "lineId", line, "inventoryId", received.path("inventoryId").asText(),
+            "quantity", 4, "reason", "Wet", "replacement", false)).path("returns").get(0).path("returnId").asText();
+        ok(post(path + "/returns/" + back + "/credit"), Map.of("amount", 4400, "creditNote", "RC-1"));
+        // Its money is still in the amounts, so its quantity is too.
+        JsonNode row = row(status("purchase", "item"), bread);
+        won(row.path("quantity"), "0");
+        won(row.path("earlierQuantity"), "10");
+
+        // Two notes share the return: the quantity comes off on the first and stays off when that one is cancelled.
+        String first = ok(post("/purchase-credit-notes"), forReturn(bought, "2000", back, 2200)).path("creditNoteId").asText();
+        ok(post("/purchase-credit-notes"), forReturn(bought, "1000", back, 1100));
+        returnedOnce("-3000");
+        ok(post("/purchase-credit-notes/" + first + "/cancel"), Map.of("reason", "Wrong"));
+        returnedOnce("-1000");
+
+        // The rest off, letting the receipt go: the invoice's 10 are all off, the 4 among them, and billed again they are 10.
+        Map<String, Object> rest = forReturn(bought, "9000", back, 3300);
+        rest.put("freeReceipts", true);
+        ok(post("/purchase-credit-notes"), rest);
+        row = row(status("purchase", "item"), bread);
+        won(row.path("quantity"), "-10");
+        won(row.path("earlierQuantity"), "10");
+        addsUp("purchase", "-10000", "-10000", "10000");
+        bill(mill, received.path("receiptId").asText(), today);
+        won(row(status("purchase", "partner_item"), bread).path("quantity"), "0");
+    }
+
+    private void returnedOnce(String supply) throws Exception {
+        for (String by : List.of("item", "partner_item")) {
+            JsonNode row = row(status("purchase", by), bread);
+            won(row.path("quantity"), "-4");
+            won(row.path("earlierQuantity"), "10");
+        }
+        addsUp("purchase", supply, supply, "10000");
+        JsonNode documents = ok(asked("/trade-status/documents", "purchase").param("itemId", bread).param("unitCode", "ea"), null).path("documents");
+        assertThat(documents.valueStream().map(one -> one.path("quantity").decimalValue()).reduce(BigDecimal.ZERO, BigDecimal::add))
+            .isEqualByComparingTo("-4");
+    }
+
+    private Map<String, Object> forReturn(JsonNode invoice, String supply, String returnId, int amount) {
+        Map<String, Object> body = credit(invoice, supply, false);
+        body.put("credits", List.of(Map.of("returnId", returnId, "amount", amount)));
+        return body;
+    }
+
     @Test
     void badQuestionsAndStrangersAreRefused() throws Exception {
         start();
