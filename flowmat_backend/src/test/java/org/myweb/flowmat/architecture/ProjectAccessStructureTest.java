@@ -89,7 +89,7 @@ class ProjectAccessStructureTest {
         UNUSED
     }
 
-    private static final int EXCEPTION_COUNT = 109;
+    private static final int EXCEPTION_COUNT = 110;
 
     /**
      * The methods taking a project id that do not check themselves, by {@code context.package.Class.method(ParameterTypes)}.
@@ -194,6 +194,8 @@ class ProjectAccessStructureTest {
         entry("workforce.application.LaborPremiumService.inForce(String,String)", Reason.CALLERS_CHECK),
         // The project context's own lookups: membership (the check itself and the lists notifications are sent to), the
         // project's calendar and organization, and the workflow count kept on the project, all called after the caller's check.
+        // Only ever refuses: whether the project's ERP is still here, after the access check or as Hibernate writes the record (ADR-124).
+        entry("project.application.ErpWriteGate.requireErpHere(String)", Reason.CALLERS_CHECK),
         entry("project.application.ProjectCalendarService.date(String,Instant)", Reason.CALLERS_CHECK),
         entry("project.application.ProjectCalendarService.today(String)", Reason.CALLERS_CHECK),
         entry("project.application.ProjectDirectoryService.moduleOn(String,EditionModule)", Reason.CALLERS_CHECK),

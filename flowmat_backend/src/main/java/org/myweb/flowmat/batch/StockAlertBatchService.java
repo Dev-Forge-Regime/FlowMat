@@ -8,6 +8,7 @@ import org.myweb.flowmat.domain.inventory.application.StockAlertService;
 import org.myweb.flowmat.domain.inventory.domain.entity.StockAlert;
 import org.myweb.flowmat.domain.inventory.repository.InventoryRepository;
 import org.myweb.flowmat.domain.inventory.repository.StockAlertRepository;
+import org.myweb.flowmat.domain.project.application.publicapi.ErpMoves;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
@@ -24,6 +25,7 @@ public class StockAlertBatchService {
     private final InventoryRepository inventoryRepository;
     private final StockAlertRepository stockAlertRepository;
     private final StockAlertService stockAlertService;
+    private final ErpMoves erpMoves;
 
     @Scheduled(
         fixedDelayString = "${app.stock-alert.sweep-interval:PT5M}",
@@ -32,7 +34,13 @@ public class StockAlertBatchService {
     public void sweep() {
         Set<String> inventoryIds = new LinkedHashSet<>(inventoryRepository.findIdsWithThresholds());
         inventoryIds.addAll(inventoryRepository.findIdsHoldingDatedLots());
-        stockAlertRepository.findAllByResolvedYn("N").stream().map(StockAlert::getInventoryId).forEach(inventoryIds::add);
+        // Where the ERP has moved, this stock is old: nobody is told about it and its alerts stay as they were (ADR-124 decision 5).
+        Set<String> moved = erpMoves.movedProjects();
+        stockAlertRepository.findAllByResolvedYn("N").stream().filter(alert -> !moved.contains(alert.getProjectId()))
+            .map(StockAlert::getInventoryId).forEach(inventoryIds::add);
+        if (!moved.isEmpty()) {
+            inventoryRepository.findIdsOfProjects(moved).forEach(inventoryIds::remove);
+        }
         int failed = 0;
         for (String inventoryId : inventoryIds) {
             try {

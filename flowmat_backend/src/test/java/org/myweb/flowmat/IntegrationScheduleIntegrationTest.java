@@ -231,6 +231,34 @@ class IntegrationScheduleIntegrationTest extends IntegrationTestSupport {
         assertThat(jdbc.queryForObject("select next_run_at > now() from integration_job where job_id = ?", Boolean.class, jobId)).isTrue();
     }
 
+    /** docs/architecture/adr/ADR-124-erp-moved-mark.md decision 5: nothing is brought into an ERP that moved, and the schedule is kept. */
+    @Test
+    void aScheduleWaitsWhileTheErpIsMovedAndGoesOnAfterwards() throws Exception {
+        String tag = tag();
+        String jobId = job("pull_items");
+        data(call(DEMO_OWNER, put(jobs() + "/" + jobId + "/schedule"), schedule("0 6 * * *", true, 1)));
+        answer.set("{\"items\":[{\"sku\":\"MOVED-%s\"}]}".formatted(tag));
+        ProductMoves.moved(jdbc, DEMO_PROJECT);
+        try {
+            for (int time = 0; time < 4; time++) {
+                due(jobId);
+                runService.runDue();
+            }
+            assertThat(scheduledRuns(jobId)).isZero();
+            assertThat(failures(jobId)).isZero();
+            String refused = call(DEMO_OWNER, post(jobs() + "/" + jobId + "/runs"), null).andExpect(status().isConflict())
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+            assertThat(refused).contains(ProductMoves.REFUSAL);
+            assertThat(readAs.get()).as("the source was not read").isNull();
+        } finally {
+            ProductMoves.forget(jdbc, DEMO_PROJECT);
+        }
+        due(jobId);
+        runService.runDue();
+        assertThat(scheduledRuns(jobId)).isOne();
+        assertThat(jdbc.queryForObject("select count(*) from item where item_code = ?", Integer.class, "MOVED-" + tag)).isOne();
+    }
+
     private String job(String kind) throws Exception {
         String version = data(call(DEMO_OWNER, post("/projects/" + DEMO_PROJECT + "/http-profiles"), """
             {"name":"Schedule %s","baseOrigin":"https://supplier.example.com","enabled":true,

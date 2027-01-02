@@ -2,11 +2,13 @@ package org.myweb.flowmat.domain.project.application;
 
 import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.project.api.dto.request.ProjectEditionRequest;
 import org.myweb.flowmat.domain.project.api.dto.response.ProjectEditionResponse;
 import org.myweb.flowmat.domain.project.domain.entity.ProjectEdition;
 import org.myweb.flowmat.domain.project.repository.ProjectEditionRepository;
+import org.myweb.flowmat.domain.project.repository.ProjectProductMoveRepository;
 import org.myweb.flowmat.domain.project.repository.ProjectRepository;
 import org.myweb.flowmat.global.exception.BusinessException;
 import org.myweb.flowmat.global.exception.ErrorCode;
@@ -26,6 +28,8 @@ public class ProjectEditionService {
     private final ProjectRepository projects;
     private final ProjectAccessService access;
     private final EditionGate gate;
+    private final ProjectProductMoveRepository moves;
+    private final ProductMoveSettings moveSettings;
 
     public ProjectEditionResponse get(String projectId) {
         access.requireProjectReadAccess(projectId);
@@ -66,10 +70,13 @@ public class ProjectEditionService {
         return response(projectId, saved);
     }
 
-    private static ProjectEditionResponse response(String projectId, ProjectEdition edition) {
-        return edition == null ? new ProjectEditionResponse(projectId, true, true, true, 0, null, null)
+    private ProjectEditionResponse response(String projectId, ProjectEdition edition) {
+        List<ProjectEditionResponse.Move> moved = moves.findAllByProjectIdAndReturnedAtIsNullOrderByProduct(projectId).stream()
+            .map(move -> new ProjectEditionResponse.Move(move.getProduct(), move.getMovedAt(), moveSettings.urlOf(move.getProduct())))
+            .toList();
+        return edition == null ? new ProjectEditionResponse(projectId, true, true, true, 0, null, null, moved)
             : new ProjectEditionResponse(projectId, edition.isErpEnabled(), edition.isMesEnabled(), edition.isFlowEnabled(),
-                edition.getVersion(), edition.getUpdatedBy(), edition.getUpdatedAt());
+                edition.getVersion(), edition.getUpdatedBy(), edition.getUpdatedAt(), moved);
     }
 
     private static BusinessException bad(String message) {

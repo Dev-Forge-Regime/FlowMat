@@ -11,7 +11,7 @@ import java.util.TreeSet;
 import org.yaml.snakeyaml.Yaml;
 
 /** The product's module catalog, {@code modules.yml} at the repository root, as the catalog tests read it. */
-final class ModuleCatalog {
+public final class ModuleCatalog {
 
     static final String FILE = "modules.yml";
 
@@ -24,7 +24,7 @@ final class ModuleCatalog {
     }
 
     /** Tests run in {@code flowmat_backend}; the catalog is one directory up, at the product root. */
-    static ModuleCatalog load() {
+    public static ModuleCatalog load() {
         for (Path directory = Path.of("").toAbsolutePath(); directory != null; directory = directory.getParent()) {
             Path file = directory.resolve(FILE);
             if (Files.isRegularFile(file)) {
@@ -52,7 +52,7 @@ final class ModuleCatalog {
     }
 
     /** The modules built into the backend: every {@code backend-module} that is past {@code proposed}. */
-    List<Map<String, Object>> backendModules() {
+    public List<Map<String, Object>> backendModules() {
         return modules().stream()
             .filter(module -> "backend-module".equals(module.get("kind")) && !"proposed".equals(module.get("status")))
             .toList();
@@ -67,7 +67,7 @@ final class ModuleCatalog {
         return strings(yaml.get("unowned_tables"));
     }
 
-    static String id(Map<String, Object> module) {
+    public static String id(Map<String, Object> module) {
         return (String) module.get("id");
     }
 

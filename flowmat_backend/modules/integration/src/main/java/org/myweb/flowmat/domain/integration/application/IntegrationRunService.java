@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeSet;
 import org.myweb.flowmat.domain.catalog.application.publicapi.ItemImportCommand;
 import org.myweb.flowmat.domain.connector.application.publicapi.ConnectorHttpGateway;
@@ -25,6 +26,7 @@ import org.myweb.flowmat.domain.integration.repository.IntegrationJobRepository;
 import org.myweb.flowmat.domain.integration.repository.IntegrationRunRepository;
 import org.myweb.flowmat.domain.inventory.application.publicapi.StockImportCommand;
 import lombok.extern.slf4j.Slf4j;
+import org.myweb.flowmat.domain.project.application.publicapi.ErpMoves;
 import org.myweb.flowmat.domain.project.application.publicapi.ProjectAccess;
 import org.myweb.flowmat.domain.project.application.publicapi.ProjectCalendarQuery;
 import org.myweb.flowmat.global.exception.BusinessException;
@@ -61,6 +63,7 @@ public class IntegrationRunService {
     private final IntegrationRunRepository runs;
     private final ProjectAccess access;
     private final ProjectCalendarQuery calendar;
+    private final ErpMoves erpMoves;
     private final ConnectorProfileQuery profiles;
     private final ConnectorHttpGateway gateway;
     private final ConnectorMappingQuery mappings;
@@ -72,7 +75,7 @@ public class IntegrationRunService {
     private final TransactionTemplate transaction;
 
     public IntegrationRunService(IntegrationJobService jobService, IntegrationJobRepository jobs, IntegrationRunRepository runs,
-                                 ProjectAccess access, ProjectCalendarQuery calendar, ConnectorProfileQuery profiles, ConnectorHttpGateway gateway,
+                                 ProjectAccess access, ProjectCalendarQuery calendar, ErpMoves erpMoves, ConnectorProfileQuery profiles, ConnectorHttpGateway gateway,
                                  ConnectorMappingQuery mappings, ItemImportCommand items, StockImportCommand stock, StockPush push, IdGenerator ids,
                                  ObjectMapper json, PlatformTransactionManager transactions) {
         this.jobService = jobService;
@@ -80,6 +83,7 @@ public class IntegrationRunService {
         this.runs = runs;
         this.access = access;
         this.calendar = calendar;
+        this.erpMoves = erpMoves;
         this.profiles = profiles;
         this.gateway = gateway;
         this.mappings = mappings;
@@ -135,6 +139,8 @@ public class IntegrationRunService {
     /** Takes a run of the job: one at a time per job. */
     String claim(String projectId, String jobId, String trigger, OffsetDateTime scheduledFor, String user) {
         IntegrationJob job = jobs.lock(jobId, projectId).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+        // A pull writes items or stock: refused before the source is read, and not kept as a failed run (ADR-124 decision 2).
+        if (!"push_stock".equals(job.getKind())) erpMoves.requireErpHere(projectId);
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
         if (!free(job.getJobId(), now)) throw new BusinessException(ErrorCode.CONFLICT, "This job is running; wait for it to finish.");
         return insert(job, trigger, scheduledFor, user, now);
@@ -143,6 +149,7 @@ public class IntegrationRunService {
     /** The due jobs' runs, each job's next time moved on. A job whose last run is still going skips this time. */
     List<Claimed> claimDue(OffsetDateTime now) {
         List<Claimed> claimed = new ArrayList<>();
+        Set<String> moved = erpMoves.movedProjects();
         for (IntegrationJob job : jobs.lockDue(now, DUE_BATCH)) {
             OffsetDateTime slot = job.getNextRunAt();
             OffsetDateTime next;
@@ -157,6 +164,9 @@ public class IntegrationRunService {
                 continue;
             }
             job.setNextRunAt(next);
+            // Where the ERP has moved there is nothing to bring in here and only old stock to send. The schedule goes on when the
+            // mark is lifted; a failed run would switch it off (ADR-124 decision 5).
+            if (moved.contains(job.getProjectId())) continue;
             // A time already run, which a server with a slow clock could set again, is not run twice.
             if (runs.existsByJobIdAndScheduledFor(job.getJobId(), slot)) continue;
             if (!free(job.getJobId(), now)) {

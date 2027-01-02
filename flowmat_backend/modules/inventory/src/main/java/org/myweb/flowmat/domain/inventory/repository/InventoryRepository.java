@@ -149,6 +149,12 @@ public interface InventoryRepository extends JpaRepository<Inventory, String>, J
     @Query("select i from Inventory i where i.inventoryId = :id")
     Optional<Inventory> findForUpdate(@Param("id") String inventoryId);
 
+    @Query("select i.projectId from Inventory i where i.inventoryId = :id")
+    Optional<String> findProjectIdOf(@Param("id") String inventoryId);
+
+    @Query("select i.inventoryId from Inventory i where i.projectId in :projectIds")
+    List<String> findIdsOfProjects(@Param("projectIds") Collection<String> projectIds);
+
     /** Active rows that have a threshold to watch. */
     @Query("select i.inventoryId from Inventory i where i.deletedYn = 'N' and (i.minThreshold > 0 or i.maxThreshold is not null)")
     List<String> findIdsWithThresholds();
