@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { httpClient } from '../../../shared/api/httpClient'
 import { unwrapApiResponse } from '../../../shared/api/unwrapApiResponse'
 import type { ApiEnvelope } from '../../../shared/types/api'
@@ -43,4 +43,34 @@ export async function fetchAllSalesPrices(projectId: string): Promise<SalesPrice
 
 export async function fetchAllCustomerItemCodes(projectId: string): Promise<CustomerItemCodeDto[]> {
   return unwrapApiResponse(await httpClient.get<ApiEnvelope<CustomerItemCodeDto[]>>(`/customer-item-codes?projectId=${encodeURIComponent(projectId)}`))
+}
+
+/** Every customer's prices, read anew each time they are about to be changed together. */
+export function useAllSalesPricesQuery(projectId: string) {
+  return useQuery<SalesPriceDto[]>({
+    queryKey: ['sales-prices', projectId, 'all'],
+    enabled: Boolean(projectId),
+    staleTime: 0,
+    queryFn: () => fetchAllSalesPrices(projectId),
+  })
+}
+
+export interface PriceChangeInput {
+  dryRun: boolean
+  /** The first day the new prices hold; null for today. */
+  from: string | null
+  /** Only to look: what is saved are the rows' own new prices. */
+  rule: { by: string; value: string; unit: string; round: string } | null
+  rows: { priceId: string; version?: number | null; now?: string; unitPrice?: string }[]
+}
+
+/** Many prices at once (docs/architecture/adr/ADR-128-price-changes.md); an answer's line is the row's place from 1. */
+export function usePriceChangeMutation(projectId: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: PriceChangeInput) =>
+      unwrapApiResponse(await httpClient.post<ApiEnvelope<SheetResultDto>>('/sales-prices/change', { projectId, ...input })),
+    onSettled: (_told, _error, input) => input.dryRun ? undefined : Promise.all([
+      client.invalidateQueries({ queryKey: ['sales-prices', projectId] }), client.invalidateQueries({ queryKey: ['sales-price-tiers', projectId] })]),
+  })
 }

@@ -23,6 +23,7 @@ import { OrderPurchasePanel } from './OrderPurchasePanel'
 import { PastPrices } from './PastPrices'
 import { PlanSuggestionsPanel } from './PlanSuggestionsPanel'
 import { SalesMarginPanel } from './SalesMarginPanel'
+import { PriceChangePanel } from './PriceChangePanel'
 import { PriceListPanel } from './PriceListPanel'
 import { DueDatesPanel } from './DueDatesPanel'
 import { CustomerCodeEntry } from './CustomerCodeEntry'
@@ -288,6 +289,7 @@ export function SalesOrdersRoute() {
         </table>}
         <MoreRows query={query} shown={orders.length} />
         <PriceListPanel projectId={projectId} customers={customers} partners={partnersQuery.data ?? []} items={items} itemIds={itemIds} />
+        <PriceChangePanel projectId={projectId} partners={partnersQuery.data ?? []} items={allItems ?? []} />
         <CustomerCodesPanel projectId={projectId} customers={customers} partners={partnersQuery.data ?? []} items={items} itemIds={itemIds} />
       </section>
 

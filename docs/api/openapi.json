@@ -16758,6 +16758,65 @@
         },
         "type" : "object"
       },
+      "PriceChangeRequest" : {
+        "properties" : {
+          "dryRun" : {
+            "type" : "boolean"
+          },
+          "from" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "projectId" : {
+            "type" : "string"
+          },
+          "rows" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PriceChangeRequestRow"
+            },
+            "type" : "array"
+          },
+          "rule" : {
+            "$ref" : "#/components/schemas/PriceChangeRequestRule"
+          }
+        },
+        "type" : "object"
+      },
+      "PriceChangeRequestRow" : {
+        "properties" : {
+          "now" : {
+            "type" : "string"
+          },
+          "priceId" : {
+            "type" : "string"
+          },
+          "unitPrice" : {
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PriceChangeRequestRule" : {
+        "properties" : {
+          "by" : {
+            "type" : "string"
+          },
+          "round" : {
+            "type" : "string"
+          },
+          "unit" : {
+            "type" : "string"
+          },
+          "value" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "ProcessConnectionCreateRequest" : {
         "properties" : {
           "capacity" : {
@@ -28272,7 +28331,7 @@
       "url" : "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
     "title" : "FlowMat API",
-    "version" : "2.48.0"
+    "version" : "2.49.0"
   },
   "openapi" : "3.1.0",
   "paths" : {
@@ -44635,6 +44694,32 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ApiResponseSalesPriceResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sales-price-controller" ]
+      }
+    },
+    "/sales-prices/change" : {
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PriceChangeRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseSheetResponse"
                 }
               }
             },
