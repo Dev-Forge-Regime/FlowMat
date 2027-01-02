@@ -51,7 +51,7 @@ for (const failure of ['network', 'gateway', 'business'] as const) {
       buffer: Buffer.from('item_code,location,quantity\nMATERIAL,SRC,9\n') })
     const receive = panel.getByRole('button', { name: 'Receive 1 line', exact: true })
     await receive.click()
-    await expect(panel.getByRole('alert')).toContainText(failure === 'network' ? 'Failed to fetch'
+    await expect(panel.getByRole('alert')).toContainText(failure === 'network' ? 'The server did not answer. Look whether it was saved before you try again.'
       : failure === 'gateway' ? 'Gateway response failed' : 'Stock is temporarily unavailable')
     if (failure === 'business') {
       await expect(receive).toBeEnabled()

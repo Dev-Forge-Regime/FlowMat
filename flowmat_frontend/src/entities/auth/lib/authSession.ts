@@ -67,6 +67,19 @@ export const tokenStorage = {
   },
 }
 
+// Signed out in another tab: the shared mark is gone, and this tab's token must not go on working.
+if (isBrowser()) {
+  window.addEventListener('storage', (event) => {
+    const removed = (event.key === COOKIE_SESSION_KEY || event.key === null) && event.newValue === null
+    if (!removed) return
+    if (accessToken !== null) {
+      sessionVersion += 1
+      accessToken = null
+    }
+    notifyAuthChanged()
+  })
+}
+
 let refreshPromise: { version: number; promise: Promise<boolean> } | null = null
 
 async function performRefresh(version: number): Promise<boolean> {

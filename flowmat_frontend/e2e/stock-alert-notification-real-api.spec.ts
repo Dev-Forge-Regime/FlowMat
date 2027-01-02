@@ -70,8 +70,8 @@ test('a stock alert tells only the project owner once per opening and opens the 
   expect(history.find((row: { stockAlertId: string }) => row.stockAlertId === firstAlert)).toMatchObject({ resolved: true })
 
   await page.goto('/')
-  await page.getByRole('textbox', { name: 'demo-owner' }).fill('demo-owner')
-  await page.getByRole('textbox', { name: '••••••••' }).fill('demo1234')
+  await page.getByPlaceholder('demo-owner').fill('demo-owner')
+  await page.getByPlaceholder('••••••••').fill('demo1234')
   await page.getByRole('button', { name: 'Log in', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Logout', exact: true })).toBeVisible()
   const panel = page.getByRole('region', { name: 'Notifications', exact: true })
