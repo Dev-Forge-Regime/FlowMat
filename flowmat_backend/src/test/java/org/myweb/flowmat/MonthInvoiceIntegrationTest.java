@@ -131,6 +131,19 @@ class MonthInvoiceIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
+    void nothingIsToldOfAnotherProjectsShipment() throws Exception {
+        String theirs = ship(bakery, month.atDay(3), "1", "1000");
+        ok(post("/sales-invoices/month-end"), batch("theirs", row(bakery, "taxable", theirs)));
+        threeCustomersOfAMonth();
+        // Invoiced there, and not there at all: here both are only no shipment of this customer's.
+        JsonNode rows = ok(post("/sales-invoices/month-end"), batch("probe", row(bakery, "taxable", theirs), row(cafe, "taxable", "no-such")))
+            .path("rows");
+        assertThat(rows.findValuesAsText("reason")).containsExactly("refused", "refused");
+        assertThat(rows.get(0).path("message").asText()).startsWith("Choose shipments to A Bakery");
+        assertThat(rows.get(1).path("message").asText()).startsWith("Choose shipments to B Cafe");
+    }
+
+    @Test
     void twoPeopleAtOnceBillNothingTwice() throws Exception {
         List<Map<String, Object>> rows = new ArrayList<>();
         List<String> sent = new ArrayList<>();

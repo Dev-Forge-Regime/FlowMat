@@ -185,7 +185,8 @@ public class MonthInvoiceService {
 
     /** What changed since the shipments were shown, told apart so that the screen can say it. */
     private String reason(String project, Collection<String> asked) {
-        if (!invoiced.findAllByShipmentIdIn(asked).isEmpty()) {
+        // Only this project's: nothing is told of another's shipment, not even that it is there.
+        if (invoiced.findAllByShipmentIdIn(asked).stream().anyMatch(one -> project.equals(one.getProjectId()))) {
             return "already_invoiced";
         }
         return shipments.find(project, asked).stream().anyMatch(one -> !one.shipped()) ? "shipment_cancelled" : "refused";

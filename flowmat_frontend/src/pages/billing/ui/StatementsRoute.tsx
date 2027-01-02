@@ -50,7 +50,7 @@ export function StatementsRoute() {
     {query.data && !backwards && <>
       <p className="no-print">{t('{count} customers with nothing in the period and no balance are left out.', { count: query.data.nothing })}</p>
       {all.length === 0 ? <p role="status">{t('No customer has a statement for this period.')}</p>
-        : <table aria-label={t('Statements to print')} className="no-print" data-width="full" data-align="left">
+        : <div className="ui-scroll-x no-print" role="group" aria-label={t('Statements to print')} tabIndex={0}><table aria-label={t('Statements to print')} data-width="full" data-align="left">
           <thead><tr><th><input type="checkbox" aria-label={t('All customers')} checked={chosen.length === all.length}
             onChange={(event) => setLeftOut(event.target.checked ? new Set() : new Set(all.map((one) => one.partnerId)))} /></th>
             <th>{t('Customer')}</th><th className="num">{t('Entries')}</th><th className="num">{t('Closing balance')}</th></tr></thead>
@@ -64,7 +64,7 @@ export function StatementsRoute() {
             <td>{one.partnerName}</td><td className="num">{one.entries.length}</td>
             <td className="num">{balanceText(one.closingBalance, 'receivable')}</td>
           </tr>)}</tbody>
-        </table>}
+        </table></div>}
       {chosen.map((one) => <article key={one.partnerId} className="statement-sheet" aria-label={t('Statement of {name}', { name: one.partnerName })}>
         <StatementSheet ledger={{ ...one, side: 'receivable', from: query.data.from, to: query.data.to }} company={company}
           partner={partners.find((partner) => partner.partnerId === one.partnerId)} heading="h2" />
