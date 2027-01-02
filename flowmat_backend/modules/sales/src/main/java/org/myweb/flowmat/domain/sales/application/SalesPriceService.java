@@ -195,6 +195,31 @@ public class SalesPriceService {
         return response(tier, catalog.findItems(List.of(tier.getItemId())).get(tier.getItemId()));
     }
 
+    /**
+     * Another price from a later day on, for any quantity (ADR-128 decision 3): what holds until then ends the day before, when it is a
+     * period price, or stays as it is, when it is the price itself. Both or neither, from the version that was looked at.
+     *
+     * @param tierId the period price that holds now; null when the price itself does
+     */
+    @Transactional
+    void changeFrom(String priceId, String tierId, long version, LocalDate day, BigDecimal unitPrice) {
+        SalesPrice price = prices.findForUpdate(priceId).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+        access.requireProjectWriteAccess(price.getProjectId());
+        String note = null;
+        if (tierId == null) {
+            if (price.getVersion() != version) {
+                throw new BusinessException(ErrorCode.CONFLICT, "The price changed since it was opened; reload it and try again.");
+            }
+        } else {
+            SalesPriceTier tier = findTier(tierId);
+            note = tier.getNote();
+            updateTier(tierId, new SalesPriceTierRequest(null, null, null, tier.getMinQuantity(), tier.getValidFrom(), day.minusDays(1),
+                tier.getUnitPrice(), note, version));
+        }
+        createTier(new SalesPriceTierRequest(price.getProjectId(), price.getPartnerId(), price.getItemId(), BigDecimal.ZERO, day, null,
+            unitPrice, note, null));
+    }
+
     /** Removes a quantity and period price; quotes written from it keep theirs. */
     @Transactional
     public void deleteTier(String tierId) {

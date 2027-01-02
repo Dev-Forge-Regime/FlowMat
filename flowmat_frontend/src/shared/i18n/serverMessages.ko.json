@@ -1637,5 +1637,17 @@
 "Send at most {0} rows at a time.": "한 번에 {0}줄까지 올릴 수 있습니다.",
 "The price is a number like 1,200, not {0}.": "단가는 1,200 같은 숫자여야 합니다. 적힌 값: {0}",
 "The sheet has no rows.": "시트에 줄이 없습니다.",
-"{0} items have the code {1}; give the name of one of them as it is here.": "코드가 {1}인 품목이 {0}개입니다. 그 가운데 하나의 이름을 여기 있는 그대로 적어 주세요."
+"{0} items have the code {1}; give the name of one of them as it is here.": "코드가 {1}인 품목이 {0}개입니다. 그 가운데 하나의 이름을 여기 있는 그대로 적어 주세요.",
+"Say how much the prices change.": "단가를 얼마나 바꿀지 적어 주세요.",
+"The change has at most ten whole digits and four decimals.": "바꿀 값은 정수 열 자리, 소수 넷째 자리까지입니다.",
+"The new price would be 0; type one if it is to be free.": "새 단가가 0이 됩니다. 무료로 하려면 직접 적으세요.",
+"The new price would be below 0.": "새 단가가 0보다 작아집니다.",
+"The new prices start today or later.": "새 단가는 오늘이나 그 뒤에 시작해야 합니다.",
+"This price is not there any more.": "이 단가는 이제 없습니다.",
+"by is percent or amount.": "기준은 비율이나 금액입니다.",
+"round is up, down or nearest.": "끝수는 올림, 내림, 반올림 가운데 하나입니다.",
+"unit is 0.01, 1, 10 or 100.": "끝수 단위는 0.01, 1, 10, 100 가운데 하나입니다.",
+"A price from {0} already holds from {1}; end or change that one.": "수량 {0}부터의 단가가 이미 있습니다({1}). 그것을 끝내거나 고치세요.",
+"A price from {0} is there already; change or remove that one first.": "{0}부터 쓰일 단가가 이미 있습니다. 그것을 먼저 고치거나 지우세요.",
+"It has prices by quantity or period; change those one by one.": "수량이나 기간별 단가가 있습니다. 그것을 하나씩 고치세요."
 }

@@ -51,7 +51,8 @@ public final class SheetRun {
         List<SheetResponse.Row> told = new ArrayList<>();
         Map<String, Integer> lines = new HashMap<>();
         for (R row : rows) {
-            int line = lineOf.apply(row) == null ? told.size() + 1 : lineOf.apply(row);
+            Integer given = lineOf.apply(row);
+            int line = given == null ? told.size() + 1 : given;
             Plan planned = null;
             try {
                 planned = plan.apply(row);
@@ -66,7 +67,7 @@ public final class SheetRun {
                 }
                 if (!dryRun) {
                     if (!Objects.equals(seen.apply(row), planned.version())) {
-                        throw new BusinessException(ErrorCode.CONFLICT, "It was changed after the sheet was looked at; look again.");
+                        throw changedSince();
                     }
                     planned.save().run();
                 }
@@ -84,6 +85,11 @@ public final class SheetRun {
     private static SheetResponse.Row row(int line, String outcome, Plan plan, String message) {
         return plan == null ? new SheetResponse.Row(line, outcome, null, null, null, List.of(), null, message)
             : new SheetResponse.Row(line, outcome, plan.partnerName(), plan.itemCode(), plan.itemName(), plan.changes(), plan.version(), message);
+    }
+
+    /** Refuses a row whose value is not what was looked at any more. */
+    public static BusinessException changedSince() {
+        return new BusinessException(ErrorCode.CONFLICT, "It was changed after the sheet was looked at; look again.");
     }
 
     /** Adds the value to what differs, if it does. */
