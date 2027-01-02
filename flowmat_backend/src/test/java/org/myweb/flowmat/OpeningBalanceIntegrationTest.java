@@ -116,6 +116,12 @@ class OpeningBalanceIntegrationTest extends IntegrationTestSupport {
         assertThat(ledger.path("entries").get(0).path("relatedNumber").asText()).isEqualTo("OLD-7");
         assertThat(ledger.path("closingBalance").decimalValue()).isEqualByComparingTo("200000");
 
+        // The statements printed for all customers have them: as entries of their period, and carried forward after it.
+        JsonNode statement = statement(asOf.minusDays(60), calendar.today(project));
+        assertThat(statement.path("entries")).isEqualTo(ledger.path("entries"));
+        assertThat(statement.path("closingBalance").decimalValue()).isEqualByComparingTo("200000");
+        assertThat(statement(asOf.plusDays(1), calendar.today(project)).path("openingBalance").decimalValue()).isEqualByComparingTo("1400000");
+
         // No sale and no tax came of them, and the books are only told of the money.
         assertNoTrade("sales", "/sales-invoices/supply-totals");
         String from = asOf.minusDays(60).toString();
@@ -146,6 +152,9 @@ class OpeningBalanceIntegrationTest extends IntegrationTestSupport {
         JsonNode list = ok(get("/opening-balances").param("projectId", project).param("side", "payable"), null);
         assertThat(list.get(0).path("reference").asText()).isEqualTo("M-2");
         assertNoTrade("purchase", "/purchase-invoices/supply-totals");
+        String books = text(get("/accounting-export").param("projectId", project).param("from", asOf.minusDays(60).toString())
+            .param("to", calendar.today(project).toString()));
+        assertThat(books).contains("PAY-0001").doesNotContain("매입 OPP-");
         // One that money is on stays until the payment is cancelled, as any invoice.
         send(DEMO_OWNER, post("/purchase-invoices/" + list.get(0).path("invoiceId").asText() + "/cancel"), Map.of("reason", "x"), 409);
     }
@@ -182,16 +191,35 @@ class OpeningBalanceIntegrationTest extends IntegrationTestSupport {
     void aClosedMonthAndWrongRequestsAreRefused() throws Exception {
         company();
         LocalDate old = asOf.minusMonths(2);
+        String standing = "/sales-invoices/" + invoiceOf(enter("receivable", List.of(row("partnerCode", "C-1", "amount", "9", "date",
+            old.toString())), false, "before", 200)) + "/cancel";
         ok(post("/period-closes"), Map.of("projectId", project, "throughMonth", java.time.YearMonth.from(old).toString(), "requestId", "c"));
         JsonNode closed = enter("receivable", List.of(row("partnerCode", "C-1", "amount", "1", "date", old.toString()),
             row("partnerCode", "C-1", "amount", "2")), false, "closed", 200);
         assertThat(closed.path("rows").findValuesAsText("outcome")).containsExactly("refused", "entered");
         assertThat(closed.path("rows").get(0).path("message").asText()).startsWith("Closed through");
+        // Nor is one of a closed month cancelled, until the owner opens the month.
+        send(DEMO_OWNER, post(standing), Map.of("reason", "Wrong"), 409);
+        ok(post("/period-closes/reopen"), Map.of("projectId", project, "reason", "Wrong opening balance", "requestId", "r"));
+        ok(post(standing), Map.of("reason", "Wrong"));
 
         enter("both", List.of(row("partnerCode", "C-1", "amount", "1")), true, null, 400);
         enter("receivable", List.of(), true, null, 400);
         enter("receivable", List.of(row("partnerCode", "C-1", "amount", "1")), false, null, 400);
         send("unrelated-user", get("/opening-balances").param("projectId", project).param("side", "payable"), null, 403);
+    }
+
+    private JsonNode statement(LocalDate from, LocalDate to) throws Exception {
+        for (JsonNode one : ok(get("/partner-ledger/statements").param("projectId", project).param("from", from.toString())
+            .param("to", to.toString()), null).path("statements")) {
+            if (bakery.equals(one.path("partnerId").asText())) return one;
+        }
+        throw new AssertionError("The bakery has no statement.");
+    }
+
+    private String invoiceOf(JsonNode entered) {
+        return jdbc.queryForObject("select invoice_id from sales_invoice where project_id = ? and invoice_number = ?", String.class, project,
+            entered.path("rows").get(0).path("number").asText());
     }
 
     private void assertNoTrade(String side, String totals) throws Exception {
