@@ -1095,6 +1095,8 @@ export const ko: Record<string, string> = {
   'Supplier of {item}': '{item} 공급처',
   'No partner is a supplier yet. Make one a supplier under Partners first.': '공급처인 거래처가 없습니다. 거래처 화면에서 먼저 공급처로 정하세요.',
   'Read it again': '다시 읽기',
+  'Read again. What you typed is still here.': '다시 읽었습니다. 적은 것은 그대로 있습니다.',
+  'Changed meanwhile: {codes}. What you typed is still here; check it and save again.': '그 사이 바뀐 것: {codes}. 적은 것은 그대로 있으니 확인하고 다시 저장하세요.',
   'Loading the purchase order...': '발주를 읽는 중...',
   'Back to the purchase order': '발주로 돌아가기',
   'Print the notes': '메모 인쇄',
