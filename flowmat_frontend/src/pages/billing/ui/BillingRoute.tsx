@@ -46,6 +46,7 @@ export function BillingRoute() {
     <Link to="/" className="ui-back-link">{t('Back to home')}</Link>
     <PageHeader title={t('Invoices')}>{form.button}</PageHeader>
     <div className="ui-flex-12">
+      <Link to={`/projects/${encodeURIComponent(projectId)}/billing/month-end`}>{t('Month end in one go')}</Link>
       <Link to={`/projects/${encodeURIComponent(projectId)}/billing/receivables`}>{t('Receivables and payments')}</Link>
       <Link to={`/projects/${encodeURIComponent(projectId)}/billing/payables`}>{t('Supplier invoices and payments')}</Link>
     </div>

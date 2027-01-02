@@ -11,7 +11,9 @@ import {
   preloadBillingRoute,
   preloadInvoicePrintRoute,
   preloadCreditNotePrintRoute,
+  preloadMonthEndRoute,
   preloadPartnerLedgerRoute,
+  preloadStatementsRoute,
   preloadReceivablesRoute,
   preloadCashForecastRoute,
   preloadTradeStatusRoute,
@@ -92,6 +94,12 @@ const InvoicePrintRoute = lazy(() =>
 const CreditNotePrintRoute = lazy(() =>
   preloadCreditNotePrintRoute().then((m) => ({ default: m.CreditNotePrintRoute }))
 )
+const MonthEndRoute = lazy(() =>
+  preloadMonthEndRoute().then((m) => ({ default: m.MonthEndRoute }))
+)
+const StatementsRoute = lazy(() =>
+  preloadStatementsRoute().then((m) => ({ default: m.StatementsRoute }))
+)
 const PartnerLedgerRoute = lazy(() =>
   preloadPartnerLedgerRoute().then((m) => ({ default: m.PartnerLedgerRoute }))
 )
@@ -166,6 +174,7 @@ export const router = createBrowserRouter([{ errorElement: <RouteError />, child
       { path: '/projects/:projectId/billing/invoices/:invoiceId/credit-notes/:creditNoteId', element: withSuspense(<CreditNotePrintRoute />) },
       { path: '/projects/:projectId/billing/collections/:partnerId/reminder', element: withSuspense(<ReminderPrintRoute />) },
       { path: '/projects/:projectId/billing/ledger', element: withSuspense(<PartnerLedgerRoute />) },
+      { path: '/projects/:projectId/billing/statements', element: withSuspense(<StatementsRoute />) },
       { path: '/projects/:projectId/sales/shipments/:shipmentId', element: withSuspense(<ShipmentNoteRoute />) },
       { path: '/projects/:projectId/purchase-orders/:purchaseOrderId/print', element: withSuspense(<PurchaseOrderPrintRoute />) },
       { path: '/projects/:projectId/sales/orders/:salesOrderId/quote', element: withSuspense(<QuotePrintRoute />) },
@@ -195,6 +204,7 @@ export const router = createBrowserRouter([{ errorElement: <RouteError />, child
               { path: '/projects/:projectId/billing/receivables', element: withSuspense(<ReceivablesRoute />) },
               { path: '/projects/:projectId/billing/payables', element: withSuspense(<PayablesRoute />) },
               { path: '/projects/:projectId/billing/collections', element: withSuspense(<CollectionsRoute />) },
+              { path: '/projects/:projectId/billing/month-end', element: withSuspense(<MonthEndRoute />) },
               { path: '/projects/:projectId/billing/status', element: withSuspense(<TradeStatusRoute />) },
               { path: '/projects/:projectId/billing/expenses', element: withSuspense(<ExpensesRoute />) },
               { path: '/projects/:projectId/billing/cash', element: withSuspense(<CashForecastRoute />) },

@@ -699,6 +699,20 @@
         },
         "type" : "object"
       },
+      "ApiResponseCustomerStatementsResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/CustomerStatementsResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseDefectPageResponse" : {
         "properties" : {
           "data" : {
@@ -3822,6 +3836,34 @@
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/MaterialRequirementResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseMonthInvoiceResultResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/MonthInvoiceResultResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseMonthInvoicesResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/MonthInvoicesResponse"
           },
           "message" : {
             "type" : "string"
@@ -8716,6 +8758,55 @@
           },
           "live" : {
             "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "CustomerStatementsResponse" : {
+        "properties" : {
+          "from" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "nothing" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "projectId" : {
+            "type" : "string"
+          },
+          "statements" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CustomerStatementsResponseStatement"
+            },
+            "type" : "array"
+          },
+          "to" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "CustomerStatementsResponseStatement" : {
+        "properties" : {
+          "closingBalance" : {
+            "type" : "number"
+          },
+          "entries" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PartnerLedgerResponseEntry"
+            },
+            "type" : "array"
+          },
+          "openingBalance" : {
+            "type" : "number"
+          },
+          "partnerId" : {
+            "type" : "string"
+          },
+          "partnerName" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -13664,6 +13755,146 @@
             "type" : "string"
           },
           "workOrderTitle" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "MonthInvoiceResultResponse" : {
+        "properties" : {
+          "issued" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "rows" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MonthInvoiceResultResponseRow"
+            },
+            "type" : "array"
+          },
+          "skipped" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "MonthInvoiceResultResponseRow" : {
+        "properties" : {
+          "invoiceId" : {
+            "type" : "string"
+          },
+          "invoiceNumber" : {
+            "type" : "string"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "outcome" : {
+            "type" : "string"
+          },
+          "partnerId" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "totalAmount" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "MonthInvoicesRequest" : {
+        "properties" : {
+          "customers" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MonthInvoicesRequestCustomer"
+            },
+            "type" : "array"
+          },
+          "issueDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "projectId" : {
+            "type" : "string"
+          },
+          "requestId" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "MonthInvoicesRequestCustomer" : {
+        "properties" : {
+          "partnerId" : {
+            "type" : "string"
+          },
+          "shipmentIds" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "taxType" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "MonthInvoicesResponse" : {
+        "properties" : {
+          "companyKnown" : {
+            "type" : "boolean"
+          },
+          "customers" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MonthInvoicesResponseCustomer"
+            },
+            "type" : "array"
+          },
+          "earlierShipments" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "earliestMonth" : {
+            "type" : "string"
+          },
+          "lastDay" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "month" : {
+            "type" : "string"
+          },
+          "projectId" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "MonthInvoicesResponseCustomer" : {
+        "properties" : {
+          "blocked" : {
+            "type" : "string"
+          },
+          "partnerId" : {
+            "type" : "string"
+          },
+          "partnerName" : {
+            "type" : "string"
+          },
+          "shipments" : {
+            "items" : {
+              "$ref" : "#/components/schemas/InvoiceCandidateResponse"
+            },
+            "type" : "array"
+          },
+          "supplyAmount" : {
+            "type" : "number"
+          },
+          "taxType" : {
             "type" : "string"
           }
         },
@@ -27603,7 +27834,7 @@
       "url" : "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
     "title" : "FlowMat API",
-    "version" : "2.45.0"
+    "version" : "2.46.0"
   },
   "openapi" : "3.1.0",
   "paths" : {
@@ -36017,6 +36248,47 @@
         "tags" : [ "partner-ledger-controller" ]
       }
     },
+    "/partner-ledger/statements" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseCustomerStatementsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "partner-ledger-controller" ]
+      }
+    },
     "/partners" : {
       "get" : {
         "parameters" : [ {
@@ -42738,6 +43010,62 @@
           }
         },
         "tags" : [ "billing-controller" ]
+      }
+    },
+    "/sales-invoices/month-end" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "month",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseMonthInvoicesResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "month-invoice-controller" ]
+      },
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MonthInvoicesRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseMonthInvoiceResultResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "month-invoice-controller" ]
       }
     },
     "/sales-invoices/open" : {

@@ -131,6 +131,41 @@ export interface ReleaseInput {
   requestId: string
 }
 
+/** One customer's shipments of a month that wait for an invoice (docs/architecture/adr/ADR-125-month-end-batch.md). */
+export interface MonthCustomerDto {
+  partnerId: string
+  partnerName: string
+  /** That of its newest invoice; taxable when it has none. */
+  taxType: TaxType
+  supplyAmount: number
+  shipments: InvoiceCandidateDto[]
+  /** Why no invoice can be issued for it here; null when one can. */
+  blocked: 'not_customer' | 'too_many_shipments' | 'nothing_to_charge' | null
+}
+
+export interface MonthInvoicesDto {
+  month: string
+  lastDay: string
+  companyKnown: boolean
+  customers: MonthCustomerDto[]
+  earlierShipments: number
+  earliestMonth: string | null
+}
+
+export interface MonthInvoicesInput {
+  issueDate: string
+  customers: { partnerId: string; taxType: TaxType; shipmentIds: string[] }[]
+  requestId: string
+}
+
+export interface MonthInvoiceResultDto {
+  issued: number
+  skipped: number
+  rows: { partnerId: string; outcome: 'issued' | 'skipped'; invoiceId: string | null; invoiceNumber: string | null
+    totalAmount: number | null; reason: 'already_invoiced' | 'shipment_cancelled' | 'cancelled_since' | 'refused' | null
+    message: string | null }[]
+}
+
 export interface AllocationInput {
   invoiceId: string
   amount: number
@@ -287,6 +322,31 @@ export function useInvoiceMutations(projectId: string) {
       onSuccess: refresh,
     }),
   }
+}
+
+/** What waits for an invoice at the end of a month like 2041-09. */
+export function useMonthInvoicesQuery(projectId: string, month: string) {
+  return useQuery<MonthInvoicesDto>({
+    queryKey: [...invoicesKey(projectId), 'month-end', month],
+    enabled: Boolean(projectId) && /^\d{4}-\d{2}$/.test(month),
+    // What is billed is what is seen: always read anew.
+    staleTime: 0,
+    queryFn: async () => unwrapApiResponse(await httpClient.get<ApiEnvelope<MonthInvoicesDto>>(
+      `/sales-invoices/month-end?${new URLSearchParams({ projectId, month })}`)),
+  })
+}
+
+/** Issues one invoice for each customer; read again after a lost answer too, as some may have been issued. */
+export function useIssueMonthInvoices(projectId: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: MonthInvoicesInput) =>
+      unwrapApiResponse(await httpClient.post<ApiEnvelope<MonthInvoiceResultDto>>('/sales-invoices/month-end', { projectId, ...input })),
+    onSettled: () => Promise.all([
+      client.invalidateQueries({ queryKey: invoicesKey(projectId) }),
+      client.invalidateQueries({ queryKey: receivablesKey(projectId) }),
+    ]),
+  })
 }
 
 /** The issued invoices of a period as CSV text, for tax invoices (ADR-056 decision 9). */

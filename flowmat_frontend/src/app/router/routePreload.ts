@@ -119,6 +119,20 @@ export function preloadPartnerLedgerRoute() {
   return partnerLedgerRoutePromise
 }
 
+let monthEndRoutePromise: Promise<typeof import('../../pages/billing/ui/MonthEndRoute')> | null = null
+
+export function preloadMonthEndRoute() {
+  monthEndRoutePromise ??= import('../../pages/billing/ui/MonthEndRoute')
+  return monthEndRoutePromise
+}
+
+let statementsRoutePromise: Promise<typeof import('../../pages/billing/ui/StatementsRoute')> | null = null
+
+export function preloadStatementsRoute() {
+  statementsRoutePromise ??= import('../../pages/billing/ui/StatementsRoute')
+  return statementsRoutePromise
+}
+
 let cashForecastRoutePromise: Promise<typeof import('../../pages/billing/ui/CashForecastRoute')> | null = null
 
 export function preloadCashForecastRoute() {
