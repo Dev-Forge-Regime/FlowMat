@@ -23,6 +23,8 @@ export function ShipPanel({ projectId, order }: { projectId: string; order: Sale
   const shipments = useOrderShipmentsQuery(projectId, order.salesOrderId)
   const { ship, cancel } = useShipmentMutations(projectId, order.salesOrderId)
   const [picks, setPicks] = useState<PicksForm>({})
+  // The choices are read again when stock moves or the window comes back: what was typed since stays.
+  const [edited, setEdited] = useState(false)
   const [shippedOn, setShippedOn] = useState(() => localToday(new Date()))
   const [note, setNote] = useState('')
   const [formError, setFormError] = useState<string | null>(null)
@@ -35,11 +37,16 @@ export function ShipPanel({ projectId, order }: { projectId: string; order: Sale
   const open = lines.filter((line) => line.remainingQuantity > 0)
 
   useEffect(() => {
-    if (options.data) setPicks(suggestedPicks(options.data))
-  }, [options.data])
+    if (options.data && !edited) setPicks(suggestedPicks(options.data))
+  }, [options.data, edited])
+
+  function change(next: PicksForm) {
+    setPicks(next)
+    setEdited(true)
+  }
 
   function setPick(orderLineId: string, at: number, patch: { inventoryId?: string; quantity?: string }) {
-    setPicks({ ...picks, [orderLineId]: (picks[orderLineId] ?? []).map((pick, i) => (i === at ? { ...pick, ...patch } : pick)) })
+    change({ ...picks, [orderLineId]: (picks[orderLineId] ?? []).map((pick, i) => (i === at ? { ...pick, ...patch } : pick)) })
   }
 
   function submit(overLimit = false) {
@@ -51,6 +58,7 @@ export function ShipPanel({ projectId, order }: { projectId: string; order: Sale
     ship.mutate(input, {
       onSuccess: () => {
         requestId.current = newRequestId()
+        setEdited(false)
         setNote('')
         setCredit(null)
         setCreditReason('')
@@ -81,10 +89,10 @@ export function ShipPanel({ projectId, order }: { projectId: string; order: Sale
         <input aria-label={t('Line {n} quantity {m}', { n: line.lineNo, m: at + 1 })} inputMode="decimal" value={pick.quantity}
           data-width="tiny" onChange={(event) => setPick(line.orderLineId, at, { quantity: event.target.value })} />
         <button type="button" aria-label={t('Remove stock {m} of line {n}', { n: line.lineNo, m: at + 1 })}
-          onClick={() => setPicks({ ...picks, [line.orderLineId]: (picks[line.orderLineId] ?? []).filter((_, i) => i !== at) })}>×</button>
+          onClick={() => change({ ...picks, [line.orderLineId]: (picks[line.orderLineId] ?? []).filter((_, i) => i !== at) })}>×</button>
       </div>)}
       {line.stock.length > 0 && <button type="button" data-align="start"
-        onClick={() => setPicks({ ...picks, [line.orderLineId]: [...(picks[line.orderLineId] ?? []), { inventoryId: '', quantity: '' }] })}>
+        onClick={() => change({ ...picks, [line.orderLineId]: [...(picks[line.orderLineId] ?? []), { inventoryId: '', quantity: '' }] })}>
         {t('Add stock')}</button>}
     </fieldset>)}
     {open.length > 0 && <>

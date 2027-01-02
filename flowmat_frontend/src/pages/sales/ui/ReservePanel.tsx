@@ -21,17 +21,24 @@ export function ReservePanel({ projectId, order }: { projectId: string; order: S
   const options = useReservationOptionsQuery(order.salesOrderId)
   const { reserve, release } = useReservationMutations(projectId, order.salesOrderId)
   const [picks, setPicks] = useState<PicksForm>({})
+  // The choices are read again when stock moves or the window comes back: what was typed since stays.
+  const [edited, setEdited] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const requestId = useRef(newRequestId())
   const lines = (options.data?.lines ?? []).filter((line) => line.leftToReserve > 0 && line.stock.length > 0)
   const held = order.lines.filter((line) => (line.reservations ?? []).length > 0)
 
   useEffect(() => {
-    if (options.data) setPicks(suggestedHolds(options.data))
-  }, [options.data])
+    if (options.data && !edited) setPicks(suggestedHolds(options.data))
+  }, [options.data, edited])
+
+  function change(next: PicksForm) {
+    setPicks(next)
+    setEdited(true)
+  }
 
   function setPick(orderLineId: string, at: number, patch: { inventoryId?: string; quantity?: string }) {
-    setPicks({ ...picks, [orderLineId]: (picks[orderLineId] ?? []).map((pick, i) => (i === at ? { ...pick, ...patch } : pick)) })
+    change({ ...picks, [orderLineId]: (picks[orderLineId] ?? []).map((pick, i) => (i === at ? { ...pick, ...patch } : pick)) })
   }
 
   function submit() {
@@ -39,7 +46,7 @@ export function ReservePanel({ projectId, order }: { projectId: string; order: S
     const payload = reservationPayload({ ...options.data, lines }, picks, requestId.current)
     setFormError(payload.error)
     if (!payload.input) return
-    reserve.mutate(payload.input, { onSuccess: () => { requestId.current = newRequestId() } })
+    reserve.mutate(payload.input, { onSuccess: () => { requestId.current = newRequestId(); setEdited(false) } })
   }
 
   return <section aria-label={t('Held stock')} className="ui-grid ui-subsection">
@@ -70,10 +77,10 @@ export function ReservePanel({ projectId, order }: { projectId: string; order: S
         <input aria-label={t('Line {n} quantity to hold {m}', { n: line.lineNo, m: at + 1 })} inputMode="decimal" value={pick.quantity}
           data-width="tiny" onChange={(event) => setPick(line.orderLineId, at, { quantity: event.target.value })} />
         <button type="button" aria-label={t('Remove stock to hold {m} of line {n}', { n: line.lineNo, m: at + 1 })}
-          onClick={() => setPicks({ ...picks, [line.orderLineId]: (picks[line.orderLineId] ?? []).filter((_, i) => i !== at) })}>×</button>
+          onClick={() => change({ ...picks, [line.orderLineId]: (picks[line.orderLineId] ?? []).filter((_, i) => i !== at) })}>×</button>
       </div>)}
       <button type="button" data-align="start"
-        onClick={() => setPicks({ ...picks, [line.orderLineId]: [...(picks[line.orderLineId] ?? []), { inventoryId: '', quantity: '' }] })}>
+        onClick={() => change({ ...picks, [line.orderLineId]: [...(picks[line.orderLineId] ?? []), { inventoryId: '', quantity: '' }] })}>
         {t('Add stock')}</button>
     </fieldset>)}
     {lines.length > 0 && <button type="button" data-align="start" disabled={reserve.isPending} onClick={submit}>
