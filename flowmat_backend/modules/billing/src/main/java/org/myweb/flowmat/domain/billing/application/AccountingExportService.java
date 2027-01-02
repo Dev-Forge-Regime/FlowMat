@@ -126,6 +126,10 @@ public class AccountingExportService {
         Map<String, Optional<PartnerBilling>> partnerOf = new HashMap<>();
 
         for (SalesInvoice one : salesInvoices.findAllByProjectId(project)) {
+            if (one.isOpening()) {
+                // The books have it from before the company moved in (ADR-126); only the money put on it is new to them.
+                continue;
+            }
             Voucher voucher = new Voucher(one.getIssueDate(), one.getInvoiceNumber(), "sales", 0, one.getPartnerName(),
                 BusinessNumber.formatted(one.getPartnerBusinessNumber()), "매출 " + one.getInvoiceNumber());
             voucher.debit(codes.getReceivableAccount(), "외상매출금", one.getTotalAmount());
@@ -180,6 +184,9 @@ public class AccountingExportService {
             period.add(vouchers, voucher, cancelledOn(project, !one.issued(), one.getCancelledAt()));
         }
         for (PurchaseInvoice one : purchaseInvoices.findAllByProjectId(project)) {
+            if (one.isOpening()) {
+                continue;
+            }
             Voucher voucher = new Voucher(one.getIssueDate(), one.getInvoiceNumber(), "purchase", 2, one.getPartnerName(),
                 BusinessNumber.formatted(one.getPartnerBusinessNumber()), "매입 " + one.getInvoiceNumber()
                 + (one.getSupplierInvoiceNumber() == null ? "" : " (" + one.getSupplierInvoiceNumber() + ")"));

@@ -420,3 +420,14 @@
 .month-end__result {
   margin: 12px 0;
 }
+
+/* A wide table scrolls in its own box instead of widening the page. */
+.opening-stack {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* On a phone the fields of a row go on lines of their own. */
+.opening-stack .ui-flex-row,
+.month-end__choices {
+  flex-wrap: wrap;
+}

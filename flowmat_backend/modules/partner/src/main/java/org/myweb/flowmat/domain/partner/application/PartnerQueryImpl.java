@@ -8,6 +8,7 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.partner.application.publicapi.BusinessNumber;
 import org.myweb.flowmat.domain.partner.application.publicapi.PartnerBilling;
+import org.myweb.flowmat.domain.partner.application.publicapi.PartnerKey;
 import org.myweb.flowmat.domain.partner.application.publicapi.PartnerQuery;
 import org.myweb.flowmat.domain.partner.application.publicapi.PartnerView;
 import org.myweb.flowmat.domain.partner.domain.entity.Partner;
@@ -82,5 +83,13 @@ class PartnerQueryImpl implements PartnerQuery {
             return Optional.empty();
         }
         return partners.findByName(projectId, name.trim()).map(PartnerService::view);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PartnerKey> keys(String projectId) {
+        return projectId == null ? List.of() : partners.findAllByProjectId(projectId).stream()
+            .map(partner -> new PartnerKey(partner.getPartnerId(), partner.getPartnerName(), partner.getPartnerCode(),
+                partner.getBusinessNumber(), partner.isCustomer(), partner.isSupplier())).toList();
     }
 }

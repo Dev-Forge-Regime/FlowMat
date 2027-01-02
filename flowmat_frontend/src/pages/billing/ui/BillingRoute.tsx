@@ -190,14 +190,15 @@ function InvoiceList({ projectId }: { projectId: string }) {
       <thead><tr><th>{t('Number')}</th><th>{t('Customer')}</th><th>{t('Issue date')}</th><th>{t('Payment due')}</th><th className="num">{t('Supply')}</th>
         <th className="num">{t('Tax')}</th><th className="num">{t('Total')}</th><th className="num">{t('Received')}</th><th className="num">{t('Balance')}</th><th>{t('Status')}</th><th><span className="sr-only">{t('Row actions')}</span></th></tr></thead>
       <tbody>{invoices.map((one) => <tr key={one.invoiceId} className={one.status === 'cancelled' ? 'is-off' : undefined}>
-        <td className="ui-nowrap-text">{one.invoiceNumber}</td><td>{one.partnerName}</td><td className="ui-nowrap-text">{one.issueDate}</td><td className="ui-nowrap-text">{one.dueDate}</td>
+        <td className="ui-nowrap-text">{one.invoiceNumber}{one.opening && <div className="inspector-hint">{t('Opening balance')}</div>}</td><td>{one.partnerName}</td><td className="ui-nowrap-text">{one.issueDate}</td><td className="ui-nowrap-text">{one.dueDate}</td>
         <td className="num">{won(one.supplyAmount)}</td><td className="num">{won(one.taxAmount)}</td><td className="num">{won(one.totalAmount)}</td>
         <td className="num">{won(one.paidAmount)}</td><td className="num">{won(one.balance)}</td>
         <td><StatusMark tone={one.status === 'cancelled' ? 'off' : one.balance === 0 ? 'good' : 'doing'}>{one.status === 'cancelled' ? t('Cancelled') : one.balance === 0 ? t('Paid in full') : t('Issued')}</StatusMark></td>
         <td className="ui-cluster">
-          <Link to={`/projects/${encodeURIComponent(projectId)}/billing/invoices/${encodeURIComponent(one.invoiceId)}`}>{t('Print')}</Link>
+          {!one.opening && <Link to={`/projects/${encodeURIComponent(projectId)}/billing/invoices/${encodeURIComponent(one.invoiceId)}`}>{t('Print')}</Link>}
           <RowMenu name={one.invoiceNumber} actions={[
-            { label: t('Credit notes'), name: t('Credit note on {number}', { number: one.invoiceNumber }), onSelect: () => setCrediting(one.invoiceId) },
+            // An opening balance has no lines to credit (ADR-126).
+            ...(one.opening ? [] : [{ label: t('Credit notes'), name: t('Credit note on {number}', { number: one.invoiceNumber }), onSelect: () => setCrediting(one.invoiceId) }]),
             { label: t('Write off'), name: t('Write off {number}', { number: one.invoiceNumber }), onSelect: () => setWritingOff(one.invoiceId) },
           ]} />
           {one.status === 'issued' && <>

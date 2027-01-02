@@ -6,7 +6,7 @@ import type { ApiEnvelope } from '../../../shared/types/api'
 export type LedgerSide = 'receivable' | 'payable'
 
 export type LedgerKind = 'invoice' | 'credit_note' | 'write_off' | 'payment' | 'refund' | 'purchase_invoice' | 'supplier_payment'
-  | 'offset'
+  | 'offset' | 'opening_balance'
   | 'purchase_credit_note' | 'supplier_refund'
 
 /** One thing that changed the balance (docs/architecture/adr/ADR-099-partner-ledger.md). */
