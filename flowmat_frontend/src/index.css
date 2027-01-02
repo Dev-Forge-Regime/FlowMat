@@ -3764,6 +3764,10 @@ input[data-width='note-wide'] {
   min-width: 0;
 }
 
+.ui-order-line > .ui-order-line__day {
+  grid-column: 1 / -1;
+}
+
 /* A line or list with a small gap above and below. */
 .ui-tight {
   margin: var(--space-1) 0;
