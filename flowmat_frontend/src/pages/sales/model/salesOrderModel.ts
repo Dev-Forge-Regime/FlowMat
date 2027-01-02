@@ -1,6 +1,7 @@
 import type { SalesOrderDto, SalesOrderInput, SalesOrderStatus } from '../../../entities/sales/api/useSalesOrders'
 import { t } from '../../../shared/i18n/t'
 import { localToday } from '../../../shared/lib/localDate'
+import type { PastedLine } from '../../../shared/lib/pasteLines'
 
 export interface SalesLineForm {
   itemId: string
@@ -24,6 +25,17 @@ export interface SalesOrderForm {
 }
 
 export const EMPTY_LINE: SalesLineForm = { itemId: '', quantity: '', unitPrice: '', note: '' }
+
+/** The most lines the server takes on one order. */
+export const MOST_LINES = 200
+
+const isBlank = (line: SalesLineForm) => !line.itemId && !line.quantity.trim() && !line.unitPrice.trim() && !line.note.trim() && !line.dueDate
+
+/** The lines something is typed on, in their order, and after them the ones read from a sheet; a blank price follows the list (ADR-109). */
+export function withPasted(lines: SalesLineForm[], pasted: PastedLine[]): SalesLineForm[] {
+  return [...lines.filter((line) => !isBlank(line)), ...pasted.map((one) => ({ ...EMPTY_LINE, itemId: one.item.itemId, quantity: one.quantity,
+    unitPrice: one.unitPrice, ...(one.dueDate ? { dueDate: one.dueDate } : {}) }))]
+}
 
 export function emptySalesOrderForm(today: string): SalesOrderForm {
   return { partnerId: '', customerReference: '', orderDate: today, dueDate: '', note: '', lines: [{ ...EMPTY_LINE }] }

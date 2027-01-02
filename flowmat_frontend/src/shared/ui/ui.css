@@ -237,3 +237,53 @@ textarea.ask__input { resize: vertical; font: inherit; }
 
 /* A wide table in a section scrolls by itself; it does not widen the forms under it. */
 @media (max-width: 700px) { .ui-sections { grid-template-columns: minmax(0, 1fr); } .ui-sections > * { min-width: 0; } }
+
+/* Lines copied from a sheet: a field for each column and each row to put right, as many beside each other as fit. */
+.paste-lines__body > *,
+.paste-lines__columns > label {
+  min-width: 0;
+}
+
+.paste-lines__body {
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 8px;
+}
+
+.paste-lines__body textarea {
+  box-sizing: border-box;
+  width: 100%;
+  white-space: pre;
+  overflow-x: auto;
+}
+
+.paste-lines fieldset.paste-lines__columns,
+.paste-lines__row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 130px), 1fr));
+  gap: 8px;
+  align-items: end;
+  min-inline-size: 0;
+}
+
+.paste-lines__columns :is(label, select),
+.paste-lines__row :is(label, input, select) {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.paste-lines__row :is(input, select),
+.paste-lines__columns select {
+  width: 100%;
+}
+
+.paste-lines__row > p {
+  grid-column: 1 / -1;
+}
+
+.paste-lines__row {
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
