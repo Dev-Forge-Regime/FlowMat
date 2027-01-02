@@ -8,10 +8,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.LockSupport;
 import org.junit.jupiter.api.Test;
 import org.myweb.flowmat.global.security.JwtProvider;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,6 +24,8 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * What customers call our items (docs/architecture/adr/ADR-119-customer-item-codes.md): one code an item and one item a code within
@@ -32,6 +38,7 @@ class CustomerItemCodeIntegrationTest extends IntegrationTestSupport {
     @Autowired private ObjectMapper mapper;
     @Autowired private JwtProvider jwt;
     @Autowired private JdbcTemplate jdbc;
+    @Autowired private PlatformTransactionManager transactions;
     private String project;
     private String bread;
     private String cake;
@@ -61,6 +68,45 @@ class CustomerItemCodeIntegrationTest extends IntegrationTestSupport {
         send(delete(path), null, 200);
         send(delete(path), null, 404);
         assertThat(codesOf(bakery)).containsExactly("B-100");
+    }
+
+    @Test
+    void ofTwoChangesAtOnceFromTheSameVersionOneWins() throws Exception {
+        start();
+        String path = "/customer-item-codes/" + send(post("/customer-item-codes"), code(bakery, bread, "B-0", null), 200).path("codeId").asText();
+        // The customer's lock is held until both wait for it, so each has read all it reads before the lock.
+        List<CompletableFuture<Integer>> both = new ArrayList<>();
+        new TransactionTemplate(transactions).executeWithoutResult(held -> {
+            jdbc.queryForObject("select 1 from pg_advisory_xact_lock(hashtext(?))", Integer.class, "customer-item-code|" + project + "|" + bakery);
+            for (String typed : List.of("B-1", "B-2")) {
+                both.add(CompletableFuture.supplyAsync(() -> statusOf(put(path), Map.of("customerItemCode", typed, "expectedVersion", 0))));
+            }
+            long until = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
+            while (waiting() < 2 && System.nanoTime() < until) {
+                LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(20));
+            }
+            assertThat(waiting()).isEqualTo(2);
+        });
+        List<Integer> answers = List.of(both.get(0).get(30, TimeUnit.SECONDS), both.get(1).get(30, TimeUnit.SECONDS));
+        assertThat(answers).containsExactlyInAnyOrder(200, 409);
+        JsonNode saved = send(get("/customer-item-codes").param("projectId", project).param("partnerId", bakery), null, 200).get(0);
+        assertThat(saved.path("customerItemCode").asText()).isEqualTo(answers.get(0) == 200 ? "B-1" : "B-2");
+        assertThat(saved.path("version").asInt()).isEqualTo(1);
+    }
+
+    /** How many wait for this customer's lock. */
+    private int waiting() {
+        return jdbc.queryForObject("select count(*) from pg_locks where locktype = 'advisory' and not granted and objid = "
+            + "(hashtext(?)::bigint & 4294967295)::oid", Integer.class, "customer-item-code|" + project + "|" + bakery);
+    }
+
+    private int statusOf(MockHttpServletRequestBuilder request, Object body) {
+        try {
+            return mvc.perform(request.header("Authorization", "Bearer " + jwt.generateAccessToken(DEMO_OWNER))
+                .contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsBytes(body))).andReturn().getResponse().getStatus();
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     @Test
