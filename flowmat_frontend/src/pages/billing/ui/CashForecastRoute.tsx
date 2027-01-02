@@ -52,7 +52,7 @@ export function CashForecastRoute() {
     {query.isError && <p role="alert">{errorMessage(query.error)}</p>}
     {short && <p role="status">{t('Short by {amount} in the week of {date}.', { amount: won(-(short.balance ?? 0)), date: short.from })}</p>}
     {forecast && <>
-      <div className="ui-scroll-x"><table aria-label={t('Cash forecast')}>
+      <div className="ui-scroll-x" role="group" aria-label={t('Cash forecast')} tabIndex={0}><table aria-label={t('Cash forecast')}>
         <thead><tr><th>{t('Week')}</th><th className="num">{t('In, invoiced')}</th>{estimates && <th className="num">{t('In, estimated')}</th>}
           <th className="num">{t('Out, invoiced')}</th>{estimates && <th className="num">{t('Out, estimated')}</th>}{plans && <th className="num">{t('Out, monthly expenses')}</th>}
           <th className="num">{t('Net')}</th>{opening !== null && <th className="num">{t('Balance')}</th>}</tr></thead>
@@ -63,7 +63,7 @@ export function CashForecastRoute() {
       </table></div>
       <h2>{t('Not in the weeks')}</h2>
       <p className="inspector-hint">{t('The day is not known or is further away, so the balance leaves these out.')}</p>
-      <div className="ui-scroll-x"><table aria-label={t('Not in the weeks')}>
+      <div className="ui-scroll-x" role="group" aria-label={t('Not in the weeks')} tabIndex={0}><table aria-label={t('Not in the weeks')}>
         <thead><tr><th>{t('When')}</th><th className="num">{t('In, invoiced')}</th>{estimates && <th className="num">{t('In, estimated')}</th>}
           <th className="num">{t('Out, invoiced')}</th>{estimates && <th className="num">{t('Out, estimated')}</th>}{plans && <th className="num">{t('Out, monthly expenses')}</th>}<th className="num">{t('Net')}</th></tr></thead>
         <tbody>{apart.map((one) => <tr key={one.label}>

@@ -79,9 +79,9 @@ function MembersPanel({ projectId, owner }: { projectId: string; owner: boolean 
     <div className="ui-card">
       <h2 className="ui-flush">{t('Members')}</h2>
       {actionError && <p className="ui-danger ui-small ui-flush">{actionError}</p>}
-      {isLoading && <p className="ui-faint">{t('Loading members…')}</p>}
+      {isLoading && <p>{t('Loading members…')}</p>}
       {query.isError && <p role="alert">{errorMessage(query.error, t('Failed to load members.'))}</p>}
-      {!isLoading && !query.isError && members.length === 0 && <p className="ui-faint">{t('No members found.')}</p>}
+      {!isLoading && !query.isError && members.length === 0 && <p>{t('No members found.')}</p>}
       {members.length > 0 && (
         <div className="ui-scroll-x"><table aria-label={t('Members')} data-width="full" data-size="body" data-density="roomy">
           <thead>
@@ -219,9 +219,9 @@ function InvitesPanel({ projectId }: { projectId: string }) {
       {formError && <p className="ui-danger ui-small ui-flush">{formError}</p>}
       {actionError && <p className="ui-danger ui-small ui-flush">{actionError}</p>}
 
-      {isLoading && <p className="ui-faint">{t('Loading invitations…')}</p>}
+      {isLoading && <p>{t('Loading invitations…')}</p>}
       {query.isError && <p role="alert">{errorMessage(query.error, t('Failed to load invitations.'))}</p>}
-      {!isLoading && !query.isError && pending.length === 0 && <p className="ui-faint">{t('No pending invitations.')}</p>}
+      {!isLoading && !query.isError && pending.length === 0 && <p>{t('No pending invitations.')}</p>}
       {pending.length > 0 && (
         <div className="ui-scroll-x"><table aria-label={t('Invitations')} data-width="full" data-size="body" data-density="roomy">
           <thead>
@@ -274,7 +274,7 @@ export function ProjectSettingsRoute() {
       <header className="ui-head--page">
         <Link to="/" className="ui-back-link ui-back-link--plain">{t('← Home')}</Link>
         <h1 className="ui-flush">{t('Project Settings')}</h1>
-        <span className="ui-caption ui-faint">{projectId}</span>
+        <span className="ui-caption">{projectId}</span>
       </header>
 
       <ProjectEditionPanel key={`edition-${projectId}`} projectId={projectId} />

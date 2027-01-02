@@ -314,7 +314,7 @@ export function SalesOrdersRoute() {
           <div className="ui-scroll-x"><table aria-label={t('Lines')} className="sales-lines" role="table" data-width="full" data-align="left">
             {/* Laid out as a grid (sales.css): the roles keep it a table to a screen reader. */}
             <thead role="rowgroup"><tr role="row"><th role="columnheader">{t('Item')}</th><th role="columnheader">{t('Quantity')}</th>
-              <th role="columnheader">{t('Unit price')}</th><th role="columnheader">{t('Value')}</th><th role="columnheader" /></tr></thead>
+              <th role="columnheader">{t('Unit price')}</th><th role="columnheader">{t('Value')}</th><th role="columnheader"><span className="sr-only">{t('Row actions')}</span></th></tr></thead>
             <tbody role="rowgroup">{form.lines.map((line, at) => <tr role="row" key={at}>
               <td role="cell"><select aria-label={t('Line {n} item', { n: at + 1 })} value={line.itemId} data-width="item"
                 onChange={(event) => changeLine(at, { itemId: event.target.value })}>

@@ -46,7 +46,7 @@ export function RunCostPanel({ runId }: { runId: string }) {
                   {line.costSource === 'MIXED' && <span className="ui-aside">· {t('item price and making cost')}</span>}
                 </td>
                 <td className="ui-cell--snug ui-right">{line.quantity == null ? '-' : `${formatQty(line.quantity)} ${line.unit ?? ''}`}</td>
-                <td className="ui-cell--snug ui-right" style={{ opacity: line.cost == null ? 0.5 : 1 }}>{line.cost == null ? t('no cost') : formatQty(line.cost)}</td>
+                <td className="ui-cell--snug ui-right">{line.cost == null ? t('no cost') : formatQty(line.cost)}</td>
               </tr>
             ))}
             <tr>
@@ -82,7 +82,7 @@ function UsageAgainstBom({ usage }: { usage: RunMaterialUsageDto }) {
       </p>
       <table data-width="full" data-size="caption">
         <thead>
-          <tr className="ui-dim">
+          <tr>
             <th className="ui-cell--snug ui-left ui-col-head">{t('Item')}</th>
             <th className="ui-cell--snug ui-right ui-col-head">{t('Standard')}</th>
             <th className="ui-cell--snug ui-right ui-col-head">{t('Used')}</th>

@@ -51,7 +51,7 @@
 
 .crm-stage h2 span {
   font-weight: 400;
-  color: var(--text-muted, #6b7280);
+  color: var(--text);
 }
 
 .crm-card {
@@ -80,7 +80,7 @@
 
 .crm-forecast span {
   font-weight: 400;
-  color: var(--text-muted, #6b7280);
+  color: var(--text);
 }
 
 /* A deal's lines: the item takes the room, the numbers stay narrow. */
@@ -114,7 +114,7 @@
 }
 
 .crm-overdue {
-  color: #b45309;
+  color: var(--warning);
 }
 
 /* A phone: the forms go under the pipeline. */

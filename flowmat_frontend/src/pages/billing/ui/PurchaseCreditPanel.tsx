@@ -127,7 +127,7 @@ export function PurchaseCreditPanel({ projectId, invoice, onClose }: { projectId
     {record.isSuccess && <p role="status">{t('{number} recorded.', { number: record.data.creditNumber })}</p>}
     {(notes.data ?? []).length > 0 && <table aria-label={t('Supplier credit notes')} data-width="full" data-align="left">
       <thead><tr><th>{t('Number')}</th><th>{t("Supplier's number")}</th><th>{t('Issue date')}</th><th className="num">{t('Total')}</th>
-        <th>{t('Reason')}</th><th>{t('Status')}</th><th /></tr></thead>
+        <th>{t('Reason')}</th><th>{t('Status')}</th><th><span className="sr-only">{t('Row actions')}</span></th></tr></thead>
       <tbody>{(notes.data ?? []).map((one) => <tr key={one.creditNoteId} className={one.status === 'cancelled' ? 'is-off' : undefined}>
         <td>{one.creditNumber}{one.freesReceipts ? ` · ${t('receipts freed')}` : ''}</td><td>{one.supplierCreditNumber ?? '—'}</td>
         <td>{one.issueDate}</td><td className="num">{won(one.totalAmount)}</td><td>{one.reason}</td>

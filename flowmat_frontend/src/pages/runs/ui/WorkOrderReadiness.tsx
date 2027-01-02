@@ -40,7 +40,7 @@ export function WorkOrderReadiness({ workOrderId, makeable, planned, onMake }: {
     if (quantity <= 0) return <span className="inspector-hint">{t('open work orders make {quantity}', { quantity: formatQty(already) })}</span>
     return (
       <>
-        <button type="button" data-act="tiny" aria-label={t('Make {itemCode} with a work order', { itemCode: material.itemCode })}
+        <button type="button" data-act="tiny" aria-label={t('Make {quantity}: {itemCode} with a work order', { itemCode: material.itemCode, quantity: formatQty(quantity) })}
           onClick={() => onMake?.(material, quantity)}>
           {t('Make {quantity}', { quantity: formatQty(quantity) })}
         </button>

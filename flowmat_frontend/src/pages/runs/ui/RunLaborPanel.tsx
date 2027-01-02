@@ -97,10 +97,10 @@ export function RunLaborPanel({ projectId, runId, open }: { projectId: string; r
       )}
       {data && data.lines.length > 0 && (
         <table aria-label={t('Labor (actual)')} data-width="full" data-size="caption">
-          <thead><tr><th className="ui-left">{t('Worker')}</th><th>{t('Minutes')}</th><th /></tr></thead>
+          <thead><tr><th className="ui-left">{t('Worker')}</th><th>{t('Minutes')}</th><th><span className="sr-only">{t('Row actions')}</span></th></tr></thead>
           <tbody>
             {data.lines.map((line) => (
-              <tr key={line.runLaborId} style={{ opacity: line.cancelled ? 0.5 : 1 }}>
+              <tr key={line.runLaborId}>
                 <td>
                   {line.userId}{line.stepName ? ` · ${line.stepName}` : ''}{laborTimesText(line)}{line.note ? ` · ${line.note}` : ''}
                   {line.cancelled && <span> · {t('cancelled: {reason}', { reason: line.cancelReason ?? '' })}</span>}

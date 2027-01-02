@@ -52,7 +52,7 @@ export function RunExpectedOutputs({
                     ? t('expected {expected} {itemUnit} for {madeQty} made', { expected: formatQty(finished.expected), itemUnit: output.itemUnit, madeQty: formatQty(madeQty) })
                     : t('expected {itemQuantity} {itemUnit}', { itemQuantity: formatQty(output.itemQuantity), itemUnit: output.itemUnit })}
                 </td>
-                <td className="ui-cell ui-right ui-dim8">{t('recorded {quantity}', { quantity: formatQty(recorded) })}</td>
+                <td className="ui-cell ui-right">{t('recorded {quantity}', { quantity: formatQty(recorded) })}</td>
                 <td className="ui-cell" style={{ color: finished && finished.difference < 0 ? 'var(--warning)' : undefined }}>
                   {finished && differenceText(finished.difference, output.itemUnit)}
                   {open && (

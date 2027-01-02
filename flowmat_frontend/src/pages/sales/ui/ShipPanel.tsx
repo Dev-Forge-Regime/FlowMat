@@ -107,7 +107,7 @@ export function ShipPanel({ projectId, order }: { projectId: string; order: Sale
       </div>
     </div>}
     {(shipments.data ?? []).length > 0 && <div className="ui-scroll-x"><table aria-label={t('Shipments')} data-width="full" data-align="left">
-      <thead><tr><th>{t('Number')}</th><th>{t('Shipped on')}</th><th>{t('Status')}</th><th className="num">{t('Value')}</th><th /></tr></thead>
+      <thead><tr><th>{t('Number')}</th><th>{t('Shipped on')}</th><th>{t('Status')}</th><th className="num">{t('Value')}</th><th><span className="sr-only">{t('Row actions')}</span></th></tr></thead>
       <tbody>{(shipments.data ?? []).map((one) => <tr key={one.shipmentId} className={one.status === 'cancelled' ? 'is-off' : undefined}>
         <td>{one.shipmentNumber}</td>
         <td>{one.shippedOn}</td>

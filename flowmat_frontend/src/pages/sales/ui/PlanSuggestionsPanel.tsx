@@ -20,7 +20,7 @@ export function PlanSuggestionsPanel({ projectId, onOpen }: { projectId: string;
       <table aria-label={t('Lines to plan')} data-width="full" data-align="left">
         <thead><tr>
           <th>{t('Number')}</th><th>{t('Customer')}</th><th>{t('Due date')}</th><th>{t('Item')}</th><th className="num">{t('Left to ship')}</th>
-          <th className="num">{t('To plan')}</th><th />
+          <th className="num">{t('To plan')}</th><th><span className="sr-only">{t('Row actions')}</span></th>
         </tr></thead>
         <tbody>{toPlan.map((line) => <tr key={line.lineId}>
           <td>{line.orderNumber} · {line.lineNo}</td>

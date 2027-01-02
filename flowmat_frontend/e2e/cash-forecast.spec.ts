@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { answerAuth, mockedLogin, ok } from './support/mockApi'
+import { expectAccessible } from './support/accessibility'
 
 test.use({ timezoneId: 'UTC', locale: 'en-US' })
 
@@ -39,7 +40,9 @@ test('cash forecast: the week the money runs short', async ({ page }) => {
 
   await page.getByRole('combobox', { name: 'Weeks' }).selectOption('13')
   await expect.poll(() => asked.at(-1)).toBe('13')
+  await expectAccessible(page)
   // It fits a phone: the tables scroll inside their own frame.
   await page.setViewportSize({ width: 390, height: 800 })
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  await expectAccessible(page)
 })
