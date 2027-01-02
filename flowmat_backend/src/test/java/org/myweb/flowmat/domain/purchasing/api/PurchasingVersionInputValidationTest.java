@@ -40,7 +40,7 @@ class PurchasingVersionInputValidationTest {
     @BeforeEach
     void setUp() {
         mvc = MockMvcBuilders.standaloneSetup(new PurchaseSettingController(settings), new SupplierController(suppliers),
-            new SupplierItemController(supplierItems)).setControllerAdvice(new GlobalExceptionHandler())
+            new SupplierItemController(supplierItems, null)).setControllerAdvice(new GlobalExceptionHandler())
             .setMessageConverters(new MappingJackson2HttpMessageConverter()).build();
     }
 

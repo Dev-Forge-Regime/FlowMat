@@ -11,13 +11,11 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
@@ -32,6 +30,7 @@ import org.myweb.flowmat.domain.billing.repository.PurchaseCreditNoteRepository;
 import org.myweb.flowmat.domain.billing.repository.PurchaseInvoiceRepository;
 import org.myweb.flowmat.domain.billing.repository.SalesInvoiceRepository;
 import org.myweb.flowmat.domain.partner.application.publicapi.PartnerKey;
+import org.myweb.flowmat.domain.partner.application.publicapi.PartnerNames;
 import org.myweb.flowmat.domain.partner.application.publicapi.PartnerQuery;
 import org.myweb.flowmat.domain.project.application.publicapi.ProjectAccess;
 import org.myweb.flowmat.domain.project.application.publicapi.ProjectCalendarQuery;
@@ -137,7 +136,7 @@ public class OpeningBalanceService {
         if (receivable && company == null && !request.dryRun()) {
             throw conflict("Enter the company's business details before entering what customers owe.");
         }
-        Names names = new Names(partners.keys(project));
+        PartnerNames names = new PartnerNames(partners.keys(project));
         Map<String, Integer> terms = partners.paymentTermsDays(project);
         Optional<YearMonth> closed = closedMonths.through(project);
         List<Standing> standing = new ArrayList<>(receivable ? standingReceivables(project) : standingPayables(project));
@@ -214,7 +213,7 @@ public class OpeningBalanceService {
     }
 
     /** What the row says, or null when it has no amount or one of 0, as old programs list partners that owe nothing too. */
-    private static Plan plan(OpeningBalancesRequest.Row row, boolean receivable, LocalDate asOf, Names names, Map<String, Integer> terms,
+    private static Plan plan(OpeningBalancesRequest.Row row, boolean receivable, LocalDate asOf, PartnerNames names, Map<String, Integer> terms,
                              Optional<YearMonth> closed) {
         if (row == null) {
             throw bad("The row is empty.");
@@ -233,7 +232,7 @@ public class OpeningBalanceService {
         if (amount.signum() == 0) {
             return null;
         }
-        PartnerKey partner = names.find(row);
+        PartnerKey partner = names.find(row.partnerCode(), row.businessNumber(), row.partnerName());
         if (receivable ? !partner.customer() : !partner.supplier()) {
             throw bad(partner.partnerName() + (receivable ? " is not a customer; turn that role on in Partners first."
                 : " is not a supplier; turn that role on in Partners first."));
@@ -361,57 +360,5 @@ public class OpeningBalanceService {
             throw bad("side is receivable or payable.");
         }
         return PartnerLedgerService.RECEIVABLE.equals(side);
-    }
-
-    /** Finds a row's partner by code, else by business number, else by name. */
-    private static final class Names {
-        private final Map<String, PartnerKey> byCode;
-        private final Map<String, PartnerKey> byName;
-        private final Map<String, List<PartnerKey>> byNumber;
-
-        private Names(List<PartnerKey> keys) {
-            byCode = index(keys, PartnerKey::partnerCode);
-            byName = index(keys, PartnerKey::partnerName);
-            byNumber = keys.stream().filter(one -> one.businessNumber() != null).collect(Collectors.groupingBy(PartnerKey::businessNumber));
-        }
-
-        private PartnerKey find(OpeningBalancesRequest.Row row) {
-            String code = text(row.partnerCode(), "partnerCode", 100);
-            String number = text(row.businessNumber(), "businessNumber", 40);
-            String name = text(row.partnerName(), "partnerName", 200);
-            if (code == null && number == null && name == null) {
-                throw bad("Give the partner's code, business number or name.");
-            }
-            PartnerKey named = name == null ? null : byName.get(key(name));
-            PartnerKey found = code == null ? null : byCode.get(key(code));
-            if (found == null && number != null) {
-                List<PartnerKey> holders = byNumber.getOrDefault(number.replaceAll("\\D", ""), List.of());
-                if (holders.size() > 1 && !holders.contains(named)) {
-                    throw bad("More than one partner has business number " + number + "; give its code or its name.");
-                }
-                found = holders.isEmpty() ? null : holders.size() == 1 ? holders.get(0) : named;
-            }
-            if (found == null) {
-                found = named;
-            }
-            if (found == null) {
-                throw bad("No partner is called " + (name != null ? name : code != null ? code : number) + "; add it in Partners first.");
-            }
-            return found;
-        }
-
-        private static Map<String, PartnerKey> index(List<PartnerKey> keys, Function<PartnerKey, String> by) {
-            Map<String, PartnerKey> found = new HashMap<>();
-            for (PartnerKey one : keys) {
-                if (by.apply(one) != null) {
-                    found.put(key(by.apply(one)), one);
-                }
-            }
-            return found;
-        }
-
-        private static String key(String value) {
-            return value.trim().toLowerCase(Locale.ROOT);
-        }
     }
 }

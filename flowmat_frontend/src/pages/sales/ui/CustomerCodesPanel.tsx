@@ -3,6 +3,8 @@ import type { PartnerDto } from '../../../entities/partner/api/usePartners'
 import { useCustomerItemCodeMutations, useCustomerItemCodesQuery, type CustomerItemCodeDto } from '../../../entities/sales/api/useCustomerItemCodes'
 import { t } from '../../../shared/i18n/t'
 import { errorMessage } from '../../../shared/lib/errorMessage'
+import { fetchAllCustomerItemCodes } from '../../../entities/sales/api/useValueSheets'
+import { ValueSheetPanel } from './ValueSheetPanel'
 
 interface ItemOption {
   itemId: string
@@ -14,7 +16,14 @@ interface ItemOption {
  * What a customer calls our items (docs/architecture/adr/ADR-119-customer-item-codes.md): one code per item, used to find the item on
  * a quote and printed beside ours. Nothing is asked for until a customer is chosen.
  */
-export function CustomerCodesPanel({ projectId, customers, items }: { projectId: string; customers: PartnerDto[]; items: ItemOption[] }) {
+export function CustomerCodesPanel({ projectId, customers, partners, items, itemIds }: {
+  projectId: string; customers: PartnerDto[]
+  /** Switched-off ones too, whose codes are exported with the rest. */
+  partners: PartnerDto[]
+  items: ItemOption[]
+  /** Every item that is not deleted, switched-off ones too. */
+  itemIds: ReadonlySet<string>
+}) {
   const [partnerId, setPartnerId] = useState('')
   const codes = useCustomerItemCodesQuery(projectId, partnerId)
   const { create, update, remove } = useCustomerItemCodeMutations(projectId, partnerId)
@@ -38,6 +47,12 @@ export function CustomerCodesPanel({ projectId, customers, items }: { projectId:
   return <details className="price-list">
     <summary>{t('Customer item codes')}</summary>
     <p className="inspector-hint">{t('What a customer calls your items. Papers written from now on show it beside your code; those already written stay as they are.')}</p>
+    <ValueSheetPanel projectId={projectId} sheet="customer-item-codes" title={t('Customer item codes spreadsheet')} onExport={async () => {
+      const partnerOf = new Map(partners.map((one) => [one.partnerId, one]))
+      // A code of a deleted item cannot be found by it again.
+      return (await fetchAllCustomerItemCodes(projectId)).filter((one) => itemIds.has(one.itemId) && partnerOf.has(one.partnerId)).map((one) => ({ ...one,
+        partnerCode: partnerOf.get(one.partnerId)?.partnerCode, partnerName: partnerOf.get(one.partnerId)?.partnerName }))
+    }} />
     <label>{t('Customer')}<select aria-label={t('Item codes customer')} value={partnerId}
       onChange={(event) => { setPartnerId(event.target.value); setEdits({}); reset() }}>
       <option value="">{t('Choose a customer')}</option>

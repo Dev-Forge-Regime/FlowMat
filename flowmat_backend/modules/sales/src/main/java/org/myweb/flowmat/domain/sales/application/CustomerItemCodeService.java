@@ -32,8 +32,8 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class CustomerItemCodeService {
     private static final String KEY = "customer-item-code|";
-    private static final int MAX_CODE = 50;
-    private static final int MAX_NAME = 100;
+    static final int MAX_CODE = 50;
+    static final int MAX_NAME = 100;
 
     private final CustomerItemCodeRepository codes;
     private final PartnerQuery partners;
@@ -41,16 +41,18 @@ public class CustomerItemCodeService {
     private final ProjectAccess access;
     private final IdGenerator ids;
 
-    /** One customer's codes, by the customer's code. */
+    /** A project's codes, or one customer's, by customer and the customer's code. */
     @Transactional(readOnly = true)
     public List<CustomerItemCodeResponse> list(String projectId, String partnerId) {
         String project = required(projectId, "projectId");
         access.requireProjectReadAccess(project);
-        List<CustomerItemCode> found = codes.findAllByProjectIdAndPartnerId(project, required(partnerId, "partnerId"));
+        List<CustomerItemCode> found = partnerId == null || partnerId.isBlank() ? codes.findAllByProjectId(project)
+            : codes.findAllByProjectIdAndPartnerId(project, partnerId.trim());
         Map<String, CatalogItemView> items = found.isEmpty() ? Map.of()
-            : catalog.findItems(found.stream().map(CustomerItemCode::getItemId).toList());
+            : catalog.findItems(found.stream().map(CustomerItemCode::getItemId).distinct().toList());
         return found.stream().map(code -> response(code, items.get(code.getItemId())))
-            .sorted(Comparator.comparing(CustomerItemCodeResponse::customerItemCode, String.CASE_INSENSITIVE_ORDER))
+            .sorted(Comparator.comparing(CustomerItemCodeResponse::partnerId)
+                .thenComparing(CustomerItemCodeResponse::customerItemCode, String.CASE_INSENSITIVE_ORDER))
             .toList();
     }
 
@@ -80,6 +82,12 @@ public class CustomerItemCodeService {
         code.setCreatedAt(now());
         codes.saveAndFlush(code);
         return response(code, item);
+    }
+
+    /** Whether a first code may be given to them: the same checks {@link #create} makes. Its callers check access. */
+    void checkNew(String projectId, String partnerId, String itemId) {
+        customer(projectId, partnerId);
+        item(projectId, itemId);
     }
 
     /** Another code or name, from the version the screen loaded; the customer and item stay. */
@@ -178,7 +186,7 @@ public class CustomerItemCodeService {
         return value.trim();
     }
 
-    private static String text(String value, String field, int max) {
+    static String text(String value, String field, int max) {
         StorableText.require(value, field);
         String trimmed = value == null || value.isBlank() ? null : value.trim();
         if (trimmed != null && trimmed.length() > max) {

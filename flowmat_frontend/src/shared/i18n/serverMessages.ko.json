@@ -1628,5 +1628,14 @@
 "{0} is not a supplier; turn that role on in Partners first.": "{0}은(는) 공급처가 아닙니다. 거래처 화면에서 공급처로 먼저 켜세요.",
 "{0} is the same opening balance.": "{0}이(가) 같은 잔액입니다.",
 "An earlier row is the same; give each its old document number if both are owed.": "앞의 줄과 같습니다. 둘 다 남은 것이면 예전 전표번호를 적어 구분하세요.",
-"{0}'s document {1} is there already with another amount or date.": "{0}의 {1}번이 다른 금액이나 날짜로 이미 있습니다."
+"{0}'s document {1} is there already with another amount or date.": "{0}의 {1}번이 다른 금액이나 날짜로 이미 있습니다.",
+"A row is empty.": "빈 줄이 있습니다.",
+"Give the item code.": "품목코드를 적어 주세요.",
+"It was changed after the sheet was looked at; look again.": "시트를 본 뒤에 다른 사람이 바꿨습니다. 시트를 다시 보세요.",
+"No partner has a name that long.": "그렇게 긴 이름의 거래처는 없습니다.",
+"Row {0} is for the same one; keep one of them.": "{0}번 줄과 같은 것입니다. 하나만 남기세요.",
+"Send at most {0} rows at a time.": "한 번에 {0}줄까지 올릴 수 있습니다.",
+"The price is a number like 1,200, not {0}.": "단가는 1,200 같은 숫자여야 합니다. 적힌 값: {0}",
+"The sheet has no rows.": "시트에 줄이 없습니다.",
+"{0} items have the code {1}; give the name of one of them as it is here.": "코드가 {1}인 품목이 {0}개입니다. 그 가운데 하나의 이름을 여기 있는 그대로 적어 주세요."
 }

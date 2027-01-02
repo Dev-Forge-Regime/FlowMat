@@ -4,7 +4,9 @@ import { useSalesPriceMutations, useSalesPricesQuery, type SalesPriceDto } from 
 import { t } from '../../../shared/i18n/t'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
+import { fetchAllSalesPrices } from '../../../entities/sales/api/useValueSheets'
 import { PriceTiers } from './PriceTiers'
+import { ValueSheetPanel } from './ValueSheetPanel'
 
 interface ItemOption {
   itemId: string
@@ -23,7 +25,14 @@ export function typedPrice(text: string): number | null {
  * A customer's own prices (docs/architecture/adr/ADR-072-customer-prices.md): one per item, which a quote line for that customer
  * starts from. Nothing is asked for until a customer is chosen.
  */
-export function PriceListPanel({ projectId, customers, items }: { projectId: string; customers: PartnerDto[]; items: ItemOption[] }) {
+export function PriceListPanel({ projectId, customers, partners, items, itemIds }: {
+  projectId: string; customers: PartnerDto[]
+  /** Switched-off ones too, whose prices are exported with the rest. */
+  partners: PartnerDto[]
+  items: ItemOption[]
+  /** Every item that is not deleted, switched-off ones too. */
+  itemIds: ReadonlySet<string>
+}) {
   const [partnerId, setPartnerId] = useState('')
   const prices = useSalesPricesQuery(projectId, partnerId)
   const { create, update, remove } = useSalesPriceMutations(projectId, partnerId)
@@ -55,6 +64,12 @@ export function PriceListPanel({ projectId, customers, items }: { projectId: str
   return <details className="price-list">
     <summary>{t('Customer prices')}</summary>
     <p className="inspector-hint">{t('A quote line for the customer starts from its price here; quotes keep their own prices.')}</p>
+    <ValueSheetPanel projectId={projectId} sheet="sales-prices" title={t('Customer prices spreadsheet')} onExport={async () => {
+      const partnerOf = new Map(partners.map((one) => [one.partnerId, one]))
+      // A price of a deleted item cannot be found by its code again.
+      return (await fetchAllSalesPrices(projectId)).filter((one) => itemIds.has(one.itemId) && partnerOf.has(one.partnerId)).map((one) => ({ ...one,
+        partnerCode: partnerOf.get(one.partnerId)?.partnerCode, partnerName: partnerOf.get(one.partnerId)?.partnerName }))
+    }} />
     <label>{t('Customer')}<select aria-label={t('Price list customer')} value={partnerId}
       onChange={(event) => { setPartnerId(event.target.value); setEdits({}); setError(null) }}>
       <option value="">{t('Choose a customer')}</option>

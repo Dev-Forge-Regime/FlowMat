@@ -121,7 +121,7 @@ class PurchasingMagnitudeInputRegressionTest {
             mock(StockReceiptCommand.class), mock(StockReturnCommand.class), mock(StockRecordQuery.class), mock(LotQuery.class),
             new StaticListableBeanFactory().getBeanProvider(ReturnNcrSource.class), mock(StockPlaceQuery.class), access, ids);
         mvc = MockMvcBuilders.standaloneSetup(new PurchaseSettingController(settingService),
-                new SupplierItemController(supplierItemService), new PurchaseOrderController(orderService))
+                new SupplierItemController(supplierItemService, null), new PurchaseOrderController(orderService))
             .setControllerAdvice(new GlobalExceptionHandler())
             .setMessageConverters(new MappingJackson2HttpMessageConverter(mapper))
             .build();
