@@ -29,6 +29,7 @@ import org.myweb.flowmat.domain.sales.api.dto.response.SalesOrderResponse;
 import org.myweb.flowmat.domain.sales.api.dto.response.SalesOrderWorkOrder;
 import org.myweb.flowmat.domain.sales.application.publicapi.OrderProduction.LineOutput;
 import org.myweb.flowmat.domain.sales.application.publicapi.OrderProduction.LineWorkOrder;
+import org.myweb.flowmat.domain.sales.domain.entity.CustomerItemCode;
 import org.myweb.flowmat.domain.sales.domain.entity.SalesOrder;
 import org.myweb.flowmat.domain.sales.domain.entity.SalesOrderLine;
 import org.myweb.flowmat.domain.sales.domain.entity.SalesOrderReservation;
@@ -68,6 +69,7 @@ public class SalesOrderService {
     private final MadeForOrders madeForOrders;
     private final PartnerQuery partners;
     private final ListedPrices listedPrices;
+    private final CustomerCodes customerCodes;
     private final CatalogQuery catalog;
     private final ProjectAccess access;
     private final IdGenerator ids;
@@ -403,6 +405,7 @@ public class SalesOrderService {
         // A line sent without a price takes the customer's, for the order date and its quantity (ADR-109 decision 4).
         ListedPrices.Lookup listed = typed.stream().anyMatch(line -> line.unitPrice() == null)
             ? listedPrices.of(order.getProjectId(), customer.partnerId(), itemIds.stream().distinct().toList()) : null;
+        Map<String, CustomerItemCode> codes = customerCodes.of(order.getProjectId(), customer.partnerId(), itemIds.stream().distinct().toList());
         List<SalesOrderLine> built = new ArrayList<>();
         for (int i = 0; i < typed.size(); i++) {
             SalesOrderLineRequest line = typed.get(i);
@@ -414,6 +417,9 @@ public class SalesOrderService {
             saved.setItemId(item.itemId());
             saved.setItemCode(item.itemCode());
             saved.setItemName(item.itemName());
+            CustomerItemCode code = codes.get(item.itemId());
+            saved.setCustomerItemCode(code == null ? null : code.getCustomerItemCode());
+            saved.setCustomerItemName(code == null ? null : code.getCustomerItemName());
             saved.setUnitCode(item.unitCode());
             saved.setQuantity(amount(line.quantity(), "quantity", false, i + 1));
             saved.setUnitPrice(amount(line.unitPrice() != null ? line.unitPrice()
@@ -520,7 +526,7 @@ public class SalesOrderService {
                     line.getItemName(), line.getUnitCode(), line.getQuantity(), line.getUnitPrice(), value(line), line.getNote(),
                     sent.getOrDefault(line.getLineId(), BigDecimal.ZERO.setScale(SCALE)), made.getOrDefault(line.getLineId(), List.of()),
                     holding.stream().map(SalesOrderReservationView::heldQuantity).reduce(BigDecimal.ZERO.setScale(SCALE), BigDecimal::add),
-                    holding);
+                    holding, line.getCustomerItemCode(), line.getCustomerItemName());
             })
             .toList();
         boolean any = shown.stream().anyMatch(line -> line.shippedQuantity().signum() > 0);

@@ -211,7 +211,7 @@ modules:
   - id: sales
     kind: backend-module
     language: java
-    responsibility: 견적·수주(한 문서가 견적에서 수주가 된다, ADR-053), 출하와 명세서(재고는 inventory 공개 명령으로, ADR-054), 수주 줄의 생산 수요(ADR-055), 수주의 계획 제안(ADR-065), 수주 줄의 재고 예약(inventory 공개 명령으로, ADR-066), 고객 반품(inventory 공개 입고 명령으로, ADR-069), 수주 확정 때 여신 한도 검사(받을 돈은 billing이 CustomerBalanceSource로, ADR-071), 고객별 단가(ADR-072), 수주 손익(ADR-077, 만든 원가는 production이 구현하는 MadeUnitCostSource로), 수주 확정 이벤트를 아웃박스로 내고 계획 제안이 받아 알림(ADR-080), 예상 재고와 보낼 수 있는 날(ADR-114, purchasing의 ComingPurchaseQuery를 읽음), 수주에서 발주 초안(ADR-115, purchasing의 PurchasesForOrders로), 손익에 산 LOT의 부대비용(ADR-117, purchasing의 ExtraCostQuery), 고객의 지난 단가(ADR-118)
+    responsibility: 견적·수주(한 문서가 견적에서 수주가 된다, ADR-053), 출하와 명세서(재고는 inventory 공개 명령으로, ADR-054), 수주 줄의 생산 수요(ADR-055), 수주의 계획 제안(ADR-065), 수주 줄의 재고 예약(inventory 공개 명령으로, ADR-066), 고객 반품(inventory 공개 입고 명령으로, ADR-069), 수주 확정 때 여신 한도 검사(받을 돈은 billing이 CustomerBalanceSource로, ADR-071), 고객별 단가(ADR-072), 수주 손익(ADR-077, 만든 원가는 production이 구현하는 MadeUnitCostSource로), 수주 확정 이벤트를 아웃박스로 내고 계획 제안이 받아 알림(ADR-080), 예상 재고와 보낼 수 있는 날(ADR-114, purchasing의 ComingPurchaseQuery를 읽음), 수주에서 발주 초안(ADR-115, purchasing의 PurchasesForOrders로), 손익에 산 LOT의 부대비용(ADR-117, purchasing의 ExtraCostQuery), 고객의 지난 단가(ADR-118), 고객 품번(ADR-119)
     path: flowmat_backend/modules/sales
     frontend: [flowmat_frontend/src/entities/sales, flowmat_frontend/src/pages/sales]
     depends_on: [platform, project, partner, catalog, inventory, purchasing, notification]

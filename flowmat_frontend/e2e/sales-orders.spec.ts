@@ -54,6 +54,7 @@ test('sales orders: quote, change, confirm, cancel', async ({ page }) => {
       return ok(route, { salesOrderId: pathname.split('/')[3], orderNumber: 'SO-0001', lines: [] })
     }
     // No customer prices here (ADR-072).
+    if (pathname === '/api/customer-item-codes') return ok(route, [])
     if (method === 'GET' && pathname === '/api/sales-prices') return ok(route, [])
     if (method === 'GET' && pathname === '/api/sales-prices/tiers') return ok(route, [])
     if (method === 'GET' && pathname === '/api/sales-order-plan-suggestions') return ok(route, [])

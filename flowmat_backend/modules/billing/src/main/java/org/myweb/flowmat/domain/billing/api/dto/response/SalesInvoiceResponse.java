@@ -20,6 +20,7 @@ public record SalesInvoiceResponse(String invoiceId, String projectId, String in
                                    BigDecimal creditedAmount) {
 
     public record Line(String lineId, int lineNo, String shipmentId, String shipmentNumber, String itemCode, String itemName,
-                       String unitCode, BigDecimal quantity, BigDecimal unitPrice, BigDecimal supplyAmount) {
+                       String unitCode, BigDecimal quantity, BigDecimal unitPrice, BigDecimal supplyAmount,
+                       String customerItemCode, String customerItemName) {
     }
 }

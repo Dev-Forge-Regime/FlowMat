@@ -5,6 +5,9 @@ import { linkQuote, useOpportunityQuery } from '../../../entities/crm/api/useCrm
 import { useItemsQuery } from '../../../entities/catalog/api/useItemsQuery'
 import { usePartnersQuery } from '../../../entities/partner/api/usePartners'
 import { usePastPricesQuery, useSalesPricesQuery, useSalesPriceTiersQuery } from '../../../entities/sales/api/useSalesPrices'
+import { useCustomerItemCodesQuery } from '../../../entities/sales/api/useCustomerItemCodes'
+import { customerItemText } from '../../../shared/lib/customerItem'
+import { withItem } from '../model/customerCodeModel'
 import { fillListed, listedFor, type Listed } from '../model/listedPriceModel'
 import { firstGoneLine, goneItems, pastPricesOf, reorderForm } from '../model/reorderModel'
 import { editionAllows, useProjectEditionQuery } from '../../../entities/project/api/useProjectEdition'
@@ -20,6 +23,8 @@ import { PastPrices } from './PastPrices'
 import { PlanSuggestionsPanel } from './PlanSuggestionsPanel'
 import { SalesMarginPanel } from './SalesMarginPanel'
 import { PriceListPanel } from './PriceListPanel'
+import { CustomerCodeEntry } from './CustomerCodeEntry'
+import { CustomerCodesPanel } from './CustomerCodesPanel'
 import { ReservePanel } from './ReservePanel'
 import { ReturnPanel } from './ReturnPanel'
 import { ShipDatesPanel } from './ShipDatesPanel'
@@ -127,6 +132,7 @@ export function SalesOrdersRoute() {
   const tierQuery = useSalesPriceTiersQuery(projectId, editable ? form.partnerId : '')
   const prices = priceQuery.data ?? []
   const tiers = tierQuery.data ?? []
+  const customerCodes = useCustomerItemCodesQuery(projectId, editable ? form.partnerId : '').data ?? []
   const pastPrices = usePastPricesQuery(projectId, editable ? form.partnerId : '').data ?? []
   // A price that came from the list follows it as the customer, date, item or quantity changes (ADR-109); not before it is read.
   const listKey = JSON.stringify([again?.salesOrderId, form.partnerId, form.orderDate, form.lines.map((line) => [line.itemId, line.quantity])])
@@ -263,6 +269,7 @@ export function SalesOrdersRoute() {
         </table>}
         <MoreRows query={query} shown={orders.length} />
         <PriceListPanel projectId={projectId} customers={customers} items={items} />
+        <CustomerCodesPanel projectId={projectId} customers={customers} items={items} />
       </section>
 
       <div ref={formRef} className="ui-field--shrink">
@@ -310,7 +317,8 @@ export function SalesOrdersRoute() {
                 {items.map((item) => <option key={item.itemId} value={item.itemId}>{item.itemCode} · {item.itemName}</option>)}
               </select>
                 {gone.has(line.itemId) && <div className="inspector-hint"><strong>{gone.get(line.itemId)?.how === 'deleted'
-                  ? t('This item was deleted.') : t('This item is no longer sold.')}</strong></div>}</td>
+                  ? t('This item was deleted.') : t('This item is no longer sold.')}</strong></div>}
+                <CustomerCodeNote text={customerItemText((editable ? customerCodes : open?.lines ?? []).find((one) => one.itemId === line.itemId) ?? {})} /></td>
               <td role="cell"><input aria-label={t('Line {n} quantity', { n: at + 1 })} inputMode="decimal" value={line.quantity} data-width="tiny"
                 onChange={(event) => changeLine(at, { quantity: event.target.value })} /></td>
               <td role="cell"><input aria-label={t('Line {n} unit price', { n: at + 1 })} inputMode="decimal" value={line.unitPrice} data-width="compact"
@@ -324,6 +332,8 @@ export function SalesOrdersRoute() {
             </tr>)}</tbody>
           </table></div>
           <button type="button" onClick={() => change({ ...form, lines: [...form.lines, { ...EMPTY_LINE }] })}>{t('Add line')}</button>
+          {editable && <CustomerCodeEntry codes={customerCodes} sold={items}
+            onItem={(itemId) => change({ ...form, lines: withItem(form.lines, itemId) })} />}
           <p aria-label={t('Total')} className="ui-flush">{t('Total')}: {formatQty(formTotal(form))}</p>
           {editable && <ShipDatesPanel projectId={projectId} lines={form.lines} onDueDate={(dueDate) => change({ ...form, dueDate })} />}
           <label>{t('Note')}<input value={form.note} maxLength={500} onChange={(event) => change({ ...form, note: event.target.value })} /></label>
@@ -393,6 +403,11 @@ export function SalesOrdersRoute() {
       </div>
     </div>
   </div>
+}
+
+/** What the customer calls the line's item, when a code is kept (ADR-119). */
+function CustomerCodeNote({ text }: { text: string | null }) {
+  return text ? <div className="inspector-hint">{t("Customer's code: {code}", { code: text })}</div> : null
 }
 
 /** Which price of the customer's list holds for the line, and whether the line has it. */

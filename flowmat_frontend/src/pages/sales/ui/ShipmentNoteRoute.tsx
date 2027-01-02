@@ -6,6 +6,7 @@ import { useShipmentQuery } from '../../../entities/sales/api/useSalesShipments'
 import { t } from '../../../shared/i18n/t'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
+import { customerItemText } from '../../../shared/lib/customerItem'
 import './sales.css'
 
 /**
@@ -24,6 +25,9 @@ export function ShipmentNoteRoute() {
 
   if (query.isPending) return <p className="sales-route">{t('Loading the shipment...')}</p>
   if (query.isError || !shipment) return <p role="alert" className="sales-route">{errorMessage(query.error, t('Could not load the shipment.'))}</p>
+
+  // Only when the customer's codes were kept: without them the note is as it always was (ADR-119).
+  const coded = shipment.lines.some((line) => line.customerItemCode)
 
   return <div className="sales-route shipment-note">
     <div className="no-print ui-print-bar">
@@ -47,18 +51,19 @@ export function ShipmentNoteRoute() {
     </dl>
     <table aria-label={t('Delivery note lines')} data-width="full" data-align="left">
       <thead><tr>
-        <th>#</th><th>{t('Item')}</th><th>{t('Quantity')}</th><th>{t('Unit')}</th><th>{t('Unit price')}</th><th>{t('Value')}</th><th>LOT</th>
+        <th>#</th><th>{t('Item')}</th>{coded && <th>{t('Your item')}</th>}<th>{t('Quantity')}</th><th>{t('Unit')}</th><th>{t('Unit price')}</th><th>{t('Value')}</th><th>LOT</th>
       </tr></thead>
       <tbody>{shipment.lines.map((line) => <tr key={line.lineId}>
         <td>{line.lineNo}</td>
         <td>{line.itemCode} · {line.itemName}</td>
+        {coded && <td>{customerItemText(line) ?? '—'}</td>}
         <td>{formatQty(line.quantity)}</td>
         <td>{line.unitCode ?? '—'}</td>
         <td>{formatQty(line.unitPrice)}</td>
         <td>{formatQty(line.lineValue)}</td>
         <td>{line.lotNo ?? '—'}</td>
       </tr>)}</tbody>
-      <tfoot><tr><td colSpan={5}>{t('Total')}</td><td>{formatQty(shipment.shipmentValue)}</td><td /></tr></tfoot>
+      <tfoot><tr><td colSpan={coded ? 6 : 5}>{t('Total')}</td><td>{formatQty(shipment.shipmentValue)}</td><td /></tr></tfoot>
     </table>
     {shipment.note && <p>{t('Note')}: {shipment.note}</p>}
     <p className="inspector-hint no-print">{t('Supply value and tax are shown on sales invoices.')}</p>

@@ -26,6 +26,9 @@ export interface SalesOrderLineDto {
   /** What the line still holds (ADR-066); absent from a server before it. */
   reservedQuantity?: number
   reservations?: SalesOrderReservationDto[]
+  /** What the customer called the item when the quote was last saved (ADR-119). */
+  customerItemCode?: string | null
+  customerItemName?: string | null
 }
 
 /** Stock a line still holds on one record (docs/architecture/adr/ADR-066-sales-order-reservations.md). */

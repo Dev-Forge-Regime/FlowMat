@@ -61,7 +61,9 @@ export interface SalesInvoiceDto {
   balance: number
   note: string | null
   lines: { lineId: string; lineNo: number; shipmentId: string; shipmentNumber: string; itemCode: string; itemName: string;
-    unitCode: string | null; quantity: number; unitPrice: number; supplyAmount: number }[]
+    unitCode: string | null; quantity: number; unitPrice: number; supplyAmount: number;
+    /** What the customer called the item when it was shipped (ADR-119). */
+    customerItemCode?: string | null; customerItemName?: string | null }[]
   createdBy: string
   createdAt: string
   cancelledBy: string | null

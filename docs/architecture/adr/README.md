@@ -118,6 +118,7 @@
 | [ADR-116](ADR-116-purchase-order-print.md) | 공급처에 주는 발주서 | **Accepted** 2027-01-01 | 회사·공급처 정보와 세액이 있는 인쇄 화면. 메모는 고를 때만. 메일은 보내지 않음. 정산 내역은 거래처 원장(ADR-099)으로. 화면만 |
 | [ADR-117](ADR-117-purchase-extra-costs.md) | 매입 부대비용 | **Accepted** 2027-01-01(재고 금액을 바꾸는 안은 Proposed) | 운임·관세를 입고에 나눠 그 LOT를 보낸 수주의 손익에만 더함. 재고 금액과 원장은 그대로. 새 표 둘(V196), API 2.37.0 |
 | [ADR-118](ADR-118-sales-reorder.md) | 지난 수주 다시 쓰기와 지난 단가 | **Accepted** 2027-01-02 | 고객·품목·수량을 옮긴 새 견적, 단가는 오늘의 단가표로. 팔 수 없는 품목은 표시하고 막음. 고객의 품목마다 지난 단가 셋. 읽기만(마이그레이션 없음, API 2.38.0) |
+| [ADR-119](ADR-119-customer-item-codes.md) | 고객 품번 | **Accepted** 2027-01-02 | 고객 × 품목마다 품번 하나, 한 고객 안에서 품번은 품목 하나. 문서는 쓸 때의 품번을 남김. 있을 때만 인쇄에 칸이 생김. 새 표 하나와 빈 칸(V197), API 2.39.0 |
 | [editor ADR-0001](../../editor/adr-0001-flowmat-editor-core-boundary.md) | 에디터 Core 경계 | Accepted 2026-08-12 | 순수 TypeScript editor core를 React Flow와 분리한다 |
 
 ## 규칙

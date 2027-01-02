@@ -34,6 +34,7 @@ test('sales credit limit: a refused confirm asks for a reason and the order keep
     if (method === 'GET' && pathname === '/api/items') return ok(route, [])
     if (method === 'GET' && pathname === '/api/sales-orders') return ok(route, [order])
     // No customer prices here (ADR-072).
+    if (pathname === '/api/customer-item-codes') return ok(route, [])
     if (method === 'GET' && pathname === '/api/sales-prices') return ok(route, [])
     if (method === 'GET' && pathname === '/api/sales-prices/tiers') return ok(route, [])
     if (method === 'GET' && pathname === '/api/sales-order-plan-suggestions') return ok(route, [])

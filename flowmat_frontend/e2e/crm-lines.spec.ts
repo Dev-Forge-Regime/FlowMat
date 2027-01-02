@@ -35,7 +35,7 @@ test('crm: a deal lists its items and probability, adds to the forecast, and its
     const method = request.method()
     const body = () => request.postDataJSON() as Record<string, unknown>
     if (method === 'GET' && ['/api/projects', '/api/organizations', '/api/notifications', '/api/crm-contacts', '/api/crm-activities',
-      '/api/crm-follow-ups', '/api/sales-shipments', '/api/sales-orders', '/api/sales-prices', '/api/sales-prices/tiers', '/api/sales-order-plan-suggestions']
+      '/api/crm-follow-ups', '/api/sales-shipments', '/api/sales-orders', '/api/sales-prices', '/api/sales-prices/tiers', '/api/customer-item-codes', '/api/sales-order-plan-suggestions']
       .includes(pathname)) return ok(route, [])
     if (method === 'GET' && pathname === '/api/notifications/unread-count') return ok(route, { unread: 0 })
     if (method === 'GET' && pathname === '/api/partners') return ok(route, [customer])
