@@ -11,9 +11,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
-import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogEquipmentView;
-import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogQuery;
-import org.myweb.flowmat.domain.catalog.application.publicapi.EquipmentCostQuery;
+import org.myweb.flowmat.domain.equipment.application.publicapi.CatalogEquipmentView;
+import org.myweb.flowmat.domain.equipment.application.publicapi.EquipmentQuery;
+import org.myweb.flowmat.domain.equipment.application.publicapi.EquipmentCostQuery;
 import org.myweb.flowmat.domain.production.api.dto.request.RunSetupCancelRequest;
 import org.myweb.flowmat.domain.production.api.dto.request.RunSetupRequest;
 import org.myweb.flowmat.domain.production.api.dto.response.RunSetupCostResponse;
@@ -46,7 +46,7 @@ public class RunSetupService {
     private final ProductionRunRepository runs;
     private final WorkOrderRepository workOrders;
     private final ProductionRunSetupRepository setups;
-    private final CatalogQuery catalog;
+    private final EquipmentQuery equipmentQuery;
     private final EquipmentCostQuery equipmentCosts;
     private final ProjectAccess access;
     private final IdGenerator ids;
@@ -92,7 +92,7 @@ public class RunSetupService {
         if (equipmentId == null) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "Pick the equipment the setup was on; this run's work order has none.");
         }
-        catalog.findProjectEquipment(run.getProjectId(), equipmentId)
+        equipmentQuery.findProjectEquipment(run.getProjectId(), equipmentId)
             .orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST, "Equipment does not exist in this project."));
         EquipmentCostQuery.EquipmentRate rate = equipmentCosts.findHourlyRate(run.getProjectId(), equipmentId)
             .orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST, "Equipment does not exist in this project."));
@@ -165,7 +165,7 @@ public class RunSetupService {
         if (minutes == null || minutes < 1 || minutes > MAX_MINUTES) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "setupMinutes must be whole minutes from 1 to " + MAX_MINUTES + ".");
         }
-        catalog.findProjectEquipment(run.getProjectId(), id)
+        equipmentQuery.findProjectEquipment(run.getProjectId(), id)
             .orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST, "Equipment does not exist in this project."));
         return id;
     }
@@ -218,7 +218,7 @@ public class RunSetupService {
 
     private RunSetupCostResponse response(ProductionRun run) {
         Map<String, CatalogEquipmentView> equipment = new HashMap<>();
-        catalog.findProjectEquipments(run.getProjectId()).forEach(one -> equipment.put(one.equipmentId(), one));
+        equipmentQuery.findProjectEquipments(run.getProjectId()).forEach(one -> equipment.put(one.equipmentId(), one));
         int minutes = 0;
         BigDecimal cost = BigDecimal.ZERO;
         boolean complete = true;

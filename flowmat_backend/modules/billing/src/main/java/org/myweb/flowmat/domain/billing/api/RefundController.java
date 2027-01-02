@@ -4,6 +4,7 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.billing.api.dto.request.InvoiceCancelRequest;
 import org.myweb.flowmat.domain.billing.api.dto.request.RefundRequest;
+import org.myweb.flowmat.domain.billing.api.dto.response.RefundPageResponse;
 import org.myweb.flowmat.domain.billing.api.dto.response.RefundResponse;
 import org.myweb.flowmat.domain.billing.application.RefundService;
 import org.myweb.flowmat.global.response.ApiResponse;
@@ -26,6 +27,14 @@ public class RefundController {
     @GetMapping
     public ApiResponse<List<RefundResponse>> list(@RequestParam(value = "projectId", required = false) String projectId) {
         return ApiResponse.ok(service.list(projectId));
+    }
+
+    @GetMapping("/search")
+    public ApiResponse<RefundPageResponse> search(@RequestParam(value = "projectId", required = false) String projectId,
+                                                  @RequestParam(value = "q", required = false) String text,
+                                                  @RequestParam(value = "limit", required = false) Integer limit,
+                                                  @RequestParam(value = "cursor", required = false) String cursor) {
+        return ApiResponse.ok(service.search(projectId, text, limit, cursor));
     }
 
     @PostMapping

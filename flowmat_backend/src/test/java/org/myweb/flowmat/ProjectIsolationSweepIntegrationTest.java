@@ -113,6 +113,8 @@ class ProjectIsolationSweepIntegrationTest extends IntegrationTestSupport {
         // those paths take the seeded owner too.
         ProjectSweepIds ids = new ProjectSweepIds(jdbc, "<> ?", otherProject)
             .prefer("workflowId", "/revisions", seeded.workflowId())
+            .prefer("workflowId", "/drawing-images", seeded.workflowId())
+            .prefer("imageId", "/drawing-images", seeded.imageId())
             .prefer("revisionId", "/revisions", seeded.revisionId())
             .prefer("projectId", "/http-profiles", seeded.projectId())
             .prefer("profileId", "/http-profiles", seeded.profileId())
@@ -208,7 +210,9 @@ class ProjectIsolationSweepIntegrationTest extends IntegrationTestSupport {
             RequestParam param = parameter.getAnnotation(RequestParam.class);
             if (param == null || parameter.getAnnotation(PathVariable.class) != null) continue;
             String name = !param.name().isEmpty() ? param.name() : !param.value().isEmpty() ? param.value() : parameter.getName();
-            Optional<String> id = name.endsWith("Id") ? ids.id(name, pattern) : Optional.empty();
+            // A list of ids is filled with one of them.
+            String one = name.endsWith("Ids") ? name.substring(0, name.length() - 1) : name;
+            Optional<String> id = one.endsWith("Id") ? ids.id(one, pattern) : Optional.empty();
             if (id.isPresent()) {
                 request.param(name, id.get());
                 hasProjectData = true;
@@ -228,7 +232,7 @@ class ProjectIsolationSweepIntegrationTest extends IntegrationTestSupport {
     }
 
     private record Seeded(String projectId, String workflowId, String revisionId, String profileId, String profileVersionId,
-        String equipmentId, String equipmentScheduleId, String workerScheduleId) {}
+        String equipmentId, String equipmentScheduleId, String workerScheduleId, String imageId) {}
 
     /**
      * A project of the demo owner with a row of each kind the demo seed lacks, made through the API as a user would:
@@ -311,7 +315,12 @@ class ProjectIsolationSweepIntegrationTest extends IntegrationTestSupport {
             + "created_by,created_at) values (?,?,1,'https://api.example.com',cast(? as jsonb),?,now())", version, profile,
             "[{\"operationId\":\"read\",\"method\":\"GET\",\"relativePath\":\"/items\",\"successStatuses\":[200]}]",
             DEMO_OWNER);
-        return new Seeded(project, workflow, revision, profile, version, press, pressSchedule, workerSchedule);
+        // Written straight to the table: the sweep only asks for it, and an outsider is turned away before the file is opened.
+        String image = UUID.randomUUID().toString();
+        jdbc.update("insert into drawing_image(image_id,project_id,workflow_id,storage_type,storage_key,file_name,"
+            + "content_type,size_bytes,sha256,created_by) values (?,?,?,'local','drawing-images/none.png','plan.png',"
+            + "'image/png',1,repeat('0',64),?)", image, project, workflow, DEMO_OWNER);
+        return new Seeded(project, workflow, revision, profile, version, press, pressSchedule, workerSchedule, image);
     }
 
     private String item(String project, String code, String lotManaged) throws Exception {

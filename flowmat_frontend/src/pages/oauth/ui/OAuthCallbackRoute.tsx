@@ -5,6 +5,7 @@ import { unwrapApiResponse } from '../../../shared/api/unwrapApiResponse'
 import type { ApiEnvelope } from '../../../shared/types/api'
 import { tokenStorage } from '../../../entities/auth/lib/authSession'
 import { t } from '../../../shared/i18n/t'
+import { RETURN_PARAM, takeReturnPath } from '../../../shared/lib/returnPath'
 
 type ExchangeResultType = 'login' | 'signup_required'
 
@@ -45,6 +46,12 @@ async function completeOAuthSignup(
 ): Promise<TokenResponse> {
   const envelope = await httpClient.post<ApiEnvelope<TokenResponse>>(`/auth/oauth2/${provider}/complete`, payload)
   return unwrapApiResponse(envelope)
+}
+
+/** The home, carrying the return path the sign-in screen kept; the home goes on from there. */
+function homeAfterSignIn(): string {
+  const path = takeReturnPath()
+  return path ? `/?${RETURN_PARAM}=${encodeURIComponent(path)}` : '/'
 }
 
 export function OAuthCallbackRoute() {
@@ -93,7 +100,7 @@ export function OAuthCallbackRoute() {
         if (result.resultType === 'login' && result.accessToken) {
           tokenStorage.setAccessToken(result.accessToken, { cookieBacked: true })
           setPhase('redirecting')
-          navigate('/', { replace: true })
+          navigate(homeAfterSignIn(), { replace: true })
           return
         }
 
@@ -142,7 +149,7 @@ export function OAuthCallbackRoute() {
       })
       tokenStorage.setAccessToken(response.accessToken, { cookieBacked: true })
       setPhase('redirecting')
-      navigate('/', { replace: true })
+      navigate(homeAfterSignIn(), { replace: true })
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : t('OAuth sign-up completion failed.'))
     } finally {

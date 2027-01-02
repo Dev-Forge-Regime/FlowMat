@@ -35,12 +35,14 @@ test('crm: a deal lists its items and probability, adds to the forecast, and its
     const method = request.method()
     const body = () => request.postDataJSON() as Record<string, unknown>
     if (method === 'GET' && ['/api/projects', '/api/organizations', '/api/notifications', '/api/crm-contacts', '/api/crm-activities',
-      '/api/crm-follow-ups', '/api/sales-shipments', '/api/sales-orders', '/api/sales-prices', '/api/sales-order-plan-suggestions']
+      '/api/crm-follow-ups', '/api/sales-shipments', '/api/sales-orders', '/api/sales-prices', '/api/sales-prices/tiers', '/api/sales-order-plan-suggestions']
       .includes(pathname)) return ok(route, [])
     if (method === 'GET' && pathname === '/api/notifications/unread-count') return ok(route, { unread: 0 })
     if (method === 'GET' && pathname === '/api/partners') return ok(route, [customer])
     if (method === 'GET' && pathname === '/api/items') return ok(route, items)
     if (method === 'GET' && pathname === '/api/opportunities') return ok(route, [deal, closed])
+    if (method === 'GET' && pathname === '/api/opportunities/opp-1') return ok(route, deal)
+    if (method === 'GET' && pathname === '/api/opportunities/opp-of-another') return ok(route, { ...deal, projectId: 'prj-other' })
     if (method === 'PUT' && pathname === '/api/opportunities/opp-1') {
       const input = body()
       sent.push({ method, path: pathname, body: input })
@@ -88,6 +90,16 @@ test('crm: a deal lists its items and probability, adds to the forecast, and its
   await expect(quote.getByLabel('Line 2 item')).toHaveValue('cake')
   await expect(quote.getByLabel('Line 2 quantity')).toHaveValue('2.5')
   await expect(quote.getByLabel('Line 2 unit price')).toHaveValue('10000.25')
+
+  // Opened by its address, the screen reads the deal: its customer and lines.
+  await page.goto(`/projects/${projectId}/sales?opportunity=opp-1`)
+  await expect(quote.getByRole('combobox').first()).toHaveValue('bakery')
+  await expect(quote.getByLabel('Line 2 item')).toHaveValue('cake')
+  await expect(quote.getByLabel('Line 2 quantity')).toHaveValue('2.5')
+  await page.goto(`/projects/${projectId}/sales?partner=bakery&opportunity=opp-of-another`)
+  await expect(page.getByRole('alert')).toHaveText('This deal could not be found in this project.')
+  await expect(quote.getByRole('combobox').first()).toHaveValue('')
+  await expect(quote.getByLabel('Line 1 item')).toHaveValue('')
   expect(unexpectedApi).toEqual([])
   expect(pageErrors).toEqual([])
 })

@@ -18,8 +18,8 @@ import java.util.OptionalInt;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
-import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogEquipmentView;
-import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogQuery;
+import org.myweb.flowmat.domain.equipment.application.publicapi.CatalogEquipmentView;
+import org.myweb.flowmat.domain.equipment.application.publicapi.EquipmentQuery;
 import org.myweb.flowmat.domain.production.api.dto.response.SequenceSnapshotResponse;
 import org.myweb.flowmat.domain.production.api.dto.response.SequenceSnapshotResponse.Job;
 import org.myweb.flowmat.domain.production.api.dto.response.SequenceSnapshotResponse.LeftOut;
@@ -51,7 +51,7 @@ public class SequenceSnapshotService {
 
     private final WorkOrderRepository workOrderRepository;
     private final EquipmentLoadService loadService;
-    private final CatalogQuery catalogQuery;
+    private final EquipmentQuery equipmentQuery;
     private final ProjectAccess access;
     private final ProjectCalendarQuery calendar;
 
@@ -59,7 +59,7 @@ public class SequenceSnapshotService {
         if (projectId == null || projectId.isBlank()) throw bad("projectId is required.");
         access.requireProjectReadAccess(projectId);
         CatalogEquipmentView equipment = equipmentId == null ? null
-            : catalogQuery.findProjectEquipment(projectId, equipmentId).orElse(null);
+            : equipmentQuery.findProjectEquipment(projectId, equipmentId).orElse(null);
         if (equipment == null) throw new BusinessException(ErrorCode.NOT_FOUND, "No such equipment in this project.");
         OffsetDateTime start = dateTime(from);
         OffsetDateTime end = start.plus(WINDOW);
@@ -120,12 +120,12 @@ public class SequenceSnapshotService {
         for (String fromItem : items) {
             Map<String, Integer> next = new LinkedHashMap<>();
             for (String toItem : items) {
-                OptionalInt found = catalogQuery.changeoverMinutes(equipment.equipmentId(), fromItem, toItem);
+                OptionalInt found = equipmentQuery.changeoverMinutes(equipment.equipmentId(), fromItem, toItem);
                 next.put(toItem, found.isPresent() ? found.getAsInt() : 0);
             }
             changeovers.put(fromItem, next);
         }
-        List<Slot> available = catalogQuery.availableSlots(equipment.equipmentId(), start, horizonEnd).orElse(List.of()).stream()
+        List<Slot> available = equipmentQuery.availableSlots(equipment.equipmentId(), start, horizonEnd).orElse(List.of()).stream()
             .map(slot -> new Slot(slot.start(), slot.end())).toList();
 
         SequenceSnapshotResponse input = new SequenceSnapshotResponse(SequenceSnapshotResponse.SCHEMA_VERSION, projectId,

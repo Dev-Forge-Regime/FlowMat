@@ -3,8 +3,8 @@ import { TableFileInput, type TableFile } from '../../../shared/ui/TableFileInpu
 import { useImportItemsMutation } from '../../../entities/catalog/api/useImportItemsMutation'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import type { ItemDto, ItemImportResultDto, ItemImportRowDto, UnitDto } from '../../../shared/types/api'
-import { itemsCsv, rowsFromCsv } from '../model/itemCsvModel'
-import { t } from '../../../shared/i18n/t'
+import { itemsCsv, rowsFromCsv, rowsWithoutUnit } from '../model/itemCsvModel'
+import { nameOf, t } from '../../../shared/i18n/t'
 
 function download(text: string, name: string) {
   const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }))
@@ -30,6 +30,8 @@ export function ItemCsvPanel({ projectId, items, units }: { projectId: string; i
   const [saving, setSaving] = useState(false)
   /** Rows left out of the import, by their number from 1. */
   const [leftOut, setLeftOut] = useState<number[]>([])
+  /** Rows given a unit here, which the file left blank; they stay listed so the choice can be changed. */
+  const [givenUnit, setGivenUnit] = useState<number[]>([])
   const selectionGeneration = useRef(0)
   /** A new value empties the file input and its sheet choice. */
   const [picker, setPicker] = useState(0)
@@ -43,6 +45,7 @@ export function ItemCsvPanel({ projectId, items, units }: { projectId: string; i
     setDone(null)
     setFile(null)
     setLeftOut([])
+    setGivenUnit([])
     setReadError(null)
     setChecking(Boolean(chosen))
     if (!chosen) return
@@ -72,23 +75,34 @@ export function ItemCsvPanel({ projectId, items, units }: { projectId: string; i
     }
   }
 
-  /** Checks the same file again with these rows left out; the earlier check stays until the new one answers. */
-  async function leaveOut(rows: number[]) {
+  const leaveOut = (rows: number[]) => checkAgain(rows)
+
+  /** Gives rows the unit the file left blank; a blank choice takes it back. Nothing is saved yet. */
+  function giveUnit(numbers: number[], unitCode: string) {
+    if (!file) return
+    setGivenUnit((given) => [...new Set([...given, ...numbers])])
+    void checkAgain(leftOut, file.rows.map((row, index) => (numbers.includes(index + 1) ? { ...row, unitCode } : row)))
+  }
+
+  /** Checks the file again with these rows left out or changed; the earlier check stays until the new one answers. */
+  async function checkAgain(rows: number[], sent = file?.rows ?? []) {
     if (!file || checking || saving) return
     const generation = ++selectionGeneration.current
     const next = [...new Set(rows)].sort((a, b) => a - b)
     const previous = leftOut
     // The tick moves at once; what each line would do follows when the check answers.
     setLeftOut(next)
+    setFile({ ...file, rows: sent })
     setChecking(true)
     setReadError(null)
     try {
-      const result = await importMutation.mutateAsync({ rows: file.rows, dryRun: true, skipRows: next })
+      const result = await importMutation.mutateAsync({ rows: sent, dryRun: true, skipRows: next })
       if (generation === selectionGeneration.current) setCheck(result)
     } catch (error) {
       if (generation === selectionGeneration.current) {
         // The shown check is still the one for the earlier choice.
         setLeftOut(previous)
+        setFile(file)
         setReadError(errorMessage(error, t('The file could not be checked.')))
       }
     } finally {
@@ -107,6 +121,7 @@ export function ItemCsvPanel({ projectId, items, units }: { projectId: string; i
       if (result.applied) {
         setFile(null)
         setLeftOut([])
+        setGivenUnit([])
       }
     } catch (error) {
       setReadError(errorMessage(error, t('The item changes could not be confirmed.')))
@@ -116,7 +131,12 @@ export function ItemCsvPanel({ projectId, items, units }: { projectId: string; i
   }
 
   const changes = check ? check.created + check.updated : 0
-  const listed = check ? check.rows.filter((row) => row.action !== 'unchanged') : []
+  const noUnit = file && check ? rowsWithoutUnit(file.rows, check.rows, items) : []
+  const asksUnit = (row: number) => noUnit.includes(row) || (givenUnit.includes(row) && !leftOut.includes(row))
+  const listed = check ? check.rows.filter((row) => row.action !== 'unchanged' || asksUnit(row.row)) : []
+  const unitChoices = units.filter((unit) => unit.activeYn === 'Y').map((unit) => (
+    <option key={unit.unitId} value={unit.unitCode}>{unit.unitCode} · {nameOf('unit', unit.unitName)}</option>
+  ))
   const wrong = check ? check.rows.filter((row) => row.action === 'error').map((row) => row.row) : []
   // Leaving out every line is refused by the server, so the last line that is still in cannot be taken out.
   const lastIn = file ? file.rows.length - leftOut.length <= 1 : true
@@ -153,6 +173,23 @@ export function ItemCsvPanel({ projectId, items, units }: { projectId: string; i
             {check.skipped > 0 && <span>, {t('{count} left out', { count: check.skipped })}</span>}
             {file.ignored.length > 0 && <span className="ui-dim"> · {t('ignored columns: {columns}', { columns: file.ignored.join(', ') })}</span>}
           </p>
+          {noUnit.length > 0 && (
+            <div role="note" aria-label={t('Items without a unit')} className="ui-para">
+              <p className="ui-warning ui-tight">
+                {t('{count} line(s) have no unit. Amounts of such an item are not converted: 500 g counts as 500, in BOMs, plans and costs. Choose a unit here, or fill the unit column and choose the file again.',
+                  { count: noUnit.length })}
+              </p>
+              {noUnit.length > 1 && (
+                <label className="ui-inline-flex">
+                  <span>{t('Unit for all of them')}</span>
+                  <select value="" disabled={checking || saving} onChange={(e) => giveUnit(noUnit, e.target.value)}>
+                    <option value="" disabled>{t('Choose a unit')}</option>
+                    {unitChoices}
+                  </select>
+                </label>
+              )}
+            </div>
+          )}
           {listed.length > 0 && (
             <div className="ui-scroll-x">
               <table data-width="full" data-size="caption">
@@ -179,7 +216,16 @@ export function ItemCsvPanel({ projectId, items, units }: { projectId: string; i
                         {row.action === 'create' ? t('add') : row.action === 'skipped' ? t('left out') : row.action === 'update' ? t('update')
                           : row.action === 'unchanged' ? t('unchanged') : t('error')}
                       </td>
-                      <td className="ui-cell--snug">{row.message ?? ''}</td>
+                      <td className="ui-cell--snug">
+                        {row.message ?? ''}
+                        {asksUnit(row.row) && (
+                          <select aria-label={t('Unit for line {line}', { line: row.row + 1 })} value={file.rows[row.row - 1].unitCode ?? ''}
+                            disabled={checking || saving} onChange={(e) => giveUnit([row.row], e.target.value)}>
+                            <option value="">{t('no unit')}</option>
+                            {unitChoices}
+                          </select>
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

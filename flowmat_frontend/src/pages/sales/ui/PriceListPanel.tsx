@@ -4,6 +4,7 @@ import { useSalesPriceMutations, useSalesPricesQuery, type SalesPriceDto } from 
 import { t } from '../../../shared/i18n/t'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { formatQty } from '../../../shared/lib/formatQty'
+import { PriceTiers } from './PriceTiers'
 
 interface ItemOption {
   itemId: string
@@ -87,6 +88,7 @@ export function PriceListPanel({ projectId, customers, items }: { projectId: str
           onChange={(event) => setPrice(event.target.value)} /></label>
         <button type="button" disabled={busy || !itemId || !price.trim()} onClick={add}>{t('Add price')}</button>
       </div>
+      <PriceTiers key={partnerId} projectId={projectId} partnerId={partnerId} items={items} />
     </>}
     {shown && <p role="alert">{shown}</p>}
   </details>

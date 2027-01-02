@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.catalog.api.dto.request.ItemCreateRequest;
 import org.myweb.flowmat.domain.catalog.api.dto.request.ItemDetails;
 import org.myweb.flowmat.domain.catalog.api.dto.request.ItemUpdateRequest;
+import org.myweb.flowmat.domain.catalog.api.dto.response.ItemLookupResponse;
 import org.myweb.flowmat.domain.catalog.api.dto.response.ItemResponse;
 import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogItemView;
 import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogQuery;
@@ -33,6 +34,7 @@ public class ItemServiceImpl implements ItemService {
 
     private static final String NOT_DELETED = "N";
     private static final String DELETED = "Y";
+    private static final int MAX_LOOKUP_IDS = 100;
 
     private final ItemRepository itemRepository;
     private final IdGenerator idGenerator;
@@ -65,6 +67,18 @@ public class ItemServiceImpl implements ItemService {
         projectAccessService.requireProjectReadAccess(projectId);
         return itemRepository.findAllByProjectIdAndDeletedYnOrderByCreatedAtAsc(projectId, NOT_DELETED).stream()
             .map(ItemServiceImpl::toResponse)
+            .toList();
+    }
+
+    @Override
+    public List<ItemLookupResponse> lookupItems(String projectId, List<String> itemIds) {
+        projectAccessService.requireProjectReadAccess(projectId);
+        if (itemIds.size() > MAX_LOOKUP_IDS) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "At most " + MAX_LOOKUP_IDS + " item ids at a time.");
+        }
+        return itemRepository.findAllByProjectIdAndItemIdInOrderByCreatedAtAsc(projectId, itemIds).stream()
+            .map(item -> new ItemLookupResponse(item.getItemId(), item.getItemCode(), item.getItemName(),
+                DELETED.equals(item.getDeletedYn())))
             .toList();
     }
 

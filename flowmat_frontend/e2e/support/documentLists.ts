@@ -20,6 +20,7 @@ interface Doc {
 const READS = /^(\/api\/(?:sales-orders|sales-invoices|purchase-invoices))\/(?!candidates$|tax-export$|unbilled$)([^/]+)$/
 
 const PAYMENT_READS = /^(\/api\/(?:customer|supplier)-payments)\/(search|open)$/
+const REFUND_READS = /^(\/api\/(?:customer|supplier)-refunds)\/search$/
 const STOCK_READS = /^(\/api\/inventories)\/([^/]+)$/
 const LOT_READS = /^(\/api\/lots)\/([^/]+)$/
 const QUALITY_READS = /^(\/api\/(?:quality-inspections|defects|warehouse-tasks|nonconformities))\/(?!defect-links$)([^/]+)$/
@@ -30,7 +31,7 @@ const WORK_READS = /^(\/api\/work-orders)\/(search|open|totals)$/
 /** The path a spec answers: the list's own for what is worked out from the list, else the one asked for. */
 export function mockedPath(request: Request): string {
   const { pathname } = new URL(request.url())
-  return request.method() === 'GET' ? (READS.exec(pathname) ?? WORK_READS.exec(pathname) ?? STOCK_READS.exec(pathname) ?? LOT_READS.exec(pathname) ?? QUALITY_READS.exec(pathname) ?? RUN_READS.exec(pathname) ?? DEAL_READS.exec(pathname) ?? PAYMENT_READS.exec(pathname))?.[1] ?? pathname : pathname
+  return request.method() === 'GET' ? (READS.exec(pathname) ?? WORK_READS.exec(pathname) ?? STOCK_READS.exec(pathname) ?? LOT_READS.exec(pathname) ?? QUALITY_READS.exec(pathname) ?? RUN_READS.exec(pathname) ?? DEAL_READS.exec(pathname) ?? PAYMENT_READS.exec(pathname) ?? REFUND_READS.exec(pathname))?.[1] ?? pathname : pathname
 }
 
 /** What the server answers when these are all the documents, newest first; undefined for any other address. */
@@ -41,6 +42,11 @@ export function documentAnswer(url: string, given: readonly unknown[]): unknown 
   const paid = PAYMENT_READS.exec(pathname)?.[2]
   if (paid) return paymentAnswer(paid, searchParams, given as Record<string, unknown>[])
   const rows = given as Record<string, unknown>[]
+  if (REFUND_READS.test(pathname)) {
+    const q = searchParams.get('q')?.trim().toLowerCase()
+    return page(rows.filter((one) => !q || [one.refundNumber, one.paymentNumber, one.partnerName, one.reason]
+      .some((text) => String(text ?? '').toLowerCase().includes(q))), searchParams)
+  }
   // The value needs the items' costs: a spec that shows it answers the totals itself.
   const stock = STOCK_READS.exec(pathname)?.[2]
   if (stock && stock !== 'totals' && stock !== 'search') return rows.find((one) => one.inventoryId === decodeURIComponent(stock)) ?? null

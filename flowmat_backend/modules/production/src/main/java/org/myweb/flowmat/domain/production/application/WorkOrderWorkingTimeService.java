@@ -8,8 +8,8 @@ import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
-import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogEquipmentView;
-import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogQuery;
+import org.myweb.flowmat.domain.equipment.application.publicapi.CatalogEquipmentView;
+import org.myweb.flowmat.domain.equipment.application.publicapi.EquipmentQuery;
 import org.myweb.flowmat.domain.production.api.dto.response.WorkOrderWorkingTimeResponse;
 import org.myweb.flowmat.domain.production.domain.entity.WorkOrder;
 import org.myweb.flowmat.domain.production.repository.WorkOrderRepository;
@@ -37,7 +37,7 @@ public class WorkOrderWorkingTimeService {
     private final WorkOrderRepository workOrderRepository;
     private final ProjectAccess access;
     private final ProductionRunWorkingTime workingTime;
-    private final CatalogQuery catalogQuery;
+    private final EquipmentQuery equipmentQuery;
 
     public WorkOrderWorkingTimeResponse workingTime(String workOrderId, String from, String until) {
         WorkOrder order = workOrderRepository.findByWorkOrderIdAndDeletedYn(workOrderId, NOT_DELETED)
@@ -57,7 +57,7 @@ public class WorkOrderWorkingTimeService {
             .map(stretch -> List.of(TEXT.format(stretch.start().atOffset(offset)), TEXT.format(stretch.end().atOffset(offset))))
             .toList()).orElse(List.of());
         String equipmentId = team.map(ProductionRunWorkingTime.TeamTime::equipmentId).orElse(null);
-        String equipmentCode = equipmentId == null ? null : catalogQuery.findProjectEquipment(order.getProjectId(), equipmentId)
+        String equipmentCode = equipmentId == null ? null : equipmentQuery.findProjectEquipment(order.getProjectId(), equipmentId)
             .map(CatalogEquipmentView::equipmentCode)
             .orElse(null);
         return new WorkOrderWorkingTimeResponse(order.getWorkOrderId(), TEXT.format(start), TEXT.format(end), team.isEmpty(),

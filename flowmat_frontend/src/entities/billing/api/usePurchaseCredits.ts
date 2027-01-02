@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { httpClient } from '../../../shared/api/httpClient'
+import { usePagedList } from '../../../shared/api/pagedList'
 import { unwrapApiResponse } from '../../../shared/api/unwrapApiResponse'
 import type { ApiEnvelope } from '../../../shared/types/api'
 
@@ -98,13 +99,9 @@ export function usePurchaseCreditPreviewQuery(projectId: string, invoiceId: stri
   })
 }
 
-export function useSupplierRefundsQuery(projectId: string) {
-  return useQuery<SupplierRefundDto[]>({
-    queryKey: ['supplier-refunds', projectId],
-    enabled: Boolean(projectId),
-    queryFn: async () => unwrapApiResponse(await httpClient.get<ApiEnvelope<SupplierRefundDto[]>>(
-      `/supplier-refunds?projectId=${encodeURIComponent(projectId)}`)),
-  })
+/** Money suppliers gave back, a page at a time; `q` is looked for in both numbers, the supplier and the reason (ADR-103). */
+export function useSupplierRefundPages(projectId: string, q: string) {
+  return usePagedList<SupplierRefundDto>(['supplier-refunds', projectId], '/supplier-refunds', projectId, q ? { q } : {})
 }
 
 export function usePurchaseCreditMutations(projectId: string) {

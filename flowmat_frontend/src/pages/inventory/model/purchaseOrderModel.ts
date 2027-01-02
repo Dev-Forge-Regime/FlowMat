@@ -1,4 +1,3 @@
-import { currentLanguage } from '../../../shared/i18n/language'
 import type {
   PurchaseApprovalDto,
   PurchaseCreditChangeDto,
@@ -19,10 +18,9 @@ import type { NonconformityDto } from '../../../entities/quality/api/useNonconfo
 import { formatQty } from '../../../shared/lib/formatQty'
 import type { InventoryDto, ItemDto, MaterialRequirementDto } from '../../../shared/types/api'
 import { isActiveItem } from './itemStatusModel'
-import { escapeHtml } from './labelModel'
 import { packsFor } from './stockAlertModel'
 import { savedAtText } from './versionHistoryModel'
-import { nameOf, t } from '../../../shared/i18n/t'
+import { t } from '../../../shared/i18n/t'
 
 /** docs/domain/purchasing.md PO3-PO4, in the order they come. */
 export const PURCHASE_STATUSES: PurchaseOrderStatus[] = ['draft', 'ordered', 'received', 'closed', 'cancelled']
@@ -634,39 +632,6 @@ export function costSuggestion(
   if (line.unitPrice == null || line.receivedQuantity <= 0 || !item) return null
   const from = item.unitCost ?? null
   return from === line.unitPrice ? null : { itemId: line.itemId, itemCode: line.itemCode, from, to: line.unitPrice }
-}
-
-/**
- * A purchase order as a page to print or hand to the supplier (PO16): its number, supplier, dates, lines with quantities,
- * prices and values, the order value and the note. Every value is escaped. With the supplier's own codes for items, by item
- * id, a "Their code" column shows them (PO32).
- */
-export function orderSheetHtml(order: PurchaseOrderDto, supplierCodes: Map<string, string> = new Map()): string {
-  // The code kept on the line as it was ordered; where none was kept, the usual supplier's code now (PO32, PO45).
-  const codeOf = (line: PurchaseOrderLineDto) => line.supplierItemCode ?? supplierCodes.get(line.itemId)
-  const coded = order.lines.some((line) => codeOf(line) !== undefined)
-  const cell = (value: string, number = false) => `<td${number ? ' class="num"' : ''}>${escapeHtml(value)}</td>`
-  const rows = order.lines.map((line) => `<tr>${cell(String(line.lineNo))}${cell(line.itemCode)}${cell(line.itemName ?? '')}`
-    + `${coded ? cell(codeOf(line) ?? '') : ''}`
-    + `${cell(`${formatQty(line.quantity)}${line.unitCode ? ` ${line.unitCode}` : ''}`, true)}`
-    + `${cell(line.unitPrice == null ? '' : formatQty(line.unitPrice), true)}${cell(line.lineValue == null ? '' : formatQty(line.lineValue), true)}</tr>`)
-  const facts = [t('Supplier: {name}', { name: order.supplierName }), t('Status: {value}', { value: nameOf('purchaseOrderStatus', order.status) }),
-    order.expectedDate ? t('Expected: {date}', { date: order.expectedDate }) : null, order.deliverTo ? t('Deliver to: {place}', { place: order.deliverTo }) : null, order.orderedAt ? t('Ordered: {date}', { date: savedAtText(order.orderedAt) }) : null]
-    .filter((fact): fact is string => fact !== null)
-  const value = orderValueText(order)
-  return '<!doctype html><html lang="' + currentLanguage() + '"><head><meta charset="utf-8"><title>' + escapeHtml(order.orderNumber) + '</title><style>'
-    + 'body{font-family:system-ui,sans-serif;margin:15mm;color:#000;background:#fff}h1{font-size:18pt;margin:0 0 4mm}'
-    + 'table{width:100%;border-collapse:collapse;margin-top:6mm}th,td{border-bottom:1px solid #ccc;padding:2mm;text-align:left}'
-    + '.num{text-align:right}.facts p{margin:1mm 0}@media print{.noprint{display:none}}</style></head><body>'
-    + '<p class="noprint"><button type="button" onclick="window.print()">' + escapeHtml(t('Print')) + '</button></p>'
-    + `<h1>${escapeHtml(t('Purchase order {orderNumber}', { orderNumber: order.orderNumber }))}</h1>`
-    + `<div class="facts">${facts.map((fact) => `<p>${escapeHtml(fact)}</p>`).join('')}</div>`
-    + `<table><thead><tr><th>#</th><th>${escapeHtml(t('Item'))}</th><th>${escapeHtml(t('Name'))}</th>${coded ? `<th>${escapeHtml(t('Their code'))}</th>` : ''}<th class="num">${escapeHtml(t('Quantity'))}</th>`
-    + `<th class="num">${escapeHtml(t('Unit price'))}</th>`
-    + `<th class="num">${escapeHtml(t('Value'))}</th></tr></thead><tbody>${rows.join('')}</tbody></table>`
-    + (value ? `<p><strong>${escapeHtml(value)}</strong></p>` : '')
-    + (order.note ? `<p>${escapeHtml(t('Note: {note}', { note: order.note }))}</p>` : '')
-    + '</body></html>'
 }
 
 /** Where a draft stands with the owner's approval (PO34): not needed, needed, or given. */

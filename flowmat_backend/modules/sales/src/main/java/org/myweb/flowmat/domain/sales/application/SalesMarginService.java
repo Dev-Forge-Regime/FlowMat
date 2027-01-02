@@ -21,11 +21,12 @@ import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogUnitCostQue
 import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogUnitCostView;
 import org.myweb.flowmat.domain.inventory.application.publicapi.LotQuery;
 import org.myweb.flowmat.domain.inventory.application.publicapi.LotView;
-import org.myweb.flowmat.domain.production.application.publicapi.RunUnitCostQuery;
-import org.myweb.flowmat.domain.production.application.publicapi.RunUnitCostQuery.RunUnitCost;
 import org.myweb.flowmat.domain.project.application.publicapi.ProjectAccess;
 import org.myweb.flowmat.domain.project.application.publicapi.ProjectCalendarQuery;
+import org.myweb.flowmat.domain.purchasing.application.publicapi.ExtraCostQuery;
+import org.myweb.flowmat.domain.purchasing.application.publicapi.ExtraCostQuery.ExtraCosts;
 import org.myweb.flowmat.domain.sales.api.dto.response.SalesMarginResponse;
+import org.myweb.flowmat.domain.sales.application.publicapi.MadeUnitCostSource.MadeUnitCost;
 import org.myweb.flowmat.domain.sales.application.publicapi.ShipmentAllowanceSource;
 import org.myweb.flowmat.domain.sales.domain.entity.SalesOrder;
 import org.myweb.flowmat.domain.sales.domain.entity.SalesOrderLine;
@@ -48,7 +49,7 @@ import org.springframework.transaction.annotation.Transactional;
  * 원가. 실행의 주 제품 LOT는 그 실행의 단위 원가((투입 + 인건비 + 설비비) ÷ 산출, 투입이 만든 LOT면 만든 실행을 따라간다),
  * 부산물처럼 주 제품이 아닌 LOT, 산 LOT,
  * LOT 없는 재고는 출하일의 품목 단가다. 읽을 때 계산하고
- * 저장하지 않는다. 매출에서는 그 출하 줄의 할인 공제(ADR-094)를 뺀다. 인건비가 들어가므로 프로젝트 소유자만 본다.
+ * 저장하지 않는다. 산 LOT에는 입고에 나눈 부대비용(ADR-117)을 더한다. 매출에서는 그 출하 줄의 할인 공제(ADR-094)를 뺀다. 인건비가 들어가므로 프로젝트 소유자만 본다.
  */
 @Service
 @RequiredArgsConstructor
@@ -64,10 +65,11 @@ public class SalesMarginService {
     private final SalesShipmentLineRepository shipmentLines;
     private final SalesReturnRepository returns;
     private final LotQuery lots;
-    private final RunUnitCostQuery runCosts;
+    private final MadeForOrders madeForOrders;
     private final CatalogUnitCostQuery unitCosts;
     private final ProjectCalendarQuery calendar;
     private final ShipmentAllowanceSource allowances;
+    private final ExtraCostQuery extraCosts;
     private final ProjectAccess access;
 
     /** The project's orders with something shipped between from and to (either may be left out), newest order first. */
@@ -95,10 +97,11 @@ public class SalesMarginService {
                 Collectors.reducing(BigDecimal.ZERO, SalesReturn::getQuantity, BigDecimal::add)));
         Map<String, BigDecimal> reduced = allowances.allowances(project, sent.stream().map(SalesShipmentLine::getLineId).toList());
         Map<String, LotView> lotOf = lots.findLots(sent.stream().map(SalesShipmentLine::getLotId).filter(Objects::nonNull).distinct().toList());
-        Map<String, RunUnitCost> runOf = runCosts.unitCosts(project, lotOf.values().stream().map(LotView::productionRunId)
+        Map<String, MadeUnitCost> runOf = madeForOrders.unitCosts(project, lotOf.values().stream().map(LotView::productionRunId)
             .filter(Objects::nonNull).distinct().toList());
         Prices prices = new Prices(unitCosts.prices(project, sent.stream().map(SalesShipmentLine::getItemId).distinct().toList()),
             calendar.zone(project));
+        ExtraCosts extras = extraCosts.costs(project);
 
         Map<String, Line> byOrderLine = new LinkedHashMap<>();
         for (SalesShipmentLine line : sent) {
@@ -113,7 +116,7 @@ public class SalesMarginService {
             LotView lot = line.getLotId() == null ? null : lotOf.get(line.getLotId());
             BigDecimal perUnit;
             String basis;
-            RunUnitCost run = lot == null || lot.productionRunId() == null ? null : runOf.get(lot.productionRunId());
+            MadeUnitCost run = lot == null || lot.productionRunId() == null ? null : runOf.get(lot.productionRunId());
             // A by-product LOT names the run too, but that run's unit cost is its main product's.
             if (lot != null && lot.productionRunId() != null && (run == null || run.costs(line.getItemId()))) {
                 perUnit = run == null ? null : run.perUnit();
@@ -121,6 +124,14 @@ public class SalesMarginService {
             } else {
                 perUnit = prices.on(line.getItemId(), shipped.get(line.getShipmentId()).getShippedOn());
                 basis = UNIT_COST;
+                // A bought LOT bears its freight and duty (ADR-117); a made one or a by-product has no receipt of its own.
+                if (lot != null && lot.productionRunId() == null) {
+                    BigDecimal extra = won(extras.of(lot.lotNo(), quantity));
+                    row.extra = row.extra.add(extra);
+                    row.cost = row.cost.add(extra);
+                } else if (lot == null && extras.itemsWithoutLot().contains(line.getItemId())) {
+                    row.extraLeftOut = true;
+                }
             }
             if (perUnit == null) {
                 row.complete = false;
@@ -149,7 +160,7 @@ public class SalesMarginService {
                     Line row = byOrderLine.get(one.getLineId());
                     return new SalesMarginResponse.Line(one.getLineId(), one.getLineNo(), one.getItemCode(), one.getItemName(),
                         one.getUnitCode(), row.quantity, row.revenue, row.cost, row.complete, row.basis == null ? UNKNOWN : row.basis,
-                        List.copyOf(row.unknownLots));
+                        List.copyOf(row.unknownLots), row.extra, row.extraLeftOut);
                 }).toList();
             BigDecimal revenue = rows.stream().map(SalesMarginResponse.Line::revenue).reduce(BigDecimal.ZERO, BigDecimal::add);
             BigDecimal cost = rows.stream().map(SalesMarginResponse.Line::cost).reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -169,6 +180,9 @@ public class SalesMarginService {
         BigDecimal quantity = BigDecimal.ZERO;
         BigDecimal revenue = BigDecimal.ZERO;
         BigDecimal cost = BigDecimal.ZERO;
+        /** In cost too. */
+        BigDecimal extra = BigDecimal.ZERO;
+        boolean extraLeftOut;
         boolean complete = true;
         String basis;
         final Set<String> unknownLots = new TreeSet<>();

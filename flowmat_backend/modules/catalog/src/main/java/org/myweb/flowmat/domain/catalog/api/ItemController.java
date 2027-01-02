@@ -8,6 +8,7 @@ import org.myweb.flowmat.domain.catalog.api.dto.request.ItemImportRequest;
 import org.myweb.flowmat.domain.catalog.api.dto.request.ItemUpdateRequest;
 import org.myweb.flowmat.domain.catalog.api.dto.response.ItemCostChangeResponse;
 import org.myweb.flowmat.domain.catalog.api.dto.response.ItemImportResponse;
+import org.myweb.flowmat.domain.catalog.api.dto.response.ItemLookupResponse;
 import org.myweb.flowmat.domain.catalog.api.dto.response.ItemResponse;
 import org.myweb.flowmat.domain.catalog.application.ItemCostHistoryService;
 import org.myweb.flowmat.domain.catalog.application.ItemImportService;
@@ -35,6 +36,15 @@ public class ItemController {
     @GetMapping
     public ApiResponse<List<ItemResponse>> listItems(@RequestParam("projectId") String projectId) {
         return ApiResponse.ok(itemService.listItems(projectId));
+    }
+
+    /** Items by id, deleted ones too, for lines written before an item was deleted (ItemService#lookupItems). */
+    @GetMapping("/lookup")
+    public ApiResponse<List<ItemLookupResponse>> lookupItems(
+        @RequestParam("projectId") String projectId,
+        @RequestParam("itemIds") List<String> itemIds
+    ) {
+        return ApiResponse.ok(itemService.lookupItems(projectId, itemIds));
     }
 
     @PostMapping

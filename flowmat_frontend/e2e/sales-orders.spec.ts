@@ -55,6 +55,7 @@ test('sales orders: quote, change, confirm, cancel', async ({ page }) => {
     }
     // No customer prices here (ADR-072).
     if (method === 'GET' && pathname === '/api/sales-prices') return ok(route, [])
+    if (method === 'GET' && pathname === '/api/sales-prices/tiers') return ok(route, [])
     if (method === 'GET' && pathname === '/api/sales-order-plan-suggestions') return ok(route, [])
     // A confirmed order shows its shipping panel (ADR-054); nothing is in stock here.
     if (method === 'GET' && pathname === '/api/sales-shipments') return ok(route, [])

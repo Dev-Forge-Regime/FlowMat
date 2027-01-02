@@ -34,7 +34,6 @@ import {
   orderCreditText,
   orderForm,
   orderPayload,
-  orderSheetHtml,
   orderValueText,
   originOrders,
   originSuppliers,
@@ -191,30 +190,6 @@ describe('purchase orders', () => {
     expect(costSuggestion(line({ unitPrice: 1.25 }), { unitCost: 1.2 })).toBeNull()
     expect(costSuggestion(line({ receivedQuantity: 4 }), { unitCost: 1.2 })).toBeNull()
     expect(costSuggestion(priced, undefined)).toBeNull()
-  })
-
-  it('lays an order out as a page to print, escaping what it shows', () => {
-    const html = orderSheetHtml(order({ supplierName: 'Mill & <Co>', note: 'Deliver "before" 9', expectedDate: '2041-09-10',
-      lines: [line({ unitPrice: 1.25, lineValue: 12.5 }), yeast], orderValue: 12.5, valueComplete: false }))
-    expect(html).toContain('<title>PO-0001</title>')
-    expect(html).toContain('<h1>Purchase order PO-0001</h1>')
-    expect(html).toContain('<p>Supplier: Mill &amp; &lt;Co&gt;</p>')
-    expect(html).toContain('<p>Expected: 2041-09-10</p>')
-    expect(html).toContain('<tr><td>1</td><td>FLOUR</td><td>Flour</td><td class="num">10 kg</td><td class="num">1.25</td><td class="num">12.5</td></tr>')
-    expect(html).toContain('<td class="num">2 kg</td><td class="num"></td><td class="num"></td>')
-    expect(html).toContain('<strong>Order value 12.5 (1 line without a price)</strong>')
-    expect(html).toContain('<p>Note: Deliver &quot;before&quot; 9</p>')
-    expect(html).not.toContain('<Co>')
-    expect(html).not.toContain('Their code')
-    // The supplier's own codes, where it has one (PO32).
-    const coded = orderSheetHtml(order({ lines: [line(), yeast] }), new Map([['flour', 'MC-<77>']]))
-    expect(coded).toContain('<th>Name</th><th>Their code</th><th class="num">Quantity</th>')
-    expect(coded).toContain('<td>Flour</td><td>MC-&lt;77&gt;</td><td class="num">10 kg</td>')
-    expect(coded).toContain('<td>YEAST</td><td>Flour</td><td></td><td class="num">2 kg</td>')
-    // An ordered line keeps the code it was ordered with, whatever the usual code is now (PO45).
-    const kept = orderSheetHtml(order({ status: 'ordered', lines: [line({ supplierItemCode: 'MC-12' }), yeast] }), new Map([['flour', 'MC-<77>']]))
-    expect(kept).toContain('<td>Flour</td><td>MC-12</td><td class="num">10 kg</td>')
-    expect(orderSheetHtml(order({ lines: [line(), { ...yeast, supplierItemCode: 'YC-1' }] }))).toContain('<th>Their code</th>')
   })
 
   it('sends only the dates that move, with a reason, and tells each change', () => {
@@ -495,7 +470,6 @@ describe('purchase orders', () => {
     const nowhere = order({ purchaseOrderId: 'c', deliverTo: null })
     expect(onOrderByItem([there, elsewhere, nowhere]).get('flour')).toBe(30)
     expect(onOrderByItem([there, elsewhere, nowhere], new Set(['wh-a', 'bin-1'])).get('flour')).toBe(10)
-    expect(orderSheetHtml(there)).toContain('<p>Deliver to: BIN-1</p>')
   })
 
   it('counts what is still to come on ordered orders only', () => {

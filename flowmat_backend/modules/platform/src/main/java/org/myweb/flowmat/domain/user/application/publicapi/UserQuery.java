@@ -1,5 +1,7 @@
 package org.myweb.flowmat.domain.user.application.publicapi;
 
+import java.util.Collection;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -12,4 +14,7 @@ public interface UserQuery {
     Optional<UserView> findByEmail(String email);
 
     Optional<UserView> findById(String userId);
+
+    /** Names by user id, read at once; a user who withdrew or is not there has none. */
+    Map<String, String> namesOf(Collection<String> userIds);
 }

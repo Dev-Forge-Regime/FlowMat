@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
-import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogQuery;
+import org.myweb.flowmat.domain.equipment.application.publicapi.EquipmentQuery;
 import org.myweb.flowmat.domain.production.api.dto.request.WorkOrderBatchPlanRequest;
 import org.myweb.flowmat.domain.production.api.dto.response.WorkOrderSequenceResponse;
 import org.myweb.flowmat.domain.production.domain.entity.WorkOrder;
@@ -35,7 +35,7 @@ public class WorkOrderSequenceService {
 
     private final WorkOrderPlanService workOrderPlanService;
     private final WorkOrderRepository workOrderRepository;
-    private final CatalogQuery catalogQuery;
+    private final EquipmentQuery equipmentQuery;
 
     public WorkOrderSequenceResponse suggestOrder(WorkOrderBatchPlanRequest request) {
         List<WorkOrder> orders = workOrderPlanService.batchOrders(request);
@@ -187,7 +187,7 @@ public class WorkOrderSequenceService {
             return 0;
         }
         return known.computeIfAbsent(fromItemId + "->" + toItemId,
-            key -> catalogQuery.changeoverMinutes(equipmentId, fromItemId, toItemId).orElse(0));
+            key -> equipmentQuery.changeoverMinutes(equipmentId, fromItemId, toItemId).orElse(0));
     }
 
     private static int priorityRank(WorkOrder order) {

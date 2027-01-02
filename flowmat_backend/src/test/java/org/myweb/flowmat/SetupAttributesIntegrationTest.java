@@ -10,7 +10,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
-import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogQuery;
+import org.myweb.flowmat.domain.equipment.application.publicapi.EquipmentQuery;
 import org.myweb.flowmat.global.security.JwtProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -30,7 +30,7 @@ class SetupAttributesIntegrationTest extends IntegrationTestSupport {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
     @Autowired JwtProvider jwt;
-    @Autowired CatalogQuery catalog;
+    @Autowired EquipmentQuery equipmentQuery;
     @Autowired JdbcTemplate jdbc;
 
     @Test
@@ -73,25 +73,25 @@ class SetupAttributesIntegrationTest extends IntegrationTestSupport {
         call(post("/equipments/"+equipment+"/changeovers"),"{\"minutes\":7}").andExpect(status().isOk());
         String specific = UUID.randomUUID().toString();
         rule(equipment,specific,Map.of("color","red","mold","M1"),Map.of("color","blue","mold","M2"),20,37,0).andExpect(status().isOk());
-        assertEquals(37,catalog.changeoverMinutes(equipment,from,to).orElseThrow());
+        assertEquals(37,equipmentQuery.changeoverMinutes(equipment,from,to).orElseThrow());
         setAttrs(to,Map.of("color","blue","mold","M3"),1);
-        assertEquals(7,catalog.changeoverMinutes(equipment,from,to).orElseThrow());
+        assertEquals(7,equipmentQuery.changeoverMinutes(equipment,from,to).orElseThrow());
         setAttrs(to,Map.of("color","blue"),2);
-        assertEquals(7,catalog.changeoverMinutes(equipment,from,to).orElseThrow());
+        assertEquals(7,equipmentQuery.changeoverMinutes(equipment,from,to).orElseThrow());
         setAttrs(to,Map.of("color","blue","mold","M2"),3);
         String first = UUID.randomUUID().toString();
         rule(equipment,first,Map.of("color","red"),Map.of("color","blue"),10,40,0).andExpect(status().isOk());
-        assertEquals(40,catalog.changeoverMinutes(equipment,from,to).orElseThrow());
+        assertEquals(40,equipmentQuery.changeoverMinutes(equipment,from,to).orElseThrow());
         call(post("/equipments/"+equipment+"/changeovers"),json.writeValueAsString(Map.of("fromItemId",from,"toItemId",to,"minutes",90))).andExpect(status().isOk());
-        assertEquals(90,catalog.changeoverMinutes(equipment,from,to).orElseThrow());
-        assertEquals(7,catalog.changeoverMinutes(equipment,from,other).orElseThrow());
-        assertTrue(catalog.changeoverMinutes(equipment,from,from).isEmpty());
+        assertEquals(90,equipmentQuery.changeoverMinutes(equipment,from,to).orElseThrow());
+        assertEquals(7,equipmentQuery.changeoverMinutes(equipment,from,other).orElseThrow());
+        assertTrue(equipmentQuery.changeoverMinutes(equipment,from,from).isEmpty());
         // A missing required dimension is not a match; retire the generic rule and try a changed mold.
         call(delete(rules(equipment)+"/"+first).param("expectedVersion","1"),null).andExpect(status().isOk());
         setAttrs(to,Map.of("color","blue","mold","M3"),4);
         // Exact item pair remains authoritative regardless of attributes.
-        assertEquals(90,catalog.changeoverMinutes(equipment,from,to).orElseThrow());
-        assertEquals(7,catalog.changeoverMinutes(equipment,other,to).orElseThrow());
+        assertEquals(90,equipmentQuery.changeoverMinutes(equipment,from,to).orElseThrow());
+        assertEquals(7,equipmentQuery.changeoverMinutes(equipment,other,to).orElseThrow());
     }
 
     @Test
@@ -162,14 +162,14 @@ class SetupAttributesIntegrationTest extends IntegrationTestSupport {
         setAttrs(from,Map.of("color","red"),0);
         call(post("/equipments/"+equipment+"/changeovers"),json.writeValueAsString(Map.of("fromItemId",from,"minutes",7))).andExpect(status().isOk());
         rule(equipment,UUID.randomUUID().toString(),Map.of("color","red"),Map.of(),1,30,0).andExpect(status().isOk());
-        assertEquals(30,catalog.changeoverMinutes(equipment,from,to).orElseThrow());
+        assertEquals(30,equipmentQuery.changeoverMinutes(equipment,from,to).orElseThrow());
         // Unknown and foreign items cannot satisfy an empty side of an attribute predicate.
-        assertEquals(7,catalog.changeoverMinutes(equipment,from,"unknown-item").orElseThrow());
+        assertEquals(7,equipmentQuery.changeoverMinutes(equipment,from,"unknown-item").orElseThrow());
         jdbc.update("update item set project_id=? where item_id=?", "prj_demo_empty",to);
-        assertEquals(7,catalog.changeoverMinutes(equipment,from,to).orElseThrow());
+        assertEquals(7,equipmentQuery.changeoverMinutes(equipment,from,to).orElseThrow());
         jdbc.update("update item set project_id=? where item_id=?", DEMO_PROJECT,to);
         call(delete("/items/"+to),null).andExpect(status().isOk());
-        assertEquals(7,catalog.changeoverMinutes(equipment,from,to).orElseThrow());
+        assertEquals(7,equipmentQuery.changeoverMinutes(equipment,from,to).orElseThrow());
         call(get(attrs(to)),null).andExpect(status().isNotFound());
         call(put(attrs(to)),"{\"attributes\":{},\"expectedVersion\":0}").andExpect(status().isNotFound());
         call(delete("/equipments/"+equipment),null).andExpect(status().isOk());

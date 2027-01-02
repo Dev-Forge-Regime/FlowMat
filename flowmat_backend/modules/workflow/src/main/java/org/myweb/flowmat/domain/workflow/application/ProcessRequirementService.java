@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
-import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogQuery;
+import org.myweb.flowmat.domain.workflow.application.publicapi.ProjectEquipmentCheck;
 import org.myweb.flowmat.domain.workflow.api.dto.request.ProcessRequirementsRequest;
 import org.myweb.flowmat.domain.workflow.api.dto.response.ProcessRequirementResponse;
 import org.myweb.flowmat.domain.workflow.domain.contract.WorkflowText;
@@ -39,7 +39,7 @@ public class ProcessRequirementService {
 
     private final WorkflowAccessService workflowAccess;
     private final ProcessRequirementRepository requirements;
-    private final CatalogQuery catalogQuery;
+    private final ProjectEquipmentCheck equipmentCheck;
     private final IdGenerator idGenerator;
     private final EntityManager entities;
 
@@ -84,7 +84,7 @@ public class ProcessRequirementService {
             unit = unit == null ? "min" : unit.toLowerCase(Locale.ROOT);
             if (!TIME_UNITS.contains(unit)) throw new BusinessException(ErrorCode.BAD_REQUEST, "A time's unit is s, min or h.");
         }
-        if (kind.equals("equipment") && ref != null && catalogQuery.findProjectEquipment(projectId, ref).isEmpty()) {
+        if (kind.equals("equipment") && ref != null && !equipmentCheck.exists(projectId, ref)) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "Equipment " + ref + " is not in this project.");
         }
         ProcessRequirement requirement = new ProcessRequirement();

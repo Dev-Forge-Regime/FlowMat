@@ -18,11 +18,12 @@ import java.util.Set;
 import java.util.function.ToIntBiFunction;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
-import org.myweb.flowmat.domain.catalog.application.publicapi.EquipmentWorkingTimeQuery;
-import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogEquipmentView;
-import org.myweb.flowmat.domain.catalog.application.publicapi.EquipmentCostQuery;
+import org.myweb.flowmat.domain.equipment.application.publicapi.EquipmentWorkingTimeQuery;
+import org.myweb.flowmat.domain.equipment.application.publicapi.CatalogEquipmentView;
+import org.myweb.flowmat.domain.equipment.application.publicapi.EquipmentCostQuery;
 import org.myweb.flowmat.domain.catalog.application.publicapi.CatalogQuery;
-import org.myweb.flowmat.domain.catalog.application.publicapi.EquipmentWindow;
+import org.myweb.flowmat.domain.equipment.application.publicapi.EquipmentQuery;
+import org.myweb.flowmat.domain.equipment.application.publicapi.EquipmentWindow;
 import org.myweb.flowmat.domain.production.api.dto.response.EquipmentLoadResponse;
 import org.myweb.flowmat.domain.production.domain.entity.ProductionRun;
 import org.myweb.flowmat.domain.production.domain.entity.WorkOrder;
@@ -53,6 +54,7 @@ public class EquipmentLoadService {
     private final WorkOrderRepository workOrderRepository;
     private final ProductionRunRepository productionRunRepository;
     private final CatalogQuery catalogQuery;
+    private final EquipmentQuery equipmentQuery;
     private final EquipmentCostQuery equipmentCosts;
     private final ProjectAccess projectAccessService;
 
@@ -85,7 +87,7 @@ public class EquipmentLoadService {
 
         Map<String, BigDecimal> hourlyCosts = equipmentCosts.findHourlyCosts(projectId, byEquipment.keySet());
 
-        List<EquipmentLoadResponse.Row> rows = catalogQuery.findProjectEquipments(projectId).stream()
+        List<EquipmentLoadResponse.Row> rows = equipmentQuery.findProjectEquipments(projectId).stream()
             .sorted(Comparator.comparing(CatalogEquipmentView::label, String.CASE_INSENSITIVE_ORDER))
             .map(equipment -> row(equipment, byEquipment.getOrDefault(equipment.equipmentId(), List.of()), start, end, produced, itemCodes, hourlyCosts.get(equipment.equipmentId())))
             .toList();
@@ -162,7 +164,7 @@ public class EquipmentLoadService {
 
     /** The equipment's working time in [from, to); none when it is gone since the list was read. */
     private EquipmentWindow window(String equipmentId, OffsetDateTime from, OffsetDateTime to) {
-        return catalogQuery.equipmentWindow(equipmentId, from, to)
+        return equipmentQuery.equipmentWindow(equipmentId, from, to)
             .orElse(new EquipmentWindow(false, BigDecimal.ZERO, BigDecimal.ZERO));
     }
 
@@ -221,7 +223,7 @@ public class EquipmentLoadService {
         if (previous == null) {
             return null;
         }
-        OptionalInt minutes = catalogQuery.changeoverMinutes(equipmentId, previous.getTargetItemId(), order.getTargetItemId());
+        OptionalInt minutes = equipmentQuery.changeoverMinutes(equipmentId, previous.getTargetItemId(), order.getTargetItemId());
         return minutes.isPresent() ? minutes.getAsInt() : null;
     }
 
@@ -247,7 +249,7 @@ public class EquipmentLoadService {
         }
         Map<String, Integer> known = new HashMap<>();
         ToIntBiFunction<String, String> minutes = (fromItem, toItem) -> known.computeIfAbsent(fromItem + "\n" + toItem, key -> {
-            OptionalInt found = catalogQuery.changeoverMinutes(equipmentId, fromItem, toItem);
+            OptionalInt found = equipmentQuery.changeoverMinutes(equipmentId, fromItem, toItem);
             return found.isPresent() ? found.getAsInt() : 0;
         });
         ChangeoverOrder.Plan plan = ChangeoverOrder.plan(sequence.stream().map(WorkOrder::getTargetItemId).toList(), running,

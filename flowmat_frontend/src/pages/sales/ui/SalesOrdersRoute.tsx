@@ -1,10 +1,12 @@
-import { useState, type FormEvent, useRef } from 'react'
+import { useEffect, useState, type FormEvent, useRef } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
-import { linkQuote } from '../../../entities/crm/api/useCrm'
+import { linkQuote, useOpportunityQuery } from '../../../entities/crm/api/useCrm'
 import { useItemsQuery } from '../../../entities/catalog/api/useItemsQuery'
 import { usePartnersQuery } from '../../../entities/partner/api/usePartners'
-import { useSalesPricesQuery } from '../../../entities/sales/api/useSalesPrices'
+import { usePastPricesQuery, useSalesPricesQuery, useSalesPriceTiersQuery } from '../../../entities/sales/api/useSalesPrices'
+import { fillListed, listedFor, type Listed } from '../model/listedPriceModel'
+import { firstGoneLine, goneItems, pastPricesOf, reorderForm } from '../model/reorderModel'
 import { editionAllows, useProjectEditionQuery } from '../../../entities/project/api/useProjectEdition'
 import {
   fetchCreditCheck, fetchSalesOrder, useListedSalesOrderQuery, useOpenWorkOrdersQuery, useSalesOrderMutations, useSalesOrderPagesQuery, type CreditCheckDto, type SalesOrderDto,
@@ -13,20 +15,23 @@ import { t } from '../../../shared/i18n/t'
 import { errorMessage, errorStatus } from '../../../shared/lib/errorMessage'
 import { OpenWorkOrdersChoice } from './OpenWorkOrdersChoice'
 import { OrderPlanPanel } from './OrderPlanPanel'
+import { OrderPurchasePanel } from './OrderPurchasePanel'
+import { PastPrices } from './PastPrices'
 import { PlanSuggestionsPanel } from './PlanSuggestionsPanel'
 import { SalesMarginPanel } from './SalesMarginPanel'
 import { PriceListPanel } from './PriceListPanel'
 import { ReservePanel } from './ReservePanel'
 import { ReturnPanel } from './ReturnPanel'
+import { ShipDatesPanel } from './ShipDatesPanel'
 import { ShipPanel } from './ShipPanel'
 import { formatQty } from '../../../shared/lib/formatQty'
 import { won } from '../../billing/model/billingModel'
+import { quoteLinesFrom } from '../../crm/model/crmModel'
 import {
   EMPTY_LINE,
   emptySalesOrderForm,
   formTotal,
   lineValue,
-  listedPrice,
   localToday,
   salesOrderForm,
   salesOrderPayload,
@@ -50,16 +55,23 @@ export function SalesOrdersRoute() {
   const { projectId = '' } = useParams<{ projectId: string }>()
   const edition = useProjectEditionQuery(projectId)
   const [status, setStatus] = useState('')
-  const finding = useSearchText()
+  const [search, setSearch] = useSearchParams()
+  // Opened from the day's work with one order to find (ADR-111).
+  const finding = useSearchText(search.get('q') ?? '')
   // Filtered and paged on the server: an order not on a loaded page is still found (docs/architecture/adr/ADR-103-list-paging.md).
   const query = useSalesOrderPagesQuery(projectId, { ...(status ? { status } : {}), ...(finding.text ? { q: finding.text } : {}) })
-  const customers = (usePartnersQuery(projectId).data ?? []).filter((one) => one.customer && one.active)
-  const items = (useItemsQuery(projectId).data ?? []).filter((item) => !item.itemStatus || item.itemStatus === 'active')
+  const partnersQuery = usePartnersQuery(projectId)
+  const partners = (partnersQuery.data ?? []).filter((one) => one.active)
+  const customers = partners.filter((one) => one.customer)
+  const allItems = useItemsQuery(projectId).data
+  const items = (allItems ?? []).filter((item) => !item.itemStatus || item.itemStatus === 'active')
   const { create, update, confirm, cancel, close, reopen } = useSalesOrderMutations(projectId)
   const [open, setOpen] = useState<SalesOrderDto | null>(null)
+  // The earlier order a new quote was started from (ADR-118).
+  const [again, setAgain] = useState<SalesOrderDto | null>(null)
+  const gone = goneItems(again, allItems)
   // Opened from a deal (ADR-060 decisions 5 and 8): its customer is chosen, its lines are copied, and the quote saved is linked
   // back to it once.
-  const [search, setSearch] = useSearchParams()
   const fromDeal = search.get('opportunity')
   const handed = useLocation().state as { quoteLines?: SalesLineForm[] } | null
   const dealLines = fromDeal ? handed?.quoteLines : undefined
@@ -70,6 +82,25 @@ export function SalesOrdersRoute() {
     return { ...empty, partnerId: search.get('partner') ?? '', lines: dealLines?.length ? dealLines.map((line) => ({ ...line })) : empty.lines }
   })
   const [dirty, setDirty] = useState(false)
+  // Read by id too, so that the screen opened by its address has the deal's customer and lines.
+  const deal = useOpportunityQuery(projectId, fromDeal)
+  const foreign = Boolean(deal.data) && deal.data?.projectId !== projectId
+  const dealGone = foreign || [403, 404].includes(errorStatus(deal.error) ?? 0)
+  const dealShown = foreign ? undefined : deal.data
+  // Filled once, and never over what was typed or an order that is open.
+  const filled = useRef<string | null>(null)
+  const wasHanded = Boolean(dealLines?.length)
+  useEffect(() => {
+    if (!fromDeal || filled.current === fromDeal || open || dirty) return
+    if (dealGone) {
+      filled.current = fromDeal
+      setForm(emptySalesOrderForm(localToday(new Date())))
+    } else if (dealShown) {
+      filled.current = fromDeal
+      setForm((now) => ({ ...now, partnerId: dealShown.partnerId,
+        lines: wasHanded || !dealShown.lines.length ? now.lines : quoteLinesFrom(dealShown) }))
+    }
+  }, [fromDeal, dealGone, dealShown, open, dirty, wasHanded])
   const [formError, setFormError] = useState<string | null>(null)
   const [reason, setReason] = useState('')
   const [closeReason, setCloseReason] = useState('')
@@ -92,7 +123,20 @@ export function SalesOrdersRoute() {
   const toCancel = asksWorkOrders ? stillChosen(openWorkOrders.data ?? [], chosen) : []
   const editable = !open || open.status === 'quote'
   // The customer's own prices (ADR-072): a line's item fills its price when the price is still empty.
-  const prices = useSalesPricesQuery(projectId, editable ? form.partnerId : '').data ?? []
+  const priceQuery = useSalesPricesQuery(projectId, editable ? form.partnerId : '')
+  const tierQuery = useSalesPriceTiersQuery(projectId, editable ? form.partnerId : '')
+  const prices = priceQuery.data ?? []
+  const tiers = tierQuery.data ?? []
+  const pastPrices = usePastPricesQuery(projectId, editable ? form.partnerId : '').data ?? []
+  // A price that came from the list follows it as the customer, date, item or quantity changes (ADR-109); not before it is read.
+  const listKey = JSON.stringify([again?.salesOrderId, form.partnerId, form.orderDate, form.lines.map((line) => [line.itemId, line.quantity])])
+  useEffect(() => {
+    if (!priceQuery.data || !tierQuery.data) return
+    setForm((now) => {
+      const lines = fillListed(now.lines, priceQuery.data, tierQuery.data, now.orderDate)
+      return lines ? { ...now, lines } : now
+    })
+  }, [listKey, priceQuery.data, tierQuery.data])
   const mutations = [create, update, confirm, cancel, close, reopen]
   const busy = mutations.some((one) => one.isPending)
   const failed = mutations.find((one) => one.isError)
@@ -101,6 +145,7 @@ export function SalesOrdersRoute() {
   function start(order: SalesOrderDto | null) {
     setOpen(order)
     setForm(order ? salesOrderForm(order) : emptySalesOrderForm(localToday(new Date())))
+    setAgain(null)
     setDirty(false)
     setFormError(null)
     setReason('')
@@ -115,6 +160,15 @@ export function SalesOrdersRoute() {
   /** Chosen from the list: the form shows it, wherever the form stands. */
   function choose(order: SalesOrderDto | null) {
     start(order)
+    showForm(formRef.current)
+  }
+
+  /** A new quote with what the order had; nothing is saved until the quote is. */
+  function orderAgain(order: SalesOrderDto) {
+    start(null)
+    setForm(reorderForm(order, localToday(new Date()), partnersQuery.data ? customers : null))
+    setAgain(order)
+    setDirty(true)
     showForm(formRef.current)
   }
 
@@ -140,6 +194,11 @@ export function SalesOrdersRoute() {
 
   function submit(event: FormEvent) {
     event.preventDefault()
+    const stopped = firstGoneLine(form.lines, gone)
+    if (stopped !== null) {
+      setFormError(t('Line {n}: this item can no longer be sold. Choose another one or remove the line.', { n: stopped }))
+      return
+    }
     const payload = salesOrderPayload(form)
     setFormError(payload.error)
     if (!payload.input) return
@@ -147,7 +206,7 @@ export function SalesOrdersRoute() {
       update.mutate({ salesOrderId: open.salesOrderId, input: payload.input, expectedVersion: open.version }, { onSuccess: start })
     } else create.mutate(payload.input, { onSuccess: (made) => {
       start(made)
-      if (!fromDeal) return
+      if (!fromDeal || dealGone) return
       linkQuote(fromDeal, made.salesOrderId).then((deal) => {
         setLinkedTo(deal.opportunityNumber)
         setSearch({}, { replace: true })
@@ -159,6 +218,8 @@ export function SalesOrdersRoute() {
   return <div className="sales-route app-page">
     <Link to="/" className="ui-back-link">{t('Back to home')}</Link>
     <h1>{t('Sales orders')}</h1>
+    {fromDeal && dealGone && <p role="alert">{t('This deal could not be found in this project.')}</p>}
+    {fromDeal && deal.isError && !dealGone && <p role="alert">{errorMessage(deal.error, t('Could not load the deal.'))}</p>}
     {linkedTo && <p role="status">{t('The quote is linked to {number}.', { number: linkedTo })}{' '}
       <Link to={`/projects/${encodeURIComponent(projectId)}/crm`}>{t('Back to the deals')}</Link></p>}
     <p className="inspector-hint">{t('Write a quote for a customer and confirm it when they order; it keeps its number.')}{' '}
@@ -211,6 +272,12 @@ export function SalesOrdersRoute() {
           {t('Back to the list')}</button>}
         {open?.status === 'cancelled' && <p className="inspector-hint">{t('Cancelled: {reason}', { reason: open.cancelReason ?? '' })}</p>}
         {open?.status === 'closed' && <p className="inspector-hint">{t('Closed: {reason}', { reason: open.closeReason ?? '' })}</p>}
+        {again && <div role="status" className="inspector-hint">
+          <p className="ui-flush">{t('From {number}. The due date and the customer order number are left for you to fill.', { number: again.orderNumber })}</p>
+          {!form.partnerId && <p className="ui-flush">{t('{customer} is no longer an active customer. Choose another one.', { customer: again.partnerName })}</p>}
+          {form.lines.some((line) => gone.has(line.itemId)) && <p className="ui-flush">
+            {t('Some items can no longer be sold. They are marked below.')}</p>}
+        </div>}
         {open && open.status !== 'cancelled' && <Link to={`/projects/${encodeURIComponent(projectId)}/sales/orders/${encodeURIComponent(open.salesOrderId)}/quote`}
           title={dirty ? t('The print shows the quote as last saved.') : undefined}>
           {open.status === 'quote' ? t('Print quote') : t('Print order confirmation')}</Link>}
@@ -233,19 +300,24 @@ export function SalesOrdersRoute() {
               <th role="columnheader">{t('Unit price')}</th><th role="columnheader">{t('Value')}</th><th role="columnheader" /></tr></thead>
             <tbody role="rowgroup">{form.lines.map((line, at) => <tr role="row" key={at}>
               <td role="cell"><select aria-label={t('Line {n} item', { n: at + 1 })} value={line.itemId} data-width="item"
-                onChange={(event) => {
-                  const listed = line.unitPrice.trim() ? null : listedPrice(prices, event.target.value)
-                  changeLine(at, listed === null ? { itemId: event.target.value } : { itemId: event.target.value, unitPrice: listed })
-                }}>
+                onChange={(event) => changeLine(at, { itemId: event.target.value })}>
                 <option value="">{t('Choose an item')}</option>
                 {open?.lines.filter((saved) => saved.itemId === line.itemId && !items.some((item) => item.itemId === saved.itemId))
                   .slice(0, 1).map((saved) => <option key={saved.itemId} value={saved.itemId}>{saved.itemCode}</option>)}
+                {!open && dealShown?.lines.filter((saved) => saved.itemId === line.itemId && !items.some((item) => item.itemId === saved.itemId))
+                  .slice(0, 1).map((saved) => <option key={saved.itemId} value={saved.itemId}>{saved.itemCode ?? t('Unavailable item')}</option>)}
+                {gone.has(line.itemId) && <option value={line.itemId}>{gone.get(line.itemId)?.itemCode} · {gone.get(line.itemId)?.itemName}</option>}
                 {items.map((item) => <option key={item.itemId} value={item.itemId}>{item.itemCode} · {item.itemName}</option>)}
-              </select></td>
+              </select>
+                {gone.has(line.itemId) && <div className="inspector-hint"><strong>{gone.get(line.itemId)?.how === 'deleted'
+                  ? t('This item was deleted.') : t('This item is no longer sold.')}</strong></div>}</td>
               <td role="cell"><input aria-label={t('Line {n} quantity', { n: at + 1 })} inputMode="decimal" value={line.quantity} data-width="tiny"
                 onChange={(event) => changeLine(at, { quantity: event.target.value })} /></td>
               <td role="cell"><input aria-label={t('Line {n} unit price', { n: at + 1 })} inputMode="decimal" value={line.unitPrice} data-width="compact"
-                onChange={(event) => changeLine(at, { unitPrice: event.target.value })} /></td>
+                onChange={(event) => changeLine(at, { unitPrice: event.target.value, listed: false })} />
+                <ListedNote line={line} found={editable && line.itemId ? listedFor(prices, tiers, line.itemId, line.quantity, form.orderDate) : null} />
+                {editable && <PastPrices line={at + 1} prices={pastPricesOf(pastPrices, line.itemId)}
+                  onUse={(unitPrice) => changeLine(at, { unitPrice: String(unitPrice), listed: false })} />}</td>
               <td role="cell">{lineValue(line) === null ? '—' : formatQty(lineValue(line))}</td>
               <td role="cell">{form.lines.length > 1 && <button type="button" aria-label={t('Remove line {n}', { n: at + 1 })}
                 onClick={() => change({ ...form, lines: form.lines.filter((_, i) => i !== at) })}>×</button>}</td>
@@ -253,6 +325,7 @@ export function SalesOrdersRoute() {
           </table></div>
           <button type="button" onClick={() => change({ ...form, lines: [...form.lines, { ...EMPTY_LINE }] })}>{t('Add line')}</button>
           <p aria-label={t('Total')} className="ui-flush">{t('Total')}: {formatQty(formTotal(form))}</p>
+          {editable && <ShipDatesPanel projectId={projectId} lines={form.lines} onDueDate={(dueDate) => change({ ...form, dueDate })} />}
           <label>{t('Note')}<input value={form.note} maxLength={500} onChange={(event) => change({ ...form, note: event.target.value })} /></label>
           {editable && <button type="submit">{open ? t('Save quote') : t('Add quote')}</button>}
         </fieldset>
@@ -305,9 +378,13 @@ export function SalesOrdersRoute() {
             onClick={() => end(cancel, reason)}>
             {t('Cancel order')}</button>
         </div>}
+        {open && <button type="button" disabled={busy} title={t('Starts a new quote with the same customer, items and quantities.')}
+          onClick={() => orderAgain(open)}>{t('Order again')}</button>}
         {open && <button type="button" onClick={() => start(null)}>{t('New quote')}</button>}
       </form>
       {open?.status === 'confirmed' && editionAllows(edition.data, 'mes') && <OrderPlanPanel projectId={projectId} order={current ?? open} />}
+      {open && open.status !== 'quote' && <OrderPurchasePanel key={`buy-${open.salesOrderId}`} projectId={projectId}
+        salesOrderId={open.salesOrderId} suppliers={partners.filter((one) => one.supplier)} />}
       {open?.status === 'confirmed' && <ReservePanel key={`hold-${open.salesOrderId}`} projectId={projectId}
         order={current ?? open} />}
       {open?.status === 'confirmed' && <ShipPanel key={open.salesOrderId} projectId={projectId} order={open} />}
@@ -316,4 +393,14 @@ export function SalesOrdersRoute() {
       </div>
     </div>
   </div>
+}
+
+/** Which price of the customer's list holds for the line, and whether the line has it. */
+function ListedNote({ line, found }: { line: SalesLineForm; found: Listed | null }) {
+  if (!found) return null
+  const price = formatQty(found.unitPrice)
+  const from = found.tier && t('from {quantity}, {first} to {last}',
+    { quantity: formatQty(found.tier.minQuantity), first: found.tier.validFrom, last: found.tier.validTo ?? t('no end') })
+  const taken = Number(line.unitPrice) === found.unitPrice && line.unitPrice.trim() !== ''
+  return <div className="inspector-hint">{taken ? t('List price') : t('List says {price}', { price })}{from ? ` · ${from}` : ''}</div>
 }

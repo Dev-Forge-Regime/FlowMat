@@ -40,14 +40,14 @@ repositories:
     state: empty
     role: 후보. 공정 초안·작업 순서 같은 제안. 원장에 쓰지 않고 제안만 돌려준다(ADR-079)
   Dev-Forge-Regime/flowmat-erp:
-    state: empty
-    role: 후보. 기록의 제품. 품목·BOM·재고 원장·구매·영업·청구. 재고 원장의 유일한 쓰기 주체(ADR-079)
+    state: active
+    role: 벤치마킹 문서와 분리 준비(2027-01-01부터). 기록의 제품. 품목·BOM·재고 원장·구매·영업·청구. 재고 원장의 유일한 쓰기 주체(ADR-079)
   Dev-Forge-Regime/flowmat-mes:
-    state: empty
-    role: 후보. 실행의 제품. 작업지시 수행·WIP·품질·설비·인력·현장 게이트웨이. 재고 이동은 ERP 명령으로 요청한다(ADR-079)
+    state: active
+    role: 벤치마킹 문서와 Routing 서비스부터(2027-01-01부터). 실행의 제품. 작업지시 수행·WIP·품질·설비·인력·현장 게이트웨이. 재고 이동은 ERP 명령으로 요청한다(ADR-079)
   Dev-Forge-Regime/flowmat-crm:
-    state: empty
-    role: 후보. 고객 관계. 담당자·연락 기록·영업 기회. 거래처와 수주는 ERP의 것을 id로 가리킨다(ADR-079)
+    state: active
+    role: 자기 DB로 혼자 도는 CRM 서비스(2027-01-01부터 원본). 고객 관계. 담당자·연락 기록·영업 기회. 거래처와 수주는 ERP의 것을 id로 가리킨다(ADR-079)
   Dev-Forge-Regime/devforge-deploy:
     state: empty
     role: 후보. 제품별·환경별 배포 조합. FlowMat은 아직 컨테이너 이미지를 만들지 않는다
@@ -69,7 +69,7 @@ modules:
   - id: project
     kind: backend-module
     language: java
-    responsibility: 데이터 격리와 접근권한 집행 경계. 프로젝트·멤버·초대·조직, 프로젝트가 켜는 모듈(에디션, ADR-059)
+    responsibility: 데이터 격리와 접근권한 집행 경계. 프로젝트·멤버·초대·조직, 프로젝트가 켜는 모듈(에디션, ADR-059), 프로젝트 휴일(ADR-081 C2a)
     path: flowmat_backend/modules/project
     frontend: [flowmat_frontend/src/entities/project, flowmat_frontend/src/entities/organization]
     depends_on: [platform]
@@ -115,7 +115,7 @@ modules:
     depends_on: [platform, project, catalog, connector]
     contract: publicapi
     data:
-      foreign_keys_to: [connector]
+      foreign_keys_to: [connector, project]
     status: internal
     extraction_notes:
       - 업종과 무관한 Core다(domain-map §2). MES 저장소로 옮기면 다른 업종의 확장이 MES에 의존하게 된다.
@@ -163,7 +163,7 @@ modules:
   - id: catalog
     kind: backend-module
     language: java
-    responsibility: 품목, 단위·환산, 설비와 설비 달력·정지·전환, 프로젝트 휴일
+    responsibility: 품목, 단위·환산, 품목의 전환 속성
     path: flowmat_backend/modules/catalog
     frontend: [flowmat_frontend/src/entities/catalog]
     depends_on: [platform, project]
@@ -173,8 +173,24 @@ modules:
     status: internal
     candidate_repository: Dev-Forge-Regime/flowmat-erp
     extraction_notes:
-      - MES 묶음의 production·quality가 품목과 설비를 외래키로 가리킨다.
-      - ADR-079 결정 3(2026-12-05): 품목·단위·환산은 ERP, 설비·설비 달력·정지·전환은 MES의 운영 모델이다. 통째로 flowmat-erp로 옮기지 않고 C2 계획에서 나눈다.
+      - MES 묶음의 production·quality가 품목을 외래키로 가리킨다.
+      - 설비와 프로젝트 휴일은 2027-01-01에 equipment와 project 모듈로 나눴다(ADR-081 C2a).
+
+  - id: equipment
+    kind: backend-module
+    language: java
+    responsibility: 설비와 설비 달력·정지·전환 규칙, 시간당 원가
+    path: flowmat_backend/modules/equipment
+    frontend: [flowmat_frontend/src/entities/catalog]
+    depends_on: [platform, project, catalog]
+    contract: publicapi
+    data:
+      foreign_keys_to: [catalog, project]
+    status: internal
+    candidate_repository: Dev-Forge-Regime/flowmat-mes
+    extraction_notes:
+      - 2027-01-01에 catalog에서 나눴다(ADR-081 C2a). 전환 규칙은 품목과 전환 속성을 catalog의 공개 계약으로 읽는다.
+      - equipment_changeover가 품목을 외래키로 가리킨다. C2d에서 MES의 품목 사본으로 옮긴다.
 
   - id: partner
     kind: backend-module
@@ -195,10 +211,10 @@ modules:
   - id: sales
     kind: backend-module
     language: java
-    responsibility: 견적·수주(한 문서가 견적에서 수주가 된다, ADR-053), 출하와 명세서(재고는 inventory 공개 명령으로, ADR-054), 수주 줄의 생산 수요(ADR-055), 수주의 계획 제안(ADR-065), 수주 줄의 재고 예약(inventory 공개 명령으로, ADR-066), 고객 반품(inventory 공개 입고 명령으로, ADR-069), 수주 확정 때 여신 한도 검사(받을 돈은 billing이 CustomerBalanceSource로, ADR-071), 고객별 단가(ADR-072), 수주 손익(ADR-077, production의 RunUnitCostQuery를 읽음), 수주 확정 이벤트를 아웃박스로 내고 계획 제안이 받아 알림(ADR-080)
+    responsibility: 견적·수주(한 문서가 견적에서 수주가 된다, ADR-053), 출하와 명세서(재고는 inventory 공개 명령으로, ADR-054), 수주 줄의 생산 수요(ADR-055), 수주의 계획 제안(ADR-065), 수주 줄의 재고 예약(inventory 공개 명령으로, ADR-066), 고객 반품(inventory 공개 입고 명령으로, ADR-069), 수주 확정 때 여신 한도 검사(받을 돈은 billing이 CustomerBalanceSource로, ADR-071), 고객별 단가(ADR-072), 수주 손익(ADR-077, 만든 원가는 production이 구현하는 MadeUnitCostSource로), 수주 확정 이벤트를 아웃박스로 내고 계획 제안이 받아 알림(ADR-080), 예상 재고와 보낼 수 있는 날(ADR-114, purchasing의 ComingPurchaseQuery를 읽음), 수주에서 발주 초안(ADR-115, purchasing의 PurchasesForOrders로), 손익에 산 LOT의 부대비용(ADR-117, purchasing의 ExtraCostQuery), 고객의 지난 단가(ADR-118)
     path: flowmat_backend/modules/sales
     frontend: [flowmat_frontend/src/entities/sales, flowmat_frontend/src/pages/sales]
-    depends_on: [platform, project, partner, catalog, inventory, production, notification]
+    depends_on: [platform, project, partner, catalog, inventory, purchasing, notification]
     contract: publicapi
     data:
       foreign_keys_to: [project]
@@ -207,11 +223,12 @@ modules:
     extraction_notes:
       - 처음부터 다른 업무 모듈로 외래키 없이 만들었다(ADR-049 결정 1). 고객은 partner_id, 품목은 item_id로만 가리키고 그때의 이름을 남긴다.
       - 영업 단위(partner·sales·billing)의 둘째 모듈이다. 출하(E3)는 재고를 inventory의 공개 명령으로만 움직인다.
+      - production을 모른다. 수주 줄의 작업지시와 만든 원가는 OrderProduction·MadeUnitCostSource를 정의해 두고 production이 구현한다. 구현이 없으면 만든 것이 없는 것으로 본다.
 
   - id: billing
     kind: backend-module
     language: java
-    responsibility: 회사(공급자) 정보, 출하에서 매출 전표(공급가액·세액), 세금계산서 정보 내보내기(ADR-056), 입금과 전표 배분·미수 연령(ADR-057), 입고에서 매입 전표·지급·미지급 연령(ADR-058), 회계 분개 내보내기(ADR-061), 반품 크레딧 상계(ADR-068, purchasing의 PurchaseCreditGuard 구현), 고객 반품의 마이너스 매출 전표(ADR-070, sales의 ReturnCancelGuard 구현), 여신 한도의 받을 돈(ADR-071, sales의 CustomerBalanceSource 구현), 통장 입금 가져오기(ADR-073), 대손 처리(ADR-075), 고객 환불(ADR-076)
+    responsibility: 회사(공급자) 정보, 출하에서 매출 전표(공급가액·세액), 세금계산서 정보 내보내기(ADR-056), 입금과 전표 배분·미수 연령(ADR-057), 입고에서 매입 전표·지급·미지급 연령(ADR-058), 회계 분개 내보내기(ADR-061), 반품 크레딧 상계(ADR-068, purchasing의 PurchaseCreditGuard 구현), 고객 반품의 마이너스 매출 전표(ADR-070, sales의 ReturnCancelGuard 구현), 여신 한도의 받을 돈(ADR-071, sales의 CustomerBalanceSource 구현), 통장 입금 가져오기(ADR-073), 대손 처리(ADR-075), 고객 환불(ADR-076), 오늘 할 일(ADR-111)과 자금 예정표(ADR-112, sales의 SalesDueQuery와 purchasing의 LatePurchaseQuery·OpenPurchaseQuery를 읽음), 연체 독촉 기록(ADR-113)
     path: flowmat_backend/modules/billing
     frontend: [flowmat_frontend/src/entities/billing, flowmat_frontend/src/pages/billing]
     depends_on: [platform, project, partner, sales, purchasing]
@@ -236,9 +253,10 @@ modules:
     contract: none
     data:
       foreign_keys_to: [project]
-    status: internal
-    candidate_repository: Dev-Forge-Regime/flowmat-crm
+    status: extracting
+    repository: Dev-Forge-Regime/flowmat-crm
     extraction_notes:
+      - 새 기능은 flowmat-crm에서만 만든다. 전환 전까지 사용자가 쓰는 것은 여기 있는 사본이므로, 보안·자료 손상 결함만 두 곳에 함께 고친다(ADR-079 2027-01-01 추가 결정).
       - 영업 단위(partner·sales·billing·crm)의 넷째 모듈이다. 거래처는 partner_id, 견적은 sales_order_id로만 가리킨다(ADR-049 결정 1).
       - sales는 crm을 모른다. 기회에 견적을 잇는 쪽이 crm이고, 견적 상태는 sales의 SalesOrderQuery로 읽는다.
       - 기회의 품목 줄은 item_id로만 가리키고 catalog의 CatalogQuery로 읽는다(ADR-060 결정 8).
@@ -292,7 +310,7 @@ modules:
     responsibility: 검사·불량, 검사 기준, 부적합·시정 조치
     path: flowmat_backend/modules/quality
     frontend: [flowmat_frontend/src/entities/quality]
-    depends_on: [platform, project, notification, catalog, inventory]
+    depends_on: [platform, project, notification, catalog, inventory, purchasing]
     contract: publicapi
     data:
       # nonconformity가 production_run을 가리킨다. 코드 의존(production → quality)과 반대 방향이다.
@@ -305,10 +323,10 @@ modules:
   - id: purchasing
     kind: backend-module
     language: java
-    responsibility: 공급처의 구매 조건, 발주서와 승인, 입고·반품·대변. 공급처의 이름·연락처·켜짐은 거래처가 갖는다(ADR-052)
+    responsibility: 공급처의 구매 조건, 발주서와 승인, 입고·반품·대변. 공급처의 이름·연락처·켜짐은 거래처가 갖는다(ADR-052), 매입 부대비용을 입고에 나누기(ADR-117)
     path: flowmat_backend/modules/purchasing
     frontend: [flowmat_frontend/src/entities/purchasing]
-    depends_on: [platform, project, notification, catalog, inventory, quality, partner]
+    depends_on: [platform, project, notification, catalog, inventory, partner]
     contract: publicapi
     data:
       foreign_keys_to: []
@@ -319,6 +337,7 @@ modules:
       - 입고는 inventory의 공개 명령을 같은 프로세스에서 불러 재고에 반영한다(ADR-027). 서비스로 나누려면 입고와 재고 반영의 원자성을 먼저 정한다.
       - 공급처는 거래처(partner)의 공개 계약 PartnerQuery·PartnerCommand로 읽고 고친다. 구매의 supplier 행은 거래처 id를 키로 한 구매 조건이다(ADR-052).
       - production이 purchasing의 publicapi를 쓴다.
+      - quality를 모른다. 반품이 적는 부적합은 ReturnNcrSource를 정의해 두고 quality가 구현한다. 구현이 없으면 부적합을 적은 반품은 거절한다.
 
   - id: workforce
     kind: backend-module
@@ -326,7 +345,7 @@ modules:
     responsibility: 작업자 근무표·교대·휴무, 출퇴근, 노무 단가와 할증 규칙
     path: flowmat_backend/modules/workforce
     frontend: [flowmat_frontend/src/entities/workforce]
-    depends_on: [platform, project, catalog]
+    depends_on: [platform, project]
     contract: publicapi
     data:
       foreign_keys_to: [project]
@@ -341,15 +360,15 @@ modules:
     responsibility: 작업지시, 생산 실행과 투입·산출, 보정 전표, 재고 할당, 작업 지침, 준비 점검, 간이 MRP, 설비 부하
     path: flowmat_backend/modules/production
     frontend: [flowmat_frontend/src/entities/production]
-    depends_on: [platform, project, notification, catalog, bom, workflow, flowrun, rule, inventory, quality, purchasing, workforce]
+    depends_on: [platform, project, notification, catalog, equipment, bom, workflow, flowrun, rule, inventory, quality, purchasing, sales, workforce]
     contract: publicapi
     data:
-      foreign_keys_to: [catalog, inventory, project, workflow]
+      foreign_keys_to: [catalog, equipment, inventory, project, workflow]
     status: internal
     candidate_repository: Dev-Forge-Regime/flowmat-mes
     extraction_notes:
-      - 가장 위에 있는 모듈이다. 다른 업무 모듈 9개와 platform·project·notification을 모두 쓴다.
-      - inventory가 정의한 PickWorkOrders·WorkOrderAllocations와 quality가 정의한 ProductionRunQuery를 구현한다(ADR-036 결정 6). 저장소를 나누면 이 포트를 바꿀 때마다 두 저장소를 함께 릴리스해야 한다.
+      - 가장 위에 있는 모듈이다. 다른 업무 모듈 10개와 platform·project·notification을 모두 쓴다.
+      - inventory가 정의한 PickWorkOrders·WorkOrderAllocations와 quality가 정의한 ProductionRunQuery, sales가 정의한 OrderProduction·MadeUnitCostSource를 구현한다(ADR-036 결정 6). 저장소를 나누면 이 포트를 바꿀 때마다 두 저장소를 함께 릴리스해야 한다.
       - DB에서 inventory와 서로 외래키로 묶여 있고(stock_allocation → inventory·lot_master, warehouse_task → stock_allocation·work_order), flowrun과 quality가 production_run을 가리킨다. DB를 나누려면 이 외래키부터 없앤다.
       - ADR-079 결정 4(D-ROUTING, 2026-12-05): 목표 상태에서 MES가 Manufacturing Routing의 원본을 갖고, production_run → workflow_revision 외래 키와 workflow·flowrun 의존을 푼다. C2 계획에서.
 
