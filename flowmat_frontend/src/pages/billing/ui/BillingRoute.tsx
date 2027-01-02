@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import {
   fetchTaxExport,
@@ -59,7 +59,7 @@ export function BillingRoute() {
         <div ref={form.entry} className="billing-entry" data-open={form.open || undefined}>
           <NewInvoice projectId={projectId} />
         </div>
-        <CompanyDetails key={projectId} projectId={projectId} />
+        <CompanyDetails projectId={projectId} />
       </div>
     </div>
   </div>
@@ -68,11 +68,11 @@ export function BillingRoute() {
 function CompanyDetails({ projectId }: { projectId: string }) {
   const query = useBillingProfileQuery(projectId)
   const save = useSaveBillingProfile(projectId)
-  // What was typed, if anything; until then the saved details. Nothing can be typed before they are here to be replaced.
-  const [typed, setForm] = useState<ProfileForm | null>(null)
-  const form = typed ?? profileForm(query.data ?? null)
-  const read = query.data !== undefined
+  const [form, setForm] = useState<ProfileForm>(profileForm(null))
   const [error, setError] = useState<string | null>(null)
+  useEffect(() => {
+    if (query.isSuccess) setForm(profileForm(query.data))
+  }, [query.isSuccess, query.data])
   const fields: { field: keyof ProfileForm; label: string; max: number }[] = [
     { field: 'companyName', label: t('Company name'), max: 100 },
     { field: 'businessNumber', label: t('Business number'), max: 12 },
@@ -86,17 +86,15 @@ function CompanyDetails({ projectId }: { projectId: string }) {
     event.preventDefault()
     const payload = profilePayload(form)
     setError(payload.error)
-    if (payload.input) save.mutate({ input: payload.input, expectedVersion: query.data?.version ?? null },
-      { onSuccess: () => setForm((now) => now === typed ? null : now) })
+    if (payload.input) save.mutate({ input: payload.input, expectedVersion: query.data?.version ?? null })
   }}>
     <h2 className="ui-flush">{t('Company details')}</h2>
     {query.isSuccess && !query.data && <p className="inspector-hint">{t('Enter your business details once; every invoice shows them.')}</p>}
-    {!read && query.isError && <p role="alert">{errorMessage(query.error)}</p>}
-    {fields.map(({ field, label, max }) => <label key={field}>{label}<input value={form[field]} maxLength={max} disabled={!read}
+    {fields.map(({ field, label, max }) => <label key={field}>{label}<input value={form[field]} maxLength={max}
       onChange={(event) => setForm({ ...form, [field]: event.target.value })} /></label>)}
     {(error ?? (save.isError ? errorMessage(save.error) : null)) && <p role="alert">{error ?? errorMessage(save.error)}</p>}
     {save.isSuccess && <p role="status">{t('Saved.')}</p>}
-    <button type="submit" disabled={!read || save.isPending}>{t('Save company details')}</button>
+    <button type="submit" disabled={save.isPending}>{t('Save company details')}</button>
   </form>
 }
 
