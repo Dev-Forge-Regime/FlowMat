@@ -354,7 +354,7 @@ export function WorkOrdersPanel({
                     <td role="cell" data-label={t('Status')}>
                       <StatusBadge kind="workOrder" status={order.workOrderStatus} />
                     </td>
-                    <td role="cell" className="ui-dim8" data-label={t('Target')}>
+                    <td role="cell" data-label={t('Target')}>
                       <div>{order.targetItemId ? itemLabel.get(order.targetItemId) ?? order.targetItemId : '-'}</div>
                       <div className="ui-tiny-dim">
                         {formatQty(order.targetQuantity)}

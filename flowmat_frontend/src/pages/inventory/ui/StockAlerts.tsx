@@ -68,13 +68,12 @@ export function StockAlerts({ projectId, onShowRow }: { projectId: string; onSho
               key={alert.stockAlertId}
               aria-label={t('{alertType} stock {itemId}', { alertType: nameOf('stockAlert', alert.alertType), itemId: alert.itemCode ?? alert.itemId })}
               className="ui-wrap-row"
-             
             >
               <span style={{ background: style.bg, color: style.fg, borderRadius: 999, padding: '1px 8px', fontWeight: 600 }}>
                 {alert.resolved ? t('closed') : nameOf('alertSeverity', alert.severity)}
               </span>
               <span className="ui-field--grow">{describeAlert(alert, formatQty)}</span>
-              <span className="ui-meta--faint">{new Date(alert.triggeredAt).toLocaleString(dateLocale())}</span>
+              <span>{new Date(alert.triggeredAt).toLocaleString(dateLocale())}</span>
               <button type="button" data-act="tiny" onClick={() => onShowRow(alert.inventoryId)}>
                 {t('Movements')}
               </button>

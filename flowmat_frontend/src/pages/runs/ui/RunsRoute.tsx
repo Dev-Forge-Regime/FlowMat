@@ -243,8 +243,8 @@ export function RunsRoute() {
                             : t('Legacy draft')}
                         </td>
                         <td><StatusBadge kind="run" status={run.runStatus.toLowerCase()} /></td>
-                        <td className="ui-dim">{run.runType ? nameOf('runType', run.runType) : '-'}</td>
-                        <td className="ui-dim">
+                        <td>{run.runType ? nameOf('runType', run.runType) : '-'}</td>
+                        <td>
                           {run.targetItemId ? itemLabel.get(run.targetItemId) ?? run.targetItemId : '-'}
                         </td>
                         <td className="ui-right">{formatQty(run.plannedOutputQty)}</td>

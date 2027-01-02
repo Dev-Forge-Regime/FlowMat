@@ -49,7 +49,7 @@ export function InviteAcceptRoute() {
       <div className="auth-shell">
         <div className="auth-card auth-card--invite">
           <h2>{t('Invalid Link')}</h2>
-          <p className="ui-dim">{t('This invitation link is missing a token.')}</p>
+          <p>{t('This invitation link is missing a token.')}</p>
           <Link to="/" className="ui-accent">{t('Go to home')}</Link>
         </div>
       </div>
@@ -61,7 +61,7 @@ export function InviteAcceptRoute() {
       <div className="auth-shell">
         <div className="auth-card auth-card--invite">
           <h2>{t('Sign in to accept')}</h2>
-          <p className="ui-dim">
+          <p>
             {t('You need to be signed in to accept this invitation. After logging in, come back to this link.')}
           </p>
           <Link to="/" className="ui-accent">{t('Go to login')}</Link>
@@ -75,7 +75,7 @@ export function InviteAcceptRoute() {
       <div className="auth-shell">
         <div className="auth-card auth-card--invite">
           <h2>{t('Invitation accepted')}</h2>
-          <p className="ui-dim">{t('You have joined the project successfully.')}</p>
+          <p>{t('You have joined the project successfully.')}</p>
           <Link to="/" className="ui-accent">{t('Go to home')}</Link>
         </div>
       </div>
@@ -101,7 +101,7 @@ export function InviteAcceptRoute() {
     <div className="auth-shell">
       <div className="auth-card auth-card--invite">
         <h2>{t('Project Invitation')}</h2>
-        {previewQuery.isLoading && <p className="ui-dim">{t('Loading invitation…')}</p>}
+        {previewQuery.isLoading && <p>{t('Loading invitation…')}</p>}
         {previewQuery.isError && (
           <p className="ui-danger auth-error">
             {toErrorMessage(previewQuery.error, t('This invitation could not be found.'))}

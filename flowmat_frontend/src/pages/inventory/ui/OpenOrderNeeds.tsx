@@ -226,7 +226,7 @@ export function OpenOrderNeeds({ projectId }: { projectId: string }) {
                   )
                 })()}
                 <td className="ui-cell--snug ui-right ui-nowrap-text">{line.onOrder ? formatQty(line.onOrder) : '-'}</td>
-                <td className="ui-cell--snug ui-dim8">
+                <td className="ui-cell--snug">
                   {line.orders.map((order) => needLabel(order, formatQty(order.required))).join(', ')}
                 </td>
                 {(() => {

@@ -245,7 +245,6 @@ export function RulesRoute() {
                       className={[
                         'ui-row',
                         editingRule?.ruleId === rule.ruleId ? 'ui-row--active' : '',
-                        rule.enabledYn === 'Y' ? '' : 'ui-row--off',
                       ].filter(Boolean).join(' ')}
                     >
                       <td>
@@ -259,7 +258,7 @@ export function RulesRoute() {
                       </td>
                       <td>
                         <div>{rule.ruleName}</div>
-                        {rule.ruleDesc && <div className="ui-meta ui-meta--faint">{rule.ruleDesc}</div>}
+                        {rule.ruleDesc && <div className="ui-meta">{rule.ruleDesc}</div>}
                       </td>
                       <td>
                         <div className="ui-meta--tiny">{nameOf('ruleTarget', rule.targetType)}</div>
@@ -268,8 +267,8 @@ export function RulesRoute() {
                       <td>
                         {rule.conditionType === 'expression' ? <code>{rule.conditionExpression}</code> : nameOf('ruleCondition', rule.conditionType)}
                       </td>
-                      <td className="ui-dim">{nameOf('ruleAction', rule.actionType)}</td>
-                      <td className="ui-dim">{rule.priority}</td>
+                      <td>{nameOf('ruleAction', rule.actionType)}</td>
+                      <td>{rule.priority}</td>
                       <td className="ui-nowrap">
                         <button type="button" onClick={() => { startEdit(rule); showForm(formRef.current) }}>
                           {t('Edit')}

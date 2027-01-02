@@ -247,7 +247,7 @@ function OrganizationDetail({ organization, me }: { organization: OrganizationDt
       <header className="ui-head">
         <h2 className="ui-flush">{organization.organizationName}</h2>
         <Badge text={organization.organizationType} />
-        <span className="ui-small ui-dim">{t('Your role: {role}', { role: organization.myRole })}</span>
+        <span className="ui-small">{t('Your role: {role}', { role: organization.myRole })}</span>
       </header>
       {organization.organizationType === 'personal' && (
         <p className="inspector-hint ui-flush ui-small">

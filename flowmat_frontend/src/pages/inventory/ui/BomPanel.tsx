@@ -367,12 +367,12 @@ function BomDetail({
           : t('Approved by {name}', { name: bom.approvedBy })}
         </p>
       )}
-      {bom.note && <p className="ui-para ui-caption ui-dim8 ui-multiline">{bom.note}</p>}
+      {bom.note && <p className="ui-para ui-caption ui-multiline">{bom.note}</p>}
 
       <table aria-label={t('BOM materials')} data-width="full" data-gap="below">
         <tbody>
           {bom.lines.length === 0 && (
-            <tr><td className="ui-cell ui-meta--faint">{t('No materials yet.')}</td></tr>
+            <tr><td className="ui-cell">{t('No materials yet.')}</td></tr>
           )}
           {bom.lines.map((l) => (
             <tr key={l.bomLineId} className="ui-row">
@@ -529,7 +529,7 @@ function BomDetail({
                 {formatQty(buildable.buildable)} {buildable.targetUnit}
               </strong>
               {buildable.limitingItemId && (
-                <span className="ui-dim"> · {t('{item} runs out first', { item: itemLabel.get(buildable.limitingItemId) ?? buildable.limitingItemId })}</span>
+                <span> · {t('{item} runs out first', { item: itemLabel.get(buildable.limitingItemId) ?? buildable.limitingItemId })}</span>
               )}
               {Number(buildable.buildable) > 0 && (
                 <button
@@ -582,7 +582,7 @@ function BomDetail({
                       <td className="ui-cell ui-right">
                         <strong>{formatQty(r.requiredItemQuantity)} {r.itemUnit}</strong>
                         {r.lineUnit !== r.itemUnit && (
-                          <span className="ui-meta--faint"> ({formatQty(r.requiredQuantity)} {r.lineUnit})</span>
+                          <span> ({formatQty(r.requiredQuantity)} {r.lineUnit})</span>
                         )}
                       </td>
                       <td className="ui-cell ui-right ui-caption">

@@ -85,7 +85,7 @@ export function BomRevisionCompare({
           </p>
           <table data-width="full" data-size="caption">
             <thead>
-              <tr className="ui-dim">
+              <tr>
                 <th className="ui-cell--snug ui-col-head">{t('Material')}</th>
                 <th className="ui-cell--snug ui-col-head ui-right">v{older.bomVersion}</th>
                 <th className="ui-cell--snug ui-col-head ui-right">v{newer.bomVersion}</th>

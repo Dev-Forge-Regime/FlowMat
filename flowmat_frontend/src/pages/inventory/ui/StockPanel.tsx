@@ -261,9 +261,9 @@ export function StockPanel({ projectId, items, unitOf }: {
                 >
                   <td className="inv-cell-roomy">{itemLabel.get(inv.itemId) ?? inv.itemId}</td>
                   <td className="inv-cell-roomy">{inv.lotNo ? <code>{inv.lotNo}</code> : '-'}</td>
-                  <td className="inv-cell-roomy ui-dim">{inv.location ?? '-'}</td>
+                  <td className="inv-cell-roomy">{inv.location ?? '-'}</td>
                   <td className="inv-cell-roomy ui-right ui-nowrap-text">{withUnit(formatQty(inv.quantity), inv.itemId)}</td>
-                  <td className="inv-cell-roomy ui-right ui-nowrap-text ui-dim">{withUnit(formatQty(inv.reservedQuantity), inv.itemId)}</td>
+                  <td className="inv-cell-roomy ui-right ui-nowrap-text">{withUnit(formatQty(inv.reservedQuantity), inv.itemId)}</td>
                   <td className="inv-cell-roomy ui-right ui-nowrap-text" style={{ fontWeight: 600, color: Number(inv.availableQuantity) < 0 ? 'var(--danger)' : undefined }}>
                     {withUnit(formatQty(inv.availableQuantity), inv.itemId)}
                   </td>
@@ -377,7 +377,7 @@ export function StockPanel({ projectId, items, unitOf }: {
                 <tbody>
                   {transactionsQuery.data.map((tx) => (
                     <tr key={tx.inventoryTransactionId} className="ui-row">
-                      <td className="inv-cell-roomy ui-nowrap-text ui-dim">
+                      <td className="inv-cell-roomy ui-nowrap-text">
                         {tx.createdAt ? new Date(tx.createdAt).toLocaleString(dateLocale()) : '-'}
                       </td>
                       <td className="inv-cell-roomy"><code>{nameOf('ledgerType', tx.transactionType)}</code></td>
@@ -386,7 +386,7 @@ export function StockPanel({ projectId, items, unitOf }: {
                       </td>
                       <td className="inv-cell-roomy ui-right ui-nowrap-text">{withUnit(formatQty(tx.quantityAfter), historyInventory?.itemId)}</td>
                       <td className="inv-cell-roomy ui-right ui-nowrap-text">{withUnit(formatQty(tx.availableAfter), historyInventory?.itemId)}</td>
-                      <td className="inv-cell-roomy ui-dim">{tx.note ?? '-'}</td>
+                      <td className="inv-cell-roomy">{tx.note ?? '-'}</td>
                       <td className="inv-cell-roomy ui-nowrap-text">
                         {reversed.has(tx.inventoryTransactionId) ? (
                           <span className="ui-meta--tiny">{t('reversed')}</span>
@@ -572,7 +572,7 @@ function StockValue({ value }: { value: { value: number; uncosted: number } }) {
     <p className="ui-small ui-mb2 ui-mt0">
       {t('Stock value')} <strong>{formatQty(value.value)}</strong>
       {value.uncosted > 0 && (
-        <span className="ui-dim">
+        <span>
           {' '}· {t(value.uncosted === 1 ? '{count} record not counted (item has no unit cost)' : '{count} records not counted (item has no unit cost)', { count: value.uncosted })}
         </span>
       )}

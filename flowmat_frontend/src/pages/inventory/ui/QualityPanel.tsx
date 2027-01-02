@@ -255,7 +255,7 @@ export function QualityPanel({ projectId, items }: { projectId: string; items: I
                     <tr key={line.itemId}>
                       <td className="ui-cell">{line.itemCode ? `${line.itemCode} · ${line.itemName ?? ''}` : line.itemId}</td>
                       <td className="ui-cell ui-right">
-                        {line.failed} <span className="ui-meta--faint">{t('of {count}', { count: line.inspections })}</span>
+                        {line.failed} <span>{t('of {count}', { count: line.inspections })}</span>
                       </td>
                       <td className="ui-cell ui-right">{line.defects}</td>
                       <td className="ui-cell ui-right" style={{ color: line.openDefects > 0 ? 'var(--warning)' : undefined }}>{line.openDefects}</td>

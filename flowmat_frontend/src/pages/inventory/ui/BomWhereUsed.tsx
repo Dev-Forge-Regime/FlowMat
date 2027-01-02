@@ -145,7 +145,7 @@ function WhereUsedTree({ projectId, itemId, on, onOpen }: {
               className="ui-row ui-click"
             >
               <td className="ui-cell" style={{ paddingLeft: 6 + (use.level - 1) * 18 }}>
-                {use.level > 1 && <span className="ui-faint">↳ </span>}
+                {use.level > 1 && <span>↳ </span>}
                 {use.productItemCode}
                 {use.productItemName ? ` · ${use.productItemName}` : ''} <code>v{use.bomVersion}</code>
                 {use.topLevel && <span className="inspector-hint"> {t('· top')}</span>}

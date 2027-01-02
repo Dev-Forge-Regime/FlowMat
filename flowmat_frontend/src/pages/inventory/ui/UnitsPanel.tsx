@@ -117,9 +117,9 @@ export function UnitsPanel({ canManage }: { canManage: boolean }) {
                   }}
                 >
                   <td className="inv-cell-roomy"><code>{unit.unitCode}</code></td>
-                  <td className="inv-cell-roomy">{unit.unitName}</td>
-                  <td className="inv-cell-roomy ui-dim">{nameOf('unitType', unit.unitType)}</td>
-                  <td className="inv-cell-roomy ui-dim">
+                  <td className="inv-cell-roomy">{unit.unitName}{unit.activeYn !== 'Y' && <span className="inspector-hint"> · {t('Inactive')}</span>}</td>
+                  <td className="inv-cell-roomy">{nameOf('unitType', unit.unitType)}</td>
+                  <td className="inv-cell-roomy">
                     {unit.baseUnitCode ? `1 ${unit.unitCode} = ${formatQty(unit.conversionRate)} ${unit.baseUnitCode}` : t('base unit')}
                   </td>
                   {canManage && (

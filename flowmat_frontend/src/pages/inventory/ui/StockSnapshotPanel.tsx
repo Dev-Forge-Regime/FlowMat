@@ -118,12 +118,12 @@ export function StockSnapshotPanel({ projectId }: { projectId: string }) {
           <tbody>
             {totalsByItemGroup(snapshot.rows, groupOf).map((total) => (
               <tr key={total.group ?? ''} className="ui-row">
-                <td className="ui-cell">{total.group ?? <span className="ui-meta--faint">{t('no group')}</span>}</td>
+                <td className="ui-cell">{total.group ?? <span>{t('no group')}</span>}</td>
                 <td className="ui-cell ui-right ui-nowrap-text">{total.records}</td>
                 <td className="ui-cell ui-right ui-nowrap-text">{total.items}</td>
                 <td className="ui-cell ui-right ui-nowrap-text" title={total.uncosted ? t('{uncosted} record(s) without a unit cost left out', { uncosted: total.uncosted }) : undefined}>
                   {formatQty(total.value)}
-                  {total.uncosted > 0 && <span className="ui-meta--faint"> +{total.uncosted} {t('no cost')}</span>}
+                  {total.uncosted > 0 && <span> +{total.uncosted} {t('no cost')}</span>}
                 </td>
               </tr>
             ))}
@@ -144,12 +144,12 @@ export function StockSnapshotPanel({ projectId }: { projectId: string }) {
           <tbody>
             {totalsByLocation(snapshot.rows).map((total) => (
               <tr key={total.location ?? ''} className="ui-row">
-                <td className="ui-cell">{total.location ?? <span className="ui-meta--faint">{t('no location')}</span>}</td>
+                <td className="ui-cell">{total.location ?? <span>{t('no location')}</span>}</td>
                 <td className="ui-cell ui-right ui-nowrap-text">{total.records}</td>
                 <td className="ui-cell ui-right ui-nowrap-text">{total.items}</td>
                 <td className="ui-cell ui-right ui-nowrap-text" title={total.uncosted ? t('{uncosted} record(s) without a unit cost left out', { uncosted: total.uncosted }) : undefined}>
                   {formatQty(total.value)}
-                  {total.uncosted > 0 && <span className="ui-meta--faint"> +{total.uncosted} {t('no cost')}</span>}
+                  {total.uncosted > 0 && <span> +{total.uncosted} {t('no cost')}</span>}
                 </td>
               </tr>
             ))}

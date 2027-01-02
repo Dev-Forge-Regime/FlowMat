@@ -426,11 +426,11 @@ export function InventoryRoute() {
                       {item.itemName}
                       {item.details?.itemGroup && <span className="inspector-hint"> · {item.details.itemGroup}</span>}
                     </td>
-                    <td className="ui-dim">{item.resourceCategory ? nameOf('category', item.resourceCategory) : '-'}</td>
-                    <td className="ui-dim">
+                    <td>{item.resourceCategory ? nameOf('category', item.resourceCategory) : '-'}</td>
+                    <td>
                       {item.unitId ? unitLabel.get(item.unitId) ?? item.unitId : '-'}
                     </td>
-                    <td className="ui-dim">{item.lotManageYn === 'Y' ? t('tracked') : '-'}</td>
+                    <td>{item.lotManageYn === 'Y' ? t('tracked') : '-'}</td>
                     <td><StatusBadge kind="item" status={item.itemStatus} /></td>
                     <td className="ui-nowrap-text">
                       <button type="button" onClick={() => openDetails(item.itemId)} data-act="gap">

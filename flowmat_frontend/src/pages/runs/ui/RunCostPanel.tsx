@@ -82,7 +82,7 @@ function UsageAgainstBom({ usage }: { usage: RunMaterialUsageDto }) {
       </p>
       <table data-width="full" data-size="caption">
         <thead>
-          <tr className="ui-dim">
+          <tr>
             <th className="ui-cell--snug ui-left ui-col-head">{t('Item')}</th>
             <th className="ui-cell--snug ui-right ui-col-head">{t('Standard')}</th>
             <th className="ui-cell--snug ui-right ui-col-head">{t('Used')}</th>

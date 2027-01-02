@@ -182,7 +182,7 @@ export function BomLineImport({ projectId, bomId }: { projectId: string; bomId: 
                         : [...leftOut, row.row])}
                     />
                   </td>
-                  <td className="ui-cell--snug ui-nowrap-text ui-meta--faint">{t('line {n}', { n: row.row + 1 })}</td>
+                  <td className="ui-cell--snug ui-nowrap-text">{t('line {n}', { n: row.row + 1 })}</td>
                   <td className="ui-cell--snug">
                     <code>{row.itemCode ?? '-'}</code>
                   </td>

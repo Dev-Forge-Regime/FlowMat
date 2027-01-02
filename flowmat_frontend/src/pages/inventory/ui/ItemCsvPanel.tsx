@@ -171,7 +171,7 @@ export function ItemCsvPanel({ projectId, items, units }: { projectId: string; i
               { added: check.created, updated: check.updated, unchanged: check.unchanged })}
             {check.errors > 0 && <strong className="ui-danger">, {t('{count} with problems', { count: check.errors })}</strong>}
             {check.skipped > 0 && <span>, {t('{count} left out', { count: check.skipped })}</span>}
-            {file.ignored.length > 0 && <span className="ui-dim"> · {t('ignored columns: {columns}', { columns: file.ignored.join(', ') })}</span>}
+            {file.ignored.length > 0 && <span> · {t('ignored columns: {columns}', { columns: file.ignored.join(', ') })}</span>}
           </p>
           {noUnit.length > 0 && (
             <div role="note" aria-label={t('Items without a unit')} className="ui-para">
@@ -208,7 +208,7 @@ export function ItemCsvPanel({ projectId, items, units }: { projectId: string; i
                             : [...leftOut, row.row])}
                         />
                       </td>
-                      <td className="ui-cell--snug ui-nowrap-text ui-meta--faint">{t('line {line}', { line: row.row + 1 })}</td>
+                      <td className="ui-cell--snug ui-nowrap-text">{t('line {line}', { line: row.row + 1 })}</td>
                       <td className="ui-cell--snug">
                         <code>{row.itemCode ?? '-'}</code>
                       </td>

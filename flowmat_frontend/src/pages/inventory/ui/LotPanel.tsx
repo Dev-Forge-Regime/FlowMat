@@ -351,11 +351,11 @@ function LotDetail({
       <ul className="ui-plain-list">
         {traceQuery.data?.nodes.map((node) => (
           <li key={`${node.lot.lotId}-${node.viaLotId}`} style={{ padding: '4px 0', paddingLeft: (node.depth - 1) * 16 }}>
-            <span className="ui-faint">{direction === 'backward' ? '↳ ' : '→ '}</span>
+            <span>{direction === 'backward' ? '↳ ' : '→ '}</span>
             <code>{node.lot.lotNo}</code> {itemLabel.get(node.lot.itemId) ?? node.lot.itemId}
             <span className="inv-level ui-caption"><StatusBadge kind="lot" status={node.lot.lotStatus} /></span>
             {node.consumedQty !== null && (
-              <span className="ui-meta--faint ui-caption"> · {t('used {quantity}', { quantity: `${formatQty(node.consumedQty)} ${node.unit ?? ''}` })}</span>
+              <span className="ui-caption"> · {t('used {quantity}', { quantity: `${formatQty(node.consumedQty)} ${node.unit ?? ''}` })}</span>
             )}
           </li>
         ))}

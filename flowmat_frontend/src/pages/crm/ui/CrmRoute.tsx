@@ -286,7 +286,7 @@ function Contacts({ projectId }: { projectId: string }) {
       {partners.map((one) => <option key={one.partnerId} value={one.partnerId}>{one.partnerName}</option>)}
     </select></label>
     {partnerId && <ul aria-label={t('Contact list')} className="crm-timeline">
-      {shown.map((one) => <li key={one.contactId} style={{ color: one.active ? undefined : 'var(--text)' }}>
+      {shown.map((one) => <li key={one.contactId}>
         <strong>{one.contactName}</strong>{one.jobTitle ? ` · ${one.jobTitle}` : ''}{one.phone ? ` · ${one.phone}` : ''}{one.email ? ` · ${one.email}` : ''}
       </li>)}
       {shown.length === 0 && <li className="inspector-hint">{t('No contacts at this partner yet.')}</li>}
